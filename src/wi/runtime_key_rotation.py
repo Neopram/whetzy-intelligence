@@ -192,14 +192,14 @@ class RuntimeKeyRotationCoordinator:
                               timeout_seconds: int = 120) -> dict[str, Any]:
         if not self.configured:
             raise RuntimeKeyRotationUnavailable("Approved secret and process manager adapters are required")
-        identity = self.owner_sessions.verify(owner_session)
-        if identity.owner_id != self.owner_id:
-            raise PermissionError("Canonical Owner identity required")
         if isinstance(timeout_seconds, bool) or not 10 <= timeout_seconds <= 600:
             raise ValueError("timeout_seconds must be between 10 and 600")
         with sqlite3.connect(self.database, timeout=10) as db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
+            identity = self.owner_sessions.verify(owner_session, _connection=db)
+            if identity.owner_id != self.owner_id:
+                raise PermissionError("Canonical Owner identity required")
             row = db.execute("SELECT secret_version,status FROM runtime_key_rotation_operations WHERE operation_id=?",
                              (operation_id,)).fetchone()
             if row is None:
