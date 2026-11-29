@@ -116,13 +116,13 @@ class GDIConsumerInventoryTests(unittest.TestCase):
             scripts = root / "scripts"
             scripts.mkdir(parents=True)
             (scripts / "module_consumer.py").write_text(
-                "import wi.knowledge as knowledge_module\\n"
-                "import wi.institutional as institutional_module\\n"
-                "def build(database):\\n"
-                "    store = knowledge_module.KnowledgeStore(database)\\n"
-                "    graph = institutional_module.InstitutionalGraph(database)\\n"
-                "    access = institutional_module.InstitutionalGraphOwnerAccess(database)\\n"
-                "    return store, graph, access\\n",
+                "import wi.knowledge as knowledge_module\n"
+                "import wi.institutional as institutional_module\n"
+                "def build(database):\n"
+                "    store = knowledge_module.KnowledgeStore(database)\n"
+                "    graph = institutional_module.InstitutionalGraph(database)\n"
+                "    access = institutional_module.InstitutionalGraphOwnerAccess(database)\n"
+                "    return store, graph, access\n",
                 encoding="utf-8",
             )
             report = build_inventory(root)
