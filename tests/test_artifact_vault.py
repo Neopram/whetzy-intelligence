@@ -34,6 +34,20 @@ class ArtifactVaultTests(unittest.TestCase):
             department="research", allowed_agents=["agent-a"],
             data_class="CONFIDENTIAL", retention_days=30)
 
+    def test_constructor_rejects_incompatible_legacy_artifact_schema_atomically(self):
+        database = self.root / "legacy-artifacts.sqlite3"
+        ledger = EventLedger(database)
+        with sqlite3.connect(database) as db:
+            db.execute("CREATE TABLE protected_artifacts(digest TEXT PRIMARY KEY)")
+        with self.assertRaisesRegex(RuntimeError, "missing required columns"):
+            EncryptedArtifactVault(database, self.root / "legacy-vault", ledger,
+                owner_id="FGT", encryption_provider=TestCipher())
+        with sqlite3.connect(database) as db:
+            tables = {row[0] for row in db.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'")}
+        self.assertNotIn("artifact_audit_outbox", tables)
+        self.assertNotIn("artifact_file_recovery", tables)
+
     def test_encrypted_write_and_acl_read(self):
         item = self.put()
         self.assertEqual(item["encryption_state"], "ENCRYPTED")
