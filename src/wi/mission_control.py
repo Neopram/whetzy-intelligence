@@ -4173,10 +4173,13 @@ class Handler(BaseHTTPRequestHandler):
                 if not {"reservation_type","request_id","disposition","evidence_ref"}.issubset(payload) or not set(payload).issubset(allowed):
                     raise ValueError("Reservation reconciliation requires reservation_type, request_id, disposition, evidence_ref and optional accounted_units")
                 try:
-                    result=budgets.reconcile_reservation(owner_id=principal.get("actor_id"),
+                    result=budgets.reconcile_reservation_authenticated(
+                        owner_sessions=self.server.owner_sessions,owner_session=token,
                         reservation_type=payload["reservation_type"],request_id=payload["request_id"],
                         disposition=payload["disposition"],evidence_ref=payload["evidence_ref"],
                         accounted_units=payload.get("accounted_units"))
+                except OwnerAuthenticationError:
+                    self._send(401,"Invalid or expired Owner session","text/plain; charset=utf-8"); return
                 except KeyError:
                     self._send(404,"Unknown resource reservation","text/plain; charset=utf-8"); return
                 self._json(result)
