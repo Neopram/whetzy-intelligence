@@ -1,0 +1,114 @@
+# WI JARVIS — Executive operating contract and channel convergence
+
+**Date:** 2026-11-29  
+**Status:** existing local executive surface implemented in code; autonomous mission compilation and external channel transports remain future integration work.  
+**Authority:** FGT is constitutional Founder / Owner. JARVIS is Chief of Staff, not Owner. WI remains Global Director.
+
+## 1. Executive model
+
+JARVIS is the single Founder-facing operational interface. It receives FGT intent, converts it into structured proposals, coordinates teams and returns evidence-backed results. It does not become an alternative constitutional authority and does not inherit rights from WI's director role.
+
+WI retains institution-wide strategy, division coherence and advisory responsibility. JARVIS owns executive intake, mission synthesis, operational follow-through and escalation. If the two disagree, they preserve the dissent and escalate to FGT; neither may outvote or override the Owner.
+
+## 2. What exists now
+
+The repository already has:
+- ExecutiveAuthority, a fixed JARVIS principal bound to authenticated constitutional Owner FGT;
+- read-only GET /api/owner/jarvis/authority;
+- a Founder-facing in-app coordination surface in Mission Control;
+- Owner inbox, thread, send and acknowledge operations;
+- an explicit POST /api/owner/coordination/process bridge that processes one selected Owner message through an attached runtime host and returns the agent-authored reply;
+- CoordinationFabric with authenticated identity/compartment checks and event metadata;
+- persistent AgentMailbox with recipient claim, acknowledgement, expiry/retry and reply correlation;
+- an explicit mailbox processing worker/supervisor, constructed dormant;
+- mission/task scheduler and task handoff primitives.
+
+Message body storage, event metadata and task state are distinct. The coordination fabric is not a task scheduler, the mailbox is not the Owner's external messenger and the UI is not a worker.
+
+## 3. What does not exist as an activated service
+
+- JARVIS is not a permanently connected voice or chat daemon.
+- The current Owner message processing is an explicit single-message request, not an autonomous mission agent loop.
+- The mission compiler from arbitrary FGT natural language to validated MissionContract/AssignmentPlan/DAG is not yet a complete end-to-end path.
+- The team proposal/reviewer primitives are not yet a fully composed lifecycle with independent review scheduling.
+- Telegram, email, Discord, Slack, WhatsApp, SMS and push transports are not connected in the inspected executive runtime.
+- No always-on service process, model provider or worker pool is active by virtue of the source existing.
+- No external notification should be interpreted as an authorization or approval.
+
+## 4. Communication planes and ownership
+
+| Plane | Canonical responsibility | Store / API owner | Non-responsibility |
+|---|---|---|---|
+| Founder Direct Line | FGT ↔ JARVIS, in-app request/response | Existing coordination store + Owner routes | External notification, task completion or permission grant |
+| CoordinationFabric | Agent-to-agent and institutional messages, handoff, dissent, decision request | CoordinationFabric | Task lease, provider execution, Owner approval |
+| AgentMailbox | Durable recipient inbox, claim/ack, expiry/retry and reply correlation | AgentMailbox | Global chat UI or authority |
+| Mission/Task plane | Objective, DAG, dependency, assignment, lease, result and review state | MissionStore / TaskScheduler / MissionPlanDispatcher | Conversational transcript |
+| EventLedger | Append-only audit metadata and correlation | EventLedger | Message-body store or mutable current-state projection |
+| External notification adapters | Optional outbound alert and report delivery | New isolated adapters, future | Approval, identity bootstrap or privileged command execution |
+
+Every mission correlation chain should be navigable across planes without copying sensitive bodies into the ledger.
+
+## 5. JARVIS request lifecycle (target)
+
+1. Authenticate FGT Owner session; preserve original request and correlation ID.
+2. Classify intent: query, research, mission proposal, existing mission control, or reserved action.
+3. Parse objective, desired outcome, deadlines, budget, departments, allowed data classes, prohibited actions and acceptance requirements.
+4. Resolve canonical source-of-truth state; mark unknown/stale/unavailable data explicitly.
+5. Produce a MissionContract and list assumptions/questions.
+6. Compile an AssignmentPlan with qualified specialists, independent reviewer proposal, resource envelope and context requirements.
+7. Present the digest-bound plan to FGT; do not dispatch until existing policy says the exact Owner approval is present.
+8. Dispatch transactionally through MissionPlanDispatcher.
+9. Observe tasks, worker heartbeat, mailbox and coordination events; detect stale leases, conflicts, blocked work and deadlines.
+10. Request clarification, recovery or a new approved plan instead of silently expanding scope.
+11. Collect artifacts, independent review, counterarguments and outcome evidence.
+12. Deliver a report with sources, decisions, limitations, unresolved blockers and next recommendation.
+
+A model response alone is not a mission result. A successful provider call alone is not a reviewed deliverable.
+
+## 6. Boundaries
+
+JARVIS may observe, analyze, coordinate, prepare and recommend within explicitly granted compartments. It may not:
+- grant/revoke capability, alter policy or runtime principals;
+- appoint itself or another deputy;
+- spend money, sign contracts, hire or contact customers;
+- deploy production, publish externally or commit legal/IP/ownership changes;
+- access out-of-scope confidential data;
+- operate wallets, custody keys, sign transactions, move funds, issue tokens or live trade;
+- write to Whetzy without a separately reviewed exact-scope integration grant.
+
+T4 remains explicit FGT approval per consequential action. Notifications and chat messages never satisfy T4 approval.
+
+## 7. External channel adapter policy
+
+### Phase 1 — outbound only
+Telegram/email adapters may be designed for alerts, reports and approval reminders. Their defaults are disabled. They require a separate host-side secret store, exact bot/mail sender identity, destination allowlist, TLS/webhook signature validation, replay protection, idempotency, rate limits, redaction and retention policy.
+
+### Phase 2 — inbound untrusted proposal
+Inbound messages are untrusted input. They may create a draft request only. They must not issue Owner sessions, dispatch sensitive work, change policy, or approve money/production actions. Sensitive decisions return to authenticated Mission Control.
+
+### Phase 3 — additional channels
+Discord/Slack/WhatsApp/SMS/push are added only after the transport has a documented purpose, privacy/retention review, scoped credentials, rate/abuse controls and a maintained support path. Do not connect all channels merely for feature count.
+
+## 8. Executive quality contract
+
+Each JARVIS response should distinguish:
+- verified fact vs inference vs recommendation;
+- live/current vs stale vs historical vs unavailable;
+- proposal vs approved dispatch vs executing vs completed vs independently accepted;
+- agent capability vs permission;
+- planned resources vs consumed usage and EUR cost;
+- unresolved objections and confidence limits.
+
+The executive dashboard must never show an agent as online solely because its profile exists or because a worker object was constructed.
+
+## 9. Implementation sequence
+
+JARVIS-0: documentation/API/authority reconciliation and end-to-end call map.  
+JARVIS-1: typed MissionContract intake and deterministic digest.  
+JARVIS-2: safe team/reviewer plan and resource estimate.  
+JARVIS-3: Owner-confirmed dispatch to existing task scheduler.  
+JARVIS-4: progress observer, escalation and report synthesis from persisted evidence.  
+JARVIS-5: outbound Telegram/email adapter contracts, disabled by default.  
+JARVIS-6: pilot with 3–5 qualified agents after runtime recovery and independent review.
+
+Each phase requires exact-SHA tests, no cross-compartment leaks, replay/idempotency, stale evidence handling, audit correlation and rollback. Existing JARVIS W2 records remain historical provenance; this contract does not mark W2 acceptance controls closed.
