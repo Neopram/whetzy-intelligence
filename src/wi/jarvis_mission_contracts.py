@@ -40,9 +40,11 @@ class JarvisMissionContractService:
         if executive_authority is None or not callable(getattr(executive_authority, "authorize", None)):
             raise ValueError("Bounded ExecutiveAuthority is required")
         authority_owner = getattr(executive_authority, "owner_id", None)
+        coordination_owner = getattr(coordination, "owner_id", None)
         authority_db = getattr(executive_authority, "database", None)
         coordination_db = getattr(coordination, "database", None)
-        if authority_owner != owner_id or not authority_db or not coordination_db:
+        if (authority_owner != owner_id or coordination_owner != owner_id
+                or not authority_db or not coordination_db):
             raise ValueError("Coordination and ExecutiveAuthority configuration is invalid")
         from pathlib import Path
         if Path(authority_db).resolve() != Path(coordination_db).resolve():
@@ -78,6 +80,9 @@ class JarvisMissionContractService:
             evidence_refs = json.loads(row["evidence_json"])
         except (TypeError, ValueError) as exc:
             raise JarvisMissionContractError("Founder source message evidence metadata is malformed") from exc
+        if (not isinstance(evidence_refs, list) or len(evidence_refs) > 12
+                or any(not isinstance(item, str) or not item.strip() for item in evidence_refs)):
+            raise JarvisMissionContractError("Founder source evidence references are malformed")
         source_payload = {
             "correlation_id": row["correlation_id"], "sender_id": row["sender_id"],
             "recipient_id": row["recipient_id"], "message_type": row["message_type"],
@@ -90,7 +95,10 @@ class JarvisMissionContractService:
                 or not _SHA256.fullmatch(stored_digest) or stored_digest != computed_digest):
             raise JarvisMissionContractError("Founder source message digest failed integrity verification")
 
-        mission_id = "jarvis-" + hashlib.sha256(founder_request_id.encode("utf-8")).hexdigest()[:32]
+        proposal_digest = hashlib.sha256(canonical_json(proposal).encode("utf-8")).hexdigest()
+        mission_id = "jarvis-" + hashlib.sha256(
+            (founder_request_id + ":" + proposal_digest).encode("utf-8")
+        ).hexdigest()[:32]
         contract = build_mission_contract(
             mission_id=mission_id,
             founder_request_id=founder_request_id,
@@ -105,6 +113,7 @@ class JarvisMissionContractService:
             context={
                 "founder_request_id": founder_request_id,
                 "founder_request_sha256": computed_digest,
+                "proposal_sha256": proposal_digest,
                 "contract_digest": contract["contract_digest"],
                 "contract_status": contract["status"],
                 "dispatch_permitted": False,
