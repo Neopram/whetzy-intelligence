@@ -133,8 +133,13 @@ def provider_readiness(catalog_path: str | Path, environment=None, *,
             "model_id": item.get("model_id"),
             "credential_configured": credential_configured,
             "activation": "ENABLED" if item.get("enabled") is True and item.get("available") is True else "DISABLED_IN_CATALOG",
-            "free_quota_verified": bool(_positive_number(item.get("free_quota_remaining")) and item.get("terms_verified") is True),
+            "free_quota_verified": bool(
+                _positive_number(item.get("free_quota_remaining"))
+                and _evidence_present(item, "quota")
+                and _fresh_timestamp(item.get("quota_observed_at"), now=current, max_age_hours=max_age)
+            ),
             "eligible_for_owner_activation_review": not blockers,
+            "connectivity_verified": False,
             "blockers": blockers,
             "benchmark_version": benchmark_version or "not_evaluated",
             "data_classes": item.get("allowed_data_classes", []),
@@ -189,6 +194,7 @@ def research_provider_readiness(catalog_path: str | Path, environment=None, *,
             "credential_configured": configured,
             "activation": item.get("status", "DISABLED"),
             "eligible_for_owner_activation_review": not blockers,
+            "connectivity_verified": False,
             "blockers": blockers,
             "free_credits_per_month": item.get("free_credits_per_month"),
             "no_credit_card_required": item.get("no_credit_card_required"),
