@@ -251,3 +251,6 @@ AOS-2, AOS-4 and AOS-7 remain PARTIAL / NOT ACCEPTED. Test results are not avail
 | Context selector and runtime composer unification | PARTIAL | Use AOS bounded selector in runtime only after retrieval/ACL/context budget semantics are reconciled |
 
 AOS-2/4/5/6/7 remain PARTIAL / NOT ACCEPTED. These changes do not activate any worker or model.
+
+ 
+Reviewer qualification selection also now checks every declared review skill (audit and independent-review) against current evidence, rather than choosing an alphabetical skill before checking freshness. This avoids unnecessary denials while never weakening the independent evidence threshold. Tests are authored, not executed.
