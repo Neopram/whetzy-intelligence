@@ -116,7 +116,7 @@ Until browser E2E is implemented and run, do not report the application as fully
 
 ## GitHub Actions
 
-`.github/workflows/ci.yml` calls the same `scripts/verify_wi.py` entry point after provisioning Python 3.12 and Node 20. It is intentionally `workflow_dispatch`-only: pushes and PR updates do not automatically allocate hosted runners. Trigger it manually only when the Owner chooses to use hosted minutes. This prevents automatic usage and keeps the local script as the default path. It does not repair GitHub runner allocation or logs infrastructure. The observed PR #24 runs failed without usable step summaries or logs; that is not evidence that test assertions passed or failed.
+`.github/workflows/ci.yml` calls the same `scripts/verify_wi.py` entry point after provisioning Python 3.12 and Node 20. The current workflow declares `pull_request` targeting `main`, `push` to `main`, and `workflow_dispatch`; it is not dispatch-only. GitHub-hosted jobs may consume included minutes or incur extra usage if the included allowance is exhausted. The local verifier remains available and does not require hosted runners. A workflow run is evidence only if its jobs actually start and the verifier produces a report. Recent exact-main and PR #47 runs failed before any step with `runner_id=0`, blank runner names and empty step arrays; neither verifier nor Docker build ran. This is a runner allocation failure, not a test assertion result or a PASS.
 
 Keep PR #25 Draft and unmerged until exact-SHA execution evidence, browser E2E, remaining recovery/concurrency tests and independent review are complete.
 
@@ -206,3 +206,8 @@ The final suite must exercise the added tests for:
 - Owner-only Mission Control grant/revoke endpoints and Agent denial.
 
 The local verifier's core unittest suite is not a browser E2E suite. Browser E2E remains a separate release blocker; do not use CORE_PASS_BROWSER_E2E_GAP as a full release pass. The full runtime-result → Owner grant → assessor evidence → Academy assessment → certificate lifecycle must be exercised end-to-end before W4 is accepted.
+
+
+### Exact-main correction — 2026-11-30
+
+The historical PR #25 references above describe an earlier release-candidate checkpoint and are not the current release-candidate designation. Current main is `d9b7c076606086d26bfb819629fb058b9ece387a`; current open Draft PRs are #47 (based on this main) and #10 (stale 62-commit stack requiring separate ancestry/content review). The W0 live reconciliation document and machine snapshot are the authority for current repository state. Do not treat this historical runbook sequence as current branch-switch instructions without refreshing the target SHA first.
