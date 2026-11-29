@@ -159,6 +159,72 @@ class ResearchIntelligence:
                 payload={"knowledge_ref":knowledge_ref,"independent_reviewer_id":independent_reviewer_id})
         return {"claim_id":claim_id,"status":"PROMOTED_WITH_OWNER_APPROVAL","knowledge_ref":knowledge_ref}
 
+    def promote_claim_authenticated(self, *, claim_id: str, owner_token: str,
+                                    reviewer_session: str, reviewer_authority,
+                                    knowledge_ref: str) -> dict:
+        """Promote a corroborated claim with Owner and reviewer checks on one DB transaction.
+
+        reviewer_authority must implement verify_reviewer_in_transaction(session_token,
+        *, category, scope, _connection) and verify the live runtime session plus active
+        Owner grant using the supplied connection. Legacy ID-based promotion remains a
+        trusted internal primitive and is not an HTTP authorization boundary.
+        """
+        if self.owner_sessions is None:
+            raise PermissionError("Persistent OwnerSessionAuthority is required")
+        if not isinstance(knowledge_ref, str) or not knowledge_ref.strip() or len(knowledge_ref) > 500:
+            raise ValueError("A bounded knowledge reference is required")
+        verify_reviewer = getattr(reviewer_authority, "verify_reviewer_in_transaction", None)
+        if not callable(verify_reviewer):
+            raise PermissionError("Transaction-bound qualified reviewer authority is unavailable")
+        now = utc_now()
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            owner = self.owner_sessions.verify(owner_token, _connection=db)
+            owner_id = getattr(owner, "owner_id", None)
+            if owner_id != self.owner_id:
+                raise PermissionError("Authenticated session is not the configured ResearchIntelligence Owner")
+            reviewer = verify_reviewer(
+                reviewer_session, category="RESEARCH", scope=f"claim:{claim_id}", _connection=db
+            )
+            reviewer_id = getattr(reviewer, "agent_id", None)
+            if not isinstance(reviewer_id, str) or not reviewer_id.strip():
+                raise PermissionError("Reviewer authority returned no canonical principal")
+            if reviewer_id == owner_id:
+                raise PermissionError("Owner cannot act as the independent reviewer")
+            claim = db.execute(
+                "SELECT domain,status FROM research_claims WHERE claim_id=?", (claim_id,)
+            ).fetchone()
+            if claim is None:
+                raise KeyError(claim_id)
+            if db.execute("SELECT 1 FROM research_promotions WHERE claim_id=?", (claim_id,)).fetchone():
+                raise ValueError("Claim has already been promoted")
+            rows = db.execute("""SELECT e.relation,e.reviewer_id,s.source_group
+                FROM claim_evidence e JOIN research_sources s ON s.source_id=e.source_id
+                WHERE e.claim_id=? AND e.review_status='ACCEPTED'""", (claim_id,)).fetchall()
+            if any(row[1] == reviewer_id for row in rows):
+                raise PermissionError("Independent reviewer participated in claim evidence submission")
+            support = {group for relation, _, group in rows if relation == "SUPPORTS"}
+            refute = {group for relation, _, group in rows if relation == "REFUTES"}
+            if len(support) < 2 or refute:
+                raise PermissionError("Claim is not currently eligible for corroborated promotion")
+            db.execute("UPDATE research_claims SET status='CORROBORATED',updated_at=? WHERE claim_id=?",
+                       (now, claim_id))
+            self.ledger.append_in_transaction(
+                db, actor_id="research-assessor", actor_version="rules-v1", domain=claim[0],
+                event_type="research.claim.assessed", aggregate_id=claim_id, correlation_id=claim_id,
+                payload={"status":"CORROBORATED","independent_support_groups":len(support),
+                         "independent_refutation_groups":len(refute),
+                         "method":"two-independent-publisher-groups-v1","during_promotion":True})
+            db.execute("INSERT INTO research_promotions VALUES (?,?,?,?,?)",
+                       (claim_id, owner_id, reviewer_id, now, knowledge_ref.strip()))
+            self.ledger.append_in_transaction(
+                db, actor_id=owner_id, actor_version="owner-session", domain="knowledge-source",
+                event_type="research.claim.promoted", aggregate_id=claim_id, correlation_id=claim_id,
+                payload={"knowledge_ref":knowledge_ref.strip(),"independent_reviewer_id":reviewer_id,
+                         "authorization":"transaction-bound-owner-and-reviewer"})
+        return {"claim_id":claim_id,"status":"PROMOTED_WITH_OWNER_APPROVAL",
+                "knowledge_ref":knowledge_ref.strip(),"independent_reviewer_id":reviewer_id}
+
     def get_claim(self,claim_id:str)->dict:
         with sqlite3.connect(self.database) as db:
             r=db.execute("SELECT claim_id,statement,domain,created_by,status,created_at,updated_at FROM research_claims WHERE claim_id=?",(claim_id,)).fetchone()
