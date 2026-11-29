@@ -355,3 +355,33 @@ This section supersedes only outdated status sentences in earlier snapshots; it 
 7. Refresh exact-SHA suite, migration, crash, concurrency, backup/restore and security evidence; authored tests are not executed tests.
 
 The full strategy and stage gates are maintained in WI_3_0_MASTER_ACTIVATION_AND_EVOLUTION_PLAN_2026-11-29.md.
+
+ 
+## 13. P0 skill-evidence integrity tranche — implemented in source (2026-11-29)
+
+The first priority tranche in the WI 3.0 plan is now implemented on feat/wi-aos-evolution-2026-11-29:
+
+- KnowledgeRegistry now streams all Career stale events for the learner, without the prior LIMIT 1000. Malformed stale-event JSON or a non-object payload fails closed.
+- MissionPlanDispatcher persists the exact assessment ID, score, sample size, evidence reference, rubric version and runtime version in the task_queue payload. The task.queued ledger event carries matching fields.
+- RuntimeHost injects its canonical KnowledgeRegistry into AgentRuntime. AgentRuntime rejects a missing registry or a registry backed by another resolved database.
+- AgentRuntime validates the current independent Academy evidence once after task claim/authorization preflight and again after model selection and budget/quota reservation, immediately before the model adapter is invoked. Both validations verify the runtime session on the same SQLite transaction connection as the evidence read.
+- The final-boundary validation appends runtime.skill_evidence.validated; generated artifact metadata records the exact assessment identity, rubric, evidence reference, score, sample size and runtime generation.
+- A stale/changed/incomplete/mismatched qualification is mapped to qualification_stale. TaskScheduler does not recognize this as retryable or terminal, so it blocks the task in BLOCKED_RECONCILIATION. No provider invocation occurs. Any failed final preflight releases the model/compute budget reservation and removes the local provider request increment.
+
+Regression tests AUTHORED / NOT EXECUTED:
+- more than 1,000 unrelated stale events after a relevant invalidation;
+- stale evidence after dispatch blocks before model selection;
+- stale evidence injected after model selection is caught at the final provider boundary;
+- no provider request is made and final-boundary reservations are released;
+- successful artifact includes qualification identity and a validation audit event;
+- dispatcher task payload and task.queued event contain the same evidence snapshot.
+
+### Remaining limitations after this tranche
+
+- The final check establishes the evidence-validity instant immediately before provider invocation. An invalidation that occurs after this boundary while the provider request is already in flight is an in-flight revocation problem; provider cancellation and post-call reconciliation remain separate controls.
+- Reviewer proposal generation is not yet wired to TaskScheduler's existing independent reviewer authority.
+- ContextManifest is not yet persisted in the runtime run record/artifact and ACLs still need fresh pre-provider/tool enforcement.
+- Legacy/manual queue writers without a pinned dispatch snapshot are permitted only when a current exact-runtime independent assessment exists; tasks created by MissionPlanDispatcher require the pinned fields to match.
+- No exact-SHA tests, CI run, provider invocation, runtime startup, worker activation or independent review is claimed.
+
+The P0 code changes do not close AOS-2/AOS-4/AOS-7 acceptance gates. They make the qualification invariant stronger; test execution, review and end-to-end integration are still required.
