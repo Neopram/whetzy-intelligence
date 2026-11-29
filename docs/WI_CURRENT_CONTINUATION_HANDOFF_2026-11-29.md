@@ -1,0 +1,360 @@
+# WI current continuation handoff — 2026-11-29
+## Global Data Intelligence documentation integration
+
+**Owner / final authority:** Founder / Owner (FGT)  
+**Repository:** Neopram/whetzy-intelligence  
+**Canonical release PR:** #25  
+**Branch:** integration/wi-single-release-2026-11-28  
+**Scope:** WI only. Whetzy remains an independent business/security compartment.
+
+## 1. Baseline recovered before documentation integration
+
+- PR #25 was OPEN / DRAFT / unmerged; GitHub reported mergeable=true.
+- Audit-start HEAD: 4582abf1f865f53ff1d04b186030979687e504a7.
+- Base: main at bb51d49097b9f0c00734f32b4b05570a9b5349ec.
+- Compare: 3,586 commits ahead, 0 behind.
+- Changed files at audit start: 555.
+- Exact-HEAD workflow runs returned: 0.
+- Combined status lookup returned 403; CI status is UNKNOWN, not PASS.
+- PR #25 reviews: none; inline review threads: none.
+- PR #24 and #26 remain open/unmerged; PR #26 roadmap changes are present in PR #25's tree.
+- The candidate acceptance registry contains 214 unique controls: 4 PASS, 141 IN_PROGRESS, 67 NOT_STARTED, 2 BLOCKED, 0 WAIVED.
+- Legacy wave gates W0–W11: W0–W10 IN_PROGRESS, W11 BLOCKED; all 12 remain unclosed.
+- Canonical phases 00–20 are a separate roadmap taxonomy. Ten-leap status is another taxonomy. Never add their denominators together.
+
+Refresh live PR metadata after this handoff commit; the audit-start SHA is not the final documentation HEAD.
+
+## 2. GDI documentation now present in the candidate
+
+1. docs/WI_GLOBAL_DATA_INTELLIGENCE_AUDIT_2026-11-29.md
+2. docs/WI_GLOBAL_DATA_INTELLIGENCE_MASTER_PLAN_2026-11-29.md
+3. docs/WI_GLOBAL_DATA_SOURCE_CATALOG_2026-11-29.json
+4. This handoff.
+
+Updated:
+- docs/INDEX.md
+- docs/ROADMAP.md
+- docs/WI_MASTER_TRANSFORMATION_EXECUTION_CHAIN_2026-11-28.md
+- docs/WI_SINGLE_RELEASE_INTEGRATION_LEDGER_2026-11-28.md
+- docs/WI_GLOBAL_CAPABILITY_MATRIX_2026-11-29.json
+- README.md
+
+GDI is recorded as DOCUMENTED_ONLY at the unified capability level. Existing fragments retain their individual implementation states. No new GDI acceptance control was inserted into the canonical 214-control registry.
+
+## 3. What is actually implemented
+
+- AQIL metadata catalog with immutable provider/instrument/dataset records and Owner authentication.
+- Provider rights remain OWNER_RECORDED_UNVERIFIED; providers disabled; datasets QUARANTINED_NOT_RESEARCH_READY; no market payload stored.
+- ExternalProviderRegistry records provider legal/capability dossiers, independent review, FGT approval and revocation; it does not grant data acquisition authority.
+- KnowledgeStore manages source registration, rights-gated enablement, quarantined documents, claims and evidence review.
+- PublicWebResearch performs bounded public search intake, persistent quota, deduplication, hashing, quarantine and audit.
+- SafeWebFetcher provides bounded allowlisted HTTPS retrieval with DNS pinning and redirect validation.
+- feed_ingestion parses bounded RSS/Atom; it is not a scheduler.
+- ResearchIntelligence records source/claim/evidence metadata; it does not fetch URLs.
+- InstitutionalGraph stores sourced time-bounded relations; RuntimeHost wiring remains pending per capability matrix.
+- AQILResearchPipeline blocks execution until rights and point-in-time payload gates pass.
+
+These foundations are not a global data platform. No common ingestion orchestrator, canonical source/dataset/entitlement registry, normalized global archive, global quality engine, temporal snapshot service or departmental data gateway has been demonstrated.
+
+## 4. External source research status
+
+The initial machine-readable catalog maps 20 domains and seed candidates. This is a discovery inventory, not an exhaustive provider dossier.
+
+Public documentation was checked for Signal Lab, World Bank dataset licensing, Eurostat API behavior, ECB SDMX, SEC EDGAR fair-access rules and OpenAlex API rate limits. Individual terms, quotas, historical coverage, commercial rights and live sample retrieval remain to be verified for each dataset.
+
+Signal Lab is discovery-only. Its publisher documents a public Streamable HTTP MCP endpoint, 27 tools and two review-queue mutation tools. The MCP handshake and tool schemas have not been independently tested. WI must not call suggest_source or feedback during discovery. Catalog licenses do not transfer rights to listed providers' data.
+
+## 5. Immediate work order — challenge before building
+
+### GDI-00A — Repository reality audit
+**Status: completed at static-source level.**  
+Exact PR/branch snapshot, current modules, core test files, key RuntimeHost/Mission Control call paths, AQIL storage boundary, provider status and initial gaps are recorded.
+
+### GDI-00B — Finish the source/caller/contract crosswalk
+**Status: NOT_STARTED.**
+- Inspect training-side KnowledgeRegistry versus KnowledgeStore and document their distinct schemas and responsibilities.
+- Inspect SafePdfFetcher versus SafeWebFetcher; decide whether they share transport policy or intentionally remain format-specific.
+- Trace every callsite and route for feed, PDF, web, search, research, AQIL and external-provider modules.
+- Inspect all database ownership, EventLedger boundaries, migrations, retention and backup contracts.
+- Inspect source allowlists, config defaults, provider enablement paths and negative authorization tests.
+- Reconcile institutional graph, context registry, agent memory and research evidence without duplicating entity/claim stores.
+
+### GDI-00C — Complete source discovery and legal dossiers
+**Status: IN_PROGRESS / initial seed only.**
+- Expand candidates across all 20 domains and regional/national open-data portals.
+- For every provider, verify official operator, API/docs, endpoint, auth, limits, update cadence, history, schema, price, terms, license, commercial use, storage, redistribution, attribution, AI use and revocation.
+- Record separate evidence for the catalog compilation and the underlying provider data.
+- Verify MCP endpoint handshake/tool schemas without calling mutation tools.
+- Test only explicitly permitted public read-only endpoints; no accounts, credentials or paid requests.
+- Record unknowns rather than infer them.
+
+### GDI-01 — Architecture decision and contracts
+**Blocked pending GDI-00B/00C and FGT design approval.**
+- Decide canonical source and dataset IDs and relationships to existing stores.
+- Decide whether the global registry extends current tables or is a new bounded module.
+- Define dataset-purpose entitlements, rights evidence, expiry and revocation.
+- Define temporal/provenance/quality contracts and storage compartments.
+- Define migration and rollback strategy before implementation.
+
+### GDI-02 — Registry and gateway
+**Not started; requires express implementation approval.**
+Build only the minimal source/dataset registry, entitlement evaluator, adapter interface, audit boundary and read-only department gateway justified by the ADR.
+
+### GDI-03 — First end-to-end vertical slice
+Select one official macro dataset (World Bank or Eurostat) only after dataset-level rights, history, schema and terms are verified. Demonstrate discovery → entitlement → bounded acquisition → schema validation → provenance → quality → authorized storage → department read → revocation → reproducibility.
+
+### GDI-04 to GDI-10 — Controlled expansion
+Companies/markets; blockchain/DeFi; news/events; climate/geospatial/energy/agriculture; science/technology/cyber/regulation; entity resolution/graph/signals; departmental distribution/resilience. The master plan defines the exit criteria. Expand by measured value, not connector count.
+
+## 6. Questions every tranche must answer
+
+1. Why does this component need to exist if an existing module already has similar responsibility?
+2. Which exact caller uses it, under which authenticated identity and compartment?
+3. What data does it own, and which other service owns the source of truth?
+4. Which exact legal clause permits this exact operation and retention?
+5. What happens when rights expire after data has been cached or derived?
+6. Can a provider's response alter instructions, permissions or routing? It must not.
+7. What prevents a direct API call from bypassing the gateway?
+8. Are two providers semantically comparable before failover?
+9. Can the historical answer be reproduced with the exact dataset version known at that time?
+10. What is the measured CPU/RAM/disk/network cost on the current laptop?
+11. What happens on duplicate delivery, 429, schema drift, partial page, timeout, disk full and process death?
+12. How is Whetzy isolated if WI is compromised or unavailable?
+13. What evidence proves the feature works beyond a class, file, route or dashboard?
+14. What is the rollback, and can it preserve audit history and prior data?
+15. What is the smallest version that proves value without creating permanent maintenance debt?
+
+## 7. Existing WI critical path remains active
+
+GDI does not supersede the release-critical work already in PR #25:
+- Governance and exact target/digest/time-bound ratification.
+- Scheduler, queue-writer parity, budget reconciliation and crash recovery.
+- SQLite transaction, multi-process, migration and restore verification.
+- Academy evidence/certificate/artifact authorization.
+- Mission Control and Headquarters browser E2E.
+- Financial compartment isolation and paper-only research.
+- Whetzy read-only boundary.
+- Exact-HEAD Python/Node/HTTP/integration suite, independent review and cutover gates.
+
+No tests were executed in this documentation tranche. No exact-HEAD Actions run is claimed. Do not mark any control, wave or phase PASS because the documents now exist.
+
+## 8. Safety and approval boundary
+
+This continuation changed documentation only. No application code, schema, migration, database, dependency, provider setting, credential, allowlist, worker, runtime activation, external account, wallet, trading, payment, deployment or Whetzy repository state was changed.
+
+PR #25 remains Draft. No merge or deployment. The next code change requires a separately approved implementation tranche after the GDI contract/overlap review.
+
+## 7. Latest continuation — GDI-00B and AQIL authorization hardening
+
+**Latest snapshot:** 2026-11-29; re-fetch the branch ref before future work.
+
+### Code completed
+- `InstitutionalMarketDataCatalog`: Owner verification now shares the transaction for provider/instrument/dataset writes and catalog snapshot reads.
+- `AQILExperimentRegistry`: Owner verification shares the transaction for preregistration and snapshot reads.
+- `AQILResearchPipeline`: Owner verification shares the transaction for experiment/dataset reads during run preparation, immutable plan writes, execution-status reads and snapshots. The write phase re-verifies Owner after acquiring its own transaction.
+- `ExternalProviderRegistry`: Owner verification shares the transaction for provider dossier creation, capability recording, inventory reads, capability approval and provider revocation.
+- AQIL/provider constructors reject OwnerSessionAuthority database-path mismatches when the authority exposes a database path.
+
+### Regression tests authored
+- `tests/test_institutional_market_data.py`
+- `tests/test_aqil_experiment_registry.py`
+- `tests/test_aqil_research_pipeline.py`
+- `tests/test_external_provider_registry.py`
+
+These tests are NOT EXECUTED. They are evidence of authored regression intent only.
+
+### Documentation
+- `docs/WI_GDI_00B_CROSSWALK_AND_AUTHORIZATION_HARDENING_2026-11-29.md`
+- Updated GDI audit, GDI master plan and single-release integration ledger.
+- `docs/INDEX.md` includes the GDI audit, master plan, source catalog and GDI-00B report.
+
+### Next wave
+Complete the GDI-00B call graph across KnowledgeStore, KnowledgeRegistry, safe web/PDF/feed retrieval, PublicWebResearch, ResearchIntelligence, ExternalProviderRegistry, AQIL construction and Mission Control routes, InstitutionalGraph and DecisionJournal. Identify cross-store boundaries and define outbox/inbox reconciliation before proposing a universal gateway or payload store.
+
+### Safety
+No tests or scripts were executed; no workers, providers, paid services, financial operations, wallets, external ingestion, deployment or merge were activated. Whetzy remains untouched. PR #25 remains Draft.
+
+
+## 8. Mission Control GDI read-path review — next P0
+
+- Confirmed that AQIL Mission Control GET routes call service snapshot methods that now re-check Owner inside the service transaction.
+- Found that KnowledgeStore summary/source/document/claim reads, ResearchIntelligence summary, and PublicWebResearch list/get are protected by Mission Control's route-level Owner precheck, but do not yet demonstrate service-level Owner verification inside the same read transaction.
+- This is a service-boundary/revocation-race gap, not a claim that the routes are publicly unauthenticated.
+- The next implementation wave must add authenticated read facades to those services, pass the exact Owner session from Mission Control, preserve trusted internal call paths where necessary, and add revoked-session/no-read regressions.
+- Do not claim GDI-00B complete until this P0 boundary and the remaining cross-store call graph are reconciled.
+
+## 9. Additional test compatibility
+
+The AQIL paper-portfolio test Owner double was updated to accept the optional transaction connection now supplied by the market-data catalog. This is a test-fixture compatibility change only; no test was run.
+
+
+## 10. GDI service-level read authorization continuation
+
+The service-boundary gap identified in section 8 has been partially closed:
+
+- KnowledgeStore now provides transaction-authenticated summary, source, document and claim read facades.
+- ResearchIntelligence now provides a transaction-authenticated summary facade.
+- PublicWebResearch now provides transaction-authenticated list/detail facades; Owner-invoked search verifies Owner in the quota transaction and again before result persistence.
+- Mission Control passes the exact Owner token to these methods.
+- The persistent OwnerSessionAuthority path is preferred. If persistent sessions are not configured, the existing bootstrap bearer is verified inside the read transaction; this fallback has no per-session revocation semantics.
+- Tests were authored for transaction-bound reads and revoked-session denial. They remain NOT EXECUTED.
+
+### Current continuation boundary
+
+GDI-00B is not complete. Remaining P0/P1 work includes the KnowledgeStore write/review lifecycle and internal call graph, PublicWebResearch external-read lifecycle during revocation, complete Mission Control route inventory, and cross-store consumer/outbox reconciliation. Do not start GDI-01 schemas or activate data ingestion until those boundaries are reconciled.
+
+
+### Public search return-path clarification
+PublicWebResearch re-verifies Owner in its final authenticated detail read before returning a persisted search result. If the session is revoked while the external read is in flight, the remote request itself cannot be undone, but the result is not returned or retried automatically.
+
+
+## 11. Exact live GitHub snapshot after the latest tranche
+
+- Branch HEAD: `0b7f75c969912fdb451cb26779d890c82cba30d3`.
+- PR #25: OPEN / DRAFT / UNMERGED.
+- GitHub PR API: `mergeable=true`, `mergeable_state=clean`.
+- Base: `main@bb51d49097b9f0c00734f32b4b05570a9b5349ec`.
+- Compare: 3,651 commits ahead, 0 behind.
+- PR metadata: 560 changed files, +109,398 additions, -1,505 deletions.
+- Exact-HEAD PR-triggered workflow runs returned: 0.
+- No tests were executed in this continuation. No passing CI or production readiness is claimed.
+
+This live snapshot supersedes older SHA/count metadata in historical sections above. Re-fetch before the next commit or verification.
+
+
+## 9. Continuation — Research and graph trust-boundary audit
+
+- Inspected exact candidate SHA `9ecba2b493bf0a22d036ad660fd2c3c4c1883fab` from PR #25, plus `ResearchIntelligence`, `KnowledgeStore`, `InstitutionalGraph`, their tests and Mission Control wiring.
+- Added `docs/WI_GDI_00B_RESEARCH_AND_GRAPH_TRUST_BOUNDARY_AUDIT_2026-11-29.md` and indexed it in `docs/INDEX.md`.
+- Confirmed Mission Control summary routes call authenticated summary methods. No ResearchIntelligence write route was found in the inspected route/call-site search; no HTTP write bypass is claimed.
+- Identified unresolved service-boundary issues: ResearchIntelligence writer/reviewer methods use caller-supplied identity strings; `promote_claim` does not authenticate Owner/reviewer and assesses outside the promotion transaction; KnowledgeStore `_require_owner` compares an Owner ID string; InstitutionalGraph raw methods remain callable without the optional Owner authority, so all production consumers still need façade proof.
+- This tranche is an audit/documentation change only. No application code, schema, migration or test was modified or executed. No tests, scripts, Actions, runtime, workers, providers, financial actions, Whetzy writes, merge or deployment occurred.
+- GDI-00B remains IN_PROGRESS. GDI remains DOCUMENTED_ONLY at unified capability level. No acceptance control is promoted.
+- Next: complete method-to-caller and object-construction inventory for ResearchIntelligence, KnowledgeStore, InstitutionalGraph and DecisionJournal; then implement the smallest authenticated façade/transaction changes justified by that evidence.
+
+
+## 12. Continuation — GDI-00B consumer and authorization audit
+
+- Re-fetched the integration branch ref before continuing. The inspected ref at audit start was `374c4be40b9068814ceb0cb364cd9cd7f6b354d1`; this supersedes the older SHA quoted inside the preceding research/graph audit.
+- Added `docs/WI_GDI_00B_CONSUMER_AND_AUTHORIZATION_CONTINUATION_AUDIT_2026-11-29.md` and indexed it in `docs/INDEX.md`.
+- Reconciled the GDI technical crosswalk with the exact source findings.
+- ResearchIntelligence: Owner promotion still trusts `owner_id` and `independent_reviewer_id` strings; assessment occurs before the promotion transaction. Evidence review checks only that submitter and reviewer strings differ. These are service-boundary gaps, not evidence of an unauthenticated public HTTP route.
+- KnowledgeStore: Owner governance methods still use ID-equality checks in some paths. Connector ingestion, independent review and Owner governance must remain separate authorities.
+- InstitutionalGraph: Owner facade is transaction-bound, but raw graph primitives remain internal trusted methods; departmental compartment authorization is not implied by Owner authentication.
+- DecisionJournal: authenticated outcome/read facades exist; raw projections remain internal-only.
+- No source implementation changed in this audit. No tests, scripts, Actions or runtime verification were executed. No acceptance control was promoted.
+- Next P0 code work: complete ResearchIntelligence/KnowledgeStore caller inventory; establish whether existing reviewer authority can support claim-bound research review without a parallel registry; implement transaction-bound promotion or fail closed; harden KnowledgeStore governance and reviewed-byte reads; prove graph facade confinement and compartment policy.
+
+### Exact continuation commits
+
+- Audit document: `967b9f71ca294aeb0b9459de0834db8940003dd0`.
+- Documentation index: `d0cfb2c7ca15d7aefe362277dd9cf855cf40c292`.
+- GDI crosswalk: `c20d983473fa50b7417ca5196a179021a8d2a624`.
+- The branch ref must be re-fetched after the next update; these are intermediate documentation commits, not the final candidate SHA.
+
+
+### 13. KnowledgeStore source-rights check/use closure — implemented
+
+- `KnowledgeStore.ingest_document` now re-reads the source under `BEGIN IMMEDIATE` and checks registered host, enabled state and current license status before inserting quarantined bytes.
+- `KnowledgeStore.get_reviewed_document_bytes` now reads document review status and current source rights in one read snapshot; source disablement suspends retrieval even for previously reviewed documents.
+- Added two regression methods in `tests/test_knowledge.py`: ingestion after source disablement must create no row; reviewed bytes must be withheld after source disablement.
+- The tests are AUTHORED / NOT EXECUTED. No test or script was run.
+- This is a focused rights-lifecycle correction. Full KnowledgeStore actor/reviewer authorization, ResearchIntelligence authenticated promotion and graph consumer/compartment proof remain OPEN.
+
+
+- Follow-on correction: `review_document(ACCEPT)` rechecks source enablement and current license status under the same write transaction. An already-ingested document cannot become REVIEWED after its source is disabled; the denial leaves it QUARANTINED.
+- Added the third regression in `tests/test_knowledge.py`. All three rights-lifecycle regressions remain AUTHORED / NOT EXECUTED.
+
+
+## 9. GDI-00B continuation — authenticated research promotion boundary
+
+- Service implementation: `src/wi/research_intelligence.py::promote_claim_authenticated`.
+- Regression source: three additional tests in `tests/test_research_intelligence.py`.
+- Documentation: `docs/WI_GDI_00B_CONSUMER_AND_AUTHORIZATION_CONTINUATION_AUDIT_2026-11-29.md`.
+- Owner verification and claim eligibility recomputation occur after `BEGIN IMMEDIATE`; assessment, promotion row and both ledger events commit atomically.
+- Reviewer verification is deliberately an injected contract requiring `verify_reviewer_in_transaction(... category="RESEARCH", scope="claim:<id>", _connection=db)`. The existing production `OwnerGrantedReviewerAuthority` has not yet been extended or wired to satisfy this contract. The method therefore fails closed with the current incompatible authority rather than accepting a reviewer ID or silently reusing asset-review grants.
+- The tests use a fake authority and are AUTHORED / NOT EXECUTED. They are contract tests, not proof of production reviewer qualification.
+- Next: extend the existing reviewer authority in-place with transaction-bound runtime-session/grant checks and research scope; wire it; then add real-authority revocation/scope/concurrency tests. Continue the KnowledgeStore method/callsite matrix and InstitutionalGraph consumer wiring audit.
+- This is partial GDI-00B implementation only. No acceptance PASS, wave closure, test pass, release readiness or production readiness is claimed. No Actions, tests, scripts, workers, providers, paid operations, financial actions, merge, deployment or Whetzy writes were performed.
+
+
+## 10. Reviewer authority continuation — 2026-11-29
+
+- Extended existing `OwnerGrantedReviewerAuthority` with the Owner-granted `RESEARCH` category and exact `claim:<id>` scopes.
+- Added transaction-bound reviewer verification using the existing `SessionAuthority.verify(..., _connection=...)`; it fails closed unless runtime sessions, Owner sessions and reviewer grants share the same database.
+- Reviewer grant and revocation now verify the Owner session inside the write transaction; grant creation verifies the reviewer runtime session in that same transaction.
+- Added real authority regression source for scope/category, runtime revocation and Owner revocation. Not executed.
+- Updated ResearchIntelligence to consume canonical `ReviewerIdentity.reviewer_id`.
+- **Not complete:** production RuntimeHost/API wiring for ResearchIntelligence; real-composition integration tests; KnowledgeStore legacy actor-ID governance writes; full InstitutionalGraph/DecisionJournal consumer inventory; EventLedger actor consistency and concurrency tests.
+- GDI-00B remains IN PROGRESS. No test execution, Actions, workers, providers, financial operations, merge, deployment or Whetzy writes.
+
+
+### Real authority composition regression source
+
+Added a second integration layer in `tests/test_research_intelligence.py` composing real OwnerSessionAuthority, SessionAuthority, OwnerGrantedReviewerAuthority, ResearchIntelligence and EventLedger over one SQLite database. It covers successful promotion and grant revocation denial. Authored only; not executed. This narrows the prior fake-only gap but does not establish a passing test result or production RuntimeHost/API wiring.
+
+
+## 11. Runtime reviewer composition and authenticated evidence review — 2026-11-29
+
+- Added `reviewer_authority` and `owner_sessions` to the prepared RuntimeHost composition, reusing the existing `OwnerGrantedReviewerAuthority` instance.
+- Mission Control's `attach_runtime_host` now binds that authority to the existing ResearchIntelligence service only after checking the exact database path, canonical Owner identity and exact runtime SessionAuthority instance. Split composition fails closed.
+- Added `ResearchIntelligence.review_evidence_authenticated`: claim lookup, live `RESEARCH` / `claim:<id>` reviewer verification, submitter separation, status update and EventLedger append occur in one `BEGIN IMMEDIATE` transaction. Ledger actor identity comes from the verified reviewer principal.
+- `promote_claim_authenticated` now defaults to the authority attached by RuntimeHost/Mission Control; explicit injection remains available for tests.
+- Regression tests authored for runtime composition, split-database rejection, authenticated review, canonical actor attribution, invalid/revoked-session denial, self-review denial and no mutation after denial. **NOT EXECUTED**.
+- New report: `docs/WI_GDI_00B_RUNTIME_REVIEWER_COMPOSITION_AND_EVIDENCE_REVIEW_2026-11-29.md`.
+- Current implementation commits in this tranche: `6a5a273b89715222b0d63b4daa29b64687b74998`, `5f6a253bbf7b5b3443dfe873cd44c67be16730e2`, `4454e0ff4ec30cdb5b8a1cbe5d3d31b0bacf497b`, `831b63b4dc2f9dfd6ec3232e46d8b3e16def2466`, `d7b04a1140c223e4c294e62282b58c0b7328ff25`, `140962d36d02f33b75dd1de21951288566555663`, `a2d608d6695e0788c9677518f4dd2affab34bc9b`, and the documentation/index commits that follow.
+- GDI-00B remains IN_PROGRESS. KnowledgeStore's legacy actor-ID governance writes, complete research caller inventory, graph/DecisionJournal consumer confinement and actor consistency remain open. No acceptance PASS is claimed.
+- No tests, scripts, Actions, runtime, workers, providers, paid operations, financial actions, merge, deployment or Whetzy writes occurred.
+
+
+
+## 12. KnowledgeStore Owner-governance transaction continuation — 2026-11-29
+
+- Added optional Owner-session authorization to the six existing governance mutations: source registration, enablement, disablement, document review, claim assessment and source-perspective review.
+- On the authenticated path, each mutation begins `BEGIN IMMEDIATE`, verifies the live Owner session on that same SQLite connection, derives the canonical actor/reviewer identity from the verified session, and commits the domain mutation with its EventLedger event.
+- Legacy actor-ID invocation remains for trusted internal compatibility and is not an HTTP authorization contract.
+- Added regression tests for transaction-bound verification, revoked-session denial without mutation, and canonical Owner attribution despite a spoofed reviewer ID. **NOT EXECUTED**.
+- No new HTTP write routes were exposed. Caller inventory and separation of trusted internal primitives from public service boundaries remain required.
+- GDI-00B remains IN_PROGRESS; no acceptance PASS is claimed.
+
+
+## 13. Knowledge and institutional projection composition — 2026-11-29
+
+- Added transaction-bound Owner-session paths to six KnowledgeStore governance writes. Authenticated calls verify Owner inside the same `BEGIN IMMEDIATE` transaction; canonical Owner identity replaces caller-supplied reviewer/assessor IDs.
+- RuntimeHost now prepares the existing InstitutionalGraph, FGT-only graph façade and DecisionJournal over the canonical WI database/EventLedger. Mission Control validates database and OwnerSessionAuthority identity before attaching them.
+- Mission Control host attachment now validates reviewer, graph and journal dependencies before mutating server references; failed attachment leaves the server unattached.
+- Regression tests authored for KnowledgeStore session revocation/canonical actor attribution and Mission Control graph/journal attachment/atomic rejection. **NOT EXECUTED**.
+- These graph/journal services remain dormant: no new HTTP route, agent tool, worker or runtime activation.
+- Remaining GDI-00B work: inventory all KnowledgeStore and ResearchIntelligence callers; prove raw graph and DecisionJournal methods are not exposed to untrusted callers; review compartment policy and EventLedger actor consistency; add real-authority concurrency/revocation coverage; execute exact-SHA verification.
+
+
+## 14. RuntimeHost attachment atomicity correction — 2026-11-29
+
+- Mission Control now requires RuntimeHost and the HTTP server to share the exact same OwnerSessionAuthority object before attachment.
+- Reviewer, graph, DecisionJournal and OwnerCoordinationBridge dependencies are validated/constructed before any in-memory server reference is changed. Identity failure leaves the server unattached.
+- Added tests for canonical Owner authority, graph/journal attachment and no partial mutation on identity mismatch. **NOT EXECUTED**.
+
+
+## 15. Repeatable GDI-00B consumer inventory — 2026-11-29
+
+- Added `scripts/wi_gdi_consumer_inventory.py`, a standard-library AST discovery tool covering `src/` and `tests/` for KnowledgeStore, ResearchIntelligence, InstitutionalGraph, InstitutionalGraphOwnerAccess and DecisionJournal.
+- The report includes target class definitions, imported constructor aliases, constructor calls, candidate method-call references and parse errors. Candidate references require manual triage; they are not proof of receiver type, runtime reachability, authorization or compartment enforcement.
+- Added `tests/test_gdi_consumer_inventory.py` for import-alias/constructor/method discovery and explicit parse-error reporting.
+- Added `docs/WI_GDI_00B_REPEATABLE_CONSUMER_INVENTORY_TOOL_2026-11-29.md` and indexed it in `docs/INDEX.md`.
+- Reproduction commands:
+  - `python scripts/wi_gdi_consumer_inventory.py --output .wi-verification/gdi-consumer-inventory.json`
+  - `python -m unittest tests.test_gdi_consumer_inventory -v`
+- **Neither command was executed.** The regression source is AUTHORED / NOT EXECUTED. No output inventory, test pass, runtime proof or GDI-00B closure is claimed.
+- This is audit tooling only: no application service behavior, schema, database, dependency, provider setting, credential, allowlist, worker, financial operation or Whetzy repository state changed.
+- Next: run against the exact candidate checkout in the clean local verification phase; manually reconcile every candidate with RuntimeHost construction, Mission Control routes, worker/agent composition and trusted internal callers. Continue with EventLedger actor consistency, graph/journal confinement and compartment policy.
+- GDI-00B remains IN_PROGRESS; no acceptance control or wave is promoted. PR #25 remains Draft, unmerged and undeployed.
+
+## 16. InstitutionalGraph / DecisionJournal trust-boundary audit — 2026-11-29
+
+- Added `docs/WI_GDI_00B_GRAPH_JOURNAL_TRUST_BOUNDARY_FOLLOWUP_2026-11-29.md` and indexed it.
+- Re-inspected the current candidate implementations. InstitutionalGraph writes and reads verify FGT when the Owner authority is passed, and the Owner façade binds the authority to the graph database. Raw graph methods still allow omitted authority; the façade does not enforce departmental compartment membership, and neighbor reads have no compartment filter.
+- DecisionJournal's Owner-authenticated outcome resolution and read snapshot are transaction-bound. Proposal creation, envelope submission and forecast recording still accept caller-supplied principal metadata; raw get/scoring projections remain internal-only.
+- EventLedger actor attribution therefore still needs a complete principal-source classification. No historical event is to be rewritten.
+- This is a source audit/documentation tranche only. No tests, scripts, Actions, runtime, workers, providers, financial operations, database mutations, merge, deployment or Whetzy writes were performed.
+- Next: use the repeatable AST inventory, implement runtime-session-bound DecisionJournal writes, define graph compartment enforcement, and prove only authenticated façades are exposed through Mission Control/RuntimeHost/agent/worker composition.
+- GDI-00B remains IN_PROGRESS. No acceptance PASS or wave closure is claimed.
