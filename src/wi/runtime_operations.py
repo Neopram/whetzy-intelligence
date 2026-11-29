@@ -61,6 +61,13 @@ class RuntimeOperationsSupervisor:
             db.execute("""INSERT OR IGNORE INTO runtime_maintenance_state
                 (maintenance_id,last_success_at,last_status)
                 VALUES('daily-retention',NULL,'NEVER_RUN')""")
+            required = {"maintenance_id","last_success_at","last_status",
+                "last_mailbox_erased","last_artifacts_expired","last_contexts_expired"}
+            actual = {row[1] for row in db.execute("PRAGMA table_info(runtime_maintenance_state)")}
+            missing = required - actual
+            if missing:
+                raise RuntimeError("Legacy runtime_maintenance_state schema is missing required columns: "
+                    + ", ".join(sorted(missing)))
 
     def status(self) -> dict:
         with sqlite3.connect(self.database) as db:
