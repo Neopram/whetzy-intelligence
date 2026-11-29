@@ -48,6 +48,12 @@ def attach_runtime_host(server, runtime_host):
     if runtime_host.get("owner_sessions") is not getattr(server,"owner_sessions",None):
         raise RuntimeError("RuntimeHost OwnerSessionAuthority must be the exact Mission Control OwnerSessionAuthority")
     owner_id=server.coordination.owner_id
+    knowledge=getattr(server,"knowledge",None)
+    if knowledge is not None and (
+        getattr(knowledge,"owner_id",None)!=owner_id
+        or getattr(knowledge,"owner_sessions",None) is not getattr(server,"owner_sessions",None)
+    ):
+        raise RuntimeError("KnowledgeStore must use Mission Control's exact canonical OwnerSessionAuthority and Owner identity")
 
     def verify_with_runtime(token):
         try:
