@@ -661,7 +661,8 @@ class TaskSchedulerTests(unittest.TestCase):
                     raise PermissionError("invalid session")
                 return ({"nonce":"live"}, SimpleNamespace(agent_id="reviewer-b",
                     runtime_version="reviewer:v1", departments=("whetzy",),
-                    skills=("audit","independent-review")))
+                    skills=("audit","independent-review"),clearance_level="C0",
+                    compartments=("PUBLIC",)))
         self.scheduler.runtime_sessions = Sessions()
         with sqlite3.connect(self.db) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS skill_assessments(
@@ -697,10 +698,12 @@ class TaskSchedulerTests(unittest.TestCase):
             def verify(self, token, *, _connection=None):
                 if token == "author-session":
                     return ({}, SimpleNamespace(agent_id="agent-a",runtime_version="agent:v1",
-                        departments=("whetzy",),skills=("engineering",)))
+                        departments=("whetzy",),skills=("engineering",),
+                        clearance_level="C0",compartments=("PUBLIC",)))
                 if token == "reviewer-session":
                     return ({}, SimpleNamespace(agent_id="reviewer-b",runtime_version="reviewer:v1",
-                        departments=("whetzy",),skills=("audit","independent-review")))
+                        departments=("whetzy",),skills=("audit","independent-review"),
+                        clearance_level="C0",compartments=("PUBLIC",)))
                 raise PermissionError("invalid session")
         self.scheduler.runtime_sessions = Sessions()
         with sqlite3.connect(self.db) as db:
@@ -727,7 +730,8 @@ class TaskSchedulerTests(unittest.TestCase):
         class Sessions:
             def verify(self, token, *, _connection=None):
                 return ({}, SimpleNamespace(agent_id="reviewer-b",runtime_version="reviewer:v1",
-                    departments=("whetzy",),skills=("audit","independent-review")))
+                    departments=("whetzy",),skills=("audit","independent-review"),
+                    clearance_level="C0",compartments=("PUBLIC",)))
         self.scheduler.runtime_sessions = Sessions()
         claim = self.scheduler.claim_next(agent_id="agent-a",runtime_version="agent:v1")
         self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="agent:v1",
@@ -783,7 +787,8 @@ class TaskSchedulerTests(unittest.TestCase):
         class Sessions:
             def verify(self, token, *, _connection=None):
                 return ({}, SimpleNamespace(agent_id="reviewer",runtime_version="reviewer:v2",
-                    departments=("whetzy",),skills=("audit","independent-review")))
+                    departments=("whetzy",),skills=("audit","independent-review"),
+                    clearance_level="C0",compartments=("PUBLIC",)))
         self.scheduler.runtime_sessions=Sessions()
         claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="agent:v1")
         self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="agent:v1",
