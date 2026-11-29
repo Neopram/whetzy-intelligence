@@ -438,7 +438,8 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  missions=MissionStore(database,ledger,owner_id=owner_id)
  scheduler=TaskScheduler(database,ledger,missions,owner_id=owner_id)
  plan_dispatcher=MissionPlanDispatcher(database=str(database),ledger=ledger,owner_id=owner_id,
-  principals=principals,department_compartments=department_compartments)
+  principals=principals,department_compartments=department_compartments,
+  knowledge_registry=knowledge_registry)
  policy=PolicyEngine(database,owner_id=owner_id,owner_sessions=owner_sessions,ledger=ledger)
  tools={}
  try:
