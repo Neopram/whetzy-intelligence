@@ -49,7 +49,8 @@ class ExecutiveAuthority:
         self.ledger = ledger
         self.owner_id = owner_id
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS executive_authority_audit(
                 audit_id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL,
                 principal_id TEXT NOT NULL, owner_id TEXT NOT NULL, action TEXT NOT NULL,
