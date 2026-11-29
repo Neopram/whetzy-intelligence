@@ -221,5 +221,40 @@ class ActionReconciliationTests(unittest.TestCase):
         self.assertEqual(reconciliations,0)
 
 
+    def test_authenticated_history_and_inventory_verify_inside_read_transaction(self):
+        from wi.owner_auth import OwnerSessionAuthority
+        auth=OwnerSessionAuthority(b"authenticated-owner-session-secret-32bytes!!",
+            self.db,owner_id="owner",ttl_seconds=300)
+        token=auth.issue()
+        observed=[]
+        original=auth.verify
+        def verify_in_transaction(value,*,_connection=None):
+            observed.append(_connection is not None and _connection.in_transaction)
+            return original(value,_connection=_connection)
+        auth.verify=verify_in_transaction
+        self.reconciler.resolve(agent_id="agent-a",idempotency_key="action-key-0001",
+            decision="UNRESOLVED",evidence_ref="case:opened",owner_id="owner")
+        history=self.reconciler.history_authenticated(owner_sessions=auth,
+            owner_session=token,agent_id="agent-a",idempotency_key="action-key-0001")
+        unresolved=self.reconciler.list_unresolved_authenticated(owner_sessions=auth,
+            owner_session=token)
+        self.assertEqual(len(history),1)
+        self.assertIn("action-key-0001",[row["idempotency_key"] for row in unresolved])
+        self.assertEqual(observed,[True,True])
+
+    def test_revoked_owner_session_cannot_read_action_inventory_or_history(self):
+        from wi.owner_auth import OwnerSessionAuthority,OwnerAuthenticationError
+        auth=OwnerSessionAuthority(b"authenticated-owner-session-secret-32bytes!!",
+            self.db,owner_id="owner",ttl_seconds=300)
+        token=auth.issue()
+        auth.revoke(token)
+        with self.assertRaises(OwnerAuthenticationError):
+            self.reconciler.list_unresolved_authenticated(owner_sessions=auth,owner_session=token)
+        with self.assertRaises(OwnerAuthenticationError):
+            self.reconciler.history_authenticated(owner_sessions=auth,owner_session=token,
+                agent_id="agent-a",idempotency_key="action-key-0001")
+
+
+
 if __name__ == "__main__":
     unittest.main()
