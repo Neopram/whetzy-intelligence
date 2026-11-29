@@ -176,3 +176,8 @@ The external provider dossier registry is now included in the transaction-bound 
 ### Mission Control service-boundary gap discovered — 2026-11-29
 
 AQIL GET routes now reach transaction-authenticated service snapshots. However, the KnowledgeStore, ResearchIntelligence and PublicWebResearch GET projections are currently guarded at the Mission Control HTTP boundary without a demonstrated service-level Owner check in the same SQLite read transaction. This is a P0 follow-up for GDI-00B: add authenticated read facades and revoked-session regression tests rather than treating the HTTP precheck as sufficient.
+
+
+### GDI read-service facades added — 2026-11-29
+
+KnowledgeStore, ResearchIntelligence and PublicWebResearch now expose transaction-authenticated read facades for their Owner-facing projections, and Mission Control passes the exact Owner token to those methods. Public web search also re-verifies Owner in the quota and result-persistence transactions. Persistent session authority is preferred; bootstrap-token fallback remains for deployments without session persistence and has no per-session revocation semantics. Regression tests are authored, not executed.
