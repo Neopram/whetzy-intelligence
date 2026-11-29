@@ -326,3 +326,14 @@ The key-rotation coordinator constructor now also rejects split-database wiring 
 Extended the same transaction-bound reviewer verification to the scheduler's direct `complete()` path (not only `review_submission()`). It now re-reads the current task/lease under `BEGIN IMMEDIATE`, verifies the independent evaluator session and skill assessment on that connection, updates the task and any existing `runtime_runs` projection, and appends `task.accepted` atomically. A revoked evaluator or ledger failure cannot commit a terminal transition.
 
 The source review also found three existing scheduler regression methods that restored the wrong EventLedger method after injecting failure: they patched `append_in_transaction` but restored `append`. Corrected all three restorations and extended the completion rollback regression to assert the runtime result projection is rolled back too. These tests are AUTHORED / NOT EXECUTED.
+
+
+### Final external-action revocation boundaries — 2026-11-29
+
+Extended revocation checks through the external execution boundary:
+
+- Task execution revalidates the session after the provider returns and after budget settlement, before artifact publication. If the session was revoked in flight, generated output is discarded, the consumed provider request/budget remains charged, and the task follows the terminal denial path.
+- Tool execution revalidates after policy authorization immediately before adapter invocation. Revocation before invocation releases the reserved tool budget and records a pre-adapter failure. It also revalidates after the adapter returns; if revocation occurred during an external action, the request is marked `UNCERTAIN`, never falsely reported as completed or automatically replayed.
+- Regression tests cover revocation during policy evaluation (adapter not called), revocation during tool adapter execution (uncertain outcome), and revocation during provider generation (no artifact publication; provider usage remains charged).
+
+These checks narrow the race windows and preserve conservative accounting. They do not make a remote provider or external tool transactionally cancellable after invocation; uncertain outcomes still require explicit reconciliation. All regressions are AUTHORED — NOT EXECUTED.
