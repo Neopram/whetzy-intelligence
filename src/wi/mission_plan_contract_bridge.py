@@ -32,20 +32,44 @@ class JarvisMissionPlanBridge:
         self.owner_id = owner_id
 
     @staticmethod
-    def _max_ready_frontier(tasks: list[dict[str, Any]]) -> int:
-        remaining = {task["task_id"]: set(task.get("depends_on", [])) for task in tasks}
-        maximum = 0
-        while remaining:
-            ready = sorted(task_id for task_id, dependencies in remaining.items()
-                           if not dependencies)
-            if not ready:
-                raise ValueError("Mission task graph is cyclic or has unresolved dependencies")
-            maximum = max(maximum, len(ready))
-            for task_id in ready:
-                del remaining[task_id]
-            for dependencies in remaining.values():
-                dependencies.difference_update(ready)
-        return maximum
+    def _max_antichain_width(tasks: list[dict[str, Any]],
+                             execution_order: list[str] | tuple[str, ...]) -> int:
+        """Compute the exact maximum number of mutually incomparable DAG tasks.
+
+        Kahn layer width is not a safe concurrency bound: incomparable tasks can
+        become ready at different depths. Dilworth's theorem gives the maximum
+        antichain as |V| minus the maximum matching in the transitive-closure
+        bipartite graph. Plans are bounded to 100 tasks, so deterministic
+        augmenting-path matching is comfortably bounded.
+        """
+        children = {task["task_id"]: set() for task in tasks}
+        for task in tasks:
+            task_id = task["task_id"]
+            for dependency in task.get("depends_on", []):
+                children[dependency].add(task_id)
+        descendants: dict[str, set[str]] = {}
+        for task_id in reversed(execution_order):
+            closure = set(children[task_id])
+            for child in children[task_id]:
+                closure.update(descendants[child])
+            descendants[task_id] = closure
+
+        matched_right: dict[str, str] = {}
+
+        def augment(left_id: str, visited: set[str]) -> bool:
+            for right_id in sorted(descendants[left_id]):
+                if right_id in visited:
+                    continue
+                visited.add(right_id)
+                previous = matched_right.get(right_id)
+                if previous is None or augment(previous, visited):
+                    matched_right[right_id] = left_id
+                    return True
+            return False
+
+        matching_size = sum(
+            1 for task_id in execution_order if augment(task_id, set()))
+        return len(tasks) - matching_size
 
     def propose_plan(
         self, *, owner_token: str, founder_request_id: str,
@@ -140,10 +164,11 @@ class JarvisMissionPlanBridge:
         parallel_limit = contract.get("resource_limits", {}).get("max_parallel_tasks")
         if isinstance(parallel_limit, bool) or not isinstance(parallel_limit, int) or parallel_limit < 1:
             raise ValueError("MissionContract max_parallel_tasks is invalid")
-        frontier = self._max_ready_frontier(tasks)
-        if frontier > parallel_limit:
+        concurrency_width = self._max_antichain_width(plan_tasks, plan.execution_order)
+        if concurrency_width > parallel_limit:
             raise ValueError(
-                f"Task DAG may expose {frontier} parallel tasks, exceeding the contract limit {parallel_limit}")
+                f"Task DAG has a maximum antichain width of {concurrency_width}, "
+                f"exceeding the contract limit {parallel_limit}")
 
         plan_result = self.dispatcher.propose(
             mission_id=contract["mission_id"], objective=objective,

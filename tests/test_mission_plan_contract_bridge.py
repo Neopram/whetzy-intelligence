@@ -231,6 +231,42 @@ class JarvisMissionPlanBridgeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "parallel tasks"):
             self.propose(tasks=tasks)
 
+    def test_parallel_limit_uses_exact_antichain_width_not_topological_layer_size(self):
+        tasks = [
+            {"task_id": "root", "objective": "Prepare root", "required_skill": "python",
+             "data_class": "INTERNAL", "risk_level": "R1",
+             "scope_ref": "Implement the module", "deliverable_refs": ["module"],
+             "acceptance_criteria": ["Module exists"]},
+            {"task_id": "middle-a", "objective": "Continue branch A", "required_skill": "python",
+             "data_class": "INTERNAL", "risk_level": "R1", "depends_on": ["root"],
+             "scope_ref": "Implement the module", "deliverable_refs": ["module"],
+             "acceptance_criteria": ["Branch A prepared"]},
+            {"task_id": "leaf-a", "objective": "Finish branch A", "required_skill": "testing",
+             "data_class": "INTERNAL", "risk_level": "R1", "depends_on": ["middle-a"],
+             "scope_ref": "Run its tests", "deliverable_refs": ["module"],
+             "acceptance_criteria": ["Tests pass"]},
+            {"task_id": "branch-b", "objective": "Continue branch B", "required_skill": "python",
+             "data_class": "INTERNAL", "risk_level": "R1", "depends_on": ["root"],
+             "scope_ref": "Implement the module", "deliverable_refs": ["module"],
+             "acceptance_criteria": ["Branch B prepared"]},
+            {"task_id": "independent", "objective": "Independent check", "required_skill": "testing",
+             "data_class": "INTERNAL", "risk_level": "R1",
+             "scope_ref": "Run its tests", "deliverable_refs": ["module"],
+             "acceptance_criteria": ["Independent check complete"]},
+        ]
+        # Kahn layers have sizes 2, 2, 1, but {leaf-a, branch-b, independent}
+        # is an antichain of size 3 and can execute concurrently.
+        from wi.orchestration import build_plan
+        parsed = build_plan(mission_id="width-check", objective="Check width",
+            tasks=[{k:v for k,v in task.items() if k not in {"scope_ref","deliverable_refs"}}
+                   for task in tasks])
+        self.assertEqual(JarvisMissionPlanBridge._max_antichain_width(
+            [{k:v for k,v in task.items() if k not in {"scope_ref","deliverable_refs"}}
+             for task in tasks], parsed.execution_order), 3)
+        proposal = self.proposal(resource_limits={"max_parallel_tasks": 2})
+        with self.assertRaisesRegex(ValueError, "maximum antichain width of 3"):
+            self.propose(proposal=proposal, tasks=tasks)
+
     def test_tasks_must_reference_explicit_included_scope(self):
         tasks = self.tasks()
         tasks[0]["scope_ref"] = "Production deployment"
