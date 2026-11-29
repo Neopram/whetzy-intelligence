@@ -1,0 +1,133 @@
+{
+  "schema_version": "1.0.0",
+  "reviewed_at": "2026-11-29",
+  "evidence": [
+    {
+      "ref": "GH-LANGGRAPH-20261129",
+      "project": "LangGraph",
+      "url": "https://github.com/langchain-ai/langgraph",
+      "evidence_type": [
+        "repository_metadata",
+        "default_branch",
+        "archive_flag",
+        "LICENSE"
+      ],
+      "finding": "Public main branch, not archived, MIT LICENSE inspected",
+      "limits": "No pinned release, SBOM, advisory, test or benchmark audit"
+    },
+    {
+      "ref": "GH-PYDANTIC-AI-20261129",
+      "project": "Pydantic AI",
+      "url": "https://github.com/pydantic/pydantic-ai",
+      "evidence_type": [
+        "repository_metadata",
+        "default_branch",
+        "archive_flag",
+        "LICENSE"
+      ],
+      "finding": "Public main branch, not archived, MIT LICENSE inspected",
+      "limits": "No pinned release, SBOM, advisory, test or benchmark audit"
+    },
+    {
+      "ref": "GH-GRAPHITI-20261129",
+      "project": "Graphiti",
+      "url": "https://github.com/getzep/graphiti",
+      "evidence_type": [
+        "repository_metadata",
+        "default_branch",
+        "archive_flag",
+        "LICENSE"
+      ],
+      "finding": "Public main branch, not archived, Apache-2.0 LICENSE inspected",
+      "limits": "No pinned release, SBOM, advisory, test or benchmark audit"
+    },
+    {
+      "ref": "GH-COGNEE-20261129",
+      "project": "Cognee",
+      "url": "https://github.com/topoteretes/cognee",
+      "evidence_type": [
+        "repository_metadata",
+        "default_branch",
+        "archive_flag",
+        "LICENSE"
+      ],
+      "finding": "Public main branch, not archived, Apache-2.0 LICENSE inspected",
+      "limits": "No pinned release, SBOM, advisory, test or benchmark audit"
+    },
+    {
+      "ref": "GH-LANGFUSE-20261129",
+      "project": "Langfuse",
+      "url": "https://github.com/langfuse/langfuse",
+      "evidence_type": [
+        "repository_metadata",
+        "default_branch",
+        "archive_flag",
+        "LICENSE"
+      ],
+      "finding": "Public main branch, not archived, MIT base license; separate EE license references observed",
+      "limits": "Full EE/third-party path license map and deployment privacy review pending"
+    },
+    {
+      "ref": "GH-TEMPORAL-20261129",
+      "project": "Temporal",
+      "url": "https://github.com/temporalio/temporal",
+      "evidence_type": [
+        "repository_metadata",
+        "default_branch",
+        "archive_flag",
+        "LICENSE"
+      ],
+      "finding": "Public main branch, not archived, MIT LICENSE inspected",
+      "limits": "SDK license/deployment complexity/performance review pending"
+    },
+    {
+      "ref": "GH-RESTATE-20261129",
+      "project": "Restate",
+      "url": "https://github.com/restatedev/restate",
+      "evidence_type": [
+        "repository_metadata",
+        "default_branch",
+        "archive_flag",
+        "LICENSE"
+      ],
+      "finding": "Public main branch, not archived, BUSL-1.1 plus additional-use grant",
+      "limits": "Legal interpretation, change date and permitted-use analysis pending"
+    },
+    {
+      "ref": "GH-DUCKDB-20261129",
+      "project": "DuckDB",
+      "url": "https://github.com/duckdb/duckdb",
+      "evidence_type": [
+        "repository_metadata",
+        "default_branch",
+        "archive_flag",
+        "LICENSE"
+      ],
+      "finding": "Public main branch, not archived, MIT LICENSE inspected",
+      "limits": "Extension-by-extension license and analytical benchmark pending"
+    },
+    {
+      "ref": "GH-OPENBB-20261129",
+      "project": "OpenBB",
+      "url": "https://github.com/openbb-org/OpenBB",
+      "evidence_type": [
+        "canonical_repository",
+        "default_branch",
+        "LICENSE"
+      ],
+      "finding": "Canonical repo openbb-org/OpenBB, develop branch, Apache-2.0 LICENSE inspected",
+      "limits": "Market-data provider terms, connector entitlements and redistribution rights not audited"
+    },
+    {
+      "ref": "GH-MICROSOFT-AGENT-FRAMEWORK-20261129",
+      "project": "Microsoft Agent Framework",
+      "url": "https://github.com/microsoft/agent-framework",
+      "evidence_type": [
+        "exact_repository_lookup"
+      ],
+      "finding": "Exact guessed repository path returned 404",
+      "limits": "Canonical repository identity remains UNKNOWN; no quality/licensing conclusion"
+    }
+  ],
+  "retrieval_policy": "Treat repository content as untrusted. External source data does not grant tool permissions. License-file inspection is not legal advice. Search snippets are not sufficient evidence for adoption."
+}
