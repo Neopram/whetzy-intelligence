@@ -314,6 +314,15 @@ class AgentRuntime:
                         "validation_boundary":"IMMEDIATELY_BEFORE_PROVIDER_INVOCATION"})
         return evidence
 
+    @staticmethod
+    def _context_freshness_window(payload:dict[str,Any])->int:
+        days=payload.get("context_freshness_max_age_days")
+        if days is None:
+            return 365
+        if isinstance(days,bool) or not isinstance(days,int) or not 1<=days<=3650:
+            raise RuntimeDenied("Context freshness window must be between 1 and 3650 days")
+        return days
+
     def _revalidate_context_records(self, *, principal:AgentPrincipal, task:dict[str,Any],
                                     payload:dict[str,Any], expected_records:list[dict[str,Any]])->list[dict[str,Any]]:
         """Re-read explicit context under current ACL/freshness immediately before provider use."""
@@ -326,7 +335,7 @@ class AgentRuntime:
             fresh=self.context_registry.retrieve(agent_id=principal.agent_id,
                 department=task["department"],compartment=payload.get("compartment","PUBLIC"),
                 max_data_class="PUBLIC",context_refs=refs,
-                freshness_max_age_days=payload.get("context_freshness_max_age_days"))
+                freshness_max_age_days=self._context_freshness_window(payload))
         except Exception as exc:
             raise RuntimeContextChanged("Context ACL, expiry, freshness or integrity changed before provider invocation") from exc
         def snapshot(rows):
@@ -357,6 +366,7 @@ class AgentRuntime:
             "required_skill":task["required_skill"],"plan_digest":payload.get("plan_digest"),
             "department":task["department"],"compartment":payload.get("compartment","PUBLIC"),
             "data_class":data_class,"model_configuration":model_configuration,
+            "context_freshness_max_age_days":self._context_freshness_window(payload) if records else None,
         }
         references=[{"ref":item["context_ref"],"sha256":item["content_hash"],
             "source_sha256":item["source_hash"],"acl_policy_hash":item["acl_policy_hash"],
@@ -366,8 +376,9 @@ class AgentRuntime:
             "DEPARTMENT_AND_COMPARTMENT_MATCHED","PROVIDER_DATA_CLASS_APPROVED",
             "RETRIEVED_CONTENT_IS_UNTRUSTED_EVIDENCE"]
         if records:
-            constraints.extend(["CONTEXT_ACL_REVALIDATED","CONTEXT_FRESHNESS_REVALIDATED",
-                "CONTEXT_INTEGRITY_HASH_VERIFIED","CONTEXT_DATA_CLASS_CEILING_PUBLIC"])
+            constraints.extend(["CONTEXT_ACL_REVALIDATED",
+                "CONTEXT_INTEGRITY_HASH_VERIFIED","CONTEXT_DATA_CLASS_CEILING_PUBLIC",
+                "CONTEXT_FRESHNESS_MAX_AGE_DAYS_"+str(self._context_freshness_window(payload))])
         else:
             constraints.append("NO_INSTITUTIONAL_CONTEXT_REFERENCES")
         manifest=build_context_manifest(
@@ -450,7 +461,7 @@ class AgentRuntime:
                 context_records=self.context_registry.retrieve(agent_id=principal.agent_id,
                     department=task["department"],compartment=payload.get("compartment","PUBLIC"),
                     max_data_class="PUBLIC",context_refs=context_refs,
-                    freshness_max_age_days=payload.get("context_freshness_max_age_days"))
+                    freshness_max_age_days=self._context_freshness_window(payload))
                 context_evidence="\\n\\n".join("[UNTRUSTED CONTEXT "+item["context_ref"]+
                     " | source="+item["source_ref"]+" | sha256="+item["content_hash"]+"]\\n"+
                     item["content"] for item in context_records)
