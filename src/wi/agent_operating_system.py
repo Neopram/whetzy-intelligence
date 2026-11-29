@@ -59,7 +59,13 @@ def _reject_secrets(value: Any, path: str = "value") -> None:
     if isinstance(value, dict):
         for key, child in value.items():
             normalized = str(key).strip().lower().replace("-", "_")
-            if normalized in _SECRET_KEYS:
+            wrapped = "_" + normalized + "_"
+            sensitive = any(
+                normalized == secret or normalized.startswith(secret + "_")
+                or normalized.endswith("_" + secret) or ("_" + secret + "_") in wrapped
+                for secret in _SECRET_KEYS
+            )
+            if sensitive:
                 raise ValueError(f"Secret-bearing field is prohibited: {path}.{key}")
             _reject_secrets(child, f"{path}.{key}")
     elif isinstance(value, list):
@@ -299,7 +305,10 @@ def build_team_proposal(
             if task["risk_level"] not in candidate.get("risk_levels", []):
                 continue
             capacity = candidate.get("capacity_units")
-            if isinstance(capacity, bool) or not isinstance(capacity, int) or capacity < load.get(reviewer_id, 0) + 1:
+            current_load = load.get(reviewer_id, candidate.get("current_load_units", 0))
+            if (isinstance(capacity, bool) or not isinstance(capacity, int) or capacity < 1
+                    or isinstance(current_load, bool) or not isinstance(current_load, int) or current_load < 0
+                    or capacity < current_load + 1):
                 continue
             evidence = _skill_evidence(candidate, task["review_skill"], configuration_generation, now_dt, floor)
             if evidence is None or (reviewer_id not in team and len(team) >= max_team_size):
