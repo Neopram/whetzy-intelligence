@@ -1188,3 +1188,22 @@ Fetch exact PR metadata and verify all files after this section commit; do not i
 - MissionContract regression tests are AUTHORED / NOT EXECUTED.
 - No natural-language parser, Founder Direct Line route/UI, mission persistence, PolicyEngine approval or dispatcher handoff has been added.
 - No worker/provider/model/channel/VM/deployment activated; no financial operation or Whetzy write.
+
+ 
+## JARVIS structured MissionContract API integration — 2026-11-29
+
+### Files changed
+- `src/wi/jarvis_mission_contracts.py` — Owner/source-bound contract preparation; reads the original coordination message by exact ID, verifies FGT sender, recomputes full payload digest and binds the pure contract.
+- `src/wi/mission_control.py` — Owner-authenticated `POST /api/owner/jarvis/mission-contract/propose`; error classes mapped to 400/403/404/409/503.
+- `tests/test_jarvis_mission_contracts.py` — tests for deterministic response, no dispatch/persistence, EUR spend HOLD, non-Owner, non-Founder source, tampered body, missing message, caller-supplied hash, default-deny authority and database split.
+- `tests/test_agent_operating_system.py` — MissionContract tests also require explicit scope_out.
+
+### Security/side-effect boundary
+- MissionContract source hash is computed from stored CoordinationFabric message content + canonical metadata; the client cannot supply the source hash.
+- Only ExecutiveAuthority's append-only mandate audit is written. No MissionStore/task_queue record is created.
+- No dispatcher, provider, worker, mailbox process or external channel is invoked.
+- The endpoint accepts structured proposal fields only; no LLM is used to parse Founder text.
+- A successful proposal is not an approval and cannot dispatch.
+
+### Test state
+New tests remain AUTHORED / NOT EXECUTED. No claim of route tests, integration tests, CI or suite passing.
