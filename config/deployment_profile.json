@@ -120,7 +120,11 @@
     "local_cloudflare_tunnel": "PREPARED_NOT_CONFIGURED",
     "integration_base_sha": "f19b28064a05f3f9bb31f534437b6cdd1bff3ff1",
     "windows_cloudflared_bootstrap": "MERGED_NOT_EXECUTED",
-    "windows_cloudflared_bootstrap_merge_sha": "f19b28064a05f3f9bb31f534437b6cdd1bff3ff1"
+    "windows_cloudflared_bootstrap_merge_sha": "f19b28064a05f3f9bb31f534437b6cdd1bff3ff1",
+    "documentation_checkpoint_base_sha": "ba62d7f82417c9ac80038335371f829bebd85f95",
+    "windows_bootstrap_merge_sha": "f19b28064a05f3f9bb31f534437b6cdd1bff3ff1",
+    "account_configuration": "NOT_CONFIGURED",
+    "windows_execution": "NOT_EXECUTED"
   },
   "local_access_gateway": {
     "provider": "Cloudflare Tunnel + Cloudflare Access",
