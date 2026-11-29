@@ -433,11 +433,11 @@ class InstitutionalGovernanceEngine:
                     "evidence_refs":evidence_refs})
 
     def recuse(self, *, agent_token: str, docket_id: str, reason_ref: str) -> None:
-        actor = self._agent(agent_token)
         if not isinstance(reason_ref,str) or not reason_ref.strip():
             raise ValueError("Conflict-of-interest evidence is required")
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            actor = self._agent(agent_token, _connection=db)
             docket = db.execute("SELECT body_id,status FROM governance_dockets WHERE docket_id=?",
                                 (docket_id,)).fetchone()
             if docket is None:raise KeyError(docket_id)
@@ -453,7 +453,6 @@ class InstitutionalGovernanceEngine:
 
     def submit_motion(self, *, agent_token: str, docket_id: str, motion_id: str,
                       text: str, evidence_refs: list[str]) -> None:
-        actor = self._agent(agent_token)
         if not all(isinstance(x, str) and x.strip() for x in (motion_id, text)):
             raise ValueError("Motion identity and text are required")
         if not isinstance(evidence_refs, list) or not evidence_refs or any(
@@ -461,6 +460,7 @@ class InstitutionalGovernanceEngine:
             raise ValueError("Motion evidence references are required")
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            actor = self._agent(agent_token, _connection=db)
             docket = db.execute("SELECT body_id,status FROM governance_dockets WHERE docket_id=?",
                                 (docket_id,)).fetchone()
             if docket is None:raise KeyError(docket_id)
@@ -481,11 +481,11 @@ class InstitutionalGovernanceEngine:
 
     def vote(self, *, agent_token: str, docket_id: str, motion_id: str,
              choice: str, rationale_ref: str) -> None:
-        actor = self._agent(agent_token)
         if choice not in {"FOR", "AGAINST", "ABSTAIN"} or not isinstance(rationale_ref,str) or not rationale_ref.strip():
             raise ValueError("Vote choice and rationale are required")
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            actor = self._agent(agent_token, _connection=db)
             docket = db.execute("SELECT body_id,status,author_id FROM governance_dockets WHERE docket_id=?",
                                 (docket_id,)).fetchone()
             if docket is None:raise KeyError(docket_id)
@@ -514,9 +514,9 @@ class InstitutionalGovernanceEngine:
                 payload={"seat_id":seat["seat_id"],"choice":choice,"rationale_ref":rationale_ref})
 
     def close_docket(self, *, agent_token: str, docket_id: str, motion_id: str) -> dict[str, Any]:
-        actor = self._agent(agent_token)
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            actor = self._agent(agent_token, _connection=db)
             docket = db.execute("SELECT * FROM governance_dockets WHERE docket_id=?",
                                 (docket_id,)).fetchone()
             if docket is None:
@@ -601,7 +601,7 @@ class InstitutionalGovernanceEngine:
             raise ValueError("Owner rationale evidence is required")
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            actor = self._owner(owner_token)
+            actor = self._owner(owner_token, _connection=db)
             row = db.execute("""SELECT r.outcome,r.decision_digest,d.body_id,d.requires_owner
                 FROM governance_resolutions r JOIN governance_dockets d USING(docket_id)
                 WHERE r.docket_id=?""", (docket_id,)).fetchone()
@@ -714,7 +714,7 @@ class InstitutionalGovernanceEngine:
         now = utc_now()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            actor = self._owner(owner_token)
+            actor = self._owner(owner_token, _connection=db)
             row = db.execute(
                 "SELECT outcome,owner_decision FROM governance_resolutions WHERE docket_id=?",
                 (docket_id.strip(),),
@@ -747,7 +747,6 @@ class InstitutionalGovernanceEngine:
                                 assumptions: list[str], dissent_refs: list[str],
                                 risks: list[str], recommendation_ref: str,
                                 implementation_refs: list[str] | None = None) -> dict[str, Any]:
-        actor=self._owner(owner_token)
         if not isinstance(docket_id,str) or not docket_id.strip():
             raise ValueError("docket_id is required")
         context_refs=self._journal_refs(context_refs,"context_refs",required=True)
@@ -771,6 +770,7 @@ class InstitutionalGovernanceEngine:
         at=utc_now()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            actor = self._owner(owner_token, _connection=db)
             row=db.execute("""SELECT d.title,d.question,d.evidence_json,r.decision_digest,
                 r.owner_decision,r.owner_rationale_ref,r.outcome
                 FROM governance_dockets d JOIN governance_resolutions r USING(docket_id)
@@ -808,7 +808,6 @@ class InstitutionalGovernanceEngine:
                             mission_id: str, version_id: str,
                             review_case_id: str) -> dict[str, Any]:
         """Bind a ratified decision to an Owner-approved mission and independently reviewed immutable artifact version."""
-        actor = self._owner(owner_token)
         for value, field in ((docket_id, "docket_id"), (mission_id, "mission_id"),
                              (version_id, "version_id"), (review_case_id, "review_case_id")):
             if not isinstance(value, str) or not value.strip() or len(value) > 200:
@@ -816,6 +815,7 @@ class InstitutionalGovernanceEngine:
         at = utc_now()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            actor = self._owner(owner_token, _connection=db)
             decision = db.execute("""SELECT d.author_id,r.outcome,r.owner_decision,r.decision_digest
                 FROM governance_dockets d JOIN governance_resolutions r USING(docket_id)
                 WHERE d.docket_id=?""", (docket_id,)).fetchone()
@@ -941,15 +941,6 @@ class InstitutionalGovernanceEngine:
     def review_implementation(self, *, agent_token: str, docket_id: str,
                               link_id: str, review_state: str,
                               rationale_ref: str, evidence_refs: list[str]) -> dict[str, Any]:
-        claims, principal = self.runtime_sessions.verify(agent_token)
-        reviewer_id = getattr(principal, "agent_id", None)
-        if not isinstance(reviewer_id, str) or reviewer_id not in self.agent_ids:
-            raise PermissionError("Implementation reviewer must be a registered institutional agent")
-        allowed_departments = {"whetzy-audit","financial-audit","global-audit","research-ventures"}
-        allowed_skills = {"quality-assurance","systematic-review","audit-trail-integrity"}
-        if not (set(getattr(principal, "departments", ())) & allowed_departments
-                and set(getattr(principal, "skills", ())) & allowed_skills):
-            raise PermissionError("Independent implementation review requires an approved audit/research department and review competency")
         if not isinstance(review_state, str) or review_state not in {"ACCEPTED","REWORK_REQUIRED","REJECTED"}:
             raise ValueError("Unsupported post-implementation review state")
         if not isinstance(rationale_ref, str) or not rationale_ref.strip() or len(rationale_ref) > 500:
@@ -958,6 +949,15 @@ class InstitutionalGovernanceEngine:
         at = utc_now()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            claims, principal = self.runtime_sessions.verify(agent_token, _connection=db)
+            reviewer_id = getattr(principal, "agent_id", None)
+            if not isinstance(reviewer_id, str) or reviewer_id not in self.agent_ids:
+                raise PermissionError("Implementation reviewer must be a registered institutional agent")
+            allowed_departments = {"whetzy-audit","financial-audit","global-audit","research-ventures"}
+            allowed_skills = {"quality-assurance","systematic-review","audit-trail-integrity"}
+            if not (set(getattr(principal, "departments", ())) & allowed_departments
+                    and set(getattr(principal, "skills", ())) & allowed_skills):
+                raise PermissionError("Independent implementation review requires an approved audit/research department and review competency")
             link = db.execute("""SELECT payload_json FROM governance_decision_journal
                 WHERE entry_id=? AND docket_id=? AND event_type='IMPLEMENTATION_LINKED'""",
                 (link_id, docket_id)).fetchone()
@@ -1044,7 +1044,6 @@ class InstitutionalGovernanceEngine:
     def append_decision_outcome(self, *, owner_token: str, docket_id: str,
                                 outcome: str, outcome_refs: list[str],
                                 implementation_refs: list[str] | None = None) -> dict[str, Any]:
-        actor=self._owner(owner_token)
         if not isinstance(outcome,str) or not outcome.strip() or len(outcome)>2000:
             raise ValueError("A bounded post-decision outcome statement is required")
         outcome_refs=self._journal_refs(outcome_refs,"outcome_refs",required=True)
@@ -1052,6 +1051,7 @@ class InstitutionalGovernanceEngine:
         at=utc_now()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            actor = self._owner(owner_token, _connection=db)
             if not db.execute("SELECT 1 FROM governance_dockets WHERE docket_id=?",(docket_id,)).fetchone():
                 raise KeyError(docket_id)
             if not db.execute("""SELECT 1 FROM governance_decision_journal
