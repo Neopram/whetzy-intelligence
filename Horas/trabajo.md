@@ -566,3 +566,17 @@ El árbol integrado conserva el modelo preparado/no iniciado. No se activaron wo
 - Se confirmó que el pipeline upstream genera el paquete MSI mediante `wixl`; no se presupone que todo asset MSI lleve firma Authenticode.
 - El instalador exige siempre el SHA-256 publicado del release fijado. Si Authenticode está presente, debe ser válido y el editor debe identificar Cloudflare; si el estado es `NotSigned`, permite continuar únicamente tras validar el hash exacto. Cualquier otro estado bloquea.
 - El runbook, índice y perfil de despliegue ya describen esta política; no afirmar que el MSI necesariamente está firmado.
+
+## 23. Windows Cloudflare Tunnel bootstrap integrated — 2026-11-29
+
+- PR #37 — `ops(deploy): complete Windows Cloudflare Tunnel bootstrap with Access JWT validation` — MERGED.
+- Merge commit: `f19b28064a05f3f9bb31f534437b6cdd1bff3ff1`.
+- Canonical base at the merge: `main@c7bc73bf0362f1fd95d146910d72dda08f5af600`.
+- `main` now includes the pinned Cloudflare `2026.11.2` Windows AMD64 MSI installer; SHA-256 pin; conditional Authenticode validation; config generator with current Tunnel UUID, protected creds, Access team and AUD; `originRequest.access.required: true`; fail-closed runner with Owner policy attestation; and the health-probe Host-bypass guard.
+- Cloudflare official release checksum confirmed for the Windows AMD64 MSI: `b74b40da283fdbb45122b32af4d00b4227c80fb222c3b5ec0634a82f712c5836`.
+- Cloudflare docs confirm `cloudflared` validates `Cf-Access-Jwt-Assertion` using the exact Team name and application AUD before proxying L7 traffic to WI.
+- No MSI installed, no PowerShell executed on the Windows host, no Cloudflare login/application/Allow policy/Tunnel/DNS route or Tunnel process created. No WI Mission Control server started.
+- Tests remain authored/not executed on the final merge SHA. GitHub Actions reported no PR-triggered workflow run for the PR head at the time checked.
+- RuntimeHost, workers, agent principals, model/research providers, wallet connections, live financial execution and payment services remain disabled.
+
+**Result:** Windows Cloudflare bootstrap software integrated into `main`; first host setup and Cloudflare account-side configuration still pending. No remote access is claimed.
