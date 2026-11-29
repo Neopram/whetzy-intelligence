@@ -228,6 +228,15 @@
         "src/wi/mission_control.py"
       ],
       "gap": "New independent Cognitive Council protocol, dissent preservation and Adversarial Twin remain proposal-only."
+    },
+    {
+      "domain": "venture_business",
+      "capability": "OpportunityRegistry research pipeline and Owner approval",
+      "state": "IMPLEMENTED",
+      "evidence": [
+        "src/wi/institutional.py::OpportunityRegistry"
+      ],
+      "gap": "Not RuntimeHost-wired; Owner approval is transaction-bound after 2026-11-29 hardening; external market-data integration and outcome tracking remain pending."
     }
   ],
   "external_adoption_status": "No external repositories installed or executed in this tranche."
