@@ -37,7 +37,13 @@ class RuntimeKeyRotationCoordinator:
             raise ValueError("Key rotation coordinator and ledger must share one database")
         if not owner_id or not owner_id.strip():
             raise ValueError("Canonical Owner identity is required")
-        self.database = str(database)
+        self.database = str(Path(database).resolve())
+        for component_name, component in (("OwnerSessionAuthority", owner_sessions),
+                ("SessionAuthority", runtime_sessions)):
+            component_database = getattr(component, "database", None)
+            if component_database is None or Path(component_database).resolve() != Path(self.database):
+                raise ValueError(
+                    f"RuntimeKeyRotationCoordinator and {component_name} must share one SQLite database")
         self.ledger = ledger
         self.owner_sessions = owner_sessions
         self.runtime_sessions = runtime_sessions
