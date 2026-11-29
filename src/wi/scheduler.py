@@ -418,7 +418,8 @@ class TaskScheduler:
                 assessment=registry.latest_assessment_in_transaction(
                     _connection,learner_id=reviewer_id,skill_id=review_skill,
                     runtime_version=reviewer_version)
-                if assessment is not None:
+                if (assessment is not None
+                        and assessment.get("evaluator_id") != task.get("assigned_agent_id")):
                     qualified_reviews.append((review_skill,assessment))
             if not qualified_reviews:
                 raise PermissionError(
