@@ -392,40 +392,38 @@ class ContextRegistry:
     def export_owner(self, *, owner_id: str, context_ref: str,
                      _owner_sessions: Any = None,
                      _owner_session: str | None = None) -> dict[str, Any]:
-        """Export encrypted context to FGT with integrity verification and an audit event."""
+        """Export encrypted context under one Owner-authenticated read/audit transaction."""
         if _owner_sessions is None and owner_id != self.owner_id:
             raise ContextAccessDenied("Only the canonical Owner may export institutional context")
         if not self.protection_ready:
             raise RuntimeError("Context encryption is unavailable; refusing plaintext export")
-        with sqlite3.connect(self.database) as db:
-            db.execute("BEGIN")
-            owner_id=self._authorize_owner(db,owner_id,_owner_sessions,_owner_session)
-            db.row_factory=sqlite3.Row
-            row=db.execute("SELECT * FROM institutional_context WHERE context_ref=?",
-                (context_ref,)).fetchone()
-        if row is None:raise KeyError(context_ref)
-        try:
-            ciphertext=base64.b64decode(row["content"],validate=True)
-            plaintext=self.encryption_provider.decrypt(ciphertext)
-        except Exception as exc:
-            raise RuntimeError("Context decryption failed; export withheld") from exc
-        if not isinstance(plaintext,bytes) or hashlib.sha256(plaintext).hexdigest()!=row["content_hash"]:
-            raise RuntimeError("Context integrity verification failed; export withheld")
         with sqlite3.connect(self.database,timeout=10) as db:
+            db.row_factory=sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             owner_id=self._authorize_owner(db,owner_id,_owner_sessions,_owner_session)
+            row=db.execute("SELECT * FROM institutional_context WHERE context_ref=?",
+                (context_ref,)).fetchone()
+            if row is None:
+                raise KeyError(context_ref)
+            try:
+                ciphertext=base64.b64decode(row["content"],validate=True)
+                plaintext=self.encryption_provider.decrypt(ciphertext)
+            except Exception as exc:
+                raise RuntimeError("Context decryption failed; export withheld") from exc
+            if not isinstance(plaintext,bytes) or hashlib.sha256(plaintext).hexdigest()!=row["content_hash"]:
+                raise RuntimeError("Context integrity verification failed; export withheld")
             self.ledger.append_in_transaction(db,actor_id=owner_id,actor_version="owner-session",
                 domain=row["department"],event_type="context.owner_exported",
                 aggregate_id=context_ref,correlation_id=context_ref,
                 payload={"content_hash":row["content_hash"],"data_class":row["data_class"],
                     "enabled":bool(row["enabled"])})
-        return {"context_ref":context_ref,"department":row["department"],
-            "compartment":row["compartment"],"data_class":row["data_class"],
-            "source_ref":row["source_ref"],"source_hash":row["source_hash"],
-            "content_hash":row["content_hash"],"provenance":json.loads(row["provenance_json"]),
-            "published_at":row["published_at"],"expires_at":row["expires_at"],
-            "enabled":bool(row["enabled"]),"content":plaintext.decode("utf-8"),
-            "trust":"UNTRUSTED_EVIDENCE"}
+            return {"context_ref":context_ref,"department":row["department"],
+                "compartment":row["compartment"],"data_class":row["data_class"],
+                "source_ref":row["source_ref"],"source_hash":row["source_hash"],
+                "content_hash":row["content_hash"],"provenance":json.loads(row["provenance_json"]),
+                "published_at":row["published_at"],"expires_at":row["expires_at"],
+                "enabled":bool(row["enabled"]),"content":plaintext.decode("utf-8"),
+                "trust":"UNTRUSTED_EVIDENCE"}
 
     def place_legal_hold_authenticated(self, *, owner_sessions: Any, owner_session: str,
             context_ref: str, hold_ref: str, reason_ref: str) -> dict[str, Any]:
