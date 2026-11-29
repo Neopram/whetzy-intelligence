@@ -593,3 +593,10 @@ The exact candidate HEAD and PR counts must be refreshed after the documentation
 - These AQIL services reject a mismatched OwnerSessionAuthority database path when the authority exposes one.
 - Regression tests were authored for transaction-bound authorization. **No tests were executed**; exact-SHA validation remains deferred.
 - No providers/connectors, payload ingestion, research execution, workers, paid services, financial operations, merge or deployment were activated. Whetzy remains untouched.
+
+
+### External provider registry authorization follow-up — 2026-11-29
+
+- External provider dossier creation, capability recording, inventory reads, Owner approval and provider revocation now verify the live Owner session inside the corresponding SQLite transaction.
+- OwnerSessionAuthority database-path mismatch is rejected when the authority exposes its database path.
+- Added a regression test asserting the provider registry's Owner checks are transaction-bound. Authored, NOT EXECUTED.
