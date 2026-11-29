@@ -452,3 +452,11 @@ A final cross-check of all literal REFERENCES declarations found three already-c
 ## 2026-11-29 — Static SQLite transaction/EventLedger triage tooling
 
 Added scripts/audit_sqlite_transaction_ledger_coverage.py to inventory static domain DML and EventLedger append call sites by enclosing function. It separates candidate transactional append_in_transaction paths from plain append calls beside writes and from domain writes with no same-function ledger call. These are review queues only; no defect or atomicity conclusion is inferred from static proximity. Added three synthetic regression tests. AUTHORED — NOT EXECUTED. The scanner has not yet been run against the full candidate tree, so no counts or findings are claimed. Manual call-graph, connection identity, outbox, cross-function transaction and failure-path review remains required.
+
+
+### Transaction integrity continuation — 2026-11-29
+
+- Re-verified the seven primary InstitutionalGovernance mutation paths against the live session-revocation race. Owner/runtime authority is now rechecked on the same `BEGIN IMMEDIATE` connection used for each domain mutation and EventLedger append.
+- Serialized direct-DDL schema initialization for PublicWebResearch and WhetzyGovernanceGateway.
+- Added a PublicWebResearch regression for preserving the daily quota reservation when the external adapter times out; corrected the RuntimeAdministration session-revocation audit-failure regression so it injects failure at the actual `append_in_transaction` boundary and restores the method safely.
+- These tests are AUTHORED / NOT EXECUTED. The static transaction auditor has not been run. No acceptance gate is promoted; Whetzy remains read-only, PR #25 remains Draft/unmerged, and all final exact-SHA validation is deferred to the approved local phase.
