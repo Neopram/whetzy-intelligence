@@ -186,7 +186,7 @@ class Handler(BaseHTTPRequestHandler):
         if path=="/api/ventures":
             self._json(self.server.operations.list_opportunities()); return
         if path=="/api/research/summary":
-            self._json(self.server.research_intelligence.summary()); return
+            self._json(self.server.research_intelligence.summary_authenticated(owner_token=owner_token)); return
         if path=="/api/research/providers/status":
             self._json(research_provider_readiness(ROOT/"config"/"research_provider_catalog.json")); return
         if path=="/api/providers/status":
@@ -382,16 +382,16 @@ class Handler(BaseHTTPRequestHandler):
         if path=="/api/coordination/summary":
             self._json(self.server.coordination.summary()); return
         if path=="/api/owner/research/searches":
-            try: self._owner_token()
+            try: token=self._owner_token()
             except PermissionError:
                 self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
-            self._json(self.server.public_web_research.list(limit=30)); return
+            self._json(self.server.public_web_research.list_authenticated(owner_token=token,limit=30)); return
         if path.startswith("/api/owner/research/searches/"):
-            try: self._owner_token()
+            try: token=self._owner_token()
             except PermissionError:
                 self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
             search_id=unquote(path[len("/api/owner/research/searches/"):])
-            self._json(self.server.public_web_research.get(search_id)); return
+            self._json(self.server.public_web_research.get_authenticated(search_id,owner_token=token)); return
         if path.startswith("/api/owner/models/evidence/"):
             try: token=self._owner_token()
             except PermissionError:
@@ -4545,11 +4545,12 @@ def main():
         owner_id=owner_id)
         if len(session_secret)>=32 else None)
     httpd.knowledge.owner_sessions = httpd.owner_sessions
+    httpd.research_intelligence.owner_sessions = httpd.owner_sessions
     def verify_principal(token):
         return verify_mission_control_principal(token,httpd.owner_sessions)
     httpd.verify_principal=verify_principal
     httpd.coordination=CoordinationFabric(database,httpd.ledger,verify_token=verify_principal,agent_directory=agent_directory,owner_id=owner_id)
-    httpd.public_web_research=PublicWebResearch(database,httpd.ledger,daily_limit=30)
+    httpd.public_web_research=PublicWebResearch(database,httpd.ledger,daily_limit=30,owner_sessions=httpd.owner_sessions,owner_id=owner_id)
     httpd.learning_memory=LearningMemory(database,httpd.ledger,owner_id=owner_id)
     httpd.owner_id=owner_id
     httpd.database=str(database)
