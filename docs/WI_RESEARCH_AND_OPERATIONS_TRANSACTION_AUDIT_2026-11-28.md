@@ -306,3 +306,8 @@ A further runtime review identified three transaction/security boundaries and co
 New regression coverage is AUTHORED — NOT EXECUTED: revocation during model selection blocks provider invocation and releases quota; review-ledger failure rolls back the runtime projection; revoked reviewers cannot accept; duplicate rotation IDs do not trigger a second staging call; secret staging and activation failures are recorded; failed rollback escalates for Owner intervention.
 
 The remaining review boundary includes in-flight provider/tool side effects (which remain inherently uncertain after external invocation), interrupted `RESTARTING` recovery semantics, and the exposure/consumer contract of unauthenticated governance metadata projections `list_bodies` and `list_seats`. These are not being silently treated as closed. No test, script, static auditor, provider, worker, runtime, financial operation or deployment was run or activated.
+
+
+### Governance metadata read-boundary clarification — 2026-11-29
+
+The two low-level inventory methods `InstitutionalGovernanceEngine.list_bodies()` and `list_seats(body_id)` do not independently accept a session token. The current Mission Control route `GET /api/owner/economy/governance` authenticates the Owner token and verifies role=OWNER / actor_id=FGT before calling either method. Therefore the HTTP route is FGT-gated; the methods are trusted in-process service projections, not standalone public endpoints. Remaining work is to inventory all direct in-process consumers and preserve this trust-boundary contract if the engine is exposed through another adapter. The earlier note is narrowed accordingly; no unsupported claim of an unauthenticated HTTP endpoint is made.
