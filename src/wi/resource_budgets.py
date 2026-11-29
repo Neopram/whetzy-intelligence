@@ -444,11 +444,26 @@ class ResourceBudgetLedger:
         return {"period":period,"configured_policy_count":len(alerts),"alerts":alerts,
             "unconfigured_scopes_are_silent":True,"read_only":True,"budget_limits_mutated":False}
 
+    def record_provider_usage_evidence_authenticated(self, *, owner_sessions: Any,
+            owner_session: str, evidence_id: str, provider: str, model_id: str,
+            evidence_ref: str, evidence_sha256: str, estimated_input_tokens: int,
+            estimated_output_tokens: int, reported_input_tokens: int,
+            reported_output_tokens: int, observed_at: str) -> dict[str, Any]:
+        return self.record_provider_usage_evidence(owner_id=self.owner_id,
+            evidence_id=evidence_id,provider=provider,model_id=model_id,
+            evidence_ref=evidence_ref,evidence_sha256=evidence_sha256,
+            estimated_input_tokens=estimated_input_tokens,
+            estimated_output_tokens=estimated_output_tokens,
+            reported_input_tokens=reported_input_tokens,
+            reported_output_tokens=reported_output_tokens,observed_at=observed_at,
+            _owner_sessions=owner_sessions,_owner_session=owner_session)
+
     def record_provider_usage_evidence(self, *, owner_id: str, evidence_id: str,
             provider: str, model_id: str, evidence_ref: str, evidence_sha256: str,
             estimated_input_tokens: int, estimated_output_tokens: int,
             reported_input_tokens: int, reported_output_tokens: int,
-            observed_at: str) -> dict[str, Any]:
+            observed_at: str, _owner_sessions: Any = None,
+            _owner_session: str | None = None) -> dict[str, Any]:
         """Append Owner-recorded usage evidence; never changes limits or runtime estimates."""
         import re
         from datetime import datetime, timezone
@@ -474,6 +489,11 @@ class ResourceBudgetLedger:
         recorded=utc_now()
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            if _owner_sessions is not None:
+                identity = _owner_sessions.verify(_owner_session, _connection=db)
+                if identity.owner_id != self.owner_id:
+                    raise PermissionError("Authenticated session is not the configured Owner")
+                owner_id = identity.owner_id
             db.execute("""INSERT INTO provider_usage_calibration
                 (evidence_id,provider,model_id,evidence_ref,evidence_sha256,
                  estimated_input_tokens,estimated_output_tokens,reported_input_tokens,
