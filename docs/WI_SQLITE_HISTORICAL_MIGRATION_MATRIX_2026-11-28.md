@@ -147,3 +147,15 @@ The second pass found constructor-time direct `CREATE TABLE` statements that wer
 A separate domain/audit split was found in `ExecutiveAuthority._record`: it inserted the local JARVIS audit row and then called `EventLedger.append` in a separate transaction. It now verifies the live Owner token on the same connection inside `BEGIN IMMEDIATE`, inserts the authority audit row, and appends the hash-chained ledger event with `append_in_transaction`. Constructor wiring now rejects split databases between ExecutiveAuthority, OwnerSessionAuthority and EventLedger. Added regressions for audit rollback and the shared-database contract.
 
 Test source inventory: `tests/test_executive_authority.py` 9 methods; all AUTHORED / NOT EXECUTED. The 48-module executescript static guard remains in place. This closes the identified direct-DDL initialization and JARVIS audit split gaps; other non-schema writes and external side effects remain subject to their own method-level transaction review.
+
+
+## Institutional decision journal, opportunity registry and Venture Foundry writer parity — 2026-11-29
+
+A complete direct-writer scan across the 126 changed `src/wi/*.py` modules found confirmed split domain/audit commits in `DecisionJournal`, `OpportunityRegistry` and `VentureFoundry`.
+
+- Decision creation, forecast locking and outcome resolution now acquire `BEGIN IMMEDIATE`, re-read mutable state under the lock where relevant, write the domain row and append the matching EventLedger event through `append_in_transaction`. Both DecisionJournal and OpportunityRegistry reject split database wiring.
+- Opportunity creation and stage transitions now commit their records/status changes and audit events together; transition eligibility is evaluated from the locked current row and the update is status-qualified.
+- Venture proposal, validation-plan attachment and prototype attachment now persist domain state and ledger events atomically. Stage checks and updates occur under the write lock; the Venture Owner session is re-verified using the same transaction connection before governance proof and decision persistence. VentureFoundry rejects split databases with EventLedger, OwnerSessionAuthority and InstitutionalGovernance.
+- Added injected-ledger-failure regressions for DecisionJournal, OpportunityRegistry and VentureFoundry. `tests/test_institutional.py` and `tests/test_venture.py` are source-only until the final local phase.
+
+Remaining direct `ledger.append()` call sites found in the 126-module scan are standalone append-only career events and explicit fail-closed read/rejection audit events in ContextRegistry and the Whetzy source reader; they do not represent a separately committed domain mutation in the reviewed call paths. Whetzy source reads remain read-only and no Whetzy write capability is enabled.
