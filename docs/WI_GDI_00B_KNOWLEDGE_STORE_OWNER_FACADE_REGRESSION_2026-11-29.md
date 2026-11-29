@@ -44,7 +44,7 @@ This is a documentation correction, not a behavior change. It prevents the boots
 - Legacy actor-ID governance paths remain trusted internal/compatibility primitives, not session authentication.
 - Connector ingestion continues to use its distinct caller attribution and rights/quarantine checks; it is not blanket-converted to Owner-only.
 - Research source/claim/evidence intake remains caller-attributed until a real bounded consumer principal and adapter are identified.
-- Raw document-byte retrieval remains internal-only without a department/purpose-scoped read facade.
+- The raw document-byte primitive remains internal-only. A separate Owner-authenticated read facade now exists; no department/compartment/claim/purpose-scoped reader is implemented.
 - No Mission Control KnowledgeStore write route was added.
 
 ## 5. Remaining work
