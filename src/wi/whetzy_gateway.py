@@ -38,7 +38,8 @@ class WhetzyGovernanceGateway:
         self.owner_sessions, self.runtime_sessions = owner_sessions, runtime_sessions
         self.ledger, self.owner_id = ledger, owner_id
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS whetzy_access_grants(
                 grant_id TEXT PRIMARY KEY, business_unit_id TEXT NOT NULL,
                 agent_id TEXT NOT NULL, target_repository TEXT NOT NULL, target_ref TEXT NOT NULL,
