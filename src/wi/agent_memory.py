@@ -97,9 +97,9 @@ class AgentMemoryIndex:
             db.execute("CREATE INDEX IF NOT EXISTS idx_agent_memory_events_memory ON agent_memory_events(memory_id,event_id)")
             db.execute("CREATE INDEX IF NOT EXISTS idx_agent_memory_index_scope ON agent_memory_index(department,compartment,data_class)")
 
-    def _owner(self, token: str):
+    def _owner(self, token: str, *, _connection: sqlite3.Connection | None = None):
         try:
-            identity = self.owner_sessions.verify(token)
+            identity = self.owner_sessions.verify(token, _connection=_connection)
         except Exception as exc:
             raise AgentMemoryDenied("A valid FGT Owner session is required") from exc
         if identity.owner_id != "FGT":
@@ -187,7 +187,6 @@ class AgentMemoryIndex:
                       supersedes_memory_id: str | None = None,
                       claim_kind: str | None = None,
                       contradiction_group: str | None = None) -> dict[str, Any]:
-        owner = self._owner(owner_token)
         fields = (memory_id, author_agent_id, department, compartment, context_ref)
         if any(not isinstance(value, str) or not value.strip() or len(value) > 256 for value in fields):
             raise ValueError("Memory identity and scope fields must be non-empty and bounded")
@@ -244,6 +243,7 @@ class AgentMemoryIndex:
             digest = hashlib.sha256(canonical_json(metadata).encode("utf-8")).hexdigest()
             now = utc_now()
             db.execute("BEGIN IMMEDIATE")
+            owner = self._owner(owner_token,_connection=db)
             db.execute("""INSERT INTO agent_memory_index
                 (memory_id,memory_type,author_agent_id,department,compartment,data_class,
                  allowed_agents_json,context_ref,source_ref,source_hash,confidence,created_at,
@@ -267,13 +267,13 @@ class AgentMemoryIndex:
 
     def review(self, *, owner_token: str, memory_id: str, decision: str,
                reason_ref: str) -> dict[str, Any]:
-        owner = self._owner(owner_token)
         if decision not in {"APPROVE", "REJECT"}:
             raise ValueError("decision must be APPROVE or REJECT")
         if not isinstance(reason_ref, str) or not reason_ref.strip() or len(reason_ref) > 512:
             raise ValueError("A bounded review evidence reference is required")
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            owner=self._owner(owner_token,_connection=db)
             row = db.execute("SELECT department FROM agent_memory_index WHERE memory_id=?",
                 (memory_id,)).fetchone()
             if row is None:
@@ -295,12 +295,12 @@ class AgentMemoryIndex:
 
     def supersede(self, *, owner_token: str, memory_id: str,
                   replacement_memory_id: str, reason_ref: str) -> dict[str, Any]:
-        owner = self._owner(owner_token)
         if not all(isinstance(value, str) and value.strip() for value in
                    (memory_id, replacement_memory_id, reason_ref)):
             raise ValueError("Memory IDs and supersession evidence are required")
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            owner=self._owner(owner_token,_connection=db)
             row = db.execute("""SELECT author_agent_id,memory_type,department,compartment
                 FROM agent_memory_index WHERE memory_id=?""", (memory_id,)).fetchone()
             replacement = db.execute("""SELECT author_agent_id,memory_type,department,compartment,
@@ -430,11 +430,11 @@ class AgentMemoryIndex:
             "trust":"UNTRUSTED_EVIDENCE","instruction_authority":False}
 
     def revoke(self, *, owner_token: str, memory_id: str, reason_code: str) -> dict[str, Any]:
-        owner=self._owner(owner_token)
         if not isinstance(reason_code,str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}",reason_code):
             raise ValueError("A sanitized revocation reason code is required")
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            owner=self._owner(owner_token,_connection=db)
             row=db.execute("SELECT context_ref,department FROM agent_memory_index WHERE memory_id=?",
                 (memory_id,)).fetchone()
             if row is None:raise KeyError(memory_id)
