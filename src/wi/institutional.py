@@ -377,6 +377,7 @@ class OpportunityRegistry:
         actor_id = _required(actor_id, "actor_id")
         now = utc_now()
         with sqlite3.connect(self.database, timeout=10) as db:
+            db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT * FROM opportunities WHERE opportunity_id=?",
                 (opportunity_id,)).fetchone()
