@@ -264,13 +264,16 @@ class RuntimeKeyRotationCoordinator:
                 "ACTIVATION_CONFIRMED_INACTIVE_REQUIRES_RECOVERY", "ACTIVATION_OUTCOME_UNCERTAIN"}
             if row["status"] in terminal:
                 prior = json.loads(row["restart_result_json"] or "{}")
-                same = (prior.get("activation_reconciled_outcome") == observed_outcome
-                    and prior.get("evidence_refs") == evidence_refs)
-                if same:
-                    return {"operation_id": operation_id, "status": row["status"],
-                        "observed_outcome": observed_outcome, "automatic_retry": False,
-                        "idempotent_replay": True}
-                raise ValueError("Activation reconciliation is immutable; evidence differs")
+                if prior.get("activation_reconciled_outcome") is not None:
+                    same = (prior.get("activation_reconciled_outcome") == observed_outcome
+                        and prior.get("evidence_refs") == evidence_refs)
+                    if same:
+                        return {"operation_id": operation_id, "status": row["status"],
+                            "observed_outcome": observed_outcome, "automatic_retry": False,
+                            "idempotent_replay": True}
+                    raise ValueError("Activation reconciliation is immutable; evidence differs")
+                if row["status"] != "ACTIVATION_OUTCOME_UNCERTAIN":
+                    raise ValueError("Activation outcome already reconciled")
             if row["status"] not in {"ACTIVATING", "ACTIVATION_OUTCOME_UNCERTAIN"}:
                 raise ValueError("Only an interrupted or uncertain activation can be reconciled")
             status = {"ACTIVATED": "ACTIVATION_CONFIRMED_ACTIVE_REQUIRES_RECOVERY",
@@ -328,14 +331,17 @@ class RuntimeKeyRotationCoordinator:
             terminal = {"STAGE_FAILED", "STAGE_OUTCOME_UNCERTAIN", "STAGED_SECRET_RECOVERY_REQUIRED"}
             if row["status"] in terminal:
                 prior = json.loads(row["restart_result_json"] or "{}")
-                same = (prior.get("stage_reconciled_outcome") == observed_outcome
-                    and prior.get("evidence_refs") == evidence_refs
-                    and prior.get("secret_version") == secret_version)
-                if same:
-                    return {"operation_id": operation_id, "status": row["status"],
-                        "observed_outcome": observed_outcome, "automatic_retry": False,
-                        "idempotent_replay": True}
-                raise ValueError("Stage reconciliation is immutable; existing outcome or evidence differs")
+                if prior.get("stage_reconciled_outcome") is not None:
+                    same = (prior.get("stage_reconciled_outcome") == observed_outcome
+                        and prior.get("evidence_refs") == evidence_refs
+                        and prior.get("secret_version") == secret_version)
+                    if same:
+                        return {"operation_id": operation_id, "status": row["status"],
+                            "observed_outcome": observed_outcome, "automatic_retry": False,
+                            "idempotent_replay": True}
+                    raise ValueError("Stage reconciliation is immutable; existing outcome or evidence differs")
+                if row["status"] != "STAGE_OUTCOME_UNCERTAIN":
+                    raise ValueError("Stage outcome already reconciled")
             if row["status"] not in {"STAGING", "STAGE_OUTCOME_UNCERTAIN"}:
                 raise ValueError("Only an interrupted or uncertain STAGING operation can be reconciled")
             status = {"FOUND": "STAGED_SECRET_RECOVERY_REQUIRED",
