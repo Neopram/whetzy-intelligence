@@ -33,7 +33,7 @@ class WhetzyIntegrationConfigurationTests(unittest.TestCase):
         self.assertEqual("proposal_only", adapters["operational-control"]["initial_mode"])
         self.assertEqual("default_deny", adapters["governance-gateway"]["initial_mode"])
 
-    def test_initial_authority_is_level_two_and_level_five_is_target_only(self):
+    def test_observer_only_start_and_level_two_initial_target_are_explicit(self):
         self.assertEqual(1, self.config["mandate"]["starting_level"])
         self.assertEqual(1, self.config["mandate"]["effective_level"])
         self.assertEqual(2, self.config["mandate"]["initial_target_level"])
