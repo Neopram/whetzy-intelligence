@@ -128,3 +128,12 @@ These projects inform adapters; none is adopted as a WI authority:
 
 ## 11. Evidence and maturity gates
 CIF implementation cannot advance from proposal to integration based on a design document alone. Each external adapter needs exact source pin, license/SBOM, threat model, offline fixtures, deterministic contract tests, failure-injection tests, bounded resource profile and independent review. The evidence envelope must retain dissent and unknowns. The scorecard's null fields remain null until measured.
+
+
+## 12. Existing WI foundations to reuse (anti-duplication decision)
+Source reconciliation found that WI already contains:
+- `InstitutionalGraph`: provenance-bearing, compartment-aware, time-bounded nodes/edges with EventLedger atomic writes and an FGT Owner façade.
+- `DecisionJournal`: pre-outcome decision records, evidence references, assumptions, immutable forecasts and Brier-score calibration against sourced outcomes.
+- `InstitutionalGovernanceEngine`: bodies, seats, dockets, motions/votes/recusals and Owner ratification primitives.
+
+These are not all RuntimeHost-wired. The graph and DecisionJournal are IMPLEMENTED foundations; governance is integrated. CIF must extend/adapt these components rather than create a duplicate graph, decision database or voting system. The new Owner façade operations were hardened to verify the live session inside the graph read/write transaction; DecisionJournal outcome resolution now requires a live Owner session inside its write transaction. See `WI_INSTITUTIONAL_GRAPH_DECISION_JOURNAL_AUTHORIZATION_AUDIT_2026-11-29.md`.
