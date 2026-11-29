@@ -54,3 +54,7 @@ All test cases are authored only. No Python test, script, static scanner, migrat
 4. Continue ContextRegistry and AgentMemory direct in-process consumer review without breaking compatibility until the caller graph is known.
 
 No finding is promoted to TESTED or OPERATIONAL before exact-SHA execution and review.
+
+
+## 6. Related Institutional Governance read tranche
+The subsequent wave also moved five Owner read surfaces in InstitutionalGovernanceEngine to same-connection authorization: decision journal, docket inventory/detail, body inventory and seat inventory. Body/seat methods now require the explicit Owner token and Mission Control forwards it. See `WI_INSTITUTIONAL_GOVERNANCE_READ_AUTHORIZATION_AUDIT_2026-11-29.md`. Regression tests are authored, not executed.
