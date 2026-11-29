@@ -206,3 +206,17 @@ GDI-00B is not complete. Remaining P0/P1 work includes the KnowledgeStore write/
 
 ### Public search return-path clarification
 PublicWebResearch re-verifies Owner in its final authenticated detail read before returning a persisted search result. If the session is revoked while the external read is in flight, the remote request itself cannot be undone, but the result is not returned or retried automatically.
+
+
+## 11. Exact live GitHub snapshot after the latest tranche
+
+- Branch HEAD: `0b7f75c969912fdb451cb26779d890c82cba30d3`.
+- PR #25: OPEN / DRAFT / UNMERGED.
+- GitHub PR API: `mergeable=true`, `mergeable_state=clean`.
+- Base: `main@bb51d49097b9f0c00734f32b4b05570a9b5349ec`.
+- Compare: 3,651 commits ahead, 0 behind.
+- PR metadata: 560 changed files, +109,398 additions, -1,505 deletions.
+- Exact-HEAD PR-triggered workflow runs returned: 0.
+- No tests were executed in this continuation. No passing CI or production readiness is claimed.
+
+This live snapshot supersedes older SHA/count metadata in historical sections above. Re-fetch before the next commit or verification.
