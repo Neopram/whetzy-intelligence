@@ -75,4 +75,15 @@ class LedgerTests(unittest.TestCase):
     def test_reject_invalid_limit(self):
         with self.assertRaises(ValueError): self.ledger.list_events(limit=0)
 
+    def test_transaction_read_helpers_support_plain_sqlite_connections(self):
+        self.add({"x":1})
+        with sqlite3.connect(self.ledger.database) as db:
+            db.execute("BEGIN")
+            self.assertTrue(db.in_transaction)
+            self.assertEqual(self.ledger.verify_chain_in_transaction(db),(True,None))
+            events=self.ledger.list_events_in_transaction(db,limit=1,latest=True)
+            self.assertEqual(len(events),1)
+            self.assertEqual(events[0].payload,{"x":1})
+            self.assertIsNotNone(db.row_factory)
+
 if __name__ == "__main__": unittest.main()
