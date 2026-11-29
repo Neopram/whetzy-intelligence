@@ -378,3 +378,20 @@ Added a second integration layer in `tests/test_research_intelligence.py` compos
 - Added two additional tests in `tests/test_institutional.py`: forecast/EventLedger rollback and split-SessionAuthority database rejection.
 - The current DecisionJournal runtime-authenticated write tranche contains nine authored regression methods: six in `tests/test_institutional.py` and three in `tests/test_decision_envelope.py`. **None have been executed.**
 - The methods still require production consumer wiring and independent review. This does not close GDI-00B.
+
+
+## 20. Live PR/base reconciliation snapshot — 2026-11-29
+
+Re-fetched after the implementation and documentation commits:
+
+- PR #25: OPEN / DRAFT / UNMERGED.
+- Branch: `integration/wi-single-release-2026-11-28`.
+- Exact HEAD: `f16b30f466886fa55875d6e27164c700d546b60a`.
+- PR base SHA remains `bb51d49097b9f0c00734f32b4b05570a9b5349ec`.
+- PR metadata: 3,733 commits ahead of its recorded base; 568 changed files; +111,389 / -1,506.
+- Live comparison against current `main`: 3,733 ahead / 4 behind; compare status `diverged`.
+- GitHub currently reports `mergeable=false`.
+- The four commits on `main` beyond the PR's recorded base affect `docs/INDEX.md`, `docs/WI_CURRENT_CONTINUATION_HANDOFF_2026-11-29.md`, `docs/WI_GDI_00B_DECISION_JOURNAL_RUNTIME_AUTH_WRITE_FACADES_2026-11-29.md` and `docs/WI_GDI_00B_REPEATABLE_CONSUMER_INVENTORY_TOOL_2026-11-29.md`. The branch and main copies are not byte-identical.
+- No automatic base merge, rebase, force-push, PR merge or deployment was performed. Reconcile these four documentation deltas deliberately before any future merge-readiness claim.
+- Exact-HEAD PR-triggered workflow runs returned: 0. No tests or scripts were executed; CI status is not claimed PASS.
+- GDI-00B remains IN_PROGRESS. No acceptance control or wave is promoted.
