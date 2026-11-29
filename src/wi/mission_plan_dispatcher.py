@@ -233,11 +233,18 @@ class MissionPlanDispatcher:
                 raise ValueError("Mission state changed concurrently")
             for task_id in doc["execution_order"]:
                 task = task_by_id[task_id]
+                evidence = assignment_evidence[task_id]
                 payload = {"objective": task["objective"],
                            "acceptance_criteria": task["acceptance_criteria"],
                            "compartment": doc["compartment"],
                            "data_class": task["data_class"], "risk_level": task["risk_level"],
-                           "plan_digest": plan_digest}
+                           "plan_digest": plan_digest,
+                           "skill_assessment_id": evidence["assessment_id"],
+                           "skill_score": evidence["score"],
+                           "skill_sample_size": evidence["sample_size"],
+                           "skill_evidence_ref": evidence["evidence_ref"],
+                           "skill_rubric_version": evidence["rubric_version"],
+                           "skill_runtime_version": evidence["runtime_version"]}
                 assigned_agent_id = assignments[task_id]
                 if (not isinstance(assigned_agent_id, str) or not assigned_agent_id.strip()
                         or len(assigned_agent_id) > 128):
