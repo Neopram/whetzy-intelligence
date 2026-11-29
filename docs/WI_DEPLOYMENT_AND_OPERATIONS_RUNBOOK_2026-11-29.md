@@ -174,27 +174,16 @@ Official references: [Publish a self-hosted application](https://developers.clou
 
 ### 6.2 Install and prepare the Windows Tunnel client
 
-Install the current 64-bit MSI using the repository helper:
+Install the latest 64-bit MSI using the repository helper:
 
 ```powershell
 .\scripts\install_cloudflared.ps1
 cloudflared.exe --version
 ```
 
-The script downloads Cloudflare's official latest Windows AMD64 MSI, checks for a valid Authenticode signature whose publisher identifies Cloudflare, then requests Windows elevation to install it. It does not authenticate, create a Tunnel, publish DNS or start WI. Cloudflare says Windows installations do not auto-update, so rerun the installer when updating. Official sources: [Cloudflare downloads](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) and [locally-managed Tunnel guide](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/local-management/create-local-tunnel/).
+The installer downloads Cloudflare's official latest Windows AMD64 MSI, checks for a valid Authenticode signature whose publisher identifies Cloudflare, then requests Windows elevation to install it. It does not authenticate, create a Tunnel, publish DNS or start WI. Cloudflare says Windows installations do not auto-update, so rerun the installer when updating. Official sources: [Cloudflare downloads](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) and [locally-managed Tunnel guide](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/local-management/create-local-tunnel/).
 
-### 6.2 Create the locally managed Tunnel on Windows
-
-Install the latest 64-bit Windows MSI from Cloudflare's official release channel with the repository script:
-
-```powershell
-.\scripts\install_cloudflared.ps1
-cloudflared.exe --version
-```
-
-The installer downloads Cloudflare's official `cloudflared-windows-amd64.msi`, checks that Authenticode reports a valid signature whose publisher identifies Cloudflare, then requests Windows elevation to install it. It does not authenticate to Cloudflare. Cloudflare notes that Windows installations do not auto-update; rerun the installer when updating. Official sources: [Cloudflare downloads](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) and [locally-managed Tunnel guide](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/local-management/create-local-tunnel/).
-
-In a PowerShell terminal, authenticate and create the locally managed Tunnel:
+Authenticate and create the locally managed Tunnel:
 
 ```powershell
 cloudflared tunnel login
@@ -219,7 +208,7 @@ Keep these routing properties unchanged:
 
 The upstream Host override is intentional: it lets WI check one exact loopback Host while retaining the browser's exact HTTPS Origin. Cloudflare documents `httpHostHeader` as the setting that overrides the Host sent to the local service. See [Tunnel origin parameters](https://developers.cloudflare.com/tunnel/reference/origin-parameters/) and [configuration files](https://developers.cloudflare.com/tunnel/features/locally-managed-tunnels/configuration-file/).
 
-After the Access application and Owner-only Allow policy are active, create the DNS route:
+Only after the Access application and Owner-only Allow policy are active, create the DNS route:
 
 ```powershell
 cloudflared tunnel route dns <TUNNEL_UUID> wi-console.whetzy.com
