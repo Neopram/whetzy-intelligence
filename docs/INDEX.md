@@ -228,3 +228,11 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 
  
 - [JARVIS MissionContract v1 schema](WI_JARVIS_MISSION_CONTRACT_SCHEMA_2026-11-29.md) and [pure builder implementation](../src/wi/agent_operating_system.py) — deterministic non-authorizing contract, structured input only; tests authored / not executed.
+
+
+## WI OS — Master Architecture and Local-First Programme (2026-11-29)
+- [WI OS Master Architecture & Engineering Constitution 1.0](WI_OS_MASTER_ARCHITECTURE_AND_ENGINEERING_CONSTITUTION_1_0_2026-11-29.md) — eight architectural planes, 40 capability families, design laws, trust boundaries, maturity and certification.
+- [WI OS Evolutionary Programme and Wave Crosswalk](WI_OS_EVOLUTIONARY_PROGRAM_AND_WAVE_CROSSWALK_2026-11-29.md) — WI-OS-00–12 mapped to existing phases 00–20, W0–W11, AOS-0–11 and WI 3.0 A–F without combining denominators.
+- [WI OS Local-First, Hybrid & Offline Operations Runbook](WI_OS_LOCAL_FIRST_HYBRID_AND_OFFLINE_OPERATIONS_2026-11-29.md) — Windows 11 host, resource budgets, offline intent handling, installation target and recovery.
+- [WI OS Master Execution Prompt](WI_OS_EXECUTION_PROMPT_MASTER_2026-11-29.md) — repeatable non-destructive execution mandate for future waves.
+- [WI OS child-branch continuation handoff](WI_OS_CONTINUATION_HANDOFF_2026-11-29.md) — exact branch lineage, documents and current blockers.
