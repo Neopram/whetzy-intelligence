@@ -220,3 +220,18 @@ The larger A–F programme and exit gates now live in WI_3_0_MASTER_ACTIVATION_A
 - WI_VIRTUAL_INFRASTRUCTURE_LAYER_ARCHITECTURE_2026-11-29.md
 
 No AOS wave or canonical W0–W11 / phase 00–20 wave is closed by this documentation update. Acceptance denominators and exact-SHA verification requirements are unchanged.
+
+ 
+## 10. P0 qualification integrity implementation status — 2026-11-29
+
+| Control | Current state on evolution branch | Acceptance still outstanding |
+|---|---|---|
+| Unlimited invalidation scan | IMPLEMENTED; streamed per learner, no arbitrary 1,000-row limit | >1,000 regression execution, malformed-event review, performance evidence |
+| Dispatch evidence snapshot | IMPLEMENTED; full assessment identity is in task payload and task.queued event | Exact-SHA tests and data migration/compatibility review |
+| Runtime post-claim revalidation | IMPLEMENTED; same-DB KnowledgeRegistry read with session verification in the same transaction | Runtime suite, mutation/concurrency review |
+| Final pre-provider evidence check | IMPLEMENTED; after model selection and quota/budget reservations | Exact race/failure tests, provider adapter review and operational fault drills |
+| Artifact qualification provenance | IMPLEMENTED; assessment details embedded in artifact metadata | ContextManifest/runtime-run correlation and artifact schema review |
+| Stale qualification disposition | IMPLEMENTED; qualification_stale leads to BLOCKED_RECONCILIATION, no automatic retry | Owner reconciliation workflow E2E and HTTP/UI presentation |
+| Provider-call suppression and reservation cleanup | Regression tests authored | Execute tests and inspect budget reconciliation under failure injection |
+
+AOS-2, AOS-4 and AOS-7 remain PARTIAL / NOT ACCEPTED. Test results are not available. The branch is not production-ready and no worker/provider is active.
