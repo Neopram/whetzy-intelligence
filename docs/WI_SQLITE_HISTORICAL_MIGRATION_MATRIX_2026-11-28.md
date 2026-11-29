@@ -138,3 +138,12 @@ A full source inventory of the 126 Python modules under `src/wi/` changed in the
 Covered modules: Accounting (book, chart templates, controls, document registry, period close, policy registry); Agent Economy (core and policies); AQIL experiment/paper/research/risk; Asset Development/Lifecycle/Registry/Review; Channel Governance; Commercial Catalog/Evidence/Orders/Reconciliation; Customer Success; Experiment Governance; External Provider Registry; Founder Portfolio Reconciliation/Snapshots; Institutional Governance/Market Data; Knowledge; Mailbox; Marketplace Deliverable Assurance/Job Contracts; Opportunity Registry; Prototype Dossier; Release Readiness; Review Authorities; Subscription Operations; Tax Obligations; Token Contract Specs/Disclosures/Launch/Paper Market/Participation/Readiness/Readiness Reviews/Tokenomics; Treasury Compartments; Venture.
 
 Added a static source regression in `tests/test_sqlite_migration_matrix.py` that enumerates these 48 modules and asserts every recognized `executescript("""...")` starts with `BEGIN IMMEDIATE;`. This is a structural guard, not proof of historical schema compatibility, foreign-key correctness, or runtime transaction behavior. All tests remain AUTHORED / NOT EXECUTED.
+
+
+## Remaining direct-DDL stores and JARVIS authority audit — 2026-11-29
+
+The second pass found constructor-time direct `CREATE TABLE` statements that were not covered by the `executescript` inventory. Added explicit `BEGIN IMMEDIATE` around schema bootstrap in `FinancialRecoveryControlPlane`, `InstitutionalGraph`, `DecisionJournal`, `OpportunityRegistry`, `ExecutiveAuthority`, `QuotaManager` and `InferenceUsageLedger`.
+
+A separate domain/audit split was found in `ExecutiveAuthority._record`: it inserted the local JARVIS audit row and then called `EventLedger.append` in a separate transaction. It now verifies the live Owner token on the same connection inside `BEGIN IMMEDIATE`, inserts the authority audit row, and appends the hash-chained ledger event with `append_in_transaction`. Constructor wiring now rejects split databases between ExecutiveAuthority, OwnerSessionAuthority and EventLedger. Added regressions for audit rollback and the shared-database contract.
+
+Test source inventory: `tests/test_executive_authority.py` 9 methods; all AUTHORED / NOT EXECUTED. The 48-module executescript static guard remains in place. This closes the identified direct-DDL initialization and JARVIS audit split gaps; other non-schema writes and external side effects remain subject to their own method-level transaction review.
