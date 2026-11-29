@@ -37,7 +37,7 @@ class ExperimentGovernanceService:
         self.runtime_sessions = runtime_sessions
         self.owner_id = owner_id
         with self.ledger._connection() as db:
-            db.executescript("""
+            db.executescript("""BEGIN IMMEDIATE;
                 CREATE TABLE IF NOT EXISTS commercial_experiment_plans (
                     experiment_id TEXT PRIMARY KEY REFERENCES commercial_experiments(experiment_id),
                     sample_plan_json TEXT NOT NULL,
