@@ -110,19 +110,23 @@ class RuntimeTests(unittest.TestCase):
         self.assertNotIn("runtime_agent_revocations", tables)
         self.assertNotIn("runtime_signing_key_state", tables)
 
-    def test_provider_timeout_uses_bounded_retry_backoff(self):
+    def test_provider_timeout_after_invocation_requires_owner_reconciliation(self):
         class TimeoutModel:
             daily_request_limit=5
             allowed_data_classes=("PUBLIC",)
+            def __init__(self): self.calls=0
             def generate(self,**kwargs):
-                raise TimeoutError("provider timed out")
-        self.runtime.adapters["fake"]=TimeoutModel()
+                self.calls+=1
+                raise TimeoutError("provider timed out after adapter invocation")
+        model=TimeoutModel()
+        self.runtime.adapters["fake"]=model
         with self.assertRaises(TimeoutError):
             self.runtime.execute_one(session_token=self.worker)
         task=self.scheduler.get("t1")
-        self.assertEqual(task["status"],"QUEUED")
-        self.assertEqual(task["last_error"],"provider_timeout")
-        self.assertIsNotNone(task["next_attempt_at"])
+        self.assertEqual(model.calls,1)
+        self.assertEqual(task["status"],"BLOCKED_RECONCILIATION")
+        self.assertEqual(task["last_error"],"provider_outcome_unknown")
+        self.assertIsNone(task["next_attempt_at"])
         self.assertIsNone(self.scheduler.claim_next(agent_id="researcher",runtime_version="test:2"))
         events = [event.event_type for event in self.ledger.list_events(aggregate_id="t1")]
         self.assertEqual(events.count("task.failed"), 1)
@@ -1171,5 +1175,32 @@ class RuntimeTests(unittest.TestCase):
                 ("clearance-audit-failure-01",)).fetchone()[0],0)
         self.assertEqual(self.ledger.verify_chain(),(True,None))
 
+
+
+    def test_provider_response_not_persisted_blocks_task_instead_of_repeating_call(self):
+        from unittest.mock import patch
+        class SuccessfulModel:
+            daily_request_limit=5
+            allowed_data_classes=("PUBLIC",)
+            def __init__(self): self.calls=0
+            def generate(self,**kwargs):
+                self.calls+=1
+                return {"text":"provider completed the request","provider_request_id":"request-123"}
+        model=SuccessfulModel()
+        self.runtime.adapters["fake"]=model
+        with patch.object(self.runtime.artifacts,"put",side_effect=OSError("artifact store unavailable")):
+            with self.assertRaises(OSError):
+                self.runtime.execute_one(session_token=self.worker)
+        task=self.scheduler.get("t1")
+        self.assertEqual(model.calls,1)
+        self.assertEqual(task["status"],"BLOCKED_RECONCILIATION")
+        self.assertEqual(task["last_error"],"provider_result_uncommitted")
+        self.assertIsNone(self.scheduler.claim_next(agent_id="researcher",runtime_version="test:1"))
+        events=self.ledger.list_events(aggregate_id="t1")
+        failure=[event for event in events if event.event_type=="runtime.execution.failed"]
+        self.assertEqual(len(failure),1)
+        payload=failure[0].payload
+        self.assertEqual(payload["provider_outcome"],"RESPONSE_RECEIVED_NOT_COMMITTED")
+        self.assertEqual(payload["provider_request_id"],"request-123")
 
 if __name__=="__main__": unittest.main()
