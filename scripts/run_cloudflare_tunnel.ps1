@@ -2,12 +2,17 @@
 param(
     [Parameter(Mandatory = $true)]
     [guid]$TunnelId,
+    [Parameter(Mandatory = $true)]
+    [switch]$AccessAppAndOwnerPolicyVerified,
     [string]$ConfigPath = (Join-Path $env:LOCALAPPDATA "WI\cloudflared\config.yml"),
     [string]$Hostname = "wi-console.whetzy.com",
     [int]$Port = 8765
 )
 
 $ErrorActionPreference = "Stop"
+if (-not $AccessAppAndOwnerPolicyVerified) {
+    throw "Do not start a published tunnel until the exact Cloudflare Access application and Owner-only Allow policy are active. Pass -AccessAppAndOwnerPolicyVerified only after verifying them in the dashboard."
+}
 $Cloudflared = (Get-Command cloudflared -ErrorAction Stop).Source
 $Config = (Resolve-Path -LiteralPath $ConfigPath).Path
 $Yaml = Get-Content -Raw -LiteralPath $Config
@@ -57,7 +62,8 @@ if ($LASTEXITCODE -ne 0) { throw "Could not apply private ACLs to the Cloudflare
 & $Cloudflared --config $Config tunnel ingress validate
 if ($LASTEXITCODE -ne 0) { throw "cloudflared rejected the ingress configuration." }
 
-Write-Warning "Run only after the Cloudflare Access application and Owner-only Allow policy are active for $Hostname. Enable Protect with Access if supported by this Tunnel type; keep the WI origin loopback-only in all cases."
+Write-Host "Owner attested that Cloudflare Access and the Owner-only Allow policy are configured for $Hostname."
+Write-Warning "Keep the WI origin loopback-only. Enable Protect with Access validation at the origin if available for this Tunnel type."
 Write-Host "Starting Cloudflare Tunnel $TunnelId for $Hostname."
 Write-Host "WI origin: http://127.0.0.1:$Port (loopback only)"
 Write-Host "Press Ctrl+C to stop the tunnel."
