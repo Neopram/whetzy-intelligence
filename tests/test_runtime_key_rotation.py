@@ -149,6 +149,10 @@ class RuntimeKeyRotationTests(unittest.TestCase):
         self.assertEqual(row, ("STAGE_OUTCOME_UNCERTAIN", "PENDING"))
         event = self.ledger.list_events(aggregate_id="rotation-stage-failure")
         self.assertIn("runtime.key_rotation.stage_outcome_uncertain", [item.event_type for item in event])
+        reconciled = coordinator.reconcile_interrupted_stage(
+            owner_session=self.owner_sessions.issue(),operation_id="rotation-stage-failure",
+            observed_outcome="UNKNOWN",evidence_refs=["secret-manager:stage-timeout"])
+        self.assertEqual(reconciled["status"],"STAGE_OUTCOME_UNCERTAIN")
 
     def test_activation_failure_is_persisted_without_claiming_rotation(self):
         class FailingActivationSecretManager(FakeSecretManager):
@@ -168,6 +172,10 @@ class RuntimeKeyRotationTests(unittest.TestCase):
             ).fetchone()[0]
         self.assertEqual(status, "ACTIVATION_OUTCOME_UNCERTAIN")
         self.assertEqual(self.runtime_sessions.verify(self.old_token)[1].agent_id, "agent-a")
+        reconciled = coordinator.reconcile_interrupted_activation(
+            owner_session=self.owner_sessions.issue(),operation_id="rotation-activation-failure",
+            observed_outcome="UNKNOWN",evidence_refs=["secret-manager:activation-timeout"])
+        self.assertEqual(reconciled["status"],"ACTIVATION_OUTCOME_UNCERTAIN")
 
     def test_failed_rollback_requires_owner_intervention(self):
         from unittest.mock import patch
