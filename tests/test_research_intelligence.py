@@ -324,6 +324,38 @@ class RealResearchAuthorityIntegrationTests(unittest.TestCase):
      "SELECT COUNT(*) FROM ledger_events WHERE event_type='research.claim.promoted' "
      "AND aggregate_id='claim-1' AND actor_id='FGT'").fetchone()[0])
 
+ def test_real_owner_session_authenticates_all_three_research_intake_facades(self):
+  source=self.r.register_source_authenticated(
+   source_id="owner-source",url="https://example.org/owner-source",
+   title="Owner source",publisher="Owner publisher",
+   content_hash=hashlib.sha256(b"owner-source").hexdigest(),
+   source_group="owner-publisher",owner_token=self.owner_token)
+  self.assertEqual("FGT",source["registered_by"])
+  claim=self.r.create_claim_authenticated(
+   claim_id="owner-claim",statement="Owner-authenticated claim",
+   domain="test-research",owner_token=self.owner_token)
+  self.assertEqual("FGT",claim["created_by"])
+  evidence=self.r.add_evidence_authenticated(
+   evidence_id="owner-evidence",claim_id="owner-claim",source_id="owner-source",
+   relation="SUPPORTS",excerpt="Owner-submitted evidence",locator="paragraph:1",
+   owner_token=self.owner_token)
+  self.assertEqual("PENDING",evidence["review_status"])
+  with sqlite3.connect(self.database) as db:
+   actors=db.execute(
+    "SELECT actor_id FROM ledger_events WHERE aggregate_id IN "
+    "('owner-source','owner-claim','owner-evidence') ORDER BY rowid").fetchall()
+   self.assertEqual([("FGT",),("FGT",),("FGT",)],actors)
+   self.assertEqual(("FGT",),db.execute(
+    "SELECT reviewer_id FROM claim_evidence WHERE evidence_id='owner-evidence'").fetchone())
+  self.owner_sessions.revoke(self.owner_token)
+  with self.assertRaises(Exception):
+   self.r.create_claim_authenticated(
+    claim_id="revoked-owner-claim",statement="Must not be written",
+    domain="test-research",owner_token=self.owner_token)
+  with sqlite3.connect(self.database) as db:
+   self.assertEqual(0,db.execute(
+    "SELECT COUNT(*) FROM research_claims WHERE claim_id='revoked-owner-claim'").fetchone()[0])
+
  def test_revoked_real_reviewer_grant_blocks_promotion_without_mutation(self):
   self._prepare_corroborated_claim()
   self.reviewer_authority.revoke(
