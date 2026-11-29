@@ -106,3 +106,16 @@ A regression fixture covers the module-alias form for KnowledgeStore, Institutio
 **Limitations:** unaliased dotted imports, aliases passed through attributes or assignments, dependency injection, reflection and runtime reachability remain unresolved. The tool still scans all Python files under `src/`, `tests/` and `scripts/`; a recursive Git tree inventory at the exact candidate SHA contained 322 Python files across those three roots (144 `src/`, 168 `tests/`, 10 `scripts/`). This is repository-tree evidence, not proof that every dynamic caller is found.
 
 **Verification:** regression authored / not executed. No inventory report was generated. No tests, workflows, runtime, worker, provider, connector, financial service, deployment or Whetzy write was activated. No acceptance control is promoted.
+
+
+## Receiver-aware consumer attribution — 2026-11-29
+
+A further review found that the first inventory emitted every method-name match once per target class defining that method. This was intentionally broad but not sufficient for prioritizing consumers: a call on an unrelated object could look like a KnowledgeStore or ResearchIntelligence caller.
+
+The visitor now resolves simple local receiver assignments when a variable is constructed from a recognized target class, including a direct alias assignment. Resolved calls carry `receiver_resolution=constructor_assignment` and the single target class. Unresolved name matches remain in the report as `method_name_only` candidates and are not represented as confirmed consumers.
+
+The regression fixture checks a constructed KnowledgeStore, an alias of that instance, and an unrelated receiver using the same method name. It asserts that only the constructed alias receives a resolved KnowledgeStore attribution.
+
+**Known limits:** this is not a full Python type or data-flow engine. Branch-sensitive reassignment, nested attributes, dependency injection, factories/return values, interprocedural flow, reflection and dynamic imports are not resolved. A `self.attr` assignment is scoped to the enclosing class name, but cross-method initialization is not proven. The final manual consumer review must inspect every unresolved and resolved candidate.
+
+**Verification:** regression authored / not executed. No inventory output generated.
