@@ -90,3 +90,5 @@ WI development is performed directly in this repository by ChatGPT, without owne
 - [Technology scorecard](docs/WI_TECHNOLOGY_SCORECARD_2026-11-29.json) — unknown scores remain unscored rather than guessed.
 - [Global capability matrix](docs/WI_GLOBAL_CAPABILITY_MATRIX_2026-11-29.json) — current WI integration state and capability gaps.
 - [Reverse-engineering, license and security reviews](docs/WI_REVERSE_ENGINEERING_REPORT_2026-11-29.md) — scoped findings and limitations.
+
+- [Global open-source discovery wave B](docs/WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md) — A2A, MCP, OTel, evaluation, policy, secrets, data, quant, blockchain and ERP candidates.
