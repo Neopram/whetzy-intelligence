@@ -220,5 +220,40 @@ class ArtifactVaultTests(unittest.TestCase):
                 owner_id="FGT",encryption_provider=TestCipher(),owner_sessions=owner)
 
 
+
+    def test_owner_reconciles_only_stale_unreferenced_ciphertext(self):
+        import os
+        import time
+        owner = OwnerSessionAuthority(
+            b"artifact-orphan-owner-secret-32-bytes", self.db, owner_id="FGT")
+        token = owner.issue()
+        vault = EncryptedArtifactVault(self.db, self.root / "orphan-vault",
+            self.ledger, owner_id="FGT", encryption_provider=TestCipher(),
+            owner_sessions=owner)
+        live = vault.put({"live": True}, actor_id="agent-a",
+            department="research", allowed_agents=["agent-a"])
+        live_path = vault.root / live["artifact_ref"][7:][:2] / (live["artifact_ref"][7:][2:] + ".enc")
+        orphan_digest = "ab" + ("c" * 62)
+        orphan = vault.root / orphan_digest[:2] / (orphan_digest[2:] + ".enc")
+        orphan.parent.mkdir(parents=True, exist_ok=True)
+        orphan.write_bytes(b"orphan ciphertext")
+        old = time.time() - 7200
+        os.utime(orphan, (old, old))
+        fresh_digest = "de" + ("f" * 62)
+        fresh = vault.root / fresh_digest[:2] / (fresh_digest[2:] + ".enc")
+        fresh.parent.mkdir(parents=True, exist_ok=True)
+        fresh.write_bytes(b"fresh ciphertext")
+        with self.assertRaises(ArtifactAccessDenied):
+            vault.reconcile_orphan_files(owner_token="invalid-owner-token", min_age_seconds=3600)
+        result = vault.reconcile_orphan_files(owner_token=token, min_age_seconds=3600)
+        self.assertEqual(result, {"discovered": 1, "deleted": 1, "pending": 0})
+        self.assertFalse(orphan.exists())
+        self.assertTrue(fresh.exists())
+        self.assertTrue(live_path.exists())
+        with sqlite3.connect(self.db) as db:
+            status = db.execute("SELECT status FROM artifact_file_recovery").fetchone()[0]
+        self.assertEqual(status, "DELETED")
+        self.assertTrue(self.ledger.verify_chain()[0])
+
 if __name__ == "__main__":
     unittest.main()
