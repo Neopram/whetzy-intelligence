@@ -699,7 +699,7 @@ This section must be followed by the exact live PR/HEAD metadata after the conti
 
 ### Code hardening
 
-- Added an early guard in `src/wi/mission_control.py` immediately after POST path normalization. Any `POST /api/knowledge/*` returns HTTP 405 before reaching the generic POST/coordination-message fallback.
+- Added an early guard in `src/wi/mission_control.py` immediately after POST path normalization. The exact `POST /api/knowledge` base path and every nested `POST /api/knowledge/*` path return HTTP 405 before reaching the generic POST/coordination-message fallback.
 - The four existing KnowledgeStore GET routes remain Owner-authenticated service projections: summary, sources, documents and claims.
 - Unknown KnowledgeStore GET paths, including a hypothetical document-byte endpoint, remain 404. The authenticated Owner byte-read service facade is not exposed over HTTP.
 - Source inspection found Mission Control constructs the canonical KnowledgeStore instance and binds the canonical OwnerSessionAuthority. RuntimeHost constructs its separate KnowledgeRegistry; its inspected construction path did not create KnowledgeStore or call the KnowledgeStore raw ingestion/byte APIs. This is static composition evidence only, not a proof against dynamic or indirect callers.
@@ -708,7 +708,7 @@ This section must be followed by the exact live PR/HEAD metadata after the conti
 ### Regression source
 
 - Added `test_knowledge_http_boundary_rejects_posts_and_raw_byte_routes` to `tests/test_mission_control.py`.
-- The test sends Owner-authenticated POST requests to source, document-byte and claim-review-shaped KnowledgeStore paths and requires HTTP 405.
+- The test sends Owner-authenticated POST requests to the exact namespace base, source, document-byte and claim-review-shaped KnowledgeStore paths and requires HTTP 405.
 - It requests a hypothetical raw-byte GET path with a valid Owner session and requires HTTP 404.
 - Before and after the requests, the test compares counts for EventLedger rows, coordination messages, KnowledgeStore sources, documents and claims. All counts must remain equal, so generic message fallback and KnowledgeStore mutation are both guarded.
 - Test is AUTHORED / NOT EXECUTED.
@@ -729,10 +729,10 @@ This section must be followed by the exact live PR/HEAD metadata after the conti
 
 ### Commit and blob evidence
 
-- Mission Control read-only POST guard: commit `cbaf2ee15268e783c7e09b4e285d32ad5336d402`, blob `345e189403e098707a0fc756ba91affab7a33fe4`.
-- Mission Control HTTP regression: commit `03ee4fba4b80a1394a13701e227122113dc7135c`, blob `21da2ce0f23e660d5578aed6aefdd43f9881c346`.
-- New route-boundary report: commit `c032055a66e05414c5bb29773d5ca2a8122a5cce`.
-- KnowledgeStore caller-boundary addendum: commit `1a6ac20c87dcb2c4924a71338cea8160eb12e78f`, blob `37fa5984410e1924edd68378196ec5dd37a5a77e`.
+- Mission Control read-only POST guard, including the exact namespace base path: commit `0df3fece6a558f42d67e38db2c135f68de55d60c`, blob `c32c6ecc06a4d18511df72770c098635b88d4079`.
+- Mission Control HTTP regression (including the exact namespace base path): commit `9f5b75bad86d267b61ee305ab22acb60401d3b38`, blob `3d18963e067e3d6d957eb68eb2ad1113b9e9007f`.
+- New route-boundary report, including exact base-path refusal: commit `00bfef3728154ee676d77fc5ab0e00dc99ac5252`, blob `917bac700351b1213c499f9990ecdcef8b5d4d15`.
+- KnowledgeStore caller-boundary addendum: commit `870d9091a87aac188bc919c316e681ec3e503596`, blob `fb2e6c0afea611c99dc6f1c700b0110f669d9cbc`.
 - Index update: commit `8707f182715eb9f2785ba041f4e793ca20d93c30`, blob `c6ff7b80e103b923a0f7858ae9bd72f5f3726d66`.
 
 The exact PR #25 head and acceptance registry snapshot must be fetched after this section is committed; do not reuse the previous HEAD metadata.
