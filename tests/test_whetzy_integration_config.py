@@ -2,6 +2,8 @@ import json
 import unittest
 from pathlib import Path
 
+from wi.whetzy_gateway import WhetzyGovernanceGateway
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -11,6 +13,8 @@ class WhetzyIntegrationConfigurationTests(unittest.TestCase):
     def setUpClass(cls):
         cls.config = json.loads((ROOT / "config" / "whetzy_integration.json").read_text(encoding="utf-8"))
         cls.departments = json.loads((ROOT / "config" / "departments.json").read_text(encoding="utf-8"))
+        cls.manifest = json.loads((ROOT / "config" / "whetzy_integration_manifest.json").read_text(encoding="utf-8"))
+        cls.manifest_schema = json.loads((ROOT / "config" / "whetzy_integration_manifest.schema.json").read_text(encoding="utf-8"))
 
     def test_whetzy_remains_independent_and_not_wi_owned(self):
         ownership = self.config["ownership"]
@@ -29,8 +33,10 @@ class WhetzyIntegrationConfigurationTests(unittest.TestCase):
         self.assertEqual("proposal_only", adapters["operational-control"]["initial_mode"])
         self.assertEqual("default_deny", adapters["governance-gateway"]["initial_mode"])
 
-    def test_initial_authority_is_level_two_and_level_five_is_target_only(self):
-        self.assertEqual(2, self.config["mandate"]["starting_level"])
+    def test_observer_only_start_and_level_two_initial_target_are_explicit(self):
+        self.assertEqual(1, self.config["mandate"]["starting_level"])
+        self.assertEqual(1, self.config["mandate"]["effective_level"])
+        self.assertEqual(2, self.config["mandate"]["initial_target_level"])
         self.assertEqual(5, self.config["mandate"]["target_level"])
         self.assertEqual("proposed_not_assigned", self.config["mandate"]["role_status"])
         self.assertTrue(self.config["autonomy_rules"]["no_automatic_level_promotion"])
@@ -52,6 +58,25 @@ class WhetzyIntegrationConfigurationTests(unittest.TestCase):
     def test_all_twelve_waves_are_used_without_creating_a_new_wave(self):
         waves = [item["wave"] for item in self.config["wave_mapping"]]
         self.assertEqual([f"W{i}" for i in range(12)], waves)
+
+    def test_manifest_allowed_scopes_match_only_the_implemented_gateway(self):
+        expected = {f"{resource}:read" for resource in WhetzyGovernanceGateway.ALLOWED_RESOURCES}
+        self.assertEqual(expected, set(self.manifest["allowed_scopes"]))
+        self.assertFalse(self.manifest["enabled"])
+        self.assertIn("improvement_proposals:draft_write", self.manifest["deferred_mutation_scopes"])
+        self.assertNotIn("improvement_proposals:draft_write", self.manifest["allowed_scopes"])
+        self.assertTrue(set(self.manifest["allowed_scopes"]).isdisjoint(self.manifest["future_scopes"]))
+        self.assertTrue(set(self.manifest["allowed_scopes"]).isdisjoint(self.manifest["forbidden_scopes"]))
+
+    def test_manifest_schema_is_aligned_with_the_scoped_read_only_contract(self):
+        self.assertEqual("1.1.0", self.manifest["schema_version"])
+        self.assertEqual(self.manifest["schema_version"], self.manifest_schema["properties"]["schema_version"]["const"])
+        self.assertEqual(
+            {"github.repository.metadata:read", "github.repository.source:read"},
+            set(self.manifest_schema["properties"]["allowed_scopes"]["items"]["enum"]),
+        )
+        self.assertTrue(self.manifest["synthetic_learner_tenant_required"])
+        self.assertTrue(self.manifest["owner_2fa_mutations_remain_owner_only"])
 
 
 if __name__ == "__main__":

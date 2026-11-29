@@ -122,3 +122,17 @@ Do not implement remote writes merely to make the manifest and code agree. The r
 - `Effective autonomy: LEVEL 1 / OBSERVER_ONLY`
 
 No Whetzy repository access, code write, credential, production API, staging test, merge or deployment occurred in this audit.
+
+
+## 10. WHT-05 disposition update — 2026-11-30
+
+The manifest discrepancy identified in this audit has been reconciled in the current integration branch:
+
+- Manifest/schema contract version is now `1.1.0`.
+- `allowed_scopes` contains only `github.repository.metadata:read` and `github.repository.source:read`, exactly matching `WhetzyGovernanceGateway.ALLOWED_RESOURCES` with operation `read`.
+- Proposed future product/curriculum/aggregate/quality/release/redacted-admin reads are moved to `future_scopes`; they are not current grants.
+- `improvement_proposals:draft_write` is moved to `deferred_mutation_scopes`. No remote proposal write route or gateway permission is implied.
+- `enabled` remains `false`; no connection, grant, credential or staging action is enabled.
+- Configuration regressions now assert that manifest scopes exactly match the gateway allowlist, remain disjoint from future/forbidden scopes, and preserve the deferred mutation boundary.
+
+This supersedes only the WHT-05 manifest mismatch. WHT-01 (opaque approval reference), WHT-03 (no concrete independently attested token provider), WHT-04 (no Mission Control source-read route/real connection) and WHT-06 (local-only proposal primitive) remain open. The new tests are authored and have not been executed because the available GitHub Actions jobs have not received a runner; no PASS is claimed.
