@@ -13,7 +13,7 @@ Added:
 - `scripts/wi_eventledger_actor_inventory.py`
 - `tests/test_eventledger_actor_inventory.py`
 
-The script parses Python files under `src/` and records candidate `append_in_transaction` calls and `append` calls on receivers named as a ledger. For each candidate it records file, line, class/function scope, receiver expression, actor ID expression, actor version expression, domain, event type and aggregate ID. Missing actor fields are explicit rather than silently inferred.
+The script parses Python files under `src/` and `scripts/` and records candidate `append_in_transaction` calls and `append` calls on receivers named as a ledger. For each candidate it records file, line, class/function scope, receiver expression, actor ID expression, actor version expression, domain, event type and aggregate ID. Missing actor fields are explicit rather than silently inferred.
 
 The regression source checks:
 - canonical runtime principal expressions are retained as source expressions;
@@ -26,7 +26,7 @@ The regression source checks:
 This is static discovery, not proof:
 - actor expressions are not evaluated and are not considered authenticated merely because they mention `principal`;
 - transaction sharing with a projection must be inspected at the callsite;
-- dynamic dispatch, reflection, aliases, calls outside `src/` and non-Python writers may be missed;
+- dynamic dispatch, reflection, aliases, calls outside `src/`, `scripts/` and non-Python writers may be missed;
 - a missing candidate does not prove that no ledger write exists.
 
 The next audit must manually classify every candidate as one of:
