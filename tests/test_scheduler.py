@@ -239,6 +239,9 @@ class TaskSchedulerTests(unittest.TestCase):
             lease_token=claim["lease_token"],artifact_ref="artifact:reviewer-conflict",
             artifact_hash="c"*64,evidence_refs=["evidence:submission"])
         with sqlite3.connect(self.db) as db:
+            # The queue's current assignment may differ after submission; the artifact
+            # author's identity remains the immutable task_submissions.agent_id.
+            db.execute("UPDATE task_queue SET assigned_agent_id='agent-b' WHERE task_id='t1'")
             db.execute("UPDATE skill_assessments SET evaluator_id='agent-a' WHERE learner_id='reviewer'")
         with self.assertRaisesRegex(PermissionError,"qualification is missing|not independently assessed"):
             self.scheduler.review_submission(task_id="t1",
