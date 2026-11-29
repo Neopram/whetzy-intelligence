@@ -3845,6 +3845,40 @@ class Handler(BaseHTTPRequestHandler):
                     request_id=request_id,max_agents=max_agents)
                 self._json(result)
                 return
+            if request_path=="/api/owner/runtime/reconcile-key-rotation":
+                host=getattr(self.server,"runtime_host",None)
+                coordinator=host.get("key_rotation") if isinstance(host,dict) else None
+                if coordinator is None:
+                    self._send(503,"Runtime key rotation coordinator is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!=coordinator.owner_id:
+                    self._send(403,"Canonical Owner principal required","text/plain; charset=utf-8"); return
+                required={"operation_id","phase","observed_outcome","evidence_refs"}
+                if not required.issubset(payload):
+                    raise ValueError("Key rotation reconciliation requires operation_id, phase, observed_outcome and evidence_refs")
+                phase=payload.get("phase")
+                if phase=="stage":
+                    if set(payload)-required-{"secret_version"}:
+                        raise ValueError("Unexpected key staging reconciliation fields")
+                    result=coordinator.reconcile_interrupted_stage(owner_session=token,
+                        operation_id=payload["operation_id"],observed_outcome=payload["observed_outcome"],
+                        evidence_refs=payload["evidence_refs"],secret_version=payload.get("secret_version"))
+                elif phase=="activation":
+                    if set(payload)!=required:
+                        raise ValueError("Unexpected key activation reconciliation fields")
+                    result=coordinator.reconcile_interrupted_activation(owner_session=token,
+                        operation_id=payload["operation_id"],observed_outcome=payload["observed_outcome"],
+                        evidence_refs=payload["evidence_refs"])
+                elif phase=="restart":
+                    if set(payload)!=required:
+                        raise ValueError("Unexpected key restart reconciliation fields")
+                    result=coordinator.reconcile_interrupted_restart(owner_session=token,
+                        operation_id=payload["operation_id"],observed_outcome=payload["observed_outcome"],
+                        evidence_refs=payload["evidence_refs"])
+                else:
+                    raise ValueError("phase must be stage, activation or restart")
+                self._json(result)
+                return
             if request_path=="/api/owner/runtime/retry-key-restart":
                 host=getattr(self.server,"runtime_host",None)
                 coordinator=host.get("key_rotation") if host else None
