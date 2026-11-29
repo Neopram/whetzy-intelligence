@@ -73,3 +73,14 @@ No acceptance control is promoted. GDI-00B remains IN_PROGRESS. The graph and jo
 5. Prove Mission Control, RuntimeHost, agent tools and worker registries expose only the authenticated façades.
 6. Reconcile all EventLedger actor categories without rewriting history.
 7. Update the acceptance mapping only after FGT approves the control mapping and exact-SHA evidence exists.
+
+
+## DecisionJournal write-facade implementation follow-up — 2026-11-29
+
+The two non-envelope write paths identified above now have explicit runtime-authenticated alternatives:
+- `create_authenticated()` derives the decision owner and EventLedger actor/version from a live runtime principal verified inside `BEGIN IMMEDIATE`.
+- `add_forecast_authenticated()` derives forecaster identity and runtime version the same way; caller-supplied identity metadata is not accepted.
+
+Both require the SessionAuthority to share the exact journal database. Four regression methods were added for transaction binding, canonical actor attribution, revoked-session denial and audit-failure rollback. They are AUTHORED / NOT EXECUTED.
+
+This is not yet a production integration: no Mission Control route, agent tool or worker uses the new facades. Legacy methods remain trusted internal primitives. Authenticated envelope submission, raw read confinement and graph compartment authorization remain open. See `WI_GDI_00B_DECISION_JOURNAL_RUNTIME_AUTH_WRITE_FACADES_2026-11-29.md`.
