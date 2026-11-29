@@ -17,6 +17,9 @@ Local-first, zero-budget-first, controlled-autonomy corporate operating system f
 
 
 ### WI OS — Local-First Institutional Operating System
+
+- [WI OS 120-probe system assurance atlas](docs/WI_OS_DEEP_SYSTEM_ASSURANCE_ATLAS_2026-11-29.md)
+
 - [WI OS architecture constitution](docs/WI_OS_MASTER_ARCHITECTURE_AND_ENGINEERING_CONSTITUTION_1_0_2026-11-29.md)
 - [WI OS programmes and wave crosswalk](docs/WI_OS_EVOLUTIONARY_PROGRAM_AND_WAVE_CROSSWALK_2026-11-29.md)
 - [Local-first, hybrid and offline runbook](docs/WI_OS_LOCAL_FIRST_HYBRID_AND_OFFLINE_OPERATIONS_2026-11-29.md)
