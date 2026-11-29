@@ -200,7 +200,9 @@ def validate_decision_envelope(value: Mapping[str, Any]) -> dict[str, Any]:
             "model_version": _required(opinion["model_version"], "model_version", max_length=128),
             "submitted_at": opinion["submitted_at"], "claim_ids": list(claim_refs),
             "position": _required(opinion["position"], "opinion.position"),
-            "dissent": _required(opinion["dissent"], "opinion.dissent", max_length=4096),
+            "dissent": (opinion["dissent"] if isinstance(opinion["dissent"], str)
+                        and len(opinion["dissent"]) <= 4096 else
+                        (_ for _ in ()).throw(ValueError("opinion.dissent must be a string of at most 4096 characters"))),
             "conflict_of_interest": conflict, "independence_status": independence,
             "independence_basis": sorted(set(bases)),
         })
