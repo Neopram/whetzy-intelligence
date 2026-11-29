@@ -711,3 +711,14 @@ GitHub's current documentation shows the installation-token endpoint accepts rep
 
 ### Activation boundary
 No App, installation, private key, token, Whetzy repo source read, staging tenant or Mission Control read route exists/was created. No external credential has been stored. No live Whetzy data is accessed. Tests remain authored/not executed.
+
+
+## 28. GitHub App credential controls — follow-up within 2026-11-30
+
+The read-only GitHub App branch now includes additional hardening:
+- Exact runtime profile validation, including a named 120-second expiry clock-skew tolerance around GitHub's one-hour installation token lifetime.
+- A manual in-memory credential-cache invalidation method for key rotation.
+- Source PEM ACL restriction before import, plus vault directory/file ACLs.
+- Profile and provider regressions for disabled default, extra permissions, missing vault key and explicit cache invalidation.
+
+No account, app, installation, private key or token was configured. No Whetzy read occurred. Tests are authored, not executed.
