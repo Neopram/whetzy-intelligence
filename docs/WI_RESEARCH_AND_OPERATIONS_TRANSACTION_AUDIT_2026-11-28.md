@@ -311,3 +311,8 @@ The remaining review boundary includes in-flight provider/tool side effects (whi
 ### Governance metadata read-boundary clarification — 2026-11-29
 
 The two low-level inventory methods `InstitutionalGovernanceEngine.list_bodies()` and `list_seats(body_id)` do not independently accept a session token. The current Mission Control route `GET /api/owner/economy/governance` authenticates the Owner token and verifies role=OWNER / actor_id=FGT before calling either method. Therefore the HTTP route is FGT-gated; the methods are trusted in-process service projections, not standalone public endpoints. Remaining work is to inventory all direct in-process consumers and preserve this trust-boundary contract if the engine is exposed through another adapter. The earlier note is narrowed accordingly; no unsupported claim of an unauthenticated HTTP endpoint is made.
+
+
+### Interrupted signing-key restart reconciliation — 2026-11-29
+
+Closed the previously open `RESTARTING` crash-recovery gap without introducing blind replay. Added `reconcile_interrupted_restart`, an Owner-authenticated, transaction-bound reconciliation method that accepts an explicit observed outcome (`ACCEPTED`, `NOT_ACCEPTED`, or `UNKNOWN`) and 1–32 unique evidence references. Outcomes map to `RESTART_REQUESTED`, `RESTART_PENDING`, or `RESTART_OUTCOME_UNCERTAIN`. The latter is deliberately non-retryable; it remains held for manual investigation. Reconciliation is immutable and idempotent only for the same outcome/evidence pair, and emits a ledger event in the same transaction. A regression covers UNKNOWN outcome, idempotent replay, and refusal to retry uncertain restart state. AUTHORED — NOT EXECUTED.
