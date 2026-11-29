@@ -148,3 +148,6 @@ The WI 3.0 programme reconciles the existing master roadmap, W0–W11 and phases
 WI 3.0 governance and asset protection:
 - [FGT executive development directive](FGT_EXECUTIVE_DIRECTIVE_WI_3_0_2026-11-29.md) records the broad repository-local development mandate and its reserved boundaries.
 - [IP and supply-chain assurance plan](WI_IP_AND_SUPPLY_CHAIN_ASSURANCE_PLAN_2026-11-29.md) defines contributor provenance, dependencies, SBOM, license, secret, brand and recovery evidence.
+
+ 
+WI 3.0 JARVIS intake now has a deterministic, side-effect-free `build_mission_contract()` primitive and a versioned schema. It validates structured request fields and emits a digest-bound Owner-review/HOLD proposal; it does not parse natural language, persist a mission, or dispatch. See [MissionContract v1](WI_JARVIS_MISSION_CONTRACT_SCHEMA_2026-11-29.md). The Founder Direct Line route/UX and authenticated MissionPlanDispatcher handoff remain future work.
