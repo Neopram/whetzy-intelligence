@@ -261,6 +261,9 @@ class AgentRuntime:
         if task is None:return None
         security_denial_event = None
         try:
+            # The task claim is a separate store operation. Recheck the live session
+            # immediately after claim so a concurrent revocation cannot reach preflight.
+            self.sessions.verify(session_token)
             if task["department"] not in principal.departments or task["required_skill"] not in principal.skills:
                 raise RuntimeDenied("Agent is not assigned to this department or task skill")
             self._raise_if_cancelled(cancellation_event)
@@ -359,15 +362,18 @@ class AgentRuntime:
                 raise
             try:
                 self._raise_if_cancelled(cancellation_event)
-            except RuntimeCancelled:
+                # Revalidate after budget/quota reservation and immediately before
+                # provider invocation; revoked sessions must not consume a new call.
+                self.sessions.verify(session_token)
+            except (RuntimeCancelled, RuntimeDenied):
                 with sqlite3.connect(self.database) as db:
                     db.execute("UPDATE provider_daily_usage SET requests=MAX(requests-1,0) WHERE provider=? AND usage_date=?",
                         (choice.provider,usage_date))
                 if self.resource_budgets is not None:
                     self.resource_budgets.release(request_id=budget_request_id,
-                        actor_id=principal.agent_id,reason_code="cancelled_before_provider")
+                        actor_id=principal.agent_id,reason_code="revoked_or_cancelled_before_provider")
                     self.resource_budgets.release_auxiliary(request_id=compute_budget_request_id,
-                        actor_id=principal.agent_id,reason_code="cancelled_before_provider")
+                        actor_id=principal.agent_id,reason_code="revoked_or_cancelled_before_provider")
                 raise
             try:
                 provider_kwargs={"model_id":choice.model_id,
