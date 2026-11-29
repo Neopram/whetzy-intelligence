@@ -325,3 +325,16 @@ No se ejecutaron tests ni CI en esta sesión. El workflow de candidato es manual
 - La documentación de reconciliación ahora marca como histórica la observación antigua de que la cualificación de skills solo se verificaba al iniciar RuntimeHost. PR #27 ya contiene snapshot de evidencia en dispatch y revalidación post-claim/final-provider; el team optimizer completo sigue abierto.
 - `main` sigue en `9365ade014114d50c90f57c3048faf9779199f9d`. PR #25/#27/#29 siguen sin fusionar.
 - No se ejecutó ningún test sobre este SHA y no se promovió ningún control de aceptación. No hay porcentaje recalculado.
+
+
+## 14. Último avance WI OS — independencia del revisor y clearance — 2026-11-29
+
+- PR #29 latest branch head: `031efb3ab63bbe72697c398a6fb81f2baba1f29f`.
+- Comparación directa con PR #27: 81 commits ahead / 0 behind; merge base `a29b01b23cb88a72d41b2876898a835337810fc3`; 21 rutas cambiadas.
+- El scheduler aplica clearance C0–C5 y membresía explícita de compartimento a la clasificación de la tarea durante revisión y aceptación final.
+- Añadida regla de independencia adicional: el autor de la tarea no puede ser el evaluador Academy que habilita al revisor para revisar esa misma tarea.
+- Añadidas regresiones para denegar revisores sin compartimento, evaluadores sin compartimento y evaluadores de cualificación que sean el autor. Se actualizan fixtures positivos con grants explícitos y se comprueba la metadata de clearance en el evento de revisión.
+- La regresión de timeout/cancelación del proveedor preserva resultado UNKNOWN e información de proveedor en la auditoría.
+- Todo lo anterior está implementado como fuente de código y pruebas, pero **los tests continúan AUTHORED / NOT EXECUTED**. No hay CI run para el SHA exacto. No se recalculan porcentajes ni se promueve ningún PASS.
+- Reserva/capacidad/expiración/reasignación de revisores, fuente organizacional de conflictos, test de reinicio/concurrencia, Browser E2E y auditoría independiente continúan abiertos.
+- `main` permanece en `9365ade014114d50c90f57c3048faf9779199f9d`; PR #25/#27/#28/#29 permanecen OPEN / DRAFT / unmerged.
