@@ -197,6 +197,21 @@ class JarvisMissionContractServiceTests(unittest.TestCase):
             self.service.prepare(owner_token="owner-token",
                 founder_request_id="founder-request-1",proposal=self.proposal())
 
+    def test_missing_required_proposal_field_returns_validation_error(self):
+        proposal = self.proposal()
+        proposal.pop("created_at")
+        with self.assertRaisesRegex(ValueError, "missing required fields"):
+            self.service.prepare(owner_token="owner-token",
+                founder_request_id="founder-request-1", proposal=proposal)
+
+    def test_tampered_event_ledger_chain_fails_closed(self):
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE ledger_events SET payload_json=? WHERE event_type=?",
+                ('{"payload_digest":"' + ("f" * 64) + '"}', "coordination.message_sent"))
+        with self.assertRaisesRegex(JarvisMissionContractError, "EventLedger chain failed"):
+            self.service.prepare(owner_token="owner-token",
+                founder_request_id="founder-request-1", proposal=self.proposal())
+
     def test_client_cannot_supply_request_hash_or_unrecognized_fields(self):
         proposal = self.proposal()
         proposal["founder_request_sha256"] = "a" * 64
