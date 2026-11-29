@@ -73,7 +73,7 @@ No acceptance control or wave is promoted. GDI-00B remains IN_PROGRESS; PR #25 r
 8. Add exact negative tests for revoked sessions, wrong database/authority objects, unauthorized compartments, rollback and concurrent revocation.
 9. Execute only in the separately planned clean local verification phase; preserve exact-SHA reports.
 
-This tranche makes the caller audit repeatable; it does not close GDI-00B.
+This tranche makes the caller audit repeatable. The KnowledgeStore target list now includes the Owner-authenticated get_reviewed_document_bytes_authenticated facade; the synthetic fixture asserts its discovery. It does not close GDI-00B.
 
 
 ## DecisionJournal target-map correction — 2026-11-29
