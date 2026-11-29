@@ -81,3 +81,14 @@ No connector principal, ingestion endpoint, raw document-byte reader or public w
 The new get_reviewed_document_bytes_authenticated facade now requires a configured persistent OwnerSessionAuthority and fails closed when it is absent. Unlike legacy Owner-token governance methods that retain the documented bootstrap bearer compatibility fallback, this sensitive full-byte read does not accept a static bootstrap credential. The exact Owner session is verified through the active read transaction, then the shared helper rechecks current document/source review and rights state.
 
 Regression source now covers successful retrieval, source-disablement denial while the Owner session is still valid, session-revocation denial and missing persistent authority. Tests remain AUTHORED / NOT EXECUTED. Department/agent-scoped reads remain unimplemented; no route exposes the method.
+
+
+### Mission Control HTTP read-only guard — 2026-11-29
+
+Mission Control now rejects every POST below `/api/knowledge/` with HTTP 405 before the generic POST/coordination-message fallback. The four existing GET routes remain Owner-authenticated service projections. Unknown KnowledgeStore GET paths, including a hypothetical document-byte route, remain 404. This prevents a caller-supplied KnowledgeStore-shaped body from being interpreted as an unrelated message action.
+
+Added `test_knowledge_http_boundary_rejects_posts_and_raw_byte_routes` in `tests/test_mission_control.py`. It asserts 405 for source/document/claim-shaped POSTs, 404 for a hypothetical full-byte GET route, and unchanged counts for EventLedger events, coordination messages, sources, documents and claims. AUTHORED / NOT EXECUTED.
+
+Source review confirms RuntimeHost builds a separate KnowledgeRegistry, not a KnowledgeStore, and no direct RuntimeHost KnowledgeStore ingestion or byte-read call was found in the inspected construction path. This is scoped static inspection, not proof of no dynamic or indirect caller.
+
+See [Mission Control KnowledgeStore read-only HTTP boundary — 2026-11-29](WI_GDI_00B_MISSION_CONTROL_KNOWLEDGE_READ_ONLY_HTTP_BOUNDARY_2026-11-29.md). No write endpoint, connector identity, worker tool, agent capability or document-byte route was added.
