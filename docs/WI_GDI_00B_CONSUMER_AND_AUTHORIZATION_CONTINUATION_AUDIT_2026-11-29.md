@@ -195,3 +195,8 @@ Added real-authority regression sources in `tests/test_review_authorities.py` fo
 - `KnowledgeStore` still has legacy `actor_id`-based governance write methods. Existing authenticated read methods do not prove all write callsites are transaction-bound. Inventory and refactor these paths before claiming authenticated Owner writes.
 - Complete EventLedger principal/event actor consistency checks, InstitutionalGraph consumer inventory, department compartment checks, and concurrent revocation integration tests.
 - No tests, workflows, scripts or runtime services were executed. No wave PASS, production readiness, merge or deployment is claimed.
+
+
+### Real authority composition regression source added — NOT EXECUTED
+
+Added `RealAuthorityPromotionIntegrationTests` to `tests/test_research_intelligence.py`. It composes the actual `OwnerSessionAuthority`, `SessionAuthority`, `OwnerGrantedReviewerAuthority`, `ResearchIntelligence` and `EventLedger` against one SQLite file. The authored cases cover successful Owner-approved promotion with a distinct active reviewer and denial after reviewer-grant revocation. These tests remain unexecuted and therefore provide no test-pass evidence.
