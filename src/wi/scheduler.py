@@ -313,6 +313,14 @@ class TaskScheduler:
                 raise ValueError("Runtime run metadata is incomplete")
             if runtime_run["status"] != "AWAITING_REVIEW":
                 raise ValueError("Runtime run must enter AWAITING_REVIEW with its task submission")
+            if runtime_run.get("context_manifest_hash") is not None and not re.fullmatch(
+                    r"[a-f0-9]{64}",runtime_run["context_manifest_hash"]):
+                raise ValueError("Runtime context manifest hash must be SHA-256")
+            if runtime_run.get("skill_assessment_id") is not None and (
+                    not isinstance(runtime_run["skill_assessment_id"],str)
+                    or not runtime_run["skill_assessment_id"].strip()
+                    or len(runtime_run["skill_assessment_id"])>256):
+                raise ValueError("Runtime skill assessment identity must be bounded metadata")
         now = utc_now()
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
@@ -334,11 +342,15 @@ class TaskScheduler:
                 db.execute("INSERT INTO runtime_runs VALUES (?,?,?,?,?,?,?,?,?)",
                     (runtime_run["run_id"],task_id,agent_id,runtime_run["provider"],runtime_run["model_id"],
                      runtime_run["status"],artifact_ref,artifact_hash,runtime_run["created_at"]))
+                run_event_payload={"run_id":runtime_run["run_id"],"artifact_hash":artifact_hash,
+                    "provider":runtime_run["provider"],"model_id":runtime_run["model_id"]}
+                if runtime_run.get("context_manifest_hash") is not None:
+                    run_event_payload["context_manifest_hash"]=runtime_run["context_manifest_hash"]
+                if runtime_run.get("skill_assessment_id") is not None:
+                    run_event_payload["skill_assessment_id"]=runtime_run["skill_assessment_id"]
                 run_event = self.ledger.append_in_transaction(db,actor_id=agent_id,actor_version=runtime_version,
                     domain=task["department"],event_type="runtime.result.persisted",aggregate_id=task_id,
-                    correlation_id=task["mission_id"],
-                    payload={"run_id":runtime_run["run_id"],"artifact_hash":artifact_hash,
-                             "provider":runtime_run["provider"],"model_id":runtime_run["model_id"]})
+                    correlation_id=task["mission_id"],payload=run_event_payload)
             else:
                 run_event = None
         result = self.get(task_id) | {"event_id": event.event_id}
