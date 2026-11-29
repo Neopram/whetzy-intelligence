@@ -156,6 +156,11 @@ class EventLedger:
                 correlation_id=correlation_id, payload=payload, timestamp_utc=timestamp_utc)
 
     def list_events(self, *, aggregate_id: str | None = None, limit: int = 100, latest: bool = False) -> list[LedgerEvent]:
+        """Unauthenticated internal audit projection; callers must enforce their own access.
+
+        This is not a departmental, agent or public API. It returns event payloads and
+        actor metadata and must remain behind an authenticated service facade.
+        """
         if not 1 <= limit <= 10000:
             raise ValueError("limit must be between 1 and 10000")
         with self._connect() as db:
@@ -163,7 +168,11 @@ class EventLedger:
 
     def list_events_in_transaction(self, db: sqlite3.Connection, *, aggregate_id: str | None = None,
                                    limit: int = 100, latest: bool = False) -> list[LedgerEvent]:
-        """Read events through a caller-owned transaction for a consistent authorized snapshot."""
+        """Internal projection through a caller-owned transaction.
+
+        The caller is responsible for authenticating and authorizing the principal on this
+        same connection before reading; this method itself does not establish identity.
+        """
         if not 1 <= limit <= 10000:
             raise ValueError("limit must be between 1 and 10000")
         if db.row_factory is None:
