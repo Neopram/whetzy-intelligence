@@ -495,3 +495,16 @@ The earlier snapshot in this section is historical and superseded by section 27.
 - Added `test_runtime_host_attach_checks_research_owner_authority_even_without_reviewer_service`. **AUTHORED / NOT EXECUTED.**
 - Updated `WI_GDI_00B_RESEARCH_OWNER_AUTHORITY_CANONICAL_BINDING_2026-11-29.md` with the fail-closed optional-service case.
 - No tests, scripts, Actions, runtime, workers, providers, paid services, financial operations, deployment, merge or Whetzy writes occurred.
+
+
+## 31. KnowledgeStore / ResearchIntelligence consumer-boundary matrix — 2026-11-29
+
+- Manually inspected method surfaces in `src/wi/knowledge.py` and `src/wi/research_intelligence.py`, plus Mission Control GET/POST routing.
+- Confirmed inspected Mission Control KnowledgeStore GET routes call Owner-authenticated read facades only; no KnowledgeStore write route was found in the inspected POST handler. The inspected ResearchIntelligence route exposes only Owner-authenticated `summary_authenticated`; no source/claim/evidence/promotion write route was found there.
+- Classified raw KnowledgeStore ID-based governance methods, connector ingestion, reviewed document-byte retrieval, raw reads and authenticated Owner read facades in `WI_GDI_00B_KNOWLEDGE_RESEARCH_CONSUMER_BOUNDARY_MATRIX_2026-11-29.md`.
+- Classified ResearchIntelligence source/claim/evidence intake, legacy reviewer-ID review, authenticated reviewer review, deterministic assessment, legacy ID-based promotion, authenticated promotion and raw/Owner reads in the same document.
+- Explicitly recorded that object-identity binding of OwnerSessionAuthority does not authenticate free-form actor/reviewer IDs or raw method calls. No blanket Owner-only restriction was added to connector intake; future adapters must supply canonical authenticated service identity.
+- Corrected `scripts/wi_gdi_consumer_inventory.py` to include KnowledgeStore `record_source_perspective` and raw `summary`; expanded the fixture assertions in `tests/test_gdi_consumer_inventory.py`. **AUTHORED / NOT EXECUTED.**
+- Added and indexed `WI_GDI_00B_KNOWLEDGE_RESEARCH_CONSUMER_BOUNDARY_MATRIX_2026-11-29.md`.
+- No tests, scripts, Actions, runtime, workers, providers, paid services, financial operations, deployment, merge or Whetzy writes occurred.
+- GDI-00B remains open: full caller inventory, connector identity verification, document-byte scoped-reader decision, graph compartment policy and authorized local test execution remain outstanding.
