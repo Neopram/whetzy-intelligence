@@ -299,6 +299,20 @@ class DecisionJournalTests(unittest.TestCase):
                 "SELECT 1 FROM decisions WHERE decision_id='d-split'"
             ).fetchone())
 
+    def test_unbound_journal_rejects_caller_supplied_runtime_authority(self):
+        sessions, token = self._runtime_research_session()
+        unbound = DecisionJournal(self.db, self.ledger, owner_id="owner")
+        with self.assertRaisesRegex(PermissionError, "not bound to a canonical"):
+            unbound.create_authenticated(
+                decision_id="d-unbound", question="Must fail closed",
+                options=["yes"], evidence_refs=[], assumptions={},
+                runtime_sessions=sessions, runtime_session=token,
+            )
+        with sqlite3.connect(self.db) as db:
+            self.assertIsNone(db.execute(
+                "SELECT 1 FROM decisions WHERE decision_id='d-unbound'"
+            ).fetchone())
+
     def test_bound_journal_rejects_same_database_but_different_runtime_authority(self):
         canonical, canonical_token = self._runtime_research_session()
         journal = DecisionJournal(
