@@ -648,7 +648,7 @@ class AgentRuntime:
                     self.ledger.append_in_transaction(db,actor_id=principal.agent_id,
                         actor_version=principal.runtime_version,domain=task["department"],
                         event_type="runtime.execution.failed",aggregate_id=task["task_id"],
-                        correlation_id=task["mission_id"],payload={"error_code":code})
+                        correlation_id=task["mission_id"],payload=failure_payload)
                     if security_denial_event is not None:
                         self.ledger.append_in_transaction(db,**security_denial_event)
             raise
