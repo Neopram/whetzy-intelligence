@@ -708,7 +708,15 @@ class EncryptedArtifactVault:
         manifest = {"format": "WI-ENCRYPTED-ARTIFACT-BACKUP-V1", "created_at": utc_now(),
                     "artifacts": manifest_rows}
         encoded = canonical_json(manifest).encode("utf-8")
-        (destination / "manifest.json").write_bytes(encoded)
+        manifest_path = destination / "manifest.json"
+        if manifest_path.is_symlink() or (manifest_path.exists() and not manifest_path.is_file()):
+            raise ValueError("Backup manifest path must be a regular non-symlink file")
+        manifest_temp = destination / ("manifest.json." + uuid.uuid4().hex + ".tmp")
+        try:
+            manifest_temp.write_bytes(encoded)
+            os.replace(manifest_temp, manifest_path)
+        finally:
+            manifest_temp.unlink(missing_ok=True)
         return {"manifest_sha256": hashlib.sha256(encoded).hexdigest(),
                 "artifact_count": len(manifest_rows), "destination": str(destination)}
 
@@ -736,12 +744,14 @@ class EncryptedArtifactVault:
                 temp = None
                 if not target.exists():
                     temp = target.with_name(target.name + "." + uuid.uuid4().hex + ".tmp")
+                    prepared.append((item, target, temp))
                     shutil.copy2(src, temp)
                     if hashlib.sha256(temp.read_bytes()).hexdigest() != item["ciphertext_sha256"]:
                         raise RuntimeError("Copied restore ciphertext failed integrity verification")
-                elif hashlib.sha256(target.read_bytes()).hexdigest() != item["ciphertext_sha256"]:
-                    raise RuntimeError("Existing vault ciphertext conflicts with verified backup")
-                prepared.append((item, target, temp))
+                else:
+                    if hashlib.sha256(target.read_bytes()).hexdigest() != item["ciphertext_sha256"]:
+                        raise RuntimeError("Existing vault ciphertext conflicts with verified backup")
+                    prepared.append((item, target, None))
             with sqlite3.connect(self.database, timeout=10) as db:
                 db.execute("BEGIN IMMEDIATE")
                 for item, staged_target, temp in prepared:
