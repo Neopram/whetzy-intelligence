@@ -43,7 +43,7 @@ class TokenPaperMarketEngine:
         self.runtime_sessions=runtime_sessions;self.owner_id=owner_id
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
         with sqlite3.connect(self.database) as db:
-            db.executescript("""
+            db.executescript("""BEGIN IMMEDIATE;
             CREATE TABLE IF NOT EXISTS token_paper_markets(
                 market_id TEXT PRIMARY KEY,proposal_id TEXT NOT NULL,scenario_id TEXT NOT NULL,
                 reference_price TEXT NOT NULL,liquidity_capacity TEXT NOT NULL,
