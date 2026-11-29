@@ -86,3 +86,11 @@ This table is a classification of the named methods inspected in this tranche an
 - Tests and static inventory script remain **NOT EXECUTED**.
 - No database, migration, historical event, runtime, worker, provider, financial operation, deployment, merge or Whetzy state was changed.
 - GDI-00B remains **IN PROGRESS** until exact-HEAD local tests, full inventory generation, and manual callsite reconciliation are completed.
+
+
+
+## Read-side EventLedger boundary — 2026-11-29
+
+The ledger's `list_events` and `list_events_in_transaction` projections are now documented in source as internal-only; the ledger itself does not authenticate readers. Source inspection of Mission Control's `do_GET` handler confirmed that `/api/events`, `/api/presence` and `/api/agents/{id}/events` are classified Owner-only and require a verified principal with role `OWNER` before dispatch. The raw list projection is therefore currently used behind an Owner-gated adapter in those inspected routes.
+
+This does not complete the repository-wide append or read consumer inventory. The AST inventory remains NOT EXECUTED and must be generated/reconciled in the authorized local verification phase. See `WI_GDI_00B_EVENTLEDGER_GRAPH_JOURNAL_RECONCILIATION_2026-11-29.md`.
