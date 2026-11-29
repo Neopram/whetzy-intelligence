@@ -560,3 +560,9 @@ The schedule materialize endpoint now calls poll_once_authenticated(), which ver
 ## Opportunity approval service authorization — 2026-11-29
 
 OpportunityRegistry's APPROVED transition now derives the ledger actor from a live Owner session verified in the same transaction as the status update and EventLedger append. Revoked sessions and split database authorities are rejected. Tests authored, not executed; service remains not RuntimeHost-wired.
+
+
+
+## WI-CIF 1 evidence envelope implementation — 2026-11-29
+
+Implemented the pure decision-envelope contract and atomic DecisionJournal persistence adapter. The envelope is evidence-carrying, compartment-bound, digestible and adversarial-review-aware; it does not carry permissions or execution authority. Runtime principal authentication and RuntimeHost integration remain open. Regression tests authored, not executed.
