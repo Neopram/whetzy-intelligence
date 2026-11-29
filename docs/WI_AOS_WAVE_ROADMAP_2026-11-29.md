@@ -287,3 +287,27 @@ AOS-3 and JARVIS-1 remain PARTIAL / NOT ACCEPTED. The preview route cannot start
  
 ### MissionContract authenticity refinement
 The preview service now checks the exact FGT-to-JARVIS coordination message and its stored SHA-256 against one matching `coordination.message_sent` audit record and the full EventLedger hash chain in the same SQLite snapshot. It also checks duplicate metadata consistency and refuses legacy or malformed records without a stored digest. The EventLedger remains an integrity/attribution mechanism, not a cryptographic identity signature. Tests are authored, not executed.
+
+
+## 14. JARVIS Contract-to-Plan Bridge — implementation continuation (2026-11-29)
+
+The Founder Direct Line structured MissionContract can now be converted into a reviewable dispatch plan through the new authenticated route:
+
+- `POST /api/owner/jarvis/mission-plan/propose`
+- The route requires a live constitutional FGT Owner session and exact `founder_request_id`, structured `proposal`, and bounded `tasks`.
+- The existing `JarvisMissionContractService` verifies the original Founder message, current Owner session, single matching CoordinationFabric event and EventLedger hash chain.
+- `JarvisMissionPlanBridge` checks department/compartment policy, objective identity, task DAG validity, task risk/data ceilings, explicit acceptance-criteria coverage and the maximum ready frontier against `max_parallel_tasks`.
+- The canonical `MissionPlanDispatcher` persists the plan with the authenticated contract snapshot. The plan digest therefore binds the task DAG and MissionContract digest together.
+- A contract in HOLD remains non-persisted. A READY contract produces only `PLAN_AWAITING_OWNER_APPROVAL`; `dispatch_permitted=false`, no task is queued and no runtime/provider is invoked.
+- The existing Owner dispatch route remains the only queue transition. The approval digest binds both plan and contract.
+
+### Additional dispatch-integrity hardening
+
+Before dispatch, MissionPlanDispatcher now recalculates SHA-256 over the stored canonical plan document, verifies the full EventLedger chain in the same Owner-authenticated transaction, and requires exactly one matching `mission.plan.proposed` event with the same digest and task count. Contract-bound plans additionally revalidate the embedded contract snapshot and its Founder provenance/digest against the proposal event. Tampered plan rows, contract snapshots or ledger records fail closed before approvals/tasks are written.
+
+### Wave status adjustment
+
+- AOS-3: **PARTIAL / NOT ACCEPTED** — structured MissionContract preview plus contract-to-plan persistence are implemented. Natural-language interpretation, assumption extraction, status observer, pause/cancel lifecycle, runtime-wide resource enforcement and end-to-end UI remain open.
+- AOS-4: **PARTIAL / NOT ACCEPTED** — team assignment still occurs only at Owner dispatch through the existing evidence-bound dispatcher. Contract digest is bound to the task DAG; runtime principal freshness, verified skills, risk/compartment clearance and workload are rechecked at dispatch. Multi-objective team optimizer, team lifecycle and reviewer reservations remain open.
+- AOS-7/AOS-10: **PARTIAL / NOT ACCEPTED** — persisted task plans now gain stronger content/ledger integrity. Model-call, wall-clock, context-token and artifact budgets still need explicit end-to-end enforcement at runtime; no such enforcement is inferred from merely storing a MissionContract envelope.
+- No AOS or canonical WI wave closes from this tranche. Exact-SHA tests are authored but not executed.

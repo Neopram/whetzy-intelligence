@@ -392,5 +392,28 @@ class MissionPlanDispatcherTests(unittest.TestCase):
                 owner_sessions=sessions,owner_session=sessions.issue())
         self.assertEqual(self.missions.get("mission-owner-split").status,"AWAITING_APPROVAL")
 
+    def test_dispatch_rejects_tampered_persisted_plan_before_approval_or_queue(self):
+        proposal = self.dispatcher.propose(mission_id="mission-tampered-plan",
+            objective="Build feature", department="whetzy", tasks=self.tasks, actor_id="owner")
+        with sqlite3.connect(self.db) as db:
+            row = db.execute("SELECT plan_json FROM mission_plans WHERE mission_id=?",
+                ("mission-tampered-plan",)).fetchone()
+            altered = __import__("json").loads(row[0])
+            altered["objective"] = "Tampered objective"
+            db.execute("UPDATE mission_plans SET plan_json=? WHERE mission_id=?",
+                (__import__("json").dumps(altered), "mission-tampered-plan"))
+        with self.assertRaisesRegex(PermissionError, "content failed digest"):
+            self.dispatcher.approve_and_dispatch(mission_id="mission-tampered-plan",
+                plan_digest=proposal["plan_digest"], approval_ref="approval-tampered-plan",
+                owner_sessions=self.owner_sessions, owner_session=self.owner_token)
+        self.assertEqual(self.missions.get("mission-tampered-plan").status, "AWAITING_APPROVAL")
+        with sqlite3.connect(self.db) as db:
+            approvals = db.execute("SELECT COUNT(*) FROM mission_approvals WHERE mission_id=?",
+                ("mission-tampered-plan",)).fetchone()[0]
+            queued = db.execute("SELECT COUNT(*) FROM task_queue WHERE mission_id=?",
+                ("mission-tampered-plan",)).fetchone()[0]
+        self.assertEqual((approvals, queued), (0, 0))
+
+
 if __name__ == "__main__":
     unittest.main()

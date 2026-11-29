@@ -69,8 +69,53 @@ class MissionPlanDispatcher:
             db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_mission_plans_digest ON mission_plans(mission_id,plan_digest)")
 
     @staticmethod
-    def _plan_document(plan, *, department: str, compartment: str) -> dict[str, Any]:
-        return {
+    def _validate_contract_snapshot(snapshot: dict[str, Any], *, mission_id: str,
+                                    objective: str, department: str,
+                                    compartment: str) -> dict[str, Any]:
+        """Verify an authenticated, non-authorizing Founder MissionContract snapshot."""
+        if not isinstance(snapshot, dict):
+            raise ValueError("contract_snapshot must be a JSON object")
+        try:
+            normalized = json.loads(canonical_json(snapshot))
+        except (TypeError, ValueError) as exc:
+            raise ValueError("contract_snapshot must be canonical JSON-safe data") from exc
+        digest = normalized.get("contract_digest")
+        if not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest):
+            raise ValueError("contract_snapshot requires a SHA-256 contract_digest")
+        digest_input = dict(normalized)
+        digest_input.pop("contract_digest", None)
+        calculated = hashlib.sha256(canonical_json(digest_input).encode("utf-8")).hexdigest()
+        if calculated != digest:
+            raise ValueError("MissionContract snapshot digest failed verification")
+        source = normalized.get("founder_request")
+        if (not isinstance(source, dict)
+                or source.get("requester") != "FGT"
+                or source.get("channel") != "FOUNDER_DIRECT_LINE"
+                or source.get("source_verified") is not True
+                or source.get("source_verification") !=
+                    "OWNER_SESSION_COORDINATION_ROW_AND_EVENTLEDGER_HASH_CHAIN"
+                or not isinstance(source.get("request_id"), str)
+                or not source.get("request_id").strip()
+                or not isinstance(source.get("request_sha256"), str)
+                or not re.fullmatch(r"[a-f0-9]{64}", source.get("request_sha256", ""))):
+            raise ValueError("MissionContract Founder Direct Line provenance is not verified")
+        if (normalized.get("schema_version") != "1.0.0"
+                or normalized.get("status") != "READY_FOR_OWNER_REVIEW"
+                or normalized.get("owner_approval_required") is not True
+                or normalized.get("dispatch_permitted") is not False
+                or normalized.get("authorization_effect") != "NONE"
+                or normalized.get("hold_reasons") != []
+                or normalized.get("mission_id") != mission_id
+                or normalized.get("objective") != objective
+                or normalized.get("department") != department
+                or normalized.get("compartment") != compartment):
+            raise ValueError("MissionContract identity, readiness or authority invariants do not match the plan")
+        return normalized
+
+    @staticmethod
+    def _plan_document(plan, *, department: str, compartment: str,
+                       contract_snapshot: dict[str, Any] | None = None) -> dict[str, Any]:
+        document = {
             "schema_version": plan.schema_version,
             "mission_id": plan.mission_id,
             "department": department,
@@ -84,9 +129,13 @@ class MissionPlanDispatcher:
                 "risk_level": t.risk_level,
             } for t in plan.tasks],
         }
+        if contract_snapshot is not None:
+            document["contract_snapshot"] = contract_snapshot
+        return document
 
     def propose(self, *, mission_id: str, objective: str, department: str,
-                tasks: list[dict[str, Any]], actor_id: str) -> dict[str, Any]:
+                tasks: list[dict[str, Any]], actor_id: str,
+                contract_snapshot: dict[str, Any] | None = None) -> dict[str, Any]:
         if not isinstance(actor_id, str) or not actor_id.strip():
             raise ValueError("Authenticated actor is required")
         if actor_id != self.owner_id:
@@ -101,8 +150,14 @@ class MissionPlanDispatcher:
             raise ValueError("Mission department has no approved clearance compartment mapping")
         if not isinstance(tasks, list) or not 1 <= len(tasks) <= 100:
             raise ValueError("A mission plan must contain between 1 and 100 tasks")
+        normalized_contract = None
+        if contract_snapshot is not None:
+            normalized_contract = self._validate_contract_snapshot(
+                contract_snapshot, mission_id=mission_id, objective=objective,
+                department=department, compartment=compartment)
         plan = build_plan(mission_id=mission_id, objective=objective, tasks=tasks)
-        doc = self._plan_document(plan, department=department, compartment=compartment)
+        doc = self._plan_document(plan, department=department, compartment=compartment,
+                                  contract_snapshot=normalized_contract)
         raw = canonical_json(doc)
         digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
         now = utc_now()
@@ -120,15 +175,24 @@ class MissionPlanDispatcher:
                 (mission_id,plan_json,plan_digest,department,status,created_by,approval_ref,created_at,updated_at)
                 VALUES (?,?,?,?,'AWAITING_APPROVAL',?,NULL,?,?)""",
                 (mission_id, raw, digest, department, actor_id, now, now))
+            proposal_event = {"plan_digest": digest, "task_count": len(plan.tasks),
+                "execution_order": list(plan.execution_order), "execution_started": False}
+            if normalized_contract is not None:
+                proposal_event.update({
+                    "contract_digest": normalized_contract["contract_digest"],
+                    "founder_request_id": normalized_contract["founder_request"]["request_id"],
+                    "founder_request_sha256": normalized_contract["founder_request"]["request_sha256"],
+                })
             self.ledger.append_in_transaction(db, actor_id=actor_id, actor_version="owner",
                 domain=department, event_type="mission.plan.proposed", aggregate_id=mission_id,
-                correlation_id=mission_id,
-                payload={"plan_digest": digest, "task_count": len(plan.tasks),
-                         "execution_order": list(plan.execution_order),
-                         "execution_started": False})
-        return {"mission_id": mission_id, "status": "AWAITING_APPROVAL",
-                "plan_digest": digest, "task_count": len(plan.tasks),
-                "execution_order": list(plan.execution_order), "dispatched": False}
+                correlation_id=mission_id, payload=proposal_event)
+        result = {"mission_id": mission_id, "status": "AWAITING_APPROVAL",
+                  "plan_digest": digest, "task_count": len(plan.tasks),
+                  "execution_order": list(plan.execution_order), "dispatched": False,
+                  "contract_bound": normalized_contract is not None}
+        if normalized_contract is not None:
+            result["contract_digest"] = normalized_contract["contract_digest"]
+        return result
 
     def approve_and_dispatch(self, *, mission_id: str, plan_digest: str,
                              approval_ref: str, owner_sessions: Any,
@@ -168,12 +232,50 @@ class MissionPlanDispatcher:
             if row["status"] != "AWAITING_APPROVAL":
                 raise ValueError("Plan is not awaiting approval")
             doc = json.loads(row["plan_json"])
-            task_by_id = {t["task_id"]: t for t in doc["tasks"]}
+            recalculated_plan_digest = hashlib.sha256(
+                canonical_json(doc).encode("utf-8")).hexdigest()
+            if recalculated_plan_digest != row["plan_digest"]:
+                raise PermissionError("Stored mission plan content failed digest verification")
+            chain_valid, first_bad_event_id = self.ledger.verify_chain_in_transaction(db)
+            if not chain_valid:
+                raise PermissionError(
+                    "EventLedger integrity verification failed at event "
+                    + str(first_bad_event_id))
+            proposal_events = db.execute("""SELECT actor_id,domain,correlation_id,payload_json
+                FROM ledger_events WHERE aggregate_id=? AND event_type='mission.plan.proposed'
+                ORDER BY event_id""", (mission_id,)).fetchall()
+            if (len(proposal_events) != 1
+                    or proposal_events[0][0] != owner_id
+                    or proposal_events[0][1] != row["department"]
+                    or proposal_events[0][2] != mission_id):
+                raise PermissionError("Mission plan does not have one matching Owner proposal event")
+            try:
+                proposal_event = json.loads(proposal_events[0][3])
+            except (TypeError, ValueError) as exc:
+                raise PermissionError("Mission plan proposal ledger payload is malformed") from exc
+            if (not isinstance(proposal_event, dict)
+                    or proposal_event.get("plan_digest") != row["plan_digest"]
+                    or proposal_event.get("task_count") != len(doc.get("tasks", []))):
+                raise PermissionError("Mission plan proposal ledger digest/count mismatch")
             current_compartment = self.department_compartments.get(row["department"])
-            if (doc.get("department") != row["department"]
+            if (doc.get("mission_id") != mission_id
+                    or doc.get("department") != row["department"]
                     or doc.get("compartment") != current_compartment
                     or current_compartment not in COMPARTMENT_MINIMUM_CLEARANCE):
-                raise PermissionError("Mission department/compartment policy changed after proposal; create a new plan")
+                raise PermissionError("Mission identity/department/compartment policy changed after proposal; create a new plan")
+            contract_snapshot = doc.get("contract_snapshot")
+            if contract_snapshot is not None:
+                contract_snapshot = self._validate_contract_snapshot(
+                    contract_snapshot, mission_id=mission_id, objective=doc.get("objective"),
+                    department=row["department"], compartment=current_compartment)
+                source = contract_snapshot["founder_request"]
+                if (proposal_event.get("contract_digest") != contract_snapshot["contract_digest"]
+                        or proposal_event.get("founder_request_id") != source["request_id"]
+                        or proposal_event.get("founder_request_sha256") != source["request_sha256"]):
+                    raise PermissionError("MissionContract and proposal ledger evidence do not match")
+            elif any(key in proposal_event for key in
+                     ("contract_digest", "founder_request_id", "founder_request_sha256")):
+                raise PermissionError("Proposal ledger claims a MissionContract that is absent from the plan")
             # The existing host-startup gate is not enough: qualifications can change
             # while the host remains alive. Re-read the canonical assessment projection
             # inside the same Owner-authenticated dispatch transaction.

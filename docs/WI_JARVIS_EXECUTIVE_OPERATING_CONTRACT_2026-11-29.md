@@ -132,3 +132,20 @@ The endpoint is non-dispatching: no mission row, task row, provider call or work
 The preview service now requires a current FGT Owner session, a source message authored by FGT and addressed to JARVIS, a mandatory digest match, exactly one matching `coordination.message_sent` entry, matching event metadata and successful full-chain EventLedger integrity verification on the same SQLite snapshot. The pure builder alone cannot assert authenticated provenance.
 
 The EventLedger is tamper-evident and records actor attribution; it is not itself a cryptographic identity signature. The trust boundary is the authenticated Owner session plus CoordinationFabric's verified send path, with the ledger as a correlated integrity/audit record.
+
+
+## 12. Contract-to-plan integration status — 2026-11-29
+
+JARVIS now has a non-dispatching contract-to-plan bridge. The authenticated endpoint `POST /api/owner/jarvis/mission-plan/propose` verifies the Founder Direct Line source through the existing MissionContract service, validates the task DAG against contract scope metadata, risk/data ceilings, acceptance coverage and concurrency ceiling, and persists the resulting plan through the canonical MissionPlanDispatcher.
+
+The contract snapshot is stored inside the canonical plan document, with its own digest and Founder source reference/hash. The plan digest commits to both the task graph and the MissionContract. The MissionPlanDispatcher revalidates the stored document hash and the matching proposal EventLedger record in the same transaction that verifies the Owner session before dispatch. Thus the exact digest FGT approves includes the contract snapshot.
+
+This is still not an autonomous interpreter or an execution grant:
+- the request must already be a verified Founder Direct Line message;
+- proposal and tasks must be structured input, not a free-form LLM interpretation;
+- READY only means a plan may be reviewed;
+- HOLD contracts do not persist a mission;
+- plan proposal never queues tasks or invokes a provider;
+- the existing FGT Owner dispatch action remains separate;
+- model-call, wall-clock, context-token and artifact-size limits still need runtime-wide enforcement;
+- tests remain authored until executed on the exact candidate SHA.

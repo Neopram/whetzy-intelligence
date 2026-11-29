@@ -1,0 +1,83 @@
+# WI JARVIS Contract-to-Plan Bridge
+## Implementation contract and assurance record — 2026-11-29
+
+**Status:** Implemented on WI-AOS evolution branch; tests authored / not executed.  
+**Canonical task dispatcher:** `src/wi/mission_plan_dispatcher.py`  
+**Bridge:** `src/wi/mission_plan_contract_bridge.py`  
+**Owner:** FGT.  
+**Mission boundary:** Proposal only; dispatch and execution remain separately authorized.
+
+## 1. Purpose
+
+Join the existing authenticated Founder Direct Line MissionContract preview to the existing evidence-bound MissionPlanDispatcher. This fills the gap between a well-formed executive request and a reviewable task DAG without creating a parallel mission store, scheduler, policy engine, or dispatch authority.
+
+## 2. Request sequence
+
+1. FGT sends a message to JARVIS through the existing authenticated CoordinationFabric path.
+2. The caller submits the exact `founder_request_id`, a structured MissionContract proposal, and a task list to `POST /api/owner/jarvis/mission-plan/propose`.
+3. Mission Control validates the live constitutional Owner session and requires the configured Owner identity to be FGT.
+4. JarvisMissionContractService verifies the source row, FGT sender, JARVIS recipient, stored source digest, exactly one corresponding `coordination.message_sent` record, matching event metadata, and the complete EventLedger hash chain.
+5. The deterministic contract builder validates scope, exclusions, deliverables, acceptance tests, data class, risk/autonomy, tool allowlist, prohibited actions, resource ceiling, dates, and unresolved questions.
+6. If the contract is HOLD, no mission or plan is persisted.
+7. For READY contracts, JarvisMissionPlanBridge validates the task DAG using the same `build_plan` compiler used by MissionPlanDispatcher.
+8. The bridge checks exact department/compartment mapping, task risk and data ceilings, complete mapping of contract acceptance criteria, and a conservative upper bound on the number of tasks that may be ready simultaneously.
+9. MissionPlanDispatcher stores the normalized contract snapshot inside the canonical plan document and persists an inert `AWAITING_APPROVAL` mission plan.
+10. FGT reviews the returned contract and plan digest. A separate Owner-session-bound call to the existing dispatch endpoint must approve that exact plan digest before task queue writes can occur.
+
+## 3. Cryptographic binding
+
+The authenticated contract snapshot has its own canonical SHA-256 digest. The canonical plan JSON contains both:
+- the complete contract snapshot (no original Founder message body);
+- the structured task DAG and execution order.
+
+The plan SHA-256 digest therefore commits to the contract snapshot and the task graph. The `mission.plan.proposed` ledger event also records the contract digest, Founder request ID and Founder source SHA-256. The Owner approval is tied to the plan digest, not a separately supplied or replaceable contract digest.
+
+## 4. Dispatch-time anti-tamper revalidation
+
+Within the same SQLite write transaction that verifies the active Owner session, MissionPlanDispatcher now:
+- recomputes SHA-256 over canonical stored plan JSON;
+- requires it to equal the persisted plan digest;
+- verifies the EventLedger chain;
+- requires exactly one matching `mission.plan.proposed` event from the configured Owner and expected department/correlation;
+- verifies the event's plan digest and task count;
+- revalidates the embedded MissionContract snapshot and its source verification flags;
+- checks the ledger event's contract digest and Founder request ID/hash against the snapshot.
+
+Any mismatch fails closed before approval insertion, mission state transition, task insertion, or queue events.
+
+## 5. Contract envelope enforced at proposal
+
+The bridge rejects:
+- department/compartment pairs that disagree with the canonical dispatcher map;
+- tasks whose data class exceeds the contract ceiling;
+- tasks whose risk exceeds the contract ceiling;
+- plans omitting a global acceptance test or any deliverable acceptance criterion;
+- task DAGs whose conservative ready frontier exceeds `max_parallel_tasks`;
+- cyclic, malformed, duplicate or unbounded tasks through the existing build_plan contract.
+
+The bridge does not use names, personality, seniority or declared profile labels as competence evidence. At actual dispatch, the existing dispatcher remains responsible for live skill assessment, runtime generation, department, compartment, clearance and workload checks.
+
+## 6. Important boundaries
+
+- `READY_FOR_OWNER_REVIEW` is not an approval, dispatch, or evidence that qualified agents are available.
+- Proposal persistence writes a mission plan in `AWAITING_APPROVAL`; it creates no task queue rows.
+- No worker, runtime, model provider, external tool, or outbound notification is invoked by proposal.
+- The task plan is not a natural-language parser. The structured proposal and tasks must be generated/reviewed as explicit structured fields.
+- The original Founder message body remains in its authenticated source store; the plan stores only its ID and hash.
+- Legacy direct plan proposals remain supported but are marked unbound; they do not claim a MissionContract.
+
+## 7. Known limitations
+
+The current bridge checks the task DAG parallel frontier but does not yet enforce mission-level `max_model_calls`, `max_wall_clock_seconds`, `max_context_tokens`, or `max_artifact_bytes` throughout worker/runtime execution. These values remain contract metadata until a shared runtime resource ledger reserves and reconciles them. Do not describe them as active limits.
+
+The bridge requires structured task input. Natural-language interpretation, ambiguity extraction, evidence citation, and injection-resistant proposal generation remain a separate AOS-3 work package.
+
+A multi-objective team optimizer, reviewer reservation, conflict-of-interest graph, cohort promotion, persistent mission observer, pause/cancel lifecycle, and browser preview UX remain open.
+
+## 8. Verification
+
+Regression tests authored:
+- `tests/test_mission_plan_contract_bridge.py`;
+- `tests/test_mission_plan_dispatcher.py`.
+
+They cover successful inert proposal, HOLD/no-persistence, risk/data ceiling violations, acceptance coverage, parallel frontier and persisted plan tampering. They have not been executed on the exact candidate SHA. No CI pass, browser E2E, crash recovery, security review, or deployment is claimed.

@@ -21,6 +21,7 @@ from .research_intelligence import ResearchIntelligence
 from .coordination import CoordinationFabric
 from .owner_coordination_bridge import OwnerCoordinationBridge, OwnerCoordinationBridgeError
 from .jarvis_mission_contracts import JarvisMissionContractService, JarvisMissionContractError
+from .mission_plan_contract_bridge import JarvisMissionPlanBridge
 from .owner_auth import verify_mission_control_principal, configured_owner_id, OwnerSessionAuthority, OwnerAuthenticationError
 from .provider_readiness import provider_readiness, research_provider_readiness
 from .competency_audit import audit_agent_competencies
@@ -3028,7 +3029,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
             except RuntimeError:
                 self._send(503,"Service unavailable","text/plain; charset=utf-8"); return
-        if request_path not in {"/api/owner/jarvis/mission-contract/propose","/api/owner/missions/plan/propose","/api/owner/missions/plan/dispatch","/api/owner/memory/index","/api/owner/memory/review","/api/owner/memory/revoke","/api/owner/evolution/evaluate","/api/owner/academy/curricula/publish",
+        if request_path not in {"/api/owner/jarvis/mission-contract/propose","/api/owner/jarvis/mission-plan/propose","/api/owner/missions/plan/propose","/api/owner/missions/plan/dispatch","/api/owner/memory/index","/api/owner/memory/review","/api/owner/memory/revoke","/api/owner/evolution/evaluate","/api/owner/academy/curricula/publish",
             "/api/owner/academy/certificates/issue","/api/owner/academy/certificates/revoke",
             "/api/owner/academy/mentorship/assign","/api/owner/academy/promotion/review",
             "/api/owner/academy/succession/roles/create","/api/owner/academy/succession/candidates/add",
@@ -3090,6 +3091,40 @@ class Handler(BaseHTTPRequestHandler):
                     self._send(409,str(exc),"text/plain; charset=utf-8"); return
                 except RuntimeError:
                     self._send(503,"JARVIS MissionContract service unavailable","text/plain; charset=utf-8"); return
+            if request_path=="/api/owner/jarvis/mission-plan/propose":
+                host=getattr(self.server,"runtime_host",None)
+                authority=host.get("executive_authority") if isinstance(host,dict) else None
+                dispatcher=host.get("plan_dispatcher") if isinstance(host,dict) else None
+                if authority is None or dispatcher is None:
+                    self._send(503,"Prepared JARVIS authority/dispatcher is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                expected_owner=(host.get("owner_id") or configured_owner_id())
+                if (principal.get("role")!="OWNER" or principal.get("actor_id")!=expected_owner
+                        or expected_owner!="FGT"):
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                expected={"founder_request_id","proposal","tasks"}
+                if set(payload)!=expected:
+                    raise ValueError("JARVIS mission-plan proposal requires exactly founder_request_id, proposal and tasks")
+                try:
+                    contract_service=JarvisMissionContractService(
+                        coordination=self.server.coordination,
+                        executive_authority=authority,owner_id=expected_owner)
+                    bridge=JarvisMissionPlanBridge(
+                        contract_service=contract_service,dispatcher=dispatcher)
+                    result=bridge.propose_plan(
+                        owner_token=token,founder_request_id=payload["founder_request_id"],
+                        proposal=payload["proposal"],tasks=payload["tasks"])
+                    self._json(result); return
+                except PermissionError:
+                    self._send(403,"JARVIS mission-plan preparation denied","text/plain; charset=utf-8"); return
+                except KeyError:
+                    self._send(404,"Founder Direct Line source message not found","text/plain; charset=utf-8"); return
+                except ValueError as exc:
+                    self._send(400,str(exc),"text/plain; charset=utf-8"); return
+                except JarvisMissionContractError as exc:
+                    self._send(409,str(exc),"text/plain; charset=utf-8"); return
+                except RuntimeError:
+                    self._send(503,"JARVIS mission-plan bridge unavailable","text/plain; charset=utf-8"); return
             if request_path in {"/api/owner/missions/plan/propose","/api/owner/missions/plan/dispatch"}:
                 host=getattr(self.server,"runtime_host",None)
                 dispatcher=host.get("plan_dispatcher") if isinstance(host,dict) else None

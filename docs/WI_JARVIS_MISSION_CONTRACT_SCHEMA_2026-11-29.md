@@ -158,3 +158,22 @@ Regression tests exist in `tests/test_jarvis_mission_contracts.py`, but remain A
 The implementation requires an authenticated current FGT Owner session, a Founder Direct Line message whose stored sender is FGT and recipient is JARVIS, a mandatory stored payload digest matching the canonical message payload, exactly one corresponding `coordination.message_sent` ledger record, matching event metadata, and a valid full EventLedger hash chain on the same SQLite read snapshot. The pure builder itself always marks source verification false; only the authenticated service changes it to true.
 
 The EventLedger chain provides tamper-evident audit integrity and actor attribution. It is not a cryptographic signature of actor identity and is not, by itself, an authentication mechanism. Identity comes from the current Owner session and the trusted CoordinationFabric send path; the ledger provides correlated provenance/integrity evidence. A chain failure or missing/mismatched source record fails closed.
+
+
+## 11. Contract-to-plan bridge implementation — 2026-11-29
+
+The authenticated bridge is now available as `POST /api/owner/jarvis/mission-plan/propose`. It accepts the existing source-bound MissionContract fields plus a structured task DAG. It does not interpret natural language.
+
+Before persistence, the bridge:
+- requires FGT-authenticated Founder Direct Line provenance from the existing MissionContract service;
+- requires the department/compartment pair to match the canonical dispatcher map;
+- requires plan mission ID and objective to match the contract;
+- rejects any task whose data classification or risk exceeds the contract ceiling;
+- requires every global acceptance test and every deliverable acceptance criterion to appear in the task acceptance criteria;
+- computes a conservative ready-frontier upper bound and rejects DAGs that exceed `max_parallel_tasks`.
+
+A valid plan is persisted by the canonical MissionPlanDispatcher with the complete normalized contract snapshot. The canonical plan digest covers both the task DAG and contract snapshot. Response state is `PLAN_AWAITING_OWNER_APPROVAL`, `dispatch_permitted=false`, `execution_started=false`.
+
+A contract with HOLD conditions returns without persisting a mission. Approval and queueing remain separate calls through the existing Owner-session-bound MissionPlanDispatcher.
+
+**Runtime budget limitation:** the bridge enforces the task-DAG parallelism ceiling at proposal time. It does not yet enforce `max_model_calls`, `max_wall_clock_seconds`, `max_context_tokens`, or `max_artifact_bytes` across runtime execution. Those remain explicit AOS-7/AOS-10 acceptance items; a stored ceiling is not represented as an active runtime quota.

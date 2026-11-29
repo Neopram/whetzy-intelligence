@@ -1214,3 +1214,48 @@ New tests remain AUTHORED / NOT EXECUTED. No claim of route tests, integration t
 - The pure MissionContract builder now sets `source_verified=false`; only `JarvisMissionContractService` can set it true after Owner-session/source/ledger checks.
 - Added tests for duplicate/mismatched source ledger events, source row versus audit event digest drift, a non-JARVIS recipient, tampered EventLedger chain, and missing required proposal fields. All are AUTHORED / NOT EXECUTED.
 - Important precision: the EventLedger is a tamper-evident hash chain with actor attribution, not an identity signature. Authentication derives from the FGT Owner session and the trusted CoordinationFabric send path; the ledger adds provenance and integrity.
+
+
+## 59. JARVIS Contract-to-Plan integration and persisted-plan integrity — 2026-11-29
+
+**Parent candidate:** PR #25 / `integration/wi-single-release-2026-11-28`  
+**Evolution PR:** #27 / `feat/wi-aos-evolution-2026-11-29`  
+**Baseline before this tranche:** `ff9f8d3c08fbc68ac3b1f8893022169d2f3e0aa8`
+
+### Implemented in this tranche
+
+- Added `JarvisMissionPlanBridge` to connect the existing source-verified MissionContract service to the existing MissionPlanDispatcher.
+- Added authenticated Mission Control endpoint `POST /api/owner/jarvis/mission-plan/propose`.
+- Required FGT Owner authentication, a stored Founder Direct Line source ID, a structured MissionContract proposal, and a bounded task DAG.
+- Enforced exact department/compartment mapping, objective/mission identity, task risk/data-class ceilings, mandatory acceptance-criteria coverage and a conservative maximum-ready-frontier check against `max_parallel_tasks`.
+- HOLD contracts remain non-persisted. READY contracts create an inert plan in `AWAITING_APPROVAL`; response explicitly reports `dispatch_permitted=false` and `execution_started=false`.
+- Extended the canonical plan document to include the authenticated normalized contract snapshot. Plan SHA-256 binds both the contract and task graph; the proposal ledger event records the contract digest and Founder request ID/hash.
+- Hardened Owner dispatch: recompute the plan document digest, verify the EventLedger hash chain in the same transaction, require exactly one matching proposal event, and revalidate the embedded contract digest/provenance before approval/task inserts.
+- Existing direct plan proposal API remains compatible; legacy unbound plans do not claim a contract binding.
+
+### Tests authored — not executed
+
+- Valid Founder contract compiles into an inert plan and preserves contract/plan digest relationship.
+- HOLD contracts persist no mission or task rows.
+- Task data/risk exceeding contract ceilings is rejected.
+- Missing acceptance criteria are rejected.
+- Parallel DAG frontier above contract cap is rejected.
+- Tampering with persisted plan content prevents dispatch before approval/task creation.
+- Existing non-contract plan and dispatcher tests are retained.
+
+### Verification status and known limitations
+
+- No Python/Node tests were executed in this environment.
+- No exact-HEAD Actions result, CI PASS, browser E2E, migration/recovery drill, load test or independent security review is claimed.
+- The bridge bounds maximum ready-frontier width, but runtime-wide enforcement for `max_model_calls`, `max_wall_clock_seconds`, `max_context_tokens`, and `max_artifact_bytes` remains open; stored ceilings are not active quotas.
+- Natural-language mission interpretation, agent-team optimization, reviewer reservation/conflict graph, live runtime/provider integration and Mission Control UX remain subsequent work.
+- No runtime, worker, provider, external channel, GPU, VM, paid service, deployment, merge, financial operation or Whetzy write was activated. Budget remains EUR 0.
+
+### Next execution order
+
+1. Execute `tests/test_mission_plan_contract_bridge.py` and `tests/test_mission_plan_dispatcher.py` on the exact PR #27 HEAD.
+2. Run the complete Python suite and manual-only Node contract suite; preserve raw reports and exact SHA.
+3. Perform independent review of SQLite hash-chain cost, source-row trust boundary, task acceptance mapping and concurrency frontier.
+4. Add runtime-wide mission resource metering before any worker/provider activation.
+5. Continue AOS-3 natural-language interpretation only after a strict parser / LLM proposal boundary is defined; no free-form text is executable.
+6. Reconcile this tranche into the single release candidate only after tests and review. Keep PR #25, PR #27 and main unchanged in merge state.

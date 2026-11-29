@@ -232,3 +232,6 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
  
 - [JARVIS MissionContract v1](WI_JARVIS_MISSION_CONTRACT_SCHEMA_2026-11-29.md) — pure builder, Founder Direct Line source binding, Owner PREPARE audit and non-dispatching preview endpoint.
 - Implementation: [jarvis_mission_contracts.py](../src/wi/jarvis_mission_contracts.py), [Mission Control route](../src/wi/mission_control.py), [service regression tests](../tests/test_jarvis_mission_contracts.py).
+
+- [WI JARVIS Contract-to-Plan Bridge](WI_JARVIS_CONTRACT_TO_DISPATCH_BRIDGE_2026-11-29.md) — source-verified MissionContract → digest-bound inert plan; includes current integration and resource-limit gaps.
+- [WI AOS Wave Roadmap](WI_AOS_WAVE_ROADMAP_2026-11-29.md) — 12-wave AOS overlay, wave crosswalk, execution status and evidence gates.
