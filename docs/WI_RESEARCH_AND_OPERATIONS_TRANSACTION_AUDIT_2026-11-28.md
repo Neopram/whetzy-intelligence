@@ -316,3 +316,6 @@ The two low-level inventory methods `InstitutionalGovernanceEngine.list_bodies()
 ### Interrupted signing-key restart reconciliation — 2026-11-29
 
 Closed the previously open `RESTARTING` crash-recovery gap without introducing blind replay. Added `reconcile_interrupted_restart`, an Owner-authenticated, transaction-bound reconciliation method that accepts an explicit observed outcome (`ACCEPTED`, `NOT_ACCEPTED`, or `UNKNOWN`) and 1–32 unique evidence references. Outcomes map to `RESTART_REQUESTED`, `RESTART_PENDING`, or `RESTART_OUTCOME_UNCERTAIN`. The latter is deliberately non-retryable; it remains held for manual investigation. Reconciliation is immutable and idempotent only for the same outcome/evidence pair, and emits a ledger event in the same transaction. A regression covers UNKNOWN outcome, idempotent replay, and refusal to retry uncertain restart state. AUTHORED — NOT EXECUTED.
+
+
+The key-rotation coordinator constructor now also rejects split-database wiring across EventLedger, OwnerSessionAuthority and SessionAuthority. This is required because the live Owner verification and operation claim intentionally share one SQLite connection; using an authority backed by another file would invalidate that transaction-bound guarantee. A constructor regression was authored, not executed.
