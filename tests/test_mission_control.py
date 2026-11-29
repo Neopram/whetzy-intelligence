@@ -1595,6 +1595,7 @@ class MissionControlHttpTests(unittest.TestCase):
                 "claims": db.execute("SELECT COUNT(*) FROM knowledge_claims").fetchone()[0],
             }
         self.assertEqual(after, before)
+
     def test_whetzy_http_namespace_rejects_posts_before_generic_message_dispatch(self) -> None:
         payload = {
             "recipient_id": "test-agent",
