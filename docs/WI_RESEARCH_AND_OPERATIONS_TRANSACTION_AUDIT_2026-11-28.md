@@ -319,3 +319,10 @@ Closed the previously open `RESTARTING` crash-recovery gap without introducing b
 
 
 The key-rotation coordinator constructor now also rejects split-database wiring across EventLedger, OwnerSessionAuthority and SessionAuthority. This is required because the live Owner verification and operation claim intentionally share one SQLite connection; using an authority backed by another file would invalidate that transaction-bound guarantee. A constructor regression was authored, not executed.
+
+
+### Direct task-acceptance path and regression harness cleanup — 2026-11-29
+
+Extended the same transaction-bound reviewer verification to the scheduler's direct `complete()` path (not only `review_submission()`). It now re-reads the current task/lease under `BEGIN IMMEDIATE`, verifies the independent evaluator session and skill assessment on that connection, updates the task and any existing `runtime_runs` projection, and appends `task.accepted` atomically. A revoked evaluator or ledger failure cannot commit a terminal transition.
+
+The source review also found three existing scheduler regression methods that restored the wrong EventLedger method after injecting failure: they patched `append_in_transaction` but restored `append`. Corrected all three restorations and extended the completion rollback regression to assert the runtime result projection is rolled back too. These tests are AUTHORED / NOT EXECUTED.
