@@ -540,3 +540,15 @@ El árbol integrado conserva el modelo preparado/no iniciado. No se activaron wo
 - Se añadieron tests para asegurar que la excepción de health probe no aplica al túnel local.
 - El launcher local queda alineado con `pyproject.toml`: Python 3.11+.
 - Los scripts PowerShell, el MSI y `cloudflared ingress validate` siguen sin poder ejecutarse en esta sesión; no declarar validación ejecutada.
+
+### 22B. Validación JWT obligatoria en el origen y compatibilidad Windows — 2026-11-29
+
+- El YAML local ahora genera `originRequest.access.required: true`, `teamName` y `audTag`; `cloudflared` valida el `Cf-Access-Jwt-Assertion` antes de reenviar el tráfico L7 a Mission Control.
+- `prepare_cloudflare_tunnel.ps1` exige `AccessTeamName` y `AccessApplicationAudienceTag`, comprueba el `TunnelID` dentro del JSON de credenciales, copia el JSON a `%LOCALAPPDATA%\WI\cloudflared`, protege las ACL y ejecuta la validación del ingress con el mismo `config.yml`.
+- `run_cloudflare_tunnel.ps1` exige confirmación Owner-only de Access, Team name y AUD; comprueba que solo exista un hostname, origen loopback, Host exacto, catch-all 404, `required: true` y la credencial correcta.
+- Ambos scripts localizan `cloudflared.exe` tanto en PATH como en las rutas MSI habituales de Program Files.
+- La excepción de `GET /api/health` quedó limitada a `PRIVATE_GATEWAY`; la modalidad `LOCAL_TRUSTED_TUNNEL` no evita la validación de Host.
+- El mínimo del lanzador Windows se alineó con `pyproject.toml` (Python 3.11+).
+- El diff fue revisado estáticamente desde GitHub; PowerShell, MSI, Access, DNS y `cloudflared ingress validate` siguen sin ejecutarse en el host del Founder.
+
+**Estado:** preparado en rama, aún no fusionado ni desplegado.
