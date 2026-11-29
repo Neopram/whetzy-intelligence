@@ -45,7 +45,7 @@ class CommercialOrderService:
         self.owner_id = owner_id
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with sqlite3.connect(self.database) as db:
-            db.executescript("""
+            db.executescript("""BEGIN IMMEDIATE;
                 CREATE TABLE IF NOT EXISTS commercial_orders(
                     order_id TEXT PRIMARY KEY, offer_id TEXT NOT NULL,
                     offer_revision INTEGER NOT NULL, asset_id TEXT NOT NULL, version_id TEXT NOT NULL,
