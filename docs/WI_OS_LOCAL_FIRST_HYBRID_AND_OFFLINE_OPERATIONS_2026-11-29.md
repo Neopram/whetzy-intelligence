@@ -25,7 +25,7 @@ The first supported installation is a user-space application stack on Windows 11
 - Optional WSL2 for Linux-only development/test dependencies.
 - Optional OCI container or VM sandbox only for workloads whose threat model requires it and when the host can support it.
 
-Do not make WI a Windows driver, kernel extension or replacement shell. Windows user-mode processes have isolated process contexts; kernel-mode components run with broader shared privileges and failures can affect the OS. WI belongs in user space and should use established host isolation mechanisms. <Cite refs={["turn619662search2","turn824918search11"]} />
+Do not make WI a Windows driver, kernel extension or replacement shell. Windows user-mode processes have isolated process contexts; kernel-mode components run with broader shared privileges and failures can affect the OS. WI belongs in user space and should use established host isolation mechanisms. [Microsoft: user mode and kernel mode](https://learn.microsoft.com/en-us/windows-hardware/drivers/gettingstarted/user-mode-and-kernel-mode) and [Microsoft: Windows kernel-mode HAL](https://learn.microsoft.com/en-us/windows-hardware/drivers/kernel/windows-kernel-mode-hal-library)
 
 ### 2.1 Native-first stack selection
 
@@ -40,7 +40,7 @@ Docker, WSL2, Postgres, Redis and Kubernetes are not prerequisites for a local W
 
 ### 2.2 WSL2 resource discipline
 
-WSL2 consumes host RAM and CPU. Microsoft documents configurable memory, processor and swap limits; settings must be based on measured headroom, not nominal totals. Networking mode also changes localhost/LAN behavior and must not accidentally expose a local service. <Cite refs={["turn619662search4","turn824918search3"]} />
+WSL2 consumes host RAM and CPU. Microsoft documents configurable memory, processor and swap limits; settings must be based on measured headroom, not nominal totals. Networking mode also changes localhost/LAN behavior and must not accidentally expose a local service. [Microsoft: WSL configuration](https://learn.microsoft.com/en-us/windows/wsl/wsl-config) and [Microsoft: WSL networking](https://learn.microsoft.com/en-us/windows/wsl/networking)
 
 For the current 16 GB profile:
 - Do not give WSL2 most of system memory.
@@ -91,7 +91,7 @@ For this device class, initial target:
 - cap local model context and output size;
 - maintain disk headroom and rotate non-audit diagnostic logs under retention policy.
 
-Do not promise a 7B/8B model will be usable merely because it can be downloaded. Actual speed and usable context depend on quantization, runtime, memory, CPU bandwidth and concurrency. Ollama can show whether a model is on CPU, GPU or split across devices; use observed placement and benchmark data instead of assuming acceleration. <Cite refs={["turn619662search5"]} />
+Do not promise a 7B/8B model will be usable merely because it can be downloaded. Actual speed and usable context depend on quantization, runtime, memory, CPU bandwidth and concurrency. Ollama can show whether a model is on CPU, GPU or split across devices; use observed placement and benchmark data instead of assuming acceleration. [Ollama FAQ](https://ollama.readthedocs.io/en/faq/)
 
 ## 4. Three operating modes plus Offline Safe
 
@@ -143,7 +143,7 @@ Mission Control remains loopback-only by default. A host running on Windows is n
 - Remote use must employ a reviewed private VPN or hardened private reverse proxy with TLS, strong authentication, rate limiting, secure headers, audit and a threat model.
 - Do not loosen loopback protection to make a demo accessible.
 
-Zero Trust means a device's location or local ownership does not confer implicit trust; authenticate and authorize each user, service and resource request. <Cite refs={["turn619662search8"]} />
+Zero Trust means a device's location or local ownership does not confer implicit trust; authenticate and authorize each user, service and resource request. [NIST SP 800-207: Zero Trust Architecture](https://csrc.nist.gov/pubs/sp/800/207/final)
 
 ## 6. Secrets and encryption
 
@@ -187,7 +187,7 @@ No installation should download models or spin up Docker/WSL2 automatically with
 
 ## 9. Free compute and remote GPU
 
-Shared GPU notebook/Space services are experimental. Hugging Face ZeroGPU's published free-account quota is finite (the documentation currently describes five minutes per day for eligible free accounts); it is not suitable for persistent workers or service availability. Terms and quotas can change and must be rechecked before a run. <Cite refs={["turn619662search6"]} />
+Shared GPU notebook/Space services are experimental. Hugging Face ZeroGPU's published free-account quota is finite (the documentation currently describes five minutes per day for eligible free accounts); it is not suitable for persistent workers or service availability. Terms and quotas can change and must be rechecked before a run. [Hugging Face ZeroGPU documentation](https://huggingface.co/docs/hub/main/spaces-zerogpu)
 
 Rules:
 - No GPU service is considered connected until an actual owner-controlled account, endpoint, terms, quota and test request are verified.
@@ -215,7 +215,7 @@ The local status surface must distinguish:
 
 Logs are structured, redacted and bounded. Audit evidence is retained under governed retention policy and must not be rotated away as ordinary debug logs.
 
-OpenTelemetry is a useful instrumentation format for traces, metrics and logs, but it does not itself provide storage, dashboards or alert delivery; any collector/backend adds resource and data-export considerations. <Cite refs={["turn824918search1","turn824918search5"]} />
+OpenTelemetry is a useful instrumentation format for traces, metrics and logs, but it does not itself provide storage, dashboards or alert delivery; any collector/backend adds resource and data-export considerations. [OpenTelemetry documentation](https://opentelemetry.io/docs/what-is-opentelemetry/) and [OpenTelemetry signals](https://opentelemetry.io/docs/concepts/signals/)
 
 ## 11. Known host limits and deferred capabilities
 
