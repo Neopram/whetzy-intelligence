@@ -56,7 +56,7 @@ Windows AppContainer provides stronger resource and network isolation boundaries
 
 Windows Sandbox should remain an optional test environment for supported editions only. Its default configuration can include networking and clipboard sharing; untrusted workloads should use a tailored configuration with networking disabled and folders mapped read-only where possible. [Microsoft: Windows Sandbox usage](https://learn.microsoft.com/en-us/windows/security/threat-protection/windows-sandbox/windows-sandbox-overview).
 
-### 2.2 WSL2 resource discipline
+### 2.3 WSL2 resource discipline
 
 WSL2 consumes host RAM and CPU. Microsoft documents configurable memory, processor and swap limits; settings must be based on measured headroom, not nominal totals. Networking mode also changes localhost/LAN behavior and must not accidentally expose a local service. [Microsoft: WSL configuration](https://learn.microsoft.com/en-us/windows/wsl/wsl-config) and [Microsoft: WSL networking](https://learn.microsoft.com/en-us/windows/wsl/networking)
 
