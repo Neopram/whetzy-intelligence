@@ -645,3 +645,13 @@ Next: inspect downstream telemetry adapters, then InstitutionalGovernanceEngine 
 - Added regression coverage for transaction-bound verification, revoked sessions, no-mutation and split-database rejection. AUTHORED / NOT EXECUTED.
 - Architecture reconciliation: InstitutionalGraph and DecisionJournal already exist as implemented but not RuntimeHost-wired foundations; WI-CIF must extend them rather than duplicate. InstitutionalGovernanceEngine is integrated; the new Adversarial Twin/Cognitive Council protocol remains proposal-only.
 - Audit: `docs/WI_INSTITUTIONAL_GRAPH_DECISION_JOURNAL_AUTHORIZATION_AUDIT_2026-11-29.md`.
+
+
+
+## OpportunityRegistry Owner approval service boundary — 2026-11-29
+
+- OpportunityRegistry `APPROVED` transitions now require OwnerSessionAuthority/token and reject split database wiring.
+- The live Owner session is verified inside the same `BEGIN IMMEDIATE` transaction as the opportunity status update and EventLedger append; ledger actor identity is derived from the verified session.
+- Non-approval research transitions retain their actor_id contract. OpportunityRegistry remains not RuntimeHost-wired.
+- Regression coverage added for transaction binding, revoked-session no-mutation and split-database rejection. AUTHORED / NOT EXECUTED.
+- Audit: `docs/WI_OPPORTUNITY_REGISTRY_AUTHORIZATION_AUDIT_2026-11-29.md`.
