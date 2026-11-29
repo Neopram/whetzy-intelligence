@@ -136,8 +136,15 @@ class ExecutiveAuthority:
                 "execution_performed": False, "authority_granted": False}
 
     def snapshot(self, *, owner_token: str) -> dict[str, Any]:
-        owner_id = self._owner(owner_token)
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN")
+            try:
+                identity=self.owner_sessions.verify(owner_token,_connection=db)
+            except Exception as exc:
+                raise ExecutiveAuthorityError("A valid authenticated FGT Owner session is required") from exc
+            if identity.owner_id != self.owner_id:
+                raise ExecutiveAuthorityError("Authenticated session is not constitutional Owner FGT")
+            owner_id=identity.owner_id
             count = db.execute("SELECT COUNT(*) FROM executive_authority_audit").fetchone()[0]
         return {"principal_id": self.PRINCIPAL_ID, "authenticated_owner": owner_id,
                 "mandate_status": "BOUNDED_READ_AND_PREPARATION_ONLY",
