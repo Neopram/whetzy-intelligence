@@ -19,7 +19,7 @@ class MarketplaceJobContracts:
   self.database=str(database);self.owner_sessions=owner_sessions;self.providers=provider_registry;self.owner_id=owner_id
   Path(self.database).parent.mkdir(parents=True,exist_ok=True)
   with sqlite3.connect(self.database) as db:
-   db.executescript("""
+   db.executescript("""BEGIN IMMEDIATE;
    CREATE TABLE IF NOT EXISTS marketplace_job_contracts(
     job_id TEXT PRIMARY KEY,provider_id TEXT NOT NULL,capability_id TEXT NOT NULL,capability_version INTEGER NOT NULL,
     title TEXT NOT NULL,task_scope_json TEXT NOT NULL,deliverable_types_json TEXT NOT NULL,
