@@ -502,6 +502,12 @@ def build_context_manifest(
         digest = item.get("sha256")
         if not isinstance(digest, str) or not _HASH.fullmatch(digest):
             raise ValueError("Each reference requires a SHA-256 digest")
+        source_digest=item.get("source_sha256")
+        acl_digest=item.get("acl_policy_hash")
+        if source_digest is not None and (not isinstance(source_digest,str) or not _HASH.fullmatch(source_digest)):
+            raise ValueError("Optional source_sha256 must be a SHA-256 digest")
+        if acl_digest is not None and (not isinstance(acl_digest,str) or not _HASH.fullmatch(acl_digest)):
+            raise ValueError("Optional acl_policy_hash must be a SHA-256 digest")
         kind = _text(item.get("kind"), "reference.kind", 32)
         version = _text(item.get("version"), "reference.version", 128)
         trust = _text(item.get("trust_status"), "reference.trust_status", 48)
@@ -515,10 +521,15 @@ def build_context_manifest(
             raise ValueError("Unsupported trust status")
         if data_class not in _DATA_CLASS or _DATA_CLASS[data_class] > _DATA_CLASS[max_data_class]:
             raise ValueError("Reference exceeds authorized data ceiling")
-        normalized_refs.append({
+        normalized_item={
             "ref": ref, "sha256": digest, "kind": kind, "version": version,
             "trust_status": trust, "data_class": data_class,
-        })
+        }
+        if source_digest is not None:
+            normalized_item["source_sha256"]=source_digest
+        if acl_digest is not None:
+            normalized_item["acl_policy_hash"]=acl_digest
+        normalized_refs.append(normalized_item)
 
     normalized_tools = []
     seen_tools = set()
