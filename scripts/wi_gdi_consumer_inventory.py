@@ -30,7 +30,8 @@ TARGETS = {
     "ResearchIntelligence": {
         "module": "research_intelligence",
         "methods": {
-            "register_source", "create_claim", "add_evidence", "review_evidence",
+            "register_source", "register_source_authenticated", "create_claim", "create_claim_authenticated",
+            "add_evidence", "add_evidence_authenticated", "review_evidence",
             "review_evidence_authenticated", "assess_claim", "promote_claim",
             "promote_claim_authenticated", "get_source", "get_claim",
             "summary", "summary_authenticated",
