@@ -311,33 +311,49 @@ class KnowledgeStore:
             "reviewed_by","review_reason"
         )}
 
-    def get_reviewed_document_bytes(self, document_id: str) -> tuple[dict[str, Any], bytes]:
-        """Return reviewed bytes only while the current source rights gate remains enabled.
+    def _get_reviewed_document_bytes_in_transaction(
+        self, db: sqlite3.Connection, document_id: str
+    ) -> tuple[dict[str, Any], bytes]:
+        """Resolve reviewed bytes only after rechecking current source/document rights."""
+        row = db.execute("""SELECT d.*, s.enabled AS source_enabled,
+                s.license_status AS current_license_status
+            FROM knowledge_documents d
+            JOIN knowledge_sources s ON s.source_id=d.source_id
+            WHERE d.document_id=?""", (document_id,)).fetchone()
+        if not row:
+            raise KeyError(document_id)
+        if row["review_status"] != "REVIEWED":
+            raise PermissionError("Document must be reviewed before parser or retrieval access")
+        if not row["source_enabled"]:
+            raise PermissionError("Source is disabled; reviewed document retrieval is suspended")
+        if row["current_license_status"] in {"unknown", "permission_required"}:
+            raise PermissionError("Current source rights do not permit document retrieval")
+        if row["rights_status"] in {"unknown", "permission_required"}:
+            raise PermissionError("Document rights are not cleared for retrieval")
+        return self._document_summary(row), bytes(row["content_blob"])
 
-        Internal primitive only: it does not authenticate the caller or enforce
-        department, compartment, claim, or purpose scope. Never expose it directly.
+    def get_reviewed_document_bytes(self, document_id: str) -> tuple[dict[str, Any], bytes]:
+        """Return rights-cleared reviewed bytes for trusted internal composition only.
+
+        This raw primitive does not authenticate the caller or enforce department,
+        compartment, claim, or purpose scope. Never expose it directly.
         """
         with self._connect() as db:
-            # Keep review state and current source authorization in one read snapshot.
             db.execute("BEGIN")
-            row = db.execute("""SELECT d.*, s.enabled AS source_enabled,
-                    s.license_status AS current_license_status
-                FROM knowledge_documents d
-                JOIN knowledge_sources s ON s.source_id=d.source_id
-                WHERE d.document_id=?""", (document_id,)).fetchone()
-            if not row:
-                raise KeyError(document_id)
-            if row["review_status"] != "REVIEWED":
-                raise PermissionError("Document must be reviewed before parser or retrieval access")
-            if not row["source_enabled"]:
-                raise PermissionError("Source is disabled; reviewed document retrieval is suspended")
-            if row["current_license_status"] in {"unknown", "permission_required"}:
-                raise PermissionError("Current source rights do not permit document retrieval")
-            if row["rights_status"] in {"unknown", "permission_required"}:
-                raise PermissionError("Document rights are not cleared for retrieval")
-            summary = self._document_summary(row)
-            content = bytes(row["content_blob"])
-        return summary, content
+            return self._get_reviewed_document_bytes_in_transaction(db, document_id)
+
+    def get_reviewed_document_bytes_authenticated(
+        self, *, document_id: str, owner_token: str
+    ) -> tuple[dict[str, Any], bytes]:
+        """Return reviewed bytes to the authenticated Owner on the same read snapshot.
+
+        This Owner-only facade does not grant department/agent access. A future
+        bounded reader must add a separate purpose/compartment entitlement contract.
+        """
+        with self._connect() as db:
+            db.execute("BEGIN")
+            self._authorize_owner_read(db, owner_token)
+            return self._get_reviewed_document_bytes_in_transaction(db, document_id)
 
     def list_documents(self, *, review_status: str | None = None, limit: int = 100) -> list[dict[str, Any]]:
         if not 1 <= limit <= 1000:
