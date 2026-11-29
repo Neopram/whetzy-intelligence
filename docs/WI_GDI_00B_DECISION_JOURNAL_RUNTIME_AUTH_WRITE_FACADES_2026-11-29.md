@@ -48,3 +48,11 @@ The following work remains open:
 No schema or migration changed. No runtime, worker, provider, agent assignment, paid operation, wallet, trading, financial operation, deployment, merge or Whetzy write occurred. No tests or scripts were executed.
 
 GDI-00B remains IN_PROGRESS. No acceptance control or wave is promoted. PR #25 remains Draft pending the full verification gates and explicit FGT approval.
+
+## Additional isolation and forecast rollback coverage
+
+Added two further regression methods in `tests/test_institutional.py`:
+- authenticated forecast projection rolls back when EventLedger append fails;
+- a SessionAuthority bound to another SQLite database is rejected before decision persistence.
+
+The current authored regression inventory for this tranche is **nine methods**: six in `tests/test_institutional.py` and three in `tests/test_decision_envelope.py`. All remain AUTHORED / NOT EXECUTED.
