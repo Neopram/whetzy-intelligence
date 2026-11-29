@@ -39,7 +39,7 @@ class TokenReadinessReviewRegistry:
         self.runtime_sessions=runtime_sessions;self.owner_id=owner_id
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
         with sqlite3.connect(self.database) as db:
-            db.executescript("""
+            db.executescript("""BEGIN IMMEDIATE;
             CREATE TABLE IF NOT EXISTS token_readiness_reviews(
                 review_id TEXT PRIMARY KEY,artifact_type TEXT NOT NULL,artifact_id TEXT NOT NULL,
                 artifact_sha256 TEXT NOT NULL,review_category TEXT NOT NULL,decision TEXT NOT NULL
