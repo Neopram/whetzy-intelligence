@@ -14,7 +14,8 @@ class LearningMemory:
   if Path(ledger.database).resolve()!=Path(self.database).resolve():
    raise ValueError("LearningMemory and EventLedger must share one database")
   Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-  with sqlite3.connect(self.database) as db:
+  with sqlite3.connect(self.database,timeout=10) as db:
+   db.execute("BEGIN IMMEDIATE")
    db.execute("""CREATE TABLE IF NOT EXISTS learning_proposals(
     proposal_id TEXT PRIMARY KEY,author_id TEXT NOT NULL,topic TEXT NOT NULL,proposal_type TEXT NOT NULL,
     visibility TEXT NOT NULL,compartment TEXT NOT NULL,summary TEXT NOT NULL,artifact_ref TEXT NOT NULL,
