@@ -218,12 +218,15 @@ class DecisionJournalTests(unittest.TestCase):
         forecast = self.journal.get("d1")["forecasts"][-1]
         self.assertEqual(forecast["forecaster_id"], "research-agent")
         self.assertEqual(forecast["runtime_version"], "runtime-v1")
-        event = self.ledger.list_events(aggregate_id="d1", limit=20)[-1]
-        self.assertEqual(event.actor_id, "research-agent")
+        events = self.ledger.list_events(aggregate_id="d1", limit=20)
+        forecast_event = next(event for event in events
+                              if event.event_type == "decision.forecast.locked"
+                              and event.payload.get("forecast_id") == "f-auth")
+        self.assertEqual(forecast_event.actor_id, "research-agent")
 
     def test_revoked_runtime_session_cannot_create_decision_or_forecast(self):
         sessions, token = self._runtime_research_session()
-        sessions.revoke(token)
+        sessions.revoke_session(token)
         with self.assertRaises(PermissionError):
             self.journal.create_authenticated(
                 decision_id="d-revoked", question="Must not persist",
