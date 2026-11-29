@@ -947,3 +947,16 @@ Fetch exact PR metadata and verify all files after this section commit; do not i
 - Updated the inventory report, index and continuation handoff.
 - Tests and scanner remain AUTHORED / NOT EXECUTED. No repository-wide report was generated. No acceptance control promoted.
 - Next: reconcile exact runtime composition and all method callers; static constructor recognition is not an authorization boundary.
+
+
+## 53. GDI-00B RuntimeHost consumer/exposure reconciliation — 2026-11-29
+
+- Re-fetched exact candidate source for RuntimeHost, Mission Control, InstitutionalGraph/OwnerAccess and DecisionJournal. Traced the service constructors into the host result, AgentRuntime tool registry and Mission Control attachment.
+- RuntimeHost places only `InstitutionalGraphOwnerAccess` (not the raw graph) in the host result. The Owner facade requires Owner token and compartment-scoped graph reads.
+- RuntimeHost places DecisionJournal in the internal host result and binds it to the exact RuntimeHost SessionAuthority. Mission Control attachment verifies canonical DB and exact SessionAuthority identity.
+- Inspected model-facing tool registration: neither graph access nor DecisionJournal is registered as a ToolDefinition. The inspected Mission Control handler exposes no graph or DecisionJournal route. KnowledgeStore and ResearchIntelligence route findings remain as documented in the boundary matrix.
+- Inspected DecisionJournal authenticated return projections: authenticated runtime writes do not return all forecasts; the all-forecast read requires OwnerSessionAuthority. Raw projections remain trusted internal methods.
+- Added a static inventory regression for a class attribute constructed in `__init__` and called from a different instance method; this exercises the existing class-scoped `self.<attribute>` receiver resolver.
+- Updated the GDI inventory report, consumer boundary matrix, index and handoff.
+- Static regression authored / not executed. No runtime, test, worker, provider, connector, merge, deployment, financial action or Whetzy write occurred. No acceptance control promoted.
+- Next: continue tracing non-Python/configuration entrypoints and all consumer candidates, then run the inventory and tests in the final verification tranche.
