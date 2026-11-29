@@ -94,3 +94,12 @@ This table is a classification of the named methods inspected in this tranche an
 The ledger's `list_events` and `list_events_in_transaction` projections are now documented in source as internal-only; the ledger itself does not authenticate readers. Source inspection of Mission Control's `do_GET` handler confirmed that `/api/events`, `/api/presence` and `/api/agents/{id}/events` are classified Owner-only and require a verified principal with role `OWNER` before dispatch. The raw list projection is therefore currently used behind an Owner-gated adapter in those inspected routes.
 
 This does not complete the repository-wide append or read consumer inventory. The AST inventory remains NOT EXECUTED and must be generated/reconciled in the authorized local verification phase. See `WI_GDI_00B_EVENTLEDGER_GRAPH_JOURNAL_RECONCILIATION_2026-11-29.md`.
+
+
+## Operational-script and receiver-alias expansion — 2026-11-29
+
+The EventLedger AST candidate inventory now scans both src/ and scripts/ and reports per-root file counts. Its receiver heuristic now recognizes dotted receiver components containing ledger (case-insensitive), in addition to the prior exact ledger and EventLedger forms. This captures common injected names such as event_ledger and self._ledger when they appear as direct attribute receivers.
+
+A synthetic regression was added for both event_ledger.append(...) and event_ledger.append_in_transaction(...) inside an operational script, including explicit caller attribution and a missing actor field. The fixture newline escaping was corrected by source review before handoff.
+
+This remains conservative static discovery, not call-graph or authorization proof. The script and tests are AUTHORED / NOT EXECUTED; the output inventory and every candidate still require manual triage during final verification.
