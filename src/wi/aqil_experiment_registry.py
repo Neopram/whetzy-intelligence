@@ -36,7 +36,7 @@ class AQILExperimentRegistry:
   if database!=str(Path(market_data_catalog.database).resolve()):raise ValueError("Experiments must use the dedicated AQIL database")
   self.database=database;self.owner_sessions=owner_sessions
   with sqlite3.connect(self.database) as db:
-   db.executescript("""
+   db.executescript("""BEGIN IMMEDIATE;
    CREATE TABLE IF NOT EXISTS aqil_experiment_manifests(
     experiment_id TEXT PRIMARY KEY,experiment_key TEXT NOT NULL,version INTEGER NOT NULL,
     manifest_json TEXT NOT NULL,manifest_sha256 TEXT NOT NULL,
