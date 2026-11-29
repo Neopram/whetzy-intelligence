@@ -243,3 +243,47 @@ The live candidate acceptance registry contains 213 unique controls: 4 PASS (G0-
 
 
 W4-02 follow-up hardening: duplicate active grants for the same exact scope are rejected; only the newest grant event governs access, so revocation cannot fall back to an older record. Mission Control grant/revoke payloads now enforce exact key sets and reject unknown fields. Regression tests cover duplicate grants and a spoofed owner_id field; not executed.
+
+## 12. Global Data Intelligence — cross-institutional data workstream (2026-11-29)
+
+GDI is an extension of existing W0/W1/W10 and phases 12/13/14/17/18/19, not a new top-level wave. Its source-of-truth design and current code reality are recorded in:
+
+- WI_GLOBAL_DATA_INTELLIGENCE_AUDIT_2026-11-29.md
+- WI_GLOBAL_DATA_INTELLIGENCE_MASTER_PLAN_2026-11-29.md
+- WI_GLOBAL_DATA_SOURCE_CATALOG_2026-11-29.json
+
+### 12.1 Preserve existing boundaries
+
+Reuse KnowledgeStore for reviewed documents/claims; PublicWebResearch for quarantined search discovery; SafeWebFetcher and feed_ingestion as bounded transport/parser primitives; ResearchIntelligence for claim/source evidence; ExternalProviderRegistry for external business-provider identity/capability onboarding; InstitutionalMarketDataCatalog for AQIL-specific manifests; AQILResearchPipeline for preregistered paper research; and InstitutionalGraph for sourced temporal relationships.
+
+Do not treat any one of these as a global source registry or data lake. First map IDs, rights semantics, database ownership, callers, and audit transactions. In particular, keep the AQIL database separate until a reviewed cross-store contract says otherwise.
+
+### 12.2 GDI execution chain
+
+1. **GDI-00 — reality and overlap audit:** exact refs, code symbols, callers, schemas, tests, provider configs, source allowlists, rights and data stores.
+2. **GDI-01 — canonical contract:** SourceProvider, SourceEndpoint, DatasetManifest, DatasetVersion, DatasetEntitlement, AcquisitionRun, ProvenanceRecord, DataQualityReport and access policy; no universal table.
+3. **GDI-02 — registry and gateway:** authenticated, default-deny read path; dataset/purpose/department/territory/retention grants; immutable evidence and revocation.
+4. **GDI-03 — macro/open statistics:** one World Bank or Eurostat dataset selected after dataset-level rights and vintage review; demonstrate the full lifecycle.
+5. **GDI-04 — companies and markets:** SEC filings and selected market/reference data; distinguish fundamentals, delayed/reference/close/adjusted/intraday data.
+6. **GDI-05 — crypto/DeFi:** public RPC/indexer adapters; chain identity, provider limits and no wallet/trading authority.
+7. **GDI-06 — news/events:** official RSS/Atom/GDELT candidates, claim-level corroboration and source-group independence.
+8. **GDI-07 — climate/geospatial/energy/agriculture:** geospatial/timezone/unit-aware contracts and dataset-specific licensing.
+9. **GDI-08 — science/technology/cyber/regulation:** metadata/full-text rights separation, dependency and vulnerability provenance, legal-source monitoring.
+10. **GDI-09 — entities/graph/signals:** evidence-backed entity resolution, temporal relationships, confidence, counter-hypotheses and reproducible signals.
+11. **GDI-10 — department gateway/resilience:** least-privilege queries, freshness, quotas, semantic fallback, revocation, backup and recovery.
+
+### 12.3 Non-negotiable gates
+
+- Discovery is not approval; reachability is not quality; free is not commercial permission.
+- No dataset use until the rights for the exact purpose are documented and current.
+- No direct external API access by agents outside the gateway.
+- No source may change agent instructions or permissions; external content is untrusted data.
+- No raw payload retention unless the dataset terms permit it.
+- No automatic fallback across semantically different sources.
+- No live trading, wallet signing, custody, token issuance or movement of funds.
+- Whetzy remains a separate read-only compartment and must operate without WI.
+- No provider activation, credentials, paid service, worker, deployment or test-pass claim is implied by these documents.
+
+### 12.4 Acceptance mapping
+
+Proposed GDI control IDs are maintained in the GDI plan only. Do not insert or renumber the canonical 214-control registry until FGT approves the control mapping and compatibility impact. Existing W10-05/W10-06/W10-07 remain IN_PROGRESS; no control is promoted by this documentation update.
