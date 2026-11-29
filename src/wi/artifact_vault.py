@@ -324,8 +324,11 @@ class EncryptedArtifactVault:
             identity = self.owner_sessions.verify(owner_token, _connection=db)
             if getattr(identity, "owner_id", None) != self.owner_id:
                 raise ArtifactAccessDenied("Constitutional Owner session required")
+            # Disabled, non-held rows are retention tombstones: their files may
+            # remain after a crash or filesystem deletion failure and are eligible
+            # for the same conservative orphan cleanup after the age threshold.
             referenced = {row[0] for row in db.execute(
-                "SELECT relative_path FROM protected_artifacts")}
+                "SELECT relative_path FROM protected_artifacts WHERE enabled=1 OR legal_hold=1")}
             known = {row[0] for row in db.execute(
                 "SELECT relative_path FROM artifact_file_recovery")}
             candidates = []
