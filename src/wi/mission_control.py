@@ -1563,7 +1563,10 @@ class Handler(BaseHTTPRequestHandler):
             try: token=self._owner_token()
             except PermissionError:
                 self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
-            principal=self.server.verify_principal(token)
+            try:
+                principal=self.server.verify_principal(token)
+            except PermissionError:
+                self._send(401,"Invalid or expired Owner session","text/plain; charset=utf-8"); return
             if principal.get("role")!="OWNER":
                 self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
             host=getattr(self.server,"runtime_host",None)
@@ -3851,7 +3854,10 @@ class Handler(BaseHTTPRequestHandler):
                 coordinator=host.get("key_rotation") if isinstance(host,dict) else None
                 if coordinator is None:
                     self._send(503,"Runtime key rotation coordinator is not attached","text/plain; charset=utf-8"); return
-                principal=self.server.verify_principal(token)
+                try:
+                    principal=self.server.verify_principal(token)
+                except PermissionError:
+                    self._send(401,"Invalid or expired Owner session","text/plain; charset=utf-8"); return
                 if principal.get("role")!="OWNER" or principal.get("actor_id")!=coordinator.owner_id:
                     self._send(403,"Canonical Owner principal required","text/plain; charset=utf-8"); return
                 required={"operation_id","phase","observed_outcome","evidence_refs"}
@@ -3885,7 +3891,10 @@ class Handler(BaseHTTPRequestHandler):
                 coordinator=host.get("key_rotation") if host else None
                 if coordinator is None:
                     self._send(503,"Runtime key rotation coordinator is not attached","text/plain; charset=utf-8"); return
-                principal=self.server.verify_principal(token)
+                try:
+                    principal=self.server.verify_principal(token)
+                except PermissionError:
+                    self._send(401,"Invalid or expired Owner session","text/plain; charset=utf-8"); return
                 if principal.get("role")!="OWNER" or principal.get("actor_id")!=coordinator.owner_id:
                     self._send(403,"Canonical Owner principal required","text/plain; charset=utf-8"); return
                 if set(payload)-{"operation_id","timeout_seconds"} or not payload.get("operation_id"):
@@ -3900,7 +3909,10 @@ class Handler(BaseHTTPRequestHandler):
                 coordinator=host.get("key_rotation") if host else None
                 if coordinator is None:
                     self._send(503,"Runtime key rotation coordinator is not attached","text/plain; charset=utf-8"); return
-                principal=self.server.verify_principal(token)
+                try:
+                    principal=self.server.verify_principal(token)
+                except PermissionError:
+                    self._send(401,"Invalid or expired Owner session","text/plain; charset=utf-8"); return
                 if principal.get("role")!="OWNER" or principal.get("actor_id")!=coordinator.owner_id:
                     self._send(403,"Canonical Owner principal required","text/plain; charset=utf-8"); return
                 if set(payload)-{"operation_id","timeout_seconds"} or not payload.get("operation_id"):
@@ -3915,7 +3927,10 @@ class Handler(BaseHTTPRequestHandler):
                 reconciler=host.get("action_reconciler") if host else None
                 if reconciler is None:
                     self._send(503,"Prepared action reconciler is not attached","text/plain; charset=utf-8"); return
-                principal=self.server.verify_principal(token)
+                try:
+                    principal=self.server.verify_principal(token)
+                except PermissionError:
+                    self._send(401,"Invalid or expired Owner session","text/plain; charset=utf-8"); return
                 if principal.get("role")!="OWNER":
                     self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
                 expected={"agent_id","idempotency_key","decision","evidence_ref"}
