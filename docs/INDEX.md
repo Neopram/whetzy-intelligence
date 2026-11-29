@@ -192,3 +192,6 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 
 
 - [GDI-00B Mission Control KnowledgeStore read-only HTTP boundary — 2026-11-29](WI_GDI_00B_MISSION_CONTROL_KNOWLEDGE_READ_ONLY_HTTP_BOUNDARY_2026-11-29.md) — explicitly denies all KnowledgeStore POST paths before generic dispatch; tests authored for no mutation, no message queueing and no raw-byte GET route.
+
+
+- [GDI-00B KnowledgeStore live-rights revalidation for evidence use — 2026-11-29](WI_GDI_00B_KNOWLEDGE_EVIDENCE_LIVE_RIGHTS_REVALIDATION_2026-11-29.md) — rechecks document review, source enablement and current source/document rights when attaching evidence and assessing claims; four regressions authored, not executed.
