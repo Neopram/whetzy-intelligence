@@ -2475,5 +2475,32 @@ class MissionControlHttpTests(unittest.TestCase):
 
 
 
+    def test_owner_mailbox_retention_route_revalidates_owner_inside_sweep_transaction(self):
+        message=self.mailbox.send(sender_token=self.agent_tokens["mail-sender"],
+            recipient_id="mail-recipient",subject="Retention fixture",body="Expired payload",
+            idempotency_key="http-retention-auth")
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE agent_messages SET status='EXPIRED' WHERE message_id=?",
+                (message["message_id"],))
+        original=self.server.owner_sessions.verify
+        observed=[]
+        def verify_in_transaction(value,*,_connection=None):
+            observed.append(_connection is not None and _connection.in_transaction)
+            return original(value,_connection=_connection)
+        self.server.owner_sessions.verify=verify_in_transaction
+        with self.request_json("/api/owner/mailbox/retention-sweep",{"limit":10},
+            token=self.owner_session) as response:
+            result=json.loads(response.read())
+        self.assertEqual(result["payloads_erased"],1)
+        self.assertEqual(observed,[True])
+        revoked=original and self.server.owner_sessions.issue()
+        original(revoked)
+        self.server.owner_sessions.revoke(revoked)
+        with self.assertRaises(HTTPError) as denied:
+            self.request_json("/api/owner/mailbox/retention-sweep",{"limit":10},token=revoked)
+        self.assertEqual(denied.exception.code,401)
+
+
+
 if __name__ == "__main__":
     unittest.main()
