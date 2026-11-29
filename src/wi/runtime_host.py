@@ -575,7 +575,8 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  runtime=AgentRuntime(database=database,ledger=ledger,missions=missions,scheduler=scheduler,
   policy=policy,gateway=ModelGateway(root/"config"/"model_catalog.json",evidence_verifier=model_evidence_archive.verify_reference),sessions=sessions,
   model_adapters=adapters,artifacts=artifact_vault,tools=tools,resource_budgets=resource_budgets,
-  context_registry=context_registry,department_compartments=department_compartments)
+  context_registry=context_registry,department_compartments=department_compartments,
+  knowledge_registry=knowledge_registry)
  action_reconciler=ActionReconciler(database,owner_id=owner_id,ledger=ledger)
  release_readiness=(ReleaseReadinessService(database,product_lifecycle=product_lifecycle,
   asset_review=asset_review,owner_sessions=owner_sessions,owner_id=owner_id,
