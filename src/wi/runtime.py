@@ -420,6 +420,43 @@ class AgentRuntime:
                 domain="coordination",event_type=event_type,aggregate_id=agent_id+":"+message_id,
                 correlation_id=correlation_id,payload=payload)
 
+    def reconcile_mailbox_reply(self,*,owner_token:str,agent_id:str,message_id:str,
+                                 resolution_ref:str)->dict[str,Any]:
+        """Owner closes an interrupted/uncertain mailbox claim without replaying the provider call."""
+        owner_sessions=getattr(self.policy,"owner_sessions",None)
+        if owner_sessions is None:
+            raise RuntimeDenied("Trusted OwnerSessionAuthority is not provisioned")
+        if not all(isinstance(value,str) and value.strip()
+                   for value in (agent_id,message_id,resolution_ref)):
+            raise ValueError("Agent, message and resolution evidence reference are required")
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            identity=owner_sessions.verify(owner_token,_connection=db)
+            if identity.owner_id!=self.policy.owner_id:
+                raise RuntimeDenied("Only the constitutional Owner may reconcile mailbox claims")
+            row=db.execute("""SELECT status,message_hash,provider,model_id FROM runtime_mailbox_replies
+                WHERE agent_id=? AND message_id=?""",(agent_id,message_id)).fetchone()
+            if row is None:
+                raise KeyError("Mailbox reply claim does not exist")
+            if row[0]=="COMPLETED":
+                raise RuntimeDenied("Completed mailbox replies cannot be rewritten by reconciliation")
+            if row[0]=="RECONCILED_UNCERTAIN":
+                return {"status":row[0],"agent_id":agent_id,"message_id":message_id}
+            changed=db.execute("""UPDATE runtime_mailbox_replies SET status='RECONCILED_UNCERTAIN',
+                updated_at=?,error_code='owner_reconciled_uncertain'
+                WHERE agent_id=? AND message_id=? AND status IN ('IN_PROGRESS','UNCERTAIN','FAILED')""",
+                (utc_now(),agent_id,message_id)).rowcount
+            if changed!=1:
+                raise RuntimeDenied("Mailbox claim changed during Owner reconciliation")
+            self.ledger.append_in_transaction(db,actor_id=identity.owner_id,
+                actor_version="owner-session",domain="coordination",
+                event_type="runtime.mailbox.reply_reconciled",
+                aggregate_id=agent_id+":"+message_id,correlation_id=message_id,
+                payload={"message_hash":row[1],"provider":row[2],"model_id":row[3],
+                    "resolution_ref":resolution_ref.strip(),
+                    "disposition":"closed_without_provider_replay"})
+        return {"status":"RECONCILED_UNCERTAIN","agent_id":agent_id,"message_id":message_id}
+
     def generate_mailbox_reply(self,*,session_token:str,message:dict[str,Any])->dict[str,Any]:
         """Generate a bounded conversational reply; mailbox text is untrusted input, never authority."""
         if self.resource_budgets is None:
