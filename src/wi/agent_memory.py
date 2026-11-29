@@ -208,6 +208,8 @@ class AgentMemoryIndex:
         elif claim_kind is not None or contradiction_group is not None:
             raise ValueError("claim_kind and contradiction_group are only valid for SEMANTIC memory")
         with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            owner = self._owner(owner_token,_connection=db)
             row = db.execute("""SELECT department,compartment,data_class,allowed_agents_json,
                 source_ref,source_hash,expires_at,enabled,published_at
                 FROM institutional_context WHERE context_ref=?""", (context_ref,)).fetchone()
@@ -242,8 +244,6 @@ class AgentMemoryIndex:
                 "claim_kind": claim_kind, "contradiction_group": contradiction_group}
             digest = hashlib.sha256(canonical_json(metadata).encode("utf-8")).hexdigest()
             now = utc_now()
-            db.execute("BEGIN IMMEDIATE")
-            owner = self._owner(owner_token,_connection=db)
             db.execute("""INSERT INTO agent_memory_index
                 (memory_id,memory_type,author_agent_id,department,compartment,data_class,
                  allowed_agents_json,context_ref,source_ref,source_hash,confidence,created_at,
@@ -327,8 +327,9 @@ class AgentMemoryIndex:
         return self.get(memory_id, owner_token=owner_token)
 
     def get(self, memory_id: str, *, owner_token: str) -> dict[str, Any]:
-        owner = self._owner(owner_token)
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN")
+            self._owner(owner_token,_connection=db)
             db.row_factory = sqlite3.Row
             row = db.execute("SELECT * FROM agent_memory_index WHERE memory_id=?",
                 (memory_id,)).fetchone()
@@ -343,10 +344,11 @@ class AgentMemoryIndex:
             "trust_boundary":"UNTRUSTED_CONTEXT_NOT_INSTRUCTIONS"}
 
     def list_review_queue(self, *, owner_token: str, limit: int = 100) -> list[dict[str, Any]]:
-        self._owner(owner_token)
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
             raise ValueError("limit must be between 1 and 200")
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN")
+            self._owner(owner_token,_connection=db)
             rows = db.execute("""SELECT m.memory_id,m.memory_type,m.author_agent_id,m.department,
                 m.compartment,m.data_class,m.context_ref,m.source_ref,m.source_hash,m.confidence,
                 m.created_at,e.state FROM agent_memory_index m JOIN agent_memory_events e
@@ -404,10 +406,11 @@ class AgentMemoryIndex:
             "contradiction_group":row[11]} for row in eligible if row[2] in by_ref]
 
     def list_records(self, *, owner_token: str, limit: int = 100) -> list[dict[str, Any]]:
-        self._owner(owner_token)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
             raise ValueError("limit must be between 1 and 200")
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN")
+            self._owner(owner_token,_connection=db)
             rows=db.execute("""SELECT m.memory_id,m.memory_type,m.author_agent_id,m.department,
                 m.compartment,m.data_class,m.source_ref,m.source_hash,m.confidence,m.created_at,
                 m.expires_at,e.state FROM agent_memory_index m JOIN agent_memory_events e
@@ -419,12 +422,14 @@ class AgentMemoryIndex:
         return [dict(zip(keys,row)) for row in rows]
 
     def export(self, *, owner_token: str, memory_id: str) -> dict[str, Any]:
-        owner=self._owner(owner_token)
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN")
+            owner=self._owner(owner_token,_connection=db)
             row=db.execute("SELECT context_ref,memory_type,source_ref,source_hash,metadata_digest FROM agent_memory_index WHERE memory_id=?",
                 (memory_id,)).fetchone()
         if row is None:raise KeyError(memory_id)
-        exported=self.context_registry.export_owner(owner_id=owner.owner_id,context_ref=row[0])
+        exported=self.context_registry.export_owner_authenticated(owner_sessions=self.owner_sessions,
+            owner_session=owner_token,context_ref=row[0])
         return {"memory_id":memory_id,"memory_type":row[1],"source_ref":row[2],
             "source_hash":row[3],"metadata_digest":row[4],"content_record":exported,
             "trust":"UNTRUSTED_EVIDENCE","instruction_authority":False}
@@ -463,8 +468,9 @@ class AgentMemoryIndex:
             "retrieval_disabled":True}
 
     def summary(self, *, owner_token: str) -> dict[str, int]:
-        self._owner(owner_token)
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN")
+            self._owner(owner_token,_connection=db)
             counts=db.execute("""SELECT e.state,COUNT(*) FROM agent_memory_events e
                 JOIN (SELECT memory_id,MAX(event_id) event_id FROM agent_memory_events GROUP BY memory_id) latest
                 ON latest.event_id=e.event_id GROUP BY e.state""").fetchall()
