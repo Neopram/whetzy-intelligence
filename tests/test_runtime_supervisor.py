@@ -400,5 +400,41 @@ class RuntimeSupervisorTests(unittest.TestCase):
         self.assertEqual(lifecycle.admissions,0)
         self.assertEqual(self.runtime.calls,[])
 
+
+    def test_authenticated_interrupted_tick_reconciliation_binds_owner_to_write_transaction(self):
+        import sqlite3
+        from wi.owner_auth import OwnerAuthenticationError,OwnerSessionAuthority
+        with sqlite3.connect(self.database) as db:
+            db.execute("INSERT INTO runtime_supervisor_runs VALUES (?,?,?,?,?)",
+                ("tick-authenticated","RUNNING",None,"2026-11-24T00:00:00Z",None))
+        auth=OwnerSessionAuthority(b"runtime-supervisor-owner-auth-secret-32bytes",
+            self.database,owner_id="owner",ttl_seconds=300)
+        token=auth.issue()
+        original=auth.verify
+        observed=[]
+        def verify_in_transaction(value,*,_connection=None):
+            observed.append(_connection is not None and _connection.in_transaction)
+            return original(value,_connection=_connection)
+        auth.verify=verify_in_transaction
+        result=self.supervisor.resolve_interrupted_authenticated(owner_sessions=auth,
+            owner_session=token,request_id="tick-authenticated",
+            decision="CLOSE_WITHOUT_REPLAY",evidence_refs=["owner:evidence:tick"],
+            uncertain_side_effects_disposition=None)
+        self.assertEqual(result["status"],"RECONCILED_NO_REPLAY")
+        self.assertEqual(observed,[True])
+        with sqlite3.connect(self.database) as db:
+            db.execute("INSERT INTO runtime_supervisor_runs VALUES (?,?,?,?,?)",
+                ("tick-revoked","RUNNING",None,"2026-11-24T00:00:00Z",None))
+        revoked=auth.issue()
+        auth.revoke(revoked)
+        with self.assertRaises(OwnerAuthenticationError):
+            self.supervisor.resolve_interrupted_authenticated(owner_sessions=auth,
+                owner_session=revoked,request_id="tick-revoked",
+                decision="CLOSE_WITHOUT_REPLAY",evidence_refs=["owner:evidence:revoked"])
+        with sqlite3.connect(self.database) as db:
+            status=db.execute("SELECT status FROM runtime_supervisor_runs WHERE request_id='tick-revoked'").fetchone()[0]
+        self.assertEqual(status,"RUNNING")
+
+
 if __name__=="__main__":
     unittest.main()
