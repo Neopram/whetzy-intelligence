@@ -130,3 +130,5 @@ Before declaring any branch complete:
 - [Technology Intelligence & Adaptation Doctrine](TECHNOLOGY_INTELLIGENCE_AND_ADAPTATION.md) — standing technology acquisition lifecycle and selection policy.
 
 - [Executive Intelligence read-authorization audit — 2026-11-29](WI_EXECUTIVE_INTELLIGENCE_READ_AUTHORIZATION_AUDIT_2026-11-29.md) — transaction-bound Owner checks for briefing/telemetry snapshots and remaining direct-consumer review.
+
+- [Institutional Governance read-authorization audit — 2026-11-29](WI_INSTITUTIONAL_GOVERNANCE_READ_AUTHORIZATION_AUDIT_2026-11-29.md) — transaction-bound Owner reads for dockets, decision journal, bodies and seats; legacy service disposition.
