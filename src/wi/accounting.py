@@ -84,7 +84,7 @@ class DoubleEntryBook:
             version = db.execute("PRAGMA user_version").fetchone()[0]
             if version not in (0, 1, self.SCHEMA_VERSION):
                 raise AccountingError(f"Unsupported accounting schema version: {version}")
-            db.executescript("""
+            db.executescript("""BEGIN IMMEDIATE;
                 CREATE TABLE IF NOT EXISTS accounts (
                     account_code TEXT PRIMARY KEY,
                     name TEXT NOT NULL,
