@@ -4078,15 +4078,15 @@ class Handler(BaseHTTPRequestHandler):
                     decision=payload.get("decision"),reason_ref=payload.get("reason_ref"))
                 self._json(result); return
             if request_path=="/api/owner/context/publish":
+                host=getattr(self.server,"runtime_host",None)
+                registry=host.get("context_registry") if host else None
+                if registry is None:
+                    self._send(503,"Prepared context registry is not attached","text/plain; charset=utf-8"); return
                 context_owner_sessions=getattr(self.server,"owner_sessions",None)
                 if getattr(context_owner_sessions,"owner_id",None)!=registry.owner_id:
                     context_owner_sessions=getattr(self.server,"memory_owner_sessions",None)
                 if getattr(context_owner_sessions,"owner_id",None)!=registry.owner_id:
                     self._send(503,"Matching OwnerSessionAuthority is not attached","text/plain; charset=utf-8"); return
-                host=getattr(self.server,"runtime_host",None)
-                registry=host.get("context_registry") if host else None
-                if registry is None:
-                    self._send(503,"Prepared context registry is not attached","text/plain; charset=utf-8"); return
                 try:
                     principal=self.server.verify_principal(token)
                 except PermissionError:
@@ -4111,15 +4111,15 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(result)
                 return
             if request_path=="/api/owner/context/disable":
+                host=getattr(self.server,"runtime_host",None)
+                registry=host.get("context_registry") if host else None
+                if registry is None:
+                    self._send(503,"Prepared context registry is not attached","text/plain; charset=utf-8"); return
                 context_owner_sessions=getattr(self.server,"owner_sessions",None)
                 if getattr(context_owner_sessions,"owner_id",None)!=registry.owner_id:
                     context_owner_sessions=getattr(self.server,"memory_owner_sessions",None)
                 if getattr(context_owner_sessions,"owner_id",None)!=registry.owner_id:
                     self._send(503,"Matching OwnerSessionAuthority is not attached","text/plain; charset=utf-8"); return
-                host=getattr(self.server,"runtime_host",None)
-                registry=host.get("context_registry") if host else None
-                if registry is None:
-                    self._send(503,"Prepared context registry is not attached","text/plain; charset=utf-8"); return
                 try:
                     principal=self.server.verify_principal(token)
                 except PermissionError:
@@ -4138,15 +4138,15 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if request_path.startswith("/api/owner/context/") and request_path not in {
                     "/api/owner/context/publish","/api/owner/context/disable"}:
+                host=getattr(self.server,"runtime_host",None)
+                registry=host.get("context_registry") if host else None
+                if registry is None:
+                    self._send(503,"Prepared context registry is not attached","text/plain; charset=utf-8"); return
                 context_owner_sessions=getattr(self.server,"owner_sessions",None)
                 if getattr(context_owner_sessions,"owner_id",None)!=registry.owner_id:
                     context_owner_sessions=getattr(self.server,"memory_owner_sessions",None)
                 if getattr(context_owner_sessions,"owner_id",None)!=registry.owner_id:
                     self._send(503,"Matching OwnerSessionAuthority is not attached","text/plain; charset=utf-8"); return
-                host=getattr(self.server,"runtime_host",None)
-                registry=host.get("context_registry") if host else None
-                if registry is None:
-                    self._send(503,"Prepared context registry is not attached","text/plain; charset=utf-8"); return
                 try:
                     principal=self.server.verify_principal(token)
                 except PermissionError:
@@ -4156,7 +4156,7 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     if request_path=="/api/owner/context/export":
                         if set(payload)!={"context_ref"}: raise ValueError("Context export requires context_ref")
-                        result=registry.export_owner_authenticated(owner_sessions=self.server.owner_sessions,
+                        result=registry.export_owner_authenticated(owner_sessions=context_owner_sessions,
                             owner_session=token,context_ref=payload["context_ref"])
                     elif request_path=="/api/owner/context/compartment-policy":
                         required={"department","compartment","allowed_agents","allowed_data_classes"}
