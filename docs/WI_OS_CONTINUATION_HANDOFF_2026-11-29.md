@@ -128,6 +128,7 @@ Current official/primary pages were rechecked:
 - Colab Free explicitly states that GPU access and resource limits fluctuate and are not guaranteed; free runtime sessions may last up to 12 hours depending on availability and usage.
 - GPU.ai MCP exposes account tools and provisioning with prices/confirmation; this is not a free GPU allocation.
 - gpyou MCP is a read-only inventory and hourly price lookup; it does not provision compute.
+- Higgsfield's official policy explicitly says MCP/CLI generations always deduct credits; website free/unlimited allowances do not apply to MCP. Its API separately bills per generation.
 - No WI GPU endpoint, MCP GPU provider, token, account, job or machine was connected/created.
 
 Decision: only consider an opt-in, manually launched, quota-preflighted experimental adapter over existing Provider/HAL interfaces. Public/synthetic data only; no private data tunnel, no payment or paid fallback, no automatic retry after uncertain results. See Local-First runbook.
