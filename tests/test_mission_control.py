@@ -2427,5 +2427,52 @@ class MissionControlHttpTests(unittest.TestCase):
 
 
 
+    def test_owner_context_administration_routes_use_matching_fgt_authority(self):
+        self.contexts.publish(owner_id="FGT",context_ref="ctx:http-admin",
+            department="research",compartment="PUBLIC",data_class="INTERNAL",
+            allowed_agents=["research-agent"],source_ref="source:http-admin",
+            source_hash=hashlib.sha256(b"http-admin-source").hexdigest(),
+            provenance={"origin":"test-fixture"},content="Context administration fixture")
+        token=self.memory_owner_token
+        with self.request_json("/api/owner/context/compartment-policy",{
+            "department":"research","compartment":"PUBLIC",
+            "allowed_agents":["research-agent"],
+            "allowed_data_classes":["PUBLIC","INTERNAL"]
+        },token=token) as response:
+            policy=json.loads(response.read())
+        self.assertTrue(policy["enabled"])
+        with self.request_json("/api/owner/context/legal-hold/place",{
+            "context_ref":"ctx:http-admin","hold_ref":"hold:http-admin",
+            "reason_ref":"legal:preserve"
+        },token=token) as response:
+            self.assertEqual(json.loads(response.read())["state"],"ACTIVE")
+        with self.request_json("/api/owner/context/legal-hold/release",{
+            "context_ref":"ctx:http-admin","hold_ref":"hold:http-admin",
+            "release_ref":"legal:release"
+        },token=token) as response:
+            self.assertEqual(json.loads(response.read())["state"],"RELEASED")
+        with self.request_json("/api/owner/context/export",{
+            "context_ref":"ctx:http-admin"
+        },token=token) as response:
+            exported=json.loads(response.read())
+        self.assertEqual(exported["content"],"Context administration fixture")
+        with self.request_json("/api/owner/context/retention/preview",{},token=token) as response:
+            self.assertTrue(json.loads(response.read())["read_only"])
+        with self.request_json("/api/owner/context/legacy/inventory",{},token=token) as response:
+            self.assertIn("legacy_count",json.loads(response.read()))
+        revoked=self.memory_owner_sessions.issue()
+        self.memory_owner_sessions.revoke(revoked)
+        with self.assertRaises(HTTPError) as denied:
+            self.request_json("/api/owner/context/compartment-policy",{
+                "department":"research","compartment":"REVOKED",
+                "allowed_agents":["research-agent"],"allowed_data_classes":["PUBLIC"]
+            },token=revoked)
+        self.assertEqual(denied.exception.code,401)
+        with sqlite3.connect(self.database) as db:
+            self.assertIsNone(db.execute(
+                "SELECT 1 FROM context_compartment_policies WHERE compartment='REVOKED'").fetchone())
+
+
+
 if __name__ == "__main__":
     unittest.main()
