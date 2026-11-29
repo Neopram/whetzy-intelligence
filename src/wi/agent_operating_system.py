@@ -622,11 +622,11 @@ def build_mission_contract(
         _text(value, name, 2048 if name == "objective" else 256)
     if not isinstance(founder_request_sha256, str) or not _HASH.fullmatch(founder_request_sha256):
         raise ValueError("founder_request_sha256 must be a SHA-256 digest")
-    if data_classification not in _DATA_CLASS:
+    if not isinstance(data_classification,str) or data_classification not in _DATA_CLASS:
         raise ValueError("Unsupported data classification")
-    if risk_level not in _RISK:
+    if not isinstance(risk_level,str) or risk_level not in _RISK:
         raise ValueError("Unsupported risk level")
-    if autonomy_tier not in {"T0", "T1", "T2", "T3", "T4"}:
+    if not isinstance(autonomy_tier,str) or autonomy_tier not in {"T0", "T1", "T2", "T3", "T4"}:
         raise ValueError("Unsupported autonomy tier")
     created = _timestamp(created_at, "created_at")
     normalized_created = created.isoformat().replace("+00:00", "Z")
@@ -653,10 +653,10 @@ def build_mission_contract(
     if "*" in normalized_tools or "ALL" in {item.upper() for item in normalized_tools}:
         raise ValueError("Wildcard tool grants are prohibited in MissionContract v1")
     normalized_prohibitions = text_list(prohibited_actions, "prohibited_actions")
-    normalized_assumptions = text_list(assumptions or [], "assumptions")
-    normalized_questions = text_list(open_questions or [], "open_questions")
-    normalized_reserved = text_list(reserved_actions or [], "reserved_actions")
-    normalized_work_packages = text_list(work_packages or [], "work_packages", maximum=100)
+    normalized_assumptions = text_list(assumptions if assumptions is not None else [], "assumptions")
+    normalized_questions = text_list(open_questions if open_questions is not None else [], "open_questions")
+    normalized_reserved = text_list(reserved_actions if reserved_actions is not None else [], "reserved_actions")
+    normalized_work_packages = text_list(work_packages if work_packages is not None else [], "work_packages", maximum=100)
 
     if not isinstance(deliverables, list) or not 1 <= len(deliverables) <= 50:
         raise ValueError("deliverables must contain between 1 and 50 items")
@@ -741,6 +741,8 @@ def build_mission_contract(
             "request_sha256": founder_request_sha256,
             "channel": "FOUNDER_DIRECT_LINE",
             "requester": "FGT",
+            "source_verified": False,
+            "source_verification": "UNVERIFIED_BY_PURE_BUILDER",
         },
         "title": title.strip(), "objective": objective.strip(),
         "department": department.strip(), "compartment": compartment.strip(),
