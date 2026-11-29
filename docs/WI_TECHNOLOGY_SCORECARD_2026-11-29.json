@@ -566,6 +566,27 @@
         "Operational benchmark and WI adapter experiment pending"
       ],
       "decision_reference": "WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md"
+    },
+    {
+      "repo": "microsoft/agent-framework",
+      "score_status": "IDENTITY_UNVERIFIED",
+      "scores": {
+        "technical_quality": null,
+        "security": null,
+        "maturity": null,
+        "maintainability": null,
+        "wi_compatibility": null,
+        "interoperability": null,
+        "license_fit": null,
+        "performance": null,
+        "operational_cost": null,
+        "activity_support": null
+      },
+      "weighted_score": null,
+      "blockers": [
+        "Exact repository path returned 404; canonical repository identity not established"
+      ],
+      "decision_reference": "WI_REPOSITORY_DISCOVERY_CATALOG_2026-11-29.json"
     }
   ],
   "not_scored_reason": "The first discovery pass verified repository metadata and selected license files, not enough to assign evidence-backed numeric quality/security/performance scores. Null is intentional, not zero."
