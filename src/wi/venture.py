@@ -52,7 +52,7 @@ class VentureFoundry:
                 governance_docket_id TEXT NOT NULL, governance_decision_digest TEXT NOT NULL,
                 evidence_ref TEXT NOT NULL, decided_by TEXT NOT NULL, decided_at TEXT NOT NULL,
                 UNIQUE(venture_id,to_stage), UNIQUE(governance_docket_id))""")
-            db.executescript("""
+            db.executescript("""BEGIN IMMEDIATE;
                 CREATE TRIGGER IF NOT EXISTS venture_governance_decisions_no_update
                 BEFORE UPDATE ON venture_governance_decisions BEGIN SELECT RAISE(ABORT,'venture governance decision proofs are append-only'); END;
                 CREATE TRIGGER IF NOT EXISTS venture_governance_decisions_no_delete
