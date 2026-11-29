@@ -2592,7 +2592,7 @@ class MissionControlHttpTests(unittest.TestCase):
             graph=SimpleNamespace(database=database),
             owner_sessions=owner_sessions,
         )
-        journal = SimpleNamespace(database=database)
+        journal = SimpleNamespace(database=database, runtime_sessions=sessions)
         server = SimpleNamespace(
             runtime_host=None,
             database=database,
@@ -2612,6 +2612,28 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertIs(server.institutional_graph_access, graph_access)
         self.assertIs(server.decision_journal, journal)
         self.assertIs(server.runtime_host, host)
+
+    def test_runtime_host_attach_rejects_decision_journal_authority_substitution_without_partial_mutation(self):
+        sessions = object()
+        owner_sessions = object()
+        database = "/tmp/wi-institutional-test.sqlite3"
+        journal = SimpleNamespace(database=database, runtime_sessions=object())
+        verifier = lambda token: {"actor_id": "FGT", "role": "OWNER"}
+        coordination = SimpleNamespace(owner_id="FGT", verify_token=None)
+        server = SimpleNamespace(
+            runtime_host=None, database=database, owner_sessions=owner_sessions,
+            verify_principal=verifier, coordination=coordination,
+        )
+        with patch("wi.mission_control.OwnerCoordinationBridge", return_value=object()):
+            with self.assertRaisesRegex(RuntimeError, "exact RuntimeHost SessionAuthority"):
+                attach_runtime_host(server, {
+                    "sessions": sessions, "owner_sessions": owner_sessions,
+                    "decision_journal": journal, "agent_ids": [],
+                })
+        self.assertIsNone(server.runtime_host)
+        self.assertIs(server.verify_principal, verifier)
+        self.assertIsNone(coordination.verify_token)
+        self.assertFalse(hasattr(server, "decision_journal"))
 
     def test_runtime_host_attach_rejects_graph_identity_mismatch_without_partial_mutation(self):
         sessions = object()
