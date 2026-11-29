@@ -153,6 +153,22 @@ class KnowledgeStoreTests(unittest.TestCase):
         with self.assertRaisesRegex(PermissionError, "Source is disabled"):
             self.store.get_reviewed_document_bytes(doc["document_id"])
 
+    def test_disabled_source_cannot_be_accepted_into_reviewed_corpus(self):
+        self.register_enabled_source()
+        doc = self.ingest("pending review")
+        self.store.disable_source(source_id="source-one", actor_id="owner",
+            reason="rights review suspended")
+        with self.assertRaisesRegex(PermissionError, "Source is disabled"):
+            self.store.review_document(document_id=doc["document_id"], decision="ACCEPT",
+                reason="must remain quarantined", evidence_refs=["rights:1"],
+                reviewer_id="owner", actor_id="owner")
+        with sqlite3.connect(self.db) as db:
+            status = db.execute(
+                "SELECT review_status FROM knowledge_documents WHERE document_id=?",
+                (doc["document_id"],)
+            ).fetchone()[0]
+        self.assertEqual(status, "QUARANTINED")
+
     def test_insufficient_evidence_can_be_recorded_without_sources(self):
         self.store.create_claim(claim_id="c-empty", normalized_claim="No reliable evidence found",
             claim_type="FACTUAL", scope="test", time_window="current", created_by="researcher")
