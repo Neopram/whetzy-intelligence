@@ -32,7 +32,8 @@ class RuntimeSupervisor:
         self.shutdown_lock = shutdown_lock
         self.lifecycle = lifecycle
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS runtime_supervisor_runs(
                 request_id TEXT PRIMARY KEY, status TEXT NOT NULL,
                 result_json TEXT, started_at TEXT NOT NULL, completed_at TEXT)""")
