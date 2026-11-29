@@ -54,7 +54,8 @@ class AgentMemoryIndex:
             raise ValueError("Agent data-class ceilings must map agent IDs to supported classes")
         self.agent_data_class_ceilings = dict(ceilings)
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS agent_memory_index(
                 memory_id TEXT PRIMARY KEY, memory_type TEXT NOT NULL,
                 author_agent_id TEXT NOT NULL, department TEXT NOT NULL,
