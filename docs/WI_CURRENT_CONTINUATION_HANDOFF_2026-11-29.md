@@ -1456,3 +1456,21 @@ Implemented on the WI OS child branch:
 - Updated `docs/WI_INDEPENDENT_REVIEW_RESERVATION_AND_CONFLICT_CONTROLS_2026-11-29.md` to distinguish this implemented safeguard from still-missing named reservations and organizational conflict controls.
 
 **Verification status:** these tests are authored, not executed. Exact-SHA Python tests and unified verifier remain outstanding. This does not claim named reviewer assignment, reservation/capacity/expiry/reassignment, conflict clearance or full independent-review completion.
+
+
+## 70. Reviewer clearance guard expanded to both decision surfaces — 2026-11-29
+
+Continued security review found that identity + Academy reviewer qualification alone did not prove the reviewer had clearance to access the task's compartment/risk/data class. The scheduler now enforces the task's persisted scope on both decision surfaces.
+
+Implemented:
+- `src/wi/scheduler.py` imports the canonical `authorize_clearance` helper.
+- Inside the existing active SQLite transaction, `review_submission` loads `payload_json` and the common `_resolve_independent_reviewer` validates explicit principal clearance/compartment against the task's compartment, risk and data class.
+- `complete` already passes its persisted task row to the same resolver, so final acceptance is protected by the identical check.
+- Missing/malformed scope, missing clearance attributes, insufficient clearance or missing compartment membership is fail-closed before task/submission mutation.
+- The review qualification event carries required/effective clearance and evaluated scope metadata.
+- Added `test_reviewer_without_task_compartment_is_denied_before_acceptance` and `test_final_acceptance_rejects_evaluator_without_task_compartment`. The latter verifies RUNNING status and original lease survive denial and that no `task.accepted` event appears.
+- Test fixtures now explicitly declare reviewer grants; RuntimeTests' reviewer has C2 / RESEARCH for its R1 RESEARCH task.
+
+This is scoped identity/clearance enforcement only. It does NOT implement reviewer preassignment, load/capacity reservation, expiry/reassignment or an authoritative organizational conflict source; no claim of full conflict-cleared independence is made.
+
+**Verification remains outstanding:** both regressions and the entire candidate suite are authored, not executed on exact SHA. Continue to hold PR #29 Draft and do not promote acceptance status. Current code/doc branch SHA must be re-read after this handoff write.
