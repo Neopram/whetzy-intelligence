@@ -60,6 +60,30 @@ class LedgerTests(unittest.TestCase):
         self.assertNotIn("idx_events_aggregate", indexes)
         self.assertNotIn("idx_events_type", indexes)
 
+    def test_append_in_transaction_rejects_a_different_database(self):
+        with tempfile.TemporaryDirectory() as directory:
+            other = Path(directory) / "other.db"
+            with sqlite3.connect(other) as db:
+                db.execute("BEGIN IMMEDIATE")
+                with self.assertRaisesRegex(ValueError, "canonical database"):
+                    self.ledger.append_in_transaction(
+                        db, actor_id="tester", actor_version="v1", domain="core",
+                        event_type="cross.database", aggregate_id="other",
+                        correlation_id="other", payload={"should_not_write": True},
+                    )
+                db.rollback()
+        self.assertEqual(self.ledger.list_events(), [])
+
+    def test_append_in_transaction_requires_an_active_caller_transaction(self):
+        with sqlite3.connect(self.ledger.database) as db:
+            with self.assertRaisesRegex(RuntimeError, "active caller-owned transaction"):
+                self.ledger.append_in_transaction(
+                    db, actor_id="tester", actor_version="v1", domain="core",
+                    event_type="missing.transaction", aggregate_id="no-tx",
+                    correlation_id="no-tx", payload={"should_not_write": True},
+                )
+        self.assertEqual(self.ledger.list_events(), [])
+
     def test_append_and_verify(self):
         a=self.add({"x":1}); b=self.add({"x":2})
         self.assertEqual(b.previous_hash,a.event_hash)
