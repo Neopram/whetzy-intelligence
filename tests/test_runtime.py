@@ -1195,6 +1195,16 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(model.calls,1)
         self.assertEqual(task["status"],"BLOCKED_RECONCILIATION")
         self.assertEqual(task["last_error"],"provider_result_uncommitted")
+        with sqlite3.connect(self.db) as db:
+            provider_budget=db.execute(
+                "SELECT status,actual_is_estimate FROM resource_budget_reservations WHERE request_id=?",
+                ("runtime:t1:1:fake",)).fetchone()
+            compute_request_id="compute:"+hashlib.sha256(b"researcher:t1:1").hexdigest()
+            compute_budget=db.execute(
+                "SELECT status,actual_is_estimate FROM resource_dimension_reservations WHERE request_id=?",
+                (compute_request_id,)).fetchone()
+        self.assertEqual(provider_budget,("SETTLED",1))
+        self.assertEqual(compute_budget,("SETTLED",1))
         self.assertIsNone(self.scheduler.claim_next(agent_id="researcher",runtime_version="test:1"))
         events=self.ledger.list_events(aggregate_id="t1")
         failure=[event for event in events if event.event_type=="runtime.execution.failed"]
