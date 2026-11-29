@@ -133,3 +133,16 @@ Current official/primary pages were rechecked:
 Decision: only consider an opt-in, manually launched, quota-preflighted experimental adapter over existing Provider/HAL interfaces. Public/synthetic data only; no private data tunnel, no payment or paid fallback, no automatic retry after uncertain results. See Local-First runbook.
 
 Sources: Hugging Face ZeroGPU, Kaggle Notebooks, Google Colab FAQ, GPU.ai MCP and gpyou MCP (linked from the runbook).
+
+
+## 12. Draft PR #29 and extended regression scope
+
+A child Draft PR was opened:
+- PR #29: https://github.com/Neopram/whetzy-intelligence/pull/29
+- Base: live PR27 branch feat/wi-aos-evolution-2026-11-29, base SHA ff9f8d3c08fbc68ac3b1f8893022169d2f3e0aa8 at creation.
+- Head branch: feat/wi-os-constitution-local-first-v2-2026-11-29.
+- Latest checked head before this handoff refresh: b33db6849530330c753ade99911bed5cebdea327.
+- Comparison at that check: 27 commits ahead, 0 behind, 18 changed files; GitHub reported mergeable=true.
+- PR #29 remains OPEN / DRAFT / UNMERGED. Parent PR27/#25 and main remain untouched.
+
+Additional runtime regressions now cover provider cancellation after invocation and conservative provider/compute budget settlement as estimated units on ambiguous outcomes. These tests are authored and unexecuted.
