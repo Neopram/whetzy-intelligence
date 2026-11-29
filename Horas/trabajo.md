@@ -552,3 +552,11 @@ El árbol integrado conserva el modelo preparado/no iniciado. No se activaron wo
 - El diff fue revisado estáticamente desde GitHub; PowerShell, MSI, Access, DNS y `cloudflared ingress validate` siguen sin ejecutarse en el host del Founder.
 
 **Estado:** preparado en rama, aún no fusionado ni desplegado.
+
+### 22C. Instalador reproducible con versión y checksum fijados — 2026-11-29
+
+- `scripts/install_cloudflared.ps1` queda fijado a la release oficial `2026.11.2` de Cloudflare.
+- Antes de Authenticode y UAC comprueba SHA-256 exacto del asset Windows AMD64 MSI: `b74b40da283fdbb45122b32af4d00b4227c80fb222c3b5ec0634a82f712c5836`.
+- El perfil de despliegue almacena versión, URL de release y hash para revisión y futuras actualizaciones controladas.
+- El instalador no sigue silenciosamente el alias `latest`; una actualización requiere cambiar explícitamente versión y checksum tras revisar la nueva release.
+- La descarga, hash, firma y MSI siguen sin ejecutarse en el host Windows; evidencia de cuenta GitHub consultada para el asset/checksum, no prueba de instalación.
