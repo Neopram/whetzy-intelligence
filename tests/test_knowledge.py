@@ -464,5 +464,13 @@ class KnowledgeStoreTests(unittest.TestCase):
         self.assertEqual([True, True], observed)
 
 
+    def test_authenticated_reviewed_bytes_fail_closed_without_persistent_sessions(self):
+        with self.assertRaisesRegex(
+            PermissionError, "Persistent OwnerSessionAuthority is required"
+        ):
+            self.store.get_reviewed_document_bytes_authenticated(
+                document_id="missing-document", owner_token="bootstrap-token")
+
+
 if __name__ == "__main__":
     unittest.main()
