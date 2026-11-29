@@ -465,3 +465,13 @@ Added scripts/audit_sqlite_transaction_ledger_coverage.py to inventory static do
 ### InstitutionalGovernance full writer authorization closure — 2026-11-29
 
 The governance auth-boundary tranche now covers all 17 reviewed mutation methods, not only the initial seven. Each method verifies its Owner/runtime authority on the active SQLite transaction connection before writing, and commits the domain/journal change with its EventLedger event. Independent implementation reviewer eligibility is checked within that same transaction. Added an AST contract regression for all 17 methods; AUTHORED / NOT EXECUTED. Read-only governance endpoints and future writers remain in the follow-up audit.
+
+
+### Runtime revocation, review atomicity and key-rotation safeguards — 2026-11-29
+
+- `AgentRuntime.execute_one` rechecks the live session after task claim and after budget/quota reservation immediately before provider invocation. Revocation at that boundary prevents provider use and releases the reservations.
+- Independent reviewer authorization/qualification is checked inside the same write transaction as task/submission review. The `runtime_runs` projection now commits or rolls back with the task and EventLedger event; the former second post-commit write was removed.
+- Runtime signing-key rotation now reserves its idempotency key before external secret staging, binds Owner verification to the reservation transaction, records staging/activation/rollback failures, and moves failed rollback into `OWNER_INTERVENTION_REQUIRED`. Pending restart retry also verifies Owner authority inside its claim transaction.
+- Added regression tests for provider blocking after concurrent revocation, review rollback on ledger failure, revoked reviewers, duplicate rotation IDs, stage/activation failure, and failed rollback escalation. All are AUTHORED / NOT EXECUTED.
+- Open review items remain explicit: recovery of an interrupted `RESTARTING` process-manager call; uncertain external side effects once a provider/tool adapter has already been invoked; and the intended visibility/consumer contract for the unauthenticated governance metadata projections `list_bodies` / `list_seats`.
+- No tests or scripts were executed; no runtime, provider, worker, financial action, Whetzy write, merge or deployment was activated.
