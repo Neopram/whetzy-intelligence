@@ -3,6 +3,12 @@
 External content is untrusted and quarantined by default. This module stores evidence
 and review decisions; it does not train model weights or execute retrieved instructions.
 The HTTP/API boundary must authenticate actor identities before invoking write methods.
+
+Security contract:
+- owner_token paths verify the live Owner session inside the same SQLite transaction as governance writes.
+- Legacy actor_id / reviewer_id paths are compatibility/internal interfaces. Comparing an actor string with owner_id is not proof of authentication.
+- Connector/research attribution fields identify the claimed source actor; they do not authenticate a connector, researcher, department or runtime principal.
+- Do not expose raw write/read methods as HTTP, agent or worker capabilities. A future adapter must authenticate a bounded principal and bind that identity to the operation transaction before calling these primitives.
 """
 from __future__ import annotations
 
@@ -92,6 +98,11 @@ class KnowledgeStore:
         return db
 
     def _require_owner(self, actor_id: str) -> None:
+        """Legacy identity-string guard; this is NOT session authentication.
+
+        Externally reachable governance adapters must use owner_token so the live
+        Owner session is checked inside the operation's SQLite transaction.
+        """
         if not self.owner_id or actor_id != self.owner_id:
             raise PermissionError("Only the configured owner can perform this knowledge-governance action")
 
@@ -234,7 +245,12 @@ class KnowledgeStore:
                         actor_id: str, published_at: str | None = None,
                         metadata: dict[str, Any] | None = None,
                         expected_sha256: str | None = None) -> dict[str, Any]:
-        """Persist connector-fetched content as QUARANTINED; never auto-publish."""
+        """Persist connector-fetched content as QUARANTINED; never auto-publish.
+
+        actor_id is connector attribution only. This primitive does not authenticate
+        the connector; keep it behind a trusted ingestion adapter until a bounded,
+        transaction-bound connector principal is available.
+        """
         requested_url, requested_host = _safe_url(requested_url)
         canonical_url, canonical_host = _safe_url(canonical_url)
         raw = content.encode("utf-8") if isinstance(content,str) else content
@@ -296,7 +312,11 @@ class KnowledgeStore:
         )}
 
     def get_reviewed_document_bytes(self, document_id: str) -> tuple[dict[str, Any], bytes]:
-        """Return reviewed bytes only while the current source rights gate remains enabled."""
+        """Return reviewed bytes only while the current source rights gate remains enabled.
+
+        Internal primitive only: it does not authenticate the caller or enforce
+        department, compartment, claim, or purpose scope. Never expose it directly.
+        """
         with self._connect() as db:
             # Keep review state and current source authorization in one read snapshot.
             db.execute("BEGIN")
@@ -381,6 +401,11 @@ class KnowledgeStore:
     def create_claim(self, *, claim_id: str, normalized_claim: str, claim_type: str,
                      scope: str, time_window: str, created_by: str,
                      counter_hypotheses: list[str] | None = None) -> dict[str, Any]:
+        """Create a research claim; created_by is attribution, not authentication.
+
+        Keep this raw intake primitive behind a trusted adapter until WI has a
+        transaction-bound bounded research principal contract.
+        """
         if claim_type not in CLAIM_TYPES:
             raise ValueError("Unsupported claim_type")
         claim_id = _text(claim_id,"claim_id",120)
@@ -407,6 +432,7 @@ class KnowledgeStore:
 
     def attach_evidence(self, *, claim_id: str, document_id: str, relation: str,
                         excerpt: str, locator: str, actor_id: str) -> None:
+        """Attach evidence using caller attribution; actor_id is not authenticated."""
         if relation not in EVIDENCE_RELATIONS:
             raise ValueError("Unsupported evidence relation")
         excerpt = _text(excerpt,"excerpt",2000)
