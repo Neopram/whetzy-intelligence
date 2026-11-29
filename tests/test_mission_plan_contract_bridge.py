@@ -214,6 +214,23 @@ class JarvisMissionPlanBridgeTests(unittest.TestCase):
                 "SELECT COUNT(*) FROM ledger_events WHERE aggregate_id=? AND event_type='mission.plan.proposed'",
                 (first["contract"]["mission_id"],)).fetchone()[0], 1)
 
+    def test_existing_mission_id_cannot_be_reused_for_changed_plan_content(self):
+        first = self.propose()
+        with self.assertRaisesRegex(ValueError, "different or altered proposal content"):
+            self.dispatcher.propose(
+                mission_id=first["contract"]["mission_id"],
+                objective="A different objective must not replace the original",
+                department="whetzy",
+                tasks=[{"task_id": "replacement", "objective": "Replace the plan",
+                    "required_skill": "python", "data_class": "INTERNAL",
+                    "risk_level": "R1", "acceptance_criteria": ["replacement"]}],
+                actor_id="FGT")
+        with sqlite3.connect(self.database) as db:
+            row = db.execute("SELECT plan_digest FROM mission_plans WHERE mission_id=?",
+                (first["contract"]["mission_id"],)).fetchone()
+            self.assertEqual(row[0], first["plan_digest"])
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM task_queue").fetchone()[0], 0)
+
     def test_identical_proposal_retry_fails_closed_on_duplicate_proposal_evidence(self):
         first = self.propose()
         self.ledger.append(actor_id="FGT", actor_version="owner",
