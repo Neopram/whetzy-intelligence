@@ -760,8 +760,9 @@ Mission Control's POST handler blocked `/api/knowledge/*` before its generic coo
 
 ### Remediation
 - Add early HTTP 405 for the exact `/api/whetzy` namespace and all nested Whetzy POST paths, before generic dispatch.
+- Constrain the generic coordination-message fallback to the single documented `/api/owner/coordination/messages` route; all other unmatched POSTs return 404.
 - Add a regression that submits message-shaped bodies to the namespace root, a known GET route and an unknown nested route.
-- Snapshot EventLedger and coordination-message counts and assert no side effects.
+- Snapshot EventLedger and coordination-message counts and assert no side effects, including an unrelated unsupported POST path.
 - Document the invariant and link the security note in `docs/INDEX.md`.
 
 ### Verification and safety
