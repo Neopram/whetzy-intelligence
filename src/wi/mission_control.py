@@ -1493,7 +1493,9 @@ class Handler(BaseHTTPRequestHandler):
             if not raw_limit.isdigit():
                 self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
             try:
-                self._json(pilot.list_pilots(owner_id=principal.get("actor_id"),limit=int(raw_limit))); return
+                self._json(pilot.list_pilots_authenticated(
+                    owner_sessions=self._owner_sessions_for(pilot.owner_id),owner_session=token,
+                    limit=int(raw_limit))); return
             except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path.startswith("/api/owner/pilots/"):
@@ -1511,7 +1513,9 @@ class Handler(BaseHTTPRequestHandler):
             if not pilot_id or "/" in pilot_id:
                 self._send(400,"Invalid pilot identifier","text/plain; charset=utf-8"); return
             try:
-                self._json(pilot.get_pilot(owner_id=principal.get("actor_id"),pilot_id=pilot_id)); return
+                self._json(pilot.get_pilot_authenticated(
+                    owner_sessions=self._owner_sessions_for(pilot.owner_id),owner_session=token,
+                    pilot_id=pilot_id)); return
             except KeyError:
                 self._send(404,"Pilot not found","text/plain; charset=utf-8"); return
             except ValueError as exc:
