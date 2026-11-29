@@ -13,7 +13,7 @@ The implementation requests an installation token narrowed to one repository and
 - Contents: read
 - Metadata: read
 
-The token response is checked for the exact `Neopram/whetzy` repository, exact permissions and expiry. Tokens are held in memory only, refreshed near expiry and not written to the credential vault.
+The token response is checked for the exact `Neopram/whetzy` repository, exact permissions and expiry. Tokens are held in memory only, refreshed near expiry and not written to the credential vault. The response expiry check allows a documented 120-second clock-skew tolerance around the one-hour lifetime; the actual GitHub-issued token is still expected to expire after one hour.
 
 GitHub documents that installation tokens can be restricted by repository and permissions and expire after one hour. Its staged 2026 token format may use `ghs_APPID_JWT`; WI does not assume a 40-character token. See [Generating an installation access token](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app) and [REST API versions](https://docs.github.com/en/rest/about-the-rest-api/api-versions).
 
@@ -56,6 +56,7 @@ Run from the repository root:
 ```
 
 The importer:
+- Restricts the source PEM file ACL to the current Windows user before reading it.
 - Checks that the PEM contains an unencrypted RSA private key of at least 2048 bits.
 - Reads the file locally and stores it in the dedicated `WindowsDPAPICredentialVault`.
 - Verifies that the stored value can be decrypted by the same Windows user.
@@ -112,7 +113,7 @@ To stop future token issuance:
 3. Remove the named private-key entry from the local DPAPI vault when no longer needed, using an Owner-controlled local maintenance procedure.
 4. Rotate the App key in GitHub and re-import it through the Windows script when a replacement is required.
 
-The provider caches the token in memory only until near expiry; the cache is discarded when the provider/runtime process is stopped. This implementation does not add a remote token-revocation API call. Do not treat key deletion from the local vault as proof that an already-issued installation token has been remotely revoked.
+The provider caches the token in memory only until near expiry. The explicit `clear_cached_credential()` method discards the in-memory token reference without a network call; the cache is also discarded when the provider/runtime process is stopped. This implementation does not add a remote token-revocation API call. Do not treat key deletion from the local vault as proof that an already-issued installation token has been remotely revoked.
 
 ## Current limitations
 
