@@ -747,3 +747,23 @@ No account, app, installation, private key or token was configured. No Whetzy re
 Actions run `46322420282` for `main@fb911f8` completed with both jobs failing before any workflow step: `runner_id=0`, blank runner name and empty step arrays. No verifier or Docker build step ran. This is a hosted-runner allocation failure, not a test assertion result and not a PASS.
 
 **Verification:** provider/vault/runtime tests are authored, NOT EXECUTED. No exact-SHA test status or Windows DPAPI/PowerShell execution is claimed.
+
+
+## 30. Whetzy Mission Control source-read composition audit — 2026-11-30
+
+**Branch:** `audit/whetzy-mission-control-read-boundary-2026-11-30`  
+**Base:** `main@d9b7c076606086d26bfb819629fb058b9ece387a`  
+**Status:** source-level audit document and index entry authored in review branch; not merged.
+
+### Finding
+- The FGT grant gateway and bounded GitHub source reader exist in source, including exact-scope approval evidence, immutable ref/path checks, secret/PII quarantine and EventLedger success/rejection evidence.
+- RuntimeHost constructs and exposes both components in its host mapping, but provider configuration remains opt-in and disabled by default.
+- Mission Control exposes only Whetzy integration status and local stewardship summary/proposals. No HTTP handler invokes grant creation/revocation or `read_source_file()`.
+- `config/runtime_principals.json` remains empty/default-disabled and `config/whetzy_github_app.json` remains `enabled=false / NOT_CONFIGURED`.
+- Component tests exist, but no HTTP composition test proves Owner → exact grant → trusted principal → reader → audit end to end.
+
+### Deliverable
+Added `docs/WI_WHETZY_MISSION_CONTROL_READ_BOUNDARY_AUDIT_2026-11-30.md` and linked it in `docs/INDEX.md`. The report defines the safe Owner-only route contract, server-side principal selection, exact grant lifecycle, failure behavior, disclosure limits, HTTP protections, regression matrix and staging gate.
+
+### Safety and verification
+No endpoint was added because the designated service-principal lifecycle is not yet proven. No App, credential, token, external GitHub call, Whetzy source read, agent, runtime, deployment or write access was activated. No tests were executed. Source-level findings only; PR remains Draft/unmerged pending review.
