@@ -264,3 +264,15 @@ This live snapshot supersedes older SHA/count metadata in historical sections ab
 
 - Follow-on correction: `review_document(ACCEPT)` rechecks source enablement and current license status under the same write transaction. An already-ingested document cannot become REVIEWED after its source is disabled; the denial leaves it QUARANTINED.
 - Added the third regression in `tests/test_knowledge.py`. All three rights-lifecycle regressions remain AUTHORED / NOT EXECUTED.
+
+
+## 9. GDI-00B continuation — authenticated research promotion boundary
+
+- Service implementation: `src/wi/research_intelligence.py::promote_claim_authenticated`.
+- Regression source: three additional tests in `tests/test_research_intelligence.py`.
+- Documentation: `docs/WI_GDI_00B_CONSUMER_AND_AUTHORIZATION_CONTINUATION_AUDIT_2026-11-29.md`.
+- Owner verification and claim eligibility recomputation occur after `BEGIN IMMEDIATE`; assessment, promotion row and both ledger events commit atomically.
+- Reviewer verification is deliberately an injected contract requiring `verify_reviewer_in_transaction(... category="RESEARCH", scope="claim:<id>", _connection=db)`. The existing production `OwnerGrantedReviewerAuthority` has not yet been extended or wired to satisfy this contract. The method therefore fails closed with the current incompatible authority rather than accepting a reviewer ID or silently reusing asset-review grants.
+- The tests use a fake authority and are AUTHORED / NOT EXECUTED. They are contract tests, not proof of production reviewer qualification.
+- Next: extend the existing reviewer authority in-place with transaction-bound runtime-session/grant checks and research scope; wire it; then add real-authority revocation/scope/concurrency tests. Continue the KnowledgeStore method/callsite matrix and InstitutionalGraph consumer wiring audit.
+- This is partial GDI-00B implementation only. No acceptance PASS, wave closure, test pass, release readiness or production readiness is claimed. No Actions, tests, scripts, workers, providers, paid operations, financial actions, merge, deployment or Whetzy writes were performed.
