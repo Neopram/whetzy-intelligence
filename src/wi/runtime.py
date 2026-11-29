@@ -404,6 +404,9 @@ class AgentRuntime:
                     actor_id=principal.agent_id,actual_units=actual_units,estimated=usage_is_estimated)
                 self.resource_budgets.settle_auxiliary(request_id=compute_budget_request_id,
                     actor_id=principal.agent_id,actual_units=actual_units,estimated=usage_is_estimated)
+            # Do not publish a generated artifact if the session was revoked while
+            # the provider call was in flight; its consumed budget remains settled.
+            self.sessions.verify(session_token)
             self._raise_if_cancelled(cancellation_event)
             if not isinstance(result,dict) or not isinstance(result.get("text"),str) or not result["text"].strip():
                 raise ValueError("Model adapter returned invalid output")
