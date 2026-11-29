@@ -1248,7 +1248,7 @@ Next: review the refreshed diff, refresh child handoff and index all design reco
 The WI OS evolution work is open for review in Draft PR #29:
 https://github.com/Neopram/whetzy-intelligence/pull/29
 
-Active head branch: feat/wi-os-constitution-local-first-v2-2026-11-29. At the latest pre-handoff check it was 27 commits ahead and 0 behind PR27, with 18 changed files; GitHub reported mergeable=true. PR25/PR27 remain Draft and unmerged, and main is unchanged.
+Active head branch: feat/wi-os-constitution-local-first-v2-2026-11-29. Refresh the live compare and mergeability before continuing; PR25/PR27 remain Draft and unmerged, and main is unchanged.
 
 Provider outcome regression scope now covers:
 - timeout after provider invocation;
