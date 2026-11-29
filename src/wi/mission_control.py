@@ -879,8 +879,8 @@ class Handler(BaseHTTPRequestHandler):
             if governance is None:
                 self._send(503,"Institutional governance engine is not attached","text/plain; charset=utf-8"); return
             try:
-                bodies=governance.list_bodies()
-                self._json({"bodies":[{"body":body,"seats":governance.list_seats(body["body_id"])} for body in bodies],
+                bodies=governance.list_bodies(owner_token=token)
+                self._json({"bodies":[{"body":body,"seats":governance.list_seats(body["body_id"],owner_token=token)} for body in bodies],
                     "decision_authority":"FGT_RESERVED","merit_to_permission_grant":False,
                     "votes_execute_actions":False}); return
             except PermissionError:
