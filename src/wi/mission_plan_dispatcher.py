@@ -42,7 +42,23 @@ class MissionPlanDispatcher:
                 mission_id TEXT PRIMARY KEY, plan_json TEXT NOT NULL,
                 plan_digest TEXT NOT NULL, department TEXT NOT NULL,
                 status TEXT NOT NULL, created_by TEXT NOT NULL,
-                approval_ref TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)""")
+                approval_ref TEXT, created_at TEXT NOT NULL DEFAULT '',
+                updated_at TEXT NOT NULL DEFAULT '')""")
+            plan_columns = {row[1] for row in db.execute("PRAGMA table_info(mission_plans)")}
+            required_plan_columns = {"mission_id", "plan_json", "plan_digest",
+                "department", "status", "created_by"}
+            missing_plan_columns = required_plan_columns - plan_columns
+            if missing_plan_columns:
+                raise RuntimeError("Legacy mission_plans table is missing non-additive identity columns: "
+                    + ", ".join(sorted(missing_plan_columns)))
+            plan_additions = {
+                "approval_ref": "TEXT",
+                "created_at": "TEXT NOT NULL DEFAULT ''",
+                "updated_at": "TEXT NOT NULL DEFAULT ''",
+            }
+            for column, definition in plan_additions.items():
+                if column not in plan_columns:
+                    db.execute(f"ALTER TABLE mission_plans ADD COLUMN {column} {definition}")
             db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_mission_plans_digest ON mission_plans(mission_id,plan_digest)")
 
     @staticmethod
