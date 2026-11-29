@@ -170,11 +170,30 @@ class JarvisMissionContractServiceTests(unittest.TestCase):
             db.execute("UPDATE coordination_messages SET payload_digest=NULL WHERE message_id=?",
                 ("founder-request-1",))
         self.ledger.append(actor_id="FGT",actor_version="owner-session-v1",domain="coordination",
-            event_type="unrelated.event",aggregate_id="founder-request-1",
+            event_type="coordination.message_sent",aggregate_id="founder-request-1",
             correlation_id="thread-founder-1",payload={"payload_digest":"a"*64})
         with self.assertRaisesRegex(JarvisMissionContractError, "append-only CoordinationFabric ledger"):
             self.service.prepare(owner_token="owner-token",
                 founder_request_id="founder-request-1",proposal=self.proposal())
+
+    def test_source_row_digest_must_match_append_only_event_digest(self):
+        proposal = self.proposal()
+        stored = {
+            "correlation_id": "thread-founder-1",
+            "sender_id": "FGT", "recipient_id": "JARVIS",
+            "message_type": "MESSAGE", "priority": "HIGH",
+            "subject": "Prepare a business opportunity mission",
+            "body": "Changed body whose row digest no longer matches original ledger event.",
+            "evidence_refs": ["evidence:founder-request"],
+        }
+        digest = hashlib.sha256(canonical_json(stored).encode("utf-8")).hexdigest()
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE coordination_messages SET body=?,payload_digest=? WHERE message_id=?",
+                (stored["body"],digest,"founder-request-1"))
+        with self.assertRaisesRegex(JarvisMissionContractError,
+                "does not match the append-only CoordinationFabric ledger"):
+            self.service.prepare(owner_token="owner-token",
+                founder_request_id="founder-request-1",proposal=proposal)
 
     def test_missing_source_and_changed_stored_body_are_rejected(self):
         with self.assertRaises(KeyError):
