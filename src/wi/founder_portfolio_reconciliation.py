@@ -56,7 +56,7 @@ class FounderPortfolioReconciliationRegistry:
   self.database=personal_path;self.owner_sessions=owner_sessions;self.snapshots=snapshot_registry
   self.vault=artifact_vault;self.owner_id=owner_id
   with sqlite3.connect(self.database) as db:
-   db.executescript("""
+   db.executescript("""BEGIN IMMEDIATE;
    CREATE TABLE IF NOT EXISTS founder_portfolio_reconciliations(
     reconciliation_id TEXT PRIMARY KEY,snapshot_id TEXT NOT NULL REFERENCES founder_portfolio_snapshots(snapshot_id),
     artifact_ref TEXT NOT NULL UNIQUE,source_sha256 TEXT NOT NULL,report_sha256 TEXT NOT NULL,
