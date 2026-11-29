@@ -706,12 +706,8 @@ class AgentRuntime:
     def review(self,*,reviewer_token:str,task_id:str,decision:str,evidence_refs:list[str])->dict[str,Any]:
         _,reviewer=self.sessions.verify(reviewer_token)
         if not ({"audit","independent-review"}&set(reviewer.skills)): raise RuntimeDenied("Reviewer lacks audit skill")
-        result=self.scheduler.review_submission(task_id=task_id,reviewer_session=reviewer_token,
+        return self.scheduler.review_submission(task_id=task_id,reviewer_session=reviewer_token,
             decision=decision,evidence_refs=evidence_refs)
-        with sqlite3.connect(self.database) as db:
-            db.execute("UPDATE runtime_runs SET status=? WHERE task_id=?",
-                ("COMPLETED" if decision=="ACCEPT" else result["status"],task_id))
-        return result
     def execute_tool(self,*,session_token:str,mission_id:str,tool_name:str,input:dict[str,Any],
                      idempotency_key:str,approval_ref:str|None=None,
                      approval_nonce:str|None=None,target_id:str|None=None,
