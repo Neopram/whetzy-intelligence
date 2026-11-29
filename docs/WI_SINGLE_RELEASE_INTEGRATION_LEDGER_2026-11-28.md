@@ -487,3 +487,6 @@ Key-rotation wiring now rejects any split SQLite database among the coordinator,
 
 
 The scheduler's direct `complete()` acceptance path now re-reads the live task lease and verifies the evaluator session/qualification on the same `BEGIN IMMEDIATE` connection, updating any `runtime_runs` projection and appending the acceptance event atomically. Also repaired three scheduler regression cleanup paths that restored `ledger.append` instead of the patched `append_in_transaction`; the completion rollback regression now covers its runtime projection. Authored, not executed.
+
+
+External-action revocation boundaries are extended: task sessions are checked after provider completion before artifact publication; tool sessions are checked immediately before adapter invocation and again after return. Revocation before invocation releases the tool budget; revocation during an invoked external action leaves the request `UNCERTAIN`; provider output generated after revocation is discarded while consumed provider usage remains charged. Regressions authored, not executed.
