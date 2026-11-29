@@ -423,3 +423,14 @@ Next tranche: inspect execute_tool end-to-end for IN_PROGRESS/UNCERTAIN request 
 - Canonical transaction audit updated in `docs/WI_RESEARCH_AND_OPERATIONS_TRANSACTION_AUDIT_2026-11-28.md`.
 - Implementation status: IMPLEMENTED for the identified orphan-ciphertext recovery gap. Final local execution, exact-SHA fault injection, concurrent writer and platform-specific filesystem verification remain pending in the final verification phase.
 - No tests, scripts, Actions, runtime, workers, providers, Whetzy writes, financial operations, merge or deployment were executed.
+
+
+## 38. AgentRuntime clearance denial atomicity — 2026-11-29
+
+- Task compartment mismatch and C0–C5 clearance denial now append `security.clearance.denied` in the same scheduler transaction as `task.failed` and `runtime.execution.failed`.
+- If a task concurrently leaves RUNNING, runtime failure and security denial events are still appended together. If ledger append fails during the task transition, the state transition rolls back and the task remains eligible for lease expiry/reconciliation.
+- Tool clearance denial re-verifies the live runtime session inside the same `BEGIN IMMEDIATE` transaction as the denial event. No action claim, budget reservation or adapter invocation precedes the denial.
+- TaskScheduler atomic transitions now support additional transaction-bound events. Two regression methods were added for task-denial audit rollback and tool-denial audit failure; existing tests now assert event parity/order and hash-chain integrity.
+- Runtime test source inventory: 42 methods; AUTHORED, NOT EXECUTED. Canonical transaction audit updated.
+- Implementation status: IMPLEMENTED for the reviewed C0–C5 task/tool denial paths. Exact-SHA local execution, concurrent revocation/transition and injected storage failure verification remain in final verification.
+- No tests, scripts, Actions, runtime, workers, providers, Whetzy writes, financial operations, merge or deployment occurred.
