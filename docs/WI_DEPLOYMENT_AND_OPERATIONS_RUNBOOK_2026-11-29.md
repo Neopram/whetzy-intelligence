@@ -255,3 +255,45 @@ After a separately approved deployment:
 12. Confirm a fresh backup can be restored into an isolated copy.
 
 Record the deployed SHA, image digest, environment, gateway, volume, backup references, smoke-test result and approver. Do not report production readiness from a successful container boot alone.
+
+
+## 11. Live infrastructure checkpoint — 2026-11-29
+
+### Railway account result
+
+A dedicated project was requested in the connected Railway workspace, but Railway rejected project creation with:
+
+`Your trial has expired. Please select a plan to continue using Railway.`
+
+No project, application service, volume, environment patch or deployment was created. No paid plan was selected. No resource in the existing `whetzy` project was changed.
+
+Current state:
+
+| Resource | Status |
+|---|---|
+| WI source/deployment branch | `deploy/wi-private-readiness-2026-11-29` |
+| WI code integration | Current baseline is `main@7512dce862b25f55249bdf4774022f6a8d71291e`; deployment changes are proposed separately |
+| Railway WI project ID | NOT CREATED — account trial expired |
+| Railway production environment ID | NOT CREATED |
+| Railway service ID | NOT CREATED |
+| Railway volume ID | NOT CREATED |
+| Railway staged patch | NONE |
+| Railway public domain | NONE |
+| Cloud private gateway | NOT CONFIGURED |
+| Owner cloud secrets | NOT CONFIGURED |
+| Deployment | NOT STARTED |
+
+The machine-readable intent is recorded in `config/deployment_profile.json`. Its status is deliberately `PREPARED_NOT_PROVISIONED`; it is not evidence that Railway resources exist.
+
+### Next infrastructure step when Railway access is available
+
+1. Owner selects a Railway plan or restores account access. Confirm the plan's cost, included compute, volume, egress and usage limits before provisioning.
+2. Create the separate private project and production environment; never reuse Whetzy's project or Postgres.
+3. Create `wi-control-plane`, attach `wi-control-plane-data` at `/data`, use one replica and set `wi-core` as its private network endpoint.
+4. Connect this WI repository to the reviewed deployment branch or the later approved `main` SHA; configure Dockerfile build and the exact port.
+5. Stage, inspect and only then separately approve any environment patch. Do not commit the staged patch until the private gateway, Owner secrets, volume and cost limits are ready.
+6. Select a private gateway and a real Founder-only HTTPS origin. Replace the reserved origin in `WI_PRIVATE_ALLOWED_ORIGIN`; do not deploy the example placeholder.
+7. Enter `WI_OWNER_ACCESS_TOKEN` and `WI_OWNER_SESSION_SECRET` directly into Railway's secret manager. Never place their values in Git, a PR, a chat or a task payload.
+8. Keep `WI_PREPARE_RUNTIME_HOST=false`, provider catalogs disabled and the agent manifest empty for the initial control-plane launch.
+
+No project creation retry should be made until the Owner has deliberately resolved the expired-trial/plan decision.
