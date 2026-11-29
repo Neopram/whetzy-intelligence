@@ -15,6 +15,12 @@ _ALLOWED = {"FUNCTIONAL", "TECHNICAL", "SECURITY", "LICENSE"}
 class OwnerGrantedReviewerAuthority:
     """Resolve reviewers from live runtime sessions plus immutable Owner grants."""
 
+    def _connect(self) -> sqlite3.Connection:
+        db = self._connect()
+        db.execute("PRAGMA foreign_keys = ON")
+        db.execute("PRAGMA busy_timeout = 10000")
+        return db
+
     def __init__(self, database: str | Path, *, owner_sessions: Any,
                  runtime_sessions: Any, owner_id: str):
         if owner_sessions is None or runtime_sessions is None:
@@ -26,7 +32,7 @@ class OwnerGrantedReviewerAuthority:
         self.runtime_sessions = runtime_sessions
         self.owner_id = owner_id
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.executescript("""BEGIN IMMEDIATE;
                 CREATE TABLE IF NOT EXISTS reviewer_grants(
                     grant_id TEXT PRIMARY KEY, agent_id TEXT NOT NULL,
@@ -74,7 +80,7 @@ class OwnerGrantedReviewerAuthority:
         if not isinstance(approval_evidence_ref, str) or not approval_evidence_ref.strip() or len(approval_evidence_ref) > 500:
             raise ValueError("Owner approval evidence reference is required")
         grant_id = "rg-" + uuid.uuid4().hex
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.execute("INSERT INTO reviewer_grants VALUES(?,?,?,?,?,?,?,datetime('now'))",
                 (grant_id, principal.agent_id, json.dumps(normalized), json.dumps(sorted(asset_scopes)),
                  clearance.strip(), approval_evidence_ref.strip(), self.owner_id))
@@ -84,7 +90,7 @@ class OwnerGrantedReviewerAuthority:
         self._owner(owner_session)
         if not isinstance(reason, str) or not reason.strip() or len(reason) > 500:
             raise ValueError("Revocation reason is required")
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             active = db.execute("""SELECT 1 FROM reviewer_grants g
                 WHERE g.grant_id=? AND NOT EXISTS(
                     SELECT 1 FROM reviewer_grant_revocations r WHERE r.grant_id=g.grant_id)""",
@@ -96,7 +102,7 @@ class OwnerGrantedReviewerAuthority:
 
     def resolve_reviewer(self, session_token: str) -> ReviewerIdentity:
         _, principal = self.runtime_sessions.verify(session_token)
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             rows = db.execute("""SELECT g.categories_json,g.asset_scopes_json,g.clearance
                 FROM reviewer_grants g WHERE g.agent_id=? AND NOT EXISTS(
                     SELECT 1 FROM reviewer_grant_revocations r WHERE r.grant_id=g.grant_id)""",
