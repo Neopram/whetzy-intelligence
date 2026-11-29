@@ -273,7 +273,7 @@ class RuntimeKeyRotationTests(unittest.TestCase):
     def test_stage_reconciliation_requires_owner_and_evidence(self):
         coordinator=RuntimeKeyRotationCoordinator(self.db,self.ledger,
             owner_sessions=self.owner_sessions,runtime_sessions=self.runtime_sessions,
-            owner_id="owner",secret_manager=FakeSecretManager(),
+            owner_id="canonical",secret_manager=FakeSecretManager(),
             process_manager=FakeProcessManager())
         with sqlite3.connect(self.db) as db:
             db.execute("""INSERT INTO runtime_key_rotation_operations
