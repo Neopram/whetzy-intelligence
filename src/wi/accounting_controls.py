@@ -50,7 +50,7 @@ class AccountingControlService:
         self.accounting, self.charts, self.policies, self.owner_id = accounting, chart_templates, policy_registry, owner_id
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with sqlite3.connect(self.database) as db:
-            db.executescript("""
+            db.executescript("""BEGIN IMMEDIATE;
             CREATE TABLE IF NOT EXISTS accounting_applied_charts(
               template_id TEXT PRIMARY KEY, policy_id TEXT NOT NULL, applied_by TEXT NOT NULL,
               evidence_ref TEXT NOT NULL, applied_at TEXT NOT NULL, account_count INTEGER NOT NULL);
