@@ -297,3 +297,8 @@ Adopt WI OS as a long-term, local-first institutional platform architecture with
 The first useful product is not a 3D campus or a large fleet of visible agents. It is a trustworthy local core that can take one Founder objective, generate a safe plan, run a small qualified team, produce an evidence-backed result, survive restart/offline conditions and show the Founder exactly what happened.
 
 That is the minimum credible foundation on which the larger OS can compound.
+
+
+### P0 implementation update — provider invocation outcome integrity
+
+The previously documented P0 is now implemented in source on this child branch. AgentRuntime distinguishes provider invocation from a confirmed structured response and emits provider_outcome_unknown or provider_result_uncommitted as appropriate. TaskScheduler places either condition in BLOCKED_RECONCILIATION. The runtime timeout regression was updated; a second regression covers response received but artifact persistence failure. The code is not yet test-executed or accepted. See WI_PROVIDER_INVOCATION_OUTCOME_INTEGRITY_2026-11-29.md and the child handoff for exact commits. The next acceptance must verify persistence across restart, Owner-only reconciliation, budget settlement and no automatic second provider call.
