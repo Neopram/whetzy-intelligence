@@ -485,3 +485,17 @@ El árbol integrado conserva el modelo preparado/no iniciado. No se activaron wo
 - No se añadió ningún secreto a Git.
 
 **Resultado:** alternativa de acceso remoto privado preparada para desplegar WI localmente sin Railway; todavía requiere configurar Cloudflare y ejecutar el primer arranque en Windows.
+
+## 21. Cloudflare Access loopback tunnel integrated — 2026-11-29
+
+- PR #35 — [Cloudflare Access loopback tunnel option](https://github.com/Neopram/whetzy-intelligence/pull/35) — MERGED.
+- Merge commit: `d6b2e40f9e7b2926ce1765c9292865374e30be79`.
+- Canonical `main` checkpoint: `d6b2e40f9e7b2926ce1765c9292865374e30be79`.
+- WI now includes optional `LOCAL_TRUSTED_TUNNEL` mode; the application remains bound to literal `127.0.0.1`, requires exact `127.0.0.1:<PORT>` upstream Host and exact HTTPS Origin, and refuses combination with Railway/private-service mode.
+- `scripts/deploy_local.ps1 -PrivateTunnelOrigin` prepares the local app; `scripts/run_cloudflare_tunnel.ps1` verifies local tunnel config and starts `cloudflared` after manual account setup.
+- Account-side status: Cloudflare plugin/account connector not available; Cloudflare zone, Access application, Owner-only Allow policy, Tunnel UUID, credentials, DNS route and tunnel process remain NOT CONFIGURED.
+- The proposed hostname `wi-console.whetzy.com` remains conditional on that DNS zone being active in the Owner Cloudflare account.
+- No local server or Tunnel process has been started by this session; no DNS was modified.
+- Tests for local tunnel network policy remain AUTHORED / NOT EXECUTED; `cloudflared ingress validate` not run.
+
+**Result:** local remote-access software support integrated in `main`; external Cloudflare account setup and first Windows launch remain outstanding.
