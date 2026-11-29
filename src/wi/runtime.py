@@ -815,6 +815,15 @@ class AgentRuntime:
                         payload={"tool":tool_name,"request_hash":request_hash,"reason_code":"policy_denied"})
                 raise RuntimeDenied("Tool denied: "+decision.reason)
             try:
+                # Policy evaluation may take time or consult mutable state. Recheck
+                # the live session at the final boundary before an external action.
+                self.sessions.verify(session_token)
+            except Exception:
+                if budget_request_id is not None:
+                    self.resource_budgets.release_auxiliary(request_id=budget_request_id,
+                        actor_id=principal.agent_id,reason_code="revoked_before_tool_adapter")
+                raise
+            try:
                 adapter_invoked=True
                 result=definition.adapter.execute(input=input)
             except Exception:
@@ -827,6 +836,9 @@ class AgentRuntime:
             if budget_request_id is not None:
                 self.resource_budgets.settle_auxiliary(request_id=budget_request_id,
                     actor_id=principal.agent_id,actual_units=definition.budget_units)
+            # If authority was revoked while the adapter was in flight, the
+            # external outcome is uncertain: do not persist a success or replay it.
+            self.sessions.verify(session_token)
             result_json=canonical_json(result)
             with sqlite3.connect(self.database, timeout=10) as db:
                 db.execute("BEGIN IMMEDIATE")
