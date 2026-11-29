@@ -330,12 +330,23 @@ class MissionPlanDispatcherTests(unittest.TestCase):
             events = db.execute("""SELECT aggregate_id,payload_json FROM ledger_events
                 WHERE event_type='task.queued' AND correlation_id=?""",
                 ("mission-balanced-team",)).fetchall()
+            queued = db.execute("""SELECT task_id,payload_json FROM task_queue
+                WHERE mission_id=?""",("mission-balanced-team",)).fetchall()
         self.assertEqual(len(events), 2)
+        queued_payloads={task_id:__import__("json").loads(payload_json)
+            for task_id,payload_json in queued}
         for task_id, payload_json in events:
-            payload = __import__("json").loads(payload_json)
-            self.assertTrue(payload["skill_assessment_id"])
-            self.assertTrue(payload["skill_evidence_ref"])
-            self.assertEqual(payload["skill_runtime_version"], "runtime-v1")
+            event_payload = __import__("json").loads(payload_json)
+            task_payload = queued_payloads[task_id]
+            self.assertTrue(event_payload["skill_assessment_id"])
+            self.assertTrue(event_payload["skill_evidence_ref"])
+            self.assertEqual(event_payload["skill_runtime_version"], "runtime-v1")
+            self.assertEqual(task_payload["skill_assessment_id"],event_payload["skill_assessment_id"])
+            self.assertEqual(task_payload["skill_evidence_ref"],event_payload["skill_evidence_ref"])
+            self.assertEqual(task_payload["skill_rubric_version"],event_payload["skill_rubric_version"])
+            self.assertEqual(task_payload["skill_score"],event_payload["skill_score"])
+            self.assertEqual(task_payload["skill_sample_size"],event_payload["skill_sample_size"])
+            self.assertEqual(task_payload["skill_runtime_version"],"runtime-v1")
 
     def test_owner_session_is_verified_inside_dispatch_write_transaction(self):
         proposal=self.dispatcher.propose(mission_id="mission-owner-transaction",
