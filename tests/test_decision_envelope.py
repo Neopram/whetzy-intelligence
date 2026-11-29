@@ -88,6 +88,10 @@ class DecisionEnvelopeTests(unittest.TestCase):
         value["evidence"][0]["api_key"] = "never"
         with self.assertRaisesRegex(ValueError, "Secret-bearing"):
             validate_decision_envelope(value)
+        value = envelope()
+        value["opinions"][0]["owner_token"] = "never"
+        with self.assertRaisesRegex(ValueError, "Secret-bearing"):
+            validate_decision_envelope(value)
 
     def test_claim_cannot_reference_missing_evidence(self):
         value = envelope()
