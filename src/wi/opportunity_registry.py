@@ -67,7 +67,7 @@ class OpportunityRegistry:
             raise ValueError("Opportunity registry and EventLedger must share one database")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with sqlite3.connect(self.database) as db:
-            db.executescript("""
+            db.executescript("""BEGIN IMMEDIATE;
                 CREATE TABLE IF NOT EXISTS opportunity_records(
                     opportunity_id TEXT PRIMARY KEY,
                     category TEXT NOT NULL,
