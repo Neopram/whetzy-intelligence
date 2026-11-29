@@ -251,4 +251,6 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 
 ## Deployment and operations
 
+- [Windows private backup operations](../scripts/backup_local.ps1) and [optional daily task registration](../scripts/register_backup_task.ps1) — online SQLite backup outside the live data directory; task activation remains opt-in.
+
 - [WI deployment and operations runbook](WI_DEPLOYMENT_AND_OPERATIONS_RUNBOOK_2026-11-29.md) — private-first topology, exact Host/Origin policy, Railway service plan, persistent SQLite, backups and staged future activation.
