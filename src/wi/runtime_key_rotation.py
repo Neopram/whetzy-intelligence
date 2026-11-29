@@ -115,14 +115,15 @@ class RuntimeKeyRotationCoordinator:
             with sqlite3.connect(self.database, timeout=10) as db:
                 db.execute("BEGIN IMMEDIATE")
                 changed = db.execute("""UPDATE runtime_key_rotation_operations
-                    SET status='STAGE_FAILED',completed_at=?
+                    SET status='STAGE_OUTCOME_UNCERTAIN',completed_at=?
                     WHERE operation_id=? AND status='STAGING'""",
                     (utc_now(), operation_id)).rowcount
                 if changed == 1:
                     self.ledger.append_in_transaction(db, actor_id=self.owner_id, actor_version="owner",
-                        domain="security", event_type="runtime.key_rotation.stage_failed",
+                        domain="security", event_type="runtime.key_rotation.stage_outcome_uncertain",
                         aggregate_id=operation_id, correlation_id=operation_id,
-                        payload={"error_type": type(exc).__name__, "secret_material_logged": False})
+                        payload={"error_type": type(exc).__name__, "secret_material_logged": False,
+                            "automatic_retry": False})
             raise
 
         with sqlite3.connect(self.database, timeout=10) as db:
@@ -207,6 +208,70 @@ class RuntimeKeyRotationCoordinator:
         return {"operation_id": operation_id, "secret_version": version,
                 "status": final_status, "revoked_session_count": revoked,
                 "restart": restart, "secret_material_logged": False}
+
+
+
+    def reconcile_interrupted_stage(self, *, owner_session: str, operation_id: str,
+                                    observed_outcome: str, evidence_refs: list[str],
+                                    secret_version: str | None = None) -> dict[str, Any]:
+        """Owner-reconcile uncertain external secret staging without activating/replaying it."""
+        if observed_outcome not in {"FOUND", "NOT_FOUND", "UNKNOWN"}:
+            raise ValueError("observed_outcome must be FOUND, NOT_FOUND or UNKNOWN")
+        if (not isinstance(evidence_refs, list) or not evidence_refs or len(evidence_refs) > 32
+                or any(not isinstance(ref, str) or not ref.strip() or len(ref) > 1024
+                    or any(ord(ch) < 32 for ch in ref) for ref in evidence_refs)
+                or len(set(evidence_refs)) != len(evidence_refs)):
+            raise ValueError("One to 32 unique reconciliation evidence references are required")
+        if observed_outcome == "FOUND":
+            if (not isinstance(secret_version, str) or not secret_version.strip()
+                    or len(secret_version) > 256 or any(ord(ch) < 32 for ch in secret_version)):
+                raise ValueError("FOUND requires the opaque staged secret version")
+        elif secret_version is not None:
+            raise ValueError("secret_version is only accepted when the staged secret is FOUND")
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.row_factory = sqlite3.Row
+            db.execute("BEGIN IMMEDIATE")
+            identity = self.owner_sessions.verify(owner_session, _connection=db)
+            if identity.owner_id != self.owner_id:
+                raise PermissionError("Canonical Owner identity required")
+            row = db.execute("""SELECT secret_version,status,restart_result_json
+                FROM runtime_key_rotation_operations WHERE operation_id=?""", (operation_id,)).fetchone()
+            if row is None:
+                raise KeyError(operation_id)
+            terminal = {"STAGE_FAILED", "STAGE_OUTCOME_UNCERTAIN", "STAGED_SECRET_RECOVERY_REQUIRED"}
+            if row["status"] in terminal:
+                prior = json.loads(row["restart_result_json"] or "{}")
+                same = (prior.get("stage_reconciled_outcome") == observed_outcome
+                    and prior.get("evidence_refs") == evidence_refs
+                    and prior.get("secret_version") == secret_version)
+                if same:
+                    return {"operation_id": operation_id, "status": row["status"],
+                        "observed_outcome": observed_outcome, "automatic_retry": False,
+                        "idempotent_replay": True}
+                raise ValueError("Stage reconciliation is immutable; existing outcome or evidence differs")
+            if row["status"] not in {"STAGING", "STAGE_OUTCOME_UNCERTAIN"}:
+                raise ValueError("Only an interrupted or uncertain STAGING operation can be reconciled")
+            status = {"FOUND": "STAGED_SECRET_RECOVERY_REQUIRED",
+                "NOT_FOUND": "STAGE_FAILED", "UNKNOWN": "STAGE_OUTCOME_UNCERTAIN"}[observed_outcome]
+            result = {"stage_reconciled_outcome": observed_outcome, "secret_version": secret_version,
+                "evidence_refs": evidence_refs, "automatic_retry": False,
+                "activation_performed": False}
+            changed = db.execute("""UPDATE runtime_key_rotation_operations
+                SET status=?,secret_version=?,restart_result_json=?,completed_at=?
+                WHERE operation_id=? AND status=?""",
+                (status, secret_version if secret_version is not None else "PENDING",
+                 json.dumps(result, sort_keys=True), utc_now(), operation_id, row["status"])).rowcount
+            if changed != 1:
+                raise RuntimeError("Stage state changed during Owner reconciliation")
+            self.ledger.append_in_transaction(db, actor_id=self.owner_id, actor_version="owner",
+                domain="security", event_type="runtime.key_rotation.stage_reconciled",
+                aggregate_id=operation_id, correlation_id=operation_id,
+                payload={"observed_outcome": observed_outcome, "secret_version": secret_version,
+                    "evidence_refs": evidence_refs, "resulting_status": status,
+                    "automatic_retry": False, "activation_performed": False})
+        return {"operation_id": operation_id, "status": status,
+            "observed_outcome": observed_outcome, "automatic_retry": False,
+            "idempotent_replay": False}
 
 
     def reconcile_interrupted_restart(self, *, owner_session: str, operation_id: str,
