@@ -234,3 +234,11 @@ Regression tests were authored for:
 **Important boundary:** this is a source-level, fake-client-tested route contract, not a connected Whetzy integration. The default GitHub App profile remains disabled/not configured, RuntimeHost opt-in remains false by default, and no credential, token, App, install, staging read or customer data exists. A real App install and approved staging read remain future Owner-side steps.
 
 **Verification:** tests authored, NOT EXECUTED; no CI PASS, E2E, external read, or production connection is claimed.
+
+## Mission Control POST namespace isolation — 2026-11-30
+
+The FGT-invoked `POST /api/whetzy/source-read` route is the only explicitly permitted Whetzy POST operation. The HTTP dispatcher now rejects the exact `/api/whetzy` namespace and every other nested Whetzy POST path with HTTP 405 before generic coordination-message dispatch. The generic coordination fallback is reachable only at the exact `/api/owner/coordination/messages` path; unmatched POST paths return 404.
+
+A regression test submits message-shaped bodies to the Whetzy namespace root, a known GET endpoint, an unknown nested Whetzy endpoint and an unrelated unsupported route. It snapshots EventLedger and coordination-message counts and requires no changes after all rejected requests.
+
+**Verification:** source and regression authored; tests NOT EXECUTED. No Mission Control server started and no Whetzy credential, App, token, repository API or source content accessed. The source-read route remains disabled unless an explicitly prepared RuntimeHost exposes the exact gateway/reader pair; no deployment or autonomy change occurred.
