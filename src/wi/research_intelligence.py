@@ -43,6 +43,101 @@ class ResearchIntelligence:
                 claim_id TEXT PRIMARY KEY,approved_by TEXT NOT NULL,reviewer_id TEXT NOT NULL,
                 approved_at TEXT NOT NULL,knowledge_ref TEXT NOT NULL)""")
 
+    def _authenticated_owner_id(self, db: sqlite3.Connection, owner_token: str) -> str:
+        """Verify the persistent Owner session on the exact write connection."""
+        if self.owner_sessions is None:
+            raise PermissionError("Persistent OwnerSessionAuthority is required for authenticated research intake")
+        identity = self.owner_sessions.verify(owner_token, _connection=db)
+        owner_id = getattr(identity, "owner_id", None)
+        if not isinstance(owner_id, str) or owner_id != self.owner_id:
+            raise PermissionError("Authenticated session is not the configured ResearchIntelligence Owner")
+        return owner_id
+
+    def register_source_authenticated(self, *, source_id: str, url: str, title: str,
+                                      publisher: str, content_hash: str, source_group: str,
+                                      owner_token: str, perspective: dict | None = None,
+                                      methodology: dict | None = None,
+                                      published_at: str | None = None) -> dict:
+        """Register a source only for the live Owner, atomically with its ledger event."""
+        if not _ID.fullmatch(source_id) or not _ID.fullmatch(source_group):
+            raise ValueError("Invalid source identity")
+        parsed = urlsplit(url)
+        if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or len(url) > 2048:
+            raise ValueError("Only credential-free HTTPS source URLs are accepted")
+        if any(not isinstance(value, str) or not value.strip() for value in (title, publisher)):
+            raise ValueError("Source metadata is incomplete")
+        if not re.fullmatch(r"[a-f0-9]{64}", content_hash):
+            raise ValueError("content_hash must be SHA-256")
+        perspective = perspective or {}
+        methodology = methodology or {}
+        if not isinstance(perspective, dict) or not isinstance(methodology, dict):
+            raise ValueError("Perspective and methodology must be objects")
+        if len(canonical_json(perspective)) > 3000 or len(canonical_json(methodology)) > 3000:
+            raise ValueError("Source metadata too large")
+        now = utc_now()
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            owner_id = self._authenticated_owner_id(db, owner_token)
+            db.execute("INSERT INTO research_sources VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                (source_id, url, title, publisher, published_at, canonical_json(perspective),
+                 canonical_json(methodology), content_hash, source_group, owner_id, now))
+            self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner-session",
+                domain="knowledge-source", event_type="research.source.registered",
+                aggregate_id=source_id, correlation_id=source_id,
+                payload={"publisher": publisher, "content_hash": content_hash,
+                         "source_group": source_group, "perspective_fields": sorted(perspective),
+                         "methodology_fields": sorted(methodology)})
+        return self.get_source(source_id)
+
+    def create_claim_authenticated(self, *, claim_id: str, statement: str,
+                                    domain: str, owner_token: str) -> dict:
+        """Create a claim for the live Owner, atomically with its ledger event."""
+        if not _ID.fullmatch(claim_id) or any(not isinstance(value, str) or not value.strip()
+                                               for value in (statement, domain)):
+            raise ValueError("Invalid claim")
+        if len(statement) > 4000:
+            raise ValueError("Claim exceeds 4,000 characters")
+        now = utc_now()
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            owner_id = self._authenticated_owner_id(db, owner_token)
+            db.execute("INSERT INTO research_claims VALUES (?,?,?,?,?,?,?)",
+                (claim_id, statement, domain, owner_id, "UNVERIFIED", now, now))
+            self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner-session",
+                domain=domain, event_type="research.claim.created", aggregate_id=claim_id,
+                correlation_id=claim_id,
+                payload={"statement_hash": hashlib.sha256(statement.encode()).hexdigest(),
+                         "status": "UNVERIFIED"})
+        return self.get_claim(claim_id)
+
+    def add_evidence_authenticated(self, *, evidence_id: str, claim_id: str, source_id: str,
+                                   relation: str, excerpt: str, locator: str,
+                                   owner_token: str) -> dict:
+        """Submit evidence for the live Owner; caller-supplied actor IDs are not accepted."""
+        if not _ID.fullmatch(evidence_id) or relation not in _REL:
+            raise ValueError("Invalid evidence identity or relation")
+        if (not isinstance(excerpt, str) or len(excerpt) > 5000 or not excerpt.strip()
+                or not isinstance(locator, str) or len(locator) > 1000 or not locator.strip()):
+            raise ValueError("Evidence excerpt or locator invalid")
+        now = utc_now()
+        digest = hashlib.sha256(excerpt.encode()).hexdigest()
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            owner_id = self._authenticated_owner_id(db, owner_token)
+            if db.execute("SELECT 1 FROM research_claims WHERE claim_id=?", (claim_id,)).fetchone() is None:
+                raise KeyError(claim_id)
+            if db.execute("SELECT 1 FROM research_sources WHERE source_id=?", (source_id,)).fetchone() is None:
+                raise KeyError(source_id)
+            db.execute("INSERT INTO claim_evidence VALUES (?,?,?,?,?,?,?,?,?)",
+                (evidence_id, claim_id, source_id, relation, digest, locator, owner_id, "PENDING", now))
+            self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner-session",
+                domain="knowledge-source", event_type="research.evidence.submitted",
+                aggregate_id=evidence_id, correlation_id=claim_id,
+                payload={"claim_id": claim_id, "source_id": source_id, "relation": relation,
+                         "excerpt_hash": digest, "review_status": "PENDING"})
+        return {"id": evidence_id, "claim_id": claim_id, "source_id": source_id,
+                "relation": relation, "excerpt_hash": digest, "review_status": "PENDING"}
+
     def register_source(self,*,source_id:str,url:str,title:str,publisher:str,content_hash:str,
                         source_group:str,registered_by:str,perspective:dict|None=None,
                         methodology:dict|None=None,published_at:str|None=None)->dict:
