@@ -259,3 +259,10 @@ The connector is still **NOT_CONNECTED**: no GitHub App/installation, App privat
 Exact-HEAD Actions run `46322420282` for this main SHA ended before steps on both jobs (`runner_id=0`, no runner name, zero steps). Tests remain NOT EXECUTED; no acceptance controls or score percentages are promoted.
 
 The historical 214-control and 18-CAP acceptance baselines remain dated 2026-11-24 and are not recalculated by this refresh.
+
+
+## FGT Owner source-read route follow-up — 2026-11-30
+
+A source-level Owner route is now implemented on a review branch: `POST /api/whetzy/source-read`. It requires the FGT Owner session, exact RuntimeHost reader/gateway binding, one file, immutable commit SHA, a path-bound one-use FGT grant (five-minute expiry), the v2 exact approval event, existing path/blob/secret/PII checks and append-only read outcome audit. The grant is revoked after use. The content is returned only to FGT and marked non-ingestable by models.
+
+Tests are authored across gateway, source reader and Mission Control HTTP; NOT EXECUTED. The default App profile remains disabled. No App, credential, token or real Whetzy source read exists; if the reader is unavailable, the route returns 503 before a grant is created.
