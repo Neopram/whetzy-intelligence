@@ -132,20 +132,37 @@ class InstitutionalGraph:
                 "confidence": confidence, "event_id": event.event_id}
 
     def neighbors(self, node_id: str, *, relation: str | None = None,
+                  compartment: str | None = None,
                   _owner_sessions: Any = None, _owner_session: str | None = None) -> list[dict[str, Any]]:
-        """Return both incoming and outgoing edges with the opposite endpoint."""
+        """Return adjacent edges; an explicit compartment hides cross-compartment endpoints.
+
+        The unscoped form is a trusted internal projection only. Authenticated callers
+        must request one compartment through InstitutionalGraphOwnerAccess.
+        """
         _required(node_id, "node_id")
+        if compartment is not None:
+            compartment = _required(compartment, "compartment")
         with self._connect() as db:
             db.execute("BEGIN")
             if _owner_sessions is not None:
                 identity = _owner_sessions.verify(_owner_session, _connection=db)
                 if identity.owner_id != "FGT":
                     raise PermissionError("Only FGT may read the institutional graph")
+                if compartment is None:
+                    raise PermissionError("An explicit graph compartment is required")
             db.row_factory = sqlite3.Row
-            rows = db.execute("""SELECT e.*, CASE WHEN e.source_node=? THEN e.target_node
+            sql = """SELECT e.*, CASE WHEN e.source_node=? THEN e.target_node
                 ELSE e.source_node END AS neighbor_id FROM graph_edges e
-                WHERE e.source_node=? OR e.target_node=? ORDER BY e.created_at""",
-                (node_id, node_id, node_id)).fetchall()
+                JOIN graph_nodes source_node ON source_node.node_id=e.source_node
+                JOIN graph_nodes target_node ON target_node.node_id=e.target_node
+                WHERE (e.source_node=? OR e.target_node=?)"""
+            params: list[Any] = [node_id, node_id, node_id]
+            if compartment is not None:
+                sql += """ AND e.compartment=? AND source_node.compartment=?
+                    AND target_node.compartment=?"""
+                params.extend((compartment, compartment, compartment))
+            sql += " ORDER BY e.created_at"
+            rows = db.execute(sql, tuple(params)).fetchall()
         results = [dict(row) for row in rows]
         if relation is not None:
             results = [row for row in results if row["relation"] == relation]
@@ -181,9 +198,11 @@ class InstitutionalGraphOwnerAccess:
             valid_until=valid_until, _owner_sessions=self.owner_sessions,
             _owner_session=owner_token)
 
-    def neighbors(self, *, owner_token: str, node_id: str,
+    def neighbors(self, *, owner_token: str, node_id: str, compartment: str,
                   relation: str | None = None) -> list[dict[str, Any]]:
-        return self.graph.neighbors(node_id, relation=relation,
+        """Read only edges whose edge and both endpoints belong to this compartment."""
+        compartment = _required(compartment, "compartment")
+        return self.graph.neighbors(node_id, relation=relation, compartment=compartment,
             _owner_sessions=self.owner_sessions, _owner_session=owner_token)
 
 
