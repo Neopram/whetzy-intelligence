@@ -447,3 +447,8 @@ Added scripts/audit_sqlite_foreign_key_integrity.py. It opens explicitly supplie
 ### Regression inventory correction — 2026-11-29
 
 A final cross-check of all literal REFERENCES declarations found three already-centralized factories that had been omitted from the test inventory: CommercialEvidenceLedger, AgentMailbox and PrototypeDossierService. Added all three to both the per-connection runtime policy test and the AST no-bypass contract. The connection-policy regression now covers 38 factories/stores, plus the SchedulePoller delegation guard. This corrects the earlier 35-store inventory count; tests remain AUTHORED — NOT EXECUTED.
+
+
+## 2026-11-29 — Static SQLite transaction/EventLedger triage tooling
+
+Added scripts/audit_sqlite_transaction_ledger_coverage.py to inventory static domain DML and EventLedger append call sites by enclosing function. It separates candidate transactional append_in_transaction paths from plain append calls beside writes and from domain writes with no same-function ledger call. These are review queues only; no defect or atomicity conclusion is inferred from static proximity. Added three synthetic regression tests. AUTHORED — NOT EXECUTED. The scanner has not yet been run against the full candidate tree, so no counts or findings are claimed. Manual call-graph, connection identity, outbox, cross-function transaction and failure-path review remains required.
