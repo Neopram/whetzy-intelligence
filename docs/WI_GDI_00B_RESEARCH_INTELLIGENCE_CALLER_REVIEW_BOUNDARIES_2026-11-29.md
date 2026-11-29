@@ -61,3 +61,19 @@ This is a scoped route inspection. It does not prove that no script, internal ca
 - No worker, provider, runtime, paid service, external ingestion, financial operation, deployment or merge was activated.
 - Whetzy remains untouched and isolated.
 - GDI-00B remains IN PROGRESS; no universal gateway or external research-intake capability is authorized by this report.
+
+
+## Real-authority composition and regression coverage — 2026-11-29
+
+A further integration tranche now records and exercises the intended production composition at source level, without activating the runtime:
+
+- RuntimeHost constructs the existing OwnerGrantedReviewerAuthority with the canonical OwnerSessionAuthority and SessionAuthority over the RuntimeHost database.
+- Mission Control.attach_runtime_host() checks the exact canonical Owner authority, runtime session authority, owner identity and shared database before attaching the reviewer authority to the existing ResearchIntelligence instance.
+- tests/test_mission_control.py now contains a real-object composition regression for this attachment, including the shared database/session objects and the dormant PREPARED_NOT_STARTED state.
+- tests/test_research_intelligence.py now contains four real-authority integration regressions. They compose the production Owner, runtime and reviewer authority implementations with ResearchIntelligence and EventLedger; cover evidence review, promotion, canonical EventLedger actor attribution, and denial/no-mutation after reviewer-grant, Owner-session or runtime-session revocation.
+
+These are authored regression tests, not execution evidence. They do not prove worker or agent tool reachability, and they do not activate any worker. The inspected Mission Control application still exposes only the authenticated ResearchIntelligence summary; no source/claim/evidence intake, review or promotion HTTP route was added. Raw intake methods that accept caller-supplied actor strings remain trusted internal primitives.
+
+The real-authority tests also do not replace the required source-to-caller inventory. scripts/wi_gdi_consumer_inventory.py has separately been expanded to scan src/, tests/ and scripts/; its output must still be generated and manually reconciled in the final verification phase.
+
+**Verification:** all new tests remain AUTHORED / NOT EXECUTED. No script, test suite, workflow, provider, worker, runtime loop, external ingestion, paid service, financial operation, merge, deployment or Whetzy write was activated. GDI-00B remains IN_PROGRESS.
