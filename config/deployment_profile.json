@@ -40,7 +40,12 @@
     "gateway_authentication_required": true,
     "tls_required": true,
     "allowed_forwarded_headers": [],
-    "notes": "Do not publish the backend. The private Railway hostname is service-to-service only; browser access must use an authenticated private gateway."
+    "notes": "Do not publish the backend. The private Railway hostname is service-to-service only; browser access must use an authenticated private gateway.",
+    "supported_modes": [
+      "LOOPBACK_ONLY",
+      "LOCAL_TRUSTED_TUNNEL",
+      "PRIVATE_GATEWAY"
+    ]
   },
   "startup": {
     "data_dir": "/data",
@@ -110,6 +115,28 @@
     "deployment": "NOT_STARTED",
     "post_deployment_smoke": "NOT_STARTED",
     "code_integration": "MERGED",
-    "integrated_main_sha": "33ac0112fe2bdeb7c967b24b2818657d7309883a"
+    "integrated_main_sha": "2aebb30f62bc9eb10708daa35c34f824cb17855e",
+    "cloudflare_access_application": "NOT_CONFIGURED",
+    "cloudflare_dns_route": "NOT_CONFIGURED",
+    "local_cloudflare_tunnel": "PREPARED_NOT_CONFIGURED"
+  },
+  "local_access_gateway": {
+    "provider": "Cloudflare Tunnel + Cloudflare Access",
+    "status": "NOT_CONFIGURED",
+    "access_plan": "ZERO_TRUST_FREE",
+    "access_user_limit": 50,
+    "access_monthly_price_usd": 0,
+    "owner_hostname": "wi-console.whetzy.com",
+    "hostname_condition": "Use only if whetzy.com is an active zone in the Owner Cloudflare account; otherwise replace with an Owner-controlled active zone hostname.",
+    "origin_service": "http://127.0.0.1:8765",
+    "upstream_host_header": "127.0.0.1:8765",
+    "local_tunnel_mode": true,
+    "local_bind_host": "127.0.0.1",
+    "browser_origin": "https://wi-console.whetzy.com",
+    "access_application_must_precede_dns_route": true,
+    "access_policy": "DENY_BY_DEFAULT_ALLOW_OWNER_IDENTITY_ONLY",
+    "cloudflare_credentials_path": "%LOCALAPPDATA%/WI/cloudflared",
+    "powerShell_launcher": "scripts/run_cloudflare_tunnel.ps1",
+    "notes": "WI stays on the Owner Windows machine; the PC must remain online. Access and DNS are not configured by GitHub code. Create and verify Cloudflare Access before publishing the Tunnel route."
   }
 }

@@ -29,9 +29,12 @@ Railway documents private networking as service-to-service communication within 
 Mission Control retains loopback-only as its default behavior:
 
 - `WI_PRIVATE_DEPLOYMENT=false` (default);
+- `WI_LOCAL_TUNNEL_MODE=false` (default);
 - bind host `127.0.0.1`;
-- browser origin must match the loopback Host;
+- browser Origin must match the loopback Host;
 - non-loopback binding is rejected.
+
+An opt-in Windows local-tunnel mode is also available. It keeps the server bound to `127.0.0.1`, requires the upstream Host to be exactly `127.0.0.1:<PORT>`, requires one exact HTTPS Origin and requires the same Owner secrets. It does not open a LAN listener; only a local `cloudflared` process can reach the app. Do not combine `WI_LOCAL_TUNNEL_MODE=true` with `WI_PRIVATE_DEPLOYMENT=true`.
 
 An explicit private-deployment mode is available for a service that is reachable only over a private service network and an authenticated gateway:
 
@@ -122,9 +125,10 @@ Never commit these values or put them in GitHub files, PR descriptions, chat mes
 | `WI_OWNER_ID` | `FGT` | Canonical Founder identity |
 | `WI_OWNER_ACCESS_TOKEN` | Yes; 32+ chars | Bootstrap Founder Direct Line session |
 | `WI_OWNER_SESSION_SECRET` | Yes; 32+ chars | HMAC signing and revocable Owner sessions |
-| `WI_PRIVATE_DEPLOYMENT` | `true` | Explicit private gateway mode |
-| `WI_BIND_HOST` | `0.0.0.0` | Container interface, not public exposure |
-| `WI_PRIVATE_ALLOWED_HOST` | Exact value | Gateway-to-app Host allowlist |
+| `WI_PRIVATE_DEPLOYMENT` | `true` | Cloud private-service gateway mode |
+| `WI_LOCAL_TUNNEL_MODE` | `true` only for Windows tunnel | Loopback-bound trusted Cloudflare Tunnel mode |
+| `WI_BIND_HOST` | `0.0.0.0` for cloud private mode; `127.0.0.1` for Windows | Bind interface |
+| `WI_PRIVATE_ALLOWED_HOST` | Exact value | Upstream Host allowlist; loopback Host for local tunnel |
 | `WI_PRIVATE_ALLOWED_ORIGIN` | Exact HTTPS origin | Browser Origin allowlist |
 | `WI_DATA_DIR` | `/data` | Persistent SQLite location |
 | `WI_PREPARE_RUNTIME_HOST` | `false` | Keep RuntimeHost detached initially |
@@ -145,9 +149,99 @@ Railway private networking is not a browser ingress method. Select and configure
 
 Do not deploy the gateway as a public unauthenticated reverse proxy. Do not expose the backend's Railway service domain.
 
-Gateway selection remains an explicit infrastructure decision because WI's available account inventory did not establish a configured Tailscale tailnet, Cloudflare Access application, DNS zone connection or approved WI console hostname. The project is therefore prepared without guessing a public hostname or borrowing `whetzy.com`.
+Cloudflare Tunnel + Access is now the recommended zero-cost-first remote-access option for the Windows pilot, provided the Owner's Cloudflare account has an active DNS zone and the Access application is configured. The proposed hostname is `wi-console.whetzy.com` only if `whetzy.com` is active in that account; otherwise replace it with a Founder-controlled hostname in an active zone. No Cloudflare zone, Access application, DNS route or credentials have been verified or configured by this repository work.
 
 Before the gateway is configured, replace the reserved placeholder origin with the actual HTTPS origin and confirm the gateway preserves Origin while setting the upstream Host to the private service endpoint. Run negative tests for unauthenticated gateway access, wrong Host, wrong Origin, expired/revoked Owner sessions and direct backend reachability.
+
+## 6. Zero-cost-first Windows remote access: Cloudflare Tunnel + Access
+
+This is the recommended first remote-access pattern while Railway provisioning is blocked. WI remains hosted on the Founder Windows machine; Cloudflare provides an authenticated HTTPS entry point. This is **not** a cloud-hosted WI server: the PC must be powered on, connected and running both Mission Control and `cloudflared`.
+
+Cloudflare currently advertises Zero Trust Free at **$0/month for teams under 50 users**. A Cloudflare Tunnel requires a Cloudflare account, a domain active in that account and a machine running `cloudflared`. Confirm the plan and zone state in the Owner account before setup. Official references: [Cloudflare Zero Trust pricing](https://www.cloudflare.com/sase/products/access/), [Tunnel prerequisites](https://developers.cloudflare.com/tunnel/get-started/).
+
+### 6.1 Proposed hostname and access policy
+
+Use `wi-console.whetzy.com` only if the `whetzy.com` DNS zone is active in the Founder Cloudflare account. Otherwise substitute another Founder-controlled hostname in an active Cloudflare zone.
+
+1. In Cloudflare Zero Trust, create a **Self-hosted** Access application for the exact hostname.
+2. Add an Allow policy for the Founder identity only. Access is deny-by-default: no matching Allow policy means no access.
+3. Choose a verified identity provider or email one-time PIN and bind the allow rule to the Owner's real email address in the Cloudflare dashboard. Do not copy credentials or identity secrets into Git.
+4. Create the Tunnel only after the Access application and policy exist. Cloudflare specifically warns that a published tunnel route without Access protection can make the application available to anyone on the Internet.
+5. Enable Cloudflare's **Protect with Access** validation for the tunnel route where available, so requests that bypass the Access edge are rejected at the tunnel/origin boundary.
+6. Do not create a public port-forward or expose TCP 8765 on the router/firewall.
+
+Official references: [Publish a self-hosted application](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/), [Choose an Access application type](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/choose-application-type/).
+
+### 6.2 Create the locally managed Tunnel on Windows
+
+Install the current `cloudflared` Windows binary from [Cloudflare's official install/download guidance](https://developers.cloudflare.com/tunnel/features/locally-managed-tunnels/as-a-service/windows/). In a PowerShell terminal:
+
+```powershell
+cloudflared tunnel login
+cloudflared tunnel create wi-local
+```
+
+The login flow creates an account certificate and the tunnel command creates a UUID plus a JSON credentials file. Treat both as secrets. Put the tunnel credentials under:
+
+`%LOCALAPPDATA%\WI\cloudflared\<TUNNEL_UUID>.json`
+
+Create the directory with access restricted to the current Windows user. Copy `config/cloudflared-wi.example.yml` to:
+
+`%LOCALAPPDATA%\WI\cloudflared\config.yml`
+
+Replace the tunnel UUID, Windows username, credentials path and hostname. Keep these routing properties unchanged:
+
+- origin service: `http://127.0.0.1:8765`;
+- `httpHostHeader: 127.0.0.1:8765`;
+- final catch-all rule: `http_status:404`.
+
+The upstream Host override is intentional: it lets WI check one exact loopback Host while retaining the browser's exact HTTPS Origin. Cloudflare documents `httpHostHeader` as the setting that overrides the Host sent to the local service. See [Tunnel origin parameters](https://developers.cloudflare.com/tunnel/reference/origin-parameters/) and [configuration files](https://developers.cloudflare.com/tunnel/features/locally-managed-tunnels/configuration-file/).
+
+After the Access application and Allow policy are active, create the DNS route:
+
+```powershell
+cloudflared tunnel route dns <TUNNEL_UUID> wi-console.whetzy.com
+```
+
+Do not create the DNS route before Access is configured.
+
+### 6.3 Start WI and the Tunnel
+
+Terminal 1 — start Mission Control in loopback-bound tunnel mode:
+
+```powershell
+.\scripts\deploy_local.ps1 -PrivateTunnelOrigin "https://wi-console.whetzy.com"
+```
+
+This sets:
+- `WI_LOCAL_TUNNEL_MODE=true`;
+- `WI_BIND_HOST=127.0.0.1`;
+- exact `WI_PRIVATE_ALLOWED_HOST=127.0.0.1:8765`;
+- exact `WI_PRIVATE_ALLOWED_ORIGIN=https://wi-console.whetzy.com`;
+- `WI_PREPARE_RUNTIME_HOST=false`.
+
+Terminal 2 — validate and run the already-created Tunnel:
+
+```powershell
+.\scripts\run_cloudflare_tunnel.ps1 -TunnelId "<TUNNEL_UUID>"
+```
+
+The script verifies the UUID, loopback origin, Host override and credentials-file existence; applies a user-only ACL to the Tunnel credentials file; validates ingress; then starts `cloudflared`. It does not create DNS routes or modify Cloudflare account settings.
+
+### 6.4 Security properties and limits
+
+- Mission Control listens only on loopback; no LAN or public listener is opened by WI.
+- `cloudflared` is the only local process forwarding traffic to the loopback origin.
+- WI accepts only the configured `127.0.0.1:8765` Host and one exact HTTPS Origin.
+- Cloudflare Access authenticates the Founder before forwarding requests; WI Owner authentication remains an independent second control.
+- An Access application and a matching Allow policy must exist before publishing the hostname. Without that, the route can be public.
+- The Tunnel only provides network ingress. It does not start WI workers or activate models, providers, agents, wallet connectivity, financial execution or payments.
+- Cloudflare Tunnel is not a substitute for backups. The Windows backup task and restore drill remain separate.
+- Remote availability depends on the Founder PC staying online. For always-on service hosting, a dedicated cloud host will still be needed later.
+
+### 6.5 Optional Windows service mode
+
+First prove the interactive Tunnel works and confirm Access policy behavior. Only then consider installing `cloudflared` as a Windows service, following [Cloudflare's Windows service guide](https://developers.cloudflare.com/tunnel/features/locally-managed-tunnels/as-a-service/windows/). Keep the service's certificate, tunnel JSON and config ACL-restricted; do not put Tunnel tokens in command history, scripts or Git.
 
 ## 6. Local Windows deployment
 
