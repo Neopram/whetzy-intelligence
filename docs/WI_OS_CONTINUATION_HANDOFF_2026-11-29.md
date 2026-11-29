@@ -167,8 +167,8 @@ This section supersedes earlier live-state/count statements in sections 1, 6, 8 
 - Current PR #27 parent branch head: `a29b01b23cb88a72d41b2876898a835337810fc3`.
 - WI OS two-parent source reconciliation commit: `45b5f342cf92e4b972e36d60c3a4e129e15beee6`.
 - The source reconciliation preserves the prior child checkpoint as second parent and takes the latest PR #27 candidate as first parent.
-- Current PR #29 child branch head after documentation/checkpoint commits: `a7514e100ce53a310881309bc454fdd00a10106f`.
-- Direct branch comparison: 53 commits ahead / 0 behind, merge base exactly PR #27 head; 20 WI OS source/document paths changed relative to the parent.
+- PR #29 child branch head at the start of this final documentation alignment: `16133ee315b50060afcdef5eda599f75509e6059`; later handoff-only commits must be refreshed from the live branch.
+- Direct branch comparison at this refresh: 56 commits ahead / 0 behind, merge base exactly PR #27 head; 20 WI OS source/document paths changed relative to the parent.
 - GitHub reports PR #29 OPEN / DRAFT / mergeable=true. PR #25, #27 and #29 remain unmerged. `main` remains `9365ade014114d50c90f57c3048faf9779199f9d`.
 - No force-push, merge to main, deployment, provider activation, worker activation or Whetzy write occurred.
 

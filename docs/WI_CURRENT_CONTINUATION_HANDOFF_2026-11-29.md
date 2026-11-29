@@ -1408,3 +1408,19 @@ No new acceptance control is marked PASS by this static review. Do not merge PR 
 - Direct compare at the prior checkpoint: 53 commits ahead / 0 behind PR #27; exact merge base `a29b01b23cb88a72d41b2876898a835337810fc3`; GitHub reported PR #29 mergeable=true.
 - Static source review found the parent DAG/scope/tool gates and child provider outcome guards together in the reconciled tree. A separate algorithm sanity check compared the maximum-antichain calculation against brute force across 1,024 generated five-node DAGs; this is supplemental reasoning evidence only, not a repository test or CI result.
 - Exact-SHA Python/Node and browser E2E remain NOT EXECUTED. The unified verifier's E2E state remains NOT_CONFIGURED. No acceptance control is promoted.
+
+
+## 15. High-level roadmap/documentation reconciliation — 2026-11-29
+
+The following six documents were reviewed and corrected against the implemented parent PR #27 source rather than leaving the former preview-only description:
+
+- `docs/ROADMAP.md`: separates the non-persisting MissionContract preview route from the authenticated MissionPlan proposal route and the separate Owner dispatch transition.
+- `docs/WI_3_0_MASTER_ACTIVATION_AND_EVOLUTION_PLAN_2026-11-29.md`: preserves the pure builder's side-effect-free guarantee while documenting the implemented plan bridge.
+- `docs/WI_AGENT_OPERATING_SYSTEM_MASTER_RECONCILIATION_2026-11-29.md`: corrects the former claim that MissionPlan persistence and digest-bound plan preview were future work.
+- `docs/WI_OS_EVOLUTIONARY_PROGRAM_AND_WAVE_CROSSWALK_2026-11-29.md`: distinguishes implemented structured plan proposal from remaining natural-language interpretation and approval/status UX.
+- `docs/WI_JARVIS_CONTRACT_TO_DISPATCH_BRIDGE_2026-11-29.md`: updates the concurrency rule to exact maximum antichain width and records task scope/deliverable/runtime tool guards.
+- `docs/WI_JARVIS_EXECUTIVE_MISSION_PIPELINE_INTEGRATION_2026-11-29.md`: records the structured path implemented so far and the remaining acceptance work.
+
+The preview route remains non-persisting/non-dispatching. The separate mission-plan proposal route persists only an inert AWAITING_APPROVAL plan; exact FGT Owner dispatch is still required to enqueue tasks. Natural-language interpretation, end-to-end approval/status/report UX, runtime-wide mission budgets, reviewer conflict lifecycle and exact-SHA verification remain open.
+
+All implementation test sources remain AUTHORED / NOT EXECUTED / NOT ACCEPTED. This documentation correction promotes no acceptance control.
