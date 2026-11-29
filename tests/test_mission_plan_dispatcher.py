@@ -216,5 +216,29 @@ class MissionPlanDispatcherTests(unittest.TestCase):
         self.assertEqual(tasks,0)
 
 
+
+    def test_legacy_plan_schema_migrates_additively_and_preserves_rows(self):
+        legacy_db = Path(self.temp.name) / "legacy-plans.sqlite3"
+        legacy_ledger = EventLedger(legacy_db)
+        with sqlite3.connect(legacy_db) as db:
+            db.execute("""CREATE TABLE mission_plans(
+                mission_id TEXT PRIMARY KEY,plan_json TEXT NOT NULL,plan_digest TEXT NOT NULL,
+                department TEXT NOT NULL,status TEXT NOT NULL,created_by TEXT NOT NULL)""")
+            db.execute("INSERT INTO mission_plans VALUES(?,?,?,?,?,?)",
+                ("legacy-plan","{}","a"*64,"whetzy","AWAITING_APPROVAL","owner"))
+        migrated = MissionPlanDispatcher(database=str(legacy_db),ledger=legacy_ledger,
+            owner_id="owner",principals=[],department_compartments={"whetzy":"WHETZY"})
+        with sqlite3.connect(legacy_db) as db:
+            row = db.execute("""SELECT mission_id,plan_json,plan_digest,department,status,
+                created_by,approval_ref,created_at,updated_at FROM mission_plans
+                WHERE mission_id='legacy-plan'""").fetchone()
+            columns = {item[1] for item in db.execute("PRAGMA table_info(mission_plans)")}
+        self.assertEqual(row,("legacy-plan","{}","a"*64,"whetzy","AWAITING_APPROVAL",
+            "owner",None,"",""))
+        self.assertTrue({"approval_ref","created_at","updated_at"} <= columns)
+        self.assertIsInstance(migrated,MissionPlanDispatcher)
+
+
+
 if __name__ == "__main__":
     unittest.main()
