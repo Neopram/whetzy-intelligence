@@ -91,3 +91,12 @@ This does not complete the historical schema inventory. MissionStore still has n
 `scripts/wi_engineering_audit.py` now emits a read-only `sqlite_inventory` containing AST-discovered `sqlite3.connect` calls and path expressions, literal SQL DDL/PRAGMA operations, and transaction/audit append sites. `scripts/verify_wi.py` already invokes this inventory tool. A regression fixture was added to `tests/test_wi_engineering_audit.py`.
 
 The scanner has not been executed on this candidate. It is an index for human review, not a complete schema manifest: dynamic SQL, indirect connection factories and runtime path resolution may be missed. The migration matrix remains partial until the exact-SHA report is reviewed and every discovered store is reconciled with supported legacy snapshots.
+
+
+## MissionStore additive legacy migration — 2026-11-29 (supersedes prior open item)
+
+The prior note that MissionStore lacked an explicit additive migration is superseded. Its constructor now serializes schema creation and additive column checks under the existing `BEGIN IMMEDIATE` transaction. It adds only the known missing fields `owner_approval_required`, `approval_ref`, `updated_at`, `action_digest` and `approved_at`; missing non-additive identity columns fail closed with an explicit error instead of silently inventing data. The migration adds the mission-approval lookup index and uses explicit column lists for all new writes so pre-existing additional columns do not break inserts.
+
+A legacy fixture now creates old-format `missions` and `mission_approvals` tables with preserved rows, initializes MissionStore, verifies the additive defaults and preserved approval row, then records a new exact-action approval and transitions the legacy mission to QUEUED. `tests/test_missions.py` now contains 15 methods; all authored, NOT EXECUTED.
+
+This is a targeted legacy fixture, not a complete supported-release migration matrix. Other SQLite stores, indexes/triggers/foreign keys and historical production snapshots remain to be inventoried and reconciled. G1-05 remains IN_PROGRESS; no acceptance PASS is inferred.
