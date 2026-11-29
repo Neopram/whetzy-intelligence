@@ -372,3 +372,9 @@ Added a second integration layer in `tests/test_research_intelligence.py` compos
 - Added the follow-up to `docs/WI_GDI_00B_DECISION_JOURNAL_RUNTIME_AUTH_WRITE_FACADES_2026-11-29.md`. The document is already indexed.
 - No tests, scripts, Actions, runtime, workers, providers, paid/financial operations, deployment, merge or Whetzy writes occurred. No schema migration was introduced.
 - GDI-00B remains IN_PROGRESS; no acceptance PASS or wave closure is claimed.
+
+## 19. DecisionJournal negative-path expansion — 2026-11-29
+
+- Added two additional tests in `tests/test_institutional.py`: forecast/EventLedger rollback and split-SessionAuthority database rejection.
+- The current DecisionJournal runtime-authenticated write tranche contains nine authored regression methods: six in `tests/test_institutional.py` and three in `tests/test_decision_envelope.py`. **None have been executed.**
+- The methods still require production consumer wiring and independent review. This does not close GDI-00B.
