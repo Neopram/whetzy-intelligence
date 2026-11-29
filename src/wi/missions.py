@@ -51,11 +51,41 @@ class MissionStore:
             db.execute("""CREATE TABLE IF NOT EXISTS missions (
                 mission_id TEXT PRIMARY KEY, title TEXT NOT NULL, department TEXT NOT NULL,
                 status TEXT NOT NULL, acceptance_json TEXT NOT NULL,
-                owner_approval_required INTEGER NOT NULL, approval_ref TEXT,
-                created_by TEXT NOT NULL, updated_at TEXT NOT NULL)""")
+                owner_approval_required INTEGER NOT NULL DEFAULT 1, approval_ref TEXT,
+                created_by TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT '')""")
+            mission_columns = {row[1] for row in db.execute("PRAGMA table_info(missions)")}
+            required_mission_columns = {"mission_id", "title", "department", "status",
+                "acceptance_json", "created_by"}
+            missing_mission_columns = required_mission_columns - mission_columns
+            if missing_mission_columns:
+                raise RuntimeError("Legacy missions table is missing non-additive identity columns: "
+                    + ", ".join(sorted(missing_mission_columns)))
+            mission_additions = {
+                "owner_approval_required": "INTEGER NOT NULL DEFAULT 1",
+                "approval_ref": "TEXT",
+                "updated_at": "TEXT NOT NULL DEFAULT ''",
+            }
+            for column, definition in mission_additions.items():
+                if column not in mission_columns:
+                    db.execute(f"ALTER TABLE missions ADD COLUMN {column} {definition}")
             db.execute("""CREATE TABLE IF NOT EXISTS mission_approvals (
                 approval_ref TEXT PRIMARY KEY, mission_id TEXT NOT NULL,
-                approved_by TEXT NOT NULL, action_digest TEXT NOT NULL, approved_at TEXT NOT NULL)""")
+                approved_by TEXT NOT NULL, action_digest TEXT NOT NULL DEFAULT '',
+                approved_at TEXT NOT NULL DEFAULT '')""")
+            approval_columns = {row[1] for row in db.execute("PRAGMA table_info(mission_approvals)")}
+            required_approval_columns = {"approval_ref", "mission_id", "approved_by"}
+            missing_approval_columns = required_approval_columns - approval_columns
+            if missing_approval_columns:
+                raise RuntimeError("Legacy mission_approvals table is missing non-additive identity columns: "
+                    + ", ".join(sorted(missing_approval_columns)))
+            approval_additions = {
+                "action_digest": "TEXT NOT NULL DEFAULT ''",
+                "approved_at": "TEXT NOT NULL DEFAULT ''",
+            }
+            for column, definition in approval_additions.items():
+                if column not in approval_columns:
+                    db.execute(f"ALTER TABLE mission_approvals ADD COLUMN {column} {definition}")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_mission_approvals_mission ON mission_approvals(mission_id)")
 
     def _connect(self) -> sqlite3.Connection:
         return sqlite3.connect(self.database, timeout=10)
