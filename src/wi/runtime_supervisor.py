@@ -175,11 +175,24 @@ class RuntimeSupervisor:
                     "automatic_replay":False})
         return summary
 
+    def resolve_interrupted_authenticated(self, *, owner_sessions: Any, owner_session: str,
+            request_id: str, decision: str, evidence_refs: list[str],
+            uncertain_side_effects_disposition: str | None = None) -> dict[str, Any]:
+        """Resolve a supervisor tick with Owner verification in its write transaction."""
+        return self.resolve_interrupted(owner_principal={"role":"OWNER","actor_id":self.owner_id},
+            request_id=request_id,decision=decision,evidence_refs=evidence_refs,
+            uncertain_side_effects_disposition=uncertain_side_effects_disposition,
+            _owner_sessions=owner_sessions,_owner_session=owner_session)
+
     def resolve_interrupted(self, *, owner_principal: dict[str, Any], request_id: str,
                              decision: str, evidence_refs: list[str],
-                             uncertain_side_effects_disposition: str | None = None) -> dict[str, Any]:
+                             uncertain_side_effects_disposition: str | None = None,
+                             _owner_sessions: Any = None,
+                             _owner_session: str | None = None) -> dict[str, Any]:
         """Owner-close an interrupted tick without replay; uncertain effects stay held."""
-        if not isinstance(owner_principal, dict) or owner_principal.get("role") != "OWNER" or owner_principal.get("actor_id") != self.owner_id:
+        if _owner_sessions is None and (not isinstance(owner_principal, dict)
+                or owner_principal.get("role") != "OWNER"
+                or owner_principal.get("actor_id") != self.owner_id):
             raise PermissionError("Only the authenticated configured Owner may reconcile a supervisor tick")
         if not isinstance(request_id, str) or not re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", request_id):
             raise ValueError("A bounded request_id is required")
@@ -198,6 +211,10 @@ class RuntimeSupervisor:
             raise RuntimeError("Runtime supervisor and event ledger must share one database for atomic transitions")
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            if _owner_sessions is not None:
+                identity = _owner_sessions.verify(_owner_session, _connection=db)
+                if identity.owner_id != self.owner_id:
+                    raise PermissionError("Authenticated session is not the configured Owner")
             row = db.execute("SELECT status,result_json FROM runtime_supervisor_runs WHERE request_id=?",
                              (request_id,)).fetchone()
             if row is None:
