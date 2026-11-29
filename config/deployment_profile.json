@@ -118,12 +118,13 @@
     "cloudflare_access_application": "NOT_CONFIGURED",
     "cloudflare_dns_route": "NOT_CONFIGURED",
     "local_cloudflare_tunnel": "PREPARED_NOT_CONFIGURED",
-    "integration_base_sha": "c7bc73bf0362f1fd95d146910d72dda08f5af600",
-    "windows_cloudflared_bootstrap": "PREPARED_NOT_EXECUTED"
+    "integration_base_sha": "f19b28064a05f3f9bb31f534437b6cdd1bff3ff1",
+    "windows_cloudflared_bootstrap": "MERGED_NOT_EXECUTED",
+    "windows_cloudflared_bootstrap_merge_sha": "f19b28064a05f3f9bb31f534437b6cdd1bff3ff1"
   },
   "local_access_gateway": {
     "provider": "Cloudflare Tunnel + Cloudflare Access",
-    "status": "NOT_CONFIGURED",
+    "status": "SOFTWARE_INTEGRATED_ACCOUNT_NOT_CONFIGURED",
     "access_plan": "ZERO_TRUST_FREE",
     "access_user_limit": 50,
     "access_monthly_price_usd": 0,

@@ -443,3 +443,17 @@ The branch `ops/wi-cloudflared-windows-bootstrap-2026-11-29` contains the Window
 The Mission Control health endpoint bypass is limited to the Railway `PRIVATE_GATEWAY` mode; the local loopback tunnel does not bypass Host validation. The Windows local launcher now matches the repository's Python 3.11+ package requirement.
 
 No MSI installation, Cloudflare login, Access application, DNS route, Tunnel process or WI server was created or started. Scripts and tests remain authored/not executed; this branch is prepared separately from `main`.
+
+## 15. Windows Cloudflare bootstrap merged — 2026-11-29
+
+PR #37 was merged into canonical `main` as `f19b28064a05f3f9bb31f534437b6cdd1bff3ff1`. The deployment profile and Windows bootstrap code are now part of the main release line.
+
+The MSI is pinned to official release `2026.11.2` and checks the published SHA-256. If Authenticode is present, its signature and Cloudflare publisher must be valid; if the upstream asset is `NotSigned`, installation may continue only after the pinned SHA-256 matches. Any other signature state blocks installation.
+
+The generated Tunnel configuration requires origin-side Access JWT validation using the application team name and AUD. The runner checks the exact ingress and requires Owner attestation that the Access application and Owner-only Allow policy are active.
+
+**Still not performed:** MSI install on the Windows machine, `cloudflared tunnel login`, Tunnel creation, Access application/policy creation, DNS routing, Tunnel start, WI Mission Control start, PowerShell execution or exact-SHA tests. Account-side Cloudflare setup has no connector in this session. The Windows host remains the intended origin and must stay online for this remote-access option.
+
+Railway is still a separate future always-on cloud-hosting path and remains blocked until its expired trial/plan issue is deliberately resolved. The Whetzy Railway project remains untouched.
+
+**Current state:** software integrated, not deployed; all autonomous and financial capabilities remain disabled.
