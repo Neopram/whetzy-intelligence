@@ -267,7 +267,7 @@ class InstitutionalGovernanceEngine:
                      agent_id: str, seat_type: str, voting: bool,
                      appointment_ref: str, scope: list[str] | None = None,
                      starts_at: str | None = None, ends_at: str | None = None) -> None:
-                if not all(isinstance(x, str) and x.strip() for x in
+        if not all(isinstance(x, str) and x.strip() for x in
                    (seat_id, body_id, agent_id, seat_type, appointment_ref)):
             raise ValueError("Seat, body, agent, type and appointment evidence are required")
         if agent_id not in self.agent_ids:
@@ -297,7 +297,7 @@ class InstitutionalGovernanceEngine:
                          "appointment_ref":appointment_ref,"scope":scope})
 
     def revoke_seat(self, *, owner_token: str, seat_id: str, reason_ref: str) -> None:
-                if not isinstance(reason_ref, str) or not reason_ref.strip():
+        if not isinstance(reason_ref, str) or not reason_ref.strip():
             raise ValueError("Revocation evidence is required")
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
@@ -314,7 +314,7 @@ class InstitutionalGovernanceEngine:
     def create_docket(self, *, agent_token: str, docket_id: str, body_id: str,
                       title: str, question: str, evidence_refs: list[str],
                       impact: str = "ORDINARY", requires_owner: bool = True) -> None:
-                if not all(isinstance(x, str) and x.strip() for x in
+        if not all(isinstance(x, str) and x.strip() for x in
                    (docket_id, body_id, title, question)):
             raise ValueError("Docket identity, title and question are required")
         if not isinstance(impact, str) or impact not in {"ORDINARY", "HIGH", "CRITICAL"}:
@@ -345,7 +345,7 @@ class InstitutionalGovernanceEngine:
                          "requires_owner":bool(requires_owner)})
 
     def convene(self, *, agent_token: str, docket_id: str) -> None:
-                with self._connect() as db:
+        with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             actor = self._agent(agent_token, _connection=db)
             row = db.execute("SELECT body_id,status FROM governance_dockets WHERE docket_id=?",
@@ -364,7 +364,7 @@ class InstitutionalGovernanceEngine:
                 payload={"presiding_seat":seat["seat_id"]})
 
     def attend(self, *, agent_token: str, docket_id: str) -> None:
-                with self._connect() as db:
+        with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             actor = self._agent(agent_token, _connection=db)
             docket = db.execute("SELECT body_id,status FROM governance_dockets WHERE docket_id=?",
@@ -381,7 +381,7 @@ class InstitutionalGovernanceEngine:
                 correlation_id=docket_id,payload={"seat_id":seat["seat_id"]})
 
     def suspend_docket(self, *, agent_token: str, docket_id: str, reason_ref: str) -> None:
-                if not isinstance(reason_ref, str) or not reason_ref.strip():
+        if not isinstance(reason_ref, str) or not reason_ref.strip():
             raise ValueError("Suspension rationale is required")
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
@@ -403,7 +403,7 @@ class InstitutionalGovernanceEngine:
 
     def submit_amendment(self, *, agent_token: str, docket_id: str, motion_id: str,
                          amendment_id: str, text: str, evidence_refs: list[str]) -> None:
-                if not all(isinstance(x, str) and x.strip() for x in (amendment_id, text)):
+        if not all(isinstance(x, str) and x.strip() for x in (amendment_id, text)):
             raise ValueError("Amendment identity and text are required")
         if not isinstance(evidence_refs, list) or not evidence_refs or any(
             not isinstance(x, str) or not x.strip() for x in evidence_refs):
