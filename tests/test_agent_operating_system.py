@@ -147,6 +147,21 @@ class AgentOperatingSystemTests(unittest.TestCase):
         self.assertEqual(result["status"], "PARTIAL_COVERAGE")
         self.assertEqual(result["unresolved_review_task_ids"], ["task-1"])
 
+    def test_aggregate_team_capacity_is_enforced_across_multiple_tasks(self):
+        person = candidate("agent-a", "family-a")
+        person["capacity_units"] = 2
+        person["policy_eligible_task_ids"] = ["task-1", "task-2"]
+        first = task(review=False)
+        second = task(review=False)
+        second["task_id"] = "task-2"
+        result = build_team_proposal(
+            mission_id="mission-1", tasks=[first, second], candidates=[person],
+            configuration_generation=GENERATION, now=NOW,
+        )
+        self.assertEqual(result["status"], "PARTIAL_COVERAGE")
+        self.assertEqual(len(result["assignments"]), 1)
+        self.assertEqual(result["uncovered_task_ids"], ["task-2"])
+
     def test_expired_evidence_is_not_eligible(self):
         person = candidate("agent-a", "family-a")
         person["skill_evidence"][0]["valid_until"] = "2026-11-28T00:00:00Z"
