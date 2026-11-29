@@ -266,3 +266,32 @@ La institución no se considera autónoma por tener 39 perfiles, 22 departamento
 
 **Estado al corte: NO LISTA PARA MERGE NI DEPLOY.**  
 **Siguiente prioridad:** verificar el runtime y el ciclo de misión de extremo a extremo en entorno local/sintético, antes de activar proveedores, trabajadores persistentes o integraciones externas.
+
+
+## 10. Reconciliación posterior al corte — 2026-11-29
+
+Este suplemento actualiza las referencias Git sin reescribir los porcentajes históricos del scorecard ni convertir código/test escrito en aceptación.
+
+| Referencia | SHA / estado |
+|---|---|
+| `main` | `9365ade014114d50c90f57c3048faf9779199f9d` |
+| PR #25 | `e136d81d79654f60360cc05530e767b271119689` — OPEN / DRAFT |
+| PR #27 | `a29b01b23cb88a72d41b2876898a835337810fc3` — OPEN / DRAFT |
+| PR #29 checkpoint | `45b5f342cf92e4b972e36d60c3a4e129e15beee6` — merge de dos padres; reconciliado |
+| PR #29 head al iniciar revisión | `23332699323fc0458bdf2de8e5529df546a96768` |
+| PR #29 comparación contra #27 | 52 ahead / 0 behind; GitHub `mergeable=true` |
+| Estado de PR #25/#27/#29 | Todos OPEN / DRAFT / no fusionados |
+
+### Evolución técnica posterior al scorecard original
+
+- JARVIS ya dispone de un puente autenticado MissionContract → plan persistido e inerte, con aprobación FGT separada.
+- La vinculación de tareas a alcance/entregables, la inmutabilidad del contenido del plan y el allowlist de herramientas están presentes en el código de PR #27.
+- El límite de concurrencia del DAG se calcula por ancho de antichain, con prueba de regresión escrita.
+- WI OS añade clasificación de resultados inciertos del proveedor y bloqueo de reintentos automáticos; se conservan las reservas estimadas de proveedor y cómputo auxiliar.
+- Estas mejoras amplían la implementación candidata, pero sus nuevas regresiones siguen AUTHORED / NOT EXECUTED / NOT ACCEPTED.
+
+### Verificación exact-SHA
+
+No se ejecutaron tests ni CI en esta sesión. El workflow de candidato es manual-only (`workflow_dispatch`); el conector no permite despacharlo y el entorno de ejecución no pudo resolver GitHub para clonar el repositorio. El verificador oficial requiere checkout Git completo y limpio. El harness Playwright de browser E2E tampoco está configurado.
+
+**El 4/214 PASS y los porcentajes por dominio permanecen como snapshot histórico, no como una medición actualizada tras las nuevas implementaciones. No se recalculan sin ejecutar y revisar la evidencia correspondiente.**
