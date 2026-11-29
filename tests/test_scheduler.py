@@ -226,6 +226,13 @@ class TaskSchedulerTests(unittest.TestCase):
 
     def test_complete_rolls_back_terminal_state_when_audit_fails(self):
         claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        with sqlite3.connect(self.db) as db:
+            db.execute("""CREATE TABLE IF NOT EXISTS runtime_runs(
+                run_id TEXT PRIMARY KEY,task_id TEXT NOT NULL,agent_id TEXT NOT NULL,
+                provider TEXT NOT NULL,model_id TEXT NOT NULL,status TEXT NOT NULL,
+                artifact_ref TEXT NOT NULL,artifact_hash TEXT NOT NULL,created_at TEXT NOT NULL)""")
+            db.execute("INSERT INTO runtime_runs VALUES(?,?,?,?,?,?,?,?,?)",
+                ("run-test","t1","agent-a","local","test","RUNNING","artifact:test","a"*64,"2026-11-29T00:00:00Z"))
         original = self._fail_atomic_ledger_event("task.accepted")
         with self.assertRaises(OSError):
             self.scheduler.complete(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
@@ -234,6 +241,9 @@ class TaskSchedulerTests(unittest.TestCase):
         task = self.scheduler._get("t1",include_lease_token=True)
         self.assertEqual(task["status"],"RUNNING")
         self.assertEqual(task["lease_token"],claim["lease_token"])
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute(
+                "SELECT status FROM runtime_runs WHERE run_id='run-test'").fetchone()[0], "RUNNING")
         self.ledger.append_in_transaction = original
 
     def test_fail_rolls_back_retry_transition_when_audit_fails(self):
