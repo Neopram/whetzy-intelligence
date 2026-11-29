@@ -297,12 +297,12 @@ class RuntimeTests(unittest.TestCase):
                 return {"text":"must not run"}
         model=CountingModel()
         runtime.adapters["fake"]=model
-        original_select=runtime.gateway.select
-        def revoke_after_initial_retrieval(**kwargs):
-            choice=original_select(**kwargs)
+        original_reserve=runtime.resource_budgets.reserve
+        def reserve_and_revoke_after_context_composition(**kwargs):
+            result=original_reserve(**kwargs)
             registry.disable(owner_id="owner",context_ref="ctx:runtime-revoked",reason_code="test_revoke")
-            return choice
-        runtime.gateway.select=revoke_after_initial_retrieval
+            return result
+        runtime.resource_budgets.reserve=reserve_and_revoke_after_context_composition
         with self.assertRaises(RuntimeContextChanged):
             runtime.execute_one(session_token=self.worker)
         self.assertEqual(model.calls,0)
