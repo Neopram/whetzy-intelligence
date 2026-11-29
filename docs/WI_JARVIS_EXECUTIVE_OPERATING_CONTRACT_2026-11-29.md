@@ -112,3 +112,10 @@ JARVIS-5: outbound Telegram/email adapter contracts, disabled by default.
 JARVIS-6: pilot with 3–5 qualified agents after runtime recovery and independent review.
 
 Each phase requires exact-SHA tests, no cross-compartment leaks, replay/idempotency, stale evidence handling, audit correlation and rollback. Existing JARVIS W2 records remain historical provenance; this contract does not mark W2 acceptance controls closed.
+
+ 
+## 10. MissionContract builder status — 2026-11-29
+
+The deterministic `build_mission_contract()` primitive is now implemented in `src/wi/agent_operating_system.py`. It validates a structured proposal, original request hash, explicit scope in/out, deliverables, acceptance tests, data class, risk/autonomy, allowed tools, prohibitions, deadline and bounded resource envelope. It emits READY_FOR_OWNER_REVIEW or HOLD_FOR_CLARIFICATION, an integrity digest, owner_approval_required=true, dispatch_permitted=false and authorization_effect=NONE.
+
+This is deliberately not a natural-language parser, route or mission creator. Founder Direct Line integration still needs authenticated request binding, structured proposal review, PolicyEngine evaluation and handoff to the existing MissionPlanDispatcher. No request is dispatched by building a MissionContract. The schema and regression suite are linked from WI_JARVIS_MISSION_CONTRACT_SCHEMA_2026-11-29.md; tests are authored, not executed.
