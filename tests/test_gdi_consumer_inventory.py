@@ -27,6 +27,7 @@ class GDIConsumerInventoryTests(unittest.TestCase):
                 "    store.register_source()\n"
                 "    store.record_source_perspective()\n"
                 "    store.summary()\n"
+                "    store.get_reviewed_document_bytes_authenticated()\n"
                 "    journal.create_from_envelope_authenticated({})\n"
                 "    return journal.brier_scores('d1')\n",
                 encoding="utf-8",
@@ -48,6 +49,11 @@ class GDIConsumerInventoryTests(unittest.TestCase):
             self.assertTrue(any(
                 item["candidate_class"] == "KnowledgeStore"
                 and item["method"] == "summary"
+                for item in report["method_call_candidates"]
+            ))
+            self.assertTrue(any(
+                item["candidate_class"] == "KnowledgeStore"
+                and item["method"] == "get_reviewed_document_bytes_authenticated"
                 for item in report["method_call_candidates"]
             ))
             self.assertEqual(1, len([
