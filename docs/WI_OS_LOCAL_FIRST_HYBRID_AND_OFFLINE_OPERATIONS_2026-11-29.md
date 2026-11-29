@@ -1,7 +1,7 @@
 # WI OS — Local-First, Hybrid & Offline Operations Runbook
 
 Date: 2026-11-29  
-Target host profile: Owner's Windows 11 PC; Ryzen 5 7530U (6 cores / 12 threads), 16 GB RAM; no dedicated NVIDIA GPU identified in the prior host inventory.  
+Target host profile: Owner's Windows 11 Home PC; Ryzen 5 7530U (6 cores / 12 threads), 16 GB RAM; no dedicated NVIDIA GPU identified in the prior host inventory.  
 Status: target architecture and runbook, not an installation result. Exact current disk headroom must be re-measured before setup.  
 Default: EUR 0, localhost-only.
 
@@ -37,6 +37,24 @@ Preferred initial order:
 5. Add containers or VMs only when the isolation benefit exceeds disk/RAM/CPU/maintenance cost.
 
 Docker, WSL2, Postgres, Redis and Kubernetes are not prerequisites for a local WI Core unless repository evidence proves otherwise.
+
+### 2.2 Windows 11 Home constraints and native process containment
+
+The currently reported host edition is Windows 11 Home. Microsoft lists Windows Sandbox as supported on Pro, Enterprise, Pro Education/SE and Education editions; Windows Home is not in the supported edition matrix. Therefore WI Local Core must not require Windows Sandbox. [Microsoft: Windows Sandbox editions](https://learn.microsoft.com/en-us/windows/security/threat-protection/windows-sandbox/windows-sandbox-overview).
+
+A safer low-cost first step is a native user-mode worker adapter:
+- create workers under a dedicated, least-privilege Windows account or restricted token where supported;
+- group worker process trees with Windows Job Objects;
+- set process/job memory and CPU limits, wall-time, process-count and kill-on-close behavior;
+- collect exit status and resource accounting through the Job Object completion/notification model;
+- keep worker filesystem access inside a dedicated WI workspace and block arbitrary network egress at the application/provider layer;
+- never run agent code as Administrator or with the Founder desktop token.
+
+Windows Job Objects support CPU, memory, process and time limits and can terminate processes when the last job handle closes. They are valuable for lifecycle/resource enforcement, but do **not** by themselves provide a complete filesystem/network/security sandbox. [Microsoft: Job Objects](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects), [Microsoft: Job Object limits](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_basic_limit_information).
+
+Windows AppContainer provides stronger resource and network isolation boundaries, but a Python worker cannot be assumed to run inside one without a dedicated, tested launcher/packaging adapter. Treat AppContainer as a later engineering option, not as enabled by this runbook. [Microsoft: AppContainer isolation](https://learn.microsoft.com/en-us/windows/win32/secauthz/appcontainer-isolation).
+
+Windows Sandbox should remain an optional test environment for supported editions only. Its default configuration can include networking and clipboard sharing; untrusted workloads should use a tailored configuration with networking disabled and folders mapped read-only where possible. [Microsoft: Windows Sandbox usage](https://learn.microsoft.com/en-us/windows/security/threat-protection/windows-sandbox/windows-sandbox-overview).
 
 ### 2.2 WSL2 resource discipline
 
