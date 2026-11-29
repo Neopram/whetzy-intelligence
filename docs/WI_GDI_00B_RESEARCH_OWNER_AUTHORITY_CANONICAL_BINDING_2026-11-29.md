@@ -40,3 +40,16 @@ Before this change, `attach_runtime_host()` checked that the reviewer authority 
 3. Review KnowledgeStore Owner-ID legacy entry points and connector/reviewer boundaries without converting all ingestion to Owner-only.
 4. Trace InstitutionalGraph raw references and define compartment-aware policy from the canonical clearance contract before adding agent-facing access.
 5. Keep all unexecuted tests clearly labelled and update the handoff/index after each implementation tranche.
+
+
+## 6. Follow-on — KnowledgeStore canonical Owner binding
+
+A second composition gap was found in the same attachment boundary. Mission Control startup assigns its exact OwnerSessionAuthority to KnowledgeStore, but `attach_runtime_host()` previously did not independently verify the KnowledgeStore authority object or configured Owner ID before attaching RuntimeHost.
+
+- The attachment gate now requires an attached KnowledgeStore to have the exact Mission Control `OwnerSessionAuthority` object and the same configured Owner ID.
+- Added `test_runtime_host_attach_rejects_knowledge_owner_authority_substitution_without_partial_mutation`.
+- The guard is conditional on a KnowledgeStore being present, preserving small composition fixtures and optional service configurations. In production Mission Control, KnowledgeStore is present and bound.
+- The check precedes all in-memory attachment mutations.
+- Regression is **AUTHORED / NOT EXECUTED**. No acceptance PASS is claimed.
+
+This does not make KnowledgeStore's legacy actor-ID primitives authenticated. It only prevents the attached service from silently carrying a different Owner authority object.
