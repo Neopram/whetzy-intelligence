@@ -472,3 +472,11 @@ Next tranche: inspect execute_tool end-to-end for IN_PROGRESS/UNCERTAIN request 
 - Added a legacy schema regression with an existing persisted plan and checks for preserved values plus migration defaults.
 - MissionStore and MissionPlanDispatcher now each have targeted additive legacy migration fixtures. Full historical schemas for all WI-owned SQLite stores remain open.
 - Tests are authored, NOT EXECUTED; no acceptance PASS is inferred.
+
+
+## 41. SQLite static inventory alias detection — 2026-11-29
+
+- Extended `scripts/wi_engineering_audit.py` to discover SQLite connections through aliased module imports and `from sqlite3 import connect` aliases, not only direct `sqlite3.connect`/ `sqlite.connect` calls.
+- Each discovered connection now records its binding form as well as the database expression and source line.
+- Added a focused scanner regression. `tests/test_wi_engineering_audit.py` now has five source methods; AUTHORED, NOT EXECUTED.
+- Canonical historical migration matrix updated. Static discovery remains heuristic and does not resolve every runtime path or dynamic factory.
