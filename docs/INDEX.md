@@ -2,6 +2,7 @@
 
 This index separates live operational guidance from architecture, domain specifications and historical snapshots. It is a navigation aid, not an authority override.
 
+- [GDI-00B Runtime reviewer composition and authenticated evidence review](WI_GDI_00B_RUNTIME_REVIEWER_COMPOSITION_AND_EVIDENCE_REVIEW_2026-11-29.md)
 ## Current operational authority
 
 - [Current continuation handoff — 2026-11-29](WI_CURRENT_CONTINUATION_HANDOFF_2026-11-29.md) — latest WI branch snapshot, GDI-00B progress, transaction-bound AQIL/provider authorization and next work.
