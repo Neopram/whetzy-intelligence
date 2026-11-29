@@ -10,8 +10,8 @@ $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $Python = (Get-Command python -ErrorAction Stop).Source
 $Version = & $Python -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"
 $VersionParts = $Version.Split(".")
-if ([int]$VersionParts[0] -lt 3 -or ([int]$VersionParts[0] -eq 3 -and [int]$VersionParts[1] -lt 12)) {
-    throw "WI requires Python 3.12 or newer; found $Version"
+if ([int]$VersionParts[0] -lt 3 -or ([int]$VersionParts[0] -eq 3 -and [int]$VersionParts[1] -lt 11)) {
+    throw "WI requires Python 3.11 or newer; found $Version"
 }
 if ($Port -lt 1 -or $Port -gt 65535) { throw "Port must be between 1 and 65535" }
 
