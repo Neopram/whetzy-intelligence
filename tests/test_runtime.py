@@ -314,6 +314,31 @@ class RuntimeTests(unittest.TestCase):
         data=json.loads(self.catalog.read_text()); data["models"][0]["enabled"]=False; self.catalog.write_text(json.dumps(data))
         with self.assertRaises(Exception): self.runtime.execute_one(session_token=self.worker)
         self.assertIn(self.scheduler.get("t1")["status"],{"QUEUED","FAILED"})
+    def test_session_revoked_during_tool_policy_check_blocks_adapter(self):
+        tool = self.runtime.tools["echo"].adapter
+        self.policy.grant_authenticated(grant_id="g-revoke-before-tool",
+            agent_id="researcher",mission_id="m1",compartment="PUBLIC",
+            resource="local:echo",operation="execute",risk="R0",max_calls=3,
+            expires_at="2099-01-01T00:00:00+00:00",owner_token=self.owner_token)
+        original_authorize = self.policy.authorize
+        def authorize_then_revoke(action):
+            decision = original_authorize(action)
+            self.sessions.revoke_session(self.worker)
+            return decision
+        self.policy.authorize = authorize_then_revoke
+        with self.assertRaises(RuntimeDenied):
+            self.runtime.execute_tool(session_token=self.worker,mission_id="m1",
+                tool_name="echo",input={"x":1},
+                idempotency_key="revoked-before-tool-01")
+        self.assertEqual(tool.calls,0)
+        with sqlite3.connect(self.db) as db:
+            status = db.execute(
+                "SELECT status FROM runtime_action_requests WHERE agent_id='researcher' AND idempotency_key=?",
+                ("revoked-before-tool-01",),
+            ).fetchone()[0]
+        self.assertEqual(status,"FAILED")
+        self.assertTrue(self.ledger.verify_chain()[0])
+
     def test_tool_idempotency_returns_same_result_without_second_execution(self):
         self.policy.grant_authenticated(grant_id="g-idem",agent_id="researcher",mission_id="m1",compartment="PUBLIC",
             resource="local:echo",operation="execute",risk="R0",max_calls=3,
