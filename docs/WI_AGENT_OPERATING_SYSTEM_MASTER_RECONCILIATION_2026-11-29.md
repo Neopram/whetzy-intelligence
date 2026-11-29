@@ -174,26 +174,33 @@ The module contains two pure planning contracts.
 
 This is a deterministic heuristic, not a globally optimal combinatorial team solver. Candidate evidence, policy eligibility and independence groups must be supplied by trusted projections. It does not dispatch tasks or replace the Owner approval path.
 
-### 4.2 build_context_manifest and verify_context_manifest
+### 4.2 Context selection and manifest
 
-- Records mission/task/agent identity, identity version, configuration generation, Composer version, model configuration, authorized reference hashes and trust states, tool schema/description hashes, policy constraints, data-class ceiling, token budget and timestamp.
-- Rejects secret-bearing model configuration fields, duplicate references/tools, invalid hashes, unknown trust labels and classification above the specified ceiling.
-- Produces a deterministic SHA-256 manifest hash and supports integrity verification.
-- Explicitly records authorization_effect=NONE.
+The module provides select_context_references(), build_context_manifest() and verify_context_manifest().
 
-This does not fetch/decrypt references, allocate tools, authenticate the caller or grant permission. The future runtime integration must re-check ContextRegistry, PolicyEngine, tool allowlists and budgets at use time.
+- The selector accepts candidate metadata, not content. It applies caller-supplied ACL/freshness gates, maximum data class, relevance threshold, unique IDs, token estimates and a strict total context budget.
+- It records exclusions for denied, stale, over-classified, low-relevance, over-budget and reference-limit items.
+- The manifest binds mission/task/agent identity, identity version, configuration generation, Composer version, model configuration, reference hashes/trust states, tool schema/description hashes, policy constraints, data ceiling, token budget and timestamp.
+- Secret-bearing model configuration fields, duplicate references/tools, invalid hashes, unknown trust labels and data-class escalation are rejected.
+- The digest is deterministic; verify_context_manifest detects mutation.
+- Both selector and manifest explicitly carry authorization_effect=NONE.
+
+The selector is only a deterministic selection helper over a trusted, already-filtered candidate set. It is not an ACL authority. None of these methods fetches/decrypts references, allocates tools, authenticates the caller or grants permission. Runtime must re-check ContextRegistry, PolicyEngine, tool allowlists and budgets at use time.
 
 ### 4.3 Test source
 
-The new regression file covers:
-- successful specialist + independent reviewer proposal;
-- no candidate without verified evidence;
-- configuration-generation transfer requirements;
-- higher sample threshold for high-risk task;
+The new regression file contains 11 test methods covering:
+- successful specialist plus independent reviewer proposal;
+- no candidate without VERIFIED evidence;
+- direct and transfer-validated configuration-generation evidence;
+- higher sample threshold for high-risk tasks;
 - partial status when an independent reviewer cannot be found;
+- missing or mismatched author independence group;
 - evidence expiry;
+- ACL/freshness/data-class/token-budget context selection;
 - deterministic manifest hash and tamper detection;
-- secret rejection and data-class escalation rejection.
+- secret rejection, including provider-prefixed key names;
+- data-class escalation rejection.
 
 These tests are **AUTHORED / NOT EXECUTED** in this work session. No acceptance or wave status is promoted.
 
