@@ -125,7 +125,10 @@
     "windows_bootstrap_merge_sha": "f19b28064a05f3f9bb31f534437b6cdd1bff3ff1",
     "account_configuration": "NOT_CONFIGURED",
     "windows_execution": "NOT_EXECUTED",
-    "windows_local_bootstrap": "CODE_PREPARED_NOT_EXECUTED"
+    "windows_local_bootstrap": "MERGED_NOT_EXECUTED",
+    "ci_execution": "HOSTED_RUNNER_UNAVAILABLE_NO_STEPS",
+    "ci_last_run_sha": "6891d2cc340a05688067a9be270867287e0fc7c3",
+    "ci_last_run_id": 46312173071
   },
   "local_access_gateway": {
     "provider": "Cloudflare Tunnel + Cloudflare Access",
@@ -188,7 +191,7 @@
     }
   },
   "local_windows_setup": {
-    "status": "PREPARED_NOT_EXECUTED",
+    "status": "MERGED_NOT_EXECUTED",
     "setup_script": "scripts/setup_wi_windows.ps1",
     "runbook": "docs/WI_WINDOWS_FIRST_RUN_BOOTSTRAP.md",
     "default_bind_host": "127.0.0.1",
@@ -198,6 +201,8 @@
     "daily_backup_local_time": "03:00",
     "cloudflared_install": "OPTIONAL_OWNER_INITIATED",
     "mission_control_start": "OWNER_INITIATED",
-    "exact_sha_validation": "DEFERRED_TO_FINAL_RELEASE_PHASE"
+    "exact_sha_validation": "DEFERRED_TO_FINAL_RELEASE_PHASE",
+    "merge_pr": 41,
+    "merge_sha": "677ccb5444cc6ca193c83b9022b67d7cc7911716"
   }
 }
