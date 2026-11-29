@@ -287,3 +287,8 @@ This live snapshot supersedes older SHA/count metadata in historical sections ab
 - Updated ResearchIntelligence to consume canonical `ReviewerIdentity.reviewer_id`.
 - **Not complete:** production RuntimeHost/API wiring for ResearchIntelligence; real-composition integration tests; KnowledgeStore legacy actor-ID governance writes; full InstitutionalGraph/DecisionJournal consumer inventory; EventLedger actor consistency and concurrency tests.
 - GDI-00B remains IN PROGRESS. No test execution, Actions, workers, providers, financial operations, merge, deployment or Whetzy writes.
+
+
+### Real authority composition regression source
+
+Added a second integration layer in `tests/test_research_intelligence.py` composing real OwnerSessionAuthority, SessionAuthority, OwnerGrantedReviewerAuthority, ResearchIntelligence and EventLedger over one SQLite database. It covers successful promotion and grant revocation denial. Authored only; not executed. This narrows the prior fake-only gap but does not establish a passing test result or production RuntimeHost/API wiring.
