@@ -44,8 +44,12 @@ TARGETS = {
     },
     "DecisionJournal": {
         "module": "institutional",
-        "methods": {"create", "record_forecast", "record_outcome", "list_decisions",
-                    "get_decision", "resolve_outcome"},
+        "methods": {
+            "create", "create_authenticated", "create_from_envelope",
+            "create_from_envelope_authenticated", "add_forecast",
+            "add_forecast_authenticated", "resolve", "get", "get_authenticated",
+            "brier_scores", "brier_scores_authenticated",
+        },
     },
 }
 
