@@ -1147,3 +1147,16 @@ Fetch exact PR metadata and verify all files after this section commit; do not i
 - Added FGT_EXECUTIVE_DIRECTIVE_WI_3_0_2026-11-29.md. It records the broad development authorization for repository-local, reversible research/code/tests/docs and draft PR activity. It explicitly does not override law, privacy, security, cost, data compartment or the constitutional T4 boundary; it is not itself a statutory instrument or legal ownership agreement.
 - Added WI_IP_AND_SUPPLY_CHAIN_ASSURANCE_PLAN_2026-11-29.md covering contributor provenance, signed assignments, dependencies/SBOM, licensing, model/dataset rights, secret controls, data compartment, brand/domain and recovery.
 - INDEX.md and ROADMAP.md link both governance documents.
+
+ 
+## Draft child PR opened — 2026-11-29
+
+- PR #27: https://github.com/Neopram/whetzy-intelligence/pull/27
+- Title: feat(wi): evolve WI 3.0 runtime evidence and context provenance
+- State: OPEN / DRAFT / unmerged.
+- Base: integration/wi-single-release-2026-11-28 at e136d81d79654f60360cc05530e767b271119689 (the head of canonical PR #25 at creation time).
+- Head branch: feat/wi-aos-evolution-2026-11-29 at 12092be1cb4139e02afd38ee794f52d665088dfc (the head at PR creation time).
+- Compare at PR creation: 76 commits ahead, 0 behind, 28 changed files, +3,619 / -81.
+- Parent PR #25 remains OPEN / DRAFT / unmerged; PR #27 is a child review tranche and not a second release target.
+- GitHub Actions workflow runs associated with the PR-creation head: none returned. Combined commit status was not accessible to this integration (403). No test status is inferred.
+- PR #27 has no merge approval. It must remain Draft until full exact-SHA tests, independent security/reliability review, documentation reconciliation, and recovery evidence are supplied.
