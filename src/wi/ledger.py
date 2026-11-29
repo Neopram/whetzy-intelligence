@@ -52,7 +52,10 @@ class EventLedger:
     """SQLite ledger. Corrections are new events; existing events are never updated."""
 
     def __init__(self, database: str | Path):
-        self.database = str(database)
+        raw_database = str(database)
+        if raw_database == ":memory:":
+            raise ValueError("EventLedger requires a file-backed SQLite database; :memory: is not supported with its multi-connection lifecycle")
+        self.database = str(Path(raw_database).resolve())
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         self._initialize()
 
@@ -63,8 +66,16 @@ class EventLedger:
         connection.execute("PRAGMA journal_mode = WAL")
         return connection
 
+    def _require_same_database(self, db: sqlite3.Connection) -> None:
+        """Reject caller connections whose main database is not this ledger's file."""
+        rows = db.execute("PRAGMA database_list").fetchall()
+        main_path = next((str(row[2]) for row in rows if row[1] == "main"), "")
+        if not main_path or Path(main_path).resolve() != Path(self.database).resolve():
+            raise ValueError("Caller transaction must use the EventLedger canonical database")
+
     def _initialize(self) -> None:
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS ledger_events (
                 event_id INTEGER PRIMARY KEY AUTOINCREMENT,
                 timestamp_utc TEXT NOT NULL,
@@ -78,12 +89,31 @@ class EventLedger:
                 previous_hash TEXT NOT NULL,
                 event_hash TEXT NOT NULL UNIQUE
             )""")
+            required = {"event_id","timestamp_utc","actor_id","actor_version","domain",
+                "event_type","aggregate_id","correlation_id","payload_json","previous_hash","event_hash"}
+            actual = {row[1] for row in db.execute("PRAGMA table_info(ledger_events)")}
+            missing = required - actual
+            if missing:
+                raise RuntimeError("Legacy ledger_events schema is missing required columns: "
+                    + ", ".join(sorted(missing)))
             db.execute("CREATE INDEX IF NOT EXISTS idx_events_aggregate ON ledger_events(aggregate_id, event_id)")
             db.execute("CREATE INDEX IF NOT EXISTS idx_events_type ON ledger_events(event_type, event_id)")
 
-    def append(self, *, actor_id: str, actor_version: str, domain: str,
-               event_type: str, aggregate_id: str, correlation_id: str,
-               payload: dict[str, Any], timestamp_utc: str | None = None) -> LedgerEvent:
+    def append_in_transaction(self, db: sqlite3.Connection, *, actor_id: str, actor_version: str,
+                              domain: str, event_type: str, aggregate_id: str,
+                              correlation_id: str, payload: dict[str, Any],
+                              timestamp_utc: str | None = None) -> LedgerEvent:
+        """Append using the caller's active transaction for atomic domain+audit commits.
+
+        The connection must target this EventLedger's canonical database and already
+        hold an active transaction. actor_id and actor_version are attribution supplied
+        by the calling service; they are NOT authenticated by EventLedger. The service
+        must verify its Owner/runtime/system principal on this same connection before
+        mutating domain state and appending the event.
+        """
+        self._require_same_database(db)
+        if not db.in_transaction:
+            raise RuntimeError("append_in_transaction requires an active caller-owned transaction")
         if not all(isinstance(v, str) and v.strip() for v in
                    (actor_id, actor_version, domain, event_type, aggregate_id, correlation_id)):
             raise ValueError("Event identity fields must be non-empty strings")
@@ -92,37 +122,67 @@ class EventLedger:
         _reject_secret_fields(payload)
         timestamp = timestamp_utc or utc_now()
         payload_json = canonical_json(payload)
+        previous = db.execute("SELECT event_hash FROM ledger_events ORDER BY event_id DESC LIMIT 1").fetchone()
+        previous_hash = previous[0] if previous else "GENESIS"
+        material = canonical_json({
+            "timestamp_utc": timestamp, "actor_id": actor_id, "actor_version": actor_version,
+            "domain": domain, "event_type": event_type, "aggregate_id": aggregate_id,
+            "correlation_id": correlation_id, "payload_json": payload_json,
+            "previous_hash": previous_hash,
+        })
+        event_hash = hashlib.sha256(material.encode("utf-8")).hexdigest()
+        cursor = db.execute("""INSERT INTO ledger_events
+            (timestamp_utc, actor_id, actor_version, domain, event_type, aggregate_id,
+             correlation_id, payload_json, previous_hash, event_hash)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (timestamp, actor_id, actor_version, domain, event_type, aggregate_id,
+             correlation_id, payload_json, previous_hash, event_hash))
+        return LedgerEvent(int(cursor.lastrowid), timestamp, actor_id, actor_version, domain,
+                           event_type, aggregate_id, correlation_id, payload, previous_hash, event_hash)
+
+    def append(self, *, actor_id: str, actor_version: str, domain: str,
+               event_type: str, aggregate_id: str, correlation_id: str,
+               payload: dict[str, Any], timestamp_utc: str | None = None) -> LedgerEvent:
+        """Append caller-attributed metadata in a ledger-owned transaction.
+
+        actor_id and actor_version are not authentication credentials. This convenience
+        method cannot prove who the caller is and must not be used as an authorization
+        boundary for Owner, runtime-agent or privileged service actions.
+        """
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            previous = db.execute("SELECT event_hash FROM ledger_events ORDER BY event_id DESC LIMIT 1").fetchone()
-            previous_hash = previous["event_hash"] if previous else "GENESIS"
-            material = canonical_json({
-                "timestamp_utc": timestamp, "actor_id": actor_id, "actor_version": actor_version,
-                "domain": domain, "event_type": event_type, "aggregate_id": aggregate_id,
-                "correlation_id": correlation_id, "payload_json": payload_json,
-                "previous_hash": previous_hash,
-            })
-            event_hash = hashlib.sha256(material.encode("utf-8")).hexdigest()
-            cursor = db.execute("""INSERT INTO ledger_events
-                (timestamp_utc, actor_id, actor_version, domain, event_type, aggregate_id,
-                 correlation_id, payload_json, previous_hash, event_hash)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                (timestamp, actor_id, actor_version, domain, event_type, aggregate_id,
-                 correlation_id, payload_json, previous_hash, event_hash))
-            event_id = int(cursor.lastrowid)
-        return LedgerEvent(event_id, timestamp, actor_id, actor_version, domain, event_type,
-                           aggregate_id, correlation_id, payload, previous_hash, event_hash)
+            return self.append_in_transaction(db, actor_id=actor_id, actor_version=actor_version,
+                domain=domain, event_type=event_type, aggregate_id=aggregate_id,
+                correlation_id=correlation_id, payload=payload, timestamp_utc=timestamp_utc)
 
     def list_events(self, *, aggregate_id: str | None = None, limit: int = 100, latest: bool = False) -> list[LedgerEvent]:
+        """Unauthenticated internal audit projection; callers must enforce their own access.
+
+        This is not a departmental, agent or public API. It returns event payloads and
+        actor metadata and must remain behind an authenticated service facade.
+        """
         if not 1 <= limit <= 10000:
             raise ValueError("limit must be between 1 and 10000")
-        order = "DESC" if latest else "ASC"
         with self._connect() as db:
-            if aggregate_id is None:
-                rows = db.execute(f"SELECT * FROM ledger_events ORDER BY event_id {order} LIMIT ?", (limit,)).fetchall()
-            else:
-                rows = db.execute(f"SELECT * FROM ledger_events WHERE aggregate_id=? ORDER BY event_id {order} LIMIT ?",
-                                  (aggregate_id, limit)).fetchall()
+            return self.list_events_in_transaction(db, aggregate_id=aggregate_id, limit=limit, latest=latest)
+
+    def list_events_in_transaction(self, db: sqlite3.Connection, *, aggregate_id: str | None = None,
+                                   limit: int = 100, latest: bool = False) -> list[LedgerEvent]:
+        """Internal projection through a caller-owned transaction.
+
+        The caller is responsible for authenticating and authorizing the principal on this
+        same connection before reading; this method itself does not establish identity.
+        """
+        if not 1 <= limit <= 10000:
+            raise ValueError("limit must be between 1 and 10000")
+        if db.row_factory is None:
+            db.row_factory = sqlite3.Row
+        order = "DESC" if latest else "ASC"
+        if aggregate_id is None:
+            rows = db.execute(f"SELECT * FROM ledger_events ORDER BY event_id {order} LIMIT ?", (limit,)).fetchall()
+        else:
+            rows = db.execute(f"SELECT * FROM ledger_events WHERE aggregate_id=? ORDER BY event_id {order} LIMIT ?",
+                              (aggregate_id, limit)).fetchall()
         return [self._row_to_event(row) for row in rows]
 
     @staticmethod
@@ -134,7 +194,13 @@ class EventLedger:
     def verify_chain(self) -> tuple[bool, int | None]:
         """Return (valid, first_bad_event_id); hash chain is tamper-evident, not immutable storage."""
         with self._connect() as db:
-            rows = db.execute("SELECT * FROM ledger_events ORDER BY event_id").fetchall()
+            return self.verify_chain_in_transaction(db)
+
+    def verify_chain_in_transaction(self, db: sqlite3.Connection) -> tuple[bool, int | None]:
+        """Verify the complete chain using the caller's read/write snapshot."""
+        if db.row_factory is None:
+            db.row_factory = sqlite3.Row
+        rows = db.execute("SELECT * FROM ledger_events ORDER BY event_id").fetchall()
         previous_hash = "GENESIS"
         for row in rows:
             if row["previous_hash"] != previous_hash:
@@ -144,7 +210,7 @@ class EventLedger:
                 "actor_version": row["actor_version"], "domain": row["domain"],
                 "event_type": row["event_type"], "aggregate_id": row["aggregate_id"],
                 "correlation_id": row["correlation_id"], "payload_json": row["payload_json"],
-                "previous_hash": row["previous_hash"],
+                "previous_hash": previous_hash,
             })
             expected = hashlib.sha256(material.encode("utf-8")).hexdigest()
             if expected != row["event_hash"]:

@@ -1,0 +1,4076 @@
+{
+  "schema_version": "1.0.0",
+  "status": "PROPOSED_CROSSWALK_NOT_ACCEPTED",
+  "source": {
+    "repository": "Neopram/whetzy-intelligence",
+    "branch": "feature/master-continuation-execution-program",
+    "source_file": "config/master_continuation_acceptance.json",
+    "source_item_count": 205,
+    "source_unique_control_ids": 204,
+    "source_duplicate_ids": [
+      "G6-16"
+    ],
+    "source_baseline_date": "2026-11-24"
+  },
+  "target": {
+    "file": "config/wi_2_0_transformation_acceptance.json",
+    "capability_count": 18,
+    "wave_count": 12
+  },
+  "rules": [
+    "Preserve all source IDs and phases; do not silently rename legacy controls.",
+    "Every legacy record receives exactly one primary CAP/wave and zero or more secondary CAP links.",
+    "Legacy status is copied as reference only; it does not change target CAP acceptance state.",
+    "Duplicate legacy IDs are disambiguated by source_array_index/legacy_record_key and remain flagged until owner-approved canonical migration.",
+    "Cross-capability links are not double-counted as independent controls.",
+    "No control is accepted by this mapping; independent review and evidence reconciliation are required."
+  ],
+  "summary": {
+    "mapped_records": 205,
+    "unique_legacy_ids": 204,
+    "duplicate_id_count": 1,
+    "primary_wave_distribution": {
+      "W0": 24,
+      "W1": 25,
+      "W2": 17,
+      "W5": 14,
+      "W8": 26,
+      "W10": 20,
+      "W4": 20,
+      "W11": 11,
+      "W6": 11,
+      "W7": 7,
+      "W3": 20,
+      "W9": 10
+    },
+    "review_state": "ALL_PROPOSED"
+  },
+  "records": [
+    {
+      "source_array_index": 1,
+      "legacy_record_key": "G0-01#1",
+      "control_id": "G0-01",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G0",
+      "legacy_title": "Repository consolidation and CI",
+      "legacy_requirement": "Re-fetch PR #8 and #10–#13 metadata and immutable head/base SHAs",
+      "legacy_status": "PASS",
+      "primary_capability": "CAP-16",
+      "primary_wave": "W0",
+      "secondary_capabilities": [
+        "CAP-14",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Repository baseline, constitutional source of truth, ownership boundary and canonical inventory belong to W0; release/verification and security are cross-gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 2,
+      "legacy_record_key": "G0-02#1",
+      "control_id": "G0-02",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G0",
+      "legacy_title": "Repository consolidation and CI",
+      "legacy_requirement": "Inventory changed files and review threads for every stacked PR",
+      "legacy_status": "PASS",
+      "primary_capability": "CAP-16",
+      "primary_wave": "W0",
+      "secondary_capabilities": [
+        "CAP-14",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Repository baseline, constitutional source of truth, ownership boundary and canonical inventory belong to W0; release/verification and security are cross-gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 3,
+      "legacy_record_key": "G0-03#1",
+      "control_id": "G0-03",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G0",
+      "legacy_title": "Repository consolidation and CI",
+      "legacy_requirement": "Verify dependency graph and mergeability against current branch heads",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-16",
+      "primary_wave": "W0",
+      "secondary_capabilities": [
+        "CAP-14",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Repository baseline, constitutional source of truth, ownership boundary and canonical inventory belong to W0; release/verification and security are cross-gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 4,
+      "legacy_record_key": "G0-04#1",
+      "control_id": "G0-04",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G0",
+      "legacy_title": "Repository consolidation and CI",
+      "legacy_requirement": "Diagnose Actions runner assignment failure from authoritative evidence",
+      "legacy_status": "PASS",
+      "primary_capability": "CAP-16",
+      "primary_wave": "W0",
+      "secondary_capabilities": [
+        "CAP-14",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Repository baseline, constitutional source of truth, ownership boundary and canonical inventory belong to W0; release/verification and security are cross-gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 5,
+      "legacy_record_key": "G0-05#1",
+      "control_id": "G0-05",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G0",
+      "legacy_title": "Repository consolidation and CI",
+      "legacy_requirement": "Run compileall on source and tests in trusted environment",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-16",
+      "primary_wave": "W0",
+      "secondary_capabilities": [
+        "CAP-14",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Repository baseline, constitutional source of truth, ownership boundary and canonical inventory belong to W0; release/verification and security are cross-gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 6,
+      "legacy_record_key": "G0-06#1",
+      "control_id": "G0-06",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G0",
+      "legacy_title": "Repository consolidation and CI",
+      "legacy_requirement": "Parse every versioned JSON configuration file",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-16",
+      "primary_wave": "W0",
+      "secondary_capabilities": [
+        "CAP-14",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Repository baseline, constitutional source of truth, ownership boundary and canonical inventory belong to W0; release/verification and security are cross-gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 7,
+      "legacy_record_key": "G0-07#1",
+      "control_id": "G0-07",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G0",
+      "legacy_title": "Repository consolidation and CI",
+      "legacy_requirement": "Run Node syntax checks for all shipped frontend entrypoints",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-16",
+      "primary_wave": "W0",
+      "secondary_capabilities": [
+        "CAP-14",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Repository baseline, constitutional source of truth, ownership boundary and canonical inventory belong to W0; release/verification and security are cross-gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 8,
+      "legacy_record_key": "G0-08#1",
+      "control_id": "G0-08",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G0",
+      "legacy_title": "Repository consolidation and CI",
+      "legacy_requirement": "Run complete unit and HTTP contract suite; retain raw output",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-16",
+      "primary_wave": "W0",
+      "secondary_capabilities": [
+        "CAP-14",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Repository baseline, constitutional source of truth, ownership boundary and canonical inventory belong to W0; release/verification and security are cross-gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 9,
+      "legacy_record_key": "G0-09#1",
+      "control_id": "G0-09",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G0",
+      "legacy_title": "Repository consolidation and CI",
+      "legacy_requirement": "Review migrations, duplicate schemas, route collisions and config drift",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-16",
+      "primary_wave": "W0",
+      "secondary_capabilities": [
+        "CAP-14",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Repository baseline, constitutional source of truth, ownership boundary and canonical inventory belong to W0; release/verification and security are cross-gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 10,
+      "legacy_record_key": "G0-10#1",
+      "control_id": "G0-10",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G0",
+      "legacy_title": "Repository consolidation and CI",
+      "legacy_requirement": "Publish integration and rollback plan; merge only after Owner authorization",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-16",
+      "primary_wave": "W0",
+      "secondary_capabilities": [
+        "CAP-14",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Repository baseline, constitutional source of truth, ownership boundary and canonical inventory belong to W0; release/verification and security are cross-gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 11,
+      "legacy_record_key": "G1-01#1",
+      "control_id": "G1-01",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G1",
+      "legacy_title": "Runtime and institutional operations",
+      "legacy_requirement": "Trusted host start/stop/readiness/liveness/shutdown lifecycle",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-01",
+      "primary_wave": "W1",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Runtime lifecycle, principals, scheduler, model gateway and scoped control-plane foundations belong to W1.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 12,
+      "legacy_record_key": "G1-02#1",
+      "control_id": "G1-02",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G1",
+      "legacy_title": "Runtime and institutional operations",
+      "legacy_requirement": "Principal bootstrap, revocation, rotation and scoped short-lived sessions",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-01",
+      "primary_wave": "W1",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Runtime lifecycle, principals, scheduler, model gateway and scoped control-plane foundations belong to W1.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 13,
+      "legacy_record_key": "G1-03#1",
+      "control_id": "G1-03",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G1",
+      "legacy_title": "Runtime and institutional operations",
+      "legacy_requirement": "Model gateway verifies terms, price, quota, region, data class and benchmark",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-01",
+      "primary_wave": "W1",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Runtime lifecycle, principals, scheduler, model gateway and scoped control-plane foundations belong to W1.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 14,
+      "legacy_record_key": "G1-04#1",
+      "control_id": "G1-04",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G1",
+      "legacy_title": "Runtime and institutional operations",
+      "legacy_requirement": "Durable per-agent inbox/outbox with acknowledgement and deduplication",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-01",
+      "primary_wave": "W1",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Runtime lifecycle, principals, scheduler, model gateway and scoped control-plane foundations belong to W1.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 15,
+      "legacy_record_key": "G1-05#1",
+      "control_id": "G1-05",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G1",
+      "legacy_title": "Runtime and institutional operations",
+      "legacy_requirement": "Supervisor heartbeats, leases, cancellation and crash recovery",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-01",
+      "primary_wave": "W1",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Runtime lifecycle, principals, scheduler, model gateway and scoped control-plane foundations belong to W1.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 16,
+      "legacy_record_key": "G1-06#1",
+      "control_id": "G1-06",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G1",
+      "legacy_title": "Runtime and institutional operations",
+      "legacy_requirement": "Scheduler timezone, missed-run, lease fencing and duplicate suppression tests",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-01",
+      "primary_wave": "W1",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Runtime lifecycle, principals, scheduler, model gateway and scoped control-plane foundations belong to W1.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 17,
+      "legacy_record_key": "G1-07#1",
+      "control_id": "G1-07",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G1",
+      "legacy_title": "Runtime and institutional operations",
+      "legacy_requirement": "Per-provider and per-task resource budgets enforced durably",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-01",
+      "primary_wave": "W1",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Runtime lifecycle, principals, scheduler, model gateway and scoped control-plane foundations belong to W1.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 18,
+      "legacy_record_key": "G1-08#1",
+      "control_id": "G1-08",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G1",
+      "legacy_title": "Runtime and institutional operations",
+      "legacy_requirement": "Mission context retrieval enforces ACL, compartment and provenance",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-01",
+      "primary_wave": "W1",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Runtime lifecycle, principals, scheduler, model gateway and scoped control-plane foundations belong to W1.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 19,
+      "legacy_record_key": "G1-09#1",
+      "control_id": "G1-09",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G1",
+      "legacy_title": "Runtime and institutional operations",
+      "legacy_requirement": "Artifact ACL, encryption, retention, backup and restore controls",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-01",
+      "primary_wave": "W1",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Runtime lifecycle, principals, scheduler, model gateway and scoped control-plane foundations belong to W1.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 20,
+      "legacy_record_key": "G1-10#1",
+      "control_id": "G1-10",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G1",
+      "legacy_title": "Runtime and institutional operations",
+      "legacy_requirement": "Bounded 2–4 principal read-only pilot passes independent review",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-01",
+      "primary_wave": "W1",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Runtime lifecycle, principals, scheduler, model gateway and scoped control-plane foundations belong to W1.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 21,
+      "legacy_record_key": "G2-01#1",
+      "control_id": "G2-01",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G2",
+      "legacy_title": "Executive Intelligence",
+      "legacy_requirement": "Executive principal and reserved-action authority matrix",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-02",
+      "primary_wave": "W2",
+      "secondary_capabilities": [
+        "CAP-16",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Executive intelligence, governance workflows and Mission Control are primarily W2; institutional governance and security remain shared dependencies.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 22,
+      "legacy_record_key": "G2-02#1",
+      "control_id": "G2-02",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G2",
+      "legacy_title": "Executive Intelligence",
+      "legacy_requirement": "Unified telemetry uses source-of-truth events and freshness markers",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-02",
+      "primary_wave": "W2",
+      "secondary_capabilities": [
+        "CAP-16",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Executive intelligence, governance workflows and Mission Control are primarily W2; institutional governance and security remain shared dependencies.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 23,
+      "legacy_record_key": "G2-03#1",
+      "control_id": "G2-03",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G2",
+      "legacy_title": "Executive Intelligence",
+      "legacy_requirement": "Founder Direct Line supports authenticated bidirectional transport",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-02",
+      "primary_wave": "W2",
+      "secondary_capabilities": [
+        "CAP-16",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Executive intelligence, governance workflows and Mission Control are primarily W2; institutional governance and security remain shared dependencies.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 24,
+      "legacy_record_key": "G2-04#1",
+      "control_id": "G2-04",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G2",
+      "legacy_title": "Executive Intelligence",
+      "legacy_requirement": "Approvals bind exact action, arguments hash, limit, expiry and nonce",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-02",
+      "primary_wave": "W2",
+      "secondary_capabilities": [
+        "CAP-16",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Executive intelligence, governance workflows and Mission Control are primarily W2; institutional governance and security remain shared dependencies.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 25,
+      "legacy_record_key": "G2-05#1",
+      "control_id": "G2-05",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G2",
+      "legacy_title": "Executive Intelligence",
+      "legacy_requirement": "Persistent alert queue supports severity, acknowledgement and escalation",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-02",
+      "primary_wave": "W2",
+      "secondary_capabilities": [
+        "CAP-16",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Executive intelligence, governance workflows and Mission Control are primarily W2; institutional governance and security remain shared dependencies.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 26,
+      "legacy_record_key": "G2-06#1",
+      "control_id": "G2-06",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G2",
+      "legacy_title": "Executive Intelligence",
+      "legacy_requirement": "Daily briefing labels stale, missing and verified inputs",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-02",
+      "primary_wave": "W2",
+      "secondary_capabilities": [
+        "CAP-16",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Executive intelligence, governance workflows and Mission Control are primarily W2; institutional governance and security remain shared dependencies.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 27,
+      "legacy_record_key": "G2-07#1",
+      "control_id": "G2-07",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G2",
+      "legacy_title": "Executive Intelligence",
+      "legacy_requirement": "Decision journal records alternatives, dissent, evidence and outcomes",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-02",
+      "primary_wave": "W2",
+      "secondary_capabilities": [
+        "CAP-16",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Executive intelligence, governance workflows and Mission Control are primarily W2; institutional governance and security remain shared dependencies.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 28,
+      "legacy_record_key": "G2-08#1",
+      "control_id": "G2-08",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G2",
+      "legacy_title": "Executive Intelligence",
+      "legacy_requirement": "External notification adapters remain disabled pending explicit review",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-02",
+      "primary_wave": "W2",
+      "secondary_capabilities": [
+        "CAP-16",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Executive intelligence, governance workflows and Mission Control are primarily W2; institutional governance and security remain shared dependencies.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 29,
+      "legacy_record_key": "G3-01#1",
+      "control_id": "G3-01",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G3",
+      "legacy_title": "Opportunity and Revenue Engine",
+      "legacy_requirement": "Scheduled discovery covers grants, credits, affiliates, bounties and demand",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-05",
+      "primary_wave": "W5",
+      "secondary_capabilities": [
+        "CAP-15",
+        "CAP-06",
+        "CAP-17",
+        "CAP-13"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "Opportunity discovery, commercial experiments, revenue evidence and pilots map primarily to W5 Opportunity Engine; Business Studio, commerce and security are cross-capabilities.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 30,
+      "legacy_record_key": "G3-02#1",
+      "control_id": "G3-02",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G3",
+      "legacy_title": "Opportunity and Revenue Engine",
+      "legacy_requirement": "Eligibility matrix covers country, entity, terms, IP, tax and deadlines",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-05",
+      "primary_wave": "W5",
+      "secondary_capabilities": [
+        "CAP-15",
+        "CAP-06",
+        "CAP-17",
+        "CAP-13"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "Opportunity discovery, commercial experiments, revenue evidence and pilots map primarily to W5 Opportunity Engine; Business Studio, commerce and security are cross-capabilities.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 31,
+      "legacy_record_key": "G3-03#1",
+      "control_id": "G3-03",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G3",
+      "legacy_title": "Opportunity and Revenue Engine",
+      "legacy_requirement": "Bug bounty and security work is scoped to explicit program authorization",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-05",
+      "primary_wave": "W5",
+      "secondary_capabilities": [
+        "CAP-15",
+        "CAP-06",
+        "CAP-17",
+        "CAP-13"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "Opportunity discovery, commercial experiments, revenue evidence and pilots map primarily to W5 Opportunity Engine; Business Studio, commerce and security are cross-capabilities.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 32,
+      "legacy_record_key": "G3-04#1",
+      "control_id": "G3-04",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G3",
+      "legacy_title": "Opportunity and Revenue Engine",
+      "legacy_requirement": "Unit economics includes acquisition, fees, hosting, support, refunds and tax",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-05",
+      "primary_wave": "W5",
+      "secondary_capabilities": [
+        "CAP-15",
+        "CAP-06",
+        "CAP-17",
+        "CAP-13"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "Opportunity discovery, commercial experiments, revenue evidence and pilots map primarily to W5 Opportunity Engine; Business Studio, commerce and security are cross-capabilities.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 33,
+      "legacy_record_key": "G3-05#1",
+      "control_id": "G3-05",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G3",
+      "legacy_title": "Opportunity and Revenue Engine",
+      "legacy_requirement": "Buyer evidence and willingness-to-pay are independently recorded",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-05",
+      "primary_wave": "W5",
+      "secondary_capabilities": [
+        "CAP-15",
+        "CAP-06",
+        "CAP-17",
+        "CAP-13"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "Opportunity discovery, commercial experiments, revenue evidence and pilots map primarily to W5 Opportunity Engine; Business Studio, commerce and security are cross-capabilities.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 34,
+      "legacy_record_key": "G3-06#1",
+      "control_id": "G3-06",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G3",
+      "legacy_title": "Opportunity and Revenue Engine",
+      "legacy_requirement": "Experiments include hypothesis, metric, cohort, stop rule and owner",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-05",
+      "primary_wave": "W5",
+      "secondary_capabilities": [
+        "CAP-15",
+        "CAP-06",
+        "CAP-17",
+        "CAP-13"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "Opportunity discovery, commercial experiments, revenue evidence and pilots map primarily to W5 Opportunity Engine; Business Studio, commerce and security are cross-capabilities.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 35,
+      "legacy_record_key": "G3-07#1",
+      "control_id": "G3-07",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G3",
+      "legacy_title": "Opportunity and Revenue Engine",
+      "legacy_requirement": "Prototype delivery is isolated from production and customer data",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-05",
+      "primary_wave": "W5",
+      "secondary_capabilities": [
+        "CAP-15",
+        "CAP-06",
+        "CAP-17",
+        "CAP-13"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "Opportunity discovery, commercial experiments, revenue evidence and pilots map primarily to W5 Opportunity Engine; Business Studio, commerce and security are cross-capabilities.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 36,
+      "legacy_record_key": "G3-08#1",
+      "control_id": "G3-08",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G3",
+      "legacy_title": "Opportunity and Revenue Engine",
+      "legacy_requirement": "Sales pipeline records consent, quote, contract, invoice and reconciliation",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-05",
+      "primary_wave": "W5",
+      "secondary_capabilities": [
+        "CAP-15",
+        "CAP-06",
+        "CAP-17",
+        "CAP-13"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "Opportunity discovery, commercial experiments, revenue evidence and pilots map primarily to W5 Opportunity Engine; Business Studio, commerce and security are cross-capabilities.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 37,
+      "legacy_record_key": "G3-09#1",
+      "control_id": "G3-09",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G3",
+      "legacy_title": "Opportunity and Revenue Engine",
+      "legacy_requirement": "Forecast, signed, invoiced, collected, refunded and net revenue are distinct",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-05",
+      "primary_wave": "W5",
+      "secondary_capabilities": [
+        "CAP-15",
+        "CAP-06",
+        "CAP-17",
+        "CAP-13"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "Opportunity discovery, commercial experiments, revenue evidence and pilots map primarily to W5 Opportunity Engine; Business Studio, commerce and security are cross-capabilities.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 38,
+      "legacy_record_key": "G3-10#1",
+      "control_id": "G3-10",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G3",
+      "legacy_title": "Opportunity and Revenue Engine",
+      "legacy_requirement": "One low-cost commercial pilot receives Owner approval and evidence review",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-05",
+      "primary_wave": "W5",
+      "secondary_capabilities": [
+        "CAP-15",
+        "CAP-06",
+        "CAP-17",
+        "CAP-13"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "Opportunity discovery, commercial experiments, revenue evidence and pilots map primarily to W5 Opportunity Engine; Business Studio, commerce and security are cross-capabilities.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 39,
+      "legacy_record_key": "G4-01#1",
+      "control_id": "G4-01",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G4",
+      "legacy_title": "Financial Operations and Accounting",
+      "legacy_requirement": "Accounting policy and jurisdiction profile reviewed by qualified adviser",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-10",
+      "primary_wave": "W8",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-11",
+        "CAP-12"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Accounting policy, journals, settlement, tax and close map to W8 Financial Operations.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 40,
+      "legacy_record_key": "G4-02#1",
+      "control_id": "G4-02",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G4",
+      "legacy_title": "Financial Operations and Accounting",
+      "legacy_requirement": "Chart of accounts, currencies, periods, tax codes and dimensions defined",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-10",
+      "primary_wave": "W8",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-11",
+        "CAP-12"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Accounting policy, journals, settlement, tax and close map to W8 Financial Operations.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 41,
+      "legacy_record_key": "G4-03#1",
+      "control_id": "G4-03",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G4",
+      "legacy_title": "Financial Operations and Accounting",
+      "legacy_requirement": "Double-entry journal enforces per-currency balance and immutable posting",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-10",
+      "primary_wave": "W8",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-11",
+        "CAP-12"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Accounting policy, journals, settlement, tax and close map to W8 Financial Operations.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 42,
+      "legacy_record_key": "G4-04#1",
+      "control_id": "G4-04",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G4",
+      "legacy_title": "Financial Operations and Accounting",
+      "legacy_requirement": "Corrections use reversal entries and preserve original journal history",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-10",
+      "primary_wave": "W8",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-11",
+        "CAP-12"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Accounting policy, journals, settlement, tax and close map to W8 Financial Operations.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 43,
+      "legacy_record_key": "G4-05#1",
+      "control_id": "G4-05",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G4",
+      "legacy_title": "Financial Operations and Accounting",
+      "legacy_requirement": "Invoices, receipts and statements stored with hashes and access controls",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-10",
+      "primary_wave": "W8",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-11",
+        "CAP-12"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Accounting policy, journals, settlement, tax and close map to W8 Financial Operations.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 44,
+      "legacy_record_key": "G4-06#1",
+      "control_id": "G4-06",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G4",
+      "legacy_title": "Financial Operations and Accounting",
+      "legacy_requirement": "Imports validate schema, deduplicate and quarantine unmatched transactions",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-10",
+      "primary_wave": "W8",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-11",
+        "CAP-12"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Accounting policy, journals, settlement, tax and close map to W8 Financial Operations.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 45,
+      "legacy_record_key": "G4-07#1",
+      "control_id": "G4-07",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G4",
+      "legacy_title": "Financial Operations and Accounting",
+      "legacy_requirement": "Bank/exchange/on-chain reconciliation is read-only and evidence-linked",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-10",
+      "primary_wave": "W8",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-11",
+        "CAP-12"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Accounting policy, journals, settlement, tax and close map to W8 Financial Operations.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 46,
+      "legacy_record_key": "G4-08#1",
+      "control_id": "G4-08",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G4",
+      "legacy_title": "Financial Operations and Accounting",
+      "legacy_requirement": "Valuation, cost basis, FX, fee and timestamp methodology documented",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-10",
+      "primary_wave": "W8",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-11",
+        "CAP-12"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Accounting policy, journals, settlement, tax and close map to W8 Financial Operations.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 47,
+      "legacy_record_key": "G4-09#1",
+      "control_id": "G4-09",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G4",
+      "legacy_title": "Financial Operations and Accounting",
+      "legacy_requirement": "Tax/VAT reports are labelled preliminary and professionally reviewed",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-10",
+      "primary_wave": "W8",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-11",
+        "CAP-12"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Accounting policy, journals, settlement, tax and close map to W8 Financial Operations.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 48,
+      "legacy_record_key": "G4-10#1",
+      "control_id": "G4-10",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G4",
+      "legacy_title": "Financial Operations and Accounting",
+      "legacy_requirement": "Monthly close, exception queue, independent review and audit export tested",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-10",
+      "primary_wave": "W8",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-11",
+        "CAP-12"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Accounting policy, journals, settlement, tax and close map to W8 Financial Operations.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 49,
+      "legacy_record_key": "G5-01#1",
+      "control_id": "G5-01",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G5",
+      "legacy_title": "Capital Intelligence and AQIL",
+      "legacy_requirement": "Market data catalog records license, delay, venue, quality and retention",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-12",
+      "primary_wave": "W10",
+      "secondary_capabilities": [
+        "CAP-15",
+        "CAP-13",
+        "CAP-09"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "AQIL, market data, research and paper execution map to W10 Institutional Capital Intelligence; security and optional token research remain cross-gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 50,
+      "legacy_record_key": "G5-02#1",
+      "control_id": "G5-02",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G5",
+      "legacy_title": "Capital Intelligence and AQIL",
+      "legacy_requirement": "Feeds detect stale, missing, outlier and unsynchronized observations",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-12",
+      "primary_wave": "W10",
+      "secondary_capabilities": [
+        "CAP-15",
+        "CAP-13",
+        "CAP-09"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "AQIL, market data, research and paper execution map to W10 Institutional Capital Intelligence; security and optional token research remain cross-gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 51,
+      "legacy_record_key": "G5-03#1",
+      "control_id": "G5-03",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G5",
+      "legacy_title": "Capital Intelligence and AQIL",
+      "legacy_requirement": "Bitpanda/Kraken/Coinbase/Binance EU terms and read-only scopes reviewed",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-12",
+      "primary_wave": "W10",
+      "secondary_capabilities": [
+        "CAP-15",
+        "CAP-13",
+        "CAP-09"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "AQIL, market data, research and paper execution map to W10 Institutional Capital Intelligence; security and optional token research remain cross-gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 52,
+      "legacy_record_key": "G5-04#1",
+      "control_id": "G5-04",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G5",
+      "legacy_title": "Capital Intelligence and AQIL",
+      "legacy_requirement": "Solana on-chain data lineage and public RPC quotas documented",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-12",
+      "primary_wave": "W10",
+      "secondary_capabilities": [
+        "CAP-15",
+        "CAP-13",
+        "CAP-09"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "AQIL, market data, research and paper execution map to W10 Institutional Capital Intelligence; security and optional token research remain cross-gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 53,
+      "legacy_record_key": "G5-05#1",
+      "control_id": "G5-05",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G5",
+      "legacy_title": "Capital Intelligence and AQIL",
+      "legacy_requirement": "Pump.fun bonding-curve/liquidity/holder risk research is non-executing",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-12",
+      "primary_wave": "W10",
+      "secondary_capabilities": [
+        "CAP-15",
+        "CAP-13",
+        "CAP-09"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "AQIL, market data, research and paper execution map to W10 Institutional Capital Intelligence; security and optional token research remain cross-gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 54,
+      "legacy_record_key": "G5-06#1",
+      "control_id": "G5-06",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G5",
+      "legacy_title": "Capital Intelligence and AQIL",
+      "legacy_requirement": "DeFi registry assesses contracts, admin keys, oracles, bridges and incidents",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-12",
+      "primary_wave": "W10",
+      "secondary_capabilities": [
+        "CAP-15",
+        "CAP-13",
+        "CAP-09"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "AQIL, market data, research and paper execution map to W10 Institutional Capital Intelligence; security and optional token research remain cross-gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 55,
+      "legacy_record_key": "G5-07#1",
+      "control_id": "G5-07",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G5",
+      "legacy_title": "Capital Intelligence and AQIL",
+      "legacy_requirement": "Research uses preregistered hypotheses, baselines and walk-forward validation",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-12",
+      "primary_wave": "W10",
+      "secondary_capabilities": [
+        "CAP-15",
+        "CAP-13",
+        "CAP-09"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "AQIL, market data, research and paper execution map to W10 Institutional Capital Intelligence; security and optional token research remain cross-gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 56,
+      "legacy_record_key": "G5-08#1",
+      "control_id": "G5-08",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G5",
+      "legacy_title": "Capital Intelligence and AQIL",
+      "legacy_requirement": "Paper execution simulates fills, latency, fees, slippage and reconciliation",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-12",
+      "primary_wave": "W10",
+      "secondary_capabilities": [
+        "CAP-15",
+        "CAP-13",
+        "CAP-09"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "AQIL, market data, research and paper execution map to W10 Institutional Capital Intelligence; security and optional token research remain cross-gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 57,
+      "legacy_record_key": "G5-09#1",
+      "control_id": "G5-09",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G5",
+      "legacy_title": "Capital Intelligence and AQIL",
+      "legacy_requirement": "Risk engine tests exposure, concentration, drawdown, liquidity and kill switch",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-12",
+      "primary_wave": "W10",
+      "secondary_capabilities": [
+        "CAP-15",
+        "CAP-13",
+        "CAP-09"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "AQIL, market data, research and paper execution map to W10 Institutional Capital Intelligence; security and optional token research remain cross-gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 58,
+      "legacy_record_key": "G5-10#1",
+      "control_id": "G5-10",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G5",
+      "legacy_title": "Capital Intelligence and AQIL",
+      "legacy_requirement": "No HFT or alpha claim without measured, repeatable net-of-cost evidence",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-12",
+      "primary_wave": "W10",
+      "secondary_capabilities": [
+        "CAP-15",
+        "CAP-13",
+        "CAP-09"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "AQIL, market data, research and paper execution map to W10 Institutional Capital Intelligence; security and optional token research remain cross-gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 59,
+      "legacy_record_key": "G6-01#1",
+      "control_id": "G6-01",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G6",
+      "legacy_title": "Risk, Compliance and Security",
+      "legacy_requirement": "Threat model covers prompt injection, credentials, SSRF and privilege escalation",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-13",
+      "primary_wave": "W1",
+      "secondary_capabilities": [
+        "CAP-14",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Threat model, privacy, authorization, security testing, red team, incident response and reviewer integrity map to W1 security controls.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 60,
+      "legacy_record_key": "G6-02#1",
+      "control_id": "G6-02",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G6",
+      "legacy_title": "Risk, Compliance and Security",
+      "legacy_requirement": "Data classification, retention, privacy and compartment boundaries enforced",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-13",
+      "primary_wave": "W1",
+      "secondary_capabilities": [
+        "CAP-14",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Threat model, privacy, authorization, security testing, red team, incident response and reviewer integrity map to W1 security controls.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 61,
+      "legacy_record_key": "G6-03#1",
+      "control_id": "G6-03",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G6",
+      "legacy_title": "Risk, Compliance and Security",
+      "legacy_requirement": "Dependency inventory, license and vulnerability review documented",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-13",
+      "primary_wave": "W1",
+      "secondary_capabilities": [
+        "CAP-14",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Threat model, privacy, authorization, security testing, red team, incident response and reviewer integrity map to W1 security controls.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 62,
+      "legacy_record_key": "G6-04#1",
+      "control_id": "G6-04",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G6",
+      "legacy_title": "Risk, Compliance and Security",
+      "legacy_requirement": "AuthZ, replay, CSRF/SSRF, DNS rebinding and redirect tests pass",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-13",
+      "primary_wave": "W1",
+      "secondary_capabilities": [
+        "CAP-14",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Threat model, privacy, authorization, security testing, red team, incident response and reviewer integrity map to W1 security controls.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 63,
+      "legacy_record_key": "G6-05#1",
+      "control_id": "G6-05",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G6",
+      "legacy_title": "Risk, Compliance and Security",
+      "legacy_requirement": "Artifact ACL, path traversal, zip bomb and ledger tampering tests pass",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-13",
+      "primary_wave": "W1",
+      "secondary_capabilities": [
+        "CAP-14",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Threat model, privacy, authorization, security testing, red team, incident response and reviewer integrity map to W1 security controls.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 64,
+      "legacy_record_key": "G6-06#1",
+      "control_id": "G6-06",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G6",
+      "legacy_title": "Risk, Compliance and Security",
+      "legacy_requirement": "Independent red-team review covers runtime, policy, accounting and wallet boundary",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-13",
+      "primary_wave": "W1",
+      "secondary_capabilities": [
+        "CAP-14",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Threat model, privacy, authorization, security testing, red team, incident response and reviewer integrity map to W1 security controls.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 65,
+      "legacy_record_key": "G6-07#1",
+      "control_id": "G6-07",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G6",
+      "legacy_title": "Risk, Compliance and Security",
+      "legacy_requirement": "Greece/EU legal and compliance matrix records verified advice and unknowns",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-13",
+      "primary_wave": "W1",
+      "secondary_capabilities": [
+        "CAP-14",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Threat model, privacy, authorization, security testing, red team, incident response and reviewer integrity map to W1 security controls.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 66,
+      "legacy_record_key": "G6-08#1",
+      "control_id": "G6-08",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G6",
+      "legacy_title": "Risk, Compliance and Security",
+      "legacy_requirement": "Incident response and credential rotation playbooks are tested",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-13",
+      "primary_wave": "W1",
+      "secondary_capabilities": [
+        "CAP-14",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Threat model, privacy, authorization, security testing, red team, incident response and reviewer integrity map to W1 security controls.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 67,
+      "legacy_record_key": "G6-09#1",
+      "control_id": "G6-09",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G6",
+      "legacy_title": "Risk, Compliance and Security",
+      "legacy_requirement": "Provider, worker, division, scheduler and finance kill-switch drills pass",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-13",
+      "primary_wave": "W1",
+      "secondary_capabilities": [
+        "CAP-14",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Threat model, privacy, authorization, security testing, red team, incident response and reviewer integrity map to W1 security controls.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 68,
+      "legacy_record_key": "G6-10#1",
+      "control_id": "G6-10",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G6",
+      "legacy_title": "Risk, Compliance and Security",
+      "legacy_requirement": "No unresolved critical/high security findings at release gate",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-13",
+      "primary_wave": "W1",
+      "secondary_capabilities": [
+        "CAP-14",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Threat model, privacy, authorization, security testing, red team, incident response and reviewer integrity map to W1 security controls.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 69,
+      "legacy_record_key": "G7-01#1",
+      "control_id": "G7-01",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G7",
+      "legacy_title": "Continuous Learning and Academy",
+      "legacy_requirement": "Role competencies have measurable rubrics and evidence requirements",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-04",
+      "primary_wave": "W4",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-03",
+        "CAP-13"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "Competency, Academy, mentorship, grading, learning memory and agent lifecycle map to W4 Academy and adaptive workforce.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 70,
+      "legacy_record_key": "G7-02#1",
+      "control_id": "G7-02",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G7",
+      "legacy_title": "Continuous Learning and Academy",
+      "legacy_requirement": "Pilot agents complete baseline and practical assessments",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-04",
+      "primary_wave": "W4",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-03",
+        "CAP-13"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "Competency, Academy, mentorship, grading, learning memory and agent lifecycle map to W4 Academy and adaptive workforce.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 71,
+      "legacy_record_key": "G7-03#1",
+      "control_id": "G7-03",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G7",
+      "legacy_title": "Continuous Learning and Academy",
+      "legacy_requirement": "Mentorship and cross-domain learning enforce compartment policy",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-04",
+      "primary_wave": "W4",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-03",
+        "CAP-13"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "Competency, Academy, mentorship, grading, learning memory and agent lifecycle map to W4 Academy and adaptive workforce.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 72,
+      "legacy_record_key": "G7-04#1",
+      "control_id": "G7-04",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G7",
+      "legacy_title": "Continuous Learning and Academy",
+      "legacy_requirement": "Independent grading includes calibration, appeals and expiry",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-04",
+      "primary_wave": "W4",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-03",
+        "CAP-13"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "Competency, Academy, mentorship, grading, learning memory and agent lifecycle map to W4 Academy and adaptive workforce.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 73,
+      "legacy_record_key": "G7-05#1",
+      "control_id": "G7-05",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G7",
+      "legacy_title": "Continuous Learning and Academy",
+      "legacy_requirement": "Memory proposals preserve provenance, privacy and contradiction handling",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-04",
+      "primary_wave": "W4",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-03",
+        "CAP-13"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "Competency, Academy, mentorship, grading, learning memory and agent lifecycle map to W4 Academy and adaptive workforce.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 74,
+      "legacy_record_key": "G7-06#1",
+      "control_id": "G7-06",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G7",
+      "legacy_title": "Continuous Learning and Academy",
+      "legacy_requirement": "Competence and XP never grant or expand permissions",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-04",
+      "primary_wave": "W4",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-03",
+        "CAP-13"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "Competency, Academy, mentorship, grading, learning memory and agent lifecycle map to W4 Academy and adaptive workforce.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 75,
+      "legacy_record_key": "G7-07#1",
+      "control_id": "G7-07",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G7",
+      "legacy_title": "Continuous Learning and Academy",
+      "legacy_requirement": "Model/agent tournaments use hidden tests and anti-gaming controls",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-04",
+      "primary_wave": "W4",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-03",
+        "CAP-13"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "Competency, Academy, mentorship, grading, learning memory and agent lifecycle map to W4 Academy and adaptive workforce.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 76,
+      "legacy_record_key": "G7-08#1",
+      "control_id": "G7-08",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G7",
+      "legacy_title": "Continuous Learning and Academy",
+      "legacy_requirement": "Agent lifecycle supports probation, suspension, retraining and retirement",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-04",
+      "primary_wave": "W4",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-03",
+        "CAP-13"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "Competency, Academy, mentorship, grading, learning memory and agent lifecycle map to W4 Academy and adaptive workforce.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 77,
+      "legacy_record_key": "G8-01#1",
+      "control_id": "G8-01",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G8",
+      "legacy_title": "Products and Asset Registry",
+      "legacy_requirement": "Registry covers products, services, divisions, tools, providers and datasets",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-16",
+      "primary_wave": "W0",
+      "secondary_capabilities": [
+        "CAP-17",
+        "CAP-13"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "Canonical product/asset/provider registry and lifecycle/ownership maps to W0 institutional portfolio and Digital Twin, with W6 commerce dependencies.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 78,
+      "legacy_record_key": "G8-02#1",
+      "control_id": "G8-02",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G8",
+      "legacy_title": "Products and Asset Registry",
+      "legacy_requirement": "Lifecycle states distinguish proposed, approved, connected and healthy",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-16",
+      "primary_wave": "W0",
+      "secondary_capabilities": [
+        "CAP-17",
+        "CAP-13"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "Canonical product/asset/provider registry and lifecycle/ownership maps to W0 institutional portfolio and Digital Twin, with W6 commerce dependencies.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 79,
+      "legacy_record_key": "G8-03#1",
+      "control_id": "G8-03",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G8",
+      "legacy_title": "Products and Asset Registry",
+      "legacy_requirement": "Each active asset has owner, purpose, license, cost, quota and data class",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-16",
+      "primary_wave": "W0",
+      "secondary_capabilities": [
+        "CAP-17",
+        "CAP-13"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "Canonical product/asset/provider registry and lifecycle/ownership maps to W0 institutional portfolio and Digital Twin, with W6 commerce dependencies.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 80,
+      "legacy_record_key": "G8-04#1",
+      "control_id": "G8-04",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G8",
+      "legacy_title": "Products and Asset Registry",
+      "legacy_requirement": "Permissions, dependencies, SLA, risk, evidence and rollback are recorded",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-16",
+      "primary_wave": "W0",
+      "secondary_capabilities": [
+        "CAP-17",
+        "CAP-13"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "Canonical product/asset/provider registry and lifecycle/ownership maps to W0 institutional portfolio and Digital Twin, with W6 commerce dependencies.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 81,
+      "legacy_record_key": "G8-05#1",
+      "control_id": "G8-05",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G8",
+      "legacy_title": "Products and Asset Registry",
+      "legacy_requirement": "Terms, quota and health are periodically re-verified with expiry alerts",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-16",
+      "primary_wave": "W0",
+      "secondary_capabilities": [
+        "CAP-17",
+        "CAP-13"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "Canonical product/asset/provider registry and lifecycle/ownership maps to W0 institutional portfolio and Digital Twin, with W6 commerce dependencies.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 82,
+      "legacy_record_key": "G8-06#1",
+      "control_id": "G8-06",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G8",
+      "legacy_title": "Products and Asset Registry",
+      "legacy_requirement": "Division expansion requires demand, owner, objective, risk and exit criteria",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-16",
+      "primary_wave": "W0",
+      "secondary_capabilities": [
+        "CAP-17",
+        "CAP-13"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "Canonical product/asset/provider registry and lifecycle/ownership maps to W0 institutional portfolio and Digital Twin, with W6 commerce dependencies.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 83,
+      "legacy_record_key": "G8-07#1",
+      "control_id": "G8-07",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G8",
+      "legacy_title": "Products and Asset Registry",
+      "legacy_requirement": "Decommissioning revokes access and preserves accounting/data obligations",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-16",
+      "primary_wave": "W0",
+      "secondary_capabilities": [
+        "CAP-17",
+        "CAP-13"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "Canonical product/asset/provider registry and lifecycle/ownership maps to W0 institutional portfolio and Digital Twin, with W6 commerce dependencies.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 84,
+      "legacy_record_key": "G9-01#1",
+      "control_id": "G9-01",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G9",
+      "legacy_title": "Production Readiness and Continuous Operations",
+      "legacy_requirement": "Deployment topology and threat model approved; local-first retained by default",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-14",
+      "primary_wave": "W11",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Production readiness, recovery, monitoring, pilots, CI, backup and release gates map to W11 production integration.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 85,
+      "legacy_record_key": "G9-02#1",
+      "control_id": "G9-02",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G9",
+      "legacy_title": "Production Readiness and Continuous Operations",
+      "legacy_requirement": "Infrastructure and hosting costs are reviewed before any provisioning",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-14",
+      "primary_wave": "W11",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Production readiness, recovery, monitoring, pilots, CI, backup and release gates map to W11 production integration.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 86,
+      "legacy_record_key": "G9-03#1",
+      "control_id": "G9-03",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G9",
+      "legacy_title": "Production Readiness and Continuous Operations",
+      "legacy_requirement": "Logs, metrics, traces, health checks and redaction are implemented",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-14",
+      "primary_wave": "W11",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Production readiness, recovery, monitoring, pilots, CI, backup and release gates map to W11 production integration.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 87,
+      "legacy_record_key": "G9-04#1",
+      "control_id": "G9-04",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G9",
+      "legacy_title": "Production Readiness and Continuous Operations",
+      "legacy_requirement": "Backups and restore drills prove documented RPO/RTO",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-14",
+      "primary_wave": "W11",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Production readiness, recovery, monitoring, pilots, CI, backup and release gates map to W11 production integration.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 88,
+      "legacy_record_key": "G9-05#1",
+      "control_id": "G9-05",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G9",
+      "legacy_title": "Production Readiness and Continuous Operations",
+      "legacy_requirement": "Runbooks, escalation ownership and incident drills are complete",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-14",
+      "primary_wave": "W11",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Production readiness, recovery, monitoring, pilots, CI, backup and release gates map to W11 production integration.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 89,
+      "legacy_record_key": "G9-06#1",
+      "control_id": "G9-06",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G9",
+      "legacy_title": "Production Readiness and Continuous Operations",
+      "legacy_requirement": "E2E covers mission, execution, review, approval, cancellation and recovery",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-14",
+      "primary_wave": "W11",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Production readiness, recovery, monitoring, pilots, CI, backup and release gates map to W11 production integration.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 90,
+      "legacy_record_key": "G9-07#1",
+      "control_id": "G9-07",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G9",
+      "legacy_title": "Production Readiness and Continuous Operations",
+      "legacy_requirement": "Load and concurrency tests enforce resource ceilings",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-14",
+      "primary_wave": "W11",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Production readiness, recovery, monitoring, pilots, CI, backup and release gates map to W11 production integration.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 91,
+      "legacy_record_key": "G9-08#1",
+      "control_id": "G9-08",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G9",
+      "legacy_title": "Production Readiness and Continuous Operations",
+      "legacy_requirement": "Release gate includes CI, SBOM, review, rollback and Owner approval",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-14",
+      "primary_wave": "W11",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Production readiness, recovery, monitoring, pilots, CI, backup and release gates map to W11 production integration.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 92,
+      "legacy_record_key": "G9-09#1",
+      "control_id": "G9-09",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G9",
+      "legacy_title": "Production Readiness and Continuous Operations",
+      "legacy_requirement": "Seven-day then 30-day controlled pilot has independently reviewed metrics",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-14",
+      "primary_wave": "W11",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Production readiness, recovery, monitoring, pilots, CI, backup and release gates map to W11 production integration.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 93,
+      "legacy_record_key": "G9-10#1",
+      "control_id": "G9-10",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G9",
+      "legacy_title": "Production Readiness and Continuous Operations",
+      "legacy_requirement": "Quarterly access recertification, key rotation and policy review are scheduled",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-14",
+      "primary_wave": "W11",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Production readiness, recovery, monitoring, pilots, CI, backup and release gates map to W11 production integration.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 94,
+      "legacy_record_key": "G3-11#1",
+      "control_id": "G3-11",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G3",
+      "legacy_title": "Opportunity and Revenue Engine",
+      "legacy_requirement": "Commercial experiments preserve lawful demand evidence, consent/legal basis, source provenance, buyer-data minimization and explicit stop criteria.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-05",
+      "primary_wave": "W5",
+      "secondary_capabilities": [
+        "CAP-15",
+        "CAP-06",
+        "CAP-17",
+        "CAP-13"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "Opportunity discovery, commercial experiments, revenue evidence and pilots map primarily to W5 Opportunity Engine; Business Studio, commerce and security are cross-capabilities.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 95,
+      "legacy_record_key": "G6-11#1",
+      "control_id": "G6-11",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G6",
+      "legacy_title": "Risk, Compliance and Security",
+      "legacy_requirement": "Independent reviewer identity is resolved from a trusted live session and current category/asset clearance; caller-supplied IDs or role labels are rejected.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-13",
+      "primary_wave": "W1",
+      "secondary_capabilities": [
+        "CAP-14",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Threat model, privacy, authorization, security testing, red team, incident response and reviewer integrity map to W1 security controls.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 96,
+      "legacy_record_key": "G6-12#1",
+      "control_id": "G6-12",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G6",
+      "legacy_title": "Risk, Compliance and Security",
+      "legacy_requirement": "Artifact authorship is resolved from trusted version-bound provenance; review cases bind asset/version/hash and enforce author/reviewer separation and distinct category reviewers.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-13",
+      "primary_wave": "W1",
+      "secondary_capabilities": [
+        "CAP-14",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Threat model, privacy, authorization, security testing, red team, incident response and reviewer integrity map to W1 security controls.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 97,
+      "legacy_record_key": "G8-08#1",
+      "control_id": "G8-08",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G8",
+      "legacy_title": "Financial Operations and Accounting",
+      "legacy_requirement": "Order, capture, provider payout, bank settlement, refunds, chargebacks, fees, tax liabilities and accounting journals remain distinct and are reconciled from authoritative evidence.",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-10",
+      "primary_wave": "W8",
+      "secondary_capabilities": [
+        "CAP-17",
+        "CAP-13",
+        "CAP-16"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "Payment/order/settlement/revenue and separate Whetzy financial reporting map to W8 accounting and operations; commerce and compartment boundaries are cross-gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 98,
+      "legacy_record_key": "G9-11#1",
+      "control_id": "G9-11",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G9",
+      "legacy_title": "Production Readiness and Continuous Operations",
+      "legacy_requirement": "Release readiness requires immutable independent FUNCTIONAL/TECHNICAL/SECURITY/LICENSE reviews, rights evidence, version/hash-bound release manifest and separate explicit Owner authorization.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-14",
+      "primary_wave": "W11",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Production readiness, recovery, monitoring, pilots, CI, backup and release gates map to W11 production integration.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 99,
+      "legacy_record_key": "G6-13#1",
+      "control_id": "G6-13",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G6",
+      "legacy_title": "Commercial Product Catalogue",
+      "legacy_requirement": "Offers are immutable, version-bound to Founder-approved releases, contain explicit product, price, billing, fulfillment, terms and support metadata, and require separate Owner approval before channel configuration.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-17",
+      "primary_wave": "W6",
+      "secondary_capabilities": [
+        "CAP-06",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Immutable commercial product catalogue and offer governance map to W6 commerce/distribution.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 100,
+      "legacy_record_key": "G6-14#1",
+      "control_id": "G6-14",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G6",
+      "legacy_title": "Distribution Channel Governance",
+      "legacy_requirement": "Each storefront or marketplace adapter is separately assessed for provider terms, jurisdiction, data processing, fees, refunds, consumer rights, channel permissions and explicit Owner activation; no default publishing.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-17",
+      "primary_wave": "W6",
+      "secondary_capabilities": [
+        "CAP-06",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Distribution channel and marketplace activation controls map to W6 commerce with security/legal cross-gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 101,
+      "legacy_record_key": "G8-09#1",
+      "control_id": "G8-09",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G8",
+      "legacy_title": "Payment and Order Integrity",
+      "legacy_requirement": "Payment notifications require provider signature verification, replay protection, idempotent order state transitions, separate authorization/capture/refund/chargeback states and reconciliation to provider payout and bank settlement.",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-10",
+      "primary_wave": "W8",
+      "secondary_capabilities": [
+        "CAP-17",
+        "CAP-13",
+        "CAP-16"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "Payment/order/settlement/revenue and separate Whetzy financial reporting map to W8 accounting and operations; commerce and compartment boundaries are cross-gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 102,
+      "legacy_record_key": "G8-10#1",
+      "control_id": "G8-10",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G8",
+      "legacy_title": "Order and Payment Event Integrity",
+      "legacy_requirement": "Commercial orders bind to Owner-approved immutable offers; payment events are accepted only through provider-specific signature verification, exact amount/currency checks, replay protection and idempotent state transitions; no charge or refund is initiated.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-10",
+      "primary_wave": "W8",
+      "secondary_capabilities": [
+        "CAP-17",
+        "CAP-13",
+        "CAP-16"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "Payment/order/settlement/revenue and separate Whetzy financial reporting map to W8 accounting and operations; commerce and compartment boundaries are cross-gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 103,
+      "legacy_record_key": "G8-11#1",
+      "control_id": "G8-11",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G8",
+      "legacy_title": "Settlement and Fulfillment Separation",
+      "legacy_requirement": "Captured payments remain unsettled until payout evidence reconciles gross, fees and net; fulfillment intents are created only after settlement and remain undelivered until an approved fulfillment adapter executes.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-10",
+      "primary_wave": "W8",
+      "secondary_capabilities": [
+        "CAP-17",
+        "CAP-13",
+        "CAP-16"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "Payment/order/settlement/revenue and separate Whetzy financial reporting map to W8 accounting and operations; commerce and compartment boundaries are cross-gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 104,
+      "legacy_record_key": "G8-12#1",
+      "control_id": "G8-12",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G8",
+      "legacy_title": "Subscription Lifecycle Integrity",
+      "legacy_requirement": "Recurring subscriptions are bound to settled orders and immutable offers; provider events require signature verification, replay protection and bounded state transitions; cancellation requests are recorded separately from provider-side cancellation.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-10",
+      "primary_wave": "W8",
+      "secondary_capabilities": [
+        "CAP-17",
+        "CAP-13",
+        "CAP-16"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "Payment/order/settlement/revenue and separate Whetzy financial reporting map to W8 accounting and operations; commerce and compartment boundaries are cross-gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 105,
+      "legacy_record_key": "G6-15#1",
+      "control_id": "G6-15",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G6",
+      "legacy_title": "Customer Success and Privacy",
+      "legacy_requirement": "Support cases minimize customer identity, retain auditable status events, enforce Owner authority for case decisions and escalate privacy complaints and high-severity cases.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-06",
+      "primary_wave": "W6",
+      "secondary_capabilities": [
+        "CAP-17",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Customer support, privacy and product operations map to W6 Business Studio with commerce and privacy cross-gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 106,
+      "legacy_record_key": "G8-13#1",
+      "control_id": "G8-13",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G8",
+      "legacy_title": "Revenue Assurance Evidence",
+      "legacy_requirement": "Revenue summaries distinguish order, capture, settlement evidence, fees and documented costs; tax, bank reconciliation, accounting posting and distributable cash remain explicitly unresolved until authoritative integrations and review.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-10",
+      "primary_wave": "W8",
+      "secondary_capabilities": [
+        "CAP-17",
+        "CAP-13",
+        "CAP-16"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "Payment/order/settlement/revenue and separate Whetzy financial reporting map to W8 accounting and operations; commerce and compartment boundaries are cross-gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 107,
+      "legacy_record_key": "G2-09#1",
+      "control_id": "G2-09",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G2",
+      "legacy_title": "Deliberation and voting integrity",
+      "legacy_requirement": "Enforce policy-driven quorum, thresholds, abstention, recusal, no self-review, immutable vote identity and concurrent duplicate-vote protection.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-02",
+      "primary_wave": "W2",
+      "secondary_capabilities": [
+        "CAP-16",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Executive intelligence, governance workflows and Mission Control are primarily W2; institutional governance and security remain shared dependencies.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 108,
+      "legacy_record_key": "G3-12#1",
+      "control_id": "G3-12",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G3",
+      "legacy_title": "Decision ledger and implementation follow-through",
+      "legacy_requirement": "Resolutions, dissent, evidence, Owner ratification, implementation tasks and post-implementation reviews are linked and append-only.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-16",
+      "primary_wave": "W0",
+      "secondary_capabilities": [
+        "CAP-02",
+        "CAP-03"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Decision provenance, implementation follow-through and institutional memory are canonical operating-model records, surfaced through JARVIS and memory.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 109,
+      "legacy_record_key": "G5-11#1",
+      "control_id": "G5-11",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G5",
+      "legacy_title": "Research and signal governance adapters",
+      "legacy_requirement": "ResearchSignalService and InstitutionalPulse integrate through common docket/evidence contracts without duplicating their specialized review logic.",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-05",
+      "primary_wave": "W5",
+      "secondary_capabilities": [
+        "CAP-16",
+        "CAP-18"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Research signal governance and Institutional Pulse adapters are W5 research governance cross-linked to the Institute.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 110,
+      "legacy_record_key": "G6-16#1",
+      "control_id": "G6-16",
+      "duplicate_id_collision": true,
+      "legacy_phase": "G6",
+      "legacy_title": "Venture and product decision governance",
+      "legacy_requirement": "Venture gates and release decisions consume institutional resolutions while all existing Owner release, legal, security and financial gates remain mandatory.",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-06",
+      "primary_wave": "W6",
+      "secondary_capabilities": [
+        "CAP-16",
+        "CAP-17"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Venture and product decisions consume institutional governance and release gates within W6.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 111,
+      "legacy_record_key": "G11-04#1",
+      "control_id": "G11-04",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G11",
+      "legacy_title": "Mission Control governance workspace",
+      "legacy_requirement": "Authenticated UI reflects real sessions and events from canonical records; no fabricated attendance, deliberation or agent presence.",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-02",
+      "primary_wave": "W2",
+      "secondary_capabilities": [
+        "CAP-16",
+        "CAP-14"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Authenticated Mission Control governance workspace maps to W2 executive intelligence, with institutional source and production gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 112,
+      "legacy_record_key": "GOV-01#1",
+      "control_id": "GOV-01",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G0",
+      "legacy_title": "Governance repository and PR topology",
+      "legacy_requirement": "Reconcile merged governance baseline, all open PR ancestry, changed paths and divergent branches before integration.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-16",
+      "primary_wave": "W0",
+      "secondary_capabilities": [
+        "CAP-14",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Repository baseline, constitutional source of truth, ownership boundary and canonical inventory belong to W0; release/verification and security are cross-gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 113,
+      "legacy_record_key": "GOV-02#1",
+      "control_id": "GOV-02",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G0",
+      "legacy_title": "Canonical constitutional source of truth",
+      "legacy_requirement": "Reconcile chamber rules, department registry, 39 agent identities, role definitions and reserved Owner powers without duplicating records.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-16",
+      "primary_wave": "W0",
+      "secondary_capabilities": [
+        "CAP-14",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Repository baseline, constitutional source of truth, ownership boundary and canonical inventory belong to W0; release/verification and security are cross-gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 114,
+      "legacy_record_key": "GOV-03#1",
+      "control_id": "GOV-03",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G1",
+      "legacy_title": "Authenticated institutional principal binding",
+      "legacy_requirement": "Every governance action binds a verified runtime principal, session, agent identity, seat, mandate and scope; raw actor IDs are insufficient.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-01",
+      "primary_wave": "W1",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Runtime lifecycle, principals, scheduler, model gateway and scoped control-plane foundations belong to W1.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 115,
+      "legacy_record_key": "GOV-04#1",
+      "control_id": "GOV-04",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G2",
+      "legacy_title": "Unified institutional governance engine",
+      "legacy_requirement": "One durable engine coordinates councils, chambers and committees through shared contracts while preserving specialist services.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-02",
+      "primary_wave": "W2",
+      "secondary_capabilities": [
+        "CAP-16",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Executive intelligence, governance workflows and Mission Control are primarily W2; institutional governance and security remain shared dependencies.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 116,
+      "legacy_record_key": "GOV-05#1",
+      "control_id": "GOV-05",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G2",
+      "legacy_title": "Seat, mandate and representation registry",
+      "legacy_requirement": "Seats have explicit eligibility, appointment evidence, tenure, voting scope, conflicts, recusal and succession history.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-02",
+      "primary_wave": "W2",
+      "secondary_capabilities": [
+        "CAP-16",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Executive intelligence, governance workflows and Mission Control are primarily W2; institutional governance and security remain shared dependencies.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 117,
+      "legacy_record_key": "GOV-06#1",
+      "control_id": "GOV-06",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G2",
+      "legacy_title": "Meeting and docket lifecycle",
+      "legacy_requirement": "Create, convene, suspend, resume and close sessions with agendas, source packs, motions, amendments, attendance and minutes.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-02",
+      "primary_wave": "W2",
+      "secondary_capabilities": [
+        "CAP-16",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Executive intelligence, governance workflows and Mission Control are primarily W2; institutional governance and security remain shared dependencies.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 118,
+      "legacy_record_key": "GOV-07#1",
+      "control_id": "GOV-07",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G2",
+      "legacy_title": "Deliberation and voting integrity",
+      "legacy_requirement": "Enforce policy-driven quorum, thresholds, abstention, recusal, no self-review, immutable vote identity and concurrent duplicate-vote protection.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-02",
+      "primary_wave": "W2",
+      "secondary_capabilities": [
+        "CAP-16",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Executive intelligence, governance workflows and Mission Control are primarily W2; institutional governance and security remain shared dependencies.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 119,
+      "legacy_record_key": "GOV-08#1",
+      "control_id": "GOV-08",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G3",
+      "legacy_title": "Decision ledger and implementation follow-through",
+      "legacy_requirement": "Resolutions, dissent, evidence, Owner ratification, implementation tasks and post-implementation reviews are linked and append-only.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-16",
+      "primary_wave": "W0",
+      "secondary_capabilities": [
+        "CAP-02",
+        "CAP-03"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Decision provenance, implementation follow-through and institutional memory are canonical operating-model records, surfaced through JARVIS and memory.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 120,
+      "legacy_record_key": "GOV-09#1",
+      "control_id": "GOV-09",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G4",
+      "legacy_title": "Merit, career and succession integration",
+      "legacy_requirement": "Eligibility and nominations consume verified competence and independent evidence; reputation never grants authority or permissions.",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-04",
+      "primary_wave": "W4",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-03",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Merit, career, succession, competency and Academy pathways map to W4 Academy and CAP-18 workforce adaptation.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 121,
+      "legacy_record_key": "GOV-10#1",
+      "control_id": "GOV-10",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G5",
+      "legacy_title": "Research and signal governance adapters",
+      "legacy_requirement": "ResearchSignalService and InstitutionalPulse integrate through common docket/evidence contracts without duplicating specialized review logic.",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-05",
+      "primary_wave": "W5",
+      "secondary_capabilities": [
+        "CAP-16",
+        "CAP-18"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Research and Institutional Pulse adapters map to W5 and the Institute's scientific governance.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 122,
+      "legacy_record_key": "GOV-11#1",
+      "control_id": "GOV-11",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G6",
+      "legacy_title": "Venture and product decision governance",
+      "legacy_requirement": "Venture gates and release decisions consume institutional resolutions while all existing Owner release, legal, security and financial gates remain mandatory.",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-06",
+      "primary_wave": "W6",
+      "secondary_capabilities": [
+        "CAP-16",
+        "CAP-17"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Venture/product decision governance is W6 Business Studio and commerce, consuming canonical governance.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 123,
+      "legacy_record_key": "GOV-12#1",
+      "control_id": "GOV-12",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G11",
+      "legacy_title": "Mission Control governance workspace",
+      "legacy_requirement": "Authenticated UI reflects real sessions and events from canonical records; no fabricated attendance, deliberation or agent presence.",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-02",
+      "primary_wave": "W2",
+      "secondary_capabilities": [
+        "CAP-16",
+        "CAP-14"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Authenticated Mission Control governance workspace maps to W2 executive intelligence, with institutional source and production gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 124,
+      "legacy_record_key": "WH-01#1",
+      "control_id": "WH-01",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G0",
+      "legacy_title": "Whetzy ownership, legal and asset boundary",
+      "legacy_requirement": "Verify Whetzy ownership, IP, brand, customer and fund separation before any connector is enabled.",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-16",
+      "primary_wave": "W0",
+      "secondary_capabilities": [
+        "CAP-14",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Repository baseline, constitutional source of truth, ownership boundary and canonical inventory belong to W0; release/verification and security are cross-gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 125,
+      "legacy_record_key": "WH-02#1",
+      "control_id": "WH-02",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G0",
+      "legacy_title": "Canonical Whetzy integration inventory",
+      "legacy_requirement": "Inventory actual repositories, providers, data classes, environments, metrics and current operational workflows.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-16",
+      "primary_wave": "W0",
+      "secondary_capabilities": [
+        "CAP-14",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Repository baseline, constitutional source of truth, ownership boundary and canonical inventory belong to W0; release/verification and security are cross-gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 126,
+      "legacy_record_key": "WH-03#1",
+      "control_id": "WH-03",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G1",
+      "legacy_title": "Scoped Whetzy control-plane contracts",
+      "legacy_requirement": "Versioned contracts exist for GitHub, product intelligence, business intelligence, operational control and governance.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-01",
+      "primary_wave": "W1",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Runtime lifecycle, principals, scheduler, model gateway and scoped control-plane foundations belong to W1.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 127,
+      "legacy_record_key": "WH-04#1",
+      "control_id": "WH-04",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G1",
+      "legacy_title": "Authenticated principal and revocation",
+      "legacy_requirement": "Every Whetzy action binds an authenticated runtime principal, scoped mandate, expiry and revocation path.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-01",
+      "primary_wave": "W1",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Runtime lifecycle, principals, scheduler, model gateway and scoped control-plane foundations belong to W1.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 128,
+      "legacy_record_key": "WH-05#1",
+      "control_id": "WH-05",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G2",
+      "legacy_title": "Whetzy Executive Director role",
+      "legacy_requirement": "Role reports to WI and FGT, has a verified appointment, and does not duplicate JARVIS or governance.",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-02",
+      "primary_wave": "W2",
+      "secondary_capabilities": [
+        "CAP-16",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Executive intelligence, governance workflows and Mission Control are primarily W2; institutional governance and security remain shared dependencies.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 129,
+      "legacy_record_key": "WH-06#1",
+      "control_id": "WH-06",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G3",
+      "legacy_title": "Whetzy institutional memory and provenance",
+      "legacy_requirement": "Decisions, product changes and business evidence are traceable to canonical Whetzy sources.",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-16",
+      "primary_wave": "W0",
+      "secondary_capabilities": [
+        "CAP-02",
+        "CAP-03"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Decision provenance, implementation follow-through and institutional memory are canonical operating-model records, surfaced through JARVIS and memory.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 130,
+      "legacy_record_key": "WH-07#1",
+      "control_id": "WH-07",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G4",
+      "legacy_title": "Whetzy capability and Academy pathways",
+      "legacy_requirement": "Agent competency is independently evidenced; credentials do not grant permissions.",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-04",
+      "primary_wave": "W4",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-03",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Merit, career, succession, competency and Academy pathways map to W4 Academy and CAP-18 workforce adaptation.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 131,
+      "legacy_record_key": "WH-08#1",
+      "control_id": "WH-08",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G5",
+      "legacy_title": "Whetzy market and customer intelligence",
+      "legacy_requirement": "Opportunity and customer research has provenance, freshness, privacy controls and confidence.",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-05",
+      "primary_wave": "W5",
+      "secondary_capabilities": [
+        "CAP-06",
+        "CAP-17",
+        "CAP-13",
+        "CAP-16"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "Whetzy market/customer intelligence maps to opportunity research with separate product/commercial and data-boundary controls.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 132,
+      "legacy_record_key": "WH-09#1",
+      "control_id": "WH-09",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G6",
+      "legacy_title": "Whetzy product and commercial operations",
+      "legacy_requirement": "Bounded product, content, sales and support workflows are authorized, idempotent, auditable and reversible.",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-06",
+      "primary_wave": "W6",
+      "secondary_capabilities": [
+        "CAP-17",
+        "CAP-16",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Whetzy bounded product/content/sales/support operations map to W6 Business Studio with product, boundary and security cross-gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 133,
+      "legacy_record_key": "WH-10#1",
+      "control_id": "WH-10",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G7",
+      "legacy_title": "Whetzy and WI agent-economy separation",
+      "legacy_requirement": "No Whetzy equity, funds, assets, customer value or token rights flow into WI agent economy.",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-08",
+      "primary_wave": "W7",
+      "secondary_capabilities": [
+        "CAP-16",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Whetzy/WI agent-economy separation and non-transferable rights map to W7 Agent DAO and contribution economy.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 134,
+      "legacy_record_key": "WH-11#1",
+      "control_id": "WH-11",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G8",
+      "legacy_title": "Separate Whetzy financial reporting",
+      "legacy_requirement": "Revenue, costs, tax, refunds, fees and settlements are reconciled without custody or payment authority.",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-10",
+      "primary_wave": "W8",
+      "secondary_capabilities": [
+        "CAP-17",
+        "CAP-13",
+        "CAP-16"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "Payment/order/settlement/revenue and separate Whetzy financial reporting map to W8 accounting and operations; commerce and compartment boundaries are cross-gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 135,
+      "legacy_record_key": "WH-12#1",
+      "control_id": "WH-12",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G11",
+      "legacy_title": "Whetzy delegated executive production mandate",
+      "legacy_requirement": "Level 5 only after end-to-end evidence, independent reviews, rollback, kill switch and explicit FGT signature.",
+      "legacy_status": "NOT_STARTED",
+      "primary_capability": "CAP-17",
+      "primary_wave": "W6",
+      "secondary_capabilities": [
+        "CAP-06",
+        "CAP-14",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Whetzy delegated executive production mandate maps to W6 commerce/business operations with W11 production and W0 ownership gates.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 136,
+      "legacy_record_key": "G2-10#1",
+      "control_id": "G2-10",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G2",
+      "legacy_title": "Mission Control executive workspace",
+      "legacy_requirement": "Authenticated executive workspace exposes JARVIS authority, telemetry, alerts, approvals, decisions and notification safety",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-02",
+      "primary_wave": "W2",
+      "secondary_capabilities": [
+        "CAP-16",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Executive intelligence, governance workflows and Mission Control are primarily W2; institutional governance and security remain shared dependencies.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 137,
+      "legacy_record_key": "MEM-01#1",
+      "control_id": "MEM-01",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W3",
+      "legacy_title": "Versioned agent profile registry",
+      "legacy_requirement": "Canonical profiles link to AgentPrincipal IDs, preserve immutable version lineage and separate descriptive metadata from runtime permissions.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-03",
+      "primary_wave": "W3",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-04",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Profile registry, typed/episodic/semantic/procedural memory, retrieval, retention, reflection and controlled evolution map to W3 Memory and Controlled Evolution.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 138,
+      "legacy_record_key": "MEM-02#1",
+      "control_id": "MEM-02",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W3",
+      "legacy_title": "Typed agent memory index",
+      "legacy_requirement": "Episodic, semantic, procedural and working records use encrypted ContextRegistry content and explicit source/ACL metadata.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-03",
+      "primary_wave": "W3",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-04",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Profile registry, typed/episodic/semantic/procedural memory, retrieval, retention, reflection and controlled evolution map to W3 Memory and Controlled Evolution.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 139,
+      "legacy_record_key": "MEM-03#1",
+      "control_id": "MEM-03",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W3",
+      "legacy_title": "Verified episodic ingestion",
+      "legacy_requirement": "Episodes derive only from canonical ledger, mission, runtime-run and artifact evidence; source ownership and existence are verified.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-03",
+      "primary_wave": "W3",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-04",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Profile registry, typed/episodic/semantic/procedural memory, retrieval, retention, reflection and controlled evolution map to W3 Memory and Controlled Evolution.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 140,
+      "legacy_record_key": "MEM-04#1",
+      "control_id": "MEM-04",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W3",
+      "legacy_title": "Semantic knowledge claims",
+      "legacy_requirement": "Facts, hypotheses, assumptions and preferences retain evidence, confidence, freshness, review state and visible contradictions.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-03",
+      "primary_wave": "W3",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-04",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Profile registry, typed/episodic/semantic/procedural memory, retrieval, retention, reflection and controlled evolution map to W3 Memory and Controlled Evolution.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 141,
+      "legacy_record_key": "MEM-05#1",
+      "control_id": "MEM-05",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W3",
+      "legacy_title": "Procedural memory and skill versions",
+      "legacy_requirement": "Procedures are immutable content-addressed candidates with lineage, deterministic evaluation and no permission side effects.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-03",
+      "primary_wave": "W3",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-04",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Profile registry, typed/episodic/semantic/procedural memory, retrieval, retention, reflection and controlled evolution map to W3 Memory and Controlled Evolution.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 142,
+      "legacy_record_key": "MEM-06#1",
+      "control_id": "MEM-06",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W3",
+      "legacy_title": "Authenticated scoped retrieval",
+      "legacy_requirement": "SessionAuthority-authenticated retrieval enforces compartment, data-class, freshness and bounded-result limits.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-03",
+      "primary_wave": "W3",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-04",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Profile registry, typed/episodic/semantic/procedural memory, retrieval, retention, reflection and controlled evolution map to W3 Memory and Controlled Evolution.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 143,
+      "legacy_record_key": "MEM-07#1",
+      "control_id": "MEM-07",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W3",
+      "legacy_title": "Memory consolidation and retention",
+      "legacy_requirement": "Deduplication, supersession, retention, legal holds and Owner-controlled lifecycle preserve immutable audit history.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-03",
+      "primary_wave": "W3",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-04",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Profile registry, typed/episodic/semantic/procedural memory, retrieval, retention, reflection and controlled evolution map to W3 Memory and Controlled Evolution.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 144,
+      "legacy_record_key": "MEM-08#1",
+      "control_id": "MEM-08",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W3",
+      "legacy_title": "Evidence-grounded reflection",
+      "legacy_requirement": "Mission/run reflections compare intended outcomes with canonical statuses and artifacts; no self-approval or self-completion.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-03",
+      "primary_wave": "W3",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-04",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Profile registry, typed/episodic/semantic/procedural memory, retrieval, retention, reflection and controlled evolution map to W3 Memory and Controlled Evolution.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 145,
+      "legacy_record_key": "MEM-09#1",
+      "control_id": "MEM-09",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W3",
+      "legacy_title": "Controlled evolution proposals",
+      "legacy_requirement": "Profile/prompt/skill/workflow changes are immutable candidates, sandbox-evaluated and Owner-approved before any later release.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-03",
+      "primary_wave": "W3",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-04",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Profile registry, typed/episodic/semantic/procedural memory, retrieval, retention, reflection and controlled evolution map to W3 Memory and Controlled Evolution.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 146,
+      "legacy_record_key": "MEM-10#1",
+      "control_id": "MEM-10",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W3",
+      "legacy_title": "Memory and evolution workspace",
+      "legacy_requirement": "Owner-authenticated UI exposes profiles, lineage, memory review, reflections, candidates and evaluation states without simulated data.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-03",
+      "primary_wave": "W3",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-04",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Profile registry, typed/episodic/semantic/procedural memory, retrieval, retention, reflection and controlled evolution map to W3 Memory and Controlled Evolution.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 147,
+      "legacy_record_key": "W3-01#1",
+      "control_id": "W3-01",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W3",
+      "legacy_title": "Agent identity and versioned profile registry",
+      "legacy_requirement": "Harden canonical ProfileStore with authenticated profile administration, immutable version lineage and descriptive/permission separation.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-03",
+      "primary_wave": "W3",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-04",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Profile registry, typed/episodic/semantic/procedural memory, retrieval, retention, reflection and controlled evolution map to W3 Memory and Controlled Evolution.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 148,
+      "legacy_record_key": "W3-02#1",
+      "control_id": "W3-02",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W3",
+      "legacy_title": "Typed agent memory index",
+      "legacy_requirement": "Typed memory metadata over encrypted ContextRegistry with ACL, provenance and retention.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-03",
+      "primary_wave": "W3",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-04",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Profile registry, typed/episodic/semantic/procedural memory, retrieval, retention, reflection and controlled evolution map to W3 Memory and Controlled Evolution.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 149,
+      "legacy_record_key": "W3-03#1",
+      "control_id": "W3-03",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W3",
+      "legacy_title": "Verified episodic memory ingestion",
+      "legacy_requirement": "Episodic records verified against canonical EventLedger, mission, run and artifact sources.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-03",
+      "primary_wave": "W3",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-04",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Profile registry, typed/episodic/semantic/procedural memory, retrieval, retention, reflection and controlled evolution map to W3 Memory and Controlled Evolution.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 150,
+      "legacy_record_key": "W3-04#1",
+      "control_id": "W3-04",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W3",
+      "legacy_title": "Semantic memory and knowledge claims",
+      "legacy_requirement": "Evidence-backed facts/hypotheses with confidence, freshness, contradiction and Owner review.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-03",
+      "primary_wave": "W3",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-04",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Profile registry, typed/episodic/semantic/procedural memory, retrieval, retention, reflection and controlled evolution map to W3 Memory and Controlled Evolution.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 151,
+      "legacy_record_key": "W3-05#1",
+      "control_id": "W3-05",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W3",
+      "legacy_title": "Procedural memory and skill versioning",
+      "legacy_requirement": "Immutable skill candidates with lineage, deterministic evaluation and no permission side effects.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-03",
+      "primary_wave": "W3",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-04",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Profile registry, typed/episodic/semantic/procedural memory, retrieval, retention, reflection and controlled evolution map to W3 Memory and Controlled Evolution.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 152,
+      "legacy_record_key": "W3-06#1",
+      "control_id": "W3-06",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W3",
+      "legacy_title": "Scoped memory retrieval",
+      "legacy_requirement": "Authenticated compartment-bounded retrieval with provenance, freshness and untrusted-context treatment.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-03",
+      "primary_wave": "W3",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-04",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Profile registry, typed/episodic/semantic/procedural memory, retrieval, retention, reflection and controlled evolution map to W3 Memory and Controlled Evolution.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 153,
+      "legacy_record_key": "W3-07#1",
+      "control_id": "W3-07",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W3",
+      "legacy_title": "Memory consolidation and lifecycle",
+      "legacy_requirement": "Deduplication, supersession, retention, legal holds and Owner-controlled lifecycle.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-03",
+      "primary_wave": "W3",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-04",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Profile registry, typed/episodic/semantic/procedural memory, retrieval, retention, reflection and controlled evolution map to W3 Memory and Controlled Evolution.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 154,
+      "legacy_record_key": "W3-08#1",
+      "control_id": "W3-08",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W3",
+      "legacy_title": "Evidence-grounded reflection",
+      "legacy_requirement": "Post-mission reflection tied to actual outcomes, evidence and independent review.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-03",
+      "primary_wave": "W3",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-04",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Profile registry, typed/episodic/semantic/procedural memory, retrieval, retention, reflection and controlled evolution map to W3 Memory and Controlled Evolution.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 155,
+      "legacy_record_key": "W3-09#1",
+      "control_id": "W3-09",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W3",
+      "legacy_title": "Controlled evolution proposals and evaluation",
+      "legacy_requirement": "Immutable candidate profile/skill/workflow proposals, local sandbox evaluation, rollback and FGT approval.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-03",
+      "primary_wave": "W3",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-04",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Profile registry, typed/episodic/semantic/procedural memory, retrieval, retention, reflection and controlled evolution map to W3 Memory and Controlled Evolution.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 156,
+      "legacy_record_key": "W3-10#1",
+      "control_id": "W3-10",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W3",
+      "legacy_title": "Agent Academy and Mission Control memory/evolution workspace",
+      "legacy_requirement": "Authenticated views of profile, memory, reflection, evolution and Academy without permission effects.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-03",
+      "primary_wave": "W3",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-04",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Profile registry, typed/episodic/semantic/procedural memory, retrieval, retention, reflection and controlled evolution map to W3 Memory and Controlled Evolution.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 157,
+      "legacy_record_key": "ACA-01#1",
+      "control_id": "ACA-01",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W4",
+      "legacy_title": "Canonical Academy model",
+      "legacy_requirement": "Canonical skill taxonomy, course competencies, levels, prerequisites, rubrics and validity windows mapped to the existing taxonomy; one certified skill per curriculum version.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-04",
+      "primary_wave": "W4",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-03",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Canonical Academy, curriculum, enrollment, assessment, certification, mentorship, merit and succession map to W4 Academy and CAP-18 workforce.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 158,
+      "legacy_record_key": "ACA-02#1",
+      "control_id": "ACA-02",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W4",
+      "legacy_title": "Versioned curriculum registry",
+      "legacy_requirement": "Immutable content-addressed curriculum versions seeded from config/academy_curriculum.json; Owner publication requires the next version.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-04",
+      "primary_wave": "W4",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-03",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Canonical Academy, curriculum, enrollment, assessment, certification, mentorship, merit and succession map to W4 Academy and CAP-18 workforce.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 159,
+      "legacy_record_key": "ACA-03#1",
+      "control_id": "ACA-03",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W4",
+      "legacy_title": "Enrollment and learning paths",
+      "legacy_requirement": "Authenticated agent enrollment with department and prerequisite checks; append-only progress events.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-04",
+      "primary_wave": "W4",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-03",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Canonical Academy, curriculum, enrollment, assessment, certification, mentorship, merit and succession map to W4 Academy and CAP-18 workforce.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 160,
+      "legacy_record_key": "ACA-04#1",
+      "control_id": "ACA-04",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W4",
+      "legacy_title": "Independent deterministic assessment",
+      "legacy_requirement": "Qualified independent assessor, no self-assessment, canonical evidence, completed runtime/task checks, rubric-dimension scoring and replay-resistant attempt IDs.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-04",
+      "primary_wave": "W4",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-03",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Canonical Academy, curriculum, enrollment, assessment, certification, mentorship, merit and succession map to W4 Academy and CAP-18 workforce.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 161,
+      "legacy_record_key": "ACA-05#1",
+      "control_id": "ACA-05",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W4",
+      "legacy_title": "Competency evidence ledger",
+      "legacy_requirement": "Assessment evidence must bind ledger event, runtime run, completed task, mission department and encrypted artifact hash/ACL.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-04",
+      "primary_wave": "W4",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-03",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Canonical Academy, curriculum, enrollment, assessment, certification, mentorship, merit and succession map to W4 Academy and CAP-18 workforce.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 162,
+      "legacy_record_key": "ACA-06#1",
+      "control_id": "ACA-06",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W4",
+      "legacy_title": "Certification lifecycle",
+      "legacy_requirement": "Owner-only issuance after revalidating a passed assessment, expiry and Owner revocation; CareerService events; no AgentPrincipal mutation.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-04",
+      "primary_wave": "W4",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-03",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Canonical Academy, curriculum, enrollment, assessment, certification, mentorship, merit and succession map to W4 Academy and CAP-18 workforce.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 163,
+      "legacy_record_key": "ACA-07#1",
+      "control_id": "ACA-07",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W4",
+      "legacy_title": "Mentorship and apprenticeship",
+      "legacy_requirement": "Owner-only assignment requires mentor scope, active skill certificate, shared department, PUBLIC compartment and learner/mentor workload limits.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-04",
+      "primary_wave": "W4",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-03",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Canonical Academy, curriculum, enrollment, assessment, certification, mentorship, merit and succession map to W4 Academy and CAP-18 workforce.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 164,
+      "legacy_record_key": "ACA-08#1",
+      "control_id": "ACA-08",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W4",
+      "legacy_title": "Merit, rank and promotion proposals",
+      "legacy_requirement": "Authenticated evidence-backed merit assessment and descriptive promotion proposals; only Owner can review; no runtime permissions.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-04",
+      "primary_wave": "W4",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-03",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Canonical Academy, curriculum, enrollment, assessment, certification, mentorship, merit and succession map to W4 Academy and CAP-18 workforce.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 165,
+      "legacy_record_key": "ACA-09#1",
+      "control_id": "ACA-09",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W4",
+      "legacy_title": "Council and succession integrity",
+      "legacy_requirement": "Owner-controlled succession roles/candidates, independent readiness assessment and Owner ratification; council-voting integration remains open.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-04",
+      "primary_wave": "W4",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-03",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Canonical Academy, curriculum, enrollment, assessment, certification, mentorship, merit and succession map to W4 Academy and CAP-18 workforce.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 166,
+      "legacy_record_key": "ACA-10#1",
+      "control_id": "ACA-10",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W4",
+      "legacy_title": "Mission Control Academy workspace",
+      "legacy_requirement": "Authenticated Owner/agent APIs and workspace for curricula, enrollment, assessments, certificates, mentors, promotions and succession.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-04",
+      "primary_wave": "W4",
+      "secondary_capabilities": [
+        "CAP-18",
+        "CAP-03",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Canonical Academy, curriculum, enrollment, assessment, certification, mentorship, merit and succession map to W4 Academy and CAP-18 workforce.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 167,
+      "legacy_record_key": "G6-16#2",
+      "control_id": "G6-16",
+      "duplicate_id_collision": true,
+      "legacy_phase": "G6",
+      "legacy_title": "External Provider Identity and Capability Dossiers",
+      "legacy_requirement": "External provider identity is separate from internal agents and customers; legal/accountable-person/jurisdiction/tax/terms/privacy evidence is independently verified; capabilities are versioned, scoped, expiring, conflict-reviewed and revocable; no provider receives runtime/job/payment authority by dossier approval alone.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-07",
+      "primary_wave": "W6",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-17"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "External provider identity, capability scopes and revocation map to W6 External Agent Marketplace.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 168,
+      "legacy_record_key": "G6-17#1",
+      "control_id": "G6-17",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G6",
+      "legacy_title": "Scoped External Job Contracts and Work Authorization",
+      "legacy_requirement": "Each marketplace job is bound to a separately reviewed provider and versioned capability, exact scope/tools/data/deliverables, acceptance criteria, deadline, zero-cost budget, confidentiality/IP/license terms, cancellation and stop rights; immutable terms and explicit Founder approval precede any activation.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-07",
+      "primary_wave": "W6",
+      "secondary_capabilities": [
+        "CAP-17",
+        "CAP-13",
+        "CAP-10"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "External jobs, deliverable assurance and marketplace workspace map to W6 External Agent Marketplace; commerce, security and settlement remain cross-capabilities.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 169,
+      "legacy_record_key": "G6-18#1",
+      "control_id": "G6-18",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G6",
+      "legacy_title": "Independent Deliverable Assurance, Disputes and Anti-Collusion",
+      "legacy_requirement": "Deliverable submissions are immutable and artifact-hash-bound; qualified reviewers are independent from provider/capability assessment and declare conflicts; duplicate/self-review and collusive review patterns are prevented or detected; disputes have evidence, appeal and final FGT resolution; review does not itself trigger acceptance or payment.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-07",
+      "primary_wave": "W6",
+      "secondary_capabilities": [
+        "CAP-17",
+        "CAP-13",
+        "CAP-10"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "External jobs, deliverable assurance and marketplace workspace map to W6 External Agent Marketplace; commerce, security and settlement remain cross-capabilities.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 170,
+      "legacy_record_key": "G6-19#1",
+      "control_id": "G6-19",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G6",
+      "legacy_title": "Integrated Marketplace Mission Control and Settlement Evidence Boundary",
+      "legacy_requirement": "Business Studio exposes bounded, authenticated projections for providers, capabilities, jobs, deliverables and disputes; marketplace financial reporting reuses the canonical W5 settlement/accounting evidence without creating duplicate ledgers or overstating provider payout, bank settlement, revenue or profit.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-07",
+      "primary_wave": "W6",
+      "secondary_capabilities": [
+        "CAP-17",
+        "CAP-13",
+        "CAP-10"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "External jobs, deliverable assurance and marketplace workspace map to W6 External Agent Marketplace; commerce, security and settlement remain cross-capabilities.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 171,
+      "legacy_record_key": "G7-09#1",
+      "control_id": "G7-09",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G7",
+      "legacy_title": "Verified Agent Contribution and Reputation",
+      "legacy_requirement": "Contribution/reputation projections derive from immutable, provenance-bound evidence and independent assessment; disputed, stale, superseded and invalidated evidence is distinguished; reputation never grants permissions, authority or financial rights.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-08",
+      "primary_wave": "W7",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-04",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Contribution, anti-collusion, non-financial rewards and economy governance map to W7 Agent DAO and contribution economy.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 172,
+      "legacy_record_key": "G7-10#1",
+      "control_id": "G7-10",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G7",
+      "legacy_title": "Anti-Collusion and Independent Contribution Review",
+      "legacy_requirement": "Contribution assessment detects or prevents self-review, reciprocal review rings, duplicate evidence, evaluator concentration, fabricated outcomes and conflicts; challenges and appeals preserve immutable evidence.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-08",
+      "primary_wave": "W7",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-04",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Contribution, anti-collusion, non-financial rewards and economy governance map to W7 Agent DAO and contribution economy.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 173,
+      "legacy_record_key": "G7-11#1",
+      "control_id": "G7-11",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G7",
+      "legacy_title": "Non-Financial Agent Reward Simulation",
+      "legacy_requirement": "Reward policies simulate non-transferable non-financial recognition only, with fairness/concentration analysis and no token, wallet, cash, payable, equity or enforceable financial entitlement.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-08",
+      "primary_wave": "W7",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-04",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Contribution, anti-collusion, non-financial rewards and economy governance map to W7 Agent DAO and contribution economy.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 174,
+      "legacy_record_key": "G7-12#1",
+      "control_id": "G7-12",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G7",
+      "legacy_title": "Agent Contribution Governance Integration",
+      "legacy_requirement": "Contribution and merit deliberation reuses the canonical institutional governance engine, with authenticated membership, quorum, recusals, immutable votes, independent review and FGT ratification; governance outcomes never grant runtime permissions or financial rights.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-08",
+      "primary_wave": "W7",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-04",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Contribution, anti-collusion, non-financial rewards and economy governance map to W7 Agent DAO and contribution economy.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 175,
+      "legacy_record_key": "G7-13#1",
+      "control_id": "G7-13",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G7",
+      "legacy_title": "Integrated Agent Economy Mission Control",
+      "legacy_requirement": "Founder-facing workspace combines canonical contribution evidence, integrity signals, governance participation, career/succession context and reward simulations without creating duplicate ledgers or granting permissions.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-08",
+      "primary_wave": "W7",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-04",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Contribution, anti-collusion, non-financial rewards and economy governance map to W7 Agent DAO and contribution economy.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 176,
+      "legacy_record_key": "G7-14#1",
+      "control_id": "G7-14",
+      "duplicate_id_collision": false,
+      "legacy_phase": "G7",
+      "legacy_title": "Versioned Non-Financial Economy Policy and Rollback",
+      "legacy_requirement": "Recognition policies are immutable/versioned, Owner-approved, suspendable and rollback-capable; policy constraints prohibit tokenization, transferability, cash value, payables, equity or permission grants; simulations are bound to an approved policy version only.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-08",
+      "primary_wave": "W7",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-04",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Contribution, anti-collusion, non-financial rewards and economy governance map to W7 Agent DAO and contribution economy.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 177,
+      "legacy_record_key": "W8-01#1",
+      "control_id": "W8-01",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W8",
+      "legacy_title": "Accounting policy and entity compartments",
+      "legacy_requirement": "Legal-entity-specific accounting policy, jurisdiction, fiscal year, functional currencies and isolated ledgers are approved by FGT and qualified advisers.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-10",
+      "primary_wave": "W8",
+      "secondary_capabilities": [
+        "CAP-17",
+        "CAP-11",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "W8 accounting, reconciliation, treasury, tax, close and recovery map to CAP-10 Financial Operations.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 178,
+      "legacy_record_key": "W8-02#1",
+      "control_id": "W8-02",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W8",
+      "legacy_title": "Chart of accounts and opening balances",
+      "legacy_requirement": "Versioned chart of accounts, account normal balances, opening-balance evidence and controlled journal lifecycle are reviewed and idempotent.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-10",
+      "primary_wave": "W8",
+      "secondary_capabilities": [
+        "CAP-17",
+        "CAP-11",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "W8 accounting, reconciliation, treasury, tax, close and recovery map to CAP-10 Financial Operations.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 179,
+      "legacy_record_key": "W8-03#1",
+      "control_id": "W8-03",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W8",
+      "legacy_title": "Invoice and expense evidence",
+      "legacy_requirement": "Supplier/customer invoices, expenses, due dates, supporting hashes, payment evidence and approval trails are recorded without issuing or paying invoices.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-10",
+      "primary_wave": "W8",
+      "secondary_capabilities": [
+        "CAP-17",
+        "CAP-11",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "W8 accounting, reconciliation, treasury, tax, close and recovery map to CAP-10 Financial Operations.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 180,
+      "legacy_record_key": "W8-04#1",
+      "control_id": "W8-04",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W8",
+      "legacy_title": "Commercial settlement reconciliation",
+      "legacy_requirement": "Order/payout/fee/refund evidence reconciles to bank statement references with qualified review, FGT match approval and separate accounting posting.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-10",
+      "primary_wave": "W8",
+      "secondary_capabilities": [
+        "CAP-17",
+        "CAP-11",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "W8 accounting, reconciliation, treasury, tax, close and recovery map to CAP-10 Financial Operations.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 181,
+      "legacy_record_key": "W8-05#1",
+      "control_id": "W8-05",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W8",
+      "legacy_title": "Treasury compartments and controls",
+      "legacy_requirement": "Owner Reserve, Operational, Research, Trading, DeFi Exposure and Rewards compartments are separated, read-only and subject to explicit limits/approval boundaries.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-10",
+      "primary_wave": "W8",
+      "secondary_capabilities": [
+        "CAP-17",
+        "CAP-11",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "W8 accounting, reconciliation, treasury, tax, close and recovery map to CAP-10 Financial Operations.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 182,
+      "legacy_record_key": "W8-06#1",
+      "control_id": "W8-06",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W8",
+      "legacy_title": "Cash-flow and liquidity intelligence",
+      "legacy_requirement": "Forecasts use posted journals and due-date evidence, separate actual cash from profit/revenue and include runway and stress scenarios.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-10",
+      "primary_wave": "W8",
+      "secondary_capabilities": [
+        "CAP-17",
+        "CAP-11",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "W8 accounting, reconciliation, treasury, tax, close and recovery map to CAP-10 Financial Operations.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 183,
+      "legacy_record_key": "W8-07#1",
+      "control_id": "W8-07",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W8",
+      "legacy_title": "Tax, VAT and obligations register",
+      "legacy_requirement": "Tax/VAT/payroll/contractor obligations and deadlines are evidence-linked and remain UNASSESSED until qualified jurisdiction-specific review.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-10",
+      "primary_wave": "W8",
+      "secondary_capabilities": [
+        "CAP-17",
+        "CAP-11",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "W8 accounting, reconciliation, treasury, tax, close and recovery map to CAP-10 Financial Operations.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 184,
+      "legacy_record_key": "W8-08#1",
+      "control_id": "W8-08",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W8",
+      "legacy_title": "Period close and audit reporting",
+      "legacy_requirement": "Trial balance, subledgers, bank evidence, exceptions, period locks, reversals and exportable audit packages are reconciled and independently reviewed.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-10",
+      "primary_wave": "W8",
+      "secondary_capabilities": [
+        "CAP-17",
+        "CAP-11",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "W8 accounting, reconciliation, treasury, tax, close and recovery map to CAP-10 Financial Operations.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 185,
+      "legacy_record_key": "W8-09#1",
+      "control_id": "W8-09",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W8",
+      "legacy_title": "Financial Operations Mission Control and recovery",
+      "legacy_requirement": "FGT dashboard integrates accounting, treasury, obligations and reconciliation with encrypted backup/restore, migration rollback, access review and runbooks.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-10",
+      "primary_wave": "W8",
+      "secondary_capabilities": [
+        "CAP-17",
+        "CAP-11",
+        "CAP-13"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "W8 accounting, reconciliation, treasury, tax, close and recovery map to CAP-10 Financial Operations.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 186,
+      "legacy_record_key": "W9-01#1",
+      "control_id": "W9-01",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W9",
+      "legacy_title": "Token charter and non-token alternatives",
+      "legacy_requirement": "Versioned FGT-authenticated token proposal charter with a falsifiable token-necessity case and documented no-token alternatives.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-09",
+      "primary_wave": "W9",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-10",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Token charter, legal, issuer, Decimal tokenomics, contracts, reviews, participation, paper markets and disclosures map to W9 Token Readiness.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 187,
+      "legacy_record_key": "W9-02#1",
+      "control_id": "W9-02",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W9",
+      "legacy_title": "Legal classification and jurisdiction dossier",
+      "legacy_requirement": "Evidence-bound qualified legal classification for each proposed right, function, distribution model and jurisdiction; unknowns remain blocked.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-09",
+      "primary_wave": "W9",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-10",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Token charter, legal, issuer, Decimal tokenomics, contracts, reviews, participation, paper markets and disclosures map to W9 Token Readiness.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 188,
+      "legacy_record_key": "W9-03#1",
+      "control_id": "W9-03",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W9",
+      "legacy_title": "Issuer, ownership and governance boundary",
+      "legacy_requirement": "Verified accountable legal issuer, beneficial ownership, governance and separation from Founder personal, WI institutional and Whetzy domains.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-09",
+      "primary_wave": "W9",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-10",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Token charter, legal, issuer, Decimal tokenomics, contracts, reviews, participation, paper markets and disclosures map to W9 Token Readiness.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 189,
+      "legacy_record_key": "W9-04#1",
+      "control_id": "W9-04",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W9",
+      "legacy_title": "Decimal tokenomics scenario engine",
+      "legacy_requirement": "Decimal-only immutable supply, allocation, vesting, dilution, concentration and downside scenarios; no financial entitlement or valuation claim.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-09",
+      "primary_wave": "W9",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-10",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Token charter, legal, issuer, Decimal tokenomics, contracts, reviews, participation, paper markets and disclosures map to W9 Token Readiness.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 190,
+      "legacy_record_key": "W9-05#1",
+      "control_id": "W9-05",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W9",
+      "legacy_title": "Contract specification and threat model",
+      "legacy_requirement": "Chain-neutral contract requirements, privileged-role model, threat model, source/spec digests and reproducible invariant/property-test plan; no deployment.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-09",
+      "primary_wave": "W9",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-10",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Token charter, legal, issuer, Decimal tokenomics, contracts, reviews, participation, paper markets and disclosures map to W9 Token Readiness.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 191,
+      "legacy_record_key": "W9-06#1",
+      "control_id": "W9-06",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W9",
+      "legacy_title": "Independent security, legal and tokenomics review",
+      "legacy_requirement": "Qualified independent, conflict-declared, version-bound reviews with critical findings blocking readiness.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-09",
+      "primary_wave": "W9",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-10",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Token charter, legal, issuer, Decimal tokenomics, contracts, reviews, participation, paper markets and disclosures map to W9 Token Readiness.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 192,
+      "legacy_record_key": "W9-07#1",
+      "control_id": "W9-07",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W9",
+      "legacy_title": "Agent participation and contribution boundaries",
+      "legacy_requirement": "Voluntary revocable declarations only; no agent ownership, compensation, token allocation, vote, wallet or entitlement.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-09",
+      "primary_wave": "W9",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-10",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Token charter, legal, issuer, Decimal tokenomics, contracts, reviews, participation, paper markets and disclosures map to W9 Token Readiness.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 193,
+      "legacy_record_key": "W9-08#1",
+      "control_id": "W9-08",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W9",
+      "legacy_title": "Paper market and scenario simulation",
+      "legacy_requirement": "Reproducible Decimal-only virtual orders/positions with provenance and no wallet, exchange, RPC, custody or live execution.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-09",
+      "primary_wave": "W9",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-10",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Token charter, legal, issuer, Decimal tokenomics, contracts, reviews, participation, paper markets and disclosures map to W9 Token Readiness.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 194,
+      "legacy_record_key": "W9-09#1",
+      "control_id": "W9-09",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W9",
+      "legacy_title": "Disclosure and marketing review queue",
+      "legacy_requirement": "Factual human-reviewed disclosures with source and conflict provenance; publication and investor solicitation disabled.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-09",
+      "primary_wave": "W9",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-10",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Token charter, legal, issuer, Decimal tokenomics, contracts, reviews, participation, paper markets and disclosures map to W9 Token Readiness.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 195,
+      "legacy_record_key": "W9-10#1",
+      "control_id": "W9-10",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W9",
+      "legacy_title": "FGT Token Readiness Mission Control",
+      "legacy_requirement": "Bounded Owner dashboard, readiness blockers, NO_GO/DEFER/DESIGN_ONLY decisions and explicit kill-switch state; no launch authorization.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-09",
+      "primary_wave": "W9",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-10",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Token charter, legal, issuer, Decimal tokenomics, contracts, reviews, participation, paper markets and disclosures map to W9 Token Readiness.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 196,
+      "legacy_record_key": "W10-01#1",
+      "control_id": "W10-01",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W10",
+      "legacy_title": "Founder/personal and institutional compartment isolation",
+      "legacy_requirement": "Personal assets and records remain Owner-only and separate from WI_OPERATING, Whetzy, Agent Economy and token systems.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-11",
+      "primary_wave": "W10",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-10",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Founder personal compartment, snapshots, reconciliation and portfolio diagnostics map to W10 Founder personal-portfolio intelligence.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 197,
+      "legacy_record_key": "W10-02#1",
+      "control_id": "W10-02",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W10",
+      "legacy_title": "Owner-controlled personal snapshot intake",
+      "legacy_requirement": "Immutable, provenance-bound manual snapshot intake with restricted storage, source hash and timestamps; no broker/wallet connection.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-11",
+      "primary_wave": "W10",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-10",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Founder personal compartment, snapshots, reconciliation and portfolio diagnostics map to W10 Founder personal-portfolio intelligence.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 198,
+      "legacy_record_key": "W10-03#1",
+      "control_id": "W10-03",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W10",
+      "legacy_title": "Personal holdings and liability reconciliation",
+      "legacy_requirement": "Preserve original currency and distinguish source-reported, derived, stale, disputed and unknown holdings/cash/liabilities/cost basis/FX/tax states.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-11",
+      "primary_wave": "W10",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-10",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Founder personal compartment, snapshots, reconciliation and portfolio diagnostics map to W10 Founder personal-portfolio intelligence.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 199,
+      "legacy_record_key": "W10-04#1",
+      "control_id": "W10-04",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W10",
+      "legacy_title": "Decimal personal portfolio risk analytics",
+      "legacy_requirement": "Deterministic bounded Decimal exposure, concentration and scenario analytics bound to source snapshots; no trade advice or action.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-11",
+      "primary_wave": "W10",
+      "secondary_capabilities": [
+        "CAP-13",
+        "CAP-10",
+        "CAP-16"
+      ],
+      "mapping_confidence": "HIGH",
+      "mapping_rationale": "Founder personal compartment, snapshots, reconciliation and portfolio diagnostics map to W10 Founder personal-portfolio intelligence.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 200,
+      "legacy_record_key": "W10-05#1",
+      "control_id": "W10-05",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W10",
+      "legacy_title": "Institutional market-data catalog and rights",
+      "legacy_requirement": "Instrument/venue catalog with licensing, timestamp, delay, quality, corporate-action and retention provenance.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-12",
+      "primary_wave": "W10",
+      "secondary_capabilities": [
+        "CAP-15",
+        "CAP-13",
+        "CAP-10"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "AQIL market data, research registry, backtest planning, paper portfolio and model-risk veto map to W10 Institutional Capital Intelligence.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 201,
+      "legacy_record_key": "W10-06#1",
+      "control_id": "W10-06",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W10",
+      "legacy_title": "Preregistered research hypothesis registry",
+      "legacy_requirement": "Immutable experiment manifests with hypothesis, universe, benchmark, data cutoff, costs, capacity, failure modes and kill criteria.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-12",
+      "primary_wave": "W10",
+      "secondary_capabilities": [
+        "CAP-15",
+        "CAP-13",
+        "CAP-10"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "AQIL market data, research registry, backtest planning, paper portfolio and model-risk veto map to W10 Institutional Capital Intelligence.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 202,
+      "legacy_record_key": "W10-07#1",
+      "control_id": "W10-07",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W10",
+      "legacy_title": "Reproducible backtest and statistical validation",
+      "legacy_requirement": "Versioned datasets/code/run manifests, chronological walk-forward and locked holdout, costs, multiple-testing controls and independent reproduction.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-12",
+      "primary_wave": "W10",
+      "secondary_capabilities": [
+        "CAP-15",
+        "CAP-13",
+        "CAP-10"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "AQIL market data, research registry, backtest planning, paper portfolio and model-risk veto map to W10 Institutional Capital Intelligence.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 203,
+      "legacy_record_key": "W10-08#1",
+      "control_id": "W10-08",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W10",
+      "legacy_title": "General-purpose Decimal paper portfolio",
+      "legacy_requirement": "Separate multi-asset paper ledger with deterministic replay, simulated fills/costs, reconciliation and no external order endpoint.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-12",
+      "primary_wave": "W10",
+      "secondary_capabilities": [
+        "CAP-15",
+        "CAP-13",
+        "CAP-10"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "AQIL market data, research registry, backtest planning, paper portfolio and model-risk veto map to W10 Institutional Capital Intelligence.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 204,
+      "legacy_record_key": "W10-09#1",
+      "control_id": "W10-09",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W10",
+      "legacy_title": "Independent capital and model-risk veto",
+      "legacy_requirement": "Distinct qualified reviewers, conflicts, immutable findings/dissent and independent risk veto blocking research promotion.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-12",
+      "primary_wave": "W10",
+      "secondary_capabilities": [
+        "CAP-15",
+        "CAP-13",
+        "CAP-10"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "AQIL market data, research registry, backtest planning, paper portfolio and model-risk veto map to W10 Institutional Capital Intelligence.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    },
+    {
+      "source_array_index": 205,
+      "legacy_record_key": "W10-10#1",
+      "control_id": "W10-10",
+      "duplicate_id_collision": false,
+      "legacy_phase": "W10",
+      "legacy_title": "Separate Founder and AQIL Mission Control",
+      "legacy_requirement": "Owner-only personal workspace and separately permissioned institutional AQIL workspace with explicit freshness and disabled-state reporting.",
+      "legacy_status": "IN_PROGRESS",
+      "primary_capability": "CAP-11",
+      "primary_wave": "W10",
+      "secondary_capabilities": [
+        "CAP-12",
+        "CAP-02",
+        "CAP-13"
+      ],
+      "mapping_confidence": "MEDIUM",
+      "mapping_rationale": "The dual Founder/AQIL Mission Control surface is primarily the Owner personal-portfolio workspace under CAP-11, with the AQIL institutional compartment and JARVIS/security dependencies cross-linked.",
+      "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
+    }
+  ]
+}

@@ -1,0 +1,129 @@
+{
+  "schema_version": "1.0.0",
+  "as_of": "2026-11-28",
+  "authority": "FGT",
+  "status": "TARGET_OPERATING_MODEL_WITH_MACHINE_READABLE_MAPPING",
+  "purpose": "Non-authorizing institutional division and portfolio overlay. This file does not create companies, departments, agents, principals, permissions, runtime activation or legal authority.",
+  "divisions": [
+    {
+      "id": "wi-institutional-operations",
+      "name": "WI Institutional Operations",
+      "status": "FOUNDATIONAL_DIVISION",
+      "mandate": "Operate the institution: strategy, governance, mission control, identity, security, finance controls, memory, audit, resources and continuity.",
+      "department_ids": [
+        "global",
+        "core",
+        "global-audit",
+        "enterprise-operations",
+        "security-trust",
+        "compliance",
+        "treasury",
+        "academy",
+        "knowledge-source"
+      ],
+      "shared_service_department_ids": [
+        "research-ventures",
+        "data-science",
+        "technology-intelligence",
+        "financial",
+        "financial-audit"
+      ],
+      "owner_authority": "FGT",
+      "autonomy": "CONTROLLED_AND_DEFAULT_DENY"
+    },
+    {
+      "id": "wi-business-ventures-revenue",
+      "name": "WI Business Ventures & Revenue",
+      "status": "DESIGNATED_COMMERCIAL_DIVISION",
+      "mandate": "Discover, validate, build, commercialize and operate separately accountable ventures and services; measure collected revenue and contribution economics.",
+      "department_ids": [],
+      "studio_registry": "config/venture_studio_staffing.json",
+      "division_lead_position": "commercial-director",
+      "owner_authority": "FGT",
+      "autonomy": "OWNER_GATED_STAGE_GATES"
+    }
+  ],
+  "portfolio_businesses": [
+    {
+      "id": "whetzy",
+      "name": "Whetzy",
+      "status": "INDEPENDENT_PORTFOLIO_BUSINESS",
+      "department_id": "whetzy",
+      "compartment": "WHETZY",
+      "initial_wi_access": "READ_ONLY_EVIDENCE_LIMITED",
+      "revenue_and_customer_data": "SEGREGATED",
+      "production_writes": "OWNER_APPROVAL_REQUIRED",
+      "note": "Whetzy remains a separate business/product. WI's commercial division does not absorb Whetzy or commingle its revenue, customers, credentials or production authority."
+    },
+    {
+      "id": "future-ventures",
+      "name": "Future ventures",
+      "status": "SEPARATE_VENTURE_RECORDS_REQUIRED",
+      "department_id": null,
+      "compartment": "VENTURE_SPECIFIC_COMPARTMENTS_REQUIRED",
+      "revenue_and_customer_data": "SEGREGATED_PER_VENTURE"
+    }
+  ],
+  "shared_service_departments": [
+    {
+      "department_id": "research-ventures",
+      "purpose": "Opportunity evidence, discovery and validation"
+    },
+    {
+      "department_id": "market-intelligence",
+      "purpose": "Market and customer intelligence"
+    },
+    {
+      "department_id": "business-automation",
+      "purpose": "Automation engineering and integration"
+    },
+    {
+      "department_id": "technology-intelligence",
+      "purpose": "Digital solution engineering and technical governance"
+    },
+    {
+      "department_id": "creative-media",
+      "purpose": "Creative production and content"
+    },
+    {
+      "department_id": "growth",
+      "purpose": "Acquisition, distribution and retention"
+    },
+    {
+      "department_id": "data-science",
+      "purpose": "Analytics, dashboards and decision science"
+    },
+    {
+      "department_id": "micro-saas",
+      "purpose": "Digital product and Micro-SaaS venture design"
+    },
+    {
+      "department_id": "financial",
+      "purpose": "Research-only financial and market intelligence"
+    },
+    {
+      "department_id": "financial-audit",
+      "purpose": "Independent financial research assurance"
+    },
+    {
+      "department_id": "treasury",
+      "purpose": "Non-custodial financial operations and reconciliation"
+    },
+    {
+      "department_id": "global-audit",
+      "purpose": "Institutional independent assurance"
+    },
+    {
+      "department_id": "compliance",
+      "purpose": "Regulatory, licensing, privacy and IP issue spotting"
+    }
+  ],
+  "invariants": [
+    "Division and studio mapping does not change canonical department IDs or security compartments.",
+    "A profile in a candidate pool is not assigned staff, a runtime principal or an enabled agent.",
+    "Skill certification, XP, rank, mentor status and office presence never grant permissions.",
+    "Every cross-division service assignment needs an exact scoped mandate, compartment compatibility and Owner approval.",
+    "Whetzy remains isolated as an independent portfolio business.",
+    "Financial Intelligence remains research/paper-only and is not treated as commercial operating revenue."
+  ]
+}

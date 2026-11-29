@@ -27,8 +27,17 @@ Read these first when reviewing the live implementation or deciding whether a ch
 **Authority rule:** current PR state and verification claims come from the live PR head, the latest continuation handoff and the local verification report for that exact SHA. Historical documents below must not be used as evidence that the current branch passes tests or is production-ready.
 
 ## Global Data Intelligence
-- [GDI-00B repeatable consumer inventory tooling — 2026-11-29](WI_GDI_00B_REPEATABLE_CONSUMER_INVENTORY_TOOL_2026-11-29.md) — standard-library AST discovery tool, regression source and explicit static-analysis limitations.
+- [GDI-00B ResearchIntelligence authenticated intake — 2026-11-29](WI_GDI_00B_RESEARCH_AUTHENTICATED_INTAKE_2026-11-29.md) — Owner-session-bound source, claim and evidence intake; transaction-bound actor attribution; regression tests authored, not executed.
+- [GDI-00B repeatable consumer inventory tooling — 2026-11-29](WI_GDI_00B_REPEATABLE_CONSUMER_INVENTORY_TOOL_2026-11-29.md) — standard-library AST discovery tool, regression source and explicit static-analysis limitations; now detects explicit module-alias constructors, regression authored / not executed.
 - [GDI-00B InstitutionalGraph and DecisionJournal trust-boundary follow-up — 2026-11-29](WI_GDI_00B_GRAPH_JOURNAL_TRUST_BOUNDARY_FOLLOWUP_2026-11-29.md) — raw primitive exposure, compartment policy, authenticated journal writes and EventLedger actor attribution.
+- [GDI-00B DecisionJournal runtime-authenticated write facades — 2026-11-29](WI_GDI_00B_DECISION_JOURNAL_RUNTIME_AUTH_WRITE_FACADES_2026-11-29.md) — canonical runtime actor attribution for decision and forecast writes; tests authored, not executed.
+- [GDI-00B KnowledgeStore and ResearchIntelligence consumer-boundary matrix — 2026-11-29](WI_GDI_00B_KNOWLEDGE_RESEARCH_CONSUMER_BOUNDARY_MATRIX_2026-11-29.md) — Method-level trust classifications, observed Mission Control route exposure, legacy-ID caveats and next verification requirements.
+- [GDI-00B document bytes, connector identity and graph/journal read boundaries — 2026-11-29](WI_GDI_00B_DOCUMENT_BYTES_CONNECTOR_AND_GRAPH_READ_BOUNDARIES_2026-11-29.md) — Reviewed-byte access, ResearchIntelligence intake identity, graph compartment reads, DecisionJournal disclosure and EventLedger actor attribution.
+- [GDI-00B canonical Owner authority binding — 2026-11-29](WI_GDI_00B_RESEARCH_OWNER_AUTHORITY_CANONICAL_BINDING_2026-11-29.md) — Mission Control rejects ResearchIntelligence and KnowledgeStore OwnerSessionAuthority substitution before RuntimeHost attachment; regressions authored, not executed.
+- [GDI-00B canonical DecisionJournal RuntimeHost authority binding — 2026-11-29](WI_GDI_00B_DECISION_JOURNAL_CANONICAL_RUNTIME_BINDING_2026-11-29.md) — prevents same-database authority substitution and verifies exact SessionAuthority identity during Mission Control attachment.
+- [PR #25 documentation-only base divergence reconciliation — 2026-11-29](WI_PR25_DOCUMENTATION_BASE_DIVERGENCE_RECONCILIATION_2026-11-29.md) — preserves later candidate corrections while recording the four documentation-only main commits; no rebase or merge performed.
+- [GDI-00B EventLedger actor attribution inventory — 2026-11-29](WI_GDI_00B_EVENTLEDGER_ACTOR_INVENTORY_2026-11-29.md) — AST candidate inventory, manual service-path provenance classifications, and canonical active-transaction guards; regression tests authored, not executed.
+- [GDI-00B EventLedger, InstitutionalGraph and DecisionJournal reconciliation — 2026-11-29](WI_GDI_00B_EVENTLEDGER_GRAPH_JOURNAL_RECONCILIATION_2026-11-29.md) — compartment-scoped authenticated graph reads, DecisionJournal internal/authenticated split, EventLedger read boundary and Owner-gated Mission Control routes.
 
 
 - [Global Data Intelligence audit](WI_GLOBAL_DATA_INTELLIGENCE_AUDIT_2026-11-29.md) — source-level baseline and implementation gaps.
@@ -171,5 +180,25 @@ Before declaring any branch complete:
 - [Global Data Intelligence repository reality audit — 2026-11-29](WI_GLOBAL_DATA_INTELLIGENCE_AUDIT_2026-11-29.md) — live PR #25 snapshot, current code and call-path findings, rights/ingestion gaps, Signal Lab assessment and release constraints.
 - [Global source discovery seed catalog — 2026-11-29](WI_GLOBAL_DATA_SOURCE_CATALOG_2026-11-29.json) — machine-readable 20-domain candidate inventory. Entries are discovery records, not approvals or active connectors.
 - [Current continuation handoff — 2026-11-29](WI_CURRENT_CONTINUATION_HANDOFF_2026-11-29.md) — current GDI integration and next safe work order.
+- [KnowledgeStore write and caller-identity boundary — 2026-11-29](WI_GDI_00B_KNOWLEDGE_STORE_WRITE_CALLER_BOUNDARIES_2026-11-29.md) — Owner-token governance writes, caller-supplied connector/research attribution, raw byte/read restrictions and scoped Mission Control route findings.
+- [ResearchIntelligence caller and review authorization boundary — 2026-11-29](WI_GDI_00B_RESEARCH_INTELLIGENCE_CALLER_REVIEW_BOUNDARIES_2026-11-29.md) — separates caller attribution, deterministic assessment, legacy ID-based operations and transaction-bound reviewer/Owner facades.
 
 GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17, 18 and 19. It does not create a second wave denominator.
+
+
+- [GDI-00B real ResearchIntelligence authority integration — 2026-11-29](WI_GDI_00B_REAL_RESEARCH_AUTHORITY_INTEGRATION_2026-11-29.md) — real Owner/runtime/reviewer authority composition regressions, Mission Control attachment coverage, and expanded AST inventory scope; tests authored, not executed.
+
+
+- [GDI-00B KnowledgeStore Owner facade regression — 2026-11-29](WI_GDI_00B_KNOWLEDGE_STORE_OWNER_FACADE_REGRESSION_2026-11-29.md) — real OwnerSessionAuthority coverage for claim assessment and publisher-perspective governance writes; bootstrap fallback is explicitly distinguished from revocable sessions; test authored, not executed.
+
+
+- [GDI-00B Mission Control KnowledgeStore read-only HTTP boundary — 2026-11-29](WI_GDI_00B_MISSION_CONTROL_KNOWLEDGE_READ_ONLY_HTTP_BOUNDARY_2026-11-29.md) — explicitly denies all KnowledgeStore POST paths before generic dispatch; tests authored for no mutation, no message queueing and no raw-byte GET route.
+
+
+- [GDI-00B KnowledgeStore live-rights revalidation for evidence use — 2026-11-29](WI_GDI_00B_KNOWLEDGE_EVIDENCE_LIVE_RIGHTS_REVALIDATION_2026-11-29.md) — rechecks document review, source enablement and current source/document rights when attaching evidence and assessing claims; four regressions authored, not executed.
+
+- [GDI-00B receiver-aware consumer attribution — 2026-11-29](WI_GDI_00B_REPEATABLE_CONSUMER_INVENTORY_TOOL_2026-11-29.md) — simple constructor-to-variable resolution separates confirmed receiver candidates from broad method-name matches; tests authored / not executed.
+- [GDI-00B DecisionJournal module-alias coverage — 2026-11-29](WI_GDI_00B_REPEATABLE_CONSUMER_INVENTORY_TOOL_2026-11-29.md) — scanner class map and regression fixture now include DecisionJournal module-alias construction; tests not executed.\n- [GDI-00B RuntimeHost composition and exposure reconciliation — 2026-11-29](WI_GDI_00B_KNOWLEDGE_RESEARCH_CONSUMER_BOUNDARY_MATRIX_2026-11-29.md#9-runtimehost-composition-and-exposure-reconciliation--2026-11-29) — confirms inspected host composition, tool registry and HTTP exposure boundaries; source inspection only.\n
+- [WI Executive Activation Order — 2026-11-29](WI_EXECUTIVE_ACTIVATION_ORDER_2026-11-29.md) — FGT authorization for controlled runtime, provider, financial-intelligence and single-release execution; current blockers and non-delegable financial controls.
+
+- [Provider activation preflight — 2026-11-29](WI_PROVIDER_ACTIVATION_PREFLIGHT_2026-11-29.md) — Owner-only status surfaces report evidence blockers, freshness and credential presence without revealing secrets or probing providers; tests authored, not executed.

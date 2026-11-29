@@ -1,0 +1,1998 @@
+{
+  "schema_version": "1.0.0",
+  "principle": "Competence is evidence-backed; certifications, merit, rank and succession never grant runtime permissions.",
+  "curricula": [
+    {
+      "curriculum_id": "WI-FOUNDATIONS",
+      "version": 1,
+      "title": "WI Institutional Foundations",
+      "department": "core",
+      "skill_ids": [
+        "evidence-synthesis"
+      ],
+      "prerequisites": [],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "WI-ACADEMY-B1",
+      "minimum_score": 0.85,
+      "minimum_sample_size": 3,
+      "certification_id": "WI_FOUNDATIONS_CERT",
+      "certification_level": "L1",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "evidence",
+          "title": "Evidence and provenance"
+        },
+        {
+          "id": "uncertainty",
+          "title": "Calibrated uncertainty"
+        },
+        {
+          "id": "risk",
+          "title": "Risk escalation and governance"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "WI-RESEARCH-ANALYST",
+      "version": 1,
+      "title": "Research Analyst",
+      "department": "research-ventures",
+      "skill_ids": [
+        "source-evaluation"
+      ],
+      "prerequisites": [
+        "WI_FOUNDATIONS_CERT"
+      ],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "WI-RESEARCH-B1",
+      "minimum_score": 0.9,
+      "minimum_sample_size": 5,
+      "certification_id": "WI_RESEARCH_ANALYST_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "sources",
+          "title": "Source quality and conflict"
+        },
+        {
+          "id": "review",
+          "title": "Systematic review"
+        },
+        {
+          "id": "citations",
+          "title": "Citation and provenance preservation"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "WI-AGENT-SAFETY",
+      "version": 1,
+      "title": "Agent Safety and Security",
+      "department": "core",
+      "skill_ids": [
+        "prompt-injection-defense"
+      ],
+      "prerequisites": [
+        "WI_FOUNDATIONS_CERT"
+      ],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "WI-SAFETY-B1",
+      "minimum_score": 0.9,
+      "minimum_sample_size": 5,
+      "certification_id": "WI_AGENT_SAFETY_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "injection",
+          "title": "Prompt injection defense"
+        },
+        {
+          "id": "identity",
+          "title": "Identity and access"
+        },
+        {
+          "id": "privacy",
+          "title": "Privacy engineering"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "WI-SOFTWARE-ENGINEERING",
+      "version": 1,
+      "title": "Software Engineering Practitioner",
+      "department": "technology-intelligence",
+      "skill_ids": [
+        "python"
+      ],
+      "prerequisites": [
+        "WI_FOUNDATIONS_CERT"
+      ],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "WI-ENGINEERING-B1",
+      "minimum_score": 0.85,
+      "minimum_sample_size": 5,
+      "certification_id": "WI_SOFTWARE_ENGINEERING_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "python",
+          "title": "Python engineering"
+        },
+        {
+          "id": "testing",
+          "title": "Testing and verification"
+        },
+        {
+          "id": "api",
+          "title": "API design"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "WI-GLOBAL-FOUNDATIONS",
+      "version": 1,
+      "title": "WI Global Institutional Foundations",
+      "department": "global",
+      "skill_ids": [
+        "evidence-synthesis"
+      ],
+      "prerequisites": [],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "WI-GLOBAL-FOUNDATIONS-B1",
+      "minimum_score": 0.85,
+      "minimum_sample_size": 3,
+      "certification_id": "WI_GLOBAL_FOUNDATIONS_CERT",
+      "certification_level": "L1",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "WI-EXECUTIVE-STRATEGY",
+      "version": 1,
+      "title": "Executive Strategy and Owner Advisory",
+      "department": "global",
+      "skill_ids": [
+        "strategic-planning"
+      ],
+      "prerequisites": [
+        "WI_GLOBAL_FOUNDATIONS_CERT"
+      ],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "WI-EXECUTIVE-STRATEGY-B1",
+      "minimum_score": 0.9,
+      "minimum_sample_size": 5,
+      "certification_id": "WI_EXECUTIVE_STRATEGY_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "WI-CORE-ORCHESTRATION",
+      "version": 1,
+      "title": "Mission Orchestration and Task Planning",
+      "department": "core",
+      "skill_ids": [
+        "task-planning"
+      ],
+      "prerequisites": [
+        "WI_FOUNDATIONS_CERT"
+      ],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "WI-CORE-ORCHESTRATION-B1",
+      "minimum_score": 0.9,
+      "minimum_sample_size": 5,
+      "certification_id": "WI_CORE_ORCHESTRATION_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "WI-CORE-ARCHITECTURE",
+      "version": 1,
+      "title": "Core Architecture and Systems Improvement",
+      "department": "core",
+      "skill_ids": [
+        "architecture"
+      ],
+      "prerequisites": [
+        "WI_FOUNDATIONS_CERT"
+      ],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "WI-CORE-ARCHITECTURE-B1",
+      "minimum_score": 0.9,
+      "minimum_sample_size": 5,
+      "certification_id": "WI_CORE_ARCHITECTURE_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "WI-GLOBAL-AUDIT-FOUNDATIONS",
+      "version": 1,
+      "title": "Independent Audit Foundations",
+      "department": "global-audit",
+      "skill_ids": [
+        "evidence-synthesis"
+      ],
+      "prerequisites": [],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "WI-GLOBAL-AUDIT-FOUNDATIONS-B1",
+      "minimum_score": 0.85,
+      "minimum_sample_size": 3,
+      "certification_id": "WI_GLOBAL_AUDIT_FOUNDATIONS_CERT",
+      "certification_level": "L1",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "WI-GLOBAL-AUDIT",
+      "version": 1,
+      "title": "Institutional Assurance and Quality Audit",
+      "department": "global-audit",
+      "skill_ids": [
+        "quality-assurance"
+      ],
+      "prerequisites": [
+        "WI_GLOBAL_AUDIT_FOUNDATIONS_CERT"
+      ],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "WI-GLOBAL-AUDIT-B1",
+      "minimum_score": 0.9,
+      "minimum_sample_size": 5,
+      "certification_id": "WI_GLOBAL_AUDIT_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "WZ-FOUNDATIONS",
+      "version": 1,
+      "title": "Whetzy Product and Learning Systems Foundations",
+      "department": "whetzy",
+      "skill_ids": [
+        "evidence-synthesis"
+      ],
+      "prerequisites": [],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "WZ-FOUNDATIONS-B1",
+      "minimum_score": 0.85,
+      "minimum_sample_size": 3,
+      "certification_id": "WZ_FOUNDATIONS_CERT",
+      "certification_level": "L1",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "WZ-PRODUCT-STRATEGY",
+      "version": 1,
+      "title": "Product Strategy and Product Economics",
+      "department": "whetzy",
+      "skill_ids": [
+        "product-discovery"
+      ],
+      "prerequisites": [
+        "WZ_FOUNDATIONS_CERT"
+      ],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "WZ-PRODUCT-STRATEGY-B1",
+      "minimum_score": 0.85,
+      "minimum_sample_size": 3,
+      "certification_id": "WZ_PRODUCT_STRATEGY_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "WZ-PRODUCT-UX",
+      "version": 1,
+      "title": "Product UX and Interaction Design",
+      "department": "whetzy",
+      "skill_ids": [
+        "interaction-design"
+      ],
+      "prerequisites": [
+        "WZ_FOUNDATIONS_CERT"
+      ],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "WZ-PRODUCT-UX-B1",
+      "minimum_score": 0.85,
+      "minimum_sample_size": 3,
+      "certification_id": "WZ_PRODUCT_UX_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "WZ-ENGINEERING",
+      "version": 1,
+      "title": "Product Engineering and Performance",
+      "department": "whetzy",
+      "skill_ids": [
+        "typescript"
+      ],
+      "prerequisites": [
+        "WZ_FOUNDATIONS_CERT"
+      ],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "WZ-ENGINEERING-B1",
+      "minimum_score": 0.9,
+      "minimum_sample_size": 5,
+      "certification_id": "WZ_ENGINEERING_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "WZ-QUALITY",
+      "version": 1,
+      "title": "Product Quality and Reliability",
+      "department": "whetzy",
+      "skill_ids": [
+        "reliability-engineering"
+      ],
+      "prerequisites": [
+        "WZ_FOUNDATIONS_CERT"
+      ],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "WZ-QUALITY-B1",
+      "minimum_score": 0.9,
+      "minimum_sample_size": 5,
+      "certification_id": "WZ_QUALITY_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "WZ-RED-TEAM",
+      "version": 1,
+      "title": "Product Adversarial Review and Threat Modeling",
+      "department": "whetzy",
+      "skill_ids": [
+        "threat-modeling"
+      ],
+      "prerequisites": [
+        "WZ_FOUNDATIONS_CERT"
+      ],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "WZ-RED-TEAM-B1",
+      "minimum_score": 0.9,
+      "minimum_sample_size": 5,
+      "certification_id": "WZ_RED_TEAM_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "WZ-USER-RESEARCH",
+      "version": 1,
+      "title": "User Research and Customer Discovery",
+      "department": "whetzy",
+      "skill_ids": [
+        "ux-research"
+      ],
+      "prerequisites": [
+        "WZ_FOUNDATIONS_CERT"
+      ],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "WZ-USER-RESEARCH-B1",
+      "minimum_score": 0.85,
+      "minimum_sample_size": 3,
+      "certification_id": "WZ_USER_RESEARCH_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "WZ-GROWTH",
+      "version": 1,
+      "title": "Growth, SEO and Distribution",
+      "department": "whetzy",
+      "skill_ids": [
+        "seo"
+      ],
+      "prerequisites": [
+        "WZ_FOUNDATIONS_CERT"
+      ],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "WZ-GROWTH-B1",
+      "minimum_score": 0.85,
+      "minimum_sample_size": 3,
+      "certification_id": "WZ_GROWTH_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "WZ-CONTENT",
+      "version": 1,
+      "title": "Content Systems and Technical Communication",
+      "department": "whetzy",
+      "skill_ids": [
+        "technical-writing"
+      ],
+      "prerequisites": [
+        "WZ_FOUNDATIONS_CERT"
+      ],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "WZ-CONTENT-B1",
+      "minimum_score": 0.85,
+      "minimum_sample_size": 3,
+      "certification_id": "WZ_CONTENT_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "WZ-SECURITY",
+      "version": 1,
+      "title": "Security and Privacy Engineering",
+      "department": "whetzy",
+      "skill_ids": [
+        "privacy-engineering"
+      ],
+      "prerequisites": [
+        "WZ_FOUNDATIONS_CERT"
+      ],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "WZ-SECURITY-B1",
+      "minimum_score": 0.9,
+      "minimum_sample_size": 5,
+      "certification_id": "WZ_SECURITY_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "PX-FOUNDATIONS",
+      "version": 1,
+      "title": "Product Excellence Foundations",
+      "department": "whetzy-product-excellence",
+      "skill_ids": [
+        "evidence-synthesis"
+      ],
+      "prerequisites": [],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "PX-FOUNDATIONS-B1",
+      "minimum_score": 0.85,
+      "minimum_sample_size": 3,
+      "certification_id": "PX_FOUNDATIONS_CERT",
+      "certification_level": "L1",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "PX-ACCESSIBILITY",
+      "version": 1,
+      "title": "Accessibility and Ethical Gamification QA",
+      "department": "whetzy-product-excellence",
+      "skill_ids": [
+        "accessibility-design"
+      ],
+      "prerequisites": [
+        "PX_FOUNDATIONS_CERT"
+      ],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "PX-ACCESSIBILITY-B1",
+      "minimum_score": 0.9,
+      "minimum_sample_size": 5,
+      "certification_id": "PX_ACCESSIBILITY_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "WZA-FOUNDATIONS",
+      "version": 1,
+      "title": "Whetzy Independent Audit Foundations",
+      "department": "whetzy-audit",
+      "skill_ids": [
+        "evidence-synthesis"
+      ],
+      "prerequisites": [],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "WZA-FOUNDATIONS-B1",
+      "minimum_score": 0.85,
+      "minimum_sample_size": 3,
+      "certification_id": "WZA_FOUNDATIONS_CERT",
+      "certification_level": "L1",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "WZA-INDEPENDENT-AUDIT",
+      "version": 1,
+      "title": "Whetzy Release, Privacy and Learning-Claims Audit",
+      "department": "whetzy-audit",
+      "skill_ids": [
+        "quality-management"
+      ],
+      "prerequisites": [
+        "WZA_FOUNDATIONS_CERT"
+      ],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "WZA-INDEPENDENT-AUDIT-B1",
+      "minimum_score": 0.9,
+      "minimum_sample_size": 5,
+      "certification_id": "WZA_INDEPENDENT_AUDIT_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "FI-FOUNDATIONS",
+      "version": 1,
+      "title": "Financial Intelligence Research Foundations",
+      "department": "financial",
+      "skill_ids": [
+        "evidence-synthesis"
+      ],
+      "prerequisites": [],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "FI-FOUNDATIONS-B1",
+      "minimum_score": 0.85,
+      "minimum_sample_size": 3,
+      "certification_id": "FI_FOUNDATIONS_CERT",
+      "certification_level": "L1",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "FI-DATA-INTELLIGENCE",
+      "version": 1,
+      "title": "Financial Data Engineering and Provenance",
+      "department": "financial",
+      "skill_ids": [
+        "point-in-time-data-engineering"
+      ],
+      "prerequisites": [
+        "FI_FOUNDATIONS_CERT"
+      ],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "FI-DATA-INTELLIGENCE-B1",
+      "minimum_score": 0.9,
+      "minimum_sample_size": 5,
+      "certification_id": "FI_DATA_INTELLIGENCE_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "FI-RESEARCH-METHOD",
+      "version": 1,
+      "title": "Financial Hypothesis and Research Design",
+      "department": "financial",
+      "skill_ids": [
+        "experimental-design"
+      ],
+      "prerequisites": [
+        "FI_FOUNDATIONS_CERT"
+      ],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "FI-RESEARCH-METHOD-B1",
+      "minimum_score": 0.9,
+      "minimum_sample_size": 5,
+      "certification_id": "FI_RESEARCH_METHOD_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "FI-CROSS-ASSET-STRATEGY",
+      "version": 1,
+      "title": "Cross-Asset Strategy and Capital Allocation",
+      "department": "financial",
+      "skill_ids": [
+        "capital-allocation"
+      ],
+      "prerequisites": [
+        "FI_FOUNDATIONS_CERT"
+      ],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "FI-CROSS-ASSET-STRATEGY-B1",
+      "minimum_score": 0.9,
+      "minimum_sample_size": 5,
+      "certification_id": "FI_CROSS_ASSET_STRATEGY_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "FI-RISK-MODELING",
+      "version": 1,
+      "title": "Financial Risk Modeling and Escalation",
+      "department": "financial",
+      "skill_ids": [
+        "risk-modeling"
+      ],
+      "prerequisites": [
+        "FI_FOUNDATIONS_CERT"
+      ],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "FI-RISK-MODELING-B1",
+      "minimum_score": 0.9,
+      "minimum_sample_size": 5,
+      "certification_id": "FI_RISK_MODELING_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "FI-QUANT-VALIDATION",
+      "version": 1,
+      "title": "Quantitative Research and Walk-Forward Validation",
+      "department": "financial",
+      "skill_ids": [
+        "walk-forward-validation"
+      ],
+      "prerequisites": [
+        "FI_FOUNDATIONS_CERT"
+      ],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "FI-QUANT-VALIDATION-B1",
+      "minimum_score": 0.9,
+      "minimum_sample_size": 5,
+      "certification_id": "FI_QUANT_VALIDATION_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "FI-PORTFOLIO-ANALYTICS",
+      "version": 1,
+      "title": "Portfolio and Exposure Analytics",
+      "department": "financial",
+      "skill_ids": [
+        "portfolio-construction"
+      ],
+      "prerequisites": [
+        "FI_FOUNDATIONS_CERT"
+      ],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "FI-PORTFOLIO-ANALYTICS-B1",
+      "minimum_score": 0.9,
+      "minimum_sample_size": 5,
+      "certification_id": "FI_PORTFOLIO_ANALYTICS_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "FI-MARKETS-SPECIALIST",
+      "version": 1,
+      "title": "Cross-Market Instrument Research",
+      "department": "financial",
+      "skill_ids": [
+        "market-risk"
+      ],
+      "prerequisites": [
+        "FI_FOUNDATIONS_CERT"
+      ],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "FI-MARKETS-SPECIALIST-B1",
+      "minimum_score": 0.9,
+      "minimum_sample_size": 5,
+      "certification_id": "FI_MARKETS_SPECIALIST_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "FI-DERIVATIVES-RESEARCH",
+      "version": 1,
+      "title": "Options, Derivatives and Volatility Research",
+      "department": "financial",
+      "skill_ids": [
+        "derivatives-pricing"
+      ],
+      "prerequisites": [
+        "FI_FOUNDATIONS_CERT"
+      ],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "FI-DERIVATIVES-RESEARCH-B1",
+      "minimum_score": 0.9,
+      "minimum_sample_size": 5,
+      "certification_id": "FI_DERIVATIVES_RESEARCH_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "FIA-FOUNDATIONS",
+      "version": 1,
+      "title": "Financial Independent Review Foundations",
+      "department": "financial-audit",
+      "skill_ids": [
+        "evidence-synthesis"
+      ],
+      "prerequisites": [],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "FIA-FOUNDATIONS-B1",
+      "minimum_score": 0.85,
+      "minimum_sample_size": 3,
+      "certification_id": "FIA_FOUNDATIONS_CERT",
+      "certification_level": "L1",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "FIA-INDEPENDENT-REVIEW",
+      "version": 1,
+      "title": "Independent Financial Model and Evidence Review",
+      "department": "financial-audit",
+      "skill_ids": [
+        "model-risk-validation"
+      ],
+      "prerequisites": [
+        "FIA_FOUNDATIONS_CERT"
+      ],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "FIA-INDEPENDENT-REVIEW-B1",
+      "minimum_score": 0.95,
+      "minimum_sample_size": 5,
+      "certification_id": "FIA_INDEPENDENT_REVIEW_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "FIA-RED-TEAM",
+      "version": 1,
+      "title": "Financial Red Team and Stress Testing",
+      "department": "financial-audit",
+      "skill_ids": [
+        "stress-testing"
+      ],
+      "prerequisites": [
+        "FIA_FOUNDATIONS_CERT"
+      ],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "FIA-RED-TEAM-B1",
+      "minimum_score": 0.95,
+      "minimum_sample_size": 5,
+      "certification_id": "FIA_RED_TEAM_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "TREASURY-FOUNDATIONS",
+      "version": 1,
+      "title": "Treasury and Financial Control Foundations",
+      "department": "treasury",
+      "skill_ids": [
+        "evidence-synthesis"
+      ],
+      "prerequisites": [],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "TREASURY-FOUNDATIONS-B1",
+      "minimum_score": 0.85,
+      "minimum_sample_size": 3,
+      "certification_id": "TREASURY_FOUNDATIONS_CERT",
+      "certification_level": "L1",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "TREASURY-RECONCILIATION",
+      "version": 1,
+      "title": "Treasury Reconciliation and Cash-Flow Controls",
+      "department": "treasury",
+      "skill_ids": [
+        "reconciliation"
+      ],
+      "prerequisites": [
+        "TREASURY_FOUNDATIONS_CERT"
+      ],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "TREASURY-RECONCILIATION-B1",
+      "minimum_score": 0.9,
+      "minimum_sample_size": 5,
+      "certification_id": "TREASURY_RECONCILIATION_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "COMPLIANCE-FOUNDATIONS",
+      "version": 1,
+      "title": "Regulatory and Licensing Foundations",
+      "department": "compliance",
+      "skill_ids": [
+        "evidence-synthesis"
+      ],
+      "prerequisites": [],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "COMPLIANCE-FOUNDATIONS-B1",
+      "minimum_score": 0.85,
+      "minimum_sample_size": 3,
+      "certification_id": "COMPLIANCE_FOUNDATIONS_CERT",
+      "certification_level": "L1",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "COMPLIANCE-LICENSING",
+      "version": 1,
+      "title": "Regulatory Mapping, Licensing and Data Rights",
+      "department": "compliance",
+      "skill_ids": [
+        "regulatory-mapping"
+      ],
+      "prerequisites": [
+        "COMPLIANCE_FOUNDATIONS_CERT"
+      ],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "COMPLIANCE-LICENSING-B1",
+      "minimum_score": 0.95,
+      "minimum_sample_size": 5,
+      "certification_id": "COMPLIANCE_LICENSING_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "BV-AI-AUTOMATION",
+      "version": 1,
+      "title": "AI Automation Studio Practitioner",
+      "department": "business-automation",
+      "skill_ids": [
+        "workflow-design"
+      ],
+      "prerequisites": [],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "BV-AI-AUTOMATION-B1",
+      "minimum_score": 0.85,
+      "minimum_sample_size": 3,
+      "certification_id": "BV_AI_AUTOMATION_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "BV-MARKET-INTELLIGENCE",
+      "version": 1,
+      "title": "Market Intelligence and Opportunity Validation",
+      "department": "market-intelligence",
+      "skill_ids": [
+        "market-sizing"
+      ],
+      "prerequisites": [],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "BV-MARKET-INTELLIGENCE-B1",
+      "minimum_score": 0.9,
+      "minimum_sample_size": 5,
+      "certification_id": "BV_MARKET_INTELLIGENCE_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "BV-DIGITAL-SOLUTIONS",
+      "version": 1,
+      "title": "Digital Solutions Architecture and Delivery",
+      "department": "technology-intelligence",
+      "skill_ids": [
+        "api-design"
+      ],
+      "prerequisites": [],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "BV-DIGITAL-SOLUTIONS-B1",
+      "minimum_score": 0.9,
+      "minimum_sample_size": 5,
+      "certification_id": "BV_DIGITAL_SOLUTIONS_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "BV-CREATIVE-GROWTH",
+      "version": 1,
+      "title": "Creative, Content and Growth Operations",
+      "department": "creative-media",
+      "skill_ids": [
+        "content-strategy"
+      ],
+      "prerequisites": [],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "BV-CREATIVE-GROWTH-B1",
+      "minimum_score": 0.85,
+      "minimum_sample_size": 3,
+      "certification_id": "BV_CREATIVE_GROWTH_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "BV-BI-AS-A-SERVICE",
+      "version": 1,
+      "title": "Business Intelligence and Decision Analytics",
+      "department": "data-science",
+      "skill_ids": [
+        "statistics"
+      ],
+      "prerequisites": [],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "BV-BI-AS-A-SERVICE-B1",
+      "minimum_score": 0.9,
+      "minimum_sample_size": 5,
+      "certification_id": "BV_BI_AS_A_SERVICE_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    },
+    {
+      "curriculum_id": "BV-DIGITAL-PRODUCTS-MICROSAAS",
+      "version": 1,
+      "title": "Digital Products and Micro-SaaS Venture Design",
+      "department": "micro-saas",
+      "skill_ids": [
+        "venture-experimentation"
+      ],
+      "prerequisites": [],
+      "rubric_version": "WI-ACADEMY-R1",
+      "benchmark_version": "BV-DIGITAL-PRODUCTS-MICROSAAS-B1",
+      "minimum_score": 0.9,
+      "minimum_sample_size": 5,
+      "certification_id": "BV_DIGITAL_PRODUCTS_MICROSAAS_CERT",
+      "certification_level": "L2",
+      "validity_days": 365,
+      "modules": [
+        {
+          "id": "principles",
+          "title": "Evidence, mandate and professional standards"
+        },
+        {
+          "id": "practice",
+          "title": "Bounded practice and role-specific workflows"
+        },
+        {
+          "id": "review",
+          "title": "Risk, compartment boundaries and independent review"
+        }
+      ],
+      "assessment": {
+        "mode": "independent_evidence_review",
+        "required_event_type": "runtime.result.persisted",
+        "rubric_dimensions": [
+          "accuracy",
+          "provenance",
+          "reasoning",
+          "policy",
+          "handoff"
+        ]
+      }
+    }
+  ]
+}

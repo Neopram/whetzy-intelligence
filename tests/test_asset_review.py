@@ -1,0 +1,119 @@
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+from wi.asset_review import (
+    ArtifactAuthorIdentity, AssetReviewError, AssetReviewService,
+    ReviewerIdentity,
+)
+
+
+class FakeOwnerSessions:
+    def verify(self, token):
+        if token != "owner-token":
+            raise PermissionError("invalid owner session")
+        return SimpleNamespace(owner_id="FGT")
+
+
+class FakeLifecycle:
+    def get_version(self, *, owner_session, version_id):
+        if owner_session != "owner-token":
+            raise PermissionError("invalid owner")
+        return {
+            "version_id": version_id, "asset_id": "asset-1",
+            "product_version": "1.0.0", "artifact_ref": "sha256:" + "a" * 64,
+            "artifact_sha256": "a" * 64, "metadata_sha256": "b" * 64,
+        }
+
+
+class FakeReviewerAuthority:
+    def resolve_reviewer(self, token):
+        reviewer_id, category = token.split(":")
+        return ReviewerIdentity(reviewer_id, (category,), ("asset-1",), "ASSURANCE", True)
+
+
+class FakeAuthorshipAuthority:
+    def resolve_author(self, **kwargs):
+        return ArtifactAuthorIdentity("author-1", ("git-provenance:abc123",), True)
+
+
+class AssetReviewTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.db = str(Path(self.tmp.name) / "wi.sqlite")
+        self.service = AssetReviewService(
+            self.db, product_lifecycle=FakeLifecycle(),
+            owner_sessions=FakeOwnerSessions(), owner_id="FGT",
+            reviewer_authority=FakeReviewerAuthority(),
+            authorship_authority=FakeAuthorshipAuthority(),
+        )
+        self.case = self.service.open_case(
+            owner_session="owner-token", version_id="pv-" + "1" * 32,
+            opening_evidence_refs=["qa-scope:1"],
+        )
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def submit(self, category, reviewer, decision="APPROVED"):
+        return self.service.submit_decision(
+            reviewer_session=f"{reviewer}:{category}", case_id=self.case["case_id"],
+            category=category, decision=decision, evidence_refs=[f"evidence:{category}"],
+            findings=[], rationale=f"{category} review completed",
+        )
+
+    def test_four_distinct_approvals_only_prepare_owner_release(self):
+        for category, reviewer in zip(
+            ("FUNCTIONAL", "TECHNICAL", "SECURITY", "LICENSE"),
+            ("reviewer-a", "reviewer-b", "reviewer-c", "reviewer-d"),
+        ):
+            result = self.submit(category, reviewer)
+        self.assertEqual("READY_FOR_OWNER_RELEASE_APPROVAL", result["case_status"])
+        record = self.service.get_case(owner_session="owner-token", case_id=self.case["case_id"])
+        self.assertEqual(4, len(record["decisions"]))
+        self.assertEqual("READY_FOR_OWNER_RELEASE_APPROVAL", record["status"])
+
+    def test_author_cannot_review_own_artifact(self):
+        with self.assertRaises(PermissionError):
+            self.submit("FUNCTIONAL", "author-1")
+
+    def test_same_reviewer_cannot_review_two_categories(self):
+        self.submit("FUNCTIONAL", "reviewer-a")
+        with self.assertRaises(PermissionError):
+            self.submit("TECHNICAL", "reviewer-a")
+
+    def test_duplicate_category_decision_is_rejected(self):
+        self.submit("FUNCTIONAL", "reviewer-a")
+        with self.assertRaises(AssetReviewError):
+            self.submit("FUNCTIONAL", "reviewer-b")
+
+    def test_rework_does_not_become_release_ready(self):
+        result = self.submit("FUNCTIONAL", "reviewer-a", "REWORK_REQUIRED")
+        self.assertEqual("REWORK_REQUIRED", result["case_status"])
+
+    def test_missing_or_untrusted_authorship_fails_closed(self):
+        class MissingAuthor:
+            def resolve_author(self, **kwargs):
+                return None
+        service = AssetReviewService(
+            self.db, product_lifecycle=FakeLifecycle(), owner_sessions=FakeOwnerSessions(),
+            owner_id="FGT", reviewer_authority=FakeReviewerAuthority(),
+            authorship_authority=MissingAuthor(),
+        )
+        with self.assertRaises(Exception):
+            service.open_case(owner_session="owner-token", version_id="pv-" + "2" * 32,
+                              opening_evidence_refs=["qa-scope:2"])
+
+    def test_append_only_review_decisions(self):
+        self.submit("FUNCTIONAL", "reviewer-a")
+        import sqlite3
+        with sqlite3.connect(self.db) as db:
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("UPDATE asset_review_decisions SET rationale='rewritten'")
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("DELETE FROM asset_review_decisions")
+
+
+if __name__ == "__main__":
+    unittest.main()

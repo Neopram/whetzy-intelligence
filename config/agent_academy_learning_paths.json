@@ -1,0 +1,950 @@
+{
+  "schema_version": "1.0.0",
+  "as_of": "2026-11-28",
+  "principle": "Learning paths are proposals, not enrollments, proof of competence, staff assignments or permission grants.",
+  "required_activation_gates": [
+    "approved runtime principal",
+    "eligible verified model/runtime",
+    "independent held-out evidence",
+    "authorized mentor and compartment compatibility",
+    "Owner approval for any runtime activation"
+  ],
+  "agent_paths": [
+    {
+      "agent_id": "WI",
+      "display_name": "WI",
+      "home_department": "global",
+      "curriculum_ids": [
+        "WI-GLOBAL-FOUNDATIONS",
+        "WI-EXECUTIVE-STRATEGY"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "strategic-planning"
+      ],
+      "proposed_role_mentor": "FGT",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "mission-orchestrator",
+      "display_name": "Mission Orchestrator",
+      "home_department": "core",
+      "curriculum_ids": [
+        "WI-FOUNDATIONS",
+        "WI-CORE-ORCHESTRATION"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "task-planning"
+      ],
+      "proposed_role_mentor": "WI",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "independent-auditor",
+      "display_name": "Independent Auditor",
+      "home_department": "global-audit",
+      "curriculum_ids": [
+        "WI-GLOBAL-AUDIT-FOUNDATIONS",
+        "WI-GLOBAL-AUDIT"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "quality-assurance"
+      ],
+      "proposed_role_mentor": "themis",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "security-guardian",
+      "display_name": "Security Guardian",
+      "home_department": "core",
+      "curriculum_ids": [
+        "WI-FOUNDATIONS",
+        "WI-AGENT-SAFETY"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "prompt-injection-defense"
+      ],
+      "proposed_role_mentor": "independent-auditor",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "system-improver",
+      "display_name": "System Improver",
+      "home_department": "core",
+      "curriculum_ids": [
+        "WI-FOUNDATIONS",
+        "WI-CORE-ARCHITECTURE"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "architecture"
+      ],
+      "proposed_role_mentor": "WI",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "bugs-bunny",
+      "display_name": "Bugs Bunny",
+      "home_department": "whetzy",
+      "curriculum_ids": [
+        "WZ-FOUNDATIONS",
+        "WZ-PRODUCT-STRATEGY"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "product-discovery"
+      ],
+      "proposed_role_mentor": "WI",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "lola-bunny",
+      "display_name": "Lola Bunny",
+      "home_department": "whetzy",
+      "curriculum_ids": [
+        "WZ-FOUNDATIONS",
+        "WZ-PRODUCT-UX"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "interaction-design"
+      ],
+      "proposed_role_mentor": "bugs-bunny",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "road-runner",
+      "display_name": "Road Runner",
+      "home_department": "whetzy",
+      "curriculum_ids": [
+        "WZ-FOUNDATIONS",
+        "WZ-ENGINEERING"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "typescript"
+      ],
+      "proposed_role_mentor": "system-improver",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "wile-e-coyote",
+      "display_name": "Wile E. Coyote",
+      "home_department": "whetzy",
+      "curriculum_ids": [
+        "WZ-FOUNDATIONS",
+        "WZ-QUALITY"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "reliability-engineering"
+      ],
+      "proposed_role_mentor": "road-runner",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "daffy-duck",
+      "display_name": "Daffy Duck",
+      "home_department": "whetzy",
+      "curriculum_ids": [
+        "WZ-FOUNDATIONS",
+        "WZ-RED-TEAM"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "threat-modeling"
+      ],
+      "proposed_role_mentor": "independent-auditor",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "tweety",
+      "display_name": "Tweety",
+      "home_department": "whetzy",
+      "curriculum_ids": [
+        "WZ-FOUNDATIONS",
+        "WZ-USER-RESEARCH"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "ux-research"
+      ],
+      "proposed_role_mentor": "lola-bunny",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "sylvester",
+      "display_name": "Sylvester",
+      "home_department": "whetzy",
+      "curriculum_ids": [
+        "WZ-FOUNDATIONS",
+        "WZ-GROWTH"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "seo"
+      ],
+      "proposed_role_mentor": "bugs-bunny",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "porky-pig",
+      "display_name": "Porky Pig",
+      "home_department": "whetzy",
+      "curriculum_ids": [
+        "WZ-FOUNDATIONS",
+        "WZ-CONTENT"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "technical-writing"
+      ],
+      "proposed_role_mentor": "tweety",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "marvin-the-martian",
+      "display_name": "Marvin the Martian",
+      "home_department": "whetzy",
+      "curriculum_ids": [
+        "WZ-FOUNDATIONS",
+        "WZ-SECURITY"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "privacy-engineering"
+      ],
+      "proposed_role_mentor": "security-guardian",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "bulma",
+      "display_name": "Bulma",
+      "home_department": "financial",
+      "curriculum_ids": [
+        "FI-FOUNDATIONS",
+        "FI-DATA-INTELLIGENCE"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "point-in-time-data-engineering"
+      ],
+      "proposed_role_mentor": "WI",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "gohan",
+      "display_name": "Gohan",
+      "home_department": "financial",
+      "curriculum_ids": [
+        "FI-FOUNDATIONS",
+        "FI-RESEARCH-METHOD"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "experimental-design"
+      ],
+      "proposed_role_mentor": "vegeta",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "vegeta",
+      "display_name": "Vegeta",
+      "home_department": "financial",
+      "curriculum_ids": [
+        "FI-FOUNDATIONS",
+        "FI-CROSS-ASSET-STRATEGY"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "capital-allocation"
+      ],
+      "proposed_role_mentor": "WI",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "piccolo",
+      "display_name": "Piccolo",
+      "home_department": "financial",
+      "curriculum_ids": [
+        "FI-FOUNDATIONS",
+        "FI-RISK-MODELING"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "risk-modeling"
+      ],
+      "proposed_role_mentor": "independent-auditor",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "trunks",
+      "display_name": "Trunks",
+      "home_department": "financial",
+      "curriculum_ids": [
+        "FI-FOUNDATIONS",
+        "FI-QUANT-VALIDATION"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "walk-forward-validation"
+      ],
+      "proposed_role_mentor": "bulma",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "krillin",
+      "display_name": "Krillin",
+      "home_department": "financial",
+      "curriculum_ids": [
+        "FI-FOUNDATIONS",
+        "FI-DATA-INTELLIGENCE"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "point-in-time-data-engineering"
+      ],
+      "proposed_role_mentor": "bulma",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "android-18",
+      "display_name": "Android 18",
+      "home_department": "financial",
+      "curriculum_ids": [
+        "FI-FOUNDATIONS",
+        "FI-PORTFOLIO-ANALYTICS"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "portfolio-construction"
+      ],
+      "proposed_role_mentor": "vegeta",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "whis",
+      "display_name": "Whis",
+      "home_department": "financial-audit",
+      "curriculum_ids": [
+        "FIA-FOUNDATIONS",
+        "FIA-INDEPENDENT-REVIEW"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "model-risk-validation"
+      ],
+      "proposed_role_mentor": "independent-auditor",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "beerus",
+      "display_name": "Beerus",
+      "home_department": "financial",
+      "curriculum_ids": [
+        "FI-FOUNDATIONS",
+        "FI-RISK-MODELING"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "risk-modeling"
+      ],
+      "proposed_role_mentor": "piccolo",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "felix",
+      "display_name": "Felix",
+      "home_department": "treasury",
+      "curriculum_ids": [
+        "TREASURY-FOUNDATIONS",
+        "TREASURY-RECONCILIATION"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "reconciliation"
+      ],
+      "proposed_role_mentor": "WI",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "pixel",
+      "display_name": "Pixel",
+      "home_department": "whetzy-product-excellence",
+      "curriculum_ids": [
+        "PX-FOUNDATIONS",
+        "PX-ACCESSIBILITY"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "accessibility-design"
+      ],
+      "proposed_role_mentor": "lola-bunny",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "whetzy-auditor",
+      "display_name": "Whetzy Auditor",
+      "home_department": "whetzy-audit",
+      "curriculum_ids": [
+        "WZA-FOUNDATIONS",
+        "WZA-INDEPENDENT-AUDIT"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "quality-management"
+      ],
+      "proposed_role_mentor": "independent-auditor",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "themis",
+      "display_name": "Themis",
+      "home_department": "compliance",
+      "curriculum_ids": [
+        "COMPLIANCE-FOUNDATIONS",
+        "COMPLIANCE-LICENSING"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "regulatory-mapping"
+      ],
+      "proposed_role_mentor": "security-guardian",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "atlas",
+      "display_name": "Atlas",
+      "home_department": "financial",
+      "curriculum_ids": [
+        "FI-FOUNDATIONS",
+        "FI-CROSS-ASSET-STRATEGY"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "capital-allocation"
+      ],
+      "proposed_role_mentor": "vegeta",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "orion",
+      "display_name": "Orion",
+      "home_department": "financial",
+      "curriculum_ids": [
+        "FI-FOUNDATIONS",
+        "FI-MARKETS-SPECIALIST"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "market-risk"
+      ],
+      "proposed_role_mentor": "atlas",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "terra",
+      "display_name": "Terra",
+      "home_department": "financial",
+      "curriculum_ids": [
+        "FI-FOUNDATIONS",
+        "FI-MARKETS-SPECIALIST"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "market-risk"
+      ],
+      "proposed_role_mentor": "atlas",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "vega",
+      "display_name": "Vega",
+      "home_department": "financial",
+      "curriculum_ids": [
+        "FI-FOUNDATIONS",
+        "FI-DERIVATIVES-RESEARCH"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "derivatives-pricing"
+      ],
+      "proposed_role_mentor": "quanta",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "mercury",
+      "display_name": "Mercury",
+      "home_department": "financial",
+      "curriculum_ids": [
+        "FI-FOUNDATIONS",
+        "FI-MARKETS-SPECIALIST"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "market-risk"
+      ],
+      "proposed_role_mentor": "bulma",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "quanta",
+      "display_name": "Quanta",
+      "home_department": "financial",
+      "curriculum_ids": [
+        "FI-FOUNDATIONS",
+        "FI-QUANT-VALIDATION"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "walk-forward-validation"
+      ],
+      "proposed_role_mentor": "bulma",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "cipher",
+      "display_name": "Cipher",
+      "home_department": "financial",
+      "curriculum_ids": [
+        "FI-FOUNDATIONS",
+        "FI-MARKETS-SPECIALIST"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "market-risk"
+      ],
+      "proposed_role_mentor": "bulma",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "hermes",
+      "display_name": "Hermes",
+      "home_department": "financial",
+      "curriculum_ids": [
+        "FI-FOUNDATIONS",
+        "FI-RESEARCH-METHOD"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "experimental-design"
+      ],
+      "proposed_role_mentor": "gohan",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "aster",
+      "display_name": "Aster",
+      "home_department": "financial",
+      "curriculum_ids": [
+        "FI-FOUNDATIONS",
+        "FI-RESEARCH-METHOD"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "experimental-design"
+      ],
+      "proposed_role_mentor": "gohan",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "sable",
+      "display_name": "Sable",
+      "home_department": "financial",
+      "curriculum_ids": [
+        "FI-FOUNDATIONS",
+        "FI-MARKETS-SPECIALIST"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "market-risk"
+      ],
+      "proposed_role_mentor": "atlas",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "mosaic",
+      "display_name": "Mosaic",
+      "home_department": "financial",
+      "curriculum_ids": [
+        "FI-FOUNDATIONS",
+        "FI-DATA-INTELLIGENCE"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "point-in-time-data-engineering"
+      ],
+      "proposed_role_mentor": "bulma",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    },
+    {
+      "agent_id": "aegis",
+      "display_name": "Aegis",
+      "home_department": "financial-audit",
+      "curriculum_ids": [
+        "FIA-FOUNDATIONS",
+        "FIA-RED-TEAM"
+      ],
+      "role_skill_targets": [
+        "evidence-synthesis",
+        "stress-testing"
+      ],
+      "proposed_role_mentor": "whis",
+      "enrollment_state": "NOT_ENROLLED",
+      "qualification_state": "NOT_ASSESSED",
+      "career_state": "CANDIDATE",
+      "assignment_state": "PROFILE_ONLY",
+      "blocking_conditions": [
+        "No approved runtime principal/session",
+        "No eligible verified model/runtime",
+        "No independent assessment evidence"
+      ],
+      "permissions_changed": false
+    }
+  ]
+}

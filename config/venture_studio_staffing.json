@@ -1,0 +1,177 @@
+{
+  "schema_version": "1.0.0",
+  "as_of": "2026-11-28",
+  "division_id": "wi-business-ventures-revenue",
+  "status": "STAFFING_BLUEPRINT_NOT_ACTIVATED",
+  "division_lead": {
+    "position_id": "commercial-director",
+    "title": "Commercial Director / Venture Portfolio Lead",
+    "accountable_owner": "FGT",
+    "assigned_agent_id": null,
+    "status": "VACANT_PENDING_ROLE_CHARTER_AND_QUALIFICATION"
+  },
+  "staffing_policy": {
+    "model": "SHARED_SERVICES_FIRST",
+    "assignments_are_authorized": false,
+    "candidate_lists_are_non_binding": true,
+    "default_assigned_agent_ids": [],
+    "default_budget_eur": 0,
+    "new_agent_creation": "PROHIBITED_UNTIL_CAPABILITY_GAP_EVIDENCE_AND_OWNER_RATIFICATION",
+    "requires": [
+      "role charter",
+      "evidence-backed skills",
+      "Academy qualification",
+      "independent review",
+      "department/compartment compatibility",
+      "workload budget",
+      "Owner ratification",
+      "exact-scope runtime grant if execution is needed"
+    ],
+    "prohibits": [
+      "implicit cross-compartment access",
+      "customer contact without approval",
+      "spending or contracts without approval",
+      "Whetzy data or production write access",
+      "revenue guarantees"
+    ]
+  },
+  "studios": [
+    {
+      "studio_id": "ai-automation-studio",
+      "name": "AI Automation Studio",
+      "mission": "Design governed automation, integrations and AI-assisted workflows for validated business problems.",
+      "capability_department_ids": [
+        "business-automation",
+        "core",
+        "technology-intelligence"
+      ],
+      "academy_curriculum_id": "BV-AI-AUTOMATION",
+      "lead_position": "AI Automation Studio Lead",
+      "lead_agent_id": null,
+      "staffing_state": "VACANT_PENDING_QUALIFICATION",
+      "talent_pool_profile_ids": [
+        "system-improver",
+        "mission-orchestrator",
+        "road-runner"
+      ]
+    },
+    {
+      "studio_id": "market-intelligence",
+      "name": "Market Intelligence",
+      "mission": "Validate markets, customer problems, competitors, pricing hypotheses and opportunity evidence.",
+      "capability_department_ids": [
+        "market-intelligence",
+        "research-ventures",
+        "knowledge-source"
+      ],
+      "academy_curriculum_id": "BV-MARKET-INTELLIGENCE",
+      "lead_position": "Market Intelligence Lead",
+      "lead_agent_id": null,
+      "staffing_state": "VACANT_PENDING_QUALIFICATION",
+      "talent_pool_profile_ids": [
+        "atlas",
+        "sylvester",
+        "mosaic",
+        "themis"
+      ]
+    },
+    {
+      "studio_id": "digital-solutions-studio",
+      "name": "Digital Solutions Studio",
+      "mission": "Develop custom software, web applications, APIs and technical delivery assets.",
+      "capability_department_ids": [
+        "technology-intelligence",
+        "core",
+        "business-automation"
+      ],
+      "academy_curriculum_id": "BV-DIGITAL-SOLUTIONS",
+      "lead_position": "Digital Solutions Lead",
+      "lead_agent_id": null,
+      "staffing_state": "VACANT_PENDING_QUALIFICATION",
+      "talent_pool_profile_ids": [
+        "road-runner",
+        "system-improver",
+        "bulma"
+      ]
+    },
+    {
+      "studio_id": "creative-growth-studio",
+      "name": "Creative & Growth",
+      "mission": "Create brand, content, SEO, acquisition, distribution and growth systems.",
+      "capability_department_ids": [
+        "creative-media",
+        "growth"
+      ],
+      "academy_curriculum_id": "BV-CREATIVE-GROWTH",
+      "lead_position": "Creative & Growth Lead",
+      "lead_agent_id": null,
+      "staffing_state": "VACANT_PENDING_QUALIFICATION",
+      "talent_pool_profile_ids": [
+        "sylvester",
+        "porky-pig",
+        "lola-bunny",
+        "tweety"
+      ]
+    },
+    {
+      "studio_id": "business-intelligence-as-a-service",
+      "name": "Business Intelligence as a Service",
+      "mission": "Deliver analytics, dashboards, forecasting and decision-support products under strict customer-data isolation.",
+      "capability_department_ids": [
+        "data-science",
+        "market-intelligence",
+        "research-ventures"
+      ],
+      "academy_curriculum_id": "BV-BI-AS-A-SERVICE",
+      "lead_position": "Business Intelligence Studio Lead",
+      "lead_agent_id": null,
+      "staffing_state": "VACANT_PENDING_CUSTOMER_DATA_BOUNDARY_AND_QUALIFICATION",
+      "talent_pool_profile_ids": [
+        "mosaic",
+        "quanta",
+        "bulma",
+        "atlas",
+        "felix"
+      ]
+    },
+    {
+      "studio_id": "digital-products-micro-saas",
+      "name": "Digital Products & Micro-SaaS",
+      "mission": "Validate, prototype, launch and improve repeatable digital products and subscription businesses.",
+      "capability_department_ids": [
+        "micro-saas",
+        "research-ventures",
+        "technology-intelligence"
+      ],
+      "academy_curriculum_id": "BV-DIGITAL-PRODUCTS-MICROSAAS",
+      "lead_position": "Digital Products & Micro-SaaS Lead",
+      "lead_agent_id": null,
+      "staffing_state": "VACANT_PENDING_QUALIFICATION",
+      "talent_pool_profile_ids": [
+        "bugs-bunny",
+        "system-improver",
+        "lola-bunny",
+        "road-runner"
+      ]
+    }
+  ],
+  "current_assignments": [],
+  "accounting_boundary": {
+    "revenue_states": [
+      "lead",
+      "forecast",
+      "booked",
+      "invoiced",
+      "settled",
+      "collected",
+      "refunded",
+      "recognized"
+    ],
+    "source_of_truth": "venture-scoped commercial and accounting records",
+    "no_commingling_with": [
+      "whetzy",
+      "other_portfolio_ventures",
+      "personal_finances"
+    ]
+  }
+}

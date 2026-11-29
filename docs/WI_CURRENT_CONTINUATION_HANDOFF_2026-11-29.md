@@ -343,18 +343,720 @@ Added a second integration layer in `tests/test_research_intelligence.py` compos
 - Added `docs/WI_GDI_00B_REPEATABLE_CONSUMER_INVENTORY_TOOL_2026-11-29.md` and indexed it in `docs/INDEX.md`.
 - Reproduction commands:
   - `python scripts/wi_gdi_consumer_inventory.py --output .wi-verification/gdi-consumer-inventory.json`
-  - `python -m unittest tests.test_gdi_consumer_inventory -v`
+  - `python -m unittest discover -s tests -p test_gdi_consumer_inventory.py -v`
 - **Neither command was executed.** The regression source is AUTHORED / NOT EXECUTED. No output inventory, test pass, runtime proof or GDI-00B closure is claimed.
 - This is audit tooling only: no application service behavior, schema, database, dependency, provider setting, credential, allowlist, worker, financial operation or Whetzy repository state changed.
 - Next: run against the exact candidate checkout in the clean local verification phase; manually reconcile every candidate with RuntimeHost construction, Mission Control routes, worker/agent composition and trusted internal callers. Continue with EventLedger actor consistency, graph/journal confinement and compartment policy.
 - GDI-00B remains IN_PROGRESS; no acceptance control or wave is promoted. PR #25 remains Draft, unmerged and undeployed.
 
+
+
 ## 16. InstitutionalGraph / DecisionJournal trust-boundary audit — 2026-11-29
 
 - Added `docs/WI_GDI_00B_GRAPH_JOURNAL_TRUST_BOUNDARY_FOLLOWUP_2026-11-29.md` and indexed it.
-- Re-inspected the current candidate implementations. InstitutionalGraph writes and reads verify FGT when the Owner authority is passed, and the Owner façade binds the authority to the graph database. Raw graph methods still allow omitted authority; the façade does not enforce departmental compartment membership, and neighbor reads have no compartment filter.
-- DecisionJournal's Owner-authenticated outcome resolution and read snapshot are transaction-bound. Proposal creation, envelope submission and forecast recording still accept caller-supplied principal metadata; raw get/scoring projections remain internal-only.
-- EventLedger actor attribution therefore still needs a complete principal-source classification. No historical event is to be rewritten.
-- This is a source audit/documentation tranche only. No tests, scripts, Actions, runtime, workers, providers, financial operations, database mutations, merge, deployment or Whetzy writes were performed.
-- Next: use the repeatable AST inventory, implement runtime-session-bound DecisionJournal writes, define graph compartment enforcement, and prove only authenticated façades are exposed through Mission Control/RuntimeHost/agent/worker composition.
-- GDI-00B remains IN_PROGRESS. No acceptance PASS or wave closure is claimed.
+- Reconfirmed that InstitutionalGraph raw primitives still permit calls without OwnerSessionAuthority, while the Owner façade verifies FGT inside the transaction. The façade does not yet enforce departmental compartment membership; raw neighbor reads have no compartment filter.
+- Reconfirmed that DecisionJournal Owner-authenticated outcome resolution/read snapshots are transaction-bound. Three explicit runtime-authenticated write alternatives now exist and are bound to the exact RuntimeHost SessionAuthority; legacy write primitives remain trusted-internal only. Raw get/scoring projections remain internal-only.
+- This audit identified the DecisionJournal runtime-authenticated write tranche documented in sections 17–19. It did not expose a route, agent tool or worker.
+- No tests, scripts, Actions, runtime, workers, providers, financial operations, database mutations, merge, deployment or Whetzy writes occurred during the audit itself.
+- GDI-00B remains IN_PROGRESS; graph compartment enforcement, raw primitive confinement and complete EventLedger actor-source reconciliation remain open.
+
+## 17. DecisionJournal runtime-authenticated write facades — 2026-11-29
+
+- Added `DecisionJournal.create_authenticated()`, `DecisionJournal.create_from_envelope_authenticated()` and `DecisionJournal.add_forecast_authenticated()` in `src/wi/institutional.py`.
+- Both require the trusted runtime SessionAuthority to share the exact SQLite database, verify the live runtime session after `BEGIN IMMEDIATE`, derive agent ID/runtime version from the verified principal, and append the EventLedger event in the same transaction.
+- The authenticated create path derives `decision_owner`; the authenticated forecast path does not accept caller-supplied forecaster identity or runtime version.
+- Added six regression methods in `tests/test_institutional.py` and three in `tests/test_decision_envelope.py` for transaction-bound verification, canonical attribution, revocation, authority/database substitution and rollback.
+- Added `docs/WI_GDI_00B_DECISION_JOURNAL_RUNTIME_AUTH_WRITE_FACADES_2026-11-29.md` and indexed it.
+- **Tests are AUTHORED / NOT EXECUTED.** The authenticated facades are not called by a public route, agent tool or worker. Legacy create/forecast/envelope methods remain trusted internal primitives; raw read-projection confinement remains open.
+- No schema, migration, runtime, worker, provider, agent assignment, paid/financial operation, deployment, merge or Whetzy repository state changed. No tests or scripts were executed.
+- GDI-00B remains IN_PROGRESS; no acceptance PASS or wave closure is claimed.
+
+
+## 18. Authenticated DecisionJournal envelope submission — 2026-11-29
+
+- Added `DecisionJournal.create_from_envelope_authenticated()` in `src/wi/institutional.py`.
+- The method validates the evidence envelope, verifies SessionAuthority inside `BEGIN IMMEDIATE`, and requires the authenticated agent ID and runtime version to match the envelope's PROPOSER opinion. The canonical principal supplies the stored decision owner and EventLedger actor/version.
+- Added three regression methods in `tests/test_decision_envelope.py`: successful proposer/session match with transaction verification, mismatched/revoked principal denial without mutation, and audit-append rollback.
+- Together with the six DecisionJournal tests in `tests/test_institutional.py`, nine regression methods cover the three authenticated write facades. **All remain AUTHORED / NOT EXECUTED.**
+- The methods are not yet called by Mission Control, an agent tool or a worker. RuntimeHost and Mission Control now enforce exact SessionAuthority object identity during composition; raw read projections and graph compartment enforcement remain open.
+- Added the follow-up to `docs/WI_GDI_00B_DECISION_JOURNAL_RUNTIME_AUTH_WRITE_FACADES_2026-11-29.md`. The document is already indexed.
+- No tests, scripts, Actions, runtime, workers, providers, paid/financial operations, deployment, merge or Whetzy writes occurred. No schema migration was introduced.
+- GDI-00B remains IN_PROGRESS; no acceptance PASS or wave closure is claimed.
+
+## 19. DecisionJournal negative-path expansion — 2026-11-29
+
+- Added two additional tests in `tests/test_institutional.py`: forecast/EventLedger rollback and split-SessionAuthority database rejection.
+- The current DecisionJournal runtime-authenticated write tranche contains nine authored regression methods: six in `tests/test_institutional.py` and three in `tests/test_decision_envelope.py`. **None have been executed.**
+- The methods still require reviewed production consumer wiring and independent review. RuntimeHost/Mission Control authority identity is now bound, but this does not close GDI-00B.
+
+
+## 20. PR #25 base divergence reconciliation — 2026-11-29
+
+- Current `main` is four commits ahead of PR #25's recorded base.
+- The four paths are documentation only: `docs/INDEX.md`, this handoff, the DecisionJournal facade note and the repeatable consumer inventory note.
+- The candidate keeps the later, more complete implementation record and corrected test-discovery command; it does not overwrite these with stale main statements.
+- Reconciliation is documented in `WI_PR25_DOCUMENTATION_BASE_DIVERGENCE_RECONCILIATION_2026-11-29.md` and indexed.
+- No merge, rebase, cherry-pick or force-push was performed. The PR remains diverged and GitHub reports `mergeable=false`.
+- Exact-HEAD PR-triggered workflow runs returned zero. Tests and scripts remain unexecuted.
+
+## 21. Prior live candidate snapshot — superseded
+
+The earlier snapshot in this section is historical and superseded by section 27. Always re-fetch PR #25 metadata and compare current `main` before making merge or release decisions.
+
+## 22. Canonical DecisionJournal RuntimeHost authority binding — 2026-11-29
+
+- `DecisionJournal.__init__()` now accepts and validates the canonical RuntimeHost `SessionAuthority`.
+- RuntimeHost constructs the journal with the exact `sessions` object used by agent runtime sessions.
+- All three authenticated write methods now reject authority substitution by object identity, even when a substitute authority points to the same SQLite database.
+- Mission Control's attachment gate now requires `decision_journal.runtime_sessions is runtime_host["sessions"]`; the check occurs before in-memory attachment.
+- Added a positive/negative DecisionJournal authority-substitution regression and a Mission Control no-partial-attachment regression. The positive attachment fixture now uses the same canonical object. These additional tests are AUTHORED / NOT EXECUTED.
+- Added and indexed `WI_GDI_00B_DECISION_JOURNAL_CANONICAL_RUNTIME_BINDING_2026-11-29.md`.
+- The authenticated-write regression tranche now contains ten methods (seven in `tests/test_institutional.py`, three in `tests/test_decision_envelope.py`); the Mission Control attachment regression is additional. **All new tests remain AUTHORED / NOT EXECUTED.**
+- No route, agent tool or worker was added. Raw DecisionJournal read projections remain internal primitives. InstitutionalGraph compartment enforcement and EventLedger actor-source reconciliation remain open.
+- No tests, scripts, Actions, runtime, workers, providers, paid/financial operations, deployment, merge or Whetzy writes occurred. No schema migration was introduced.
+- GDI-00B remains IN_PROGRESS; no acceptance PASS or wave closure is claimed.
+
+
+## 23. GDI AST inventory DecisionJournal API correction — 2026-11-29
+
+- Corrected `scripts/wi_gdi_consumer_inventory.py`: its DecisionJournal target map previously listed obsolete method names and omitted the live API.
+- Added the complete current set of legacy writes, authenticated writes, Owner read/resolve methods and raw/authenticated Brier projections.
+- Expanded `tests/test_gdi_consumer_inventory.py` to detect the DecisionJournal constructor, authenticated envelope write and raw Brier-score read candidate.
+- Updated `WI_GDI_00B_REPEATABLE_CONSUMER_INVENTORY_TOOL_2026-11-29.md` with the correction and limitations.
+- Tests and script remain NOT EXECUTED. This is static tooling improvement, not proof of call reachability or security closure.
+- GDI-00B remains IN_PROGRESS; no acceptance PASS or wave closure is claimed.
+
+
+## 24. EventLedger actor attribution inventory tooling — 2026-11-29
+
+- Added `scripts/wi_eventledger_actor_inventory.py` to enumerate source-level EventLedger append candidates and their actor/version expressions, event metadata and source scopes.
+- Added `tests/test_eventledger_actor_inventory.py` for canonical actor-expression capture, missing identity reporting, scope retention and parse-error visibility.
+- Added `WI_GDI_00B_EVENTLEDGER_ACTOR_INVENTORY_2026-11-29.md` and indexed it.
+- This is static discovery only. It does not authenticate actor expressions or prove transaction sharing. Tests and script remain NOT EXECUTED.
+- Next: classify each candidate as transaction-bound Owner, transaction-bound runtime principal, bounded system principal or legacy caller-asserted identity; do not rewrite historical ledger events.
+- GDI-00B remains IN_PROGRESS; no acceptance PASS or wave closure is claimed.
+
+## 25. Fail-closed DecisionJournal canonical binding — 2026-11-29
+
+- `DecisionJournal._require_runtime_authority()` now rejects an unbound journal before accepting a method-supplied authority. Runtime-authenticated writes require the exact canonical SessionAuthority injected at construction.
+- Updated DecisionJournal and envelope regression fixtures to use the canonical authority object.
+- Added a negative test proving an unbound journal rejects a valid caller-supplied same-database SessionAuthority without persisting a decision.
+- The authenticated-write test inventory is now ten methods: seven in `tests/test_institutional.py`, three in `tests/test_decision_envelope.py`. Mission Control attachment tests are additional.
+- Tests remain AUTHORED / NOT EXECUTED. No tests, scripts, Actions or runtime were executed.
+- GDI-00B remains IN_PROGRESS; no acceptance PASS or wave closure is claimed.
+
+## 26. DecisionJournal authenticated response minimization — 2026-11-29
+
+- `create_authenticated()` and `create_from_envelope_authenticated()` now return only the proposal fields and EventLedger event produced by their own transaction.
+- Removed the post-commit call to raw `get()` from both authenticated creation paths. The raw projection includes forecasts from all agents; a concurrent forecast could otherwise be disclosed to a proposal creator.
+- Strengthened the existing regression methods by patching raw `get()` to raise during authenticated creation. The ten-method authenticated-write test inventory remains unchanged; no new method count is claimed.
+- Tests and scripts remain NOT EXECUTED. GDI-00B remains IN_PROGRESS.
+
+
+## 27. Live PR #25 snapshot before handoff refresh — 2026-11-29
+
+- PR #25 remains OPEN / DRAFT / UNMERGED; branch `integration/wi-single-release-2026-11-28`.
+- Exact candidate HEAD observed: `cb02381ab9181fba27bf9c2525293ffd6d24c8a1`.
+- PR metadata: 3,774 commits; 573 changed files; +111,944 / -1,508.
+- Comparison against current `main`: 3,774 ahead / 4 behind; status `diverged`.
+- GitHub reports `mergeable=false`.
+- Exact-HEAD PR-triggered workflow runs: 0.
+- Static source-presence checks passed for the canonical DecisionJournal binding, all three authenticated writes, fail-closed unbound behavior, minimized authenticated write responses, RuntimeHost injection, Mission Control identity gate, corrected AST target map, EventLedger inventory artifacts and documentation index references. These checks are not execution tests.
+- Authored regression methods: seven DecisionJournal tests in `tests/test_institutional.py`, three envelope tests in `tests/test_decision_envelope.py`, plus Mission Control and inventory-tool tests. None were executed.
+- This is a pre-handoff-commit snapshot; refresh live PR metadata after this file update. No merge, rebase, deployment, runtime/worker/provider activation, financial operation or Whetzy write occurred.
+- GDI-00B remains IN_PROGRESS. No acceptance control, wave or release is promoted.
+
+
+## 28. ResearchIntelligence canonical Owner authority attachment — 2026-11-29
+
+- Static inspection confirmed that normal Mission Control startup assigns its exact `OwnerSessionAuthority` instance to both KnowledgeStore and ResearchIntelligence, while RuntimeHost creates the OwnerGrantedReviewerAuthority with the canonical Owner/runtime session authorities.
+- Found a missing attachment invariant: `attach_runtime_host()` verified the reviewer authority's OwnerSessionAuthority identity but did not independently verify `research_intelligence.owner_sessions` identity.
+- Hardened the attachment gate to require `research_intelligence.owner_sessions is server.owner_sessions`, in addition to the existing reviewer database, Owner ID, runtime-session and reviewer Owner-session identity checks.
+- Added `test_runtime_host_attach_rejects_research_owner_authority_substitution_without_partial_mutation`. It asserts rejection before any partial attachment state is committed. **AUTHORED / NOT EXECUTED.**
+- Added and indexed `WI_GDI_00B_RESEARCH_OWNER_AUTHORITY_CANONICAL_BINDING_2026-11-29.md`.
+- No tests, scripts, Actions, runtime, workers, providers, paid services, financial operations, deployment, merge or Whetzy writes occurred. No schema or persisted data changed.
+- This closes one composition identity gap only. It does not complete the ResearchIntelligence/KnowledgeStore caller inventory, graph compartment policy or GDI-00B.
+
+
+## 29. KnowledgeStore canonical Owner authority attachment — 2026-11-29
+
+- Extended the RuntimeHost attachment gate to validate an attached KnowledgeStore before any in-memory mutation: its configured Owner ID must match Mission Control's coordination Owner, and its `owner_sessions` must be the exact Mission Control `OwnerSessionAuthority` object.
+- This mirrors the ResearchIntelligence composition guard added in section 28. Normal Mission Control startup already assigns the canonical authority; the attachment gate now independently enforces it.
+- Added `test_runtime_host_attach_rejects_knowledge_owner_authority_substitution_without_partial_mutation`. **AUTHORED / NOT EXECUTED.**
+- Updated and re-indexed `WI_GDI_00B_RESEARCH_OWNER_AUTHORITY_CANONICAL_BINDING_2026-11-29.md` to cover both ResearchIntelligence and KnowledgeStore.
+- This is object-identity composition hardening only. It does not authenticate KnowledgeStore's legacy actor-ID methods, authorize connector/reviewer operations, or close GDI-00B.
+- No tests, scripts, Actions, runtime, workers, providers, paid services, financial operations, deployment, merge or Whetzy writes occurred.
+
+
+## 30. Research authority guard made unconditional — 2026-11-29
+
+- A follow-up review found the ResearchIntelligence OwnerSessionAuthority identity check was nested under the optional reviewer-authority branch.
+- Moved the ResearchIntelligence identity check ahead of that branch: whenever ResearchIntelligence is attached, it must use Mission Control's exact canonical OwnerSessionAuthority, even if the reviewer service is absent.
+- Added `test_runtime_host_attach_checks_research_owner_authority_even_without_reviewer_service`. **AUTHORED / NOT EXECUTED.**
+- Updated `WI_GDI_00B_RESEARCH_OWNER_AUTHORITY_CANONICAL_BINDING_2026-11-29.md` with the fail-closed optional-service case.
+- No tests, scripts, Actions, runtime, workers, providers, paid services, financial operations, deployment, merge or Whetzy writes occurred.
+
+
+## 31. KnowledgeStore / ResearchIntelligence consumer-boundary matrix — 2026-11-29
+
+- Manually inspected method surfaces in `src/wi/knowledge.py` and `src/wi/research_intelligence.py`, plus Mission Control GET/POST routing.
+- Confirmed inspected Mission Control KnowledgeStore GET routes call Owner-authenticated read facades only; no KnowledgeStore write route was found in the inspected POST handler. The inspected ResearchIntelligence route exposes only Owner-authenticated `summary_authenticated`; no source/claim/evidence/promotion write route was found there.
+- Classified raw KnowledgeStore ID-based governance methods, connector ingestion, reviewed document-byte retrieval, raw reads and authenticated Owner read facades in `WI_GDI_00B_KNOWLEDGE_RESEARCH_CONSUMER_BOUNDARY_MATRIX_2026-11-29.md`.
+- Classified ResearchIntelligence source/claim/evidence intake, legacy reviewer-ID review, authenticated reviewer review, deterministic assessment, legacy ID-based promotion, authenticated promotion and raw/Owner reads in the same document.
+- Explicitly recorded that object-identity binding of OwnerSessionAuthority does not authenticate free-form actor/reviewer IDs or raw method calls. No blanket Owner-only restriction was added to connector intake; future adapters must supply canonical authenticated service identity.
+- Corrected `scripts/wi_gdi_consumer_inventory.py` to include KnowledgeStore `record_source_perspective` and raw `summary`; expanded the fixture assertions in `tests/test_gdi_consumer_inventory.py`. **AUTHORED / NOT EXECUTED.**
+- Added and indexed `WI_GDI_00B_KNOWLEDGE_RESEARCH_CONSUMER_BOUNDARY_MATRIX_2026-11-29.md`.
+- No tests, scripts, Actions, runtime, workers, providers, paid services, financial operations, deployment, merge or Whetzy writes occurred.
+- GDI-00B remains open: full caller inventory, connector identity verification, document-byte scoped-reader decision, graph compartment policy and authorized local test execution remain outstanding.
+
+
+## 32. Canonical KnowledgeStore / ResearchIntelligence database attachment — 2026-11-29
+
+- Extended `attach_runtime_host()` so an attached KnowledgeStore must match Mission Control's canonical database path, OwnerSessionAuthority object and configured Owner ID.
+- Extended the unconditional ResearchIntelligence composition check to require the same canonical database path, OwnerSessionAuthority object and configured Owner ID, even when no reviewer authority is supplied.
+- Preserved the reviewer authority's separate exact database / Owner / OwnerSessionAuthority / RuntimeHost SessionAuthority checks.
+- Added regressions for KnowledgeStore database substitution and ResearchIntelligence database substitution without reviewer service. Updated earlier ResearchIntelligence attachment fixtures to satisfy the now-explicit canonical composition contract. **AUTHORED / NOT EXECUTED.**
+- Updated `WI_GDI_00B_KNOWLEDGE_RESEARCH_CONSUMER_BOUNDARY_MATRIX_2026-11-29.md` with the new composition invariant and limitations.
+- No tests, scripts, Actions, runtime, workers, providers, paid services, financial operations, deployment, merge or Whetzy writes occurred.
+- This is fail-closed attachment validation, not a DB migration or a GDI-00B closure.
+
+
+## 33. Document bytes, connector identity and graph/journal read boundaries — 2026-11-29
+
+- Added `docs/WI_GDI_00B_DOCUMENT_BYTES_CONNECTOR_AND_GRAPH_READ_BOUNDARIES_2026-11-29.md` and indexed it in `docs/INDEX.md`.
+- KnowledgeStore `get_reviewed_document_bytes()` enforces REVIEWED state and current source/document rights in one read snapshot, but does not authenticate a caller or enforce department/compartment/claim scope. It returns complete document bytes. No Mission Control byte route was identified; keep the primitive internal until a real consumer and scoped grant are designed.
+- ResearchIntelligence source/claim/evidence intake persists caller-provided actor strings. The authenticated reviewer facade protects evidence review only; it does not authenticate intake. No intake adapter or write route was identified in the inspected RuntimeHost/Mission Control surfaces.
+- InstitutionalGraph Owner reads authenticate FGT but do not filter graph edges by compartment. No agent-scoped graph read boundary exists in the inspected composition. Do not expose the Owner facade to agents.
+- DecisionJournal raw `get()` / `brier_scores()` remain unauthenticated; Owner-authenticated `get_authenticated()` returns all forecasts and is not an agent reader. No HTTP/agent/worker read consumer was established in this inspection.
+- No code behavior changed in this tranche; this was source inspection and documentation only. No AST inventory, tests, scripts, Actions, runtime, workers, providers, paid services, financial operations, database writes, deployment, merge or Whetzy writes occurred.
+- GDI-00B remains IN PROGRESS. The static inventory and full callsite resolution remain reserved for the authorized local verification phase.
+
+
+## 34. EventLedger transaction and actor-attribution hardening — 2026-11-29
+
+- Updated `src/wi/ledger.py`: `append_in_transaction()` now rejects a caller connection whose SQLite main database is not the ledger's canonical database and requires an already active caller-owned transaction.
+- Clarified in code that `actor_id` / `actor_version` are caller-supplied attribution, not authentication. The caller service must verify its Owner/runtime/bounded-system principal on the same connection. The standalone `append()` helper is explicitly not an authorization boundary.
+- Added regressions in `tests/test_ledger.py` for wrong-database connections and missing active transactions. **AUTHORED / NOT EXECUTED.**
+- Extended `docs/WI_GDI_00B_EVENTLEDGER_ACTOR_INVENTORY_2026-11-29.md` with manual classifications for the inspected DecisionJournal, InstitutionalGraph, ResearchIntelligence and KnowledgeStore service paths; documented why no caller-constructible generic principal token was introduced.
+- Updated `docs/INDEX.md`.
+- No historical ledger rows, actor fields, hashes or databases were modified. No test/script/AST inventory, Actions, runtime, worker, provider, financial operation, deployment, merge or Whetzy write occurred.
+- This is a local write-contract hardening and partial manual provenance classification, not a complete repository-wide callsite reconciliation. GDI-00B remains IN PROGRESS; tests are not executed.
+
+
+## 35. KnowledgeStore write and caller-identity boundary — 2026-11-29
+
+- Inspected `src/wi/knowledge.py`, its test module and the KnowledgeStore routes in `src/wi/mission_control.py`.
+- Confirmed the Owner-token paths for source registration/enablement/disablement, document review, claim assessment and publisher-perspective review verify the live Owner session inside the write transaction. Legacy actor-ID paths only compare a caller-supplied string with configured Owner ID; they are not session authentication.
+- Classified `ingest_document` actor ID, `create_claim` author and `attach_evidence` actor ID as caller attribution, not authenticated connector/research principals. Their current transactions enforce domain invariants but do not authenticate the named caller.
+- Confirmed the inspected Mission Control KnowledgeStore routes are Owner-authenticated GET facades only; no KnowledgeStore write route was found in that handler.
+- Classified raw reads and `get_reviewed_document_bytes()` as internal-only. The latter checks review state and current source rights in one read snapshot but does not authenticate the caller or enforce department/compartment/claim/purpose scope.
+- Clarified these contracts in `src/wi/knowledge.py` docstrings and added `docs/WI_GDI_00B_KNOWLEDGE_STORE_WRITE_CALLER_BOUNDARIES_2026-11-29.md`; updated `docs/INDEX.md`.
+- No behavior, schema, migration, route or database changed. No tests, scripts, AST inventory or Actions were executed. Tests remain NOT EXECUTED.
+- No worker/provider/runtime/paid/financial operation, deployment, merge or Whetzy write occurred. GDI-00B remains IN PROGRESS; full repository caller inventory and bounded connector/research principal design remain open.
+
+
+## 36. ResearchIntelligence caller and reviewer boundary — 2026-11-29
+
+- Inspected `src/wi/research_intelligence.py`, its test module and Mission Control route wiring.
+- Classified source registration, claim creation and evidence submission as caller-attributed intake without authenticated principal verification.
+- Classified legacy `review_evidence` as string-ID self-review prevention only; the transaction-bound `review_evidence_authenticated` facade verifies a live claim-scoped reviewer grant on the same write connection.
+- Classified `assess_claim` as deterministic rules assessment, not a human/agent review. Legacy `promote_claim` compares supplied Owner/reviewer IDs but does not authenticate sessions; `promote_claim_authenticated` verifies live Owner and claim-scoped reviewer sessions in one transaction and recomputes eligibility.
+- Confirmed the inspected Mission Control route exposes only Owner-authenticated ResearchIntelligence summary; no source/claim/evidence/review/promotion write route was found in that handler.
+- Clarified the contracts in `src/wi/research_intelligence.py`; added `docs/WI_GDI_00B_RESEARCH_INTELLIGENCE_CALLER_REVIEW_BOUNDARIES_2026-11-29.md`; indexed it.
+- No runtime behavior, schema, migration, route or database changed. No tests/scripts/AST inventory/Actions were executed; tests remain NOT EXECUTED.
+- No worker/provider/runtime/paid/financial operation, external ingestion, deployment, merge or Whetzy write occurred. GDI-00B remains IN PROGRESS; full repository caller tracing and bounded intake-principal design remain open.
+
+
+## 37. EventLedger, InstitutionalGraph and DecisionJournal reconciliation — 2026-11-29
+
+- Added compartment-scoped authenticated graph reads in `src/wi/institutional.py`: the Owner facade now requires an explicit compartment, and the query returns only edges whose edge compartment and both endpoint-node compartments match. Cross-compartment edges are withheld from a single-compartment view. Raw unscoped graph reads remain internal-only.
+- Added regression intent in `tests/test_institutional.py` for compartment filtering, cross-compartment endpoint suppression and rejection of an authority-bound unscoped read. Updated existing Owner graph-facade calls to specify the compartment. Tests are AUTHORED / NOT EXECUTED.
+- Clarified DecisionJournal source contracts: legacy ID/metadata write methods and raw `get` / `brier_scores` are internal-only; authenticated runtime write facades derive canonical actors in the write transaction; Owner reads remain Owner-only; no agent-scoped forecast reader is claimed.
+- Clarified EventLedger `list_events` and `list_events_in_transaction` as internal projections whose caller must authenticate/authorize before returning event payloads.
+- Inspected Mission Control GET guards: `/api/events`, `/api/presence` and `/api/agents/{id}/events` are Owner-only before dispatch. No direct graph or DecisionJournal HTTP route was found in the inspected handler.
+- Added `docs/WI_GDI_00B_EVENTLEDGER_GRAPH_JOURNAL_RECONCILIATION_2026-11-29.md` and indexed it.
+- No tests, scripts, AST inventories or Actions were executed. All authored tests remain NOT EXECUTED. No runtime, worker, provider, financial operation, deployment, merge or Whetzy write occurred.
+- This tranche closes the scoped graph/ledger/journal source contracts only. Full repository-wide EventLedger and GDI consumer inventory, manual callsite triage, agent/worker exposure verification, exact-SHA tests and independent review remain open. GDI-00B remains IN PROGRESS.
+
+
+## 38. Real ResearchIntelligence authority composition and inventory coverage — 2026-11-29
+
+### Implementation and regression sources added
+
+- Added four real-authority integration regressions to `tests/test_research_intelligence.py`:
+  - `test_real_owner_runtime_reviewer_research_and_ledger_compose_end_to_end` composes the production OwnerSessionAuthority, SessionAuthority, OwnerGrantedReviewerAuthority, ResearchIntelligence and EventLedger over the same SQLite database; performs claim-scoped evidence review and authenticated Owner promotion; checks canonical ledger actor attribution.
+  - `test_revoked_real_reviewer_grant_blocks_promotion_without_mutation` verifies that revoking the exact claim-scoped grant prevents promotion and leaves the claim unverified with no promotion row.
+  - `test_revoked_real_owner_session_blocks_promotion_without_mutation` verifies the Owner session revocation path.
+  - `test_revoked_real_runtime_session_blocks_evidence_review_without_mutation` verifies runtime-session revocation prevents review and ledger append.
+- Added `test_runtime_host_attach_wires_real_research_reviewer_authority_and_shared_sessions` to `tests/test_mission_control.py`. It composes real authorities and verifies Mission Control injects the exact reviewer authority into ResearchIntelligence while the host remains `PREPARED_NOT_STARTED` and workers remain stopped.
+- All five methods are AUTHORED / NOT EXECUTED. Their presence is not test-pass evidence.
+
+### Static inventory expansion
+
+- `scripts/wi_gdi_consumer_inventory.py` now scans `src/`, `tests/` and `scripts/`, with `files_by_root` report counts.
+- `tests/test_gdi_consumer_inventory.py` adds a synthetic script caller regression. Its fixture newline escaping was inspected and corrected. AUTHORED / NOT EXECUTED.
+- `scripts/wi_eventledger_actor_inventory.py` now scans `src/` and `scripts/`, emits per-root counts, and detects dotted receiver components containing `ledger` case-insensitively (including common injected names such as `event_ledger`).
+- `tests/test_eventledger_actor_inventory.py` adds script-level `append` and `append_in_transaction` candidates, including missing actor attribution. Its fixture newline escaping was inspected and corrected. AUTHORED / NOT EXECUTED.
+- The inventories were not run; no generated report or full callsite reconciliation is claimed.
+
+### Documentation
+
+- Created `docs/WI_GDI_00B_REAL_RESEARCH_AUTHORITY_INTEGRATION_2026-11-29.md`.
+- Updated `docs/WI_GDI_00B_RESEARCH_INTELLIGENCE_CALLER_REVIEW_BOUNDARIES_2026-11-29.md`.
+- Updated `docs/WI_GDI_00B_REPEATABLE_CONSUMER_INVENTORY_TOOL_2026-11-29.md`.
+- Updated `docs/WI_GDI_00B_EVENTLEDGER_ACTOR_INVENTORY_2026-11-29.md`.
+- Indexed the tranche in `docs/INDEX.md`.
+
+### Key trust-boundary conclusion
+
+The real reviewer authority and Mission Control injection path now have explicit regression source coverage. ResearchIntelligence source registration, claim creation and evidence submission still accept caller-provided attribution and remain trusted internal intake primitives; no new API, worker tool or agent capability was added. Mission Control still exposes only its Owner-authenticated ResearchIntelligence summary route. Do not expose raw intake or legacy ID-based review/promotion methods.
+
+### Verification and safety
+
+- No tests, inventory scripts, Actions or runtime services were executed.
+- New tests remain AUTHORED / NOT EXECUTED; no acceptance control was promoted.
+- No worker, agent, provider, connector, paid service, external ingestion, financial operation, wallet, signing, trading, external publication or production deployment was activated.
+- No database, migration or historical EventLedger row was changed by this tranche.
+- No merge, external deployment or Whetzy repository write occurred.
+- GDI-00B remains IN_PROGRESS. The generated full AST inventory and manual candidate triage, KnowledgeStore write/caller closure, and final exact-SHA verification remain open.
+
+### Commit and blob evidence
+
+- Research integration tests: commit `98a16a0e05fbaefeb5d5b6498d8eea6a84f7a4a4`, blob `5a4526ca939e477e08da3ee4480fc7613d19da22`.
+- Mission Control composition test: commit `fcd8d8e4063175663dfd7ec69d9ea0d970842401`, blob `4f9397309bba7d05b81174e18e296d45caf4c129`.
+- GDI consumer scanner: commit `933a1f71fd2c3a45e4a600a47e21d20f8e5af64e`, blob `f10df9590df9a8875d7c6d04088c59e4a36753ea`.
+- GDI consumer scanner test after fixture correction: commit `ba07637eee73c56a8d0ec127e255b5ab15cffe52`, blob `a18831991f4783cd205e39b3cd00ceb2b7e61219`.
+- EventLedger actor scanner: commit `d03ebbba72ced72fdc98c97a0a9d746f753771da`, blob `fd103f2de44223fcb82715c73d743643a69f8e66`.
+- EventLedger scanner test after fixture correction: commit `65f0522305cd8b6cb101de180b6e94b7e13a470d`, blob `47c2312787b6a916af8e1ec2cd70ea9e24429bf9`.
+- Research boundary addendum: commit `020221f43aca474d890b42ce536d0a83e8d282c9`.
+- GDI consumer inventory documentation addendum: commit `a0740f966e2cc61993e78dbe4716e9ec3a00aa9f`.
+- EventLedger inventory documentation addendum: commit `35b4ecc99355ef1ed1d831f3d7e643a4e46b0393`.
+- Integration report: commit `2d96d8124c1ca78b754a52d450e8e76a3cb5936a`.
+- Index update: commit `53902fdec49198f0b2bfde33b972a12cc6d6ea49`.
+
+This section must be followed by the exact live PR/HEAD metadata after the continuation commits. Do not reuse the previous HEAD as the current snapshot.
+
+
+## 39. KnowledgeStore authenticated Owner governance regression coverage — 2026-11-29
+
+- Added test_authenticated_claim_assessment_and_source_perspective_use_canonical_owner to tests/test_knowledge.py.
+- The new regression uses a real OwnerSessionAuthority and the existing KnowledgeStore Owner-token paths to register/enable a source, review a document, assess a claim and record a publisher perspective. It supplies deliberately spoofed actor/reviewer fields and checks that persisted reviewer/assessor identity and EventLedger actor attribution come from the verified Owner session.
+- It instruments the real OwnerSessionAuthority and asserts that all five Owner-token governance operations pass an active SQLite transaction to session verification.
+- Existing KnowledgeStore regressions already cover source registration/enablement, revocation denial for source disablement, and Owner-token document review identity. The new method extends claim-assessment and source-perspective coverage; it does not claim complete write-method coverage.
+- Clarified src/wi/knowledge.py _authorize_owner_read documentation: when persistent OwnerSessionAuthority exists, the live revocable session is verified over the exact active DB connection; without it, the compatibility environment bootstrap bearer fallback has no per-session revocation semantics. No runtime behavior changed.
+- Created docs/WI_GDI_00B_KNOWLEDGE_STORE_OWNER_FACADE_REGRESSION_2026-11-29.md, added an addendum to docs/WI_GDI_00B_KNOWLEDGE_STORE_WRITE_CALLER_BOUNDARIES_2026-11-29.md, and indexed the new report in docs/INDEX.md.
+- Test status: AUTHORED / NOT EXECUTED. No KnowledgeStore tests, scripts, AST inventories or Actions ran.
+- No connector intake principal, endpoint, worker capability, departmental/agent document-byte entitlement or Whetzy connector was added; a separate Owner-authenticated byte-read facade is documented in the subsequent section. No database, migration, historical event, external ingestion, paid service, financial operation, merge or deployment occurred.
+- GDI-00B remains IN_PROGRESS. Complete repository caller triage, raw-read confinement and exact-SHA final verification remain open.
+
+### Commit and blob evidence
+
+- KnowledgeStore Owner regression: commit 51f50ca582f7b33876cfd06410a70d52546f67b4, blob cca2d34cfe155bd6faa39229bcd656915e535c92.
+- KnowledgeStore authorization-helper documentation: commit 445e39e26a5c1f2975677f680bed040f8c7030a0, blob cb2bfbcfa57e2806a1a5b5614488fec90a1c4f0b.
+- New KnowledgeStore regression report: commit cd5b9828a71773c0ffec54673cec55e10f7c9bd6.
+- KnowledgeStore boundary addendum: commit efa299a772cc6fe8eedad0c1e93c99ee4456d2c0.
+- Index update: commit 47b09fea09341711c5516d60ee1259eabacacad9.
+
+
+## 40. Owner-authenticated reviewed-document byte reader — 2026-11-29
+
+### Code and trust boundary
+
+- Added KnowledgeStore._get_reviewed_document_bytes_in_transaction() to centralize the existing document/source join and review/rights checks on a caller-owned SQLite transaction.
+- Kept get_reviewed_document_bytes() as an explicitly internal-only raw primitive. It still does not authenticate a caller or enforce department, compartment, claim or purpose scope.
+- Added get_reviewed_document_bytes_authenticated(document_id, owner_token). It requires persistent OwnerSessionAuthority, begins a read transaction, rejects the legacy bootstrap bearer fallback, verifies the live revocable Owner session on that exact connection, and then calls the shared transaction-local rights/review helper.
+- The authenticated facade is Owner-only. It is not a departmental or agent reader, and no Mission Control HTTP route was added.
+- Clarified KnowledgeStore authorization documentation: the shared helper retains a bootstrap bearer fallback for legacy governance paths, but the new full-byte reader requires persistent OwnerSessionAuthority and rejects that fallback.
+- Added test_authenticated_reviewed_bytes_require_live_owner_session and test_authenticated_reviewed_bytes_fail_closed_without_persistent_sessions to tests/test_knowledge.py. The real OwnerSessionAuthority is instrumented to prove transaction-bound verification; the tests cover successful retrieval, suspension after source disablement while the Owner remains valid, rejection after Owner-session revocation and denial when persistent session authority is absent. AUTHORED / NOT EXECUTED.
+
+### Inventory and documentation
+
+- Added get_reviewed_document_bytes_authenticated to the KnowledgeStore method inventory in scripts/wi_gdi_consumer_inventory.py.
+- Expanded tests/test_gdi_consumer_inventory.py's synthetic fixture/assertions to require discovery of the authenticated byte-read facade. AUTHORED / NOT EXECUTED.
+- Updated docs/WI_GDI_00B_KNOWLEDGE_STORE_WRITE_CALLER_BOUNDARIES_2026-11-29.md to distinguish raw internal byte retrieval from the new Owner-only read facade.
+- Updated docs/WI_GDI_00B_KNOWLEDGE_STORE_OWNER_FACADE_REGRESSION_2026-11-29.md and docs/WI_GDI_00B_REPEATABLE_CONSUMER_INVENTORY_TOOL_2026-11-29.md.
+- No raw-read API, worker/agent tool, connector route or departmental entitlement was added.
+
+### Verification and safety
+
+- Tests, scripts, AST inventories and Actions remain NOT EXECUTED.
+- No database or historical EventLedger data was modified; no external ingestion or connector was activated.
+- No worker, agent, provider, paid service, wallet/signing, trading, financial operation, merge, external deployment or Whetzy write occurred.
+- This closes only the Owner-authenticated byte-read service facade at source/test level. Departmental and purpose-scoped reads, raw-reader confinement, complete KnowledgeStore caller triage and exact-SHA verification remain open. GDI-00B remains IN_PROGRESS.
+
+### Commit and blob evidence
+
+- KnowledgeStore Owner byte-reader code (including persistent-session requirement): commit c1bf5282344f98023ac6654dc3f3b1ba186e8b15, blob e0ee2cdfa0b0dc490efda9cc1ad99899149da72a.
+- KnowledgeStore byte-read tests (source-disablement, Owner revocation and missing persistent authority included): commit 4e21944d51fd94c4c75ba0366da325fa811b069e, blob 8a9dc1b94eef7ec9756c33ea42aed21284c92493.
+- GDI consumer scanner target: commit 762b92fd8daab91d7a653591df36920603045f13, blob 2aea81adf9bb40cf23aaa1730e97f88dbaec60e3.
+- GDI consumer scanner regression: commit 673526eccd21ad4e41dada12865f75cb36f6b675, blob b089ca2d5622d8175b4e89589ae22394db214efa.
+- KnowledgeStore regression report (Owner-only byte reader, revocation and rights revalidation): commit 79ecfab082999404d51b76451ed3e8bc20783993, blob 740c201c8a145daf0bf3a4bbb6a8a4d7736873d1.
+- KnowledgeStore boundary matrix (raw vs Owner-only byte reader and persistent-session requirement): commit 82374db0bb62619e2201ad594c4bc9b485c958d4, blob d9c29c5e4844dee41faddd22ec050653ec447c78.
+- Repeatable inventory documentation: commit caccd8c7d78f71bbb63ade5b565fabad1e34b508, blob 87e9b21dede8b2d35073fff714c932dbf1099492.
+
+
+## 41. Mission Control KnowledgeStore read-only HTTP enforcement — 2026-11-29
+
+### Code hardening
+
+- Added an early guard in `src/wi/mission_control.py` immediately after POST path normalization. The exact `POST /api/knowledge` base path and every nested `POST /api/knowledge/*` path return HTTP 405 before reaching the generic POST/coordination-message fallback.
+- The four existing KnowledgeStore GET routes remain Owner-authenticated service projections: summary, sources, documents and claims.
+- Unknown KnowledgeStore GET paths, including a hypothetical document-byte endpoint, remain 404. The authenticated Owner byte-read service facade is not exposed over HTTP.
+- Source inspection found Mission Control constructs the canonical KnowledgeStore instance and binds the canonical OwnerSessionAuthority. RuntimeHost constructs its separate KnowledgeRegistry; its inspected construction path did not create KnowledgeStore or call the KnowledgeStore raw ingestion/byte APIs. This is static composition evidence only, not a proof against dynamic or indirect callers.
+- No KnowledgeStore write route, connector principal, worker tool, agent tool or byte-read route was added.
+
+### Regression source
+
+- Added `test_knowledge_http_boundary_rejects_posts_and_raw_byte_routes` to `tests/test_mission_control.py`.
+- The test sends Owner-authenticated POST requests to the exact namespace base, source, document-byte and claim-review-shaped KnowledgeStore paths and requires HTTP 405.
+- It requests a hypothetical raw-byte GET path with a valid Owner session and requires HTTP 404.
+- Before and after the requests, the test compares counts for EventLedger rows, coordination messages, KnowledgeStore sources, documents and claims. All counts must remain equal, so generic message fallback and KnowledgeStore mutation are both guarded.
+- Test is AUTHORED / NOT EXECUTED.
+
+### Documentation
+
+- Created `docs/WI_GDI_00B_MISSION_CONTROL_KNOWLEDGE_READ_ONLY_HTTP_BOUNDARY_2026-11-29.md`.
+- Added a route-boundary addendum to `docs/WI_GDI_00B_KNOWLEDGE_STORE_WRITE_CALLER_BOUNDARIES_2026-11-29.md`.
+- Indexed the new report in `docs/INDEX.md`.
+
+### Verification and safety
+
+- No tests, scripts, AST inventories, Actions, runtime processes or HTTP services were executed or started.
+- No KnowledgeStore rows, coordination messages or historical EventLedger rows were changed by this source-only tranche.
+- No connector, provider, worker, agent, external ingestion, paid service, financial operation, wallet, signing, trading, external publication, merge, external deployment or Whetzy repository write occurred.
+- This closes the HTTP POST fall-through risk for the inspected KnowledgeStore namespace at source/test level. It does not complete the repository-wide caller inventory or authorize a future connector.
+- GDI-00B remains IN_PROGRESS pending generated/manual AST inventory review, real intake-principal requirements, raw primitive confinement, exact-SHA tests, browser E2E and independent security acceptance.
+
+### Commit and blob evidence
+
+- Mission Control read-only POST guard, including the exact namespace base path: commit `0df3fece6a558f42d67e38db2c135f68de55d60c`, blob `c32c6ecc06a4d18511df72770c098635b88d4079`.
+- Mission Control HTTP regression (including the exact namespace base path): commit `9f5b75bad86d267b61ee305ab22acb60401d3b38`, blob `3d18963e067e3d6d957eb68eb2ad1113b9e9007f`.
+- New route-boundary report, including exact base-path refusal: commit `00bfef3728154ee676d77fc5ab0e00dc99ac5252`, blob `917bac700351b1213c499f9990ecdcef8b5d4d15`.
+- KnowledgeStore caller-boundary addendum: commit `870d9091a87aac188bc919c316e681ec3e503596`, blob `fb2e6c0afea611c99dc6f1c700b0110f669d9cbc`.
+- Index update: commit `8707f182715eb9f2785ba041f4e793ca20d93c30`, blob `c6ff7b80e103b923a0f7858ae9bd72f5f3726d66`.
+
+The exact PR #25 head and acceptance registry snapshot must be fetched after this section is committed; do not reuse the previous HEAD metadata.
+
+
+## 42. Exact candidate snapshot after KnowledgeStore HTTP boundary — 2026-11-29
+
+- Canonical PR: [#25](https://github.com/Neopram/whetzy-intelligence/pull/25), branch `integration/wi-single-release-2026-11-28`, target `main`.
+- Exact candidate HEAD fetched after the section 41 boundary work: `135b8ea01c63c45c7ce55ffc1ce2f0644e086868`.
+- PR metadata: OPEN, DRAFT, unmerged, `mergeable=false`; 3,880 commits; 582 changed files; +113,964 / -1,516.
+- Exact-HEAD pull-request workflow runs returned: 0. No passing CI or test execution is inferred.
+- Re-fetched source confirms the namespace-wide POST guard is placed before generic POST dispatch and denies both `/api/knowledge` and nested paths. The regression test is present and checks 405, hypothetical raw-byte GET 404, and unchanged EventLedger/message/KnowledgeStore row counts.
+- Re-fetched at this HEAD: `src/wi/mission_control.py`, `tests/test_mission_control.py`, `docs/INDEX.md`, and `docs/WI_GDI_00B_MISSION_CONTROL_KNOWLEDGE_READ_ONLY_HTTP_BOUNDARY_2026-11-29.md`. This is source-presence verification only; the test was not run.
+- Tests and static inventory scripts remain deferred to the authorized final verification phase. The new HTTP regression is AUTHORED / NOT EXECUTED.
+- No Actions were triggered; no runtime/HTTP service/worker/provider was started; no connector, external ingestion, paid service, financial operation, wallet, signing, trading, external publication, merge, deployment or Whetzy write occurred.
+- This tranche closes the inspected KnowledgeStore HTTP POST fall-through risk at source/test level only. GDI-00B remains IN_PROGRESS: generated and manually reconciled AST inventories, raw primitive confinement, bounded intake-principal design, exact-SHA tests, browser E2E and independent security acceptance remain open.
+
+
+## 43. KnowledgeStore live-rights revalidation at evidence attachment, assessment and perspective creation — 2026-11-29
+
+### Finding
+
+A reviewed document could be attached to a claim while current rights checks were not repeated, and claim assessment counted stored evidence rows without rejoining the current document/source state. Disabling a source or restricting a source/document right after evidence attachment could therefore leave stale evidence eligible for a later `SUPPORTED` / `CONTRADICTED` / `CONTESTED` assessment.
+
+### Code hardening in src/wi/knowledge.py
+
+- Added `_require_current_reviewed_document(row)` and `_get_current_reviewed_document_row(db, document_id)` to centralize the current eligibility test.
+- Eligibility now requires: document remains `REVIEWED`; source remains enabled; current source license is not `unknown` or `permission_required`; document rights are not `unknown` or `permission_required`.
+- The reviewed-byte read helper now reuses the same current-rights helper, so retrieval and evidence use cannot drift on review/rights rules.
+- `attach_evidence()` uses the helper inside the same `BEGIN IMMEDIATE` transaction as evidence insertion/EventLedger append. A source disabled after document review is denied before an evidence row/event is written.
+- `assess_claim()` joins every attached claim-evidence row to the current document and source state inside the assessment write transaction. Every row must pass the shared eligibility gate before support/refutation counts are calculated. Stale or restricted evidence blocks assessment before claim status, review rows or EventLedger assessment events are mutated.
+- `record_source_perspective()` now uses the same helper for every cited document, so a previously reviewed document whose source has since been disabled or restricted cannot support a new publisher perspective.
+- Updated method docstrings to state that evidence actor IDs remain caller attribution and do not authenticate a researcher.
+
+### Regression source added
+
+Five tests were added to `tests/test_knowledge.py`:
+
+1. `test_attach_evidence_rechecks_current_source_rights` — refuses attachment after source disablement; no claim-evidence row or evidence-attached event is added.
+2. `test_assess_claim_rejects_evidence_after_source_disablement` — denies assessment after source disablement and asserts the claim stays UNVERIFIED with no review row or assessment event.
+3. `test_assess_claim_rejects_evidence_after_source_license_restriction` — denies assessment after source license changes to permission_required; no claim/review/ledger mutation occurs.
+4. `test_assess_claim_rejects_evidence_after_document_rights_restriction` — denies assessment after document rights change to permission_required; no claim/review/ledger mutation occurs.
+5. `test_source_perspective_rejects_evidence_after_source_disablement` — refuses a new publisher perspective after source disablement; no perspective row or perspective-reviewed ledger event is written.
+
+All five methods are AUTHORED / NOT EXECUTED.
+
+### Documentation
+
+- Created `docs/WI_GDI_00B_KNOWLEDGE_EVIDENCE_LIVE_RIGHTS_REVALIDATION_2026-11-29.md`.
+- Added an evidence-lifecycle boundary addendum to `docs/WI_GDI_00B_KNOWLEDGE_STORE_WRITE_CALLER_BOUNDARIES_2026-11-29.md`.
+- Indexed the new report in `docs/INDEX.md`.
+
+### Scope limits and safety
+
+- This revalidates document/source use rights. It does not authenticate `attach_evidence(actor_id=...)`; raw intake remains a trusted internal primitive and no new connector/research principal or route was invented.
+- Historical evidence rows, reviews, documents, claims and EventLedger records are not rewritten when rights change. The new gate prevents restricted/stale evidence from being used as currently eligible evidence until the underlying rights state is legitimately restored.
+- No tests, scripts, AST inventories, Actions, runtime processes or HTTP services were executed or started.
+- No database, migration, historical evidence row, review record or ledger event was modified by this source-only tranche.
+- No connector, ingestion provider, worker, agent capability, paid service, financial operation, wallet, signing, trading, external publication, merge, external deployment or Whetzy repository write occurred.
+- GDI-00B remains IN_PROGRESS pending full caller inventory, exact-SHA tests, browser E2E and independent security acceptance.
+
+### Commit and blob evidence
+
+- KnowledgeStore evidence eligibility and claim-assessment hardening: commit `fd6779d021663b4155ed7ec323cbcfdfa870f330`, intermediate blob `2e48dd3279bb528bfc609834c0fbc1522222e8dd`.
+- Final KnowledgeStore code including shared source-perspective rights validation and method-contract docstrings: commit `2b84f4d4022e9c750db7177b23b51821b0b8de2d`, blob `621dd98466a3a80116efb8989d62e496179dc3ed`.
+- Five evidence-rights regressions including source-perspective creation: commit `b1dc92206c1860663e708481dbb9c9c1a53878dd`, blob `5bcc2c5cf94c709c1c797009adbfe06ab1641502`.
+- Updated GDI report including source-perspective live-rights validation: commit `a231cd87b101cda13c37ec11b17235af17233568`, blob `3b948da17be5fc56e0d96267c53096f9de762735`.
+- KnowledgeStore boundary addendum including source-perspective rights validation: commit `691b3532ce7dde0af549f25d8daa87dd855d41e0`, blob `00114a70bc66b87906ac046ff932c25275fd5152`.
+- Index update: commit `cb361b7cf5eb2f58f1c2b54f99414929074feeea`, blob `ffa81b0f707986620530f0d9be48cd5f28155e9c`.
+
+Fetch exact live PR #25 metadata after this section commit; do not reuse the previous HEAD snapshot.
+
+
+## 44. Exact candidate snapshot after KnowledgeStore evidence-rights revalidation — 2026-11-29
+
+- Canonical PR: [#25](https://github.com/Neopram/whetzy-intelligence/pull/25), branch `integration/wi-single-release-2026-11-28`, target `main`.
+- Exact candidate HEAD after the KnowledgeStore evidence, perspective and documentation commits: `baae1819cbe36966f378b8a40f4fc0219c7c4dad`.
+- PR metadata: OPEN, DRAFT, unmerged, `mergeable=false`; 3,895 commits; 583 changed files; +114,317 / -1,516.
+- Pull-request workflow runs returned for this exact HEAD: 0. No green CI or executed-test evidence is inferred.
+- Canonical continuation acceptance registry: 214 controls — 4 PASS, 141 IN_PROGRESS, 67 NOT_STARTED, 2 BLOCKED. This tranche promoted no control.
+- The five current-rights regressions in `tests/test_knowledge.py`, the shared KnowledgeStore eligibility helper and its use by byte retrieval, evidence attachment, claim assessment and source-perspective creation are present at this candidate ref. They remain AUTHORED / NOT EXECUTED.
+- Mission Control's read-only KnowledgeStore POST guard and its no-fall-through regression are also present. The guard refuses the exact `/api/knowledge` base path and nested paths before generic coordination dispatch.
+- No tests, scripts, AST inventories or Actions were run. No runtime, HTTP service, workers, providers, connectors, external ingestion, paid service, financial operation, merge, deployment or Whetzy write occurred.
+- This remains an implementation candidate, not an accepted or production-verified release. GDI-00B and all twelve legacy wave gates remain open.
+
+
+## 45. ResearchIntelligence Owner-authenticated intake facades — 2026-11-29
+
+### Code and trust boundary
+
+- Added `_authenticated_owner_id(db, owner_token)`, which requires persistent OwnerSessionAuthority, verifies the live session on the exact active SQLite connection and checks the configured ResearchIntelligence Owner.
+- Added `register_source_authenticated`, `create_claim_authenticated` and `add_evidence_authenticated`. Each begins an immediate write transaction, verifies the Owner in that transaction, persists the canonical verified Owner ID and appends the EventLedger event atomically.
+- The authenticated evidence intake records the Owner as submitter, not as independent reviewer. Existing claim-scoped reviewer authentication and separate Owner/reviewer promotion gates remain unchanged.
+- Legacy `register_source`, `create_claim` and `add_evidence` remain trusted internal primitives with caller-attributed IDs. No connector, HTTP route, worker capability or agent intake principal was invented.
+
+### Regression source and inventory
+
+- Added `test_authenticated_intake_binds_owner_identity_and_transaction` and `test_authenticated_intake_rejects_revoked_or_missing_owner_session_without_mutation` to `tests/test_research_intelligence.py`.
+- Tests cover three transaction-bound Owner checks, canonical actor attribution in the domain rows and EventLedger, and fail-closed denial without source/claim mutations.
+- Added all three facades to `scripts/wi_gdi_consumer_inventory.py`; expanded the synthetic operational-script inventory regression to detect calls to them.
+- Tests and inventory scripts remain AUTHORED / NOT EXECUTED. No AST report was generated.
+
+### Documentation and limits
+
+- Created `docs/WI_GDI_00B_RESEARCH_AUTHENTICATED_INTAKE_2026-11-29.md` and indexed it in `docs/INDEX.md`.
+- This tranche establishes a bounded Owner-only intake path; it does not complete repository-wide consumer reconciliation or make the legacy primitives safe for untrusted callers.
+- GDI-00B remains IN_PROGRESS pending generated/manual AST triage, raw primitive confinement, exact-SHA tests, browser E2E and independent security acceptance.
+- No runtime, HTTP service, worker, provider, connector or external ingestion was started. No paid service, financial transaction, wallet/custody action, signing, trading, merge, deployment or Whetzy write occurred.
+
+### Commit and blob evidence
+
+- Authenticated intake implementation: commit `b9e5eaa63d82ad096f90c8aad49dda0a282ce6a3`.
+- Authenticated intake regression tests: commit `ceeb9f580beab6636ec3ca3570e8c9611afa58db`.
+- GDI target method inventory: commit `94dfb7ed216ddef5cae413c68347d8c1a2d93f85`.
+- GDI synthetic consumer regression: commit `a30cb61aa08472a9db68d88f5d6aeace8c6e046f`.
+- New report: commit `c40a9ee55bd757dd729f2061990d341a5b3e6a96`.
+- Index update: commit `9ee8179a5add25c35dd1b24eb60d3fa51c220630`.
+
+Fetch exact PR metadata and verify all files after this section commit; do not infer acceptance from the presence of code or tests.
+
+
+## 46. Expanded Founder authorization and release gates — 2026-11-29
+
+### Authorization change recorded
+
+- Founder explicitly authorized the WI operator to proceed with code integration and, when the release gates are satisfied, merge, production deployment, worker startup, provider activation and financial-service activation. This supersedes the earlier blanket prohibition on those categories of action.
+- This is permission to perform those actions when technically and operationally justified; it is not an instruction to bypass readiness gates or to activate every subsystem immediately.
+- Financial-service activation does not authorize custody transfers, wallet signing, trading, investment execution, movement of funds, irreversible financial commitments or third-party payments. Those remain separate, transaction-specific Founder approvals.
+- Whetzy remains isolated unless a separately documented integration boundary and explicit scope are approved. No Whetzy writes are included in this authorization.
+- No merge, deployment, worker startup, provider activation or financial-service activation was performed in the current tranche. The PR is still draft and GitHub reports `mergeable=false`; tests remain unexecuted and production readiness has not been established.
+
+### Latest implementation tranche
+
+- ResearchIntelligence now has Owner-session-bound source, claim and evidence intake facades. Tests include fake-authority transaction contract coverage and a new source-authored integration test using the real `OwnerSessionAuthority`, canonical FGT actor attribution, revocation and no-write-after-revocation assertions.
+- Updated GDI inventory targets and synthetic inventory regression for the three authenticated methods.
+- Dedicated report and index entry updated. Tests and AST inventory remain AUTHORED / NOT EXECUTED.
+
+### Verification status
+
+- Authorization is recorded; no deployment or activation is implied by this record.
+- GDI-00B remains IN_PROGRESS. Raw legacy intake remains trusted-internal only; all consumers must be identified and manually reconciled before enabling untrusted ingestion.
+- Merge gate: PR must become mergeable, required review and exact-SHA verification must be satisfied.
+- Production gate: reproducible tests, browser E2E, security review, backup/restore and rollback evidence, runtime health checks and explicit release readiness.
+- Financial gate: service activation may be considered after production readiness, but actual fund movement, custody, signing, trading and irreversible transactions require separate explicit approvals.
+
+
+
+## 47. Exact PR #25 candidate snapshot after expanded authorization — 2026-11-29
+
+- PR #25 remains OPEN, DRAFT and unmerged; branch `integration/wi-single-release-2026-11-28`, base `main`.
+- Exact candidate HEAD before this snapshot record: `50167999c6d5dd8219c44f56a7743d0761ffbdf9`.
+- GitHub metadata: 3906 commits; 584 changed files; +114602 / -1516; mergeable=false.
+- This tranche adds ResearchIntelligence authenticated intake facades and three authored regression methods, including a real OwnerSessionAuthority composition test; updates the GDI consumer scanner and synthetic regression; and records expanded Founder authorization with separate release/financial gates.
+- Tests and inventory scripts remain NOT EXECUTED. No workflow result is being represented as a pass.
+- No merge, production deployment, worker startup, provider activation, financial-service activation, fund movement, custody, signing, trading, external ingestion or Whetzy write was performed.
+- The expanded authorization permits these categories of action when readiness is demonstrated; it does not waive mergeability, security, test, rollback, production health or transaction-specific financial approval gates.
+
+
+## 48. GDI-00B module-alias constructor inventory hardening — 2026-11-29
+
+- Re-fetched PR #25 at exact candidate `d6d03b56e7cff58c80265493d82a9ce305b9bc47`; branch `integration/wi-single-release-2026-11-28`; PR OPEN / DRAFT / unmerged / `mergeable=false`; 3,907 commits; 584 changed files.
+- Re-fetched the GDI AST inventory, test fixture, index and this handoff from that exact branch ref before editing.
+- Found a concrete discovery gap: the scanner recognized `from wi.knowledge import KnowledgeStore as Store`, but missed an explicitly aliased module constructor such as `import wi.knowledge as knowledge_module; knowledge_module.KnowledgeStore(db)`.
+- Added explicit module-alias tracking for target modules and constructor candidate emission; the module map handles all target classes in `institutional.py`, including InstitutionalGraphOwnerAccess; expanded the regression fixture and updated the scanner report and `docs/INDEX.md`.
+- Exact candidate Git tree contains 322 Python files: 144 under `src/`, 168 under `tests/`, 10 under `scripts/`. The scanner roots therefore cover all current Python paths in the tree; this does not prove complete dynamic call-graph coverage.
+- Regression is AUTHORED / NOT EXECUTED. No AST inventory output was generated and no acceptance status is promoted.
+- The 214-control historical acceptance snapshot remains 4 PASS / 141 IN_PROGRESS / 67 NOT_STARTED / 2 BLOCKED, but the available `config/master_continuation_acceptance.json` declares a different branch (`feature/master-continuation-execution-program`) and baseline date 2026-11-24; it is not treated as the canonical PR #25 acceptance registry. The 18-capability transformation registry is a separate instrument and is not substituted for the 214-control matrix.
+- No tests, scripts, Actions, runtime, worker, provider, connector, paid service, financial action, merge, deployment or Whetzy write was executed or activated.
+- Next: generate the scanner output from a local checkout of this exact SHA during the planned verification tranche, manually classify every candidate by concrete receiver/composition/route/worker boundary, then close only evidenced P0 gaps. Keep PR #25 Draft.
+
+
+## 49. Exact candidate snapshot after GDI module-alias inventory hardening — 2026-11-29
+
+- Exact PR #25 HEAD: `35e98689b202c90f28b73bf051b508e81ad2a359`; branch `integration/wi-single-release-2026-11-28`; base `main@bb51d49097b9f0c00734f32b4b05570a9b5349ec`.
+- PR metadata: OPEN / DRAFT / unmerged / `mergeable=false`; 3918 commits; 584 changed files; +114695 / -1516.
+- Final scanner implementation commit: `812b5c02cef437631484d9896d39aace328d5419`. It discovers explicit module-alias constructors for KnowledgeStore, ResearchIntelligence, InstitutionalGraph and InstitutionalGraphOwnerAccess.
+- Module-alias regression expansion commit: `80743d02c31cb1a23b4cdd5df7f0cfe193a50a8b`; fixture newline correction commit: `35e98689b202c90f28b73bf051b508e81ad2a359`. The final test source was re-fetched at this exact HEAD and confirms the fixture writes valid Python source with newline escapes.
+- Report commit: `f582f7b90691664d2de57a3108157fa56504dd16`; index commit: `7cce24efd0779ae196c5c2e1cac75fa8bc9c35a9`; handoff commit preceding this snapshot: `c25ef2ed1253e3d9a042d1ffd5c1229b78814dd8`.
+- Exact-HEAD pull-request workflow runs returned: 0. The combined commit-status endpoint returned HTTP 403 (integration permission limitation); no CI conclusion is inferred from that endpoint.
+- Regression remains AUTHORED / NOT EXECUTED; no inventory output generated. No acceptance control promoted.
+- No merge, deployment, runtime, worker, provider, connector, financial service, external ingestion, fund movement, custody, signing, trading or Whetzy write occurred. Keep PR #25 Draft and unmerged.
+
+
+## 50. GDI-00B receiver-aware static consumer attribution — 2026-11-29
+
+- Re-inspected the exact-head inventory implementation and service/route composition. Found that the scanner emitted every matching method name once for every target class defining it; this created noisy candidate inflation and did not establish the receiver class.
+- Added simple constructor-assignment resolution and direct variable-alias propagation to the AST visitor. Candidate records now distinguish `constructor_assignment` from `method_name_only`.
+- Added a synthetic regression that constructs KnowledgeStore, aliases its variable, verifies the alias call resolves to KnowledgeStore, and verifies an unrelated receiver remains unresolved.
+- The analysis is deliberately conservative and is not a Python type/data-flow proof. Branch-sensitive reassignment, nested attributes, factories, dependency injection, interprocedural returns, dynamic imports and reflection remain outside the resolver.
+- Updated the inventory limitations, report and `docs/INDEX.md`.
+- Tests remain AUTHORED / NOT EXECUTED. No repository-wide inventory generated, no CI run, no acceptance control promoted.
+- Static review of Mission Control still shows KnowledgeStore GET facades Owner-authenticated, POST namespace fail-closed at 405, and ResearchIntelligence exposed only through Owner-authenticated summary in inspected routes. This is source inspection only, not a dynamic HTTP test.
+- RuntimeHost creates and attaches canonical graph / DecisionJournal services; raw graph and DecisionJournal methods remain trusted-internal primitives. No agent-scoped DecisionJournal forecast reader was identified in inspected source.
+- Next: use the receiver-aware report from an exact local checkout, manually reconcile all consumers, and then add missing authenticated façades or prevent accidental public exposure where evidence warrants. Keep PR #25 Draft/unmerged pending tests and CI.
+
+
+## 51. Final exact-head snapshot — receiver-aware inventory and fixture correction — 2026-11-29
+
+- PR #25 exact HEAD: `15a3e488d08e86f6ca2cb038beaf072f1ebcdb3b`; branch `integration/wi-single-release-2026-11-28`; base `main@bb51d49097b9f0c00734f32b4b05570a9b5349ec`.
+- PR state: OPEN, merged=false, draft=true, mergeable=false; 3925 commits; 584 changed files; +114824 / -1516.
+- Final scanner implementation commit: `bb164a4aaed32e328a428496e9d3cbac3cc5296c`.
+- Receiver-aware regression commit: `68c2a561c94ca8cc2b1ecb976993850b3924b93b`; fixture newline correction commit: `15a3e488d08e86f6ca2cb038beaf072f1ebcdb3b`. The final test source was re-fetched at this exact HEAD and the fixture now contains valid Python newline escapes.
+- Latest exact-HEAD workflow runs: 0. No tests were executed. The source correction is not a test result.
+- Report and boundary matrix now explain that method-name-only matches are unresolved candidates, not confirmed consumers. No consumer is promoted to a confirmed runtime caller based only on AST output.
+- GDI-00B remains IN_PROGRESS. No acceptance control promoted. No merge, deployment, worker, provider, connector, financial service, external ingestion, fund movement, custody, signing, trading or Whetzy write occurred.
+
+
+## 52. GDI-00B DecisionJournal module-alias constructor coverage — 2026-11-29
+
+- Re-inspected the target class registry against `src/wi/institutional.py` and found that DecisionJournal was a method target and direct-import constructor target but missing from the `wi.institutional` module-alias constructor map.
+- Added DecisionJournal to the module-alias class map and expanded the regression fixture to assert detection of all four supported constructors: KnowledgeStore, InstitutionalGraph, InstitutionalGraphOwnerAccess and DecisionJournal.
+- Updated the inventory report, index and continuation handoff.
+- Tests and scanner remain AUTHORED / NOT EXECUTED. No repository-wide report was generated. No acceptance control promoted.
+- Next: reconcile exact runtime composition and all method callers; static constructor recognition is not an authorization boundary.
+
+
+## 53. GDI-00B RuntimeHost consumer/exposure reconciliation — 2026-11-29
+
+- Re-fetched exact candidate source for RuntimeHost, Mission Control, InstitutionalGraph/OwnerAccess and DecisionJournal. Traced the service constructors into the host result, AgentRuntime tool registry and Mission Control attachment.
+- RuntimeHost places only `InstitutionalGraphOwnerAccess` (not the raw graph) in the host result. The Owner facade requires Owner token and compartment-scoped graph reads.
+- RuntimeHost places DecisionJournal in the internal host result and binds it to the exact RuntimeHost SessionAuthority. Mission Control attachment verifies canonical DB and exact SessionAuthority identity.
+- Inspected model-facing tool registration: neither graph access nor DecisionJournal is registered as a ToolDefinition. The inspected Mission Control handler exposes no graph or DecisionJournal route. KnowledgeStore and ResearchIntelligence route findings remain as documented in the boundary matrix.
+- Inspected DecisionJournal authenticated return projections: authenticated runtime writes do not return all forecasts; the all-forecast read requires OwnerSessionAuthority. Raw projections remain trusted internal methods.
+- Added a static inventory regression for a class attribute constructed in `__init__` and called from a different instance method; this exercises the existing class-scoped `self.<attribute>` receiver resolver.
+- Updated the GDI inventory report, consumer boundary matrix, index and handoff.
+- Static regression authored / not executed. No runtime, test, worker, provider, connector, merge, deployment, financial action or Whetzy write occurred. No acceptance control promoted.
+- Next: continue tracing non-Python/configuration entrypoints and all consumer candidates, then run the inventory and tests in the final verification tranche.
+
+
+## 54. Exact HEAD after RuntimeHost reconciliation and scanner fixture normalization — 2026-11-29
+
+- PR #25 exact HEAD: `bf87475c19dde66c44f1dcfaf7a9a5978e22d602`; branch `integration/wi-single-release-2026-11-28`; base `main@bb51d49097b9f0c00734f32b4b05570a9b5349ec`.
+- PR metadata: OPEN, merged=false, draft=true, mergeable=false; 3939 commits; 584 changed files; +114931 / -1516.
+- The scanner now recognizes DecisionJournal module-alias construction and class-scoped `self.<attribute>` receivers initialized in another method. The module-alias fixture covers KnowledgeStore, InstitutionalGraph, InstitutionalGraphOwnerAccess and DecisionJournal.
+- Added cross-method regression for `self.journal = DecisionJournal(...)` in `__init__` and `self.journal.create_from_envelope_authenticated(...)` in another method. Fixture source was re-fetched at this exact HEAD and newline literals were normalized; excerpt:
+  
+```python
+    def test_inventory_resolves_cross_method_self_attribute_service_receiver(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            scripts = root / "scripts"
+            scripts.mkdir(parents=True)
+            (scripts / "journal_host.py").write_text(
+                "from wi.institutional import DecisionJournal\n"
+                "class JournalHost:\n"
+                "    def __init__(self, database, ledger, sessions):\n"
+                "        self.journal = DecisionJournal(database, ledger, runtime_sessions=sessions)\n"
+                "    def submit(self, envelope, sessions, token):\n"
+                "        return self.journal.create_from_envelope_authenticated(\n"
+                "            envelope, runtime_sessions=sessions, runtime_session=token)\n",
+                encoding="utf-8",
+            )
+            report = build_inventory(root)
+```
+
+- RuntimeHost/HTTP composition review: graph raw object is not in the host result; only InstitutionalGraphOwnerAccess is. DecisionJournal is in the internal host result and bound to the exact RuntimeHost SessionAuthority. Mission Control validates canonical DB/session identity. Neither is registered in the inspected model-facing ToolDefinition registry; no graph/DecisionJournal HTTP route was found in the inspected handler.
+- DecisionJournal authenticated runtime write methods return only empty-forecast projections / the current forecast; Owner-authenticated read facade is required for all forecasts. Raw projections remain trusted internal.
+- Tests remain AUTHORED / NOT EXECUTED; no AST inventory report generated; no CI workflow runs observed. No acceptance control promoted.
+- No merge, deployment, runtime, worker, provider, connector, financial operation or Whetzy write occurred.
+
+
+## 55. FGT executive activation order and deployment/worker readiness — 2026-11-29
+
+- FGT explicitly authorized continuation toward merge, controlled worker/runtime activation, eligible provider enablement, financial-intelligence service activation and one deployment. This supersedes earlier "Owner approval pending" wording, not technical/security gates or the individual Owner approval required for financial execution.
+- Created `docs/WI_EXECUTIVE_ACTIVATION_ORDER_2026-11-29.md`, indexed it, and appended the current authorization/readiness state to `docs/WI_SINGLE_RELEASE_CUTOVER_RUNBOOK.md`.
+- Resolved PR/main ancestry divergence with merge commit `843265b650a007be5cfaeb44578bb365d2a76cc1` (parents: former PR head `11203855ab9fe5565c55f5c45d7ffbad0109ff8a` and main `9365ade014114d50c90f57c3048faf9779199f9d`). Tree preserved the reconciled PR branch; current PR metadata after synchronization reported mergeable_state=clean, mergeable=true, 0 behind. This is a branch ancestry merge only; PR #25 has NOT been merged into main.
+- Activation audit at this exact candidate: runtime principals empty; Headquarters assignments empty; all model providers disabled with terms/quota/benchmark evidence absent; Tavily disabled and `WI_TAVILY_API_KEY` not provisioned; wallets/chain adapters remain design-only, read-only by policy, live execution disabled.
+- Mission Control is loopback-only. No Vercel project is connected for `Neopram/whetzy-intelligence`. Railway app integration is available but not connected; a connection prompt was offered to FGT. No actual deployment target/team/storage is established.
+- Attempted to obtain a shallow local checkout to run the exact-SHA verifier; the execution environment could not resolve `github.com`, so checkout failed. Do not report local tests as run.
+- GitHub Actions workflow is `workflow_dispatch` only. No PR workflow runs were returned. This connector does not expose a workflow-dispatch action; no exact-SHA CI result can be claimed.
+- Consequently no workers/runtime, providers, live financial services, wallet, transactions, deployment or PR merge were started. Research/paper financial capabilities remain distinct from live external execution. No Whetzy writes.
+- Demonstrations remain deferred per FGT instruction. Continue exact-source closure and prepare secure private runtime provisioning after Railway is connected; do not expose loopback Mission Control publicly.
+
+
+## 56. Exact candidate after FGT order documentation — 2026-11-29
+
+- PR #25 exact HEAD at this handoff: `b09cdc574489c67a35ff9b9a0858b78e4a51cfdf`.
+- Base: `main@9365ade014114d50c90f57c3048faf9779199f9d`; branch ancestry comparison: 3945 ahead / 0 behind; GitHub mergeability: `mergeable=true`.
+- PR status: OPEN, draft=true, merged=false; 3945 commits, 585 changed files, +114424 / -1537.
+- Main ancestry sync: merge commit `843265b650a007be5cfaeb44578bb365d2a76cc1` has the previous integration head and main commit `9365ade014114d50c90f57c3048faf9779199f9d` as parents. No changed source tree was discarded.
+- FGT executive authorization is recorded in `docs/WI_EXECUTIVE_ACTIVATION_ORDER_2026-11-29.md`, `docs/WI_SINGLE_RELEASE_CUTOVER_RUNBOOK.md`, the index and PR description.
+- Verification status remains unchanged: exact-SHA tests NOT EXECUTED; PR-triggered workflow runs=0; no local checkout (network DNS failure); no CI result claimed.
+- Vercel workspace has no WI project (search by repo and "whetzy" both returned zero). Railway integration has been suggested but is not connected. No deployment target or persistent volume exists.
+- Workers/providers/financial integrations remain dormant due absent runtime principals, signing secret, provider credentials/terms/quota/benchmarks and secure host. No live wallet, custody, signing, transfer or trade is enabled.
+- Final merge/deployment remain blocked by missing exact-SHA verification, independent reviews and private topology. The explicit FGT approval itself is no longer pending.
+
+
+## 57. Provider activation preflight hardening — 2026-11-29
+
+- Reused the existing provider_readiness module and Mission Control Owner-only GET routes; no duplicate provisioning or activation subsystem was introduced.
+- Strengthened model-catalog readiness with host credential presence, local Ollama host evidence, terms/quota/benchmark references and SHA-256 hashes, 24-hour default freshness, positive quota, benchmark version and PUBLIC data-class checks.
+- Strengthened research-provider readiness with enabled status, host credential presence, positive quota, fresh terms/quota evidence and PUBLIC data allowance.
+- Both reports explicitly state CONFIGURATION_ONLY, network_probed=false, and secret_values_exposed=false. They do not connect or start providers.
+- Added seven regression methods for secret redaction, fail-closed disabled entries, fresh evidence, stale evidence, local Ollama evidence, research setup blockers and a review-ready research-provider record.
+- Added WI_PROVIDER_ACTIVATION_PREFLIGHT_2026-11-29.md, indexed it, and recorded it here.
+- Tests are AUTHORED / NOT EXECUTED. No provider, runtime, worker, external connector, wallet, live financial operation, merge, or deployment was activated.
+
+
+### Provider preflight test-scope correction
+
+- Rechecked the seven provider-readiness regression fixtures and corrected two fixtures that inadvertently left the catalog enablement flag false while intending to exercise the all-prerequisites-satisfied path.
+- The complete Gemini and Ollama fixtures now set enabled/available true, assert that configuration is eligible for Owner review, and still assert that no network probe occurred. A separate negative test retains the disabled-catalog denial.
+- Test source remains AUTHORED / NOT EXECUTED.
+
+
+### Preflight output semantics hardening
+
+- Retained legacy status fields for Mission Control compatibility, but tightened free_quota_verified so it requires a positive quota plus a current timestamped quota evidence reference and SHA-256, not just a catalog boolean.
+- Both model and research-provider rows now explicitly return connectivity_verified=false; a ready catalog is not treated as a live connection.
+- Added regression assertions for non-connectivity and evidence-backed free-quota status. Authored / not executed.
+
+
+## 58. Exact candidate after provider activation preflight hardening — 2026-11-29
+
+- Exact PR #25 HEAD at this handoff: `c8c89dc12aaf0f6d3b70a4ae59418745f7686fad`.
+- Branch: `integration/wi-single-release-2026-11-28`; base: `main@9365ade014114d50c90f57c3048faf9779199f9d`.
+- PR #25 is OPEN / DRAFT / unmerged / mergeable=true; GitHub compare reports 3,960 commits ahead and 0 behind. Changed files: 586; +114,822 / -1,537.
+- Exact-HEAD workflow runs: 0. PR review count: 0. Exact-SHA tests: NOT EXECUTED.
+- Provider preflight files re-fetched at this exact HEAD:
+  - `src/wi/provider_readiness.py` blob `1332703e88fee1cd721d4d7dfc6fba9e355ab428`.
+  - `tests/test_provider_readiness.py` blob `571169b99da4c69345a1a3e9d8bfa3b18d10a048`.
+  - `docs/WI_PROVIDER_ACTIVATION_PREFLIGHT_2026-11-29.md` blob `3c3407683ea8998aaa4323da23830e855ecca091`.
+- Seven provider-readiness regression methods exist in source. They distinguish secret presence from secret disclosure, disabled entries, fresh and stale evidence, local Ollama evidence, research setup and non-connectivity. All are AUTHORED / NOT EXECUTED.
+- Readiness API remains configuration-only; model and research rows explicitly return `connectivity_verified=false`; provider quota is not marked verified without positive remaining quota and a fresh timestamped evidence reference plus SHA-256.
+- FGT activation order remains recorded and linked from the cutover runbook, index and PR description. User authorization is RECEIVED; no workers/runtime, providers, external financial connectivity, deployment or PR merge was activated.
+- Deployment blockers persist: Vercel has no WI project, Railway connection has not been confirmed, and Mission Control remains loopback-only. Exact-SHA verification, independent review and private deployment topology remain release gates.
+- Demonstrations remain deferred until the end per FGT direction.

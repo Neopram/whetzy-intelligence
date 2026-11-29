@@ -1,0 +1,942 @@
+{
+  "schema_version": "1.0.0",
+  "program": "WI 2.0 — Autonomous Intelligence Institution",
+  "repository": "Neopram/whetzy-intelligence",
+  "baseline": {
+    "branch": "main",
+    "commit": "3390553a993cfed5b0e81482a9c477b0021bdc23",
+    "audited_at": "2026-11-24"
+  },
+  "policy": {
+    "new_spend_eur": 0,
+    "main_branch_writes": false,
+    "merge_without_owner_approval": false,
+    "whetzy_repo_access": false,
+    "live_trading": false,
+    "token_issuance": false,
+    "external_money_movement": false,
+    "production_deploy": false,
+    "github_actions_required": false,
+    "paid_ci_spend_eur": 0,
+    "local_verification_required": true
+  },
+  "status_vocabulary": [
+    "NOT_STARTED",
+    "IN_PROGRESS",
+    "IMPLEMENTED",
+    "TESTED",
+    "VERIFIED",
+    "BLOCKED",
+    "APPROVAL_REQUIRED",
+    "PRODUCTION_READY"
+  ],
+  "overall_status": "IN_PROGRESS",
+  "accepted_capabilities": 0,
+  "total_capabilities": 18,
+  "waves": [
+    {
+      "id": "W0",
+      "name": "Audit & consolidation",
+      "status": "IN_PROGRESS",
+      "exit": "Full PR/branch/diff inventory, CI diagnosis, acceptance baseline and safe integration order."
+    },
+    {
+      "id": "W1",
+      "name": "Institutional runtime",
+      "status": "IN_PROGRESS",
+      "exit": "Authenticated agents, bounded workers, durable scheduler, permissions, collaboration and recovery."
+    },
+    {
+      "id": "W2",
+      "name": "JARVIS executive intelligence",
+      "status": "IN_PROGRESS",
+      "exit": "Founder command, memory, task coordination, briefings, alerts and approvals."
+    },
+    {
+      "id": "W3",
+      "name": "Memory & controlled evolution",
+      "status": "IN_PROGRESS",
+      "exit": "Versioned memory, evidence-gated learning, isolated experiments, rollback and immutable security policy."
+    },
+    {
+      "id": "W4",
+      "name": "Agent Academy",
+      "status": "IN_PROGRESS",
+      "exit": "Mentorship, practical exams, independent skill certification and learning evidence."
+    },
+    {
+      "id": "W5",
+      "name": "Opportunity Engine",
+      "status": "IN_PROGRESS",
+      "exit": "Sourced, costed, risk-reviewed opportunities with experiments and measured outcomes."
+    },
+    {
+      "id": "W6",
+      "name": "Business Studio & Marketplace",
+      "status": "IN_PROGRESS",
+      "exit": "Isolated product/service lifecycle and secure external-agent job/verification/settlement workflow."
+    },
+    {
+      "id": "W7",
+      "name": "Agent DAO & contribution economy",
+      "status": "IN_PROGRESS",
+      "exit": "Auditable contributions, anti-collusion, reputation, governance and reward simulation."
+    },
+    {
+      "id": "W8",
+      "name": "Financial Operations",
+      "status": "IN_PROGRESS",
+      "exit": "Double-entry ledger, reconciliations, treasury separation and auditable financial reports."
+    },
+    {
+      "id": "W9",
+      "name": "Token readiness",
+      "status": "IN_PROGRESS",
+      "exit": "Utility evidence, tokenomics, vesting, legal classification, audited contracts and explicit launch approval."
+    },
+    {
+      "id": "W10",
+      "name": "Founder Wealth & Capital Intelligence",
+      "status": "IN_PROGRESS",
+      "exit": "Separate personal and institutional research compartments; read-only personal access; reproducible backtesting and paper trading."
+    },
+    {
+      "id": "W11",
+      "name": "Production integration",
+      "status": "BLOCKED",
+      "exit": "Reproducible local verification, security validation, deployment controls, monitoring, backup/restore and recovery tests; hosted CI is optional and not required."
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "CAP-01",
+      "name": "Institutional runtime & departments",
+      "wave": "W1",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "main:src/wi/policy.py",
+        "main:src/wi/orchestration.py",
+        "main:src/wi/scheduler.py",
+        "PR #10",
+        "#11",
+        "#12",
+        "#13",
+        "PR #10 durable session revocation commit b08eb409d60c1a18dbf4974db7bce709fa069e02",
+        "PR #10 revocation tests commit 866c06dc5c179187425f513fabbad1a66b0e9ce6",
+        "PR #14 continuation host/runtime sync commit d3fb058bfb6b3d574b9dcb9161d7797f34c285db",
+        "PR #10 persistent cross-host signing-key fingerprint and stale-host rejection commit e9a229cce0d9358c3e592680d4b788eb36c470cd",
+        "PR #10 cross-host/restart key-rotation regression test commit 44b8b918de98089f49e433c369f578499370a0c8",
+        "PR #14 runtime/key-rotation synchronization commits 3420228582493f3292d63ac2bdf4ff83bef7b917 and 6f59f7f55054e41993549d72742f53c2b0d5ba45",
+        "PR #10 durable tool-action idempotency implementation f51dc814b22c9bc23189b029149f44f9f6314256",
+        "PR #10 idempotency/replay/uncertain-outcome regression tests 071d42438220aff7032fce9805d12aa1cab3e64c",
+        "PR #14 synchronized runtime and tests (implementation and regression coverage)",
+        "PR #10 local recovery hardening: mission-scoped action uncertainty blocks expired-lease auto-requeue (runtime c6ed9676e84a05580a4c6a7c21b7d306548c383d; scheduler a4bb3a3984c35a53e0df71b02f28d85c5accbf25; regression e7d14cf95213aa42be9f019cfbd140d3c84a67ec)",
+        "PR #10 required idempotency-key test call-site correction 610b082b9e9d2b822d24d80ac81c796e8c2eec01",
+        "PR #14 synchronized mission-scoped uncertain-action recovery and test commits 15929b3a505997abefd04cc6e4d98d46cab5dec5, 164b138df03060c76fc2d16f625b2530fd8b0d9d, c1575885e5f164981c8bdd61dc173e83884bd978",
+        "PR #10 regression coverage for legacy action-ledger migration and persisted mission scope 53b73fc33111fc235b2a72d0dd786acc5060ef2d",
+        "Read-only call-site audit across all 65 Python files on PR #10 runtime branch: execute_tool is defined in runtime and invoked only in tests/test_runtime.py; all seven test invocations supply idempotency_key.",
+        "PR #10 transactional policy authorization and audit commit d086fffbc9641950589d3fadb88929740713a4f8; synchronized to PR #14 as de99b515e814a58af9a31748b3369528934d319c",
+        "PR #10 policy regression tests for default-deny audit atomicity and 12-way concurrent quota enforcement commit 105ba6285e1b68c71e5902f56f0edea6c7ef260a; synchronized to PR #14 as 6f0eca7d63bdcdf2c9fabbe81a327419ac1843c6",
+        "PR #10 owner-controlled action reconciliation implementation aea56d191b508a495d485aff1ea0f744de58fce8 and seven regression tests d758c976c6fc8c8edecbea2b4099fc992cc2d058",
+        "PR #14 synchronized owner-controlled action reconciliation implementation 4bd7e826bc207ba5f74910f706c0858eb502db0b and seven regression tests 4a6b44d7a17c9d499a21535e687bf285e5f55401",
+        "PR #10 owner-gated scheduler release for BLOCKED_RECONCILIATION tasks: implementation fd2e827a832eb0cb7a94a30503397785365bdc63 and tests ce832b3f9dd91731b041153d3e051d5967dba0b9",
+        "PR #14 synchronized owner-gated scheduler release implementation 2c54eb477b774a5c4b80f3c930c6be806579acb0 and tests 907fda4922fe3d673afb2c17810c6637b421e09d",
+        "Owner release contract documented on runtime branches; requeue is explicit, evidence-backed, requires all mission-scoped actions terminal and remaining retry budget, and never invokes tools/models.",
+        "PR #10 runtime model admission validation: prompt and max_output_tokens (1–4096 integer) are validated before provider request-slot reservation; implementation ac65a1f913564b1a1675f7556bc70058fe24e11f and regression test a8e92b63adc86ed76f34244e3134c0831c279587",
+        "PR #14 synchronized model admission validation ac65a1f913564b1a1675f7556bc70058fe24e11f-equivalent implementation commit 6535b4fd3beeb1ba2425e8e42a159a3699a41319 and test correction 80f03676989047038a3880899e3be669e698b348",
+        "Provider request-slot admission is an atomic request-count ceiling, not token/euro cost metering; uncertain outbound attempts are conservatively not refunded, and catalog free_quota_remaining is an owner-maintained snapshot.",
+        "PR #14 scheduler test synchronization commit f45f3f9584992fac28f350e059265f4964c026a9; PR #10 and PR #14 scheduler test contents aligned after synchronization.",
+        "PR #14 authenticated mailbox worker integration: src/wi/mailbox_worker.py commit a73a90c8c4d3ff1ee0fb528c7e44530c222bb601; runtime mailbox response generation and provider-budget reservation in src/wi/runtime.py commit 84353d98ee79e9dc97f19a1659e0ea84eece6cec; dormant worker provisioning in src/wi/runtime_host.py commit 25b387abf655b18cd6606932c4dfa1a0906b1288",
+        "PR #14 mailbox worker regression tests: tests/test_mailbox_worker.py commits f41721ebea8d1c9624245658a8201c1204ff6493 and 21074a115b1b6367ffefaa451ea52c05c45e8fbd",
+        "PR #14 mailbox runtime contract: docs/AGENT_MAILBOX.md commit e03f2eafd8a7590a90d7e8d1ef2f99fae05689d2",
+        "PR #14 Owner-to-agent coordination bridge: src/wi/owner_coordination_bridge.py commit 745d05460556813f323ab6a9567d362d3970a177; Mission Control explicit host attachment and single-message route commit e6a05030d292e1133523d00495c5de355295e029",
+        "PR #14 explicit runtime preparation opt-in WI_PREPARE_RUNTIME_HOST=true, dormant-host telemetry and no-worker-start boundary in Mission Control commit e6a05030d292e1133523d00495c5de355295e029",
+        "PR #14 bridge regression tests: tests/test_owner_coordination_bridge.py commit 016fc109a61d8d2881326f31efc21c201d6ff495",
+        "PR #14 bounded Owner-invoked runtime supervisor: src/wi/runtime_supervisor.py commit 0c10a1987964368396105966c67c695beaa257d8; at most one task per selected enabled agent, sequentially, with per-agent progress persisted.",
+        "PR #14 runtime-host integration: src/wi/runtime_host.py commit b0c0f37bf1a25be5b9ed9086ccb00de778364107; supervisor is constructed only inside explicitly prepared dormant host.",
+        "PR #14 crash-safe tick semantics: same supervisor source; stable request IDs return persisted results/partial progress and interrupted ticks are never automatically replayed.",
+        "PR #14 evidence-gated interrupted tick closure: RuntimeSupervisor.resolve_interrupted supports CLOSE_WITHOUT_REPLAY only, requiring Owner identity and evidence references.",
+        "PR #14 bounded supervisor implementation: src/wi/runtime_supervisor.py commit 0c10a1987964368396105966c67c695beaa257d8, with partial-progress hardening commit 0c10a1987964368396105966c67c695beaa257d8.",
+        "PR #14 host integration: src/wi/runtime_host.py commit b0c0f37bf1a25be5b9ed9086ccb00de778364107.",
+        "PR #14 bounded supervisor contract: docs/RUNTIME_SUPERVISION.md commit 9318421904bc45ad8b6c91e4b561d171ec26ca55.",
+        "PR #14 local host resource telemetry: src/wi/resource_telemetry.py commit 1840fabbc0134ca7c4e19cf112da9efdfaa9838e; standard-library CPU core/load, RAM and WI data filesystem capacity snapshot without exposing paths.",
+        "PR #14 resource endpoint: src/wi/mission_control.py commit 22844e13fb63125934f05f0d105992fce3cc13ea; GET /api/runtime/resources is read-only.",
+        "PR #14 telemetry regression test: tests/test_resource_telemetry.py commit 4e0ea1eafc76fed71015ef6471ffba39a53b72c2.",
+        "PR #14 runtime-host venture integration commit 3ce5ba22d844d03a276f884de33d831e959800c0: prepared host exposes the existing VentureFoundry service alongside asset and commercial-evidence registries; still dormant and unverified.",
+        "PR #14 commit 9d2313752f7624b083126dcac1db0054f53f4f00: Mission Control passes its configured OwnerSessionAuthority to the prepared runtime host; VentureAssetIntake fails closed (unavailable) when Owner sessions are absent.",
+        "docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md",
+        "PR #14 Mission Control internal read API Owner gate: src/wi/mission_control.py commit 5b860ce258753bd398db3cc370e128a38725dec5; helper refinement d48225b154e1dcb73a309fde821efea31c19d5a8.",
+        "PR #14 regression matrix for 24 internal GET paths (unauthenticated 401, Agent 403, Owner 200): tests/test_mission_control.py commit 124cc437f5e98db6cfe69c1114004fab4fe2a869; authored but not executed.",
+        "PR #14 Headquarters shared GET helper sends active Owner bearer token and displays Owner-session-required pre-auth state: ui/app.js commit c2367a870f36292193e5e21872e3cfa3acfa047c; not browser-tested.",
+        "PR #14 UI contract assertions for Owner-authenticated protected reads and pre-authentication session-required state: tests/test_mission_control.py commit 2a11b8ea8ec471ab271e4b93a241a8a87ccc09ac; authored but not executed."
+      ],
+      "acceptance": [
+        "Authenticated principal identity is host-verified and bound to agent/version/department.",
+        "Real bounded workers execute approved tasks; no profile is represented as online without runtime evidence.",
+        "Cancellation, retries, leases, idempotency, quota and failure recovery are tested.",
+        "Session revocation and agent-wide disablement persist across process restarts; key rotation invalidates all sessions.",
+        "Request-level replay/idempotency controls are tested for sensitive actions; bearer-token replay risk is explicitly bounded.",
+        "Signing-key rotation is persisted as a shared fingerprint; stale hosts fail closed on issue/verify, and restart with the retired key is rejected.",
+        "Sensitive tool actions require a durable idempotency key bound to agent, mission, tool and canonical input; completed duplicates return the stored result, mismatched reuse is denied, and uncertain outcomes block automatic replay.",
+        "Expired task leases are not automatically re-queued when a mission has an IN_PROGRESS or UNCERTAIN tool action; the task is blocked for reconciliation.",
+        "Existing action-ledger databases migrate additively; legacy uncertain rows without mission scope are treated conservatively and block expired-lease recovery.",
+        "Capability quota consumption, one-time approval consumption and the corresponding allow/deny audit record commit atomically in one SQLite transaction.",
+        "Concurrent authorization attempts cannot exceed the exact grant's max_calls quota; regression test asserts one allow from 12 concurrent requests and 12 durable audit records.",
+        "Owner action approvals insert with explicit consumed_at=NULL schema field and can be consumed exactly once.",
+        "Uncertain/in-progress external actions have an owner-only, evidence-backed reconciliation history; confirmed outcomes are terminal and never trigger automatic replay; unresolved outcomes remain blocked.",
+        "A BLOCKED_RECONCILIATION task can only be cancelled or explicitly requeued by the configured owner with evidence; requeue requires no unresolved mission-scoped actions and remaining retry budget, and only changes queue state.",
+        "Malformed prompts and invalid output-token bounds are rejected before provider quota reservation; provider request slots are reserved atomically and are conservatively not refunded after outbound attempts.",
+        "Owner-only scheduler/reconciliation service methods are exposed only through an API that authenticates the Owner session; caller-supplied owner_id is never treated as authentication. API authentication integration remains a separate acceptance gate.",
+        "An explicitly enabled runtime principal can claim one durable mailbox message, renew a short-lived session, generate a bounded response through the zero-cost/terms-verified ModelGateway, persist a content-addressed response artifact and send an idempotent correlated reply; workers remain dormant unless the trusted host explicitly invokes process_one().",
+        "Mailbox response generation treats sender content as untrusted data, does not grant tools or permissions, enforces PUBLIC data-class eligibility and consumes the provider's atomic daily request quota.",
+        "A prepared runtime host can be attached explicitly to Mission Control; runtime agent sessions are verified as agent principals with department compartments while Owner sessions retain the existing Owner authentication path.",
+        "An authenticated Owner can explicitly request one reply for a specific Owner-originated coordination message. The recipient must be an enabled runtime principal; response generation uses the runtime gateway, and the reply is posted under the agent's own runtime identity into the original thread with a deterministic message ID to prevent duplicate model calls.",
+        "Host preparation is opt-in via WI_PREPARE_RUNTIME_HOST=true and remains dormant. No worker loop, polling, automatic task execution or background agent startup is enabled.",
+        "A verified Owner can request a single bounded supervisor batch. Each enabled agent is considered at most once per tick, sequentially, and can claim at most one already-approved queued task through the existing runtime/scheduler path.",
+        "Supervisor tick IDs are idempotent; progress is persisted after each agent. Interrupted ticks are surfaced without automatic replay and may only be closed after Owner reconciliation with evidence; no task or external action is silently retried.",
+        "The supervisor is not a daemon and does not poll or start itself. Batch size is capped at eight agents, and results remain subject to independent review.",
+        "One Owner-invoked tick considers at most eight enabled principals, sequentially, and each can claim at most one already-approved queued task. Existing runtime, scheduler, model/provider quota and independent-review controls remain authoritative.",
+        "Supervisor progress is durable after each agent. Idempotent request IDs prevent repeat execution; interrupted ticks are surfaced and may only be reconciled by evidence-backed closure without replay.",
+        "Local host capacity telemetry reports logical CPU count, system load where supported, physical RAM capacity and free/used WI data filesystem capacity without exposing sensitive paths.",
+        "CPU utilization is explicitly reported as not sampled (null); no fabricated percentage, process profiling, GPU telemetry or external telemetry service is claimed.",
+        "Behavioral observations are derived only from authenticated runtime/task/action records and bind agent identity, runtime/model generation, task/mission, source event, version hashes and outcome; a profile or character is never treated as proof of execution.",
+        "Execution evidence excludes secrets and raw private chain-of-thought; observation schemas enforce data class, compartment, provenance, uncertainty and retention.",
+        "All internal Mission Control read APIs exposing agent, task, mission, event, presence, office, runtime, Whetzy stewardship, institutional, research, Academy, wallet or coordination data require a verified Owner principal; /api/health is the only public-local diagnostic in this route set. Regression matrix covers unauthenticated 401, Agent 403 and Owner 200, and the browser client sends its active Owner session."
+      ]
+    },
+    {
+      "id": "CAP-02",
+      "name": "JARVIS executive intelligence",
+      "wave": "W2",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "main:src/wi/owner_channel.py",
+        "PR #13",
+        "PR #14 Mission Control authenticated Owner session integration: src/wi/mission_control.py commit 86f62440be59cb6fe97f2d6db69c4f1328e4c24c; bootstrap session authority commit 038fc7f39c25710001333aea91c73b5e07cbbec7",
+        "PR #14 executive API regression tests: tests/test_mission_control.py commits e345437daf06864a41269398e9d0929af7723436 and 0096ac6e9f2e8611b178c335e9a97727d137bdf7",
+        "PR #14 executive runtime contract: docs/JARVIS_EXECUTIVE_RUNTIME.md commit 67a21a34668a551a234b2acbf21e3f4d2454ec4d",
+        "PR #14 Headquarters Owner console UI: ui/index.html commit 3a4ba438529a83f8bd740c8028e40751b8014a20; ui/app.js commit 0e5ae79fcf2d6875cb9fa1034be51f754786b954; ui/style.css restored from runtime UI and extended commit ae9d119d56dbe61d4b41eb9b27e354f014d9737a",
+        "PR #14 UI contract regression tests: tests/test_mission_control.py commit d3670f4480830e6ed343574bab91188c80556f82",
+        "PR #14 JARVIS agent mailbox worker path: AgentMailboxWorker + AgentRuntime.generate_mailbox_reply + runtime-host dormant worker mapping; exact commits recorded under CAP-01 and docs/AGENT_MAILBOX.md",
+        "PR #14 Headquarters one-message response control: ui/index.html commit ad5364e7859e7f1039dc960b0d6165fccd3e7202; ui/app.js commit 9170d46c7ebadddf2cc27d6e551d636dd7bb461b",
+        "PR #14 Mission Control API POST /api/owner/coordination/process and explicit runtime-host attachment documented in docs/JARVIS_EXECUTIVE_RUNTIME.md commit 9021f7c6d0cf479c1c41e5278275fffb2fea2d4b",
+        "PR #14 Headquarters static contract assertions: tests/test_mission_control.py commit d91f2a901ab0a37e9d97a2b4f4c766e702013655",
+        "PR #14 authenticated Mission Control supervisor endpoint and Owner reconciliation endpoints: src/wi/mission_control.py commit 494490f903c07acfca155dd65480f2219e002ba1.",
+        "PR #14 Headquarters supervised-batch control: ui/index.html commit 6fc513d083717da7a0257ec458222d938671d3b7; ui/app.js commit f4c9879e43bea49c125a9c198e6d6fc2dce69596.",
+        "PR #14 regression coverage: tests/test_runtime_supervisor.py commit d4b56ade15ab2df286fe46724df98b5e5a0a67a5; tests/test_mission_control.py commit c01e88b05d8918b553412280ab199aa4b7671e5e.",
+        "PR #14 operational contract: docs/RUNTIME_SUPERVISION.md commit 9318421904bc45ad8b6c91e4b561d171ec26ca55.",
+        "PR #14 Mission Control supervisor and reconciliation routes: src/wi/mission_control.py commit af8baca095e616996f1a571e4bd1f44aaa92c1fb.",
+        "PR #14 Headquarters manual supervisor control: ui/index.html commit 6fc513d083717da7a0257ec458222d938671d3b7; ui/app.js commit f4c9879e43bea49c125a9c198e6d6fc2dce69596.",
+        "PR #14 regression tests: tests/test_runtime_supervisor.py commit 5ec3a4fea6146e2cd64eb0d1519e785fcc495325; tests/test_mission_control.py commit c01e88b05d8918b553412280ab199aa4b7671e5e.",
+        "PR #14 Headquarters resource panel: ui/index.html commit 01d3dab344b16ae87a2eb36c6b38ad487f91ccec; ui/app.js commit 1458ac7088d4f8d44a7ae62d387b45a176d73c65.",
+        "PR #14 Mission Control resource endpoint contract: tests/test_mission_control.py commit f5d563d5ea2deb19023c00409ec686c23b3c7d78.",
+        "PR #14 resource telemetry documentation: docs/HOST_RESOURCE_TELEMETRY.md commit 8ca4c3803466ea170283baf13876803605936d53.",
+        "docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md",
+        "docs/WI_INSTITUTE_MISSION_CONTROL_ROUTE_CROSSWALK_BATCH_22.md"
+      ],
+      "acceptance": [
+        "Owner-authenticated conversation reaches a real runtime agent and receives a traceable response.",
+        "Executive tasks, decisions and reports persist with provenance and approval boundaries.",
+        "Alerts and briefings derive from real events and never fabricate activity.",
+        "Loopback Mission Control can exchange the configured bootstrap bearer credential for a short-lived, revocable HMAC Owner session; Owner-authenticated executive summary and coordination acknowledgement routes accept verified sessions; coordination fabric verifies session-derived Owner principal and preserves existing compartment checks.",
+        "The executive summary reports persisted mission/task/runtime counts, coordination summary and ledger-chain status without representing inactive workers as live.",
+        "Headquarters Owner console exchanges the bootstrap credential for a short-lived session in memory, renders executive counters and the authenticated coordination inbox, and allows Owner acknowledgement of messages; the UI does not persist credentials in browser storage.",
+        "The valid Headquarters stylesheet is restored on the continuation branch; the corrupted stylesheet containing Python test source was replaced with the verified runtime-branch stylesheet plus executive-console styles.",
+        "The internal agent mailbox has a model-backed response path with correlated replies; this is not yet the FGT-to-agent Mission Control path, which remains on the separate coordination store pending a secure bridge and attached runtime host.",
+        "Headquarters exposes an explicit Owner action to request exactly one agent response; it reports unavailable if no prepared runtime host is attached and refreshes the original thread after a reply.",
+        "Owner-to-agent execution remains manually invoked and model/provider dependent; continuous autonomous operations, background workers and production deployment are not included in this acceptance.",
+        "Headquarters exposes a manual Owner action to run one bounded supervisor batch and displays task claims, review queue, idle agents and errors.",
+        "Owner can inspect recent supervisor ticks and reconcile interrupted ticks only by closing without replay and supplying evidence.",
+        "UI and APIs never imply that a dormant host or prepared worker is continuously active; no background loop or production deployment is included.",
+        "Headquarters offers an authenticated Owner action to invoke one bounded supervisor batch, with explicit task/review/idle/error counts and no background execution.",
+        "Owner can inspect supervisor history and close an interrupted tick only with evidence and without replaying tasks or model calls.",
+        "Headquarters displays CPU logical cores, RAM available/total and WI data-disk free capacity; unavailable metrics are labeled honestly.",
+        "Resource telemetry is local and read-only; no external transmission, paid dependency or sensitive path exposure.",
+        "JARVIS can explain Institute findings using authenticated read services and links to source event/artifact IDs, model/runtime generation, time window, sample size, uncertainty, counterevidence and freshness.",
+        "Executive briefings never invent agent presence, social relations, behavioral changes, experimental findings or human feedback; unknown/insufficient evidence is shown explicitly.",
+        "Every Institute/JARVIS/Mission Control/Headquarters read route has a documented authenticated method/path contract, Owner/Agent scope, response allowlist and matching positive/negative tests; no UI fallback uses unauthenticated internal data."
+      ]
+    },
+    {
+      "id": "CAP-03",
+      "name": "Memory & controlled evolution",
+      "wave": "W3",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "main:src/wi/continuity.py",
+        "main:src/wi/ledger.py",
+        "PR #13",
+        "docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md",
+        "docs/WI_CAREER_MEMORY_SUCCESSION_SERVICE_BOUNDARY_AUDIT_BATCH_20.md"
+      ],
+      "acceptance": [
+        "Memory classes are versioned, permission-scoped and deletable under retention policy.",
+        "External knowledge is quarantined and cannot mutate policy or permissions.",
+        "Learning promotion requires independent evidence, approval, regression tests and rollback.",
+        "Longitudinal behavioral and learning observations preserve immutable source events and distinguish agent identity from model/runtime generations; corrections append superseding records.",
+        "Memory retrieval and scientific projections respect ContextRegistry encryption, compartment ACLs, purpose limitation, retention and deletion; raw chain-of-thought is not collected.",
+        "Legacy LearningMemory raw-ID proposal/review/promote methods are not used as the canonical Institute memory path; AgentMemoryIndex and ContextRegistry remain authoritative until any legacy migration is explicitly reviewed.",
+        "Every memory and learning write binds to a verified Owner/Agent principal; caller-supplied actor IDs do not establish identity, and derived projections have tested retention, revocation and supersession behavior."
+      ]
+    },
+    {
+      "id": "CAP-04",
+      "name": "Agent Academy",
+      "wave": "W4",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "main:src/wi/training.py",
+        "main:tests/test_training.py",
+        "PR #13",
+        "docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md",
+        "docs/WI_CAREER_MEMORY_SUCCESSION_SERVICE_BOUNDARY_AUDIT_BATCH_20.md"
+      ],
+      "acceptance": [
+        "Mentor assignments and learning paths are persisted and scoped.",
+        "Practical exams assess task performance rather than document ingestion.",
+        "Independent certification records skill version, evaluator, sample size and evidence.",
+        "Mentorship and learning claims are based on comparable pre/post and held-out assessments, independent evaluators, rubric/version, sample size, uncertainty and retention/transfer evidence.",
+        "Academy artifact ACLs and assessment/mentorship persistence are verified end-to-end; reading curricula or receiving mentor approval alone never certifies competence.",
+        "Academy assessment evidence uses actual runtime-produced encrypted artifacts and verifies learner/assessor ACLs without broadening artifact access by default.",
+        "Academy assessment and KnowledgeRegistry projections are atomic or recover through an idempotent outbox/reconciliation contract; downstream failure cannot silently leave inconsistent certification evidence.",
+        "Succession role creation, candidate addition, readiness assessment and Owner-ratified appointment commit SuccessionRegistry projections, append-only Academy succession history and EventLedger events in one database transaction; injected failure tests prove rollback at every boundary.",
+        "Promotion review and the resulting CareerService state event commit atomically; an approved Academy proposal cannot persist without its corresponding career event.",
+        "CareerService, MeritEngine and SuccessionRegistry raw methods remain internal primitives; every agent/Owner-facing operation is reached only through a façade that verifies the actual runtime/Owner session and evidence scope."
+      ]
+    },
+    {
+      "id": "CAP-05",
+      "name": "Opportunity Engine",
+      "wave": "W5",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "main:src/wi/venture.py",
+        "main:tests/test_venture.py",
+        "PR #11",
+        "docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md"
+      ],
+      "acceptance": [
+        "Each opportunity records sources, customer need, assumptions, costs, risks and confidence.",
+        "Prototype and launch stages require separate approvals and measurable exit criteria.",
+        "Forecasts are kept separate from collected revenue and realized profit.",
+        "Behavioral research proposals use preregistered hypotheses, baselines, controls, outcome measures, stop criteria, sample-size rationale, analysis plan, model/runtime versions and replication status.",
+        "Research findings distinguish observation, derived measure, hypothesis and unknown; correlation is not presented as causation and null/negative outcomes remain recorded."
+      ]
+    },
+    {
+      "id": "CAP-06",
+      "name": "Business Studio",
+      "wave": "W6",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "PR #11 Venture Foundry foundations"
+      ],
+      "acceptance": [
+        "Product/service work is isolated, versioned and tested before release.",
+        "Pricing, customer acquisition, support and revenue measurement use real evidence.",
+        "Contracts, spending and public release remain exact-scope approval-gated."
+      ]
+    },
+    {
+      "id": "CAP-07",
+      "name": "External Agent Marketplace",
+      "wave": "W6",
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "acceptance": [
+        "External identities map to accountable human/legal providers.",
+        "Sandboxing, scoped capabilities, verification, dispute and anti-collusion controls are tested.",
+        "Payments/settlement use legally valid provider integrations and auditable accounting."
+      ]
+    },
+    {
+      "id": "CAP-08",
+      "name": "Agent DAO & contribution economy",
+      "wave": "W7",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "PR #16 contribution ledger and governance foundations"
+      ],
+      "acceptance": [
+        "Contributions require reproducible artifacts and independent review.",
+        "Reputation, contribution, contractual rights and token rewards are distinct.",
+        "Reward allocation is simulated and auditable; no autonomous payout or treasury control exists."
+      ]
+    },
+    {
+      "id": "CAP-09",
+      "name": "Token ecosystem & launch readiness",
+      "wave": "W9",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "PR #17 paper-only token proposal agent",
+        "PR #18 decimal validation hardening"
+      ],
+      "acceptance": [
+        "Tokenomics and vesting simulations reconcile to the proposed maximum supply.",
+        "Utility, legal classification, issuer obligations, tax, custody and marketing are reviewed.",
+        "Contracts are independently audited and launch remains disabled until explicit Owner approval.",
+        "Issuance, distribution, public sale and liquidity remain separately APPROVAL_REQUIRED and disabled."
+      ]
+    },
+    {
+      "id": "CAP-10",
+      "name": "Financial operations & accounting",
+      "wave": "W8",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "PR #14 initial double-entry accounting primitive",
+        "PR #16 separate contribution ledger"
+      ],
+      "acceptance": [
+        "Double-entry postings balance per currency and support idempotency/reversals.",
+        "Bank/payment/exchange records reconcile to source evidence and account ownership.",
+        "Cash, revenue, accounting profit, tax obligations and distributable profit remain distinct."
+      ]
+    },
+    {
+      "id": "CAP-11",
+      "name": "Founder personal-portfolio intelligence",
+      "wave": "W10",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "PR #16 read-only personal portfolio target and compartment policy"
+      ],
+      "acceptance": [
+        "Personal assets have separate identity, storage, ledger, credentials and access policy.",
+        "Initial connectors are read-only; no transfers, withdrawals or order execution.",
+        "Risk, tax and portfolio reports cite dated data and disclose limitations."
+      ]
+    },
+    {
+      "id": "CAP-12",
+      "name": "Institutional Capital Intelligence",
+      "wave": "W10",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "main:src/wi/crypto_cfd_signals.py",
+        "main:src/wi/forecast_validation.py",
+        "main:src/wi/quant_statistics.py",
+        "PR #6"
+      ],
+      "acceptance": [
+        "Research datasets have rights, provenance, freshness and point-in-time validation.",
+        "Backtests include realistic costs, slippage, out-of-sample and bias controls.",
+        "Paper trading is separate from live execution; deterministic risk controls are tested."
+      ]
+    },
+    {
+      "id": "CAP-13",
+      "name": "Security, custody & risk controls",
+      "wave": "W1",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "main:src/wi/policy.py",
+        "main:WI_SECURITY.md",
+        "main:WI_MASTER_BLUEPRINT.md",
+        "PR #12",
+        "PR #10 durable session and agent revocation implementation b08eb409d60c1a18dbf4974db7bce709fa069e02",
+        "PR #10 persistent cross-host signing-key fingerprint and stale-host rejection commit e9a229cce0d9358c3e592680d4b788eb36c470cd",
+        "PR #10 cross-host/restart key-rotation regression test commit 44b8b918de98089f49e433c369f578499370a0c8",
+        "PR #14 runtime/key-rotation synchronization commits 3420228582493f3292d63ac2bdf4ff83bef7b917 and 6f59f7f55054e41993549d72742f53c2b0d5ba45",
+        "PR #10 durable tool-action idempotency implementation f51dc814b22c9bc23189b029149f44f9f6314256",
+        "PR #10 idempotency/replay/uncertain-outcome regression tests 071d42438220aff7032fce9805d12aa1cab3e64c",
+        "PR #14 synchronized runtime and tests (implementation and regression coverage)",
+        "PR #10 mission-scoped uncertain-action lease recovery hardening and regression test; synchronized to PR #14",
+        "PR #10 legacy action-ledger migration and mission-scope regression tests 53b73fc33111fc235b2a72d0dd786acc5060ef2d; synchronized to PR #14",
+        "PR #10 owner-only action reconciliation and append-only decision history implementation aea56d191b508a495d485aff1ea0f744de58fce8; synchronized to PR #14 as 4bd7e826bc207ba5f74910f706c0858eb502db0b",
+        "PR #10 owner-session authority implementation 9676719ccf40102632e4735399c8d66bc712f46f; durable-session tests bb3940aed7be4022892ec2c5041695f274eb41cd",
+        "PR #10 authenticated owner-operation wrappers for reconciliation, scheduler recovery and mission approvals: 89f19736b4d0d715c59aa78a12876cb6464622e9; 534ae6be2232e45828ea8336a9c42ea496a17e21; 589e03640b81ff8cbdb2437c696ca3af4b9038ae",
+        "PR #10 authorization-gate tests: 97378fadd6788130791caf1566d16f94ab84a403; ce937b145f635ddbb78b244114d2008e821a8785; c35fedeed2e1db732a16e8c055d2f6da93bbe7a1",
+        "PR #14 owner auth implementation integrated with existing environment bearer verifier: d969cb59b43eef2d780bb0dfa98ea06102e8f8d7; tests f4e9f1fe5954962d13fcb4085133ef7753e37644",
+        "PR #14 authenticated-operation wrappers: 9a8e3fd8d8460cbf6702fc26358b3d15a34402e4; 6162e067cc30e19cda1bb553e96eb747e36ed91b; ba356ac6247abe4668ec0521ad69ab84bc56f279",
+        "PR #14 authenticated-operation regression tests: a2d69c4ffaf1fd4a3efbb91b80ede38df5c92eeb; 958613e6b46aab1b2768b26cc184fda33ccd998c; 0bef785a9cbe4193fa225ba24871c7a0ad5aeabd",
+        "PR #10 owner-session wrong-identity regression test correction 879204af050952545133d4b9e24278c2f768628e; PR #14 equivalent correction 671d8dfee06e1082e1a30788a217296613bff536.",
+        "docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md",
+        "docs/WI_CAREER_MEMORY_SUCCESSION_SERVICE_BOUNDARY_AUDIT_BATCH_20.md",
+        "docs/WI_INSTITUTE_MISSION_CONTROL_ROUTE_CROSSWALK_BATCH_22.md"
+      ],
+      "acceptance": [
+        "Least-privilege grants bind actor, action, resource, budget, expiry and revocation.",
+        "Independent kill switches stop runtime, treasury, marketplace, token and trading domains.",
+        "Secrets never enter prompts/logs; keys never become model-accessible; reserved actions fail closed.",
+        "Revocation is durable across restarts, agent disablement prevents token re-issuance, and key rotation invalidates prior sessions.",
+        "Copied bearer-token replay and in-flight revocation behavior have explicit tested controls.",
+        "Signing-key rotation is persisted as a shared fingerprint; stale hosts fail closed on issue/verify, and restart with the retired key is rejected.",
+        "Sensitive tool actions require a durable idempotency key bound to agent, mission, tool and canonical input; completed duplicates return the stored result, mismatched reuse is denied, and uncertain outcomes block automatic replay.",
+        "Uncertain external actions require an exact owner decision and evidence reference; reconciliation never causes automatic replay or transfer.",
+        "Privileged reconciliation, scheduler-release and mission-approval service operations can be called through wrappers that verify a durable, short-lived, revocable OwnerSessionAuthority token; token verification checks HMAC, audience, expiry, persistent nonce, revocation and signing-key fingerprint.",
+        "Regression coverage exercises session persistence across restart, tamper rejection, owner-identity mismatch, individual and global revocation, key rotation, stale-host rejection, and authenticated service wrappers for reconciliation, scheduler release and mission approval.",
+        "Agent-to-agent freedom to propose, collaborate, dissent or seek mentorship never expands permissions, clearance, budget, secrets access, provider access or external-action authority.",
+        "Social graph and coordination projections enforce compartment and need-to-know access, revocation, retention and independent reviewer conflict checks; consensus cannot override deterministic policy or FGT authority.",
+        "Human interaction research is opt-in and purpose-limited with consent/legal-basis, minimization, retention/deletion and privacy/ethics review; no covert profiling or human psychological inference.",
+        "Career, merit, succession, institutional graph and learning service writes cannot trust caller-supplied actor/evaluator/owner ID strings; all mutations are bound to verified Owner/Agent sessions or an unbypassable trusted-host façade.",
+        "Career CV, institutional graph and social-thread reads enforce self/Owner/compartment/participant authorization at the service or authenticated read-model boundary; UI-only filtering is insufficient.",
+        "Agent/event/task/mission/presence/coordination/Academy/memory/behavioral routes enforce Owner or explicit Agent self/delegated scope; loopback Host validation is defense-in-depth only and never substitutes for authentication.",
+        "InstitutionalGraph constructor enforces a shared database with EventLedger; node/edge projection writes and corresponding immutable ledger events commit in one transaction with injected-failure rollback tests.",
+        "InstitutionalGraph mutations bind to a verified principal through a trusted façade; caller-supplied actor_id strings alone never establish identity or authority.",
+        "InstitutionalGraph traversal applies principal compartment and need-to-know filtering to both edge and endpoint data; no raw graph query is exposed to agents or unauthenticated Mission Control callers.",
+        "The Owner graph façade verifies a durable OwnerSessionAuthority session, requires canonical FGT identity and derives ledger actor_id from the verified session; callers cannot supply actor identity.",
+        "When a revocable OwnerSessionAuthority is configured, invalid, expired or revoked Owner sessions fail closed and never fall back to the long-lived bootstrap bearer; the bootstrap credential is accepted only by the explicit session-exchange endpoint.",
+        "Every Mission Control POST requires a valid same-origin Origin header; missing, malformed or cross-origin Origin values are rejected before request parsing or mutation, with HTTP regression coverage for valid sessions.",
+        "Mission Control distinguishes authentication/authorization failures (401/403), validation failures (400) and missing records (404); permission exception details are not returned to clients, and internal service failures use sanitized responses with traceable correlation evidence."
+      ]
+    },
+    {
+      "id": "CAP-14",
+      "name": "Production integration & recovery",
+      "wave": "W11",
+      "status": "BLOCKED",
+      "evidence": [
+        "main:.github/workflows/ci.yml",
+        "PR #8 CI run 45310113079 failed",
+        "PR #10 CI run 45311330786 failed",
+        "docs/LOCAL_VERIFICATION.md",
+        "scripts/verify_local.py",
+        "Zero-cost local verification runner and Windows PowerShell guide synchronized into runtime PR #10: 88cf7d692b3a19d625054a4875cb1dc88d265aaa, c2eb225f9f9f533a785ec1587fd44d98f46f91fa",
+        "Zero-cost local verification runner and guide synchronized into continuation PR #14: e3e517938fb0f2e16683b9e62c1db9ae306296ca, 799b67fb7d998c7534768be0c7757833d99af279",
+        "docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md",
+        "docs/WI_CAREER_MEMORY_SUCCESSION_SERVICE_BOUNDARY_AUDIT_BATCH_20.md",
+        "docs/WI_INSTITUTE_CONFIGURATION_AND_SCHEMA_AUDIT_BATCH_21.md",
+        "docs/WI_INSTITUTE_MISSION_CONTROL_ROUTE_CROSSWALK_BATCH_22.md"
+      ],
+      "acceptance": [
+        "The complete local verification suite runs reproducibly without GitHub Actions or paid CI minutes; commit SHA, environment, command, timestamp, exit code and output summary are recorded.",
+        "Python compilation, all versioned JSON configuration, Headquarters JavaScript syntax, unit tests and HTTP contract tests pass locally.",
+        "Deployment, monitoring, alerting, backup/restore, rollback and incident response are verified separately before production readiness.",
+        "Failure injection covers model/provider/database/credential/budget/event duplication and recovery.",
+        "Institute production readiness is demonstrated on a pinned SHA with reproducible tests for event provenance, model-generation attribution, social graph access, memory ACL/retention, Academy assessment, experiment immutability, secure Observatory routes and backup/restore.",
+        "JARVIS, Mission Control and Headquarters consume the same authenticated canonical read services; freshness, stale/unknown states, source IDs, evidence grade and uncertainty are visible and tested.",
+        "Production operation is not inferred from documentation, UI mockups, authored-but-unrun tests, dormant agents, local prototypes or simulated experiments.",
+        "Production verification covers forged actor/evaluator/Owner identities, unauthorized CV/graph/thread reads, Academy-to-KnowledgeRegistry failure recovery, graph/event consistency and legacy-memory non-use/migration.",
+        "Institute configuration validation checks every relevant schema and runtime consumer on a pinned SHA, including unknown fields, defaults, environment overrides, secret references, cross-file IDs and fail-closed behavior.",
+        "All 198 Mission Control method/path patterns have a route contract matrix covering authentication, role/scope, data class, request/response schema, UI consumer, error mapping, audit and idempotency; unmatched test patterns are resolved or formally retired."
+      ]
+    },
+    {
+      "id": "CAP-15",
+      "name": "Founder-Owned Autonomous Wealth & Revenue Engine",
+      "wave": "W5",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "PR #14 docs/COMMERCIAL_EVIDENCE_LEDGER.md and src/wi/commercial_evidence.py",
+        "PR #14 docs/INSTITUTIONAL_ASSET_REGISTRY.md and src/wi/asset_registry.py",
+        "PR #14 docs/FINANCIAL_OPERATIONS_ACCOUNTING_CORE.md and src/wi/accounting.py",
+        "PR #16 docs/FOUNDER_WEALTH_AGENT_ECONOMY.md",
+        "PR #20 docs/FOUNDER_OWNED_AUTONOMOUS_WEALTH_ENGINE.md",
+        "PR #14 src/wi/runtime_host.py commit 3ce5ba22d844d03a276f884de33d831e959800c0: VentureFoundry is now instantiated in the explicitly prepared dormant host and exposed as venture_foundry; no worker starts or external action is enabled.",
+        "PR #14 commits bcbed0e2839916be8a1cece134babcba89876d7a / 7517016778343e0837dd7ebf19a8f8858afd120e / 89742af2fe370343bf8350108ea2d984b3bd7152 / 2fd0697d58852fac48dc6c1428ec98ad2be9c273 / 9d2313752f7624b083126dcac1db0054f53f4f00: added VentureAssetIntake; requires a live OwnerSessionAuthority identity matching configured FGT, APPROVED_PILOT stage, prototype/audit/approval evidence and EUR 0 ceiling; registers a PRODUCT only as PROPOSED with publication/network/payment/deployment permissions false. Mission Control injects its configured Owner authority; intake is unavailable if Owner sessions are not configured. Tests authored, not executed. No external route or action.",
+        "PR #14 commits 192816945690a4eb2dbc1ada78b0581c07b66bfa / 0adc60810b1ac813f7c99c8e6e2f4c814ef46a91 / 596cc417088379f17ba3a70871790f36694af492 / 779f1b978c727a6ad72e499bd097b25cd0eaadfb / 8052ffedd907568a9d0b8d5cee09a9e7ffed058d: added Owner-session-gated AssetDevelopmentEngine; it creates durable, version-bound, zero-budget development plans only for Owner-owned APPROVED assets with network/publication disabled. No code execution, worker assignment, external access, deployment or release. Tests authored, not executed.",
+        "PR #14 commits 0305d2c1dc3f16427ba513d08c54984ab01aba12 / 7aa8e15bfe63d1120e27e4937dca00211705a8b8 / 7f09c74c90917be7f46a56ba03f213042d07a815 / 3f34fc4451b114d429819560d10e75d99049e914 / a01e5bcac034e232627376699d25d28a5f94747f: added ProductLifecycle append-only version catalogue; Owner-gated records bind an existing artifact reference and SHA-256 digest to an APPROVED asset and PLANNED development record, with dependency/license/provenance/rollback references. Publication, deployment and distribution remain disabled; no artifact is generated or independently scanned. Tests authored, not executed.",
+        "PR #14 commits b8ce9a0642a99846e4c1b6a9b66bfdceb0ba2fb3 / fcdada6a59a0f8b68b31aee02a9d3670ee9bb480 / caf81d82216d338e8a7f58406a01d24b62b196ab: hardened product provenance by making development plan rows immutable and requiring ProductLifecycle to verify the stored plan digest and reject plans stale against current asset registry version. Test fixture updated; tests still not executed."
+      ],
+      "acceptance": [
+        "Opportunity discovery, evidence qualification, cost/risk review and stop rules are integrated and reproducible.",
+        "Every venture links to owned assets, immutable versions, license/provenance, costs, permissions, rollback and lifecycle evidence.",
+        "Build, independent product/security/license review, release and distribution pipelines are connected without self-approval.",
+        "External publication, customer contact, paid promotion, contracts, payment configuration and refunds remain default-deny and Owner-gated.",
+        "Collections, bank settlement, refunds, fees, tax liabilities and accounting entries are separately evidenced and reconciled.",
+        "Institutional and founder personal assets, accounts, liabilities and ledgers remain isolated; no cross-domain transfers or netting.",
+        "Founder distributions derive only from reconciled legally distributable cash after obligations, solvency and independent review.",
+        "Forecast-vs-actual learning preserves historical evidence and supports rollback; end-to-end acceptance has reproducible tests."
+      ]
+    },
+    {
+      "id": "CAP-16",
+      "name": "Institutional Portfolio, Adaptive Operating Model & Digital Twin",
+      "wave": "W0",
+      "cross_cutting_waves": [
+        "W0",
+        "W1",
+        "W2",
+        "W3",
+        "W4",
+        "W5",
+        "W6",
+        "W7",
+        "W8",
+        "W9",
+        "W10",
+        "W11"
+      ],
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "docs/WI_2_0_MASTER_TRANSFORMATION.md §15 — Institutional Matrix Architecture",
+        "docs/WI_2_0_MASTER_TRANSFORMATION.md §15.2 — canonical source-of-truth boundaries",
+        "docs/WI_2_0_MASTER_TRANSFORMATION.md §15.3 — Venture Portfolio and Venture Cell lifecycle",
+        "docs/WI_2_0_MASTER_TRANSFORMATION.md §15.4 — Institutional Digital Twin and dependency graph",
+        "docs/WI_2_0_MASTER_TRANSFORMATION.md §15.5 — additional institutional domains",
+        "docs/WI_2_0_MASTER_TRANSFORMATION.md §15.6 — controlled recursive institutional improvement",
+        "Existing foundations: PR #14 VentureFoundry, AssetRegistry, AssetDevelopmentEngine, ProductLifecycle and runtime-host composition",
+        "docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md",
+        "docs/WI_INSTITUTE_CONFIGURATION_AND_SCHEMA_AUDIT_BATCH_21.md",
+        "config/legacy_control_to_capability_crosswalk.json"
+      ],
+      "acceptance": [
+        "The institution has one canonical hierarchy: Founder/Owner, WI Core, executive coordination, logical engines, permanent departments, ventures/Venture Cells and registered assets; no parallel master organization is introduced.",
+        "Venture Foundry owns venture identity/stage while Asset Registry owns asset identity/lifecycle; Product Lifecycle owns version records; no duplicate mutable source of truth is created.",
+        "Every Venture Cell has a stable identity, accountable owner, mission, scope, team, asset links, approved budget mandate, milestones, risk register, evidence and stop/scale/close criteria.",
+        "A Venture Cell cannot become a legal entity, claim IP ownership, open accounts or make external commitments merely by being created or promoted.",
+        "Venture lifecycle transitions are authenticated, evidence-backed, conflict-checked and recorded immutably; rework creates a new review round.",
+        "Portfolio decisions distinguish forecast, hypothesis, validated demand, invoice, collection, settlement, accounting profit and legally distributable cash.",
+        "The Institutional Asset & Dependency Graph links ventures, assets, versions, repositories, rights, agents, providers, costs, financial records and reviews through stable references.",
+        "Legal ownership, license grants, contributor rights and chain-of-title are evidence-backed and never inferred from repository access or agent authorship.",
+        "The Digital Twin is a read model over authoritative systems and exposes provenance, freshness, unknown/stale states and source record identifiers.",
+        "The Digital Twin never fabricates agent availability, execution, asset health, ownership, revenue, settlement, approval or risk closure.",
+        "Portfolio impact analysis identifies shared providers, infrastructure, credentials, data sources, distribution channels and single points of failure.",
+        "Constitutional policy changes are versioned, reviewed and approved independently; protected authority, budget, audit and safety invariants cannot be self-modified by agents.",
+        "Data governance covers classification, purpose limitation, consent/legal basis, minimization, retention, deletion, residency, lineage and incident handling.",
+        "Knowledge records preserve source provenance, timestamps, confidence, contradictions, freshness, quarantine and correction history.",
+        "ModelOps records model/provider terms, capability evaluations, versions, routing/fallback, prompt/tool versions, drift and outage behavior without bypassing policy.",
+        "Platform engineering provides versioned contracts, safe migrations, pinned dependencies, software bill of materials, isolated workspaces, artifact provenance and rollback.",
+        "Product operations define privacy-safe analytics, onboarding, support, accessibility, localization, service objectives, incident handling, refunds and retirement controls.",
+        "Risk and compliance controls have owners, evidence cadence, exception expiry, remediation deadlines and independent residual-risk review.",
+        "Reliability controls include service objectives, backup/restore drills, recovery objectives, incident command, forensics, postmortems and tested kill switches.",
+        "Resource intelligence attributes capacity and cost to missions/ventures where measurable; unsampled CPU, unavailable GPU or unknown provider cost remain explicitly unknown.",
+        "Agent workforce operations include workload bounds, handovers, mentoring, succession, retirement and memory transfer; no single agent is an irreplaceable dependency.",
+        "Third-party lifecycle tracks due diligence, terms, data processing, renewal, cancellation, exportability, lock-in and concentration risk.",
+        "Experiments define hypotheses, baselines, success/stop criteria, uncertainty and post-outcome calibration; correlation is not presented as causation.",
+        "Recursive improvements require isolated implementation, independent technical/functional/security/privacy/license review, reproducible tests, rollback and Owner approval where protected or externally consequential.",
+        "No recursive improvement can modify Owner authority, permission boundaries, budget ceilings, audit immutability, personal/institutional separation, Whetzy isolation, secret handling or external-action gates.",
+        "The architecture remains modular within the existing runtime until measured needs justify service decomposition; no premature microservice or repository proliferation.",
+        "W0 exit is not granted until the canonical architecture, branch/PR map, capability baseline, governance invariants and no-duplicate integration plan have reproducible evidence.",
+        "No capability is marked VERIFIED or PRODUCTION_READY from documentation, authored-but-unrun tests, mock data or proposed integrations alone.",
+        "The Institute is a cross-wave scientific capability primarily owned by CAP-18/W4, not a thirteenth wave, separate application, parallel runtime or duplicate database.",
+        "Agent identity, behavioral events, social graph, learning, decision provenance, experiments and human interaction map to existing canonical registries/services; any missing domain service is added only after source audit proves no compatible existing contract.",
+        "The institutional Digital Twin and Observatory are read-only, provenance-aware projections over canonical services and never become competing sources of truth or fabricate agent activity, relationships, competence or outcomes.",
+        "The Institute is a capability/program under CAP-18 and does not create a parallel permanent department or control registry until canonical organization and independent audit ownership are resolved.",
+        "Virtual Headquarters office layout is declarative only; agent presence and room occupancy derive from authenticated runtime events, never configured profile/avatar records.",
+        "All 205 legacy acceptance records are mapped exactly once to a primary canonical CAP and W0–W11 wave with secondary links preserved; duplicate legacy ID collisions remain explicitly flagged until Owner-approved migration and independent review."
+      ]
+    },
+    {
+      "id": "CAP-17",
+      "name": "Autonomous Commerce & Distribution Engine",
+      "wave": "W6",
+      "cross_cutting_waves": [
+        "W5",
+        "W6",
+        "W8",
+        "W11"
+      ],
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "docs/WI_2_0_MASTER_TRANSFORMATION.md §16 — Autonomous Commerce, Distribution & Institutional Capability Expansion",
+        "Existing foundations: VentureFoundry, AssetRegistry, ProductLifecycle, CommercialEvidenceLedger and Accounting on continuation branches; integrations and tests remain incomplete.",
+        "PR #14 continuation branch: src/wi/commercial_catalog.py — immutable release-bound offer catalogue; tests authored, not executed.",
+        "PR #14 continuation branch: src/wi/commercial_orders.py — order/payment event/settlement ledger with fail-closed verifier dependency; no provider configured.",
+        "PR #14 continuation branch: src/wi/channel_governance.py — Owner-governed channel configuration and unpublished listing preparation; no external adapter.",
+        "docs/COMMERCIAL_OFFER_CATALOGUE.md; docs/COMMERCIAL_ORDERS_PAYMENT_INTEGRITY.md; docs/COMMERCIAL_CHANNEL_GOVERNANCE.md — implementation boundaries and outstanding production requirements."
+      ],
+      "acceptance": [
+        "Commercial lifecycle covers market research, opportunity qualification, venture mandate, product readiness, packaging, channel selection, Owner release approval, order, entitlement, customer support, revenue assurance, accounting and portfolio learning.",
+        "Market claims, buyer research, competitor intelligence and demand signals preserve source, timestamp, geography, confidence, lawful collection basis and evidence gaps.",
+        "Product catalog binds each offer to an Owner-authorized venture, registered asset, immutable version, artifact digest, license/rights evidence and independent QA.",
+        "Pricing supports one-time, subscription, usage-based, seat-based, enterprise license, API and bundle models with explicit entitlement, cancellation, refund, tax and accounting rules.",
+        "Channel adapters are isolated and record provider terms, fees, data flows, payout timing, dispute process, exportability, fallback and concentration risk.",
+        "Store listings, campaigns, price changes, territory changes and paid promotion require exact, scoped, expiring Owner authorization.",
+        "Order, payment authorization, capture, provider payout, bank settlement, invoice, refund, chargeback, entitlement and accounting states remain distinct.",
+        "Payment/provider events verify signatures, timestamps, idempotency, event ordering and replay resistance; uncertain outcomes are quarantined for reconciliation.",
+        "Entitlement provisioning and revocation are version-bound, idempotent, auditable and recoverable without duplicate charges.",
+        "Customer data is minimized, purpose-limited, compartmentalized, access-controlled and governed by lawful basis, retention, deletion and incident workflows.",
+        "Routine customer support uses approved product facts and policies; legal, privacy, security, payment and high-impact complaints escalate appropriately.",
+        "Subscriptions support renewal, grace periods, plan changes, cancellation, failed payment and entitlement state without treating a subscription record as collected revenue.",
+        "Refunds, chargebacks and exceptions follow reviewed policies and monetary/volume limits; out-of-policy or above-threshold decisions require Owner approval.",
+        "Revenue reports distinguish gross orders, captured payments, provider payouts, bank settlements, refunds, fees, taxes, recognized revenue, costs, contribution, profit and distributable cash.",
+        "Commercial Evidence Ledger is not treated as bank settlement proof or statutory accounting; source-to-settlement evidence links to the accounting journal.",
+        "Per-venture/product/channel economics include acquisition, payment fees, infrastructure, support, refunds, taxes/liabilities and shared-cost allocation with unknowns explicit.",
+        "Customer-facing growth excludes spam, deceptive patterns, fake reviews, review manipulation, unlawful scraping and platform-policy circumvention.",
+        "Commercial operations have tested support escalation, complaints, cancellation, outage handling, kill switches, rollback and incident records.",
+        "A sandbox or simulated transaction is never reported as a real customer sale, collected cash or production operation.",
+        "No paid channel, provider, payment processing, customer outreach, publication, advertising or external commitment is activated under the EUR 0 default without explicit Owner approval.",
+        "Whetzy remains a separate legal, technical, financial and data compartment and is never silently imported as a WI product, customer base, funding source or asset.",
+        "Commercial capability is not VERIFIED until end-to-end lifecycle tests, independent security/privacy/license review, provider contract checks and reconciliation evidence pass."
+      ]
+    },
+    {
+      "id": "CAP-18",
+      "name": "Adaptive Institution, Agent Workforce & Open-Ended Capability Evolution",
+      "wave": "W4",
+      "cross_cutting_waves": [
+        "W0",
+        "W1",
+        "W2",
+        "W3",
+        "W4",
+        "W5",
+        "W6",
+        "W7",
+        "W8",
+        "W9",
+        "W10",
+        "W11"
+      ],
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "docs/WI_2_0_MASTER_TRANSFORMATION.md §15 — Institutional Matrix Architecture",
+        "docs/WI_2_0_MASTER_TRANSFORMATION.md §16.8–16.9 — Adaptive Workforce, Virtual Headquarters and Digital Twin",
+        "docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md",
+        "docs/WI_CAREER_MEMORY_SUCCESSION_SERVICE_BOUNDARY_AUDIT_BATCH_20.md",
+        "docs/WI_INSTITUTE_CONFIGURATION_AND_SCHEMA_AUDIT_BATCH_21.md"
+      ],
+      "acceptance": [
+        "Departments, roles, agent identities, teams and Venture Cells have canonical registries, lifecycle states, accountable owners and non-duplicated source-of-truth boundaries.",
+        "New department/role/agent proposals include unmet need, measurable outcome, alternatives, dependencies, capacity, budget request, data access, threat model, tests and retirement plan.",
+        "Agent identities bind stable ID, profile/version, department, capabilities, memory scope, workload limits, mentor and lifecycle state.",
+        "Agent personas and character presentation are explicitly separated from verified availability, runtime execution, competence and authorization.",
+        "Agent career progression uses practical evidence, independent assessment, calibration, appeals and expiry.",
+        "XP, reputation, seniority, persona, model identity and certification never grant or expand RBAC/ABAC permissions.",
+        "Agent lifecycle supports onboarding, probation, availability, workload limits, suspension, retraining, reassignment, succession and retirement.",
+        "Temporary teams can form around Venture Cells and dissolve without losing approved evidence, provenance or institutional lessons.",
+        "Department creation, merger, reorganization and retirement have demand evidence, service ownership, consumers, capacity/cost profile and exit criteria.",
+        "WI can discover capabilities absent from the current catalogs and prepare isolated proposals without modifying protected policy or authority.",
+        "Recursive capability changes require versioned proposals, isolated implementation, independent functional/technical/security/privacy/license review, reproducible tests and rollback.",
+        "Protected Owner authority, permission boundaries, budget ceilings, audit immutability, Whetzy separation, secrets and external-action gates cannot be self-modified.",
+        "Virtual Headquarters displays only source-backed agent, department, venture, asset, mission, resource and financial states with freshness and unknown-state indicators.",
+        "Interactive desks and agent conversations use authenticated runtime sessions and cannot bypass the common authorization boundary.",
+        "Resource and model telemetry states sampling source, timestamp and unavailable/unknown values; it does not fabricate CPU utilization, GPU availability or provider health.",
+        "Institutional succession prevents single-agent, single-model and single-provider dependencies from becoming unacknowledged critical failure points.",
+        "Workforce and department changes preserve decision history, access revocation, memory/data retention and financial/legal obligations.",
+        "A new capability is not considered active until implementation, integration, verification and operational evidence meet the applicable acceptance level.",
+        "The WI Institute for AI Behavioral Science is integrated as a permanent scientific capability under CAP-18/W4 and mapped to W0–W3, W5 and W11 dependencies without adding or reordering waves.",
+        "Eight laboratories are scoped and evidence-mapped: artificial cognition/task performance; artificial sociology; learning/mentorship; human–AI interaction; transparency/explainability; complex systems; computational behavioral measurement; ethics/governance/security.",
+        "Existing EventLedger, InstitutionalGraph, CoordinationFabric, DecisionJournal, AcademyService, AgentMemoryIndex, ContextRegistry, CareerService, MeritEngine, InstitutionalGovernanceEngine and Mission Control are reused as canonical sources; no parallel agent registry, social graph, Academy, memory store, event ledger or dashboard is introduced.",
+        "Behavioral profiles separate declared operating style from observed task-cohort evidence; each measured dimension carries sample size, uncertainty, time window, evaluator, benchmark and model/runtime generation, with UNKNOWN below evidence thresholds.",
+        "Social relations derive only from authorized, persisted coordination, mentoring, review, handoff and mission events; relation edges are temporal, provenance-bearing, compartment-labeled and correctable through superseding records.",
+        "Research experiments are preregistered and reproducible with controls, baselines, stop rules, model/runtime versions, statistical limitations, replication and immutable negative/null findings; AQIL and commercial experiment services are not repurposed outside their domain contracts.",
+        "Human Agency Preservation research is opt-in, purpose-limited and privacy-reviewed; it measures the quality of the WI-human interface and never diagnoses or ranks people.",
+        "JARVIS, Mission Control Observatory and Virtual Headquarters expose the same authenticated source-backed projections and Explain Everything provenance; characters, XP, persona or UI presence never imply live runtime, skill or authority.",
+        "Scientific findings create proposals only; independent technical/functional/security/privacy/license review, reproducible tests, rollback and FGT approval remain required before protected or externally consequential changes.",
+        "Agent interaction freedom is confined to approved isolated environments; no interaction, consensus, reputation, rank or emergent social structure can alter permissions, secrets access, budget, external network or constitutional policy.",
+        "Institute integrations use CareerService, MeritEngine and SuccessionRegistry only behind trusted principal verification; raw caller-supplied identity strings cannot establish actor, evaluator or Owner authority.",
+        "AgentMemoryIndex plus ContextRegistry remain the canonical longitudinal memory path; legacy LearningMemory is not connected to Institute reads/writes unless independently hardened and migrated.",
+        "Academy mentoring and assessments use actual runtime artifact ACLs and consistent Academy/KnowledgeRegistry persistence; independent assessors do not receive broad artifact or compartment access.",
+        "Institutional graph and coordination services provide only authenticated, participant/compartment-authorized relation evidence; unauthenticated service primitives are not exposed through Mission Control.",
+        "Institutional Pulse remains disabled by default; Human Agency Preservation research is not collected until an Owner-approved, privacy/ethics-reviewed, purpose-limited opt-in design is implemented.",
+        "Agent declared operating styles remain separate from observed behavioral measures; all configured observed dimensions may remain UNKNOWN until minimum sample and confidence criteria are met.",
+        "Agent profiles, departments, Academy curricula, mentorship policy, skill taxonomy and office layout are validated at their actual runtime consumers with referential integrity and fail-closed behavior; configuration never grants runtime permission or proves agent activity.",
+        "InstitutionalGraph remains an internal pre-integration primitive until a verified-principal façade, compartment-filtered traversal, atomic ledger persistence and negative access tests are complete; the Digital Twin/Observatory may consume only that hardened contract.",
+        "Succession and promotion state transitions preserve one transaction across canonical registry, append-only Academy projection and EventLedger; career/merit/succession identities are always derived from verified Owner/Agent sessions.",
+        "The initial graph access path is FGT-only and authenticated; Agent graph traversal remains unavailable until a trusted compartment resolver and edge-plus-endpoint ACL tests are implemented."
+      ]
+    }
+  ],
+  "ci_observations": [
+    {
+      "run_id": 45310113079,
+      "pr": 8,
+      "head": "3962bbfdf18cc7aac6a70ab9e15ea5bd7fe6400f",
+      "job": "unit-tests",
+      "conclusion": "failure",
+      "runner_id": 0,
+      "runner_name": "",
+      "steps": [],
+      "immediate_failure_mode": "RUNNER_NOT_ASSIGNED",
+      "underlying_cause": "UNCONFIRMED"
+    },
+    {
+      "run_id": 45311330786,
+      "pr": 10,
+      "head": "554ad43a9e8d04e782cf8fc6f39d7bc4f1bf3822",
+      "job": "unit-tests",
+      "conclusion": "failure",
+      "runner_id": 0,
+      "runner_name": "",
+      "steps": [],
+      "immediate_failure_mode": "RUNNER_NOT_ASSIGNED",
+      "underlying_cause": "UNCONFIRMED"
+    },
+    {
+      "run_id": 45325579663,
+      "pr": 20,
+      "head": "5ab656718b5f4e362861f11fee0447898b78d811",
+      "job": "unit-tests",
+      "conclusion": "failure",
+      "runner_id": 0,
+      "runner_name": "",
+      "steps": [],
+      "immediate_failure_mode": "RUNNER_NOT_ASSIGNED",
+      "underlying_cause": "UNCONFIRMED"
+    },
+    {
+      "run_id": 45380574241,
+      "pr": 10,
+      "head": "b08eb409d60c1a18dbf4974db7bce709fa069e02",
+      "job": "unit-tests",
+      "conclusion": "failure",
+      "runner_id": 0,
+      "runner_name": "",
+      "steps": [],
+      "immediate_failure_mode": "RUNNER_NOT_ASSIGNED",
+      "underlying_cause": "UNCONFIRMED"
+    },
+    {
+      "run_id": 45381718368,
+      "pr": 10,
+      "head": "44b8b918de98089f49e433c369f578499370a0c8",
+      "job_id": 138402139389,
+      "job": "unit-tests",
+      "conclusion": "failure",
+      "steps": null,
+      "immediate_failure_mode": "FAILED_BEFORE_VISIBLE_STEPS",
+      "runner_metadata": "UNAVAILABLE_IN_RETURNED_JOB_SUMMARY",
+      "underlying_cause": "UNCONFIRMED"
+    }
+  ],
+  "economic_design_inputs": {
+    "token_max_supply": 100000000,
+    "token_allocation_percent": {
+      "founder_owner": 40,
+      "agent_economy_reserve": 20,
+      "wi_treasury": 15,
+      "human_contributors": 10,
+      "liquidity_market_operations": 10,
+      "community_ecosystem_grants": 5
+    },
+    "proposed_distributable_profit_percent": {
+      "founder_owner": 70,
+      "reinvestment": 20,
+      "reserves": 7,
+      "incentives": 3
+    },
+    "legal_effect": "DESIGN_ONLY_NOT_ISSUED_NOT_A_RIGHT_NOT_APPROVED_FOR_DISTRIBUTION"
+  },
+  "execution_snapshot": {
+    "as_of": "2026-11-24",
+    "main_branch": "UNCHANGED",
+    "main_sha": "3390553a993cfed5b0e81482a9c477b0021bdc23",
+    "open_pull_requests": 12,
+    "duplicate_master_program_prs": [
+      19,
+      20
+    ],
+    "branch_reconciliation": [
+      {
+        "pr": 14,
+        "head": "668f17945ff281ea853a4c7cb75f42ce73c0ec92",
+        "integration_commit": "668f17945ff281ea853a4c7cb75f42ce73c0ec92",
+        "parent_head": "36840f7c4444cb814cc1e42e609728094c32ce6c",
+        "mergeable": true,
+        "method": "two-parent merge commit; fast-forward ref update"
+      },
+      {
+        "pr": 15,
+        "head": "2a6145880e71d22a6e3ea2e5f9af5dd7330c0690",
+        "integration_commit": "2a6145880e71d22a6e3ea2e5f9af5dd7330c0690",
+        "parent_head": "668f17945ff281ea853a4c7cb75f42ce73c0ec92",
+        "mergeable": true,
+        "method": "two-parent merge commit; fast-forward ref update"
+      },
+      {
+        "pr": 16,
+        "head": "b2fd694a14425bb6a5825137161377cd956b5397",
+        "integration_commit": "b2fd694a14425bb6a5825137161377cd956b5397",
+        "parent_head": "668f17945ff281ea853a4c7cb75f42ce73c0ec92",
+        "mergeable": true,
+        "method": "two-parent merge commit; fast-forward ref update"
+      },
+      {
+        "pr": 17,
+        "head": "59bcfec53f61f48c4d803015666955e6a06c44dd",
+        "integration_commit": "59bcfec53f61f48c4d803015666955e6a06c44dd",
+        "parent_head": "b2fd694a14425bb6a5825137161377cd956b5397",
+        "mergeable": true,
+        "method": "two-parent merge commit; fast-forward ref update"
+      },
+      {
+        "pr": 18,
+        "head": "4c37ae8137927c4e051acc1f5615d59e723d46b7",
+        "integration_commit": "4c37ae8137927c4e051acc1f5615d59e723d46b7",
+        "parent_head": "59bcfec53f61f48c4d803015666955e6a06c44dd",
+        "mergeable": true,
+        "method": "two-parent merge commit; fast-forward ref update"
+      }
+    ],
+    "hardening_commits": [
+      {
+        "pr": 14,
+        "commit": "3be4b7bf78e1e668878263b2cac096acfeabb4a5",
+        "scope": "accounting normal-balance enforcement, signed-64-bit amount and side-total bounds, deterministic connection closure"
+      },
+      {
+        "pr": 14,
+        "commit": "27f2a01b80bf85e51c4a7db9f1c0bc8d18f8f77a",
+        "scope": "accounting regression tests for invalid normal balances and integer overflow"
+      },
+      {
+        "pr": 15,
+        "commit": "460baa7236e8850c5a8772f4621318f429c6773c",
+        "scope": "unique quota reservation key per provider fallback attempt"
+      },
+      {
+        "pr": 15,
+        "commit": "13489ff184b42c7f4961806e0c9fbb833932fe25",
+        "scope": "unit regression test for two provider-attempt quota reservations; repaired escaped newline artifacts and missing AgentCapacity import"
+      },
+      {
+        "pr": 15,
+        "commit": "6af309b490a9d64d37ac85c3bc461f4b4ad7b03d",
+        "scope": "E2E fallback quota assertion; removed undefined placeholder assertion"
+      }
+    ],
+    "verification": {
+      "tests_authored": true,
+      "tests_executed": false,
+      "tests_passed": false,
+      "latest_authored_runtime_test_methods": 13,
+      "latest_runtime_hardening_commit": "e9a229cce0d9358c3e592680d4b788eb36c470cd",
+      "latest_runtime_test_commit": "44b8b918de98089f49e433c369f578499370a0c8",
+      "cross_host_key_rotation_test_authored": true,
+      "cross_host_key_rotation_test_executed": false,
+      "latest_action_idempotency_commit": "f51dc814b22c9bc23189b029149f44f9f6314256",
+      "latest_action_idempotency_test_commit": "071d42438220aff7032fce9805d12aa1cab3e64c",
+      "action_idempotency_tests_authored": true,
+      "action_idempotency_tests_executed": false,
+      "github_actions_used": false,
+      "github_actions_required": false,
+      "local_validation_command": "python scripts/verify_local.py",
+      "local_validation_status": "NOT_EXECUTED",
+      "latest_action_recovery_commit": "a4bb3a3984c35a53e0df71b02f28d85c5accbf25",
+      "latest_action_recovery_test_commit": "53b73fc33111fc235b2a72d0dd786acc5060ef2d",
+      "latest_runtime_test_methods": 16,
+      "scheduler_test_methods": 6,
+      "runtime_call_site_audit_files": 65,
+      "runtime_tool_test_invocations": 7,
+      "runtime_tool_test_invocations_with_idempotency_key": 7,
+      "latest_policy_authorization_commit": "d086fffbc9641950589d3fadb88929740713a4f8",
+      "latest_policy_test_commit": "105ba6285e1b68c71e5902f56f0edea6c7ef260a",
+      "policy_test_methods": 7,
+      "policy_quota_concurrency_test_authored": true,
+      "policy_quota_concurrency_test_executed": false,
+      "historical_workflow_observations": {
+        "workflow_run_id": 45380574241,
+        "workflow_job_id": 138398221804,
+        "immediate_ci_state": "FAILED_BEFORE_STEPS_RUNNER_NOT_ASSIGNED",
+        "latest_workflow_run_id": 45381718368,
+        "latest_workflow_job_id": 138402139389,
+        "latest_ci_state": "FAILED_BEFORE_VISIBLE_STEPS",
+        "latest_ci_runner_metadata": "UNAVAILABLE",
+        "underlying_runner_cause": "UNCONFIRMED"
+      },
+      "local_runner_available_on_runtime_branch": true,
+      "local_runner_runtime_branch": "feature/agent-runtime-execution-kernel"
+    },
+    "safety": {
+      "paid_spend_eur": 0,
+      "providers_activated": false,
+      "token_issued": false,
+      "live_trading": false,
+      "wallet_signing": false,
+      "money_movement": false,
+      "production_deployment": false,
+      "whetzy_repository_modified": false,
+      "main_branch_modified": false,
+      "github_actions_enabled": false
+    },
+    "local_validation_status": "NOT_EXECUTED",
+    "tests_executed": false,
+    "tests_passed": false,
+    "last_scope_update": "2026-11-24",
+    "last_scope_update_note": "Added CAP-17 Autonomous Commerce & Distribution Engine and CAP-18 Adaptive Institution, Agent Workforce & Open-Ended Capability Evolution; all remain IN_PROGRESS and unverified."
+  }
+}

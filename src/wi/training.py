@@ -50,6 +50,8 @@ class KnowledgeRegistry:
     def __init__(self, database: str | Path, ledger: EventLedger):
         self.database = str(database)
         self.ledger = ledger
+        if Path(ledger.database).resolve() != Path(self.database).resolve():
+            raise ValueError("KnowledgeRegistry and EventLedger must share one database")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with sqlite3.connect(self.database) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS knowledge_sources(
@@ -95,16 +97,18 @@ class KnowledgeRegistry:
             raise ValueError("metadata must be an object")
         status = "QUARANTINE"
         created_at = utc_now()
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""INSERT INTO knowledge_sources VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (source_id, url, title, publisher, source_kind, compartment, published_at,
                  retrieved_at or created_at, sha256.lower(), page_count, license_status,
                  int(terms_reviewed), int(security_scanned), int(redistribution_allowed),
                  status, json.dumps(metadata or {}, sort_keys=True), created_at))
-        self.ledger.append(actor_id=actor_id, actor_version="knowledge-v1", domain=compartment,
-            event_type="knowledge.source_registered", aggregate_id=source_id, correlation_id=source_id,
-            payload={"url": url, "title": title, "publisher": publisher, "source_kind": source_kind,
-                     "sha256": sha256.lower(), "status": status})
+            self.ledger.append_in_transaction(db, actor_id=actor_id, actor_version="knowledge-v1",
+                domain=compartment, event_type="knowledge.source_registered",
+                aggregate_id=source_id, correlation_id=source_id,
+                payload={"url": url, "title": title, "publisher": publisher, "source_kind": source_kind,
+                         "sha256": sha256.lower(), "status": status})
         return self.get_source(source_id)
 
     def review_source(self, *, source_id: str, reviewer_id: str, decision: str,
@@ -121,7 +125,8 @@ class KnowledgeRegistry:
             raise ValueError("Review and redistribution flags must be booleans")
         if decision not in {"APPROVE_INTERNAL_RETRIEVAL", "RESTRICT", "REJECT"}:
             raise ValueError("Invalid source review decision")
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT compartment,license_status FROM knowledge_sources WHERE source_id=?",
                              (source_id,)).fetchone()
             if row is None:
@@ -138,12 +143,13 @@ class KnowledgeRegistry:
                 security_scanned=?, redistribution_allowed=? WHERE source_id=?""",
                 (status, int(terms_reviewed), int(security_scanned),
                  int(redistribution_allowed), source_id))
-        self.ledger.append(actor_id=reviewer_id, actor_version="knowledge-v1", domain=row[0],
-            event_type="knowledge.source_reviewed", aggregate_id=source_id, correlation_id=source_id,
-            payload={"decision": decision, "status": status,
-                     "license_evidence_ref": license_evidence_ref,
-                     "security_evidence_ref": security_evidence_ref,
-                     "redistribution_allowed": bool(redistribution_allowed)})
+            self.ledger.append_in_transaction(db, actor_id=reviewer_id, actor_version="knowledge-v1",
+                domain=row[0], event_type="knowledge.source_reviewed",
+                aggregate_id=source_id, correlation_id=source_id,
+                payload={"decision": decision, "status": status,
+                         "license_evidence_ref": license_evidence_ref,
+                         "security_evidence_ref": security_evidence_ref,
+                         "redistribution_allowed": bool(redistribution_allowed)})
         return self.get_source(source_id)
 
     def get_source(self, source_id: str) -> dict:
@@ -157,16 +163,21 @@ class KnowledgeRegistry:
         result["metadata"] = json.loads(result.pop("metadata_json"))
         return result
 
-    def assign_mentor(self, *, assignment_id: str, learner_id: str, mentor_id: str,
-                      department: str, goal: str, mentor_evidence_ref: str,
-                      clearance_compatible: bool, mentor_evidence_verified: bool,
-                      actor_id: str) -> dict:
-        """Create a bounded mentorship relation after evidence and compartment checks."""
-
-        values = [ _required(v, n) for v, n in (
+    def assign_mentor_in_transaction(self, db: sqlite3.Connection, *, assignment_id: str,
+                                      learner_id: str, mentor_id: str, department: str,
+                                      goal: str, mentor_evidence_ref: str,
+                                      clearance_compatible: bool, mentor_evidence_verified: bool,
+                                      actor_id: str) -> dict:
+        """Write mentorship projection and ledger event in a caller-owned transaction."""
+        if not db.in_transaction:
+            raise ValueError("KnowledgeRegistry requires an active caller-owned transaction")
+        actual_database = db.execute("PRAGMA database_list").fetchone()[2]
+        if not actual_database or Path(actual_database).resolve() != Path(self.database).resolve():
+            raise ValueError("KnowledgeRegistry and caller transaction must share one database")
+        values = [_required(v, n) for v, n in (
             (assignment_id, "assignment_id"), (learner_id, "learner_id"),
             (mentor_id, "mentor_id"), (department, "department"), (goal, "goal"),
-            (mentor_evidence_ref, "mentor_evidence_ref"), (actor_id, "actor_id")) ]
+            (mentor_evidence_ref, "mentor_evidence_ref"), (actor_id, "actor_id"))]
         if learner_id == mentor_id:
             raise ValueError("An agent cannot mentor itself")
         if not isinstance(clearance_compatible, bool):
@@ -178,22 +189,39 @@ class KnowledgeRegistry:
         if not mentor_evidence_verified:
             raise PermissionError("Mentor capability must be independently verified before assignment")
         created_at = utc_now()
-        with sqlite3.connect(self.database) as db:
-            db.execute("INSERT INTO mentorship_assignments VALUES(?,?,?,?,?,?,?,'ACTIVE',?)",
-                       (values[0], values[1], values[2], values[3], values[4], values[5],
-                        1, created_at))
-        self.ledger.append(actor_id=actor_id, actor_version="knowledge-v1", domain=department,
-            event_type="mentorship.assigned", aggregate_id=assignment_id, correlation_id=assignment_id,
+        db.execute("INSERT INTO mentorship_assignments VALUES(?,?,?,?,?,?,?,'ACTIVE',?)",
+                   (values[0], values[1], values[2], values[3], values[4], values[5], 1, created_at))
+        self.ledger.append_in_transaction(db, actor_id=actor_id, actor_version="knowledge-v1",
+            domain=department, event_type="mentorship.assigned", aggregate_id=assignment_id,
+            correlation_id=assignment_id,
             payload={"learner_id": learner_id, "mentor_id": mentor_id, "goal": goal,
                      "mentor_evidence_ref": mentor_evidence_ref})
         return {"assignment_id": assignment_id, "learner_id": learner_id, "mentor_id": mentor_id,
                 "department": department, "goal": goal, "status": "ACTIVE"}
 
-    def record_assessment(self, *, assessment_id: str, learner_id: str, skill_id: str,
-                          evaluator_id: str, rubric_version: str, score: float,
-                          sample_size: int, evidence_ref: str, runtime_version: str,
-                          actor_id: str) -> dict:
-        """Record independent skill evidence; mentor/learner self-certification is rejected."""
+    def assign_mentor(self, *, assignment_id: str, learner_id: str, mentor_id: str,
+                      department: str, goal: str, mentor_evidence_ref: str,
+                      clearance_compatible: bool, mentor_evidence_verified: bool,
+                      actor_id: str) -> dict:
+        """Standalone atomic write for trusted internal callers."""
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            return self.assign_mentor_in_transaction(db, assignment_id=assignment_id,
+                learner_id=learner_id, mentor_id=mentor_id, department=department, goal=goal,
+                mentor_evidence_ref=mentor_evidence_ref, clearance_compatible=clearance_compatible,
+                mentor_evidence_verified=mentor_evidence_verified, actor_id=actor_id)
+
+    def record_assessment_in_transaction(self, db: sqlite3.Connection, *, assessment_id: str,
+                                          learner_id: str, skill_id: str, evaluator_id: str,
+                                          rubric_version: str, score: float, sample_size: int,
+                                          evidence_ref: str, runtime_version: str,
+                                          actor_id: str) -> dict:
+        """Write the skill projection and its ledger event in a caller-owned transaction."""
+        if not db.in_transaction:
+            raise ValueError("KnowledgeRegistry requires an active caller-owned transaction")
+        actual_database = db.execute("PRAGMA database_list").fetchone()[2]
+        if not actual_database or Path(actual_database).resolve() != Path(self.database).resolve():
+            raise ValueError("KnowledgeRegistry and caller transaction must share one database")
         for value, name in ((assessment_id, "assessment_id"), (learner_id, "learner_id"),
                             (skill_id, "skill_id"), (evaluator_id, "evaluator_id"),
                             (rubric_version, "rubric_version"), (evidence_ref, "evidence_ref"),
@@ -206,12 +234,11 @@ class KnowledgeRegistry:
         if isinstance(sample_size, bool) or not isinstance(sample_size, int) or sample_size < 1:
             raise ValueError("sample_size must be a positive integer")
         created_at = utc_now()
-        with sqlite3.connect(self.database) as db:
-            db.execute("INSERT INTO skill_assessments VALUES(?,?,?,?,?,?,?,?,?,?)",
-                       (assessment_id, learner_id, skill_id, evaluator_id, rubric_version,
-                        float(score), sample_size, evidence_ref, runtime_version, created_at))
-        self.ledger.append(actor_id=actor_id, actor_version="knowledge-v1", domain="ACADEMY",
-            event_type="academy.skill_assessed", aggregate_id=learner_id,
+        db.execute("INSERT INTO skill_assessments VALUES(?,?,?,?,?,?,?,?,?,?)",
+                   (assessment_id, learner_id, skill_id, evaluator_id, rubric_version,
+                    float(score), sample_size, evidence_ref, runtime_version, created_at))
+        self.ledger.append_in_transaction(db, actor_id=actor_id, actor_version="knowledge-v1",
+            domain="ACADEMY", event_type="academy.skill_assessed", aggregate_id=learner_id,
             correlation_id=assessment_id,
             payload={"skill_id": skill_id, "evaluator_id": evaluator_id,
                      "rubric_version": rubric_version, "score": float(score),
@@ -219,3 +246,15 @@ class KnowledgeRegistry:
                      "runtime_version": runtime_version})
         return {"assessment_id": assessment_id, "learner_id": learner_id, "skill_id": skill_id,
                 "score": float(score), "sample_size": sample_size, "evaluator_id": evaluator_id}
+
+    def record_assessment(self, *, assessment_id: str, learner_id: str, skill_id: str,
+                          evaluator_id: str, rubric_version: str, score: float,
+                          sample_size: int, evidence_ref: str, runtime_version: str,
+                          actor_id: str) -> dict:
+        """Standalone atomic write for trusted internal callers."""
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            return self.record_assessment_in_transaction(db, assessment_id=assessment_id,
+                learner_id=learner_id, skill_id=skill_id, evaluator_id=evaluator_id,
+                rubric_version=rubric_version, score=score, sample_size=sample_size,
+                evidence_ref=evidence_ref, runtime_version=runtime_version, actor_id=actor_id)

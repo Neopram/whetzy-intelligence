@@ -1,0 +1,119 @@
+# WI single-release cutover runbook
+
+**Status:** prepared, not executed.  
+**Release vehicle:** Draft PR #25.  
+**Authority:** explicit FGT approval required for merge and deployment.
+
+## 1. Release principle
+
+All accepted work is reviewed and merged through one canonical PR (#25), then deployed as one approved release from the exact merged SHA. Do not deploy individual source PRs or intermediate feature branches.
+
+One PR and one deployment do not mean enabling every subsystem. The release includes dormant foundations and configuration; runtime workers, model providers, wallet connections, external research, customer outreach, Whetzy writes and live financial actions remain disabled unless separately authorized.
+
+The repository settings currently allow squash, merge-commit and rebase merging. Because the target is one consolidated release commit, the recommended final strategy is **Squash and merge PR #25** after all release gates pass. This lands one commit on `main`; the original 2,600+ source commits and PR history remain traceable through the Draft PR, source PR records and integration ledger. Confirm the repository merge settings again at cutover.
+
+## 2. Hard preconditions
+
+Do not start cutover until all are true:
+
+- PR #25 is no longer Draft and all required reviews are accepted.
+- The exact candidate SHA is frozen and recorded in the release manifest.
+- The unified verifier has passed on that exact SHA with Python 3.12 and Node 20; retain full stdout/stderr, exit code and report.
+- Python unit/HTTP/integration tests, Node renderer contract, browser E2E and required negative security tests pass.
+- SQLite migration, multi-process concurrency, interruption/recovery, backup/restore and rollback tests pass.
+- Independent security, privacy, financial-control and research-methodology reviews are signed off.
+- Whetzy separation, no-live-trading/custody and Owner-only external action boundaries pass negative tests.
+- A deployment target and network topology are explicitly selected and documented.
+- FGT approves the merge and the single deployment.
+
+## 3. Deployment topology blocker
+
+The current Mission Control prototype intentionally binds to loopback only (`127.0.0.1` or `localhost`) and rejects other host bindings. No public deployment target is assumed by this runbook.
+
+- A private/local single-owner deployment can preserve loopback binding.
+- A remote/cloud deployment requires a separately reviewed private network topology (for example, authenticated VPN or a hardened reverse proxy), TLS, trusted-origin/CSRF controls, session-secret management, rate limits, secure headers, logging and an explicit threat model.
+- Do not expose the current loopback prototype directly to the public internet.
+- Do not weaken the loopback guard merely to make a deployment succeed.
+
+The release remains blocked for public production until the topology decision and security controls are implemented and reviewed.
+
+## 4. One-deployment sequence
+
+1. **Freeze:** stop source-branch edits; record all source PR dispositions and final accepted commit provenance.
+2. **Prepare:** take a verified database backup; record schema versions, environment, feature flags, provider state and rollback artifact.
+3. **Stage:** deploy the exact candidate build to the approved private staging target; do not connect paid providers or production credentials.
+4. **Migrate:** run only reviewed, idempotent migrations; verify schema and data invariants; stop on any unexpected state.
+5. **Smoke test:** verify authentication, Owner session, Mission Control read APIs, Knowledge Observatory, Headquarters 2D/3D, audit ledger, kill switches and no-write boundaries.
+6. **Approve:** FGT reviews the staged evidence and signs the production promotion decision.
+7. **Promote once:** perform one production deployment from the approved merged SHA. Do not deploy each PR or each department separately.
+8. **Verify:** compare deployed SHA to the approved release SHA; run post-deployment smoke/E2E and verify no unapproved workers/providers/actions started.
+9. **Close source PRs:** only after the final PR is merged and traceability is confirmed, close the superseded source PRs with a link to #25 and their disposition. Preserve history.
+10. **Record:** publish one release manifest and one deployment record with timestamps, SHA, schema, environment, checks, approver and rollback reference.
+
+## 5. Runtime activation boundary
+
+The single release must not automatically:
+- start RuntimeHost, schedulers, worker/mailbox/operations loops;
+- enable agent principals or headquarters presence assignments;
+- activate paid models or external provider credentials;
+- enable web source ingestion (allowlist currently empty);
+- connect wallets, enable signing, custody, live trading, token minting or money movement;
+- enable customer outreach, external publication, contracts, payments or production Whetzy writes.
+
+If any of these are later required, they need their own exact-scope mandate, budget, risk review, test evidence and Owner approval.
+
+## 6. Rollback
+
+Rollback triggers include authentication failure, unexpected network exposure, data/schema mismatch, ledger integrity failure, unapproved runtime activation, compartment leakage, unexpected provider calls, resource-budget breach or failed smoke/E2E.
+
+Rollback procedure:
+1. Stop promotion and invoke the relevant kill switch.
+2. Disable external adapters and worker activation.
+3. Revert to the previously recorded deployment artifact/SHA.
+4. Restore the verified backup only under the approved recovery plan; do not replay uncertain external actions.
+5. Reconcile pending budget reservations and ambiguous actions with Owner evidence; never auto-replay.
+6. Preserve logs, hashes and incident evidence; open a postmortem and require independent review before retry.
+
+## 7. Release record template
+
+- Final PR: #25
+- Merged SHA: pending
+- Approved release SHA: pending
+- Deployment target/topology: pending
+- Schema version: pending
+- Backup reference and restore verification: pending
+- Unified verifier result / exit code: pending
+- Python and Node test counts: pending
+- Browser E2E result: pending
+- Security/privacy/finance/research approvals: pending
+- FGT merge approval: pending
+- FGT deployment approval: pending
+- Deployed SHA: pending
+- Post-deployment smoke result: pending
+- Rollback artifact/reference: pending
+
+No field may be marked complete without source evidence.
+
+
+## 8. FGT executive activation authorization — 2026-11-29
+
+FGT has now explicitly authorized the WI integration/release program to proceed with canonical PR #25, controlled worker/runtime startup, eligible provider activation, financial-intelligence service activation and the single deployment. This satisfies the Owner-approval prerequisite itself; it does not waive exact-SHA tests, independent review, provider terms/quota, host secrets, agent qualification, durable storage, private network topology or rollback evidence.
+
+The detailed scope, non-delegable financial controls, current configuration blockers and execution ledger are maintained in [WI Executive Activation Order — 2026-11-29](WI_EXECUTIVE_ACTIVATION_ORDER_2026-11-29.md).
+
+Current facts at issuance:
+- Main divergence was resolved with merge commit `843265b650a007be5cfaeb44578bb365d2a76cc1`; PR #25 now reports clean/mergeable but remains Draft and unmerged.
+- No exact-HEAD workflow run or locally executed test result is available.
+- Runtime principal manifest and Headquarters assignments are empty; model catalog and Tavily are disabled; wallet/live execution remains disabled.
+- Mission Control is loopback-only. A Vercel project is not connected; Railway account/project connection is required before a persistent private deployment can be provisioned.
+
+The Owner's order is recorded as **RECEIVED**. Runtime, workers, providers, external financial connectivity and deployment remain **NOT STARTED** until their concrete prerequisites are met. Demonstrations are deferred to the final stage per FGT direction.
+
+
+## 9. Provider preflight before enablement — 2026-11-29
+
+Before changing any model or research-provider catalog status, the Owner should inspect the Owner-only Mission Control status endpoints:
+- GET /api/providers/status
+- GET /api/research/providers/status
+
+These endpoints report catalog state, credential presence, evidence references/hashes, positive quota and freshness blockers. They do not expose secret values, issue network requests, validate account billing or prove provider connectivity. A row eligible for Owner activation review is not an active connection and does not authorize non-public data disclosure or spending. Current logic and limitations are documented in WI_PROVIDER_ACTIVATION_PREFLIGHT_2026-11-29.md.

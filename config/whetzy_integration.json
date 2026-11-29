@@ -1,0 +1,427 @@
+{
+  "schema_version": "1.0.0",
+  "integration_id": "whetzy-independent-business-unit",
+  "owner_id": "FGT",
+  "institution": "WI",
+  "business_unit": {
+    "id": "whetzy",
+    "name": "Whetzy Learning Systems",
+    "status": "existing_initial_business_unit",
+    "legal_and_operational_independence": true
+  },
+  "mandate": {
+    "starting_level": 1,
+    "target_level": 5,
+    "executive_role": "whetzy-executive-director",
+    "reports_to": "WI",
+    "ultimate_accountability": "FGT",
+    "role_status": "proposed_not_assigned",
+    "effective_level": 1,
+    "initial_target_level": 2
+  },
+  "ownership": {
+    "owner": "FGT",
+    "wi_ownership": false,
+    "wi_custody": false,
+    "wi_equity_or_token_claim": false,
+    "ip_transfer_prohibited": true,
+    "customer_data_controller": "Whetzy legal entity or its verified controller",
+    "funds_beneficial_owner": "Whetzy legal entity or its verified account holder",
+    "whetzy_assets_remain_separate": true
+  },
+  "control_plane": {
+    "id": "whetzy-institutional-control-plane",
+    "components": [
+      {
+        "id": "github",
+        "purpose": "Repository metadata, issues, branches, commits, PRs and authorized code changes",
+        "initial_mode": "read_only",
+        "write_gate": "explicit repository and branch grants; PR-based; no main writes"
+      },
+      {
+        "id": "product-intelligence",
+        "purpose": "Product analytics, performance, errors and learning outcomes",
+        "initial_mode": "disabled_until_source_and_privacy_review",
+        "write_gate": "read-only data minimization and documented legal basis"
+      },
+      {
+        "id": "business-intelligence",
+        "purpose": "Subscriptions, orders, payment events, refunds, revenue, costs and reconciliation",
+        "initial_mode": "disabled_until_provider_and_data_contracts_reviewed",
+        "write_gate": "read-only evidence first; no money movement"
+      },
+      {
+        "id": "operational-control",
+        "purpose": "Tasks, incidents, releases, support workflows and maintenance",
+        "initial_mode": "proposal_only",
+        "write_gate": "allowlisted action, scoped principal, environment and idempotency"
+      },
+      {
+        "id": "governance-gateway",
+        "purpose": "Mandates, approvals, budgets, policy, audit and escalation",
+        "initial_mode": "default_deny",
+        "write_gate": "authenticated runtime principal plus explicit policy and evidence"
+      }
+    ],
+    "action_envelope": [
+      "principal_id",
+      "business_unit_id",
+      "action",
+      "scope",
+      "environment",
+      "purpose",
+      "policy_version",
+      "approval_reference",
+      "idempotency_key",
+      "evidence_refs",
+      "result_ref"
+    ],
+    "audit": "append_only_event_ledger",
+    "source_of_truth": "Whetzy systems remain canonical for Whetzy-owned records; WI stores scoped projections and evidence references, not competing masters.",
+    "github_scope": {
+      "repository": "Neopram/whetzy",
+      "initial_ref": "ea3e11b59f472bb0e8842dd56ab1f740af5a4855",
+      "allowed_ref": "exact 40-character lowercase commit SHA only (immutable source snapshot)",
+      "resources": [
+        "github.repository.metadata",
+        "github.repository.source"
+      ],
+      "operations": [
+        "read"
+      ],
+      "content_safety_gate_required": [
+        "secret_scanning",
+        "file_allowlist",
+        "personal_data_exclusion",
+        "license_and_provenance_review",
+        "no_direct_prompt_injection_from_repository_content"
+      ],
+      "source_adapter": {
+        "module": "wi.whetzy_github_reader.WhetzyGitHubReadAdapter",
+        "max_file_bytes": 262144,
+        "allowed_extensions": [
+          ".py",
+          ".ts",
+          ".tsx",
+          ".js",
+          ".jsx",
+          ".json",
+          ".md",
+          ".toml",
+          ".yaml",
+          ".yml",
+          ".sql"
+        ],
+        "required_checks": [
+          "approved_path_prefix",
+          "extension_allowlist",
+          "secret_scan",
+          "personal_data_scan",
+          "git_blob_sha1_integrity",
+          "immutable_commit_ref",
+          "append_only_read_audit"
+        ],
+        "blocked_paths": [
+          ".github",
+          ".env*",
+          "secrets",
+          "credentials",
+          "private",
+          "certificates",
+          "keys",
+          "backups",
+          "dumps",
+          "uploads"
+        ],
+        "dependency_lockfiles": "excluded",
+        "note": "Client is dependency-injected; no credentials, network connection or runtime client is provisioned by WI.",
+        "client": {
+          "module": "wi.whetzy_github_reader.GitHubRESTContentsClient",
+          "transport": "stdlib urllib; request occurs only when explicitly invoked",
+          "credential_source": "injected read-only token provider; no environment fallback or stored token",
+          "required_repository_permission": "Contents: read and Metadata: read, only Neopram/whetzy",
+          "timeout_seconds": 10,
+          "max_transport_response_bytes": 524288,
+          "max_decoded_file_bytes": 262144,
+          "credential_envelope": {
+            "required_fields": [
+              "credential_id",
+              "repository",
+              "permissions",
+              "expires_at",
+              "token"
+            ],
+            "exact_permissions": [
+              "contents:read",
+              "metadata:read"
+            ],
+            "maximum_lifetime_days": 30,
+            "extra_permissions": "denied",
+            "note": "Provider must supply independently verified fine-grained token metadata; envelope is not itself cryptographic proof of GitHub-side scope."
+          }
+        },
+        "runtime_activation": "disabled unless Owner sessions and an explicit GitHub contents client are injected into build_runtime_host",
+        "allowed_path_prefixes": [
+          "backend/app/",
+          "frontend/src/"
+        ],
+        "license_and_prompt_injection_status": "not_assessed; no model ingestion permitted"
+      }
+    }
+  },
+  "departments": [
+    {
+      "id": "executive-office",
+      "responsibility": "Executive coordination and Founder reporting"
+    },
+    {
+      "id": "product-engineering",
+      "responsibility": "Architecture, application, UX, software engineering and release preparation"
+    },
+    {
+      "id": "education-research",
+      "responsibility": "Tracks, lessons, questions, learning science and pedagogical QA"
+    },
+    {
+      "id": "growth-marketing",
+      "responsibility": "SEO, acquisition, distribution, brand and campaign preparation"
+    },
+    {
+      "id": "sales-monetization",
+      "responsibility": "Offer design, pricing research, conversion and subscription operations"
+    },
+    {
+      "id": "customer-intelligence",
+      "responsibility": "Feedback, support, incidents, retention and customer needs"
+    },
+    {
+      "id": "finance-revenue",
+      "responsibility": "Costs, revenue evidence, reconciliation, margins and forecasting"
+    },
+    {
+      "id": "security-compliance",
+      "responsibility": "Threats, privacy, licensing, compliance and assurance"
+    },
+    {
+      "id": "independent-audit",
+      "responsibility": "Independent challenge, evidence review and release assurance"
+    }
+  ],
+  "autonomy_levels": [
+    {
+      "level": 1,
+      "name": "observer",
+      "allowed": [
+        "read_authorized_sources",
+        "audit",
+        "monitor",
+        "report"
+      ],
+      "approval": "No mutations"
+    },
+    {
+      "level": 2,
+      "name": "advisor_and_approved_executor",
+      "allowed": [
+        "recommend",
+        "draft_changes",
+        "prepare_prs",
+        "run_authorized_nonproduction_tasks"
+      ],
+      "approval": "Explicit approval per task or preapproved bounded batch"
+    },
+    {
+      "level": 3,
+      "name": "technical_executor",
+      "allowed": [
+        "edit_allowlisted_branches",
+        "create_prs",
+        "run_authorized_tests",
+        "prepare_release_candidates"
+      ],
+      "approval": "Scoped repository/environment grants; no production deployment"
+    },
+    {
+      "level": 4,
+      "name": "bounded_operator",
+      "allowed": [
+        "operate_allowlisted_low_risk_workflows",
+        "triage_support",
+        "maintain_content_drafts",
+        "run_preapproved_experiments"
+      ],
+      "approval": "Policy-bounded limits, monitoring, rollback and escalation"
+    },
+    {
+      "level": 5,
+      "name": "delegated_executive_operator",
+      "allowed": [
+        "coordinate_daily_operations",
+        "allocate_preapproved_internal_work",
+        "optimize_approved_workflows",
+        "recommend_portfolio_and_product_priorities"
+      ],
+      "approval": "Only within explicit revocable mandate, budget caps, risk limits and legal authority"
+    }
+  ],
+  "autonomy_rules": {
+    "initial_level": 1,
+    "no_automatic_level_promotion": true,
+    "grants_are_per_action_scope_environment_and_duration": true,
+    "default_deny": true,
+    "agent_reputation_never_grants_permissions": true,
+    "independent_review_for_sensitive_changes": true,
+    "rollback_and_kill_switch_required_for_level_4_and_5": true,
+    "effective_level": 1,
+    "initial_target_level": 2,
+    "target_level": 5
+  },
+  "founder_reserved_actions": [
+    "spending_or_committing_funds_outside_explicit_preapproved_budget",
+    "hiring_or_contracting_or_accepting_terms",
+    "production_deployment_until_separately_authorized",
+    "production_price_changes_until_explicitly_delegated",
+    "legal_entity_or_equity_or_ip_ownership_changes",
+    "access_or_processing_of_personal_data_without_verified_legal_basis_and_scope",
+    "banking_access_with_payment_or_withdrawal_capability",
+    "refunds_payouts_transfers_custody_wallet_signing_or_live_trading",
+    "token_issuance_or_allocation",
+    "material_brand_or_legal_commitments",
+    "changes_to_wi_or_whetzy_governance_authority"
+  ],
+  "data_boundaries": {
+    "least_privilege": true,
+    "purpose_limitation": true,
+    "no_customer_personal_data_in_model_prompts_by_default": true,
+    "pseudonymize_or_aggregate_analytics": true,
+    "retention_and_deletion_contract_required": true,
+    "no_cross_tenant_or_cross_business_unit_access": true,
+    "no_training_on_customer_data_without_explicit_legal_basis_and_authorization": true
+  },
+  "finance_boundaries": {
+    "separate_whetzy_and_wi_ledgers": true,
+    "separate_accounts_and_beneficial_ownership": true,
+    "read_only_reconciliation_first": true,
+    "no_money_movement": true,
+    "gross_net_tax_refund_chargeback_and_fee_breakdown_required": true
+  },
+  "visual_headquarters": {
+    "representation": "Whetzy independent business-unit floor/building in Virtual Headquarters",
+    "source": "derived from canonical runtime, governance, asset, commercial and analytics records",
+    "interactions": [
+      "department_workspace",
+      "agent_and_role_inspector",
+      "reports",
+      "task_queue",
+      "decision_queue",
+      "metrics",
+      "meeting_dockets"
+    ],
+    "no_fabricated_presence_or_metrics": true
+  },
+  "wave_mapping": [
+    {
+      "wave": "W0",
+      "outcome": "Audit Whetzy boundary, ownership, data classes, integration inventory and mandate"
+    },
+    {
+      "wave": "W1",
+      "outcome": "Identity, runtime, GitHub and scoped governance gateway"
+    },
+    {
+      "wave": "W2",
+      "outcome": "JARVIS executive coordination and Whetzy Executive Director role"
+    },
+    {
+      "wave": "W3",
+      "outcome": "Whetzy decision memory, provenance and business learning"
+    },
+    {
+      "wave": "W4",
+      "outcome": "Role-specific Academy paths and independently evidenced capability"
+    },
+    {
+      "wave": "W5",
+      "outcome": "Market, customer, competitor and opportunity intelligence"
+    },
+    {
+      "wave": "W6",
+      "outcome": "Product, content, venture/asset lifecycle, sales and bounded operating workflows"
+    },
+    {
+      "wave": "W7",
+      "outcome": "Agent incentives internal to WI; no Whetzy equity, token or asset rights"
+    },
+    {
+      "wave": "W8",
+      "outcome": "Whetzy financial evidence, accounting integration and reconciled reporting"
+    },
+    {
+      "wave": "W9",
+      "outcome": "Token readiness remains optional; Whetzy excluded from WI token ownership/economy"
+    },
+    {
+      "wave": "W10",
+      "outcome": "Founder Wealth Intelligence receives only legally authorized, separated reporting"
+    },
+    {
+      "wave": "W11",
+      "outcome": "Production operations only after independent security, legal, privacy, recovery and Owner approval"
+    }
+  ],
+  "completion_definition": "Whetzy is not considered WI-operated at level 5 until scoped connectors are genuinely connected, identity and audit controls are tested, real operational workflows are measured, escalation and rollback are proven, and FGT signs the delegation mandate.",
+  "audit_inventory": {
+    "audit_date": "2026-11-24",
+    "repository": "Neopram/whetzy",
+    "visibility": "private",
+    "default_branch": "master",
+    "observed_commit": "ea3e11b59f472bb0e8842dd56ab1f740af5a4855",
+    "inspection_mode": "read_only_github_source_only",
+    "production_or_customer_data_accessed": false,
+    "live_provider_configuration_verified": false,
+    "machine_principal_found_or_verified": false,
+    "candidate_adapters": [
+      {
+        "id": "github-metadata",
+        "initial_mode": "read_only",
+        "status": "source_access_observed_no_runtime_connector"
+      },
+      {
+        "id": "public-product-intelligence",
+        "initial_mode": "disabled_pending_contract",
+        "status": "not_connected"
+      },
+      {
+        "id": "aggregate-operational-telemetry",
+        "initial_mode": "disabled_pending_machine_identity",
+        "status": "not_connected"
+      },
+      {
+        "id": "aggregate-business-intelligence",
+        "initial_mode": "disabled_pending_finance_privacy_approval",
+        "status": "not_connected"
+      },
+      {
+        "id": "operational-workflows",
+        "initial_mode": "proposal_only",
+        "status": "not_connected"
+      }
+    ],
+    "prohibited_credential_reuse": [
+      "FGT interactive owner credentials",
+      "owner browser bearer/2FA sessions",
+      "CONTENT_ADMIN_KEY or HMAC script credential",
+      "Paddle/provider credentials",
+      "DATABASE_URL or database credentials",
+      "OAuth client secrets",
+      "VAPID private key"
+    ],
+    "unresolved": [
+      "legal ownership and IP chain of title",
+      "data controller/processor roles and lawful basis",
+      "current production and provider configuration",
+      "dedicated scoped read-only machine identity/API contract",
+      "route-by-route data scope and security review"
+    ]
+  }
+}

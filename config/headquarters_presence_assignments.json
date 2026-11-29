@@ -1,0 +1,5 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Explicit, non-authoritative office placement for enabled runtime principals. No assignment means no Headquarters presence projection.",
+  "assignments": {}
+}

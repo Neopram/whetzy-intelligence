@@ -1,0 +1,593 @@
+{
+  "schema_version": "1.0.0",
+  "reviewed_at": "2026-11-29",
+  "weights": {
+    "technical_quality": 15,
+    "security": 15,
+    "maturity": 10,
+    "maintainability": 10,
+    "wi_compatibility": 15,
+    "interoperability": 10,
+    "license_fit": 10,
+    "performance": 5,
+    "operational_cost": 5,
+    "activity_support": 5
+  },
+  "scoring_policy": "Each dimension is 0..5 only when evidence supports a defensible score. Unknown dimensions are null; no total is calculated when material dimensions remain unknown. A critical license/security blocker overrides any aggregate.",
+  "candidates": [
+    {
+      "repo": "langchain-ai/langgraph",
+      "score_status": "INSUFFICIENT_EVIDENCE_FOR_NUMERIC_SCORE",
+      "scores": {
+        "technical_quality": null,
+        "security": null,
+        "maturity": null,
+        "maintainability": null,
+        "wi_compatibility": null,
+        "interoperability": null,
+        "license_fit": null,
+        "performance": null,
+        "operational_cost": null,
+        "activity_support": null
+      },
+      "weighted_score": null,
+      "blockers": [
+        "Exact release/commit pin and full source/test review pending",
+        "Dependency SBOM and security advisory review pending",
+        "Operational benchmark and WI adapter spike pending"
+      ],
+      "decision_reference": "WI_REPOSITORY_DISCOVERY_CATALOG_2026-11-29.json"
+    },
+    {
+      "repo": "pydantic/pydantic-ai",
+      "score_status": "INSUFFICIENT_EVIDENCE_FOR_NUMERIC_SCORE",
+      "scores": {
+        "technical_quality": null,
+        "security": null,
+        "maturity": null,
+        "maintainability": null,
+        "wi_compatibility": null,
+        "interoperability": null,
+        "license_fit": null,
+        "performance": null,
+        "operational_cost": null,
+        "activity_support": null
+      },
+      "weighted_score": null,
+      "blockers": [
+        "Exact release/commit pin and full source/test review pending",
+        "Dependency SBOM and security advisory review pending",
+        "Operational benchmark and WI adapter spike pending"
+      ],
+      "decision_reference": "WI_REPOSITORY_DISCOVERY_CATALOG_2026-11-29.json"
+    },
+    {
+      "repo": "getzep/graphiti",
+      "score_status": "INSUFFICIENT_EVIDENCE_FOR_NUMERIC_SCORE",
+      "scores": {
+        "technical_quality": null,
+        "security": null,
+        "maturity": null,
+        "maintainability": null,
+        "wi_compatibility": null,
+        "interoperability": null,
+        "license_fit": null,
+        "performance": null,
+        "operational_cost": null,
+        "activity_support": null
+      },
+      "weighted_score": null,
+      "blockers": [
+        "Exact release/commit pin and full source/test review pending",
+        "Dependency SBOM and security advisory review pending",
+        "Operational benchmark and WI adapter spike pending"
+      ],
+      "decision_reference": "WI_REPOSITORY_DISCOVERY_CATALOG_2026-11-29.json"
+    },
+    {
+      "repo": "topoteretes/cognee",
+      "score_status": "INSUFFICIENT_EVIDENCE_FOR_NUMERIC_SCORE",
+      "scores": {
+        "technical_quality": null,
+        "security": null,
+        "maturity": null,
+        "maintainability": null,
+        "wi_compatibility": null,
+        "interoperability": null,
+        "license_fit": null,
+        "performance": null,
+        "operational_cost": null,
+        "activity_support": null
+      },
+      "weighted_score": null,
+      "blockers": [
+        "Exact release/commit pin and full source/test review pending",
+        "Dependency SBOM and security advisory review pending",
+        "Operational benchmark and WI adapter spike pending"
+      ],
+      "decision_reference": "WI_REPOSITORY_DISCOVERY_CATALOG_2026-11-29.json"
+    },
+    {
+      "repo": "langfuse/langfuse",
+      "score_status": "INSUFFICIENT_EVIDENCE_FOR_NUMERIC_SCORE",
+      "scores": {
+        "technical_quality": null,
+        "security": null,
+        "maturity": null,
+        "maintainability": null,
+        "wi_compatibility": null,
+        "interoperability": null,
+        "license_fit": null,
+        "performance": null,
+        "operational_cost": null,
+        "activity_support": null
+      },
+      "weighted_score": null,
+      "blockers": [
+        "Exact release/commit pin and full source/test review pending",
+        "Dependency SBOM and security advisory review pending",
+        "Operational benchmark and WI adapter spike pending"
+      ],
+      "decision_reference": "WI_REPOSITORY_DISCOVERY_CATALOG_2026-11-29.json"
+    },
+    {
+      "repo": "temporalio/temporal",
+      "score_status": "INSUFFICIENT_EVIDENCE_FOR_NUMERIC_SCORE",
+      "scores": {
+        "technical_quality": null,
+        "security": null,
+        "maturity": null,
+        "maintainability": null,
+        "wi_compatibility": null,
+        "interoperability": null,
+        "license_fit": null,
+        "performance": null,
+        "operational_cost": null,
+        "activity_support": null
+      },
+      "weighted_score": null,
+      "blockers": [
+        "Exact release/commit pin and full source/test review pending",
+        "Dependency SBOM and security advisory review pending",
+        "Operational benchmark and WI adapter spike pending"
+      ],
+      "decision_reference": "WI_REPOSITORY_DISCOVERY_CATALOG_2026-11-29.json"
+    },
+    {
+      "repo": "restatedev/restate",
+      "score_status": "INSUFFICIENT_EVIDENCE_FOR_NUMERIC_SCORE",
+      "scores": {
+        "technical_quality": null,
+        "security": null,
+        "maturity": null,
+        "maintainability": null,
+        "wi_compatibility": null,
+        "interoperability": null,
+        "license_fit": null,
+        "performance": null,
+        "operational_cost": null,
+        "activity_support": null
+      },
+      "weighted_score": null,
+      "blockers": [
+        "Exact release/commit pin and full source/test review pending",
+        "Dependency SBOM and security advisory review pending",
+        "Operational benchmark and WI adapter spike pending"
+      ],
+      "decision_reference": "WI_REPOSITORY_DISCOVERY_CATALOG_2026-11-29.json"
+    },
+    {
+      "repo": "duckdb/duckdb",
+      "score_status": "INSUFFICIENT_EVIDENCE_FOR_NUMERIC_SCORE",
+      "scores": {
+        "technical_quality": null,
+        "security": null,
+        "maturity": null,
+        "maintainability": null,
+        "wi_compatibility": null,
+        "interoperability": null,
+        "license_fit": null,
+        "performance": null,
+        "operational_cost": null,
+        "activity_support": null
+      },
+      "weighted_score": null,
+      "blockers": [
+        "Exact release/commit pin and full source/test review pending",
+        "Dependency SBOM and security advisory review pending",
+        "Operational benchmark and WI adapter spike pending"
+      ],
+      "decision_reference": "WI_REPOSITORY_DISCOVERY_CATALOG_2026-11-29.json"
+    },
+    {
+      "repo": "openbb-org/OpenBB",
+      "score_status": "INSUFFICIENT_EVIDENCE_FOR_NUMERIC_SCORE",
+      "scores": {
+        "technical_quality": null,
+        "security": null,
+        "maturity": null,
+        "maintainability": null,
+        "wi_compatibility": null,
+        "interoperability": null,
+        "license_fit": null,
+        "performance": null,
+        "operational_cost": null,
+        "activity_support": null
+      },
+      "weighted_score": null,
+      "blockers": [
+        "Exact release/commit pin and full source/test review pending",
+        "Dependency SBOM and security advisory review pending",
+        "Operational benchmark and WI adapter spike pending"
+      ],
+      "decision_reference": "WI_REPOSITORY_DISCOVERY_CATALOG_2026-11-29.json"
+    },
+    {
+      "repo": "google/A2A",
+      "score_status": "INSUFFICIENT_EVIDENCE_FOR_NUMERIC_SCORE",
+      "scores": {
+        "technical_quality": null,
+        "security": null,
+        "maturity": null,
+        "maintainability": null,
+        "wi_compatibility": null,
+        "interoperability": null,
+        "license_fit": null,
+        "performance": null,
+        "operational_cost": null,
+        "activity_support": null
+      },
+      "weighted_score": null,
+      "blockers": [
+        "Pinned source SHA and full code/test review pending",
+        "SBOM/advisory review and full license scope pending",
+        "Operational benchmark and WI adapter experiment pending"
+      ],
+      "decision_reference": "WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md"
+    },
+    {
+      "repo": "modelcontextprotocol/python-sdk",
+      "score_status": "INSUFFICIENT_EVIDENCE_FOR_NUMERIC_SCORE",
+      "scores": {
+        "technical_quality": null,
+        "security": null,
+        "maturity": null,
+        "maintainability": null,
+        "wi_compatibility": null,
+        "interoperability": null,
+        "license_fit": null,
+        "performance": null,
+        "operational_cost": null,
+        "activity_support": null
+      },
+      "weighted_score": null,
+      "blockers": [
+        "Pinned source SHA and full code/test review pending",
+        "SBOM/advisory review and full license scope pending",
+        "Operational benchmark and WI adapter experiment pending"
+      ],
+      "decision_reference": "WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md"
+    },
+    {
+      "repo": "open-telemetry/opentelemetry-python",
+      "score_status": "INSUFFICIENT_EVIDENCE_FOR_NUMERIC_SCORE",
+      "scores": {
+        "technical_quality": null,
+        "security": null,
+        "maturity": null,
+        "maintainability": null,
+        "wi_compatibility": null,
+        "interoperability": null,
+        "license_fit": null,
+        "performance": null,
+        "operational_cost": null,
+        "activity_support": null
+      },
+      "weighted_score": null,
+      "blockers": [
+        "Pinned source SHA and full code/test review pending",
+        "SBOM/advisory review and full license scope pending",
+        "Operational benchmark and WI adapter experiment pending"
+      ],
+      "decision_reference": "WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md"
+    },
+    {
+      "repo": "UKGovernmentBEIS/inspect_ai",
+      "score_status": "INSUFFICIENT_EVIDENCE_FOR_NUMERIC_SCORE",
+      "scores": {
+        "technical_quality": null,
+        "security": null,
+        "maturity": null,
+        "maintainability": null,
+        "wi_compatibility": null,
+        "interoperability": null,
+        "license_fit": null,
+        "performance": null,
+        "operational_cost": null,
+        "activity_support": null
+      },
+      "weighted_score": null,
+      "blockers": [
+        "Pinned source SHA and full code/test review pending",
+        "SBOM/advisory review and full license scope pending",
+        "Operational benchmark and WI adapter experiment pending"
+      ],
+      "decision_reference": "WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md"
+    },
+    {
+      "repo": "promptfoo/promptfoo",
+      "score_status": "INSUFFICIENT_EVIDENCE_FOR_NUMERIC_SCORE",
+      "scores": {
+        "technical_quality": null,
+        "security": null,
+        "maturity": null,
+        "maintainability": null,
+        "wi_compatibility": null,
+        "interoperability": null,
+        "license_fit": null,
+        "performance": null,
+        "operational_cost": null,
+        "activity_support": null
+      },
+      "weighted_score": null,
+      "blockers": [
+        "Pinned source SHA and full code/test review pending",
+        "SBOM/advisory review and full license scope pending",
+        "Operational benchmark and WI adapter experiment pending"
+      ],
+      "decision_reference": "WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md"
+    },
+    {
+      "repo": "open-policy-agent/opa",
+      "score_status": "INSUFFICIENT_EVIDENCE_FOR_NUMERIC_SCORE",
+      "scores": {
+        "technical_quality": null,
+        "security": null,
+        "maturity": null,
+        "maintainability": null,
+        "wi_compatibility": null,
+        "interoperability": null,
+        "license_fit": null,
+        "performance": null,
+        "operational_cost": null,
+        "activity_support": null
+      },
+      "weighted_score": null,
+      "blockers": [
+        "Pinned source SHA and full code/test review pending",
+        "SBOM/advisory review and full license scope pending",
+        "Operational benchmark and WI adapter experiment pending"
+      ],
+      "decision_reference": "WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md"
+    },
+    {
+      "repo": "openbao/openbao",
+      "score_status": "INSUFFICIENT_EVIDENCE_FOR_NUMERIC_SCORE",
+      "scores": {
+        "technical_quality": null,
+        "security": null,
+        "maturity": null,
+        "maintainability": null,
+        "wi_compatibility": null,
+        "interoperability": null,
+        "license_fit": null,
+        "performance": null,
+        "operational_cost": null,
+        "activity_support": null
+      },
+      "weighted_score": null,
+      "blockers": [
+        "Pinned source SHA and full code/test review pending",
+        "SBOM/advisory review and full license scope pending",
+        "Operational benchmark and WI adapter experiment pending"
+      ],
+      "decision_reference": "WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md"
+    },
+    {
+      "repo": "pola-rs/polars",
+      "score_status": "INSUFFICIENT_EVIDENCE_FOR_NUMERIC_SCORE",
+      "scores": {
+        "technical_quality": null,
+        "security": null,
+        "maturity": null,
+        "maintainability": null,
+        "wi_compatibility": null,
+        "interoperability": null,
+        "license_fit": null,
+        "performance": null,
+        "operational_cost": null,
+        "activity_support": null
+      },
+      "weighted_score": null,
+      "blockers": [
+        "Pinned source SHA and full code/test review pending",
+        "SBOM/advisory review and full license scope pending",
+        "Operational benchmark and WI adapter experiment pending"
+      ],
+      "decision_reference": "WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md"
+    },
+    {
+      "repo": "blockscout/blockscout",
+      "score_status": "INSUFFICIENT_EVIDENCE_FOR_NUMERIC_SCORE",
+      "scores": {
+        "technical_quality": null,
+        "security": null,
+        "maturity": null,
+        "maintainability": null,
+        "wi_compatibility": null,
+        "interoperability": null,
+        "license_fit": null,
+        "performance": null,
+        "operational_cost": null,
+        "activity_support": null
+      },
+      "weighted_score": null,
+      "blockers": [
+        "Pinned source SHA and full code/test review pending",
+        "SBOM/advisory review and full license scope pending",
+        "Operational benchmark and WI adapter experiment pending"
+      ],
+      "decision_reference": "WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md"
+    },
+    {
+      "repo": "foundry-rs/foundry",
+      "score_status": "INSUFFICIENT_EVIDENCE_FOR_NUMERIC_SCORE",
+      "scores": {
+        "technical_quality": null,
+        "security": null,
+        "maturity": null,
+        "maintainability": null,
+        "wi_compatibility": null,
+        "interoperability": null,
+        "license_fit": null,
+        "performance": null,
+        "operational_cost": null,
+        "activity_support": null
+      },
+      "weighted_score": null,
+      "blockers": [
+        "Pinned source SHA and full code/test review pending",
+        "SBOM/advisory review and full license scope pending",
+        "Operational benchmark and WI adapter experiment pending"
+      ],
+      "decision_reference": "WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md"
+    },
+    {
+      "repo": "freqtrade/freqtrade",
+      "score_status": "INSUFFICIENT_EVIDENCE_FOR_NUMERIC_SCORE",
+      "scores": {
+        "technical_quality": null,
+        "security": null,
+        "maturity": null,
+        "maintainability": null,
+        "wi_compatibility": null,
+        "interoperability": null,
+        "license_fit": null,
+        "performance": null,
+        "operational_cost": null,
+        "activity_support": null
+      },
+      "weighted_score": null,
+      "blockers": [
+        "Pinned source SHA and full code/test review pending",
+        "SBOM/advisory review and full license scope pending",
+        "Operational benchmark and WI adapter experiment pending"
+      ],
+      "decision_reference": "WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md"
+    },
+    {
+      "repo": "microsoft/qlib",
+      "score_status": "INSUFFICIENT_EVIDENCE_FOR_NUMERIC_SCORE",
+      "scores": {
+        "technical_quality": null,
+        "security": null,
+        "maturity": null,
+        "maintainability": null,
+        "wi_compatibility": null,
+        "interoperability": null,
+        "license_fit": null,
+        "performance": null,
+        "operational_cost": null,
+        "activity_support": null
+      },
+      "weighted_score": null,
+      "blockers": [
+        "Pinned source SHA and full code/test review pending",
+        "SBOM/advisory review and full license scope pending",
+        "Operational benchmark and WI adapter experiment pending"
+      ],
+      "decision_reference": "WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md"
+    },
+    {
+      "repo": "QuantConnect/Lean",
+      "score_status": "INSUFFICIENT_EVIDENCE_FOR_NUMERIC_SCORE",
+      "scores": {
+        "technical_quality": null,
+        "security": null,
+        "maturity": null,
+        "maintainability": null,
+        "wi_compatibility": null,
+        "interoperability": null,
+        "license_fit": null,
+        "performance": null,
+        "operational_cost": null,
+        "activity_support": null
+      },
+      "weighted_score": null,
+      "blockers": [
+        "Pinned source SHA and full code/test review pending",
+        "SBOM/advisory review and full license scope pending",
+        "Operational benchmark and WI adapter experiment pending"
+      ],
+      "decision_reference": "WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md"
+    },
+    {
+      "repo": "frappe/erpnext",
+      "score_status": "INSUFFICIENT_EVIDENCE_FOR_NUMERIC_SCORE",
+      "scores": {
+        "technical_quality": null,
+        "security": null,
+        "maturity": null,
+        "maintainability": null,
+        "wi_compatibility": null,
+        "interoperability": null,
+        "license_fit": null,
+        "performance": null,
+        "operational_cost": null,
+        "activity_support": null
+      },
+      "weighted_score": null,
+      "blockers": [
+        "Pinned source SHA and full code/test review pending",
+        "SBOM/advisory review and full license scope pending",
+        "Operational benchmark and WI adapter experiment pending"
+      ],
+      "decision_reference": "WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md"
+    },
+    {
+      "repo": "n8n-io/n8n",
+      "score_status": "INSUFFICIENT_EVIDENCE_FOR_NUMERIC_SCORE",
+      "scores": {
+        "technical_quality": null,
+        "security": null,
+        "maturity": null,
+        "maintainability": null,
+        "wi_compatibility": null,
+        "interoperability": null,
+        "license_fit": null,
+        "performance": null,
+        "operational_cost": null,
+        "activity_support": null
+      },
+      "weighted_score": null,
+      "blockers": [
+        "Pinned source SHA and full code/test review pending",
+        "SBOM/advisory review and full license scope pending",
+        "Operational benchmark and WI adapter experiment pending"
+      ],
+      "decision_reference": "WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md"
+    },
+    {
+      "repo": "microsoft/agent-framework",
+      "score_status": "IDENTITY_UNVERIFIED",
+      "scores": {
+        "technical_quality": null,
+        "security": null,
+        "maturity": null,
+        "maintainability": null,
+        "wi_compatibility": null,
+        "interoperability": null,
+        "license_fit": null,
+        "performance": null,
+        "operational_cost": null,
+        "activity_support": null
+      },
+      "weighted_score": null,
+      "blockers": [
+        "Exact repository path returned 404; canonical repository identity not established"
+      ],
+      "decision_reference": "WI_REPOSITORY_DISCOVERY_CATALOG_2026-11-29.json"
+    }
+  ],
+  "not_scored_reason": "The first discovery pass verified repository metadata and selected license files, not enough to assign evidence-backed numeric quality/security/performance scores. Null is intentional, not zero."
+}

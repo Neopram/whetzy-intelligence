@@ -1,0 +1,22 @@
+{
+ "schema_version":"1.0.0",
+ "wallet_connection_mode":"DISABLED_UNTIL_OWNER_SETUP",
+ "default_permission":"READ_ONLY",
+ "custody":"NON_CUSTODIAL",
+ "agent_key_access":false,
+ "seed_phrase_collection":false,
+ "private_key_storage":false,
+ "transaction_signing_by_agents":false,
+ "owner_wallet_signing_required":true,
+ "supported_connection_families":{
+  "evm":{"candidate":"WalletConnect-compatible provider / MetaMask browser provider","chains":[],"status":"ADAPTER_DESIGN_ONLY"},
+  "trust_wallet":{"candidate":"WalletConnect-supported connection flow","chains":[],"status":"ADAPTER_DESIGN_ONLY"},
+  "solana":{"candidate":"Solana wallet-adapter read-only account discovery","chains":[],"status":"ADAPTER_DESIGN_ONLY"}
+ },
+ "allowed_observations":["public_address_after_consent","chain_id","native_balance","token_balances_after_explicit_chain_and_contract_allowlist","public_transaction_history"],
+ "prohibited":["request_seed_phrase","request_private_key","export_signing_key","agent_sign_transaction","unbounded_session_key","unreviewed_contract_interaction"],
+ "live_execution":{"enabled":false,"requires_separate_owner_program":true,"requires_independent_security_review":true,"requires_regulatory_review":true},
+ "chain_allowlist":[],
+ "token_allowlist":[],
+ "notes":"No wallet provider, chain RPC, account, API key or funds are connected by this manifest. Read-only adapters must be implemented and reviewed before connection."
+}

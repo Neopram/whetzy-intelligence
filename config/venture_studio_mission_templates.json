@@ -1,0 +1,352 @@
+{
+  "schema_version": "1.0.0",
+  "as_of": "2026-11-28",
+  "division_id": "wi-business-ventures-revenue",
+  "status": "DRAFT_PROPOSALS_NOT_ACTIVATED",
+  "default_budget_eur": 0,
+  "global_controls": {
+    "customer_contact_enabled": false,
+    "external_publication_enabled": false,
+    "paid_spend_enabled": false,
+    "contract_commitment_enabled": false,
+    "production_deployment_enabled": false,
+    "whetzy_data_access_enabled": false,
+    "whetzy_production_write_enabled": false,
+    "customer_data_ingestion_enabled": false,
+    "requires_fgt_stage_approval": true,
+    "requires_independent_qa_before_pilot": true,
+    "data_scope_initial": "PUBLIC_OR_SYNTHETIC_ONLY"
+  },
+  "metrics_contract": {
+    "revenue_states": [
+      "lead",
+      "forecast",
+      "booked",
+      "invoiced",
+      "settled",
+      "collected",
+      "refunded",
+      "recognized"
+    ],
+    "profitability_rule": "Do not infer profit from bookings or invoices. Reconcile collected and refunded money against documented attributable costs.",
+    "minimum_metrics": [
+      "qualified_opportunities",
+      "validated_customer_problem",
+      "prototype_acceptance",
+      "delivery_quality",
+      "collected_revenue",
+      "contribution_margin",
+      "customer_retention",
+      "human_hours_saved"
+    ],
+    "baseline_policy": "No target values are invented. Record baseline and source evidence before setting targets."
+  },
+  "mission_templates": [
+    {
+      "mission_template_id": "BV-AI-AUTOMATION-WORKFLOW-AUDIT",
+      "studio_id": "ai-automation-studio",
+      "name": "AI Automation Workflow Audit",
+      "status": "DRAFT_PROPOSAL",
+      "customer_hypothesis": "SMBs and internal teams with repeatable manual workflows may benefit from bounded automation.",
+      "problem_hypothesis": "Manual handoffs and repetitive data entry consume measurable staff time and create avoidable defects.",
+      "scope": [
+        "map one Owner-supplied or publicly described workflow",
+        "identify deterministic automation candidates",
+        "document data and security boundaries",
+        "design a EUR 0 sandbox pilot"
+      ],
+      "deliverables": [
+        "current-state workflow map",
+        "automation opportunity shortlist",
+        "risk and control checklist",
+        "sandbox test plan",
+        "estimated time-saved hypothesis with uncertainty"
+      ],
+      "evidence_requirements": [
+        "source-bound process description",
+        "reproducible workflow steps",
+        "documented baseline or explicit UNKNOWN",
+        "no private customer data in initial discovery"
+      ],
+      "acceptance_criteria": [
+        "all recommendations trace to source evidence",
+        "no production credentials or network writes",
+        "no paid provider or connector required",
+        "independent technical and security review"
+      ],
+      "success_metrics": [
+        "qualified_opportunities",
+        "validated_customer_problem",
+        "prototype_acceptance",
+        "delivery_quality",
+        "human_hours_saved",
+        "contribution_margin"
+      ],
+      "budget_eur": 0,
+      "controls": {
+        "customer_contact": false,
+        "external_publication": false,
+        "paid_spend": false,
+        "contract_commitment": false,
+        "production_deployment": false,
+        "whetzy_access": "NONE",
+        "data_scope": "PUBLIC_OR_OWNER_SUPPLIED_NON_SENSITIVE"
+      }
+    },
+    {
+      "mission_template_id": "BV-MARKET-INTELLIGENCE-OPPORTUNITY-BRIEF",
+      "studio_id": "market-intelligence",
+      "name": "Market Intelligence Opportunity Brief",
+      "status": "DRAFT_PROPOSAL",
+      "customer_hypothesis": "Niche operators may pay for evidence-rich market, competitor and opportunity analysis when decisions are costly or poorly informed.",
+      "problem_hypothesis": "Public information is fragmented, stale or difficult to compare, delaying market decisions.",
+      "scope": [
+        "select one narrow market hypothesis",
+        "collect only permitted public sources",
+        "map competitors, alternatives and buyer problem hypotheses",
+        "estimate market ranges with explicit uncertainty"
+      ],
+      "deliverables": [
+        "source and rights register",
+        "competitor map",
+        "buyer problem hypotheses",
+        "market-sizing scenarios",
+        "validation questions and stop criteria"
+      ],
+      "evidence_requirements": [
+        "source timestamps and provenance",
+        "license/terms review",
+        "independent corroboration for material claims",
+        "separate facts, estimates and hypotheses"
+      ],
+      "acceptance_criteria": [
+        "no unlicensed data redistribution",
+        "no unsupported TAM/SAM/SOM certainty",
+        "no external outreach without FGT approval",
+        "independent research-methodology review"
+      ],
+      "success_metrics": [
+        "qualified_opportunities",
+        "source_quality",
+        "validated_customer_problem",
+        "time_to_first_evidence",
+        "conversion_to_pilot"
+      ],
+      "budget_eur": 0,
+      "controls": {
+        "customer_contact": false,
+        "external_publication": false,
+        "paid_spend": false,
+        "contract_commitment": false,
+        "production_deployment": false,
+        "whetzy_access": "NONE",
+        "data_scope": "PUBLIC_ONLY"
+      }
+    },
+    {
+      "mission_template_id": "BV-DIGITAL-SOLUTION-SANDBOX-PROTOTYPE",
+      "studio_id": "digital-solutions-studio",
+      "name": "Digital Solutions Sandbox Prototype",
+      "status": "DRAFT_PROPOSAL",
+      "customer_hypothesis": "Operators with a validated workflow problem may need a small web tool or API rather than a full platform.",
+      "problem_hypothesis": "A narrow digital workflow can be tested faster and cheaper with a constrained prototype.",
+      "scope": [
+        "write a testable technical brief",
+        "define architecture and acceptance tests",
+        "build an isolated local sandbox prototype",
+        "perform independent code and security review"
+      ],
+      "deliverables": [
+        "technical specification",
+        "architecture and threat model",
+        "sandbox prototype",
+        "automated test report",
+        "handoff and rollback notes"
+      ],
+      "evidence_requirements": [
+        "validated problem evidence",
+        "explicit data-classification decision",
+        "dependency and license inventory",
+        "reproducible build instructions"
+      ],
+      "acceptance_criteria": [
+        "no production deployment",
+        "no secrets in source or model prompts",
+        "no customer data until tenant isolation is reviewed",
+        "all tests run in sandbox"
+      ],
+      "success_metrics": [
+        "prototype_acceptance",
+        "delivery_quality",
+        "defect_rate",
+        "time_to_first_prototype",
+        "support_burden",
+        "contribution_margin"
+      ],
+      "budget_eur": 0,
+      "controls": {
+        "customer_contact": false,
+        "external_publication": false,
+        "paid_spend": false,
+        "contract_commitment": false,
+        "production_deployment": false,
+        "whetzy_access": "NONE",
+        "data_scope": "PUBLIC_OR_SYNTHETIC_ONLY"
+      }
+    },
+    {
+      "mission_template_id": "BV-CREATIVE-GROWTH-DRAFT-KIT",
+      "studio_id": "creative-growth-studio",
+      "name": "Creative & Growth Draft Kit",
+      "status": "DRAFT_PROPOSAL",
+      "customer_hypothesis": "A defined audience with a validated problem may respond to a coherent content and distribution system.",
+      "problem_hypothesis": "Unstructured messaging and inconsistent assets make it hard to test positioning and generate qualified interest.",
+      "scope": [
+        "define audience and positioning hypotheses",
+        "prepare content and creative variations",
+        "design an organic measurement plan",
+        "identify claims needing substantiation"
+      ],
+      "deliverables": [
+        "message hierarchy",
+        "content calendar draft",
+        "creative asset briefs",
+        "SEO/distribution checklist",
+        "measurement plan and claim register"
+      ],
+      "evidence_requirements": [
+        "source-backed product claims",
+        "audience hypothesis and exclusions",
+        "asset provenance/licensing",
+        "privacy-safe tracking plan"
+      ],
+      "acceptance_criteria": [
+        "drafts only; no external publishing",
+        "no ad spend or paid promotion",
+        "no fabricated testimonials or results",
+        "Owner approves every public claim and channel"
+      ],
+      "success_metrics": [
+        "qualified_leads",
+        "conversion_rate",
+        "content_engagement",
+        "customer_acquisition_cost",
+        "retention",
+        "attributed_collected_revenue"
+      ],
+      "budget_eur": 0,
+      "controls": {
+        "customer_contact": false,
+        "external_publication": false,
+        "paid_spend": false,
+        "contract_commitment": false,
+        "production_deployment": false,
+        "whetzy_access": "NONE",
+        "data_scope": "PUBLIC_OR_OWNER_SUPPLIED_NON_SENSITIVE"
+      }
+    },
+    {
+      "mission_template_id": "BV-BI-AS-A-SERVICE-DASHBOARD-PROTOTYPE",
+      "studio_id": "business-intelligence-as-a-service",
+      "name": "Business Intelligence Dashboard Prototype",
+      "status": "DRAFT_PROPOSAL",
+      "customer_hypothesis": "Teams with recurring decision bottlenecks may value a dashboard that reconciles a small set of trusted business metrics.",
+      "problem_hypothesis": "Fragmented metrics and inconsistent definitions lead to slow or contradictory decisions.",
+      "scope": [
+        "define metric dictionary and data lineage",
+        "use synthetic or permitted public sample data",
+        "build a local dashboard prototype",
+        "document tenant isolation and retention design"
+      ],
+      "deliverables": [
+        "metric dictionary",
+        "source-to-metric lineage",
+        "sandbox dashboard",
+        "data-quality report",
+        "customer isolation and privacy checklist"
+      ],
+      "evidence_requirements": [
+        "explicit metric definitions",
+        "source permission and provenance",
+        "synthetic/public sample dataset",
+        "privacy threat model and retention policy"
+      ],
+      "acceptance_criteria": [
+        "no customer dataset ingestion before independent tenant-isolation review",
+        "no cross-client data exposure",
+        "no production credentials",
+        "Owner approves any client pilot"
+      ],
+      "success_metrics": [
+        "data_accuracy",
+        "dashboard_reliability",
+        "decision_latency",
+        "customer_retention",
+        "gross_margin",
+        "contribution_margin"
+      ],
+      "budget_eur": 0,
+      "controls": {
+        "customer_contact": false,
+        "external_publication": false,
+        "paid_spend": false,
+        "contract_commitment": false,
+        "production_deployment": false,
+        "whetzy_access": "NONE",
+        "data_scope": "PUBLIC_OR_SYNTHETIC_ONLY"
+      }
+    },
+    {
+      "mission_template_id": "BV-DIGITAL-PRODUCTS-MICROSAAS-VALIDATION-PACK",
+      "studio_id": "digital-products-micro-saas",
+      "name": "Digital Products & Micro-SaaS Validation Pack",
+      "status": "DRAFT_PROPOSAL",
+      "customer_hypothesis": "A narrow, recurring problem may support a repeatable product if demand, usage frequency and willingness to pay are independently verified.",
+      "problem_hypothesis": "Potential product ideas are often built before recurring demand and retention drivers are understood.",
+      "scope": [
+        "rank one problem hypothesis with evidence",
+        "map alternatives and switching costs",
+        "design a low-cost prototype",
+        "define activation, retention and willingness-to-pay experiments"
+      ],
+      "deliverables": [
+        "problem and competitor dossier",
+        "MVP scope and exclusions",
+        "prototype brief",
+        "unit-economics assumptions",
+        "validation and kill-criteria plan"
+      ],
+      "evidence_requirements": [
+        "independent problem evidence",
+        "clearly labeled pricing hypotheses",
+        "source-backed market claims",
+        "security/privacy/IP and license issue register"
+      ],
+      "acceptance_criteria": [
+        "no public launch or checkout activation",
+        "no payment collection",
+        "no pricing promise or contract",
+        "Owner approves any buyer contact or pilot"
+      ],
+      "success_metrics": [
+        "validated_customer_problem",
+        "activation_rate",
+        "retention",
+        "churn",
+        "average_revenue_per_user",
+        "support_burden",
+        "contribution_margin"
+      ],
+      "budget_eur": 0,
+      "controls": {
+        "customer_contact": false,
+        "external_publication": false,
+        "paid_spend": false,
+        "contract_commitment": false,
+        "production_deployment": false,
+        "whetzy_access": "NONE",
+        "data_scope": "PUBLIC_OR_SYNTHETIC_ONLY"
+      }
+    }
+  ]
+}

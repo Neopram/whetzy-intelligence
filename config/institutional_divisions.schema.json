@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WI Institutional Divisions and Portfolio Boundary",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "as_of",
+    "authority",
+    "status",
+    "purpose",
+    "divisions",
+    "portfolio_businesses",
+    "shared_service_departments",
+    "invariants"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "as_of": {
+      "type": "string",
+      "format": "date"
+    },
+    "authority": {
+      "const": "FGT"
+    },
+    "status": {
+      "const": "TARGET_OPERATING_MODEL_WITH_MACHINE_READABLE_MAPPING"
+    },
+    "purpose": {
+      "type": "string"
+    },
+    "divisions": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "status",
+          "mandate",
+          "department_ids",
+          "owner_authority",
+          "autonomy"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "mandate": {
+            "type": "string"
+          },
+          "department_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "shared_service_department_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "studio_registry": {
+            "type": "string"
+          },
+          "division_lead_position": {
+            "type": "string"
+          },
+          "owner_authority": {
+            "const": "FGT"
+          },
+          "autonomy": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "portfolio_businesses": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "compartment": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "shared_service_departments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "department_id",
+          "purpose"
+        ],
+        "properties": {
+          "department_id": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "invariants": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": true
+}

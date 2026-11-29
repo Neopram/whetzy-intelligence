@@ -1,0 +1,312 @@
+{
+  "schema_version": "1.0.0",
+  "as_of": "2026-11-28",
+  "completion_policy": "A leap is complete only when integrated, independently tested, secure, operationally observed and accepted. Code or a UI panel alone is not completion.",
+  "leaps": [
+    {
+      "number": 1,
+      "name": "Runtime and orchestration",
+      "status": "FOUNDATION_IMPLEMENTED_NOT_ACTIVATED",
+      "evidence": [
+        "runtime kernel",
+        "explicit runtime host factory",
+        "bounded worker supervisor",
+        "owner-approved runtime version assignment"
+      ],
+      "remaining": [
+        "assessed principal roster",
+        "free provider activation",
+        "host launch",
+        "worker heartbeat and recovery drills"
+      ]
+    },
+    {
+      "number": 2,
+      "name": "Continuous intelligence and coordination",
+      "status": "FOUNDATION_IMPLEMENTED_TRANSPORT_PARTIAL",
+      "evidence": [
+        "durable coordination fabric",
+        "owner-authenticated message queue",
+        "public web research intake"
+      ],
+      "remaining": [
+        "authenticated agent inbox sessions",
+        "agent reply transport",
+        "cross-process event delivery and reconciliation"
+      ]
+    },
+    {
+      "number": 3,
+      "name": "Owner Command Center",
+      "status": "PARTIAL",
+      "evidence": [
+        "Founder Direct Line UI",
+        "agent profile to conversation navigation",
+        "priority and message threads"
+      ],
+      "remaining": [
+        "live agent protocol/status panel",
+        "approval workflow for all decision classes",
+        "delegated deputy UI and signed grant lifecycle"
+      ]
+    },
+    {
+      "number": 4,
+      "name": "Memory and learning",
+      "status": "FOUNDATION_IMPLEMENTED",
+      "evidence": [
+        "versioned learning proposals",
+        "two independent reviews",
+        "owner promotion",
+        "private/shared memory metadata",
+        "quarantined public research"
+      ],
+      "remaining": [
+        "connect all worker interactions to proposals",
+        "memory retrieval integration in runtime",
+        "retention and rollback drills"
+      ]
+    },
+    {
+      "number": 5,
+      "name": "Universal agent development",
+      "status": "AUDIT_PLAN_IMPLEMENTED",
+      "evidence": [
+        "universal competency audit",
+        "expanded skill taxonomy",
+        "AQIL risk competency matrix",
+        "independent assessment gate"
+      ],
+      "remaining": [
+        "assess individual agents",
+        "populate mentor network",
+        "validated learning curricula and proficiency records"
+      ]
+    },
+    {
+      "number": 6,
+      "name": "Whetzy Acceleration",
+      "status": "CONTROLLED_PIPELINE_IMPLEMENTED",
+      "evidence": [
+        "Whetzy stewardship proposals",
+        "lesson and interface mission templates",
+        "read-only-first integration policy"
+      ],
+      "remaining": [
+        "real Whetzy data connector",
+        "isolated implementation integration",
+        "end-to-end QA and owner-reviewed releases"
+      ]
+    },
+    {
+      "number": 7,
+      "name": "WI Venture Foundry",
+      "status": "PIPELINE_IMPLEMENTED_NOT_COMMERCIALIZED",
+      "evidence": [
+        "opportunity pipeline",
+        "unit-economics mission templates",
+        "zero-spend prototype gate"
+      ],
+      "remaining": [
+        "buyer validation",
+        "MVP pilot",
+        "first paying customer",
+        "attributable contribution margin"
+      ]
+    },
+    {
+      "number": 8,
+      "name": "AQIL research institution",
+      "status": "RESEARCH_FOUNDATION_IMPLEMENTED",
+      "evidence": [
+        "research-only signal science",
+        "forecast validation",
+        "portfolio concentration and stress analytics",
+        "risk competency matrix"
+      ],
+      "remaining": [
+        "licensed market data",
+        "independent strategy tournament",
+        "validated out-of-sample paper trading"
+      ]
+    },
+    {
+      "number": 9,
+      "name": "Wallet and trading connectivity",
+      "status": "DESIGN_AND_OFFLINE_ANALYTICS_ONLY",
+      "evidence": [
+        "non-custodial wallet manifest",
+        "offline portfolio risk analytics",
+        "HFT measurement and execution risk charter"
+      ],
+      "remaining": [
+        "audited read-only wallet adapters",
+        "chain/venue data",
+        "paper execution replay",
+        "separate regulatory/security launch program"
+      ]
+    },
+    {
+      "number": 10,
+      "name": "Institutional hardening and launch",
+      "status": "NOT_READY",
+      "evidence": [
+        "default-deny policy",
+        "hash-chain ledger",
+        "security contracts and runbooks"
+      ],
+      "remaining": [
+        "full CI on functioning runner",
+        "browser E2E",
+        "security audit",
+        "backup/restore drills",
+        "incident and kill-switch drills",
+        "Owner staged activation"
+      ]
+    }
+  ],
+  "release_state": {
+    "all_prs_merged": false,
+    "agents_active": false,
+    "model_provider_enabled": false,
+    "public_search_enabled": false,
+    "wallet_connected": false,
+    "live_trading_enabled": false,
+    "production_ready": false
+  },
+  "current_release_candidate": {
+    "snapshot_kind": "PR metadata snapshot immediately before status-registry commit",
+    "pull_request": 25,
+    "status": "OPEN_DRAFT_UNMERGED",
+    "branch": "integration/wi-single-release-2026-11-28",
+    "head_sha": "f3fa9a7666c23cc1c3416eeb115a80e27d7ebb4b",
+    "base_branch": "main",
+    "base_sha": "bb51d49097b9f0c00734f32b4b05570a9b5349ec",
+    "commits_ahead_of_main": 2737,
+    "commits_behind_main": 0,
+    "changed_files": 518,
+    "additions": 93778,
+    "deletions": 1196,
+    "github_mergeable_signal": true,
+    "mergeability_note": "Mergeability is only a conflict signal, not test, security, acceptance or deployment approval.",
+    "open_pr_count": 16,
+    "open_source_pr_count": 15,
+    "exact_head_test_execution": "NOT_EXECUTED_PENDING_OWNER_REQUESTED_LOCAL_FINAL_RUN",
+    "exact_head_workflow_runs": "NO_PULL_REQUEST_WORKFLOW_RUN_RETURNED",
+    "main_modified": false,
+    "note": "Snapshot will be one status commit behind this file write; re-fetch the live head before local checkout and tests."
+  },
+  "pr_provenance": {
+    "merged_into_main": [
+      2,
+      5,
+      6,
+      7,
+      9
+    ],
+    "merged_into_non_main_branch_and_ported": [
+      3,
+      4
+    ],
+    "closed_unmerged_superseded": [
+      1
+    ],
+    "source_prs_still_open": [
+      8,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      22,
+      23,
+      24
+    ],
+    "canonical_release_pr": 25
+  },
+  "wave_program": {
+    "canonical_wave_count": 12,
+    "waves": "W0-W11",
+    "current_wave": "W0",
+    "current_wave_status": "IN_PROGRESS",
+    "wave_status_snapshot": {
+      "in_progress": 11,
+      "blocked": 1,
+      "complete": 0
+    },
+    "unclosed_wave_count": 12,
+    "subsequent_waves_after_current_closes": 11,
+    "definition_of_done": "Integrated, independently tested, secure, operationally observed and accepted.",
+    "note": "A sequencing closure is not wave acceptance. W11 remains blocked by exact-SHA verification, security/recovery evidence, deployment controls and operational drills."
+  },
+  "acceptance_registry": {
+    "path": "config/master_continuation_acceptance.json",
+    "records": 213,
+    "unique_ids": 213,
+    "statuses": {
+      "PASS": 4,
+      "IN_PROGRESS": 140,
+      "NOT_STARTED": 67,
+      "BLOCKED": 2,
+      "WAIVED": 0
+    },
+    "identifier_reconciliation": {
+      "g6_16": "Venture and product decision governance",
+      "g6_20": "External Provider Identity and Capability Dossiers",
+      "unique": true,
+      "regression_test": "tests/test_master_continuation_acceptance.py"
+    }
+  },
+  "business_ventures_revenue": {
+    "status": "DIVISION_STUDIOS_AND_DRAFT_MISSION_CATALOG_INTEGRATED_NOT_OPERATIONAL",
+    "studios": 6,
+    "candidate_profile_references": 23,
+    "draft_mission_templates": 6,
+    "commercial_director": "VACANT",
+    "studio_leads": "VACANT",
+    "active_assignments": 0,
+    "default_budget_eur": 0,
+    "customer_contact_enabled": false,
+    "paid_spend_enabled": false,
+    "production_deployment_enabled": false,
+    "whetzy": "SEPARATE_PORTFOLIO_BUSINESS_COMPARTMENT",
+    "agent_profiles": 39,
+    "academy_curricula": 46,
+    "agent_learning_paths": 39,
+    "enrollments": 0,
+    "qualifications_verified": 0
+  },
+  "config_validation": {
+    "json_files_checked": 69,
+    "valid_json_files": 69,
+    "parse_failures": 0,
+    "validation_scope": "Previous 67-file config parse sweep plus individually JSON-parsed two new venture mission template files and refreshed acceptance/status registries. Full schema-instance validation remains a local final gate."
+  },
+  "governance_decision_gates": {
+    "g6_16": "IN_PROGRESS",
+    "venture_sensitive_stages": [
+      "OWNER_DECISION",
+      "APPROVED_PILOT",
+      "REJECTED",
+      "PARKED"
+    ],
+    "venture_required_refs": [
+      "venture:<venture_id>",
+      "venture-stage:<target>"
+    ],
+    "release_required_refs": [
+      "release-version:<version_id>",
+      "release-manifest-sha256:<manifest_sha256>"
+    ],
+    "single_use_docket_per_venture_transition": true,
+    "single_use_docket_per_release_approval": true,
+    "agent_docket_detail_requires_active_body_seat": true,
+    "tests": "AUTHORED_NOT_EXECUTED"
+  }
+}

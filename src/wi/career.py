@@ -4,7 +4,7 @@ Career rank/position/skills are intentionally separate from clearance and permis
 The append-only ledger remains the source of historical truth.
 """
 from __future__ import annotations
-from collections import defaultdict
+from pathlib import Path
 from typing import Any
 from .ledger import EventLedger
 
@@ -28,8 +28,11 @@ class CareerService:
         missing=[k for k in keys if not isinstance(data.get(k),str) or not data[k].strip()]
         if missing:raise ValueError("Required fields missing: "+", ".join(missing))
 
-    def record(self,*,agent_id:str,event_type:str,actor_id:str,actor_version:str,
-               department:str,payload:dict[str,Any]):
+    def _validate_record(self,*,agent_id:str,event_type:str,actor_id:str,actor_version:str,
+                         department:str,payload:dict[str,Any])->None:
+        self._required({"agent_id":agent_id,"actor_id":actor_id,
+            "actor_version":actor_version,"department":department},
+            "agent_id","actor_id","actor_version","department")
         if event_type not in CAREER_EVENTS:raise ValueError("Unsupported career event")
         if not isinstance(payload,dict):raise ValueError("payload must be a dictionary")
         if event_type=="career.state.changed":
@@ -50,8 +53,27 @@ class CareerService:
             if payload["result"]!="PASS":raise ValueError("Runtime migration must pass before promotion")
         elif event_type=="career.retired":
             self._required(payload,"reason","credential_revocation_ref")
+
+    def record(self,*,agent_id:str,event_type:str,actor_id:str,actor_version:str,
+               department:str,payload:dict[str,Any]):
+        self._validate_record(agent_id=agent_id,event_type=event_type,actor_id=actor_id,
+            actor_version=actor_version,department=department,payload=payload)
         return self.ledger.append(actor_id=actor_id,actor_version=actor_version,domain=department,
             event_type=event_type,aggregate_id=agent_id,correlation_id=agent_id,payload=payload)
+
+    def record_in_transaction(self,db,*,agent_id:str,event_type:str,actor_id:str,
+                              actor_version:str,department:str,payload:dict[str,Any]):
+        """Append a validated career event within a caller-owned domain transaction."""
+        if not db.in_transaction:
+            raise ValueError("CareerService requires an active caller-owned transaction")
+        actual_database=db.execute("PRAGMA database_list").fetchone()[2]
+        if not actual_database or Path(actual_database).resolve()!=Path(self.ledger.database).resolve():
+            raise ValueError("CareerService and caller transaction must share one database")
+        self._validate_record(agent_id=agent_id,event_type=event_type,actor_id=actor_id,
+            actor_version=actor_version,department=department,payload=payload)
+        return self.ledger.append_in_transaction(db,actor_id=actor_id,actor_version=actor_version,
+            domain=department,event_type=event_type,aggregate_id=agent_id,
+            correlation_id=agent_id,payload=payload)
 
     def institutional_cv(self,agent_id:str)->dict[str,Any]:
         events=self.ledger.list_events(aggregate_id=agent_id,limit=10000)
@@ -76,7 +98,8 @@ class CareerService:
                 if p.get("skill_id") in skills:skills[p["skill_id"]]["status"]="STALE"
             elif event.event_type=="career.skill.revalidated":
                 if p.get("skill_id") in skills:skills[p["skill_id"]]["status"]="VERIFIED"
-        latest_state=next((e.payload["state"] for e in reversed(events) if e.event_type=="career.state.changed"),"UNKNOWN")
+        latest_state=next((e.payload["state"] for e in reversed(events)
+            if e.event_type=="career.state.changed"),"UNKNOWN")
         return {"agent_id":agent_id,"career_state":latest_state,"event_count":len(events),
             "verified_skills":skills,"positions":positions,"runtime_generations":runtime_generations,
             "timeline":timeline,"source":"append_only_event_ledger",

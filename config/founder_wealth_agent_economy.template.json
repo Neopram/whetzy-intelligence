@@ -1,0 +1,150 @@
+{
+  "schema_version": "1.0.0",
+  "policy_id": "WI-FOUNDER-WEALTH-AGENT-ECONOMY",
+  "status": "DESIGN_ONLY",
+  "currency": "EUR",
+  "initial_budget_eur": 0,
+  "ownership_domains": [
+    {
+      "id": "WI_INSTITUTIONAL",
+      "owner": "WI_LEGAL_ENTITY_PENDING",
+      "ledger": "WI_BOOKS",
+      "data_scope": "institutional",
+      "default_access": "DENY"
+    },
+    {
+      "id": "FOUNDER_PERSONAL",
+      "owner": "FOUNDER",
+      "ledger": "FOUNDER_BOOKS_EXTERNAL_OR_SEPARATE",
+      "data_scope": "personal",
+      "default_access": "DENY"
+    }
+  ],
+  "cross_domain_policy": {
+    "transfers_allowed": false,
+    "shared_wallets_allowed": false,
+    "shared_bank_accounts_allowed": false,
+    "shared_signing_keys_allowed": false,
+    "cross_domain_netting_allowed": false,
+    "analytics_only_comparison_allowed": true,
+    "require_explicit_owner_mandate_for_any_future_connector": true
+  },
+  "token_design": {
+    "status": "NOT_ISSUED",
+    "public_or_private_sale_enabled": false,
+    "minting_enabled": false,
+    "transfers_enabled": false,
+    "trading_enabled": false,
+    "wallet_integration_enabled": false,
+    "proposed_max_supply": 100000000,
+    "proposed_allocations_percent": {
+      "founder_owner": 40,
+      "agent_economy_reserve": 20,
+      "wi_treasury": 15,
+      "human_contributors": 10,
+      "liquidity_market_operations": 10,
+      "community_ecosystem_grants": 5
+    },
+    "agent_reserve": {
+      "units_proposed": 20000000,
+      "status": "UNALLOCATED_DESIGN_RESERVE",
+      "agents_are_not_legal_persons_by_default": true,
+      "no_agent_private_keys": true,
+      "no_agent_wallet_custody": true,
+      "no_automatic_mint_or_transfer": true,
+      "reward_rights_require_human_or_legal_counterparty_and_contract": true
+    }
+  },
+  "contribution_scoring": {
+    "status": "PROPOSED_NOT_ACTIVE",
+    "weights_percent": {
+      "verified_economic_outcomes": 25,
+      "quality_and_reliability": 20,
+      "peer_review": 15,
+      "specializations_and_achievements": 15,
+      "innovation": 10,
+      "collaboration_and_mentoring": 10,
+      "security_and_compliance": 5
+    },
+    "anti_collusion_controls": [
+      "independent_evidence",
+      "reviewer_identity_separation",
+      "duplicate_deliverable_detection",
+      "reciprocal_vote_detection",
+      "appeal_window",
+      "auditable_score_revisions"
+    ],
+    "self_scoring_allowed": false,
+    "peer_votes_alone_sufficient": false,
+    "rewards_payable_to_ai_agent": false
+  },
+  "profit_distribution": {
+    "status": "ILLUSTRATIVE_POLICY_ONLY",
+    "proposed_percent": {
+      "founder_owner": 70,
+      "institutional_reinvestment": 20,
+      "stability_reserve": 7,
+      "contributor_incentives": 3
+    },
+    "enabled": false,
+    "prerequisites": [
+      "legal_entity_and_governing_documents",
+      "posted_and_reconciled_books",
+      "tax_and_liability_provisions",
+      "solvency_and_reserve_test",
+      "cash_available_test",
+      "owner_approval",
+      "independent_review"
+    ],
+    "unrealized_gains_distributable": false,
+    "revenue_is_not_profit": true,
+    "accounting_profit_is_not_automatically_distributable_cash": true
+  },
+  "personal_portfolio_intelligence": {
+    "status": "NOT_CONNECTED",
+    "default_access": "NO_CONNECTOR",
+    "target_initial_mode": "READ_ONLY_AFTER_EXPLICIT_OWNER_SETUP",
+    "live_orders_enabled": false,
+    "leverage_enabled": false,
+    "withdrawals_enabled": false,
+    "deposits_enabled": false,
+    "transfers_enabled": false,
+    "signing_enabled": false
+  },
+  "reserved_actions": [
+    "legal_commitments",
+    "entity_formation",
+    "token_issuance",
+    "token_sale",
+    "minting",
+    "token_transfers",
+    "wallet_signing",
+    "custody",
+    "withdrawals",
+    "deposits",
+    "bank_transfers",
+    "exchange_orders",
+    "leverage",
+    "paid_services",
+    "external_publication",
+    "production_release",
+    "cross_domain_fund_movement"
+  ],
+  "operational_controls": {
+    "default_deny": true,
+    "owner_authority_final": true,
+    "dual_control_for_financial_changes": true,
+    "proposer_cannot_approve_own_action": true,
+    "append_only_audit_required": true,
+    "idempotency_required": true,
+    "kill_switches": [
+      "agent_economy",
+      "token_system",
+      "institutional_treasury",
+      "personal_portfolio_connectors",
+      "marketplace",
+      "external_providers"
+    ],
+    "zero_budget_mode": true
+  }
+}
