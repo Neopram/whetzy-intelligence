@@ -228,3 +228,7 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 
  
 - [JARVIS MissionContract v1 schema](WI_JARVIS_MISSION_CONTRACT_SCHEMA_2026-11-29.md) and [pure builder implementation](../src/wi/agent_operating_system.py) — deterministic non-authorizing contract, structured input only; tests authored / not executed.
+
+ 
+- [JARVIS MissionContract v1](WI_JARVIS_MISSION_CONTRACT_SCHEMA_2026-11-29.md) — pure builder, Founder Direct Line source binding, Owner PREPARE audit and non-dispatching preview endpoint.
+- Implementation: [jarvis_mission_contracts.py](../src/wi/jarvis_mission_contracts.py), [Mission Control route](../src/wi/mission_control.py), [service regression tests](../tests/test_jarvis_mission_contracts.py).
