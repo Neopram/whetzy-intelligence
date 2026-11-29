@@ -243,3 +243,5 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [Provider Invocation Outcome Integrity](WI_PROVIDER_INVOCATION_OUTCOME_INTEGRITY_2026-11-29.md) — P0 design and implementation record for preventing blind provider re-execution after uncertain results.
 - [Independent Review Reservation & Conflict Controls](WI_INDEPENDENT_REVIEW_RESERVATION_AND_CONFLICT_CONTROLS_2026-11-29.md) — additive reviewer reservation and conflict-of-interest design over canonical TaskScheduler/task_submissions.
 - [JARVIS Executive Mission Pipeline Integration](WI_JARVIS_EXECUTIVE_MISSION_PIPELINE_INTEGRATION_2026-11-29.md) — authenticated Founder request → MissionContract → plan preview → exact FGT ratification → canonical dispatch → reviewed result.
+
+- [WI OS Deep System Assurance Atlas — 120 probes](WI_OS_DEEP_SYSTEM_ASSURANCE_ATLAS_2026-11-29.md) — overlooked boot, time, process, storage, security, resource, update, accessibility and business-integrity acceptance checks. All start UNVERIFIED.
