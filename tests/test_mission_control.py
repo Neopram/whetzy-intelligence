@@ -2493,7 +2493,7 @@ class MissionControlHttpTests(unittest.TestCase):
             result=json.loads(response.read())
         self.assertEqual(result["payloads_erased"],1)
         self.assertEqual(observed,[True])
-        revoked=original and self.server.owner_sessions.issue()
+        revoked=self.server.owner_sessions.issue()
         original(revoked)
         self.server.owner_sessions.revoke(revoked)
         with self.assertRaises(HTTPError) as denied:
