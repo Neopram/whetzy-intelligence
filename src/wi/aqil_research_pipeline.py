@@ -21,10 +21,16 @@ def _time(v,field):
 
 class AQILResearchPipeline:
  OWNER_ID="FGT"
+ def _connect(self) -> sqlite3.Connection:
+     db = sqlite3.connect(self.database, timeout=10)
+     db.execute("PRAGMA foreign_keys = ON")
+     db.execute("PRAGMA busy_timeout = 10000")
+     return db
+
  def __init__(self,database:str,*,owner_sessions:Any,owner_id="FGT"):
   if owner_sessions is None or owner_id!=self.OWNER_ID:raise ValueError("FGT Owner session authority is required")
   self.database=str(Path(database).resolve());self.owner_sessions=owner_sessions
-  with sqlite3.connect(self.database) as db:
+  with self._connect() as db:
    db.executescript("""BEGIN IMMEDIATE;
    CREATE TABLE IF NOT EXISTS aqil_research_run_plans(
     run_id TEXT PRIMARY KEY,experiment_id TEXT NOT NULL,experiment_manifest_sha256 TEXT NOT NULL,
@@ -84,7 +90,7 @@ class AQILResearchPipeline:
     "validation_start":vs.isoformat(),"validation_end":ve.isoformat()})
    previous_validation_end=ve
   if not folds[-1]["validation_end"]:raise AQILResearchPipelineError("At least one validation fold is required")
-  with sqlite3.connect(self.database) as db:
+  with self._connect() as db:
    db.row_factory=sqlite3.Row
    row=db.execute("SELECT manifest_json,manifest_sha256,status FROM aqil_experiment_manifests WHERE experiment_id=?",(experiment_id,)).fetchone()
    if row is None:raise AQILResearchPipelineError("Preregistered experiment does not exist")
@@ -125,7 +131,7 @@ class AQILResearchPipeline:
    "blockers":blockers,"created_at":now}
   raw=json.dumps(manifest,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False)
   digest=hashlib.sha256(raw.encode()).hexdigest()
-  with sqlite3.connect(self.database) as db:
+  with self._connect() as db:
    db.execute("INSERT INTO aqil_research_run_plans VALUES(?,?,?,?,?,'BLOCKED_NOT_EXECUTED_DATA_RIGHTS_UNVERIFIED',0,'NOT_ACCESSED',?)",
     (run_id,experiment_id,row["manifest_sha256"],raw,digest,now))
    db.execute("INSERT INTO aqil_research_run_events VALUES(?,?,?,?,?,?)",
@@ -135,7 +141,7 @@ class AQILResearchPipeline:
    "holdout_access":"NOT_ACCESSED","blockers":blockers}
  def execute_run(self,*,owner_session,run_id):
   self._owner(owner_session)
-  with sqlite3.connect(self.database) as db:
+  with self._connect() as db:
    row=db.execute("SELECT status,execution_enabled FROM aqil_research_run_plans WHERE run_id=?",(run_id,)).fetchone()
   if row is None:raise AQILResearchPipelineError("Research run plan is unavailable")
   return {"run_id":run_id,"status":row[0],"execution_enabled":False,
@@ -143,7 +149,7 @@ class AQILResearchPipeline:
  def snapshot(self,*,owner_session,limit=100):
   self._owner(owner_session)
   if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:raise AQILResearchPipelineError("limit must be between 1 and 200")
-  with sqlite3.connect(self.database) as db:
+  with self._connect() as db:
    db.row_factory=sqlite3.Row
    rows=[dict(x) for x in db.execute("SELECT run_id,experiment_id,experiment_manifest_sha256,run_manifest_sha256,status,execution_enabled,holdout_access,created_at FROM aqil_research_run_plans ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()]
   return {"compartment":"WI_INSTITUTIONAL_RESEARCH","read_only":True,"runs":rows,
