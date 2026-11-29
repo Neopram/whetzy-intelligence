@@ -341,6 +341,66 @@ def whetzy_owner_authority_ready(owner_sessions):
  """Whetzy grant administration requires the canonical authenticated FGT identity."""
  return owner_sessions is not None and getattr(owner_sessions,"owner_id",None)=="FGT"
 
+def load_whetzy_github_app_token_provider(*,root,config_path=None,vault_path=None):
+ """Load a configured Windows DPAPI GitHub App provider without performing network I/O.
+
+ Loading is explicit: callers must opt in and the config must be enabled/READY_TO_CONNECT.
+ A disabled or missing profile returns None; malformed or unsafe enabled profiles fail closed.
+ """
+ config_file=Path(config_path) if config_path is not None else Path(root)/"config"/"whetzy_github_app.json"
+ if not config_file.is_file():
+  return None
+ try:
+  config=json.loads(config_file.read_text(encoding="utf-8"))
+ except (OSError,json.JSONDecodeError) as exc:
+  raise RuntimeHostUnavailable("Whetzy GitHub App configuration is unreadable") from exc
+ if not isinstance(config,dict):
+  raise RuntimeHostUnavailable("Whetzy GitHub App configuration must be an object")
+ if config.get("enabled") is not True:
+  return None
+ if config.get("status")!="READY_TO_CONNECT":
+  raise RuntimeHostUnavailable("Whetzy GitHub App must be explicitly marked READY_TO_CONNECT")
+ if config.get("provider")!="github_app_installation" or config.get("repository")!="Neopram/whetzy":
+  raise RuntimeHostUnavailable("Whetzy GitHub App profile must target the exact approved repository")
+ app_client_id=config.get("app_client_id")
+ installation_id=config.get("installation_id")
+ secret_id=config.get("private_key_secret_id")
+ token_request=config.get("token_request")
+ if not isinstance(app_client_id,str) or not app_client_id.strip():
+  raise RuntimeHostUnavailable("GitHub App client ID is missing")
+ if isinstance(installation_id,bool) or not isinstance(installation_id,int) or installation_id<=0:
+  raise RuntimeHostUnavailable("GitHub App installation ID is missing")
+ if secret_id!="whetzy-github-app-private-key":
+  raise RuntimeHostUnavailable("GitHub App private-key secret reference is not the approved vault entry")
+ if not isinstance(token_request,dict) or token_request.get("repositories")!=["whetzy"] or token_request.get("permissions")!={"contents":"read","metadata":"read"}:
+  raise RuntimeHostUnavailable("GitHub App token request must be restricted to one repository and read-only permissions")
+ if token_request.get("api_version")!="2026-03-10":
+  raise RuntimeHostUnavailable("GitHub App API version must be explicitly pinned to a supported version")
+ if os.name!="nt":
+  raise RuntimeHostUnavailable("The current-user DPAPI GitHub App vault is available only on Windows")
+ vault_config=config.get("credential_vault")
+ if not isinstance(vault_config,dict) or vault_config.get("implementation")!="WindowsDPAPICredentialVault":
+  raise RuntimeHostUnavailable("A current-user Windows DPAPI credential vault is required")
+ if vault_path is None:
+  configured_path=vault_config.get("default_path")
+  if not isinstance(configured_path,str) or not configured_path.strip():
+   raise RuntimeHostUnavailable("GitHub App credential vault path is missing")
+  configured_path=os.path.expandvars(configured_path)
+  if "%" in configured_path:
+   raise RuntimeHostUnavailable("GitHub App credential vault environment path did not resolve")
+  vault_file=Path(configured_path).expanduser()
+ else:
+  vault_file=Path(vault_path).expanduser()
+ try:
+  from .windows_dpapi import WindowsDPAPICredentialVault
+  from .whetzy_github_reader import GitHubAppInstallationTokenProvider
+  vault=WindowsDPAPICredentialVault(vault_file)
+  return GitHubAppInstallationTokenProvider(
+   secret_manager=vault,app_client_id=app_client_id.strip(),
+   installation_id=installation_id,private_key_secret_id=secret_id)
+ except (TypeError,ValueError,OSError) as exc:
+  raise RuntimeHostUnavailable("Could not configure the DPAPI-backed GitHub App token provider") from exc
+
 def resolve_whetzy_github_client(*, existing_client=None, token_provider=None):
  """Resolve one explicitly supplied Whetzy read client without performing network I/O."""
  if existing_client is not None and token_provider is not None:
@@ -397,7 +457,16 @@ def validate_runtime_catalog_grants(*,departments,skills,known_departments,known
   raise RuntimeHostUnavailable("Principal references an unknown skill")
  return tuple(departments),tuple(skills)
 
-def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whetzy_github_client=None,whetzy_github_token_provider=None,artifact_encryption_provider=None,secret_manager_adapter=None,process_manager_adapter=None):
+def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whetzy_github_client=None,whetzy_github_token_provider=None,whetzy_github_app_opt_in=False,whetzy_github_app_config_path=None,whetzy_github_credential_vault_path=None,artifact_encryption_provider=None,secret_manager_adapter=None,process_manager_adapter=None):
+ if not isinstance(whetzy_github_app_opt_in,bool):
+  raise RuntimeHostUnavailable("Whetzy GitHub App opt-in must be boolean")
+ if whetzy_github_app_opt_in:
+  if whetzy_github_client is not None or whetzy_github_token_provider is not None:
+   raise RuntimeHostUnavailable("Do not mix GitHub App profile loading with an injected Whetzy client/provider")
+  whetzy_github_token_provider=load_whetzy_github_app_token_provider(
+   root=root,config_path=whetzy_github_app_config_path,vault_path=whetzy_github_credential_vault_path)
+  if whetzy_github_token_provider is None:
+   raise RuntimeHostUnavailable("Whetzy GitHub App is disabled or not configured")
  whetzy_github_client=resolve_whetzy_github_client(existing_client=whetzy_github_client,token_provider=whetzy_github_token_provider)
  root=Path(root);database=Path(database).resolve()
  secret_bytes=load_runtime_session_secret(secret_manager_adapter)
