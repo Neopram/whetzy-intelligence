@@ -64,6 +64,58 @@ class PrivateDeploymentPolicyTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     resolve_deployment_network_policy("0.0.0.0", env)
 
+    def local_tunnel_env(self):
+        return {
+            "WI_LOCAL_TUNNEL_MODE": "true",
+            "WI_PRIVATE_ALLOWED_HOST": "127.0.0.1:8765",
+            "WI_PRIVATE_ALLOWED_ORIGIN": "https://wi-console.whetzy.com",
+            "WI_OWNER_ACCESS_TOKEN": "owner-bootstrap-" + ("x" * 40),
+            "WI_OWNER_SESSION_SECRET": "session-secret-" + ("y" * 40),
+        }
+
+    def test_local_tunnel_mode_keeps_the_origin_bound_to_loopback(self):
+        policy = resolve_deployment_network_policy(
+            "127.0.0.1", self.local_tunnel_env(), port=8765
+        )
+        self.assertTrue(policy["private_deployment_mode"])
+        self.assertEqual(policy["private_access_mode"], "LOCAL_TRUSTED_TUNNEL")
+        self.assertEqual(policy["private_allowed_host"], "127.0.0.1:8765")
+        self.assertEqual(policy["private_allowed_origin"], "https://wi-console.whetzy.com")
+
+    def test_local_tunnel_mode_rejects_non_loopback_bind_and_upstream_host(self):
+        env = self.local_tunnel_env()
+        with self.assertRaisesRegex(ValueError, "loopback"):
+            resolve_deployment_network_policy("0.0.0.0", env, port=8765)
+        for host in ("wi-core.railway.internal:8765", "localhost:8765", "127.0.0.1:8764"):
+            env = self.local_tunnel_env()
+            env["WI_PRIVATE_ALLOWED_HOST"] = host
+            with self.subTest(host=host):
+                with self.assertRaises(ValueError):
+                    resolve_deployment_network_policy("127.0.0.1", env, port=8765)
+
+    def test_local_tunnel_mode_requires_exact_https_origin_and_owner_secrets(self):
+        for origin in (
+            "http://wi-console.whetzy.com",
+            "https://wi-console.whetzy.com/path",
+            "https://localhost",
+            "",
+        ):
+            env = self.local_tunnel_env()
+            env["WI_PRIVATE_ALLOWED_ORIGIN"] = origin
+            with self.subTest(origin=origin):
+                with self.assertRaises(ValueError):
+                    resolve_deployment_network_policy("127.0.0.1", env, port=8765)
+        env = self.local_tunnel_env()
+        env["WI_OWNER_SESSION_SECRET"] = "short"
+        with self.assertRaisesRegex(ValueError, "WI_OWNER_SESSION_SECRET"):
+            resolve_deployment_network_policy("127.0.0.1", env, port=8765)
+
+    def test_local_tunnel_mode_cannot_be_combined_with_remote_private_mode(self):
+        env = self.local_tunnel_env()
+        env["WI_PRIVATE_DEPLOYMENT"] = "true"
+        with self.assertRaisesRegex(ValueError, "cannot both"):
+            resolve_deployment_network_policy("127.0.0.1", env, port=8765)
+
     def make_handler(self, host, origin=""):
         server = SimpleNamespace(
             private_deployment_mode=True,
