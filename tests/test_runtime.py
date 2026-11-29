@@ -652,4 +652,83 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(self.ledger.verify_chain(),(True,None))
 
 
+
+    def test_mailbox_reply_is_idempotent_and_rejects_message_id_reuse(self):
+        import time
+        period=time.strftime("%Y-%m-%d",time.gmtime())
+        for dimension,scope_id in {"task":"mailbox","department":"coordination"}.items():
+            self.budgets.set_limit(owner_id="owner",dimension=dimension,scope_id=scope_id,
+                period=period,max_units=100000)
+        class CountingMailboxModel:
+            daily_request_limit=5
+            allowed_data_classes=("PUBLIC",)
+            def __init__(self): self.calls=0
+            def generate(self,**kwargs):
+                self.calls+=1
+                return {"text":"One durable answer"}
+        adapter=CountingMailboxModel()
+        self.runtime.adapters["fake"]=adapter
+        message={"message_id":"mail-idempotent-01","sender_id":"auditor",
+            "recipient_id":"researcher","subject":"Review","body":"Please inspect this."}
+        first=self.runtime.generate_mailbox_reply(session_token=self.worker,message=message)
+        second=self.runtime.generate_mailbox_reply(session_token=self.worker,message=message)
+        self.assertEqual(first,second)
+        self.assertEqual(adapter.calls,1)
+        changed=dict(message,body="Different message body")
+        with self.assertRaises(RuntimeDenied):
+            self.runtime.generate_mailbox_reply(session_token=self.worker,message=changed)
+        events=[event.event_type for event in self.ledger.list_events(
+            aggregate_id="researcher:mail-idempotent-01")]
+        self.assertEqual(events.count("runtime.mailbox.reply_started"),1)
+        self.assertEqual(events.count("runtime.mailbox.reply_generated"),1)
+        self.assertEqual(self.ledger.verify_chain(),(True,None))
+
+    def test_mailbox_provider_timeout_is_uncertain_and_never_replayed(self):
+        import time
+        period=time.strftime("%Y-%m-%d",time.gmtime())
+        for dimension,scope_id in {"task":"mailbox","department":"coordination"}.items():
+            self.budgets.set_limit(owner_id="owner",dimension=dimension,scope_id=scope_id,
+                period=period,max_units=100000)
+        class TimeoutMailboxModel:
+            daily_request_limit=5
+            allowed_data_classes=("PUBLIC",)
+            def __init__(self): self.calls=0
+            def generate(self,**kwargs):
+                self.calls+=1
+                raise TimeoutError("provider transport timed out")
+        adapter=TimeoutMailboxModel()
+        self.runtime.adapters["fake"]=adapter
+        message={"message_id":"mail-uncertain-01","sender_id":"auditor",
+            "recipient_id":"researcher","subject":"Review","body":"Please inspect this."}
+        with self.assertRaises(TimeoutError):
+            self.runtime.generate_mailbox_reply(session_token=self.worker,message=message)
+        with sqlite3.connect(self.db) as db:
+            state=db.execute("SELECT status,error_code FROM runtime_mailbox_replies WHERE agent_id='researcher' AND message_id=?",
+                (message["message_id"],)).fetchone()
+        self.assertEqual(state,("UNCERTAIN","TimeoutError"))
+        with self.assertRaises(RuntimeDenied):
+            self.runtime.generate_mailbox_reply(session_token=self.worker,message=message)
+        self.assertEqual(adapter.calls,1)
+        events=[event.event_type for event in self.ledger.list_events(
+            aggregate_id="researcher:mail-uncertain-01")]
+        self.assertEqual(events.count("runtime.mailbox.reply_started"),1)
+        self.assertEqual(events.count("runtime.mailbox.reply_uncertain"),1)
+        self.assertEqual(self.ledger.verify_chain(),(True,None))
+
+    def test_mailbox_pre_provider_budget_failure_is_terminal_and_audited(self):
+        message={"message_id":"mail-budget-fail-01","sender_id":"auditor",
+            "recipient_id":"researcher","subject":"Review","body":"Please inspect this."}
+        with self.assertRaises(Exception):
+            self.runtime.generate_mailbox_reply(session_token=self.worker,message=message)
+        with sqlite3.connect(self.db) as db:
+            state=db.execute("SELECT status,error_code FROM runtime_mailbox_replies WHERE agent_id='researcher' AND message_id=?",
+                (message["message_id"],)).fetchone()
+        self.assertEqual(state,("FAILED","RuntimeError"))
+        events=[event.event_type for event in self.ledger.list_events(
+            aggregate_id="researcher:mail-budget-fail-01")]
+        self.assertEqual(events.count("runtime.mailbox.reply_started"),1)
+        self.assertEqual(events.count("runtime.mailbox.reply_failed"),1)
+        self.assertEqual(self.ledger.verify_chain(),(True,None))
+
+
 if __name__=="__main__": unittest.main()
