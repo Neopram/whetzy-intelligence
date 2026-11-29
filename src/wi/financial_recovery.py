@@ -24,7 +24,8 @@ class FinancialRecoveryControlPlane:
         self.database=str(database);self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions
         self.vault=artifact_vault;self.principals=list(principals);self.owner_id=owner_id
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS financial_backup_records(
                 backup_id TEXT PRIMARY KEY,artifact_ref TEXT NOT NULL UNIQUE,database_sha256 TEXT NOT NULL,
                 artifact_sha256 TEXT NOT NULL,compressed_bytes INTEGER NOT NULL,created_at TEXT NOT NULL,
