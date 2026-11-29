@@ -206,6 +206,12 @@ Crosswalk references identify dependencies and evidence owners. They do not inhe
 5. Verify task/result/manifest records can be reconstructed after process restart and backup restore.
 6. Reconcile stale AOS/3.0/README/handoff status statements so implementation is never described as absent or as verified without evidence.
 
+### P0 design record — provider invocation outcome integrity
+
+A specific cost/reliability defect was confirmed in the PR27 runtime: after AgentRuntime invokes a provider adapter, transport exceptions can be mapped to retryable provider_timeout/provider_unavailable even though the provider may already have processed the call. The mailbox path already treats post-invocation failures as UNCERTAIN; task execution must have equivalent semantics.
+
+Design first: [Provider Invocation Outcome Integrity](WI_PROVIDER_INVOCATION_OUTCOME_INTEGRITY_2026-11-29.md). The implementation contract distinguishes PROVIDER_OUTCOME_UNKNOWN from PROVIDER_RESULT_UNCOMMITTED. Both must enter the existing BLOCKED_RECONCILIATION path, retain estimated budget settlement and prohibit worker self-retry. No new queue or reconciliation store is allowed. Exact tests remain mandatory.
+
 ### Next P1 — complete missing workflow integration
 
 7. Independent reviewer lifecycle: named reservation, assignment digest, capacity, conflict-of-interest groups, session/skill revalidation, expiry, cancellation, reassignment, replacement and idempotent audit.
