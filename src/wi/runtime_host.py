@@ -47,6 +47,7 @@ from .asset_development import AssetDevelopmentEngine
 from .asset_lifecycle import ProductLifecycle
 from .asset_review import AssetReviewService
 from .review_authorities import OwnerGrantedReviewerAuthority, RuntimeArtifactAuthorshipAuthority
+from .institutional import InstitutionalGraph, InstitutionalGraphOwnerAccess, DecisionJournal
 from .release_readiness import ReleaseReadinessService
 from .commercial_catalog import CommercialCatalogService
 from .commercial_orders import CommercialOrderService
@@ -515,6 +516,11 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   owner_sessions=owner_sessions,owner_id=owner_id) if owner_sessions is not None else None)
  reviewer_authority=OwnerGrantedReviewerAuthority(database,owner_sessions=owner_sessions,
   runtime_sessions=sessions,owner_id=owner_id) if owner_sessions is not None else None
+ institutional_graph=(InstitutionalGraph(database,ledger) if owner_sessions is not None else None)
+ institutional_graph_access=(InstitutionalGraphOwnerAccess(institutional_graph,owner_sessions)
+  if institutional_graph is not None else None)
+ decision_journal=(DecisionJournal(database,ledger,owner_id=owner_id)
+  if owner_sessions is not None else None)
  authorship_authority=RuntimeArtifactAuthorshipAuthority(database)
  product_lifecycle=(ProductLifecycle(database,registry=asset_registry,
   development=asset_development,owner_sessions=owner_sessions,owner_id=owner_id)
@@ -692,7 +698,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   "subscription_operations":subscription_operations,"customer_success":customer_success,"external_provider_registry":external_provider_registry,"agent_contribution_projection":contribution_projection,"agent_reward_simulator":reward_simulator,"agent_economy_policy_registry":economy_policy_registry,"accounting_policy_registry":accounting_policy_registry,"accounting_chart_templates":accounting_chart_templates,"accounting_controls":accounting_controls,"accounting_documents":accounting_documents,"contribution_integrity":contribution_integrity,"marketplace_job_contracts":marketplace_job_contracts,"marketplace_deliverable_assurance":marketplace_deliverable_assurance,
   "revenue_assurance":revenue_assurance,"financial_operations_workspace":financial_operations_workspace,"treasury_compartments":treasury_compartments,"cash_flow_forecast":cash_flow_forecast,"tax_obligations":tax_obligations,"accounting_period_close":accounting_period_close,"financial_recovery":financial_recovery,"founder_wealth_boundary":founder_wealth_boundary,"founder_portfolio_snapshots":founder_portfolio_snapshots,"founder_portfolio_reconciliation":founder_portfolio_reconciliation,"founder_portfolio_risk":founder_portfolio_risk,"aqil_market_data":aqil_market_data,"aqil_experiments":aqil_experiments,"aqil_research_pipeline":aqil_research_pipeline,"aqil_paper_portfolio":aqil_paper_portfolio,"aqil_risk_governance":aqil_risk_governance,
   "session_tokens":tokens,"agent_ids":[p.agent_id for p in principals],"principals":principals,
-  "owner_sessions":owner_sessions,"reviewer_authority":reviewer_authority,
+  "owner_sessions":owner_sessions,"reviewer_authority":reviewer_authority,"institutional_graph_access":institutional_graph_access,"decision_journal":decision_journal,
   "tools":tools,"policy":policy,"owner_id":owner_id,
   "model_adapters":sorted(adapters),"tool_adapters":sorted(tools),"session_issuer":sessions.issue,"status":"PREPARED_NOT_STARTED"}
  if executive_telemetry is not None: executive_telemetry.runtime_host = host_result
