@@ -48,6 +48,18 @@ class LedgerTests(unittest.TestCase):
     def test_event_ledger_rejects_private_in_memory_database(self):
         with self.assertRaisesRegex(ValueError, "file-backed SQLite database"):
             EventLedger(":memory:")
+    def test_constructor_rejects_incompatible_legacy_ledger_schema_atomically(self):
+        database = Path(self.temp.name) / "legacy-ledger.sqlite3"
+        with sqlite3.connect(database) as db:
+            db.execute("CREATE TABLE ledger_events(event_id INTEGER PRIMARY KEY)")
+        with self.assertRaisesRegex(RuntimeError, "missing required columns"):
+            EventLedger(database)
+        with sqlite3.connect(database) as db:
+            indexes = {row[0] for row in db.execute(
+                "SELECT name FROM sqlite_master WHERE type='index'")}
+        self.assertNotIn("idx_events_aggregate", indexes)
+        self.assertNotIn("idx_events_type", indexes)
+
     def test_append_and_verify(self):
         a=self.add({"x":1}); b=self.add({"x":2})
         self.assertEqual(b.previous_hash,a.event_hash)
