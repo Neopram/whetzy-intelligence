@@ -56,6 +56,8 @@ class ProviderReadinessTests(unittest.TestCase):
             self.assertNotIn("do-not-leak", str(result))
             self.assertEqual(result["status"], "CONFIGURATION_ONLY")
             self.assertFalse(result["network_probed"])
+            self.assertFalse(result["providers"][0]["connectivity_verified"])
+            self.assertFalse(result["providers"][0]["free_quota_verified"])
 
     def test_disabled_and_unverified_model_is_not_owner_review_ready(self):
         with tempfile.TemporaryDirectory() as td:
@@ -79,6 +81,8 @@ class ProviderReadinessTests(unittest.TestCase):
             path = self._catalog(td, "catalog.json", {"selection_policy": {"max_evidence_age_hours": 24}, "models": [record]})
             row = provider_readiness(path, {"WI_GEMINI_API_KEY": "secret"}, now=NOW)["providers"][0]
             self.assertTrue(row["eligible_for_owner_activation_review"])
+            self.assertTrue(row["free_quota_verified"])
+            self.assertFalse(row["connectivity_verified"])
             self.assertEqual("ENABLED", row["activation"])
             self.assertFalse(provider_readiness(path, {"WI_GEMINI_API_KEY": "secret"}, now=NOW)["network_probed"])
             self.assertFalse(provider_readiness(path, {"WI_GEMINI_API_KEY": "secret"}, now=NOW)["network_probed"])
@@ -140,6 +144,7 @@ class ProviderReadinessTests(unittest.TestCase):
             result = research_provider_readiness(path, {"WI_TAVILY_API_KEY": "secret"}, now=NOW)
             self.assertTrue(result["providers"][0]["eligible_for_owner_activation_review"])
             self.assertEqual(1, result["eligible_providers_for_owner_review"])
+            self.assertFalse(result["providers"][0]["connectivity_verified"])
             self.assertFalse(result["network_probed"])
 
 
