@@ -88,13 +88,31 @@ def scan(root: Path) -> dict[str, Any]:
                 source = path.read_text(encoding="utf-8")
                 parsed_tree = ast.parse(source, filename=rel)
                 imports[rel] = sorted(set(a or b for a, b in PY_IMPORT.findall(source) if a or b))
+                sqlite_module_aliases = set()
+                sqlite_connect_aliases = set()
+                for import_node in parsed_tree.body:
+                    if isinstance(import_node, ast.Import):
+                        for imported in import_node.names:
+                            if imported.name in {"sqlite3", "sqlite"}:
+                                sqlite_module_aliases.add(imported.asname or imported.name)
+                    elif isinstance(import_node, ast.ImportFrom) and import_node.module in {"sqlite3", "sqlite"}:
+                        for imported in import_node.names:
+                            if imported.name == "connect":
+                                sqlite_connect_aliases.add(imported.asname or imported.name)
                 for node in ast.walk(parsed_tree):
-                    if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
-                        owner = node.func.value
-                        if node.func.attr == "connect" and isinstance(owner, ast.Name) and owner.id in {"sqlite3", "sqlite"}:
+                    if isinstance(node, ast.Call):
+                        function = node.func
+                        module_connect = (isinstance(function, ast.Attribute)
+                            and function.attr == "connect"
+                            and isinstance(function.value, ast.Name)
+                            and function.value.id in sqlite_module_aliases)
+                        imported_connect = isinstance(function, ast.Name) and function.id in sqlite_connect_aliases
+                        if module_connect or imported_connect:
                             expression = ast.unparse(node.args[0]) if node.args else "[missing database argument]"
                             literal = node.args[0].value if node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str) else None
-                            sqlite_connections.append({"path": rel, "line": node.lineno, "expression": expression, "literal_database": literal})
+                            sqlite_connections.append({"path": rel, "line": node.lineno,
+                                "expression": expression, "literal_database": literal,
+                                "binding": "module_alias" if module_connect else "imported_connect"})
                     if isinstance(node, ast.Constant) and isinstance(node.value, str):
                         for match in SQLITE_DDL.finditer(node.value):
                             sqlite_schema_operations.append({"path": rel, "line": getattr(node, "lineno", 1), "operation": re.sub(r"\s+", " ", match.group(1).upper())})
