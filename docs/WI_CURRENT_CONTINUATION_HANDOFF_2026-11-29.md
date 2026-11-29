@@ -1214,3 +1214,30 @@ New tests remain AUTHORED / NOT EXECUTED. No claim of route tests, integration t
 - The pure MissionContract builder now sets `source_verified=false`; only `JarvisMissionContractService` can set it true after Owner-session/source/ledger checks.
 - Added tests for duplicate/mismatched source ledger events, source row versus audit event digest drift, a non-JARVIS recipient, tampered EventLedger chain, and missing required proposal fields. All are AUTHORED / NOT EXECUTED.
 - Important precision: the EventLedger is a tamper-evident hash chain with actor attribution, not an identity signature. Authentication derives from the FGT Owner session and the trusted CoordinationFabric send path; the ledger adds provenance and integrity.
+
+
+## 17. WI OS Constitution — refreshed parent line (2026-11-29)
+
+A documentation/code child tranche is being prepared from the live PR27 head ff9f8d3c08fbc68ac3b1f8893022169d2f3e0aa8. The previous child branch based on 18346a40 was preserved as a historical checkpoint because PR27 advanced; the refreshed branch is feat/wi-os-constitution-local-first-v2-2026-11-29.
+
+New documents: WI OS architecture constitution (8 planes / 40 capability families), WI-OS-00–12 programme and roadmap crosswalk, Windows Local/Hybrid/Offline runbook, master execution prompt, reviewer reservation/conflict design, JARVIS mission pipeline integration and provider invocation integrity design. The docs are indexed and linked from README/ROADMAP.
+
+### Current P0 source change
+AgentRuntime now distinguishes:
+- provider_outcome_unknown: adapter invoked, no trusted response received;
+- provider_result_uncommitted: response returned but artifact/result could not be durably committed.
+
+TaskScheduler maps both to BLOCKED_RECONCILIATION. This prevents a worker from blindly retrying a request that may already have been processed/billed. Existing provider timeout retry semantics for errors that occur before invocation remain unchanged. Two regression paths are covered (timeout and response received/artifact-store failure), and the previous runtime timeout test now expects Owner reconciliation.
+
+Commits on refreshed branch:
+- runtime: 063cea6b76ca86b058ea7423ab95c90d85883395
+- scheduler: 50e5592c223fad102bd7225bc5096c9f7c9479f8
+- tests: 7eb9a9c4e5dd799fb781648e400aa86eaaa948c5
+
+Tests remain AUTHORED / NOT EXECUTED / NOT ACCEPTED. No CI action dispatch, test runner, provider, worker, GPU, private host, paid resource, deployment or merge was performed.
+
+### P1 design records
+- Independent reviewer reservation cannot claim full conflict-cleared independence until WI has an authoritative conflict/affiliation declaration source.
+- JARVIS current preview remains non-persisting/non-dispatching; the target binds request, contract and plan digests, then requires exact FGT ratification and existing MissionPlanDispatcher.
+
+Next: review the refreshed diff, refresh child handoff and index all design records, open a Draft child PR targeting the live PR27 branch only after ancestry/file comparison.
