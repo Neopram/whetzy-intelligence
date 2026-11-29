@@ -45,6 +45,8 @@ def attach_runtime_host(server, runtime_host):
         raise RuntimeError("A runtime host is already attached")
     original_verifier=server.verify_principal
     sessions=runtime_host["sessions"]
+    if runtime_host.get("owner_sessions") is not getattr(server,"owner_sessions",None):
+        raise RuntimeError("RuntimeHost OwnerSessionAuthority must be the exact Mission Control OwnerSessionAuthority")
     owner_id=server.coordination.owner_id
 
     def verify_with_runtime(token):
