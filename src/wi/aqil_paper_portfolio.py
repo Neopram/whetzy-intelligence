@@ -26,10 +26,16 @@ def _fmt(d):return format(d,"f")
 
 class AQILPaperPortfolio:
  OWNER_ID="FGT"
+ def _connect(self) -> sqlite3.Connection:
+     db = sqlite3.connect(self.database, timeout=10)
+     db.execute("PRAGMA foreign_keys = ON")
+     db.execute("PRAGMA busy_timeout = 10000")
+     return db
+
  def __init__(self,database:str,*,owner_sessions:Any,owner_id="FGT"):
   if owner_sessions is None or owner_id!=self.OWNER_ID:raise ValueError("FGT Owner session authority is required")
   self.database=str(Path(database).resolve());self.owner_sessions=owner_sessions
-  with sqlite3.connect(self.database) as db:
+  with self._connect() as db:
    db.executescript("""BEGIN IMMEDIATE;
    CREATE TABLE IF NOT EXISTS aqil_paper_portfolios(
     portfolio_id TEXT PRIMARY KEY,name TEXT NOT NULL,base_currency TEXT NOT NULL,
@@ -70,7 +76,7 @@ class AQILPaperPortfolio:
   if not isinstance(base_currency,str) or not re.fullmatch(r"[A-Za-z]{3}",base_currency):raise AQILPaperPortfolioError("base_currency must be a three-letter code")
   cash=_decimal(initial_cash,"initial_cash")
   pid="aqil-paper-"+uuid.uuid4().hex;now=datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z")
-  with sqlite3.connect(self.database) as db:
+  with self._connect() as db:
    db.execute("INSERT INTO aqil_paper_portfolios VALUES(?,?,?,?,?,'PAPER_ONLY')",(pid,name.strip(),base_currency.upper(),_fmt(cash),now))
    self._event(db,"PAPER_PORTFOLIO_CREATED",pid,{"base_currency":base_currency.upper(),"initial_cash":_fmt(cash)},now)
   return {"portfolio_id":pid,"status":"PAPER_ONLY","base_currency":base_currency.upper(),"initial_cash":_fmt(cash),"live_execution":"DISABLED"}
@@ -81,7 +87,7 @@ class AQILPaperPortfolio:
   if not isinstance(source_data_sha256,str) or not _SHA.fullmatch(source_data_sha256):raise AQILPaperPortfolioError("source_data_sha256 must be lowercase SHA-256")
   timestamp=_time(as_of);sid="aqil-paper-market-"+uuid.uuid4().hex
   now=datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z")
-  with sqlite3.connect(self.database) as db:
+  with self._connect() as db:
    instrument=db.execute("SELECT currency FROM aqil_instruments WHERE instrument_id=?",(instrument_id,)).fetchone()
    if instrument is None:raise AQILPaperPortfolioError("Instrument must exist in the AQIL catalog")
    if instrument[0]!=currency.upper():raise AQILPaperPortfolioError("Market snapshot currency must match catalog instrument currency")
@@ -105,7 +111,7 @@ class AQILPaperPortfolio:
   now=datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z")
   with localcontext() as ctx:
    ctx.prec=60
-   with sqlite3.connect(self.database,timeout=10) as db:
+   with self._connect() as db:
     db.execute("BEGIN IMMEDIATE")
     prior=db.execute("SELECT order_id,request_sha256,status,filled_quantity,fill_price,fee_amount FROM aqil_paper_orders WHERE portfolio_id=? AND idempotency_key=?",
      (portfolio_id,idempotency_key)).fetchone()
@@ -149,7 +155,7 @@ class AQILPaperPortfolio:
  def snapshot(self,*,owner_session,limit=100):
   self._owner(owner_session)
   if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:raise AQILPaperPortfolioError("limit must be between 1 and 200")
-  with sqlite3.connect(self.database) as db:
+  with self._connect() as db:
    db.row_factory=sqlite3.Row
    portfolios=[dict(x) for x in db.execute("SELECT portfolio_id,name,base_currency,initial_cash,created_at,status FROM aqil_paper_portfolios ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()]
    orders=[dict(x) for x in db.execute("SELECT order_id,portfolio_id,instrument_id,side,requested_quantity,filled_quantity,fill_price,fee_amount,status,created_at FROM aqil_paper_orders ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()]
@@ -158,7 +164,7 @@ class AQILPaperPortfolio:
    ctx.prec=60
    for p in portfolios:
     cash=Decimal(p["initial_cash"]);holdings={}
-    with sqlite3.connect(self.database) as db:
+    with self._connect() as db:
      rows=db.execute("SELECT instrument_id,side,quantity,cash_delta FROM aqil_paper_fills WHERE portfolio_id=? ORDER BY created_at,fill_id",(p["portfolio_id"],)).fetchall()
     for instrument,side,quantity,cash_delta in rows:
      holdings[instrument]=holdings.get(instrument,Decimal(0))+(Decimal(quantity) if side=="BUY" else -Decimal(quantity))
