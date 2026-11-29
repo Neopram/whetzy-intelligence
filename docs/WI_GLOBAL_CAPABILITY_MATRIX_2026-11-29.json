@@ -118,11 +118,12 @@
     {
       "domain": "data_intelligence",
       "capability": "Temporal institutional world model",
-      "state": "DOCUMENTED_ONLY",
+      "state": "IMPLEMENTED",
       "evidence": [
-        "docs/WI_COLLECTIVE_INTELLIGENCE_FABRIC_2026-11-29.md"
+        "src/wi/institutional.py::InstitutionalGraph",
+        "src/wi/institutional.py::InstitutionalGraphOwnerAccess"
       ],
-      "gap": "synthetic Graphiti/Cognee benchmark and canonical graph projection design"
+      "gap": "Graph exists as a provenance/time-bounded projection but is not RuntimeHost-wired; expand graph semantics and cross-compartment projections remain pending."
     },
     {
       "domain": "multi_agent_intelligence",
@@ -208,6 +209,25 @@
         "docs/WI_VIRTUAL_HEADQUARTERS_ROADMAP.md"
       ],
       "gap": "browser E2E and real-data projection validation"
+    },
+    {
+      "domain": "decision_intelligence",
+      "capability": "Pre-outcome DecisionJournal and Brier calibration",
+      "state": "IMPLEMENTED",
+      "evidence": [
+        "src/wi/institutional.py::DecisionJournal"
+      ],
+      "gap": "Not RuntimeHost-wired; no counterfactual scenario lab or cross-department evidence council yet."
+    },
+    {
+      "domain": "governance",
+      "capability": "Institutional governance bodies, seats, dockets and deliberation records",
+      "state": "INTEGRATED",
+      "evidence": [
+        "src/wi/institutional_governance.py",
+        "src/wi/mission_control.py"
+      ],
+      "gap": "New independent Cognitive Council protocol, dissent preservation and Adversarial Twin remain proposal-only."
     }
   ],
   "external_adoption_status": "No external repositories installed or executed in this tranche."
