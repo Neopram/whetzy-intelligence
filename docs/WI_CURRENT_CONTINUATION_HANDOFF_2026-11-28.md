@@ -577,3 +577,12 @@ Audit: `docs/WI_EXECUTIVE_INTELLIGENCE_READ_AUTHORIZATION_AUDIT_2026-11-29.md`. 
 Exact current branch HEAD after this tranche's documentation update must be re-fetched; the last observed code HEAD before the audit document was `110a862f94930a52d880d6a8080cd45bb6725fd3`. PR #25 remains Draft and unmerged.
 
 Next: inspect downstream telemetry adapters, then InstitutionalGovernanceEngine direct read methods and legacy CouncilGovernance consumers; preserve caller compatibility and do not infer that a service method is unused merely because a text search returned no indexed results.
+
+
+## 13. Institutional Governance read-authorization wave — 2026-11-29
+
+- `InstitutionalGovernanceEngine.list_decision_journal`, `list_dockets`, `get_docket`, `list_bodies` and `list_seats` now verify the live Owner session inside the SQLite read transaction that retrieves the data.
+- Body and seat inventory methods now require an explicit Owner token; Mission Control passes the authenticated token to both service calls.
+- Added regression tests for in-transaction verification and revoked-session denial across all five read surfaces. Tests are AUTHORED / NOT EXECUTED.
+- `CouncilGovernance` in `src/wi/governance.py` is confirmed absent from RuntimeHost and Mission Control wiring; it remains a legacy module whose own documentation says it does not authenticate the human Owner. It is classified LEGACY_NOT_WIRED_IN_CURRENT_RUNTIME / SECURITY_REVIEW_REQUIRED_BEFORE_REUSE, not silently deleted.
+- Audit: `docs/WI_INSTITUTIONAL_GOVERNANCE_READ_AUTHORIZATION_AUDIT_2026-11-29.md`.
