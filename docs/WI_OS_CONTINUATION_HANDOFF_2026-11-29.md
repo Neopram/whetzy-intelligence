@@ -190,7 +190,7 @@ Still not complete: natural-language intent interpretation, end-to-end approval/
 - Full Python/HTTP test discovery and Node contracts: NOT EXECUTED.
 - Exact-SHA verifier: NOT EXECUTED.
 - Browser E2E: NOT CONFIGURED; no Playwright dependency/config/test suite was evidenced.
-- GitHub Actions: manual `workflow_dispatch` only; no run exists for the reviewed child head and the available connector has no dispatch action.
+- GitHub Actions: manual `workflow_dispatch` only. The available run lookup filters to PR-triggered runs and returns no entry; it cannot confirm manual dispatch history. This session did not dispatch a workflow, and the connection exposes no workflow-dispatch action.
 - The local execution environment met Python/Node minimum versions but could not resolve GitHub to obtain a complete clean checkout. Partial downloaded files are not valid exact-SHA test evidence.
 
 ### Exact Owner-checkout commands
