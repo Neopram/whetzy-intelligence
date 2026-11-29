@@ -2196,8 +2196,11 @@ class Handler(BaseHTTPRequestHandler):
         if not self._origin_allowed():
             self._send(403,"Cross-origin request denied","text/plain; charset=utf-8"); return
         request_path=urlsplit(self.path).path
-        # KnowledgeStore is a read-only Owner observatory at the HTTP boundary.
-        # Fail closed before any generic POST/message fallback can interpret its body.
+        # These observability namespaces are read-only at the HTTP boundary.
+        # Reject before any generic POST/message fallback can interpret their bodies.
+        if request_path == "/api/whetzy" or request_path.startswith("/api/whetzy/"):
+            self._send(405,"Whetzy endpoints are read-only","text/plain; charset=utf-8")
+            return
         if request_path == "/api/knowledge" or request_path.startswith("/api/knowledge/"):
             self._send(405,"Knowledge endpoints are read-only","text/plain; charset=utf-8")
             return
