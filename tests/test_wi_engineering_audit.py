@@ -87,6 +87,33 @@ class EngineeringAuditTests(unittest.TestCase):
             self.assertIn("child", table_names)
             self.assertEqual(report["summary"]["sqlite_schema_fact_blocks"], len(facts))
 
+    def test_sqlite_inventory_resolves_static_sql_assignments_and_fstrings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "src" / "wi").mkdir(parents=True)
+            source = root / "src" / "wi" / "dynamic_schema.py"
+            source.write_text(
+                "SQL_PREFIX = 'CREATE TABLE '\n"
+                "SQL_BODY = 'audit_events (id TEXT PRIMARY KEY)'\n"
+                "DDL = SQL_PREFIX + SQL_BODY\n"
+                "def initialize(db, table_name):\n"
+                "    db.executescript(DDL)\n"
+                "    db.execute(f'CREATE INDEX ix_audit_event_id ON {table_name}(id)')\n",
+                encoding="utf-8",
+            )
+            report = MODULE.scan(root)
+            sites = report["sqlite_inventory"]["ddl_execution_sites"]
+            operations = [op for site in sites for op in site["ddl_operations"]]
+            self.assertIn("CREATE TABLE", operations)
+            self.assertIn("CREATE INDEX", operations)
+            table_names = {fact["name"] for site in sites for fact in site["facts"]
+                if fact["kind"] == "table"}
+            index_names = {fact["name"] for site in sites for fact in site["facts"]
+                if fact["kind"] == "index"}
+            self.assertIn("audit_events", table_names)
+            self.assertIn("ix_audit_event_id", index_names)
+            self.assertEqual(report["summary"]["sqlite_ddl_execution_sites"], 2)
+
     def test_invalid_json_is_reported_without_crashing(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
