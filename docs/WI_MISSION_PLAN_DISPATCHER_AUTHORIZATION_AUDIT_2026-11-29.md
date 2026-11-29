@@ -1,0 +1,22 @@
+# WI MissionPlanDispatcher approval authorization audit — 2026-11-29
+
+## Finding
+`MissionPlanDispatcher.approve_and_dispatch` previously accepted an `owner_id` string and compared it with the configured Owner identity. Mission Control performed an HTTP Owner check, but direct in-process callers could invoke the service method with the canonical identifier alone. This was an authorization contract gap at the service boundary.
+
+## Remediation
+- `approve_and_dispatch` now requires a trusted `OwnerSessionAuthority` and an actual Owner session token.
+- It rejects a session authority backed by a different resolved SQLite database.
+- The live session is verified after `BEGIN IMMEDIATE` and on the same connection used for plan lookup, exact-digest verification, approval insertion, mission state transition, task creation and EventLedger appends.
+- Mission Control passes the service-specific Owner authority and the original authenticated token rather than forwarding an actor ID snapshot.
+- Plan proposal remains a separate non-approval action; this change does not convert an agent's proposal permission into dispatch authority.
+
+## Regression coverage authored
+- Existing dispatch, idempotency, exact digest, clearance, task payload, ledger rollback and duplicate approval tests now use a real OwnerSessionAuthority.
+- Added transaction-bound verifier assertion.
+- Added revoked-session/no-mutation test.
+- Added split-database OwnerSessionAuthority rejection.
+
+Tests are AUTHORED / NOT EXECUTED. No runtime, HTTP server, worker, provider or migration was executed.
+
+## Security invariant
+A caller-supplied identity string is not authentication. Approval and dispatch require a live Owner session whose authority is checked inside the exact SQLite transaction that commits the approval and task queue state.
