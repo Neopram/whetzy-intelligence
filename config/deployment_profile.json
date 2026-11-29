@@ -143,6 +143,32 @@
     "run_script": "scripts/run_cloudflare_tunnel.ps1",
     "run_requires_attestation": "-AccessAppAndOwnerPolicyVerified",
     "credentials_acl": "CURRENT_WINDOWS_USER_ONLY",
-    "account_certificate_acl": "CURRENT_WINDOWS_USER_ONLY"
+    "account_certificate_acl": "CURRENT_WINDOWS_USER_ONLY",
+    "origin_access_jwt_validation": {
+      "enabled": true,
+      "required": true,
+      "config_keys": [
+        "originRequest.access.required",
+        "originRequest.access.teamName",
+        "originRequest.access.audTag"
+      ],
+      "validation_point": "cloudflared-before-origin-proxy",
+      "team_name_required": true,
+      "exact_application_aud_required": true
+    },
+    "prepare_config_parameters": [
+      "TunnelId",
+      "Hostname",
+      "CredentialsPath",
+      "AccessTeamName",
+      "AccessApplicationAudienceTag"
+    ],
+    "run_parameters": [
+      "TunnelId",
+      "Hostname",
+      "AccessTeamName",
+      "AccessApplicationAudienceTag",
+      "AccessAppAndOwnerPolicyVerified"
+    ]
   }
 }
