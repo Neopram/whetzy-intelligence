@@ -177,3 +177,15 @@ The provider's request contract follows GitHub's documented installation token e
 **Still open:** no GitHub App has been created or installed; no private key has been provided/imported; no installation ID is configured; no token has been issued; no Whetzy source-read route exists in Mission Control; no synthetic staging read has occurred. Provider revocation/rotation workflow and a dedicated Owner-invoked read endpoint remain later integration work.
 
 **Verification:** provider, vault and runtime-injection regression tests are authored, NOT EXECUTED. No Whetzy credential or data was accessed. This is a prepared provider implementation, not a connected integration.
+
+
+## 13. WHT-03 credential provider continuation — 2026-11-30
+
+The dedicated GitHub App provider implementation now also includes:
+- explicit in-memory cache invalidation for Owner-controlled key rotation;
+- a strict profile loader that checks the exact token request, the 120-second clock-skew tolerance, current-user DPAPI purpose, and that the vault path resolves outside the repository;
+- an explicit RuntimeHost opt-in flag; merely setting the local profile cannot cause provider construction;
+- source PEM ACL restriction before import, plus the DPAPI vault directory/file ACLs;
+- regression cases for missing vault secrets, cache invalidation, disabled profiles and rejection of extra/write permissions.
+
+GitHub App configuration remains disabled and NOT_CONFIGURED in the repository. No token, App, installation, key or live connection exists. WHT-04 remains open because Mission Control does not yet expose a dedicated Owner-invoked source-read path. WHT-03 is implemented in source but not externally configured, connected or independently verified.
