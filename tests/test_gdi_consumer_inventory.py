@@ -122,13 +122,14 @@ class GDIConsumerInventoryTests(unittest.TestCase):
                 "    store = knowledge_module.KnowledgeStore(database)\n"
                 "    graph = institutional_module.InstitutionalGraph(database)\n"
                 "    access = institutional_module.InstitutionalGraphOwnerAccess(database)\n"
-                "    return store, graph, access\n",
+                "    journal = institutional_module.DecisionJournal(database)\n"
+                "    return store, graph, access, journal\n",
                 encoding="utf-8",
             )
             report = build_inventory(root)
             self.assertEqual([], report["parse_errors"])
             self.assertEqual(
-                {"KnowledgeStore", "InstitutionalGraph", "InstitutionalGraphOwnerAccess"},
+                {"KnowledgeStore", "InstitutionalGraph", "InstitutionalGraphOwnerAccess", "DecisionJournal"},
                 {item["class"] for item in report["constructor_calls"]},
             )
             self.assertTrue(all(
