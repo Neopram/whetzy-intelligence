@@ -158,3 +158,34 @@ Regression tests added for exact event/digest binding, missing approval event, d
 
 
 Additional negative regressions now also reject approval-event ID substitution between two grants and direct tampering of the referenced event hash. The verifier checks the referenced event and its immediate predecessor link; this is not a full historical EventLedger scan or a claim of tamper-proof storage against a database administrator.
+
+
+## 12. WHT-03 implementation update — GitHub App token provider and isolated DPAPI vault — 2026-11-30
+
+Source-level implementation now exists on a separate review branch:
+
+- `GitHubAppInstallationTokenProvider` signs a short-lived RS256 JWT with a private key read by reference from a named secret vault. The App client ID is the JWT issuer.
+- It requests an installation token only for repository name `whetzy` and only `contents:read` plus `metadata:read`, using the pinned GitHub REST API version `2026-03-10`.
+- It accepts a credential only when GitHub's response confirms the exact `Neopram/whetzy` repository, exact permissions, a non-empty bounded token and an expiry within the one-hour token window. No fixed 40-character token assumption is used.
+- Tokens are cached in memory only, refreshed near expiry, and never written to disk by this provider.
+- `WindowsDPAPICredentialVault` is separate from the existing runtime-signing-key store and uses a distinct DPAPI purpose/entropy domain. The local import scripts validate an unencrypted RSA PEM, encrypt it into the current-user vault, verify read-back without printing the key, and restrict the vault directory/file ACLs.
+- `build_runtime_host` supports explicit provider injection and a separate explicit GitHub App profile opt-in. The profile loader returns no provider when disabled; an enabled profile must be `READY_TO_CONNECT`, match the exact repository and read-only permissions, and run on Windows DPAPI. Constructing the provider makes no network call.
+- `config/whetzy_github_app.json` remains `enabled=false`, `NOT_CONFIGURED`, with null App client/installation identifiers.
+
+The provider's request contract follows GitHub's documented installation token endpoint: repository and permissions can be narrowed in the request, installation tokens last one hour, and the current documented API version is `2026-03-10`. GitHub's 2026 rollout includes stateless `ghs_APPID_JWT` installation tokens, so the reader intentionally does not assume a 40-character format.
+
+**Still open:** no GitHub App has been created or installed; no private key has been provided/imported; no installation ID is configured; no token has been issued; no Whetzy source-read route exists in Mission Control; no synthetic staging read has occurred. Provider revocation/rotation workflow and a dedicated Owner-invoked read endpoint remain later integration work.
+
+**Verification:** provider, vault and runtime-injection regression tests are authored, NOT EXECUTED. No Whetzy credential or data was accessed. This is a prepared provider implementation, not a connected integration.
+
+
+## 13. WHT-03 credential provider continuation — 2026-11-30
+
+The dedicated GitHub App provider implementation now also includes:
+- explicit in-memory cache invalidation for Owner-controlled key rotation;
+- a strict profile loader that checks the exact token request, the 120-second clock-skew tolerance, current-user DPAPI purpose, and that the vault path resolves outside the repository;
+- an explicit RuntimeHost opt-in flag; merely setting the local profile cannot cause provider construction;
+- source PEM ACL restriction before import, plus the DPAPI vault directory/file ACLs;
+- regression cases for missing vault secrets, cache invalidation, disabled profiles and rejection of extra/write permissions.
+
+GitHub App configuration remains disabled and NOT_CONFIGURED in the repository. No token, App, installation, key or live connection exists. WHT-04 remains open because Mission Control does not yet expose a dedicated Owner-invoked source-read path. WHT-03 is implemented in source but not externally configured, connected or independently verified.

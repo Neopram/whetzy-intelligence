@@ -231,3 +231,13 @@ A code merge does not promote a capability to connected, active or production-ve
 A subsequent security branch based on the snapshot above adds an exact-scope Owner approval binding to the Whetzy read gateway. The source now records the FGT-authenticated grant-creation EventLedger event ID and a SHA-256 digest of the immutable grant scope, and revalidates the event before quota use. It also advances the gateway policy to v2 so older/unbound grants fail closed.
 
 This supersedes the earlier snapshot's statement that WHT-01's approval reference remained only an opaque string, once this branch is merged. The token-provider, Mission Control read-route, synthetic staging connection and live Whetzy data gaps remain. Tests are authored, not executed.
+
+
+## Whetzy GitHub App credential provider — follow-up to 2026-11-30 snapshot
+
+A subsequent implementation branch now provides a dedicated GitHub App installation-token provider and current-user Windows DPAPI credential vault. The provider requests one-repository, read-only tokens, validates repository/permissions/expiry, caches them in memory only and is exposed through explicit RuntimeHost opt-in. The config remains disabled and NOT_CONFIGURED. No App/installation/PEM/token was created or connected, no Whetzy source read occurred, and no Mission Control read route or staging test was added.
+
+
+## Credential-vault and token-provider hardening addendum — 2026-11-30
+
+The GitHub App provider implementation adds explicit in-memory token-cache invalidation, strict profile/scope validation, Windows-only DPAPI enforcement, vault-path isolation outside the repository, and source PEM ACL restriction before local import. The default profile remains disabled/not configured. This is a prepared capability and not a Whetzy connection.

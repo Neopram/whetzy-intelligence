@@ -15,6 +15,8 @@ class WhetzyIntegrationConfigurationTests(unittest.TestCase):
         cls.departments = json.loads((ROOT / "config" / "departments.json").read_text(encoding="utf-8"))
         cls.manifest = json.loads((ROOT / "config" / "whetzy_integration_manifest.json").read_text(encoding="utf-8"))
         cls.manifest_schema = json.loads((ROOT / "config" / "whetzy_integration_manifest.schema.json").read_text(encoding="utf-8"))
+        cls.github_app = json.loads((ROOT / "config" / "whetzy_github_app.json").read_text(encoding="utf-8"))
+        cls.github_app_schema = json.loads((ROOT / "config" / "whetzy_github_app.schema.json").read_text(encoding="utf-8"))
 
     def test_whetzy_remains_independent_and_not_wi_owned(self):
         ownership = self.config["ownership"]
@@ -67,6 +69,31 @@ class WhetzyIntegrationConfigurationTests(unittest.TestCase):
         self.assertNotIn("improvement_proposals:draft_write", self.manifest["allowed_scopes"])
         self.assertTrue(set(self.manifest["allowed_scopes"]).isdisjoint(self.manifest["future_scopes"]))
         self.assertTrue(set(self.manifest["allowed_scopes"]).isdisjoint(self.manifest["forbidden_scopes"]))
+
+
+    def test_github_app_profile_is_disabled_and_has_no_secret_material(self):
+        profile = self.github_app
+        self.assertFalse(profile["enabled"])
+        self.assertEqual("NOT_CONFIGURED", profile["status"])
+        self.assertIsNone(profile["app_client_id"])
+        self.assertIsNone(profile["installation_id"])
+        self.assertEqual("Neopram/whetzy", profile["repository"])
+        self.assertEqual(["whetzy"], profile["token_request"]["repositories"])
+        self.assertEqual({"contents": "read", "metadata": "read"}, profile["token_request"]["permissions"])
+        self.assertEqual(3600, profile["token_request"]["maximum_lifetime_seconds"])
+        self.assertEqual(120, profile["token_request"]["expiry_tolerance_seconds"])
+        self.assertFalse(profile["credential_vault"]["secret_material_in_repository"])
+
+    def test_github_app_profile_schema_requires_exact_read_only_setup_states(self):
+        self.assertEqual("1.0.0", self.github_app_schema["properties"]["schema_version"]["const"])
+        self.assertEqual(
+            {"NOT_CONFIGURED", "CONFIGURED_DISABLED", "READY_TO_CONNECT"},
+            set(self.github_app_schema["properties"]["status"]["enum"]),
+        )
+        self.assertEqual(
+            {"contents": "read", "metadata": "read"},
+            self.github_app_schema["properties"]["token_request"]["properties"]["permissions"]["const"],
+        )
 
     def test_manifest_schema_is_aligned_with_the_scoped_read_only_contract(self):
         self.assertEqual("1.1.0", self.manifest["schema_version"])

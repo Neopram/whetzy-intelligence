@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WI Whetzy GitHub App Read-Only Provider Configuration",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "enabled",
+    "status",
+    "provider",
+    "repository",
+    "app_client_id",
+    "installation_id",
+    "private_key_secret_id",
+    "credential_vault",
+    "token_request",
+    "activation_requirements"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "enabled": {
+      "type": "boolean"
+    },
+    "status": {
+      "enum": [
+        "NOT_CONFIGURED",
+        "CONFIGURED_DISABLED",
+        "READY_TO_CONNECT"
+      ]
+    },
+    "provider": {
+      "const": "github_app_installation"
+    },
+    "repository": {
+      "const": "Neopram/whetzy"
+    },
+    "repository_owner": {
+      "const": "Neopram"
+    },
+    "repository_name": {
+      "const": "whetzy"
+    },
+    "app_client_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 128
+    },
+    "installation_id": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
+    },
+    "private_key_secret_id": {
+      "type": "string",
+      "const": "whetzy-github-app-private-key"
+    },
+    "credential_vault": {
+      "type": "object",
+      "required": [
+        "implementation",
+        "default_path",
+        "protection",
+        "secret_material_in_repository"
+      ],
+      "properties": {
+        "implementation": {
+          "const": "WindowsDPAPICredentialVault"
+        },
+        "default_path": {
+          "type": "string"
+        },
+        "protection": {
+          "const": "Windows DPAPI current-user"
+        },
+        "secret_material_in_repository": {
+          "const": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "token_request": {
+      "type": "object",
+      "required": [
+        "endpoint",
+        "api_version",
+        "repositories",
+        "permissions",
+        "maximum_lifetime_seconds",
+        "cache_in_memory_only",
+        "redirects",
+        "expiry_tolerance_seconds"
+      ],
+      "properties": {
+        "endpoint": {
+          "const": "POST https://api.github.com/app/installations/{installation_id}/access_tokens"
+        },
+        "api_version": {
+          "const": "2026-03-10"
+        },
+        "repositories": {
+          "type": "array",
+          "const": [
+            "whetzy"
+          ]
+        },
+        "permissions": {
+          "type": "object",
+          "const": {
+            "contents": "read",
+            "metadata": "read"
+          }
+        },
+        "maximum_lifetime_seconds": {
+          "const": 3600
+        },
+        "cache_in_memory_only": {
+          "const": true
+        },
+        "redirects": {
+          "const": "DENY"
+        },
+        "expiry_tolerance_seconds": {
+          "const": 120
+        }
+      },
+      "additionalProperties": false
+    },
+    "activation_requirements": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "enabled": {
+            "const": true
+          }
+        },
+        "required": [
+          "enabled"
+        ]
+      },
+      "then": {
+        "required": [
+          "app_client_id",
+          "installation_id"
+        ],
+        "properties": {
+          "status": {
+            "const": "READY_TO_CONNECT"
+          },
+          "app_client_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "installation_id": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "NOT_CONFIGURED"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "enabled": {
+            "const": false
+          },
+          "app_client_id": {
+            "type": "null"
+          },
+          "installation_id": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "CONFIGURED_DISABLED"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "enabled": {
+            "const": false
+          }
+        }
+      }
+    }
+  ]
+}

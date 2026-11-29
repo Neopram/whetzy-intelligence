@@ -12,6 +12,7 @@ dependencies = []
 
 [project.optional-dependencies]
 documents = ["docling>=2.0"]
+github-app = ["cryptography>=42.0"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

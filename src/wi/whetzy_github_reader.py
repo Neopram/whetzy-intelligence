@@ -8,6 +8,7 @@ import json
 import urllib.error
 import urllib.parse
 import urllib.request
+import threading
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import PurePosixPath
@@ -43,6 +44,215 @@ class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
 
+
+
+
+class GitHubAppInstallationTokenProvider:
+    """Issue a one-repository, read-only GitHub App installation token on demand.
+
+    The App private key is read from an injected named-secret vault. No token is
+    persisted; one short-lived token is cached in memory until near expiry. The
+    provider makes no request until get_read_only_credential() is explicitly called.
+    """
+
+    API_ROOT = "https://api.github.com"
+    API_VERSION = "2026-03-10"
+    REPOSITORY = "Neopram/whetzy"
+    MAX_RESPONSE_BYTES = 64 * 1024
+    MAX_TOKEN_BYTES = 8192
+    TOKEN_LIFETIME_SECONDS = 3600
+    JWT_LIFETIME_SECONDS = 540
+
+    def __init__(
+        self,
+        *,
+        secret_manager: Any,
+        app_client_id: str,
+        installation_id: int,
+        private_key_secret_id: str,
+        opener=None,
+        timeout_seconds: int = 10,
+        clock=None,
+    ):
+        if secret_manager is None or not callable(getattr(secret_manager, "get_secret", None)):
+            raise ValueError("A named-secret vault with get_secret() is required")
+        if (
+            not isinstance(app_client_id, str)
+            or not app_client_id.strip()
+            or len(app_client_id) > 128
+            or any(ch.isspace() for ch in app_client_id)
+        ):
+            raise ValueError("A bounded GitHub App client ID is required")
+        if isinstance(installation_id, bool) or not isinstance(installation_id, int) or installation_id <= 0:
+            raise ValueError("A positive GitHub App installation ID is required")
+        if (
+            not isinstance(private_key_secret_id, str)
+            or not private_key_secret_id.strip()
+            or len(private_key_secret_id) > 128
+            or any(ord(ch) < 33 or ord(ch) > 126 for ch in private_key_secret_id)
+        ):
+            raise ValueError("A bounded private-key secret ID is required")
+        if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, int) or not 1 <= timeout_seconds <= 30:
+            raise ValueError("GitHub App request timeout must be between 1 and 30 seconds")
+        self.secret_manager = secret_manager
+        self.app_client_id = app_client_id.strip()
+        self.installation_id = installation_id
+        self.private_key_secret_id = private_key_secret_id
+        self.opener = opener or urllib.request.build_opener(_NoRedirectHandler()).open
+        self.timeout_seconds = timeout_seconds
+        self.clock = clock or (lambda: datetime.now(timezone.utc).timestamp())
+        self._lock = threading.RLock()
+        self._cached_credential: GitHubReadOnlyCredential | None = None
+
+    @staticmethod
+    def _base64url(value: bytes) -> str:
+        return base64.urlsafe_b64encode(value).rstrip(b"=").decode("ascii")
+
+    def _create_app_jwt(self) -> str:
+        try:
+            pem = self.secret_manager.get_secret(self.private_key_secret_id)
+        except Exception:
+            raise WhetzySourceReadDenied("GitHub App private-key secret is unavailable") from None
+        if not isinstance(pem, bytes) or not 1 <= len(pem) <= self.MAX_RESPONSE_BYTES:
+            raise WhetzySourceReadDenied("GitHub App private-key secret is unavailable or invalid")
+        try:
+            from cryptography.hazmat.primitives import hashes, serialization
+            from cryptography.hazmat.primitives.asymmetric import padding, rsa
+
+            private_key = serialization.load_pem_private_key(pem, password=None)
+            if not isinstance(private_key, rsa.RSAPrivateKey) or private_key.key_size < 2048:
+                raise ValueError("RSA private key must be at least 2048 bits")
+        except ImportError:
+            raise WhetzySourceReadDenied(
+                "GitHub App token generation requires the optional cryptography dependency"
+            ) from None
+        except Exception:
+            raise WhetzySourceReadDenied("GitHub App private-key material is invalid") from None
+
+        now = int(self.clock())
+        header = self._base64url(json.dumps(
+            {"alg": "RS256", "typ": "JWT"}, separators=(",", ":"), sort_keys=True
+        ).encode("utf-8"))
+        payload = self._base64url(json.dumps(
+            {"iat": now - 60, "exp": now + self.JWT_LIFETIME_SECONDS, "iss": self.app_client_id},
+            separators=(",", ":"), sort_keys=True,
+        ).encode("utf-8"))
+        signing_input = f"{header}.{payload}".encode("ascii")
+        signature = private_key.sign(signing_input, padding.PKCS1v15(), hashes.SHA256())
+        return f"{header}.{payload}.{self._base64url(signature)}"
+
+    @staticmethod
+    def _parse_expiry(value: Any) -> datetime:
+        if not isinstance(value, str) or not value.strip():
+            raise WhetzySourceReadDenied("GitHub App token expiry is missing")
+        try:
+            parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            if parsed.tzinfo is None:
+                raise ValueError("Timezone is required")
+            return parsed.astimezone(timezone.utc)
+        except (TypeError, ValueError):
+            raise WhetzySourceReadDenied("GitHub App token expiry is invalid") from None
+
+    def clear_cached_credential(self) -> bool:
+        """Discard the in-memory installation token without making a network request."""
+        with self._lock:
+            had_cached_credential = self._cached_credential is not None
+            self._cached_credential = None
+            return had_cached_credential
+
+    def get_read_only_credential(self, *, repository: str) -> GitHubReadOnlyCredential:
+        if repository != self.REPOSITORY:
+            raise WhetzySourceReadDenied("GitHub App provider is restricted to Neopram/whetzy")
+        with self._lock:
+            now = datetime.fromtimestamp(float(self.clock()), tz=timezone.utc)
+            cached = self._cached_credential
+            if cached is not None:
+                cached_expiry = self._parse_expiry(cached.expires_at)
+                if cached_expiry > now + timedelta(seconds=60):
+                    return cached
+                self._cached_credential = None
+
+            app_jwt = self._create_app_jwt()
+            endpoint_path = f"/app/installations/{self.installation_id}/access_tokens"
+            request_body = {
+                "repositories": ["whetzy"],
+                "permissions": {"contents": "read", "metadata": "read"},
+            }
+            request = urllib.request.Request(
+                f"{self.API_ROOT}{endpoint_path}",
+                data=json.dumps(request_body, separators=(",", ":"), sort_keys=True).encode("utf-8"),
+                headers={
+                    "Accept": "application/vnd.github+json",
+                    "Authorization": f"Bearer {app_jwt}",
+                    "Content-Type": "application/json",
+                    "X-GitHub-Api-Version": self.API_VERSION,
+                    "User-Agent": "Whetzy-Intelligence-ReadOnly-Integration",
+                },
+                method="POST",
+            )
+            try:
+                with self.opener(request, timeout=self.timeout_seconds) as response:
+                    final_url = response.geturl() if hasattr(response, "geturl") else request.full_url
+                    parts = urllib.parse.urlsplit(final_url)
+                    if (
+                        parts.scheme != "https"
+                        or parts.hostname != "api.github.com"
+                        or parts.path != endpoint_path
+                        or parts.query
+                        or parts.fragment
+                    ):
+                        raise WhetzySourceReadDenied("GitHub App token endpoint origin or path mismatch")
+                    status = getattr(response, "status", None)
+                    if status is None and callable(getattr(response, "getcode", None)):
+                        status = response.getcode()
+                    if status != 201:
+                        raise WhetzySourceReadDenied("GitHub App token endpoint did not return HTTP 201")
+                    raw = response.read(self.MAX_RESPONSE_BYTES + 1)
+                if len(raw) > self.MAX_RESPONSE_BYTES:
+                    raise WhetzySourceReadDenied("GitHub App token response exceeds the 64 KiB limit")
+                payload = json.loads(raw.decode("utf-8"))
+            except WhetzySourceReadDenied:
+                raise
+            except (urllib.error.URLError, TimeoutError, OSError, UnicodeDecodeError, json.JSONDecodeError):
+                raise WhetzySourceReadDenied("GitHub App token request failed; no credential returned") from None
+
+            if not isinstance(payload, dict):
+                raise WhetzySourceReadDenied("GitHub App token response is not an object")
+            token = payload.get("token")
+            if (
+                not isinstance(token, str)
+                or not token
+                or len(token.encode("utf-8")) > self.MAX_TOKEN_BYTES
+                or any(ch.isspace() for ch in token)
+            ):
+                raise WhetzySourceReadDenied("GitHub App installation token is missing or invalid")
+
+            permissions = payload.get("permissions")
+            expected_permissions = {"contents": "read", "metadata": "read"}
+            if not isinstance(permissions, dict) or permissions != expected_permissions:
+                raise WhetzySourceReadDenied("GitHub App token permissions exceed or differ from the read-only policy")
+
+            repositories = payload.get("repositories")
+            if not isinstance(repositories, list) or len(repositories) != 1:
+                raise WhetzySourceReadDenied("GitHub App token did not confirm exactly one repository")
+            repo = repositories[0]
+            if not isinstance(repo, dict) or repo.get("full_name") != self.REPOSITORY:
+                raise WhetzySourceReadDenied("GitHub App token repository scope does not match Neopram/whetzy")
+
+            expires_at = self._parse_expiry(payload.get("expires_at"))
+            now = datetime.fromtimestamp(float(self.clock()), tz=timezone.utc)
+            if expires_at <= now or expires_at > now + timedelta(seconds=self.TOKEN_LIFETIME_SECONDS + 120):
+                raise WhetzySourceReadDenied("GitHub App installation token lifetime is outside the expected one-hour window")
+
+            credential = GitHubReadOnlyCredential(
+                token=token,
+                credential_id=f"github-app-installation:{self.installation_id}:{expires_at.isoformat()}",
+                repository=self.REPOSITORY,
+                permissions=("contents:read", "metadata:read"),
+                expires_at=expires_at.isoformat(),
+            )
+            self._cached_credential = credential
+            return credential
 
 class GitHubRESTContentsClient:
     """Explicitly invoked GitHub REST client; token is supplied by an external secret provider."""

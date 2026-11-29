@@ -691,3 +691,34 @@ The Windows bootstrap and private Cloudflare Tunnel software are integrated. The
 Exact Owner event binding, approval digest mismatch, missing event, event-payload tampering, and no-quota/no-request behavior when approval verification fails.
 
 **Verification:** tests remain AUTHORED / NOT EXECUTED. No external Whetzy access, credential, staging test, route, deployment or runtime activation occurred. The gateway still only authorizes reads; it does not fetch Whetzy data by itself.
+
+
+## 27. GitHub App read-only provider and credential vault — 2026-11-30
+
+**Branch:** `feature/whetzy-github-app-credential-vault-2026-11-30`  
+**Base:** `main@4231a6d0d510e570cd1822ce1c3c2b409779aecc`  
+**Status:** implementation and regression sources authored on a review branch; not merged at this checkpoint.
+
+### Implementation
+- Added a dedicated Windows current-user DPAPI credential vault with an entropy/prefix domain separate from runtime signing keys.
+- Added safe PEM import scripts: validate RSA >= 2048 bits; read from a local file; encrypt immediately; verify read-back; never print or commit the key; restrict vault directory/file ACLs.
+- Added a GitHub App installation-token provider that signs RS256 JWTs, requests a one-repository token scoped to `contents:read` and `metadata:read`, validates the API response repository/permissions/expiry, caches the token in memory only, and rejects redirects.
+- Added explicit RuntimeHost provider injection and an opt-in profile loader. Default config remains `enabled=false / NOT_CONFIGURED`; config must be enabled, marked `READY_TO_CONNECT`, and pass exact repo/scope checks before a DPAPI vault is opened.
+- Added synthetic regression sources for vault protection, exact scope, token format/lifetime, redirect denial, RS256 JWT, and dormant runtime injection.
+
+### External facts checked
+GitHub's current documentation shows the installation-token endpoint accepts repository/permission downscoping, returns repository/permission/expiry evidence and issues one-hour tokens; API version `2026-03-10` is currently supported. The staged 2026 rollout includes stateless `ghs_APPID_JWT` token strings. This code does not assume 40-character tokens.
+
+### Activation boundary
+No App, installation, private key, token, Whetzy repo source read, staging tenant or Mission Control read route exists/was created. No external credential has been stored. No live Whetzy data is accessed. Tests remain authored/not executed.
+
+
+## 28. GitHub App credential controls — follow-up within 2026-11-30
+
+The read-only GitHub App branch now includes additional hardening:
+- Exact runtime profile validation, including a named 120-second expiry clock-skew tolerance around GitHub's one-hour installation token lifetime.
+- A manual in-memory credential-cache invalidation method for key rotation.
+- Source PEM ACL restriction before import, plus vault directory/file ACLs.
+- Profile and provider regressions for disabled default, extra permissions, missing vault key and explicit cache invalidation.
+
+No account, app, installation, private key or token was configured. No Whetzy read occurred. Tests are authored, not executed.
