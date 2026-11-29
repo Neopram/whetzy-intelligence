@@ -198,3 +198,4 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [GDI-00B KnowledgeStore live-rights revalidation for evidence use — 2026-11-29](WI_GDI_00B_KNOWLEDGE_EVIDENCE_LIVE_RIGHTS_REVALIDATION_2026-11-29.md) — rechecks document review, source enablement and current source/document rights when attaching evidence and assessing claims; four regressions authored, not executed.
 
 - [GDI-00B receiver-aware consumer attribution — 2026-11-29](WI_GDI_00B_REPEATABLE_CONSUMER_INVENTORY_TOOL_2026-11-29.md) — simple constructor-to-variable resolution separates confirmed receiver candidates from broad method-name matches; tests authored / not executed.
+- [GDI-00B DecisionJournal module-alias coverage — 2026-11-29](WI_GDI_00B_REPEATABLE_CONSUMER_INVENTORY_TOOL_2026-11-29.md) — scanner class map and regression fixture now include DecisionJournal module-alias construction; tests not executed.\n
