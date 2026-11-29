@@ -93,3 +93,18 @@ Rollback procedure:
 - Rollback artifact/reference: pending
 
 No field may be marked complete without source evidence.
+
+
+## 8. FGT executive activation authorization — 2026-11-29
+
+FGT has now explicitly authorized the WI integration/release program to proceed with canonical PR #25, controlled worker/runtime startup, eligible provider activation, financial-intelligence service activation and the single deployment. This satisfies the Owner-approval prerequisite itself; it does not waive exact-SHA tests, independent review, provider terms/quota, host secrets, agent qualification, durable storage, private network topology or rollback evidence.
+
+The detailed scope, non-delegable financial controls, current configuration blockers and execution ledger are maintained in [WI Executive Activation Order — 2026-11-29](WI_EXECUTIVE_ACTIVATION_ORDER_2026-11-29.md).
+
+Current facts at issuance:
+- Main divergence was resolved with merge commit `843265b650a007be5cfaeb44578bb365d2a76cc1`; PR #25 now reports clean/mergeable but remains Draft and unmerged.
+- No exact-HEAD workflow run or locally executed test result is available.
+- Runtime principal manifest and Headquarters assignments are empty; model catalog and Tavily are disabled; wallet/live execution remains disabled.
+- Mission Control is loopback-only. A Vercel project is not connected; Railway account/project connection is required before a persistent private deployment can be provisioned.
+
+The Owner's order is recorded as **RECEIVED**. Runtime, workers, providers, external financial connectivity and deployment remain **NOT STARTED** until their concrete prerequisites are met. Demonstrations are deferred to the final stage per FGT direction.
