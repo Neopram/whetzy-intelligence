@@ -53,8 +53,17 @@ class ScheduleRegistry:
 
 
 
+    def set_recovery_policy_authenticated(self, *, owner_sessions: Any, owner_session: str,
+            max_lookback_days: int, reason_code: str, approval_ref: str) -> dict:
+        return self.set_recovery_policy(owner_id=self.owner_id,
+            max_lookback_days=max_lookback_days,reason_code=reason_code,
+            approval_ref=approval_ref,_owner_sessions=owner_sessions,
+            _owner_session=owner_session)
+
     def set_recovery_policy(self, *, owner_id: str, max_lookback_days: int,
-                            reason_code: str, approval_ref: str) -> dict:
+                            reason_code: str, approval_ref: str,
+                            _owner_sessions: Any = None,
+                            _owner_session: str | None = None) -> dict:
         """Owner-approved bounded outage lookback; no implicit expansion beyond 366 days."""
         import re
         if owner_id != "FGT":
@@ -68,6 +77,11 @@ class ScheduleRegistry:
         now=utc_now()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            if _owner_sessions is not None:
+                identity=_owner_sessions.verify(_owner_session,_connection=db)
+                if identity.owner_id != self.owner_id:
+                    raise PermissionError("Authenticated session is not the configured Owner")
+                owner_id=identity.owner_id
             db.execute("""INSERT INTO schedule_recovery_policy
                 (policy_id,owner_id,max_lookback_days,reason_code,approval_ref,updated_at)
                 VALUES('default',?,?,?,?,?) ON CONFLICT(policy_id) DO UPDATE SET
@@ -93,9 +107,19 @@ class ScheduleRegistry:
             "owner_approved":True,"owner_id":row["owner_id"],"reason_code":row["reason_code"],
             "approval_ref":row["approval_ref"],"updated_at":row["updated_at"]}
 
+    def register_daily_authenticated(self, *, owner_sessions: Any, owner_session: str,
+            schedule_id: str, department: str, local_time: str,
+            timezone_name: str, misfire_policy: str = "SKIP") -> dict:
+        return self.register_daily(schedule_id=schedule_id,owner_id=self.owner_id,
+            department=department,local_time=local_time,timezone_name=timezone_name,
+            misfire_policy=misfire_policy,_owner_sessions=owner_sessions,
+            _owner_session=owner_session)
+
     def register_daily(self, *, schedule_id: str, owner_id: str, department: str,
                        local_time: str, timezone_name: str,
-                       misfire_policy: str = "SKIP") -> dict:
+                       misfire_policy: str = "SKIP",
+                       _owner_sessions: Any = None,
+                       _owner_session: str | None = None) -> dict:
         if not all(isinstance(x, str) and x.strip() for x in
                    (schedule_id, owner_id, department, local_time, timezone_name)):
             raise ValueError("Schedule identity fields are required")
@@ -111,6 +135,11 @@ class ScheduleRegistry:
         now = utc_now()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            if _owner_sessions is not None:
+                identity=_owner_sessions.verify(_owner_session,_connection=db)
+                if identity.owner_id != self.owner_id:
+                    raise PermissionError("Authenticated session is not the configured Owner")
+                owner_id=identity.owner_id
             db.execute("""INSERT INTO scheduled_jobs
                 (schedule_id,owner_id,department,local_time,timezone_name,misfire_policy,enabled,created_at)
                 VALUES(?,?,?,?,?,?,1,?)""",
