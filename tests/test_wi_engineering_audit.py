@@ -81,5 +81,29 @@ class EngineeringAuditTests(unittest.TestCase):
             self.assertEqual(report["python_syntax_errors"][0]["path"], "src/broken.py")
 
 
+
+    def test_sqlite_inventory_detects_module_and_imported_connect_aliases(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "src" / "wi").mkdir(parents=True)
+            source = root / "src" / "wi" / "aliases.py"
+            source.write_text(
+                "import sqlite3 as sql\n"
+                "from sqlite3 import connect as open_db\n"
+                "def first(path):\n"
+                "    return sql.connect(path)\n"
+                "def second(path):\n"
+                "    return open_db(path)\n",
+                encoding="utf-8",
+            )
+            report = MODULE.scan(root)
+            connections = report["sqlite_inventory"]["connections"]
+            self.assertEqual(len(connections), 2)
+            self.assertEqual({item["binding"] for item in connections},
+                {"module_alias", "imported_connect"})
+            self.assertEqual({item["expression"] for item in connections}, {"path"})
+
+
+
 if __name__ == "__main__":
     unittest.main()
