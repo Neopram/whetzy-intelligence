@@ -183,3 +183,6 @@ Before declaring any branch complete:
 - [ResearchIntelligence caller and review authorization boundary — 2026-11-29](WI_GDI_00B_RESEARCH_INTELLIGENCE_CALLER_REVIEW_BOUNDARIES_2026-11-29.md) — separates caller attribution, deterministic assessment, legacy ID-based operations and transaction-bound reviewer/Owner facades.
 
 GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17, 18 and 19. It does not create a second wave denominator.
+
+
+- [GDI-00B real ResearchIntelligence authority integration — 2026-11-29](WI_GDI_00B_REAL_RESEARCH_AUTHORITY_INTEGRATION_2026-11-29.md) — real Owner/runtime/reviewer authority composition regressions, Mission Control attachment coverage, and expanded AST inventory scope; tests authored, not executed.
