@@ -53,6 +53,8 @@ class TaskSchedulerTests(unittest.TestCase):
                 db.execute("INSERT INTO skill_assessments VALUES(?,?,?,?,?,?,?,?,?,datetime('now'))",
                     ("assessment-"+learner,learner,"audit","owner","rubric:v1",0.95,5,
                      "evidence:qualification","reviewer:v1"))
+        from wi.training import KnowledgeRegistry
+        self.scheduler.knowledge_registry=KnowledgeRegistry(self.db,self.ledger)
 
     def tearDown(self):
         self.temp.cleanup()
@@ -657,6 +659,24 @@ class TaskSchedulerTests(unittest.TestCase):
         with self.assertRaisesRegex(PermissionError,"qualification is missing"):
             self.scheduler.review_submission(task_id="t1",reviewer_session="any-session",
                 decision="ACCEPT",evidence_refs=["review:evidence"])
+
+    def test_staled_reviewer_skill_blocks_independent_acceptance(self):
+        claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1")
+        self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+            lease_token=claim["lease_token"],artifact_ref="artifact:reviewer-stale",
+            artifact_hash="e"*64,evidence_refs=["evidence:submission"])
+        self.ledger.append(actor_id="owner",actor_version="owner",domain="ACADEMY",
+            event_type="career.skill.staled",aggregate_id="reviewer",correlation_id="reviewer",
+            payload={"skill_id":"audit","reason_ref":"review:reviewer-skill-stale"})
+        with self.assertRaisesRegex(PermissionError,"qualification is missing, stale"):
+            self.scheduler.review_submission(task_id="t1",reviewer_session="reviewer-session",
+                decision="ACCEPT",evidence_refs=["review:evidence"])
+        self.assertEqual(self.scheduler.get("t1")["status"],"AWAITING_REVIEW")
+        with sqlite3.connect(self.db) as db:
+            status=db.execute("SELECT review_status FROM task_submissions WHERE task_id='t1'").fetchone()[0]
+        self.assertEqual(status,"PENDING")
+        events=self.ledger.list_events(aggregate_id="t1")
+        self.assertFalse(any(event.event_type=="task.independent_review.accept" for event in events))
 
     def test_reviewer_qualification_must_match_current_runtime_version(self):
         from types import SimpleNamespace
