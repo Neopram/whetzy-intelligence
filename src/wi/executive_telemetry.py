@@ -2,6 +2,7 @@
 from __future__ import annotations
 import sqlite3
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any
 from .ledger import EventLedger
 
@@ -15,10 +16,10 @@ class ExecutiveTelemetry:
             raise ValueError("Trusted OwnerSessionAuthority is required")
         if owner_id != "FGT":
             raise ValueError("Executive telemetry must be bound to constitutional Owner FGT")
-        self.database = str(__import__("pathlib").Path(database).resolve())
-        if __import__("pathlib").Path(ledger.database).resolve() != __import__("pathlib").Path(self.database).resolve():
+        self.database = str(Path(database).resolve())
+        if Path(ledger.database).resolve() != Path(self.database).resolve():
             raise ValueError("Executive telemetry and EventLedger must share one database")
-        if __import__("pathlib").Path(owner_sessions.database).resolve() != __import__("pathlib").Path(self.database).resolve():
+        if Path(owner_sessions.database).resolve() != Path(self.database).resolve():
             raise ValueError("Executive telemetry and OwnerSessionAuthority must share one database")
         self.ledger = ledger
         self.owner_sessions = owner_sessions
