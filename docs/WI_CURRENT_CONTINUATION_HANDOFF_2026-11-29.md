@@ -1258,3 +1258,10 @@ Provider outcome regression scope now covers:
 - primary provider budget and auxiliary compute budget settled as estimated units, not released.
 
 All tests remain AUTHORED / NOT EXECUTED / NOT ACCEPTED. No CI pass, worker/provider/GPU connection, paid resource, private deployment or financial action occurred.
+
+
+## 21. WI OS 120-probe assurance atlas and Windows Home host constraints
+
+Added WI_OS_DEEP_SYSTEM_ASSURANCE_ATLAS_2026-11-29.md: 120 falsifiable requirements probes across boot, identity, process, task, resources, data, network, security, applications, UX, observability, resilience and institutional/business outcomes. This is not a second registry and no completion credit is assigned; every probe is UNVERIFIED until exact evidence exists.
+
+Updated Local-First runbook for the reported Windows 11 Home host: Windows Sandbox is not a baseline option. Job Objects are evaluated for process/resource limits, but must not be mistaken for a full sandbox. Stronger token/filesystem/network isolation remains a design/test requirement.
