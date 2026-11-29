@@ -1399,3 +1399,12 @@ Record stdout, exit codes, test counts and the exact SHA. The verifier's expecte
 ### Acceptance boundary
 
 No new acceptance control is marked PASS by this static review. Do not merge PR #25/#27/#29, deploy, activate workers/providers, enable external channels or enable financial operations based on this checkpoint. The next valid closure evidence is an exact-SHA local test report plus independent review and recovery/E2E evidence.
+
+
+## 67. Final documentation tip after verification review — 2026-11-29
+
+- WI OS source reconciliation remains commit `45b5f342cf92e4b972e36d60c3a4e129e15beee6`, with current PR #27 `a29b01b23cb88a72d41b2876898a835337810fc3` as first parent and prior WI OS checkpoint `0e875a12b06b6c391b1329f53ab56081b803c346` as second parent.
+- The child branch's documentation-only checkpoint from the static review was `a7514e100ce53a310881309bc454fdd00a10106f`; the child continuation handoff was then refreshed to correct the historical JARVIS status and exact lineage. Re-fetch the live branch SHA before any further code or test run.
+- Direct compare at the prior checkpoint: 53 commits ahead / 0 behind PR #27; exact merge base `a29b01b23cb88a72d41b2876898a835337810fc3`; GitHub reported PR #29 mergeable=true.
+- Static source review found the parent DAG/scope/tool gates and child provider outcome guards together in the reconciled tree. A separate algorithm sanity check compared the maximum-antichain calculation against brute force across 1,024 generated five-node DAGs; this is supplemental reasoning evidence only, not a repository test or CI result.
+- Exact-SHA Python/Node and browser E2E remain NOT EXECUTED. The unified verifier's E2E state remains NOT_CONFIGURED. No acceptance control is promoted.
