@@ -1489,3 +1489,19 @@ Implemented in the shared scheduler reviewer resolver:
 This closes a known assessment-provenance conflict; it does not prove organizational independence or resolve shared incentives/relationships. Authoritative conflict declarations and named reviewer assignment/capacity/expiry/reassignment remain open.
 
 **Verification remains outstanding:** the regression is authored, NOT EXECUTED. Exact-SHA Python tests, unified verification, browser E2E and independent security/recovery review remain release gates. Keep PR #29 Draft.
+
+
+## 72. Reviewer qualification conflict and test-contract completion — 2026-11-29
+
+Further reviewer-independence review found that KnowledgeRegistry prohibited self-certification (evaluator != reviewer), but the scheduler had not prohibited the task author from certifying the reviewer for that same task. The scheduler now filters otherwise-current audit/independent-review assessments when `assessment.evaluator_id == task.assigned_agent_id`; if no other eligible skill assessment remains, reviewer resolution fails closed before mutation.
+
+Added regression `test_task_author_cannot_certify_the_reviewer_for_the_same_task`: the author is set as evaluator for the reviewer's current skills; review is denied and the task/submission remain unchanged. Documentation now distinguishes this task-specific provenance conflict guard from the still-missing organization-wide conflict graph.
+
+A test-contract review also found older mocked session principals omitted the newly mandatory clearance/compartment fields. Updated remaining scheduler test doubles to declare explicit C0/PUBLIC grants (or no grant for the negative fixture), preserving the intended test scenario for:
+- production review with a qualified principal;
+- final acceptance with a qualified evaluator;
+- unqualified reviewer rejection;
+- runtime-version mismatch.
+The positive review regression now asserts that the ledger qualification metadata records `required_clearance=C0`, `effective_clearance=C0`, `PUBLIC`, `R0` and `PUBLIC` data class.
+
+**Verification remains outstanding:** all code/tests/doc changes are committed but tests have NOT been executed. The exact candidate SHA must be re-read after these writes. Keep PR #29 Draft.
