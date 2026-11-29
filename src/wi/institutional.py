@@ -308,7 +308,8 @@ class OpportunityRegistry:
         self.ledger = ledger
         self.owner_id = _required(owner_id, "owner_id")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS opportunities (
                 opportunity_id TEXT PRIMARY KEY, title TEXT NOT NULL, source_url TEXT NOT NULL,
                 captured_at TEXT NOT NULL, description TEXT NOT NULL, estimated_cost_eur REAL NOT NULL,
