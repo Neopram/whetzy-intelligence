@@ -457,34 +457,44 @@ class TaskScheduler:
                  evaluator_session: str | None = None,
                  evidence_refs: list[str], acceptance_passed: bool) -> dict[str, Any]:
         """Complete only with a live qualified evaluator, independent of the task author."""
-        task = self._get(task_id, include_lease_token=True)
-        if task["status"] != "RUNNING" or not _lease_matches(task, agent_id, lease_token):
-            raise PermissionError("Agent does not own the current fenced task lease")
-        if task["lease_expires_at"] and task["lease_expires_at"] < utc_now():
-            raise PermissionError("Task lease has expired")
-        evaluator_id, evaluator_version, evaluator_qualification = self._resolve_independent_reviewer(
-            task=task, session_token=evaluator_session, supplied_id=evaluator_id,
-            supplied_version=evaluator_version, purpose="task_acceptance")
-        if evaluator_id == agent_id:
-            raise PermissionError("Task completion requires an independent evaluator")
         if not isinstance(acceptance_passed, bool) or acceptance_passed is not True:
             raise ValueError("Acceptance criteria must pass before completion")
         if not evidence_refs or any(not isinstance(ref, str) or not ref.strip() for ref in evidence_refs):
             raise ValueError("Completion requires evidence references")
         now = utc_now()
-        def mutate(db):
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.row_factory = sqlite3.Row
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT * FROM task_queue WHERE task_id=?", (task_id,)).fetchone()
+            if row is None:
+                raise KeyError(task_id)
+            task = dict(row)
+            if task["status"] != "RUNNING" or not _lease_matches(task, agent_id, lease_token):
+                raise PermissionError("Agent does not own the current fenced task lease")
+            if task["lease_expires_at"] and task["lease_expires_at"] < now:
+                raise PermissionError("Task lease has expired")
+            evaluator_id, evaluator_version, evaluator_qualification = self._resolve_independent_reviewer(
+                task=task, session_token=evaluator_session, supplied_id=evaluator_id,
+                supplied_version=evaluator_version, purpose="task_acceptance",
+                _connection=db)
+            if evaluator_id == agent_id:
+                raise PermissionError("Task completion requires an independent evaluator")
             changed = db.execute("""UPDATE task_queue SET status='COMPLETED', evidence_refs_json=?,
                 lease_owner=NULL, lease_expires_at=NULL, lease_token=NULL, updated_at=?
                 WHERE task_id=? AND status='RUNNING' AND lease_owner=? AND lease_token=? AND lease_expires_at>=?""",
                 (canonical_json(evidence_refs), now, task_id, agent_id, lease_token, now)).rowcount
             if changed != 1:
                 raise PermissionError("Task lease expired or was superseded before completion")
-        event = self._atomic_transition(
-            event_kwargs={"actor_id":evaluator_id,"actor_version":evaluator_version,"domain":task["department"],
-                "event_type":"task.accepted","aggregate_id":task_id,"correlation_id":task["mission_id"],
-                "payload":{"agent_id":agent_id,"evidence_refs":evidence_refs,"acceptance_passed":True,
-                           "agent_runtime_version":runtime_version,
-                           "evaluator_qualification":evaluator_qualification}},mutate=mutate)
+            runtime_runs_exists = db.execute("""SELECT 1 FROM sqlite_master
+                WHERE type='table' AND name='runtime_runs'""").fetchone()
+            if runtime_runs_exists:
+                db.execute("UPDATE runtime_runs SET status='COMPLETED' WHERE task_id=?", (task_id,))
+            event = self.ledger.append_in_transaction(db,
+                actor_id=evaluator_id,actor_version=evaluator_version,domain=task["department"],
+                event_type="task.accepted",aggregate_id=task_id,correlation_id=task["mission_id"],
+                payload={"agent_id":agent_id,"evidence_refs":evidence_refs,
+                    "acceptance_passed":True,"agent_runtime_version":runtime_version,
+                    "evaluator_qualification":evaluator_qualification})
         return self.get(task_id) | {"event_id": event.event_id}
 
     def fail(self, *, task_id: str, agent_id: str, runtime_version: str,
