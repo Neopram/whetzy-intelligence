@@ -1561,6 +1561,32 @@ class MissionControlHttpTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             self.server.knowledge.summary_authenticated(owner_token=revoked)
 
+    def test_gdi_owner_read_facades_verify_inside_each_read_transaction(self) -> None:
+        authority = self.server.owner_sessions
+        original = authority.verify
+        observed = []
+        def verify_in_transaction(token, *, _connection=None):
+            observed.append(_connection is not None and _connection.in_transaction)
+            return original(token, _connection=_connection)
+        authority.verify = verify_in_transaction
+        try:
+            self.server.knowledge.summary_authenticated(owner_token=self.owner_session)
+            self.server.knowledge.list_sources_authenticated(owner_token=self.owner_session)
+            self.server.research_intelligence.summary_authenticated(owner_token=self.owner_session)
+            self.server.public_web_research.list_authenticated(owner_token=self.owner_session)
+        finally:
+            authority.verify = original
+        self.assertEqual(len(observed), 4)
+        self.assertTrue(all(observed))
+
+    def test_revoked_owner_session_cannot_read_research_projections(self) -> None:
+        revoked = self.server.owner_sessions.issue()
+        self.server.owner_sessions.revoke(revoked)
+        for endpoint in ("/api/research/summary", "/api/owner/research/searches"):
+            with self.assertRaises(HTTPError) as raised:
+                self.request(endpoint, headers={"Authorization":"Bearer "+revoked})
+            self.assertEqual(raised.exception.code, 401)
+
     def test_unknown_path_is_not_served(self) -> None:
         with self.assertRaises(HTTPError) as raised:
             self.request("/not-a-file")
