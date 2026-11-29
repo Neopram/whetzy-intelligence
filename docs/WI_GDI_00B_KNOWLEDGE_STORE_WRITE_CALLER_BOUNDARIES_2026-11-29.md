@@ -74,3 +74,10 @@ Source review also found that the common Owner authorization helper retains a co
 The separate regression report is [WI GDI-00B KnowledgeStore Owner facade regression — 2026-11-29](WI_GDI_00B_KNOWLEDGE_STORE_OWNER_FACADE_REGRESSION_2026-11-29.md).
 
 No connector principal, ingestion endpoint, raw document-byte reader or public write route was added. GDI-00B remains IN_PROGRESS; the test is NOT EXECUTED.
+
+
+### Reviewed-byte facade hardening — persistent session required
+
+The new get_reviewed_document_bytes_authenticated facade now requires a configured persistent OwnerSessionAuthority and fails closed when it is absent. Unlike legacy Owner-token governance methods that retain the documented bootstrap bearer compatibility fallback, this sensitive full-byte read does not accept a static bootstrap credential. The exact Owner session is verified through the active read transaction, then the shared helper rechecks current document/source review and rights state.
+
+Regression source now covers successful retrieval, revocation denial and missing persistent authority. Tests remain AUTHORED / NOT EXECUTED. Department/agent-scoped reads remain unimplemented; no route exposes the method.
