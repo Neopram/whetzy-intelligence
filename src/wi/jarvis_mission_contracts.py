@@ -43,9 +43,11 @@ class JarvisMissionContractService:
         coordination_owner = getattr(coordination, "owner_id", None)
         authority_db = getattr(executive_authority, "database", None)
         coordination_db = getattr(coordination, "database", None)
+        coordination_ledger = getattr(coordination, "ledger", None)
         if (authority_owner != owner_id or coordination_owner != owner_id
-                or not authority_db or not coordination_db):
-            raise ValueError("Coordination and ExecutiveAuthority configuration is invalid")
+                or not authority_db or not coordination_db
+                or not callable(getattr(coordination_ledger, "list_events", None))):
+            raise ValueError("Coordination, EventLedger and ExecutiveAuthority configuration is invalid")
         from pathlib import Path
         if Path(authority_db).resolve() != Path(coordination_db).resolve():
             raise ValueError("CoordinationFabric and ExecutiveAuthority must share one canonical database")
@@ -95,6 +97,16 @@ class JarvisMissionContractService:
         if stored_digest is not None and (not isinstance(stored_digest, str)
                 or not _SHA256.fullmatch(stored_digest) or stored_digest != computed_digest):
             raise JarvisMissionContractError("Founder source message digest failed integrity verification")
+        source_events = [
+            event for event in self.coordination.ledger.list_events(aggregate_id=founder_request_id)
+            if event.event_type == "coordination.message_sent"
+        ]
+        if (len(source_events) != 1
+                or source_events[0].actor_id != self.owner_id
+                or source_events[0].correlation_id != row["correlation_id"]
+                or source_events[0].payload.get("payload_digest") != computed_digest):
+            raise JarvisMissionContractError(
+                "Founder source message does not match the append-only CoordinationFabric ledger")
 
         proposal_digest = hashlib.sha256(canonical_json(proposal).encode("utf-8")).hexdigest()
         mission_id = "jarvis-" + hashlib.sha256(
@@ -106,6 +118,16 @@ class JarvisMissionContractService:
             founder_request_sha256=computed_digest,
             **proposal,
         )
+        # The pure builder intentionally cannot authenticate a person or source message.
+        # Only this Owner-session + CoordinationFabric + EventLedger service can set VERIFIED.
+        contract["founder_request"]["source_verified"] = True
+        contract["founder_request"]["source_verification"] = (
+            "OWNER_SESSION_COORDINATION_TABLE_AND_APPEND_ONLY_LEDGER"
+        )
+        contract.pop("contract_digest", None)
+        contract["contract_digest"] = hashlib.sha256(
+            canonical_json(contract).encode("utf-8")
+        ).hexdigest()
         authority = self.executive_authority.authorize(
             owner_token=owner_token,
             action="DRAFT_PLAN",
