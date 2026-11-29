@@ -6,14 +6,15 @@ import unittest
 from pathlib import Path
 
 from wi.jarvis_mission_contracts import JarvisMissionContractService, JarvisMissionContractError
-from wi.ledger import canonical_json
+from wi.ledger import EventLedger, canonical_json
 
 
 class FakeCoordination:
     owner_id = "FGT"
 
-    def __init__(self, database):
+    def __init__(self, database, ledger):
         self.database = str(database)
+        self.ledger = ledger
         self.tokens = {
             "owner-token": {"actor_id": "FGT", "role": "OWNER"},
             "agent-token": {"actor_id": "research-agent", "role": "AGENT"},
@@ -54,7 +55,8 @@ class JarvisMissionContractServiceTests(unittest.TestCase):
                 message_type TEXT NOT NULL, priority TEXT NOT NULL,
                 subject TEXT NOT NULL, body TEXT NOT NULL, evidence_json TEXT NOT NULL,
                 payload_digest TEXT)""")
-        self.coordination = FakeCoordination(self.database)
+        self.ledger = EventLedger(str(self.database))
+        self.coordination = FakeCoordination(self.database, self.ledger)
         self.authority = FakeExecutiveAuthority(self.database)
         self.service = JarvisMissionContractService(
             coordination=self.coordination, executive_authority=self.authority, owner_id="FGT"
@@ -82,6 +84,12 @@ class JarvisMissionContractServiceTests(unittest.TestCase):
                 ("founder-request-1", payload["correlation_id"], payload["sender_id"],
                  payload["recipient_id"], payload["message_type"], payload["priority"],
                  payload["subject"], payload["body"], json.dumps(payload["evidence_refs"]), digest))
+        self.ledger.append(actor_id="FGT",actor_version="owner-session-v1",domain="coordination",
+            event_type="coordination.message_sent",aggregate_id="founder-request-1",
+            correlation_id=payload["correlation_id"],payload={
+                "recipient_id":payload["recipient_id"],"message_type":payload["message_type"],
+                "priority":payload["priority"],"subject":payload["subject"],
+                "evidence_count":len(payload["evidence_refs"]),"payload_digest":digest})
 
     def proposal(self, **overrides):
         data = {
@@ -125,6 +133,9 @@ class JarvisMissionContractServiceTests(unittest.TestCase):
         self.assertEqual(contract["founder_request"]["request_sha256"],
             second["contract"]["founder_request"]["request_sha256"])
         self.assertNotIn("body", contract["founder_request"])
+        self.assertTrue(contract["founder_request"]["source_verified"])
+        self.assertEqual(contract["founder_request"]["source_verification"],
+            "OWNER_SESSION_COORDINATION_TABLE_AND_APPEND_ONLY_LEDGER")
         self.assertFalse(first["dispatch_permitted"])
         self.assertFalse(first["mission_persisted"])
         self.assertFalse(contract["dispatch_permitted"])
@@ -153,6 +164,17 @@ class JarvisMissionContractServiceTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             self.service.prepare(owner_token="owner-token",
                 founder_request_id="founder-request-1", proposal=self.proposal())
+
+    def test_missing_or_mismatched_append_only_source_event_fails_closed(self):
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE coordination_messages SET payload_digest=NULL WHERE message_id=?",
+                ("founder-request-1",))
+        self.ledger.append(actor_id="FGT",actor_version="owner-session-v1",domain="coordination",
+            event_type="unrelated.event",aggregate_id="founder-request-1",
+            correlation_id="thread-founder-1",payload={"payload_digest":"a"*64})
+        with self.assertRaisesRegex(JarvisMissionContractError, "append-only CoordinationFabric ledger"):
+            self.service.prepare(owner_token="owner-token",
+                founder_request_id="founder-request-1",proposal=self.proposal())
 
     def test_missing_source_and_changed_stored_body_are_rejected(self):
         with self.assertRaises(KeyError):
