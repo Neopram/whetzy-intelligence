@@ -470,7 +470,7 @@ class TaskScheduler:
                 "assigned_agent_id":row[0],"payload_json":current[6]}
             reviewer_id, reviewer_version, reviewer_qualification = self._resolve_independent_reviewer(
                 task=task, session_token=reviewer_session, supplied_id=reviewer_id,
-                supplied_version=supplied_version if False else reviewer_version,
+                supplied_version=reviewer_version,
                 purpose="submission_review", task_author_id=row[0],
                 _connection=db)
             if row[0] == reviewer_id:
