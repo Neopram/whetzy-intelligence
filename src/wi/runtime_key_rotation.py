@@ -43,7 +43,8 @@ class RuntimeKeyRotationCoordinator:
         self.owner_id = owner_id
         self.secret_manager = secret_manager
         self.process_manager = process_manager
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS runtime_key_rotation_operations (
                 operation_id TEXT PRIMARY KEY, secret_version TEXT NOT NULL,
                 status TEXT NOT NULL, created_at TEXT NOT NULL, completed_at TEXT,
