@@ -95,6 +95,8 @@ class AgentOperatingSystemTests(unittest.TestCase):
         self.assertEqual(first["owner_approval_required"],True)
         self.assertEqual(first["dispatch_permitted"],False)
         self.assertEqual(first["authorization_effect"],"NONE")
+        self.assertFalse(first["founder_request"]["source_verified"])
+        self.assertEqual(first["founder_request"]["source_verification"],"UNVERIFIED_BY_PURE_BUILDER")
         self.assertEqual(first["founder_request"]["request_sha256"],"a"*64)
         self.assertEqual(first["resource_limits"]["max_eur_spend"],0.0)
         self.assertIn("NO_LIVE_FINANCIAL_EXECUTION_CUSTODY_SIGNING_OR_FUND_MOVEMENT",
@@ -141,6 +143,10 @@ class AgentOperatingSystemTests(unittest.TestCase):
             mission_contract(founder_request_sha256="not-a-hash")
         with self.assertRaisesRegex(ValueError,"data classification"):
             mission_contract(data_classification="TOP_SECRET")
+        with self.assertRaisesRegex(ValueError,"data classification"):
+            mission_contract(data_classification=[])
+        with self.assertRaisesRegex(ValueError,"risk level"):
+            mission_contract(risk_level=[])
         with self.assertRaisesRegex(ValueError,"risk level"):
             mission_contract(risk_level="R9")
         with self.assertRaisesRegex(ValueError,"acceptance_tests"):
