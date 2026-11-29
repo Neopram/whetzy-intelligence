@@ -14,6 +14,8 @@ class InstitutionalMarketDataCatalog:
             raise ValueError("FGT Owner session authority is required")
         self.database = str(Path(database).resolve())
         self.owner_sessions = owner_sessions
+        if hasattr(owner_sessions, "database") and Path(owner_sessions.database).resolve() != Path(self.database).resolve():
+            raise ValueError("Market data catalog and OwnerSessionAuthority must share one database")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with sqlite3.connect(self.database) as db:
             db.executescript("""BEGIN IMMEDIATE;
