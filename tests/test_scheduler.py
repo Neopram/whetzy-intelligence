@@ -233,6 +233,25 @@ class TaskSchedulerTests(unittest.TestCase):
             self.assertEqual(db.execute("SELECT review_status FROM task_submissions WHERE task_id='t1'").fetchone()[0],"PENDING")
         self.ledger.append_in_transaction = original
 
+    def test_task_author_cannot_certify_the_reviewer_for_the_same_task(self):
+        claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1")
+        self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+            lease_token=claim["lease_token"],artifact_ref="artifact:reviewer-conflict",
+            artifact_hash="c"*64,evidence_refs=["evidence:submission"])
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE skill_assessments SET evaluator_id='agent-a' WHERE learner_id='reviewer'")
+        with self.assertRaisesRegex(PermissionError,"qualification is missing|not independently assessed"):
+            self.scheduler.review_submission(task_id="t1",
+                reviewer_session="reviewer-session",decision="ACCEPT",
+                evidence_refs=["review:evidence"])
+        self.assertEqual(self.scheduler.get("t1")["status"],"AWAITING_REVIEW")
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute(
+                "SELECT review_status FROM task_submissions WHERE task_id='t1'").fetchone()[0],"PENDING")
+        events=[event.event_type for event in self.ledger.list_events(aggregate_id="t1")]
+        self.assertNotIn("task.independent_review.accept",events)
+        self.assertEqual(self.ledger.verify_chain(),(True,None))
+
     def test_reviewer_without_task_compartment_is_denied_before_acceptance(self):
         claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
         self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
