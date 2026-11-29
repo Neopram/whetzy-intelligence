@@ -393,3 +393,14 @@ Extended transaction-bound Owner authorization to the resource-budget configurat
 - Mission Control's budget limit and alert-policy routes now enforce canonical Owner identity, exact payload fields, and use the authenticated service methods. Revoked sessions cannot mutate configuration.
 
 Service-level and HTTP regressions were authored for transaction-bound verification and no mutation after revocation. Tests not executed.
+
+
+### Schedule registry Owner-session hardening — 2026-11-29
+
+The schedule registration and dispatch routes previously relied on a principal snapshot and passed its actor ID to the registry. Added a configured Owner identity to `ScheduleRegistry` (default FGT, explicitly overridable at construction) and authenticated service methods:
+
+- `register_daily_authenticated()` verifies the live Owner session inside the same `BEGIN IMMEDIATE` transaction as the schedule row and EventLedger event.
+- `dispatch_occurrence_authenticated()` verifies the Owner session inside the occurrence-read transaction and revalidates it in a second immediate transaction immediately before scheduler enqueue. The registry still requires the occurrence to be materialized and the target mission to be already QUEUED in the same department; deterministic task identity and immutable-binding checks remain in place.
+- Mission Control now enforces canonical Owner identity and strict payload fields for schedule registration and dispatch. Invalid sessions return 401; noncanonical Owner sessions are forbidden.
+- The one-shot materialize route still has an HTTP Owner precheck but its poller is also used by the explicitly started background loop. It is not described as transaction-bound by this change; its lifecycle/authorization boundary remains a separate review item.
+- Added service regression coverage for transaction-bound registration, revoked-session no-mutation, and dispatch revalidation before enqueue. Tests authored, not executed.
