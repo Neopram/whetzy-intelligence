@@ -253,6 +253,12 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [WI JARVIS Contract-to-Plan Bridge](WI_JARVIS_CONTRACT_TO_DISPATCH_BRIDGE_2026-11-29.md) — source-verified MissionContract → digest-bound inert plan; includes current integration and resource-limit gaps.
 - [WI AOS Wave Roadmap](WI_AOS_WAVE_ROADMAP_2026-11-29.md) — 12-wave AOS overlay, wave crosswalk, execution status and evidence gates.
 
+## Current audit and exact-main status
+
+- [WI W0 live-main reconciliation — 2026-11-30](WI_W0_LIVE_MAIN_RECONCILIATION_2026-11-30.md) — exact main SHA, tracked inventory, PR/CI evidence, Whetzy trust boundary and ordered P0 backlog.
+- [Machine-readable exact-main snapshot](../config/wi_current_main_snapshot_2026-11-30.json) — repository, PR, CI, acceptance-baseline and activation state with explicit non-promotion rules.
+- [Local exact-SHA verification runbook](LOCAL_VERIFICATION.md) — local verifier requirements and current CI trigger semantics.
+
 ## Deployment and operations
 
 - [Windows private backup operations](../scripts/backup_local.ps1) and [optional daily task registration](../scripts/register_backup_task.ps1) — online SQLite backup outside the live data directory; task activation remains opt-in.
