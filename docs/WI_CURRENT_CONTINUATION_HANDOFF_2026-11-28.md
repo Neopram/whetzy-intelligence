@@ -674,3 +674,6 @@ Next: inspect downstream telemetry adapters, then InstitutionalGovernanceEngine 
 - Added `tests/test_decision_envelope.py` for contract validation, policy readiness, compartment isolation, deterministic digest, atomic persistence, ledger rollback and duplicate IDs. AUTHORED / NOT EXECUTED.
 - This is a pure contract/service adapter, not RuntimeHost-integrated. It does not authenticate agent identity; the trusted orchestrator must bind each opinion to an authenticated runtime session before calling the internal persistence primitive. It cannot grant permissions or execute actions.
 - Audit: `docs/WI_CIF_1_EVIDENCE_ENVELOPE_IMPLEMENTATION_2026-11-29.md`.
+
+
+CIF-1 provenance refinement: council opinions now require runtime_run_id, trace_ref, model provider/family/version and prompt/output SHA-256 digests. Added a regression for malformed digests. These are provenance claims until authenticated by the trusted orchestrator; the validator is not an identity provider. Tests remain authored, not executed.
