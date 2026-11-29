@@ -451,3 +451,37 @@ El árbol integrado conserva el modelo preparado/no iniciado. No se activaron wo
 - RuntimeHost, workers, principals/agentes, proveedores, wallets, live finance y pagos permanecen desactivados.
 
 **Estado:** paquete de despliegue integrado; instancia local aún no iniciada por esta sesión; despliegue cloud no provisionado.
+
+## 20. Cloudflare Access loopback tunnel — 2026-11-29
+
+**Rama:** `feat/wi-cloudflare-private-access-2026-11-29`  
+**Base:** `main@2aebb30f62bc9eb10708daa35c34f824cb17855e`  
+**Estado:** preparado en rama; no fusionado ni configurado en la cuenta Cloudflare.
+
+### Cambios
+
+- Mission Control incorpora `LOCAL_TRUSTED_TUNNEL`: mantiene el listener en `127.0.0.1`, exige Host upstream exacto `127.0.0.1:<PORT>`, HTTPS Origin exacto y los secretos Owner.
+- El modo local-tunnel no puede combinarse con el modo de servicio privado Railway.
+- `scripts/deploy_local.ps1` acepta `-PrivateTunnelOrigin` y configura únicamente la allowlist para ese origen.
+- `config/cloudflared-wi.example.yml` define el servicio loopback y `httpHostHeader` exacto.
+- `scripts/run_cloudflare_tunnel.ps1` comprueba UUID, hostname, Host override, destino loopback y credencial; aplica ACL a la credencial y valida el archivo de ingress antes de iniciar `cloudflared`.
+- Añadidas regresiones para bind loopback, Host/Origin exactos, puerto, HTTPS obligatorio, secretos y exclusión mutua de los modos de red.
+- Runbook actualizado con Access, DNS, orden de configuración y dependencias Windows.
+
+### Condiciones externas todavía no ejecutadas
+
+- Cloudflare Access Free anuncia $0/mes para equipos de menos de 50 usuarios; el Owner debe confirmar el plan y la zona en su propia cuenta.
+- El hostname propuesto `wi-console.whetzy.com` solo se usa si `whetzy.com` está activo en Cloudflare. No se verificó la zona ni se creó el hostname.
+- No se creó Cloudflare Access application, política Founder-only, Tunnel, ruta DNS ni credencial JSON.
+- El túnel no se inició; el servidor local no se inició.
+- Cloudflare debe tener la aplicación Access y una Allow policy Owner-only antes de publicar la ruta del túnel; si no, la aplicación podría quedar accesible a cualquier persona.
+- La PC Windows debe permanecer encendida y conectada. Esta ruta no es una VM de cloud.
+
+### Verificación
+
+- Tests de modo local-tunnel: AUTHORED / NOT EXECUTED.
+- `cloudflared` config validation: NOT EXECUTED.
+- DNS/Access authentication: NOT EXECUTED.
+- No se añadió ningún secreto a Git.
+
+**Resultado:** alternativa de acceso remoto privado preparada para desplegar WI localmente sin Railway; todavía requiere configurar Cloudflare y ejecutar el primer arranque en Windows.
