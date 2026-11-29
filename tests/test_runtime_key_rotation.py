@@ -378,6 +378,12 @@ class RuntimeKeyRotationTests(unittest.TestCase):
             observed_outcome="UNKNOWN",evidence_refs=["process-manager:request-timeout"])
         self.assertEqual(reconciled["status"],"RESTART_OUTCOME_UNCERTAIN")
         self.assertFalse(reconciled["automatic_retry"])
+        with sqlite3.connect(self.db) as db:
+            persisted=json.loads(db.execute(
+                "SELECT restart_result_json FROM runtime_key_rotation_operations WHERE operation_id=?",
+                ("rotation-restart-lost-response",),
+            ).fetchone()[0])
+        self.assertIsNone(persisted["accepted"])
 
     def test_retry_transport_error_becomes_uncertain_not_pending(self):
         class FirstDeclinesThenLosesResponse:
