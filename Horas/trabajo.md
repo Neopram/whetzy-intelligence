@@ -315,3 +315,13 @@ No se ejecutaron tests ni CI en esta sesión. El workflow de candidato es manual
 - The exact DAG antichain width, task scope/deliverable bindings, append-only plan protections and runtime tool allowlist are now reflected in the JARVIS/roadmap documentation.
 - The final handoff-only commit after this snapshot must be resolved from the live branch before running tests.
 - No tests or CI runs were executed; no acceptance percentage or control status was promoted.
+
+
+## 13. Último snapshot tras corregir la procedencia de cualificación — 2026-11-29
+
+- PR #29 live head: `7157c19affcc6be49a57b9be4a6b08f6ce6ad4c6`.
+- PR #27 parent live head: `a29b01b23cb88a72d41b2876898a835337810fc3`.
+- Comparación directa por refs: 60 commits ahead / 0 behind; 21 rutas cambiadas; GitHub reporta PR #29 OPEN / DRAFT / mergeable=true.
+- La documentación de reconciliación ahora marca como histórica la observación antigua de que la cualificación de skills solo se verificaba al iniciar RuntimeHost. PR #27 ya contiene snapshot de evidencia en dispatch y revalidación post-claim/final-provider; el team optimizer completo sigue abierto.
+- `main` sigue en `9365ade014114d50c90f57c3048faf9779199f9d`. PR #25/#27/#29 siguen sin fusionar.
+- No se ejecutó ningún test sobre este SHA y no se promovió ningún control de aceptación. No hay porcentaje recalculado.
