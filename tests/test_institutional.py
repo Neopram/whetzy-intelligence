@@ -177,6 +177,9 @@ class OpportunityRegistryTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.db = Path(self.temp.name) / "wi.sqlite3"
         self.ledger = EventLedger(self.db)
+        self.owner_sessions=OwnerSessionAuthority(b"opportunity-owner-session-secret-32bytes",
+            self.db,owner_id="owner",ttl_seconds=300)
+        self.owner_token=self.owner_sessions.issue()
         self.registry = OpportunityRegistry(self.db, self.ledger, owner_id="owner")
         self.registry.create(opportunity_id="o1", title="Open-source bounty",
                              source_url="https://example.org/bounty", description="Research-only lead",
@@ -191,8 +194,8 @@ class OpportunityRegistryTests(unittest.TestCase):
         self.registry.transition("o1", "UNDER_REVIEW", actor_id="research-agent")
         self.registry.transition("o1", "OWNER_REVIEW", actor_id="auditor")
         with self.assertRaises(PermissionError):
-            self.registry.transition("o1", "APPROVED", actor_id="research-agent")
-        approved = self.registry.transition("o1", "APPROVED", actor_id="owner")
+            self.registry.transition("o1", "APPROVED", owner_sessions=self.owner_sessions, owner_session="invalid-owner-session")
+        approved = self.registry.transition("o1", "APPROVED", owner_sessions=self.owner_sessions, owner_session=self.owner_token)
         self.assertEqual(approved["status"], "APPROVED")
         self.assertEqual(approved["source_url"], "https://example.org/bounty")
 
@@ -224,7 +227,7 @@ class OpportunityRegistryTests(unittest.TestCase):
         with sqlite3.connect(self.db) as db:
             db.execute("UPDATE opportunities SET terms_reviewed=0 WHERE opportunity_id='o1'")
         with self.assertRaises(ValueError):
-            self.registry.transition("o1", "APPROVED", actor_id="owner")
+            self.registry.transition("o1", "APPROVED", owner_sessions=self.owner_sessions, owner_session=self.owner_token)
 
     def test_invalid_or_non_http_source_is_rejected(self):
         with self.assertRaises(ValueError):
@@ -305,6 +308,38 @@ class OpportunityRegistryTests(unittest.TestCase):
             self.journal.resolve(decision_id="d-revoked",outcome=1.0,evidence_ref="outcome:1",
                 owner_sessions=self.owner_sessions,owner_session=token)
         self.assertIsNone(self.journal.get("d-revoked")["outcome"])
+
+    def test_opportunity_approval_verifies_owner_inside_write_transaction(self):
+        original=self.owner_sessions.verify
+        observed=[]
+        def verify_in_transaction(value,*,_connection=None):
+            observed.append(_connection is not None and _connection.in_transaction)
+            return original(value,_connection=_connection)
+        self.owner_sessions.verify=verify_in_transaction
+        try:
+            result=self.registry.transition("o1","APPROVED",
+                owner_sessions=self.owner_sessions,owner_session=self.owner_token)
+        finally:
+            self.owner_sessions.verify=original
+        self.assertEqual(result["status"],"APPROVED")
+        self.assertEqual(observed,[True])
+
+    def test_revoked_owner_session_cannot_approve_opportunity(self):
+        token=self.owner_sessions.issue()
+        self.owner_sessions.revoke(token)
+        with self.assertRaises(PermissionError):
+            self.registry.transition("o1","APPROVED",
+                owner_sessions=self.owner_sessions,owner_session=token)
+        self.assertEqual(self.registry.get("o1")["status"],"DISCOVERED")
+
+    def test_opportunity_approval_rejects_split_owner_database(self):
+        other=Path(self.temp.name)/"other-opportunity-owner.sqlite3"
+        sessions=OwnerSessionAuthority(b"other-opportunity-owner-session-secret",
+            other,owner_id="owner",ttl_seconds=300)
+        with self.assertRaisesRegex(ValueError,"same one database"):
+            self.registry.transition("o1","APPROVED",
+                owner_sessions=sessions,owner_session=sessions.issue())
+        self.assertEqual(self.registry.get("o1")["status"],"DISCOVERED")
 
 if __name__ == "__main__":
     unittest.main()
