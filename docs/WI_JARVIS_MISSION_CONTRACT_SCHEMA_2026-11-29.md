@@ -109,3 +109,31 @@ Implemented validations and invariants:
 **Not implemented by this builder:** natural-language interpretation, live Founder Direct Line route integration, database persistence, PolicyEngine evaluation, team candidate retrieval, model/provider calls, MissionStore creation or task dispatch. The caller must provide structured fields. This is a safe preparation primitive, not a fully autonomous JARVIS workflow.
 
 Regression cases are AUTHORED / NOT EXECUTED. The builder is not yet a registered route or a production service. MissionPlanDispatcher remains the only task dispatch authority.
+
+ 
+## 9. Founder Direct Line API proposal — next integration contract
+
+The intended endpoint is `POST /api/owner/jarvis/mission-contract/propose`.
+
+Required envelope:
+- `founder_request_id`: exact message ID already present in the authenticated Founder Direct Line;
+- `proposal`: object containing only the structured v1 fields described above (never the request body or a claimed authority grant).
+
+Processing:
+1. Existing Owner authentication resolves the token.
+2. The service independently verifies the coordination principal is the configured constitutional Owner FGT.
+3. It reads the exact stored coordination message by ID and verifies it was sent by FGT. It uses the message's stored payload SHA-256; it never trusts a caller-supplied request hash.
+4. It derives a deterministic proposal mission ID from the source request ID.
+5. The pure builder validates the structured proposal and produces the contract.
+6. ExecutiveAuthority records the permitted JARVIS action `DRAFT_PLAN / PREPARE` against the request/contract digests. This is a mandate audit check, not an execution or authority grant.
+7. The service returns the structured proposal and digest to FGT. No MissionStore insert, task creation, dispatcher call, runtime call, provider call or external delivery occurs.
+
+Failure behavior:
+- unknown message, non-Owner sender, invalid source hash, wrong principal or revoked Owner session: deny;
+- malformed contract fields: HTTP 400;
+- missing prepared authority/runtime service: HTTP 503;
+- request not found: HTTP 404;
+- mission contract status HOLD: return HOLD; do not dispatch;
+- READY_FOR_OWNER_REVIEW: still requires a separate plan proposal/Owner approval through the existing canonical dispatcher.
+
+This route is a preview API. It does not interpret arbitrary natural language. That remains a separate untrusted-input/LLM-assisted feature and must preserve citations, assumptions, and an explicit human review step.
