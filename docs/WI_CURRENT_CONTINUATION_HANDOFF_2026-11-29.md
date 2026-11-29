@@ -418,3 +418,17 @@ Re-fetched after the implementation and documentation commits:
 - Exact-HEAD PR-triggered workflow runs returned: 0.
 - No tests or scripts were executed. All newly authored regression tests remain NOT EXECUTED; no CI PASS, wave closure, GDI-00B completion or release readiness is claimed.
 - No merge, deployment, provider/worker activation, paid/financial operation or Whetzy write occurred.
+
+
+## 22. Canonical DecisionJournal RuntimeHost authority binding — 2026-11-29
+
+- `DecisionJournal.__init__()` now accepts and validates the canonical RuntimeHost `SessionAuthority`.
+- RuntimeHost constructs the journal with the exact `sessions` object used by agent runtime sessions.
+- All three authenticated write methods now reject authority substitution by object identity, even when a substitute authority points to the same SQLite database.
+- Mission Control's attachment gate now requires `decision_journal.runtime_sessions is runtime_host["sessions"]`; the check occurs before in-memory attachment.
+- Added a positive/negative DecisionJournal authority-substitution regression and a Mission Control no-partial-attachment regression. The positive attachment fixture now uses the same canonical object.
+- Added and indexed `WI_GDI_00B_DECISION_JOURNAL_CANONICAL_RUNTIME_BINDING_2026-11-29.md`.
+- The authenticated-write regression tranche remains nine methods total (six in `tests/test_institutional.py`, three in `tests/test_decision_envelope.py`); the Mission Control attachment regression is additional. **All new tests remain AUTHORED / NOT EXECUTED.**
+- No route, agent tool or worker was added. Raw DecisionJournal read projections remain internal primitives. InstitutionalGraph compartment enforcement and EventLedger actor-source reconciliation remain open.
+- No tests, scripts, Actions, runtime, workers, providers, paid/financial operations, deployment, merge or Whetzy writes occurred. No schema migration was introduced.
+- GDI-00B remains IN_PROGRESS; no acceptance PASS or wave closure is claimed.
