@@ -10,6 +10,7 @@ from pathlib import Path
 from wi.accounting import DoubleEntryBook
 from wi.agent_economy import ContributionLedger
 from wi.commercial_orders import CommercialOrderService
+from wi.commercial_catalog import CommercialCatalogService
 from wi.commercial_reconciliation import CommercialSettlementReconciliation
 from wi.founder_portfolio_reconciliation import FounderPortfolioReconciliationRegistry
 from wi.founder_portfolio_snapshots import FounderPortfolioSnapshotRegistry
@@ -17,8 +18,10 @@ from wi.institutional import DecisionJournal, InstitutionalGraph
 from wi.institutional_governance import InstitutionalGovernanceEngine
 from wi.knowledge import KnowledgeStore
 from wi.ledger import EventLedger
+from wi.marketplace_job_contracts import MarketplaceJobContracts
 from wi.opportunity_registry import OpportunityRegistry
 from wi.venture import VentureFoundry
+from wi.subscription_operations import SubscriptionOperations
 from wi.asset_registry import AssetRegistry
 
 
@@ -32,6 +35,9 @@ class SQLiteForeignKeyConnectionPolicyTests(unittest.TestCase):
             "opportunity_registry.py": {"OpportunityRegistry"},
             "venture.py": {"VentureFoundry"},
             "commercial_orders.py": {"CommercialOrderService"},
+            "commercial_catalog.py": {"CommercialCatalogService"},
+            "marketplace_job_contracts.py": {"MarketplaceJobContracts"},
+            "subscription_operations.py": {"SubscriptionOperations"},
             "founder_portfolio_snapshots.py": {"FounderPortfolioSnapshotRegistry"},
             "founder_portfolio_reconciliation.py": {"FounderPortfolioReconciliationRegistry"},
             "accounting.py": {"DoubleEntryBook"},
@@ -74,6 +80,9 @@ class SQLiteForeignKeyConnectionPolicyTests(unittest.TestCase):
             OpportunityRegistry,
             VentureFoundry,
             CommercialOrderService,
+            CommercialCatalogService,
+            MarketplaceJobContracts,
+            SubscriptionOperations,
             FounderPortfolioSnapshotRegistry,
             FounderPortfolioReconciliationRegistry,
             DoubleEntryBook,
