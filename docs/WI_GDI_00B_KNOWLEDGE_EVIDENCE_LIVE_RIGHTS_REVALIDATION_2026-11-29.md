@@ -26,9 +26,10 @@ The same helper is reused by:
 - raw internal reviewed-byte retrieval;
 - the persistent-Owner-session authenticated reviewed-byte facade;
 - evidence attachment;
-- claim evidence assessment.
+- claim evidence assessment;
+- publisher/source perspective evidence validation.
 
-This keeps the source/document eligibility conditions aligned rather than allowing each consumer to drift.
+`record_source_perspective()` now also validates every cited document using the same helper within its write transaction. A disabled/restricted source cannot be used to create a new publisher perspective. This keeps the source/document eligibility conditions aligned rather than allowing each consumer to drift.
 
 ### Evidence attachment
 
@@ -44,14 +45,15 @@ This is deliberately fail-closed. It does not silently count stale evidence, and
 
 ## 3. Regression coverage added
 
-Four tests were added to `tests/test_knowledge.py`:
+Five tests were added to `tests/test_knowledge.py`:
 
 1. `test_attach_evidence_rechecks_current_source_rights` — after source disablement, evidence attachment is denied, with no evidence row or evidence-attached event.
 2. `test_assess_claim_rejects_evidence_after_source_disablement` — after a source is disabled, claim assessment is denied; claim status remains `UNVERIFIED`, with no review row or assessment event.
 3. `test_assess_claim_rejects_evidence_after_source_license_restriction` — a source license changed to `permission_required` prevents assessment; no state or audit write occurs.
 4. `test_assess_claim_rejects_evidence_after_document_rights_restriction` — a document changed to `permission_required` prevents assessment; no state or audit write occurs.
+5. `test_source_perspective_rejects_evidence_after_source_disablement` — a document remains REVIEWED but its source is disabled; source-perspective creation is denied with no perspective row or EventLedger event.
 
-These are AUTHORED / NOT EXECUTED. They are intended to cover both attachment-time and later assessment-time revocation/restriction.
+These are AUTHORED / NOT EXECUTED. They cover attachment, claim assessment and publisher-perspective use after source/document rights change.
 
 ## 4. Explicit non-goals and remaining boundaries
 
@@ -65,8 +67,8 @@ These are AUTHORED / NOT EXECUTED. They are intended to cover both attachment-ti
 
 | Path | Change |
 |---|---|
-| `src/wi/knowledge.py` | Shared live review/rights eligibility check; revalidation at attachment and assessment; byte-read helper reuses same check |
-| `tests/test_knowledge.py` | Four negative regressions for disabled/restricted sources and documents |
+| `src/wi/knowledge.py` | Shared live review/rights eligibility check; revalidation at attachment, assessment and source-perspective creation; byte-read helper reuses the same check |
+| `tests/test_knowledge.py` | Five negative regressions for disabled/restricted sources and documents across attachment, assessment and perspective creation |
 | `docs/WI_GDI_00B_KNOWLEDGE_EVIDENCE_LIVE_RIGHTS_REVALIDATION_2026-11-29.md` | This report |
 | `docs/WI_GDI_00B_KNOWLEDGE_STORE_WRITE_CALLER_BOUNDARIES_2026-11-29.md` | Evidence lifecycle boundary addendum |
 | `docs/INDEX.md` | Report index |
@@ -74,7 +76,7 @@ These are AUTHORED / NOT EXECUTED. They are intended to cover both attachment-ti
 
 ## 6. Verification and safety
 
-- All four regressions are AUTHORED / NOT EXECUTED.
+- All five regressions are AUTHORED / NOT EXECUTED.
 - No tests, scripts, AST inventories, Actions, runtime processes or HTTP services were executed or started.
 - No database, migration, historical evidence row, review record or EventLedger event was modified by this source-only tranche.
 - No connector, external ingestion, worker, agent, provider, paid service, financial operation, wallet, signing, trading, external publication, merge, external deployment or Whetzy repository write occurred.
