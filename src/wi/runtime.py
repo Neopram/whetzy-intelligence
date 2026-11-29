@@ -225,6 +225,7 @@ class AgentRuntime:
             raise RuntimeDenied("Protected artifact storage is unavailable; refusing provider execution")
         task=self.scheduler.claim_next(agent_id=principal.agent_id,runtime_version=principal.runtime_version)
         if task is None:return None
+        security_denial_event = None
         try:
             if task["department"] not in principal.departments or task["required_skill"] not in principal.skills:
                 raise RuntimeDenied("Agent is not assigned to this department or task skill")
@@ -236,24 +237,26 @@ class AgentRuntime:
                 expected_compartment = (candidate_compartment
                     if candidate_compartment in COMPARTMENT_MINIMUM_CLEARANCE else None)
             if not expected_compartment or payload.get("compartment") != expected_compartment:
-                self.ledger.append(actor_id=principal.agent_id, actor_version=principal.runtime_version,
-                    domain="security", event_type="security.clearance.denied",
-                    aggregate_id=task["task_id"], correlation_id=task["mission_id"],
-                    payload={"department":task["department"],"required_compartment":expected_compartment,
+                security_denial_event = {"actor_id":principal.agent_id,
+                    "actor_version":principal.runtime_version,"domain":"security",
+                    "event_type":"security.clearance.denied","aggregate_id":task["task_id"],
+                    "correlation_id":task["mission_id"],
+                    "payload":{"department":task["department"],"required_compartment":expected_compartment,
                         "supplied_compartment":payload.get("compartment"),"risk":payload.get("risk_level"),
-                        "reason":"task_compartment_mismatch"})
+                        "reason":"task_compartment_mismatch"}}
                 raise RuntimeDenied("Task compartment does not match the configured department compartment")
             clearance = authorize_clearance(level=principal.clearance_level,
                 compartments=principal.compartments, required_compartment=expected_compartment,
                 risk=payload.get("risk_level"), data_class=payload.get("data_class"))
             if not clearance.allowed:
-                self.ledger.append(actor_id=principal.agent_id, actor_version=principal.runtime_version,
-                    domain="security", event_type="security.clearance.denied",
-                    aggregate_id=task["task_id"], correlation_id=task["mission_id"],
-                    payload={"department":task["department"],"compartment":expected_compartment,
+                security_denial_event = {"actor_id":principal.agent_id,
+                    "actor_version":principal.runtime_version,"domain":"security",
+                    "event_type":"security.clearance.denied","aggregate_id":task["task_id"],
+                    "correlation_id":task["mission_id"],
+                    "payload":{"department":task["department"],"compartment":expected_compartment,
                         "risk":payload.get("risk_level"),"reason":clearance.reason,
                         "required_clearance":clearance.required_clearance,
-                        "effective_clearance":clearance.effective_clearance})
+                        "effective_clearance":clearance.effective_clearance}}
                 raise RuntimeDenied("Task denied by C0-C5 clearance: " + clearance.reason)
             choice=self.gateway.select(task_category=payload.get("task_category","general"),
                 required_context=int(payload.get("required_context",4096)),data_class=payload.get("data_class","PUBLIC"),
@@ -395,7 +398,8 @@ class AgentRuntime:
                     runtime_failure_event={"actor_id":principal.agent_id,
                         "actor_version":principal.runtime_version,"domain":task["department"],
                         "event_type":"runtime.execution.failed","aggregate_id":task["task_id"],
-                        "correlation_id":task["mission_id"],"payload":{"error_code":code}})
+                        "correlation_id":task["mission_id"],"payload":{"error_code":code}},
+                    additional_event_kwargs=[security_denial_event] if security_denial_event else None)
             else:
                 self.ledger.append(actor_id=principal.agent_id,actor_version=principal.runtime_version,
                     domain=task["department"],event_type="runtime.execution.failed",aggregate_id=task["task_id"],
@@ -676,13 +680,19 @@ class AgentRuntime:
             compartments=principal.compartments, required_compartment=definition.compartment,
             risk=definition.risk)
         if not clearance.allowed:
-            self.ledger.append(actor_id=principal.agent_id, actor_version=principal.runtime_version,
-                domain="security", event_type="security.clearance.denied",
-                aggregate_id=f"{principal.agent_id}:{tool_name}", correlation_id=mission_id,
-                payload={"tool":tool_name,"compartment":definition.compartment,
-                    "risk":definition.risk,"reason":clearance.reason,
-                    "required_clearance":clearance.required_clearance,
-                    "effective_clearance":clearance.effective_clearance})
+            with sqlite3.connect(self.database, timeout=10) as db:
+                db.execute("BEGIN IMMEDIATE")
+                _, transaction_principal = self.sessions.verify(session_token, _connection=db)
+                if transaction_principal.agent_id != principal.agent_id:
+                    raise RuntimeDenied("Runtime identity changed during clearance denial")
+                self.ledger.append_in_transaction(db,actor_id=principal.agent_id,
+                    actor_version=principal.runtime_version,domain="security",
+                    event_type="security.clearance.denied",
+                    aggregate_id=f"{principal.agent_id}:{tool_name}",correlation_id=mission_id,
+                    payload={"tool":tool_name,"compartment":definition.compartment,
+                        "risk":definition.risk,"reason":clearance.reason,
+                        "required_clearance":clearance.required_clearance,
+                        "effective_clearance":clearance.effective_clearance})
             raise RuntimeDenied("Tool denied by C0-C5 clearance: " + clearance.reason)
         if (not isinstance(idempotency_key,str) or not 8<=len(idempotency_key)<=128 or
             any(ord(ch)<33 or ord(ch)>126 for ch in idempotency_key)):
