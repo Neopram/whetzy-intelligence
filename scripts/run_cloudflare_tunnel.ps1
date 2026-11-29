@@ -47,12 +47,12 @@ $Identity = "$env:USERDOMAIN\$env:USERNAME"
 if ($LASTEXITCODE -ne 0) { throw "Could not apply private ACLs to the Cloudflare tunnel credentials." }
 
 # Validate ingress first. This command does not create DNS routes or modify Cloudflare settings.
-& $Cloudflared tunnel --config $Config ingress validate
+& $Cloudflared --config $Config tunnel ingress validate
 if ($LASTEXITCODE -ne 0) { throw "cloudflared rejected the ingress configuration." }
 
 Write-Warning "Run only after the Cloudflare Access application and Owner-only Allow policy are active for $Hostname. Enable Protect with Access if supported by this Tunnel type; keep the WI origin loopback-only in all cases."
 Write-Host "Starting Cloudflare Tunnel $TunnelId for $Hostname."
 Write-Host "WI origin: http://127.0.0.1:$Port (loopback only)"
 Write-Host "Press Ctrl+C to stop the tunnel."
-& $Cloudflared tunnel --config $Config run $TunnelId
+& $Cloudflared --config $Config tunnel run $TunnelId
 if ($LASTEXITCODE -ne 0) { throw "cloudflared exited with code $LASTEXITCODE" }
