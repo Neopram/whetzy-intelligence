@@ -119,7 +119,8 @@
     "cloudflare_dns_route": "NOT_CONFIGURED",
     "local_cloudflare_tunnel": "PREPARED_NOT_CONFIGURED",
     "integration_base_sha": "c7bc73bf0362f1fd95d146910d72dda08f5af600",
-    "windows_cloudflared_bootstrap": "PREPARED_NOT_EXECUTED"
+    "windows_cloudflared_bootstrap": "MERGED_NOT_EXECUTED",
+    "integrated_main_sha": "f19b28064a05f3f9bb31f534437b6cdd1bff3ff1"
   },
   "local_access_gateway": {
     "provider": "Cloudflare Tunnel + Cloudflare Access",
