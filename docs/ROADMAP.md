@@ -143,3 +143,8 @@ The AOS overlay does not change the existing W0–W11 or canonical phase accepta
  
 ## WI 3.0 — Institutional Agent Operating System
 The WI 3.0 programme reconciles the existing master roadmap, W0–W11 and phases 00–20. It is an additive operating-system integration layer, not a replacement roadmap. The complete A–F stage sequence, dependencies, P0–P2 backlog, acceptance contracts, autonomy boundaries, Academy qualification pipeline, JARVIS mission lifecycle and Virtual Infrastructure Layer are documented in [WI_3_0_MASTER_ACTIVATION_AND_EVOLUTION_PLAN_2026-11-29.md](WI_3_0_MASTER_ACTIVATION_AND_EVOLUTION_PLAN_2026-11-29.md). Wave status remains evidence-gated; this pointer closes no acceptance control.
+
+ 
+WI 3.0 governance and asset protection:
+- [FGT executive development directive](FGT_EXECUTIVE_DIRECTIVE_WI_3_0_2026-11-29.md) records the broad repository-local development mandate and its reserved boundaries.
+- [IP and supply-chain assurance plan](WI_IP_AND_SUPPLY_CHAIN_ASSURANCE_PLAN_2026-11-29.md) defines contributor provenance, dependencies, SBOM, license, secret, brand and recovery evidence.
