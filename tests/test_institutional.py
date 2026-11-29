@@ -112,7 +112,15 @@ class DecisionJournalTests(unittest.TestCase):
         self.ledger = EventLedger(self.db)
         self.owner_sessions=OwnerSessionAuthority(b"d"*32,self.db,owner_id="owner",ttl_seconds=300)
         self.owner_token=self.owner_sessions.issue()
-        self.journal = DecisionJournal(self.db, self.ledger, owner_id="owner")
+        self.runtime_sessions = SessionAuthority(
+            b"r" * 32,
+            [AgentPrincipal(agent_id="research-agent", runtime_version="runtime-v1",
+                            departments=("CORE",), skills=("research",))],
+            self.db, ttl_seconds=300,
+        )
+        self.journal = DecisionJournal(
+            self.db, self.ledger, owner_id="owner", runtime_sessions=self.runtime_sessions
+        )
         self.journal.create(decision_id="d1", question="Will experiment meet its target?",
                             decision_owner="owner", options=["yes", "no"],
                             evidence_refs=["report:baseline"], assumptions={"target": 0.8})
@@ -174,14 +182,7 @@ class DecisionJournalTests(unittest.TestCase):
 
 
     def _runtime_research_session(self):
-        principal = AgentPrincipal(
-            agent_id="research-agent", runtime_version="runtime-v1",
-            departments=("CORE",), skills=("research",),
-        )
-        sessions = SessionAuthority(
-            b"r" * 32, [principal], self.db, ttl_seconds=300
-        )
-        return sessions, sessions.issue("research-agent")
+        return self.runtime_sessions, self.runtime_sessions.issue("research-agent")
 
     def test_authenticated_decision_creation_derives_actor_inside_write_transaction(self):
         sessions, token = self._runtime_research_session()
