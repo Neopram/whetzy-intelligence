@@ -65,6 +65,34 @@ class GDIConsumerInventoryTests(unittest.TestCase):
                 for item in report["method_call_candidates"]
             ))
 
+
+    def test_inventory_includes_operational_script_consumers(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            scripts = root / "scripts"
+            scripts.mkdir(parents=True)
+            (scripts / "research_maintenance.py").write_text(
+                "from wi.research_intelligence import ResearchIntelligence as ResearchService\\n"
+                "def reconcile(database):\\n"
+                "    service = ResearchService(database)\\n"
+                "    return service.promote_claim_authenticated(claim_id='c1')\\n",
+                encoding="utf-8",
+            )
+            report = build_inventory(root)
+            self.assertEqual([], report["parse_errors"])
+            self.assertEqual(1, report["files_by_root"]["scripts"])
+            self.assertTrue(any(
+                item["class"] == "ResearchIntelligence"
+                and item["file"] == "scripts/research_maintenance.py"
+                for item in report["constructor_calls"]
+            ))
+            self.assertTrue(any(
+                item["candidate_class"] == "ResearchIntelligence"
+                and item["method"] == "promote_claim_authenticated"
+                and item["file"] == "scripts/research_maintenance.py"
+                for item in report["method_call_candidates"]
+            ))
+
     def test_inventory_reports_parse_errors_without_silently_dropping_them(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
