@@ -1259,3 +1259,64 @@ New tests remain AUTHORED / NOT EXECUTED. No claim of route tests, integration t
 4. Add runtime-wide mission resource metering before any worker/provider activation.
 5. Continue AOS-3 natural-language interpretation only after a strict parser / LLM proposal boundary is defined; no free-form text is executable.
 6. Reconcile this tranche into the single release candidate only after tests and review. Keep PR #25, PR #27 and main unchanged in merge state.
+
+
+## 60. Explicit task scope mapping, plan append-only integrity and runtime tool gate — 2026-11-29
+
+### Additional code evolution
+
+- Contract-bound task objects now require an exact `scope_ref` from the MissionContract `scope_in` list and one or more exact `deliverable_refs`.
+- The bridge validates the task DAG using the canonical compiler after removing only these compiler metadata fields; the mapping itself is persisted inside the canonical plan JSON and is covered by the plan SHA-256.
+- Every declared deliverable must be mapped to at least one task, and acceptance criteria must be satisfied by the tasks mapped to that deliverable. Global acceptance tests must also be covered. Contract `scope_in` and `scope_out` overlap is rejected by the pure builder and dispatcher snapshot verifier.
+- MissionPlanDispatcher creates SQLite immutability triggers: plan identity/content fields cannot be changed after proposal and plan rows cannot be deleted. Dispatch still recomputes canonical SHA-256 and checks EventLedger provenance so the trigger is not the only integrity control.
+- AgentRuntime now applies the contract's mission-level `allowed_tools` list in `execute_tool`, verifies the persisted plan and contract digests, requires the plan state to be `DISPATCHED`, and repeats the check immediately before adapter invocation. Legacy missions without a contract snapshot retain their existing policy path.
+
+### Regression additions authored — not executed
+
+- Scope reference must belong to `scope_in`.
+- Every deliverable and its acceptance criteria must be represented by assigned tasks.
+- Overlapping included/excluded scope is rejected.
+- Mission plan rows reject direct content update and deletion.
+- Contract-bound tool invocation is denied when absent from the allowlist and when plan/contract digests are tampered.
+- Existing contract proposal, Owner dispatch, replay, and plan tamper checks are retained.
+
+### Remaining limitations
+
+- Mission-wide `max_model_calls`, `max_wall_clock_seconds`, `max_context_tokens`, and `max_artifact_bytes` still need a shared runtime reservation/reconciliation ledger and exact fault/concurrency tests.
+- Scope mapping is an explicit human/structured assertion; the bridge does not infer semantic equivalence between free-form task text and scope wording. The Owner must review the task-to-scope/deliverable map.
+- Runtime tests are authored, not executed; no CI PASS, exact-SHA suite, E2E, crash recovery or independent security review is claimed.
+
+## 61. WI OS child tranche — provider outcome integrity and local-first programme (2026-11-29)
+
+The WI OS child tranche is preserved from the former #29 head `58890acb8e0e9f725af3f88dc6fd11d79f362b21` and is reconciled with the latest PR #27 parent `203953292149e226a43ac25714630cf6c8fa5f00`.
+
+### Source implementation carried forward
+
+- `src/wi/runtime.py`: tracks provider adapter invocation and structured response receipt. An invoked request without a trusted response is classified as `provider_outcome_unknown`; a response that cannot be durably committed is `provider_result_uncommitted`.
+- `src/wi/scheduler.py`: both ambiguous outcome codes transition to `BLOCKED_RECONCILIATION`, preventing automatic retry of a possibly processed/billed request.
+- `tests/test_runtime.py` and `tests/test_scheduler.py`: regression coverage authored for timeout, transport failure, cancellation, response persistence failure, and estimated provider/auxiliary compute budget settlement.
+- The existing pre-invocation retry policy remains separate. No exactly-once provider execution or billing guarantee is claimed.
+
+### Documentation carried forward
+
+The WI OS architecture constitution, WI-OS-00–12 programme crosswalk, Windows Local-First/Hybrid/Offline runbook, master execution prompt, 120-probe assurance atlas, independent reviewer reservation/conflict design, JARVIS pipeline integration contract and provider outcome design remain included and indexed.
+
+Reviewer reservation/capacity/conflict checks remain design-only. A canonical organizational conflict-of-interest source and complete reservation lifecycle have not been implemented.
+
+### Verification and activation
+
+All affected tests remain AUTHORED / NOT EXECUTED / NOT ACCEPTED. No CI PASS, local Windows test, browser E2E, process-kill/restart drill, independent security review or production readiness is claimed. No worker, provider, GPU job, paid service, external channel, financial operation, deployment or Whetzy write is activated.
+
+## 62. PR #29 ancestry reconciliation — 2026-11-29
+
+The former PR #29 child head was `58890acb8e0e9f725af3f88dc6fd11d79f362b21`. It was based on PR #27 at `ff9f8d3c08fbc68ac3b1f8893022169d2f3e0aa8`, while PR #27 later advanced to `203953292149e226a43ac25714630cf6c8fa5f00` with the JARVIS Contract-to-Plan bridge and persisted-plan integrity work.
+
+The reconciliation preserves both commit histories as parents of a new merge commit. Its tree starts from the latest PR #27 candidate and carries all 20 paths changed by the WI OS child tranche, with the three shared documents (INDEX, AOS roadmap and continuation handoff) reconciled rather than blindly overwritten. Original PR #29 and its former head remain available as provenance.
+
+PR #25 and `main` are not modified by this reconciliation. The branch remains a Draft review candidate until exact-SHA tests and independent review are performed.
+
+## 63. WI OS assurance atlas and Windows Home host constraints — 2026-11-29
+
+The WI OS Deep System Assurance Atlas defines 120 falsifiable probes across boot, identity, process, task, resources, data, network, security, applications, user experience, observability, resilience and institutional/business outcomes. These probes are requirements, not completed acceptance evidence; each starts UNVERIFIED.
+
+The Local-First runbook reflects Windows 11 Home: Windows Sandbox is not treated as an available baseline. Windows Job Objects may support process-tree/resource/lifecycle control but are not a complete security boundary. Stronger token, filesystem and network isolation remains a design and verification requirement.

@@ -311,3 +311,37 @@ Before dispatch, MissionPlanDispatcher now recalculates SHA-256 over the stored 
 - AOS-4: **PARTIAL / NOT ACCEPTED** — team assignment still occurs only at Owner dispatch through the existing evidence-bound dispatcher. Contract digest is bound to the task DAG; runtime principal freshness, verified skills, risk/compartment clearance and workload are rechecked at dispatch. Multi-objective team optimizer, team lifecycle and reviewer reservations remain open.
 - AOS-7/AOS-10: **PARTIAL / NOT ACCEPTED** — persisted task plans now gain stronger content/ledger integrity. Model-call, wall-clock, context-token and artifact budgets still need explicit end-to-end enforcement at runtime; no such enforcement is inferred from merely storing a MissionContract envelope.
 - No AOS or canonical WI wave closes from this tranche. Exact-SHA tests are authored but not executed.
+
+
+## 15. Scope-to-deliverable binding and runtime tool enforcement — 2026-11-29
+
+A further assurance pass closes two gaps in the first bridge tranche:
+
+- Contract-bound task inputs now require `scope_ref` (an exact member of `scope_in`) and `deliverable_refs` (one or more exact deliverable IDs). The bridge strips these compiler-only fields before passing task data to the existing DAG compiler, then persists a canonical task-to-contract binding map inside the plan document.
+- Every deliverable must be referenced by at least one task, and every acceptance criterion for that deliverable must be covered by tasks explicitly assigned to it. Global acceptance tests must also be covered.
+- `scope_in` and `scope_out` must be disjoint; overlap fails closed.
+- The canonical plan record is append-only for its identity/content fields. SQLite triggers prevent updates to `mission_id`, `plan_json`, `plan_digest`, `department`, or `created_by`, and prevent deletion. Dispatch still recalculates the digest and verifies the ledger as a second line of defense.
+- `AgentRuntime.execute_tool` now reads the persisted contract for contract-bound missions, verifies plan and contract digests, requires the plan to be in `DISPATCHED`, and enforces the mission-level `allowed_tools` allowlist. It repeats the check at the final pre-adapter boundary. A contract with an empty tool allowlist cannot call any tool.
+
+AOS-3/AOS-4 remain PARTIAL / NOT ACCEPTED. Runtime mission budgets for model-call count, wall-clock time, context tokens and artifact size remain open; the presence of values in a contract does not make them active quotas.
+
+## 16. WI OS and current integration status — reconciled against PR #27 and #29 (2026-11-29)
+
+This section supersedes older WI OS snapshots where they conflict with the implementation recorded below.
+
+- PR #27 now contains the authenticated JARVIS MissionContract-to-plan bridge, persisted inert plan creation, plan/contract digest binding, Owner dispatch integrity checks, append-only plan protection, task-to-scope/deliverable mapping, and contract-bound runtime tool allowlisting.
+- A READY proposal creates an `AWAITING_APPROVAL` plan only. The existing Owner dispatch route remains the queue transition; proposal does not activate a worker or invoke a provider.
+- PR #29 adds provider invocation outcome classification. An invoked adapter with no trusted response becomes `provider_outcome_unknown`; a returned response that cannot be durably committed becomes `provider_result_uncommitted`. Both route to `BLOCKED_RECONCILIATION` instead of automatic retry.
+- PR #29 also records the WI OS constitution, local-first/offline host programme, 120-probe assurance atlas, reviewer reservation/conflict design and provider outcome assurance. Reviewer reservation and full conflict-of-interest enforcement are designs, not completed runtime features.
+- The child branch is being reconciled with the latest PR #27 parent. Its source changes are limited to runtime/scheduler and their tests; the JARVIS bridge/dispatcher changes from PR #27 are retained in the merged tree.
+- Tests on both lines are AUTHORED / NOT EXECUTED / NOT ACCEPTED. No CI pass, browser E2E, recovery drill, independent security review, production deployment or runtime activation is claimed.
+
+### Next acceptance sequence
+
+1. Execute the PR #27 JARVIS bridge/dispatcher tests on the reconciled exact SHA.
+2. Execute the PR #29 runtime/scheduler provider-outcome tests on that same SHA.
+3. Run the full Python suite and the repository's manual Node contract checks; store raw output and exact SHA.
+4. Add process-restart/reconciliation coverage for ambiguous provider outcomes and verify primary/auxiliary budget settlement.
+5. Complete independent review of SQLite transaction/immutability, EventLedger replay, task scope mapping and runtime tool allowlists.
+6. Implement mission-wide model-call, wall-clock, context-token and artifact-size reservations before any worker/provider activation.
+7. Keep PR #25, PR #27 and PR #29 in Draft until exact-SHA validation and required reviews are complete.
