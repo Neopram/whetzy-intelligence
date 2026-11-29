@@ -411,3 +411,13 @@ The machine-readable intent is recorded in `config/deployment_profile.json`. Its
 8. Keep `WI_PREPARE_RUNTIME_HOST=false`, provider catalogs disabled and the agent manifest empty for the initial control-plane launch.
 
 No project creation retry should be made until the Owner has deliberately resolved the expired-trial/plan decision.
+
+## 12. Cloudflare integration checkpoint — 2026-11-29
+
+PR #35 has been merged to canonical `main` as `d6b2e40f9e7b2926ce1765c9292865374e30be79`. The `LOCAL_TRUSTED_TUNNEL` support is now part of the integrated application.
+
+Account state remains unchanged: no Cloudflare Access application, Owner-only Allow policy, Tunnel, credentials, DNS route or running `cloudflared` process has been configured. The connected app directory does not expose a Cloudflare account-management connector. The Owner must complete the dashboard setup before the local launcher and guarded Tunnel runner can be started.
+
+The optional Windows remote-access path is not a cloud-hosted server. WI remains on the Founder PC and requires that PC, Mission Control and `cloudflared` to stay online. Railway remains a separate future cloud-hosting option blocked by the expired trial.
+
+Validation state: local tunnel regression tests authored/not executed; PowerShell scripts and `cloudflared` configuration not executed in this session. No remote access is claimed.

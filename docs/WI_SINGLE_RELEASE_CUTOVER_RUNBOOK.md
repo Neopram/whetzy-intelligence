@@ -179,3 +179,13 @@ Local startup commands after the account setup and configuration-file substituti
 This is a local Windows host with remote authenticated ingress, not a cloud-hosted always-on WI service. The PC must remain online. It does not activate workers, agent principals, external providers, wallets, live finance or payment services.
 
 Current Cloudflare state: Access application NOT CONFIGURED; DNS route NOT CREATED; tunnel credentials NOT PRESENT; no tunnel process or WI server running from this automation.
+
+## 13. Cloudflare Access local-tunnel support integrated — 2026-11-29
+
+PR #35 is merged into canonical `main` as `d6b2e40f9e7b2926ce1765c9292865374e30be79`. The release now includes the `LOCAL_TRUSTED_TUNNEL` option, which leaves Mission Control bound to `127.0.0.1`, validates the exact upstream Host/HTTPS Origin, and supports a loopback-bound Cloudflare Tunnel on the Owner Windows host.
+
+This code integration does not create a Cloudflare Access application, DNS route, Tunnel or credentials. The account connection is not exposed through the available app connectors. `wi-console.whetzy.com` is conditional on the Owner's Cloudflare DNS zone being active. No Tunnel or WI server has been started. Tests remain authored/not executed.
+
+Before public DNS routing, create the Access application and Owner-only Allow policy. Keep the loopback origin inaccessible on LAN/WAN. Use the commands in the deployment and operations runbook after the account setup.
+
+**Current state:** software prepared and integrated; account-side gateway configuration and first Windows launch remain pending.
