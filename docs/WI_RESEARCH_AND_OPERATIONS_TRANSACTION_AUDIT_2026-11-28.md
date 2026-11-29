@@ -268,3 +268,10 @@ A source scan across all 126 changed `src/wi/*.py` modules identified confirmed 
 Regression methods inject EventLedger failures and assert that domain rows/statuses do not survive without their audit event. All new tests are AUTHORED / NOT EXECUTED.
 
 The remaining direct `ledger.append()` call sites observed in the 126-module scan are standalone append-only CareerService events and fail-closed read/rejection audit events in ContextRegistry and the Whetzy source reader. Those call sites do not accompany a separate domain mutation in the reviewed paths; their read/audit failure contracts remain explicit. No Whetzy write access was enabled.
+
+
+### Static SQLite domain-write / EventLedger call-site triage — 2026-11-29
+
+Added scripts/audit_sqlite_transaction_ledger_coverage.py. It statically inventories literal INSERT/UPDATE/DELETE/REPLACE statements and EventLedger append/append_in_transaction calls across src/wi Python modules, grouped by enclosing function. It labels candidates for manual review: plain append beside a domain write, transactional-append candidate, domain write without same-function ledger call, and ledger-only call. These are triage labels, not proven defects or acceptance evidence; cross-function coordinators, outboxes, connection identity and dynamic SQL require manual review.
+
+Added tests/test_sqlite_transaction_ledger_coverage.py with three synthetic fixtures covering the classifications. Tests are AUTHORED — NOT EXECUTED. The scanner has not been run against the candidate tree; no source-level findings or counts are claimed from it yet.
