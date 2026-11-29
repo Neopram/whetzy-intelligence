@@ -28,7 +28,7 @@ class TaskSchedulerTests(unittest.TestCase):
                                max_attempts=2, actor_id="owner", actor_version="owner")
         from types import SimpleNamespace
         class Sessions:
-            def verify(inner_self, token):
+            def verify(inner_self, token, *, _connection=None):
                 principals = {
                     "reviewer-session": SimpleNamespace(agent_id="reviewer",runtime_version="reviewer:v1",
                         departments=("whetzy",),skills=("audit","independent-review")),
@@ -567,7 +567,7 @@ class TaskSchedulerTests(unittest.TestCase):
     def test_production_review_rejects_spoofed_identity_and_requires_live_qualified_session(self):
         from types import SimpleNamespace
         class Sessions:
-            def verify(self, token):
+            def verify(self, token, *, _connection=None):
                 if token != "signed-reviewer-session":
                     raise PermissionError("invalid session")
                 return ({"nonce":"live"}, SimpleNamespace(agent_id="reviewer-b",
@@ -605,7 +605,7 @@ class TaskSchedulerTests(unittest.TestCase):
     def test_production_completion_requires_qualified_session_and_rejects_author(self):
         from types import SimpleNamespace
         class Sessions:
-            def verify(self, token):
+            def verify(self, token, *, _connection=None):
                 if token == "author-session":
                     return ({}, SimpleNamespace(agent_id="agent-a",runtime_version="agent:v1",
                         departments=("whetzy",),skills=("engineering",)))
@@ -636,7 +636,7 @@ class TaskSchedulerTests(unittest.TestCase):
     def test_production_review_rejects_unqualified_reviewer(self):
         from types import SimpleNamespace
         class Sessions:
-            def verify(self, token):
+            def verify(self, token, *, _connection=None):
                 return ({}, SimpleNamespace(agent_id="reviewer-b",runtime_version="reviewer:v1",
                     departments=("whetzy",),skills=("audit","independent-review")))
         self.scheduler.runtime_sessions = Sessions()
@@ -651,7 +651,7 @@ class TaskSchedulerTests(unittest.TestCase):
     def test_reviewer_qualification_must_match_current_runtime_version(self):
         from types import SimpleNamespace
         class Sessions:
-            def verify(self, token):
+            def verify(self, token, *, _connection=None):
                 return ({}, SimpleNamespace(agent_id="reviewer",runtime_version="reviewer:v2",
                     departments=("whetzy",),skills=("audit","independent-review")))
         self.scheduler.runtime_sessions=Sessions()
