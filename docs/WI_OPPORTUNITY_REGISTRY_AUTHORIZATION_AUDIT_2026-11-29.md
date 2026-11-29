@@ -15,3 +15,7 @@ Added tests for transaction-bound verification, revoked-session no-mutation and 
 
 ## Boundary
 OpportunityRegistry is not wired into RuntimeHost in this candidate. This is a hardened service contract, not evidence that the full venture opportunity engine is operational.
+
+
+## Read access follow-up
+OpportunityRegistry now also exposes `get_authenticated`, verifying the live Owner session inside the same read transaction as opportunity detail retrieval. Raw `get` remains an internal projection only. Regression tests are authored, not executed.
