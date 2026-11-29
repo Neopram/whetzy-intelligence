@@ -529,3 +529,12 @@ Counts are source-level method inventories only. None of these tests have been e
 - DecisionJournal and OpportunityRegistry enforce shared database wiring with EventLedger. VentureFoundry additionally enforces shared database wiring with OwnerSessionAuthority and InstitutionalGovernance; Owner session verification is repeated on the same connection used for the governance proof and venture decision.
 - Added injected-ledger-failure regressions in `tests/test_institutional.py` and `tests/test_venture.py`. AUTHORED / NOT EXECUTED.
 - A 126-module direct-call scan found remaining direct ledger append calls in append-only CareerService events and fail-closed read/rejection audit paths in ContextRegistry and Whetzy source reader. No separately committed domain mutation was identified in those reviewed call sites. Whetzy remains read-only.
+
+
+### Updated source test inventory after institutional/venture writer parity — 2026-11-29
+
+- `tests/test_institutional.py`: 15 methods.
+- `tests/test_venture.py`: 4 methods.
+- `tests/test_executive_authority.py`: 9 methods.
+- Previously inventoried: AgentMemory 17; LearningMemory 9; Runtime 43; ArtifactVault 16; EventLedger 9; SQLite migration matrix 5; MissionStore 15; MissionPlanDispatcher 13; Engineering Audit 5.
+- All figures are source-level test method counts only. No tests have been executed.
