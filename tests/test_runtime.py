@@ -1203,4 +1203,23 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(payload["provider_outcome"],"RESPONSE_RECEIVED_NOT_COMMITTED")
         self.assertEqual(payload["provider_request_id"],"request-123")
 
+    def test_provider_transport_unavailable_after_invocation_requires_reconciliation(self):
+        from wi.providers import ProviderUnavailable
+        class UnavailableModel:
+            daily_request_limit=5
+            allowed_data_classes=("PUBLIC",)
+            def __init__(self): self.calls=0
+            def generate(self,**kwargs):
+                self.calls+=1
+                raise ProviderUnavailable("transport outcome cannot be confirmed")
+        model=UnavailableModel()
+        self.runtime.adapters["fake"]=model
+        with self.assertRaises(ProviderUnavailable):
+            self.runtime.execute_one(session_token=self.worker)
+        task=self.scheduler.get("t1")
+        self.assertEqual(model.calls,1)
+        self.assertEqual(task["status"],"BLOCKED_RECONCILIATION")
+        self.assertEqual(task["last_error"],"provider_outcome_unknown")
+        self.assertIsNone(self.scheduler.claim_next(agent_id="researcher",runtime_version="test:1"))
+
 if __name__=="__main__": unittest.main()
