@@ -173,7 +173,9 @@ class DecisionJournal:
     """Decision records and pre-outcome forecasts for later calibration."""
 
     def __init__(self, database: str | Path, ledger: EventLedger, *, owner_id: str):
-        self.database = str(database)
+        self.database = str(Path(database).resolve())
+        if Path(ledger.database).resolve() != Path(self.database).resolve():
+            raise ValueError("DecisionJournal and EventLedger must share one database")
         self.ledger = ledger
         self.owner_id = _required(owner_id, "owner_id")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
@@ -204,14 +206,16 @@ class DecisionJournal:
         if not isinstance(assumptions, dict):
             raise ValueError("assumptions must be an object")
         created = utc_now()
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("INSERT INTO decisions VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                 (decision_id, question, decision_owner, "PROPOSED", json.dumps(options),
                  json.dumps(evidence_refs), json.dumps(assumptions, sort_keys=True), created,
                  None, None, None))
-        self.ledger.append(actor_id=decision_owner, actor_version="unknown", domain="CORE",
-            event_type="decision.proposed", aggregate_id=decision_id, correlation_id=decision_id,
-            payload={"question": question, "options": options, "evidence_refs": evidence_refs})
+            self.ledger.append_in_transaction(db, actor_id=decision_owner, actor_version="unknown",
+                domain="CORE", event_type="decision.proposed", aggregate_id=decision_id,
+                correlation_id=decision_id,
+                payload={"question": question, "options": options, "evidence_refs": evidence_refs})
         return self.get(decision_id)
 
     def add_forecast(self, *, forecast_id: str, decision_id: str, forecaster_id: str,
@@ -224,18 +228,24 @@ class DecisionJournal:
                 (forecaster_id, "forecaster_id"), (runtime_version, "runtime_version"),
                 (forecast_key, "forecast_key"), (evidence_ref, "evidence_ref"))]
         probability = _probability(probability)
-        decision = self.get(decision_id)
-        if decision["outcome"] is not None:
-            raise ValueError("Forecasts cannot be added after the decision outcome is recorded")
         created = utc_now()
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            decision = db.execute("SELECT outcome FROM decisions WHERE decision_id=?",
+                (decision_id,)).fetchone()
+            if decision is None:
+                raise KeyError(decision_id)
+            if decision[0] is not None:
+                raise ValueError("Forecasts cannot be added after the decision outcome is recorded")
             db.execute("INSERT INTO decision_forecasts VALUES (?,?,?,?,?,?,?,?)",
                 (forecast_id, decision_id, forecaster_id, runtime_version, probability,
                  forecast_key, evidence_ref, created))
-        event = self.ledger.append(actor_id=forecaster_id, actor_version=runtime_version, domain="CORE",
-            event_type="decision.forecast.locked", aggregate_id=decision_id, correlation_id=decision_id,
-            payload={"forecast_id": forecast_id, "probability": probability,
-                     "forecast_key": forecast_key, "evidence_ref": evidence_ref})
+            event = self.ledger.append_in_transaction(db, actor_id=forecaster_id,
+                actor_version=runtime_version, domain="CORE",
+                event_type="decision.forecast.locked", aggregate_id=decision_id,
+                correlation_id=decision_id,
+                payload={"forecast_id": forecast_id, "probability": probability,
+                         "forecast_key": forecast_key, "evidence_ref": evidence_ref})
         return {"forecast_id": forecast_id, "decision_id": decision_id,
                 "forecaster_id": forecaster_id, "probability": probability,
                 "forecast_key": forecast_key, "created_at": created, "event_id": event.event_id}
@@ -248,18 +258,27 @@ class DecisionJournal:
             raise ValueError("Brier outcome must be binary: 0 or 1")
         evidence_ref = _required(evidence_ref, "evidence_ref")
         actor_id = _required(actor_id, "actor_id")
-        decision = self.get(decision_id)
-        if decision["outcome"] is not None:
-            raise ValueError("Decision outcome is already recorded")
         if actor_id != self.owner_id:
             raise PermissionError("Only the configured owner can resolve a material decision in this prototype")
         resolved = utc_now()
-        with sqlite3.connect(self.database) as db:
-            db.execute("UPDATE decisions SET status='RESOLVED', outcome=?, outcome_evidence_ref=?, resolved_at=? WHERE decision_id=? AND outcome IS NULL",
-                       (outcome, evidence_ref, resolved, decision_id))
-        event = self.ledger.append(actor_id=actor_id, actor_version="owner", domain="CORE",
-            event_type="decision.outcome.recorded", aggregate_id=decision_id, correlation_id=decision_id,
-            payload={"outcome": outcome, "evidence_ref": evidence_ref})
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            decision = db.execute("SELECT outcome FROM decisions WHERE decision_id=?",
+                (decision_id,)).fetchone()
+            if decision is None:
+                raise KeyError(decision_id)
+            if decision[0] is not None:
+                raise ValueError("Decision outcome is already recorded")
+            changed = db.execute("""UPDATE decisions SET status='RESOLVED',
+                outcome=?, outcome_evidence_ref=?, resolved_at=?
+                WHERE decision_id=? AND outcome IS NULL""",
+                (outcome, evidence_ref, resolved, decision_id)).rowcount
+            if changed != 1:
+                raise RuntimeError("Decision outcome changed during resolution")
+            event = self.ledger.append_in_transaction(db, actor_id=actor_id,
+                actor_version="owner", domain="CORE", event_type="decision.outcome.recorded",
+                aggregate_id=decision_id, correlation_id=decision_id,
+                payload={"outcome": outcome, "evidence_ref": evidence_ref})
         return self.get(decision_id) | {"event_id": event.event_id}
 
     def get(self, decision_id: str) -> dict[str, Any]:
@@ -304,7 +323,9 @@ class OpportunityRegistry:
     """Evidence-backed opportunity pipeline; approval never performs the opportunity."""
 
     def __init__(self, database: str | Path, ledger: EventLedger, *, owner_id: str):
-        self.database = str(database)
+        self.database = str(Path(database).resolve())
+        if Path(ledger.database).resolve() != Path(self.database).resolve():
+            raise ValueError("OpportunityRegistry and EventLedger must share one database")
         self.ledger = ledger
         self.owner_id = _required(owner_id, "owner_id")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
@@ -338,36 +359,48 @@ class OpportunityRegistry:
         if not isinstance(terms_reviewed, bool):
             raise ValueError("terms_reviewed must be boolean")
         created = utc_now()
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("INSERT INTO opportunities VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (opportunity_id, title, source_url, created, description, float(estimated_cost_eur),
                  json.dumps(hidden_costs), probability, risk_level, int(terms_reviewed),
                  legal_notes, "DISCOVERED", created_by, created))
-        event = self.ledger.append(actor_id=created_by, actor_version="unknown", domain="RESEARCH",
-            event_type="opportunity.discovered", aggregate_id=opportunity_id, correlation_id=opportunity_id,
-            payload={"title": title, "source_url": source_url, "estimated_cost_eur": float(estimated_cost_eur),
-                     "probability": probability, "risk_level": risk_level, "terms_reviewed": terms_reviewed})
+            event = self.ledger.append_in_transaction(db, actor_id=created_by,
+                actor_version="unknown", domain="RESEARCH", event_type="opportunity.discovered",
+                aggregate_id=opportunity_id, correlation_id=opportunity_id,
+                payload={"title": title, "source_url": source_url, "estimated_cost_eur": float(estimated_cost_eur),
+                         "probability": probability, "risk_level": risk_level, "terms_reviewed": terms_reviewed})
         return self.get(opportunity_id) | {"event_id": event.event_id}
 
     def transition(self, opportunity_id: str, target: str, *, actor_id: str) -> dict[str, Any]:
         """Move a proposal through review; APPROVED means owner-approved for a separate next step."""
         actor_id = _required(actor_id, "actor_id")
-        record = self.get(opportunity_id)
-        if target not in OPPORTUNITY_TRANSITIONS.get(record["status"], set()):
-            raise ValueError(f"Invalid opportunity transition: {record['status']} -> {target}")
-        if target == "APPROVED" and actor_id != self.owner_id:
-            raise PermissionError("Only the owner can approve an opportunity proposal")
-        if target == "APPROVED" and not record["terms_reviewed"]:
-            raise ValueError("Terms must be reviewed before an opportunity can be approved")
-        if target == "APPROVED" and record["estimated_cost_eur"] != 0:
-            raise ValueError("Zero-budget mode cannot approve opportunities with upfront EUR cost")
         now = utc_now()
-        with sqlite3.connect(self.database) as db:
-            db.execute("UPDATE opportunities SET status=?, updated_at=? WHERE opportunity_id=?",
-                       (target, now, opportunity_id))
-        event = self.ledger.append(actor_id=actor_id, actor_version="unknown", domain="RESEARCH",
-            event_type="opportunity.status.changed", aggregate_id=opportunity_id,
-            correlation_id=opportunity_id, payload={"from": record["status"], "to": target})
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT * FROM opportunities WHERE opportunity_id=?",
+                (opportunity_id,)).fetchone()
+            if row is None:
+                raise KeyError(opportunity_id)
+            record = dict(row)
+            if target not in OPPORTUNITY_TRANSITIONS.get(record["status"], set()):
+                raise ValueError(f"Invalid opportunity transition: {record['status']} -> {target}")
+            if target == "APPROVED" and actor_id != self.owner_id:
+                raise PermissionError("Only the owner can approve an opportunity proposal")
+            if target == "APPROVED" and not record["terms_reviewed"]:
+                raise ValueError("Terms must be reviewed before an opportunity can be approved")
+            if target == "APPROVED" and record["estimated_cost_eur"] != 0:
+                raise ValueError("Zero-budget mode cannot approve opportunities with upfront EUR cost")
+            changed = db.execute("""UPDATE opportunities SET status=?, updated_at=?
+                WHERE opportunity_id=? AND status=?""",
+                (target, now, opportunity_id, record["status"])).rowcount
+            if changed != 1:
+                raise RuntimeError("Opportunity status changed during transition")
+            event = self.ledger.append_in_transaction(db, actor_id=actor_id,
+                actor_version="unknown", domain="RESEARCH",
+                event_type="opportunity.status.changed", aggregate_id=opportunity_id,
+                correlation_id=opportunity_id,
+                payload={"from": record["status"], "to": target})
         return self.get(opportunity_id) | {"event_id": event.event_id}
 
     def get(self, opportunity_id: str) -> dict[str, Any]:
