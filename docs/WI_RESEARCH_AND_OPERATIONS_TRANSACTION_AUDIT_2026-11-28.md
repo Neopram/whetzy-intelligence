@@ -382,3 +382,14 @@ The reconciliation trust-boundary review found two more Owner recovery endpoints
 - Revoked sessions return 401 and cannot mutate either state machine.
 
 Regression coverage was added for both service-level transaction binding and HTTP dispatch/revocation. Tests authored, not executed.
+
+
+### Owner-controlled resource-budget configuration — 2026-11-29
+
+Extended transaction-bound Owner authorization to the resource-budget configuration surfaces:
+- `set_limit_authenticated()` verifies the Owner session inside the limit upsert and ledger transaction.
+- `set_alert_policy_authenticated()` verifies inside the alert-policy transaction.
+- `record_provider_usage_evidence_authenticated()` verifies inside the append-only calibration evidence transaction.
+- Mission Control's budget limit and alert-policy routes now enforce canonical Owner identity, exact payload fields, and use the authenticated service methods. Revoked sessions cannot mutate configuration.
+
+Service-level and HTTP regressions were authored for transaction-bound verification and no mutation after revocation. Tests not executed.
