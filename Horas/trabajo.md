@@ -499,3 +499,34 @@ El árbol integrado conserva el modelo preparado/no iniciado. No se activaron wo
 - Tests for local tunnel network policy remain AUTHORED / NOT EXECUTED; `cloudflared ingress validate` not run.
 
 **Result:** local remote-access software support integrated in `main`; external Cloudflare account setup and first Windows launch remain outstanding.
+
+## 22. Windows Cloudflare Tunnel bootstrap automation — 2026-11-29
+
+**Rama:** `ops/wi-cloudflared-windows-bootstrap-2026-11-29`  
+**Base:** `main@c7bc73bf0362f1fd95d146910d72dda08f5af600`  
+**Estado:** preparado en rama; no ejecutado en el host Windows.
+
+### Automatización añadida
+
+- `scripts/install_cloudflared.ps1`: descarga el MSI Windows AMD64 desde la release oficial de Cloudflare, verifica Authenticode y el editor Cloudflare antes de pedir elevación UAC para instalarlo.
+- `scripts/prepare_cloudflare_tunnel.ps1`: valida el Tunnel UUID en el JSON de credenciales, copia el JSON a `%LOCALAPPDATA%\WI\cloudflared`, restringe ACL del original/copia, `cert.pem` y config, escribe el `config.yml` loopback y ejecuta `cloudflared tunnel ingress validate`.
+- `scripts/run_cloudflare_tunnel.ps1`: requiere `-AccessAppAndOwnerPolicyVerified`, valida hostname/UUID/origin/Host/credenciales, endurece ACL y después inicia el túnel.
+- El runbook normaliza las secciones y contiene un único procedimiento secuencial de instalación, login, creación, preparación, DNS y arranque.
+
+### Operaciones que el código no realiza
+
+- No inicia sesión en Cloudflare, no crea Access application, no crea la Allow policy, no crea el Tunnel ni su DNS route.
+- No publica DNS antes de que el Owner haya confirmado Access.
+- No inicia `cloudflared` ni WI en este entorno GitHub.
+- No instala el MSI en el Windows del Founder; el script espera ejecución local y autorización UAC.
+- El switch `-AccessAppAndOwnerPolicyVerified` es una confirmación humana explícita, no una lectura de API ni prueba criptográfica de la política.
+
+### Validación
+
+- PowerShell: AUTHORED / NOT EXECUTED (no hay host Windows unido a esta sesión).
+- Authenticode/instalador: NOT EXECUTED.
+- `cloudflared tunnel ingress validate`: NOT EXECUTED.
+- DNS/Access authentication: NOT EXECUTED.
+- No hay secretos ni archivos de credenciales en Git.
+
+**Resultado:** la fase de bootstrap Windows queda automatizada y documentada; la conexión real de cuenta y el primer arranque siguen pendientes.
