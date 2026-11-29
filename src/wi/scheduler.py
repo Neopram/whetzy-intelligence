@@ -16,7 +16,8 @@ from typing import Any
 
 from .ledger import EventLedger, canonical_json, utc_now
 from .missions import MissionStore
-from .clearance import COMPARTMENT_MINIMUM_CLEARANCE, DATA_CLASS_MINIMUM_CLEARANCE, RISK_ORDER
+from .clearance import (COMPARTMENT_MINIMUM_CLEARANCE, DATA_CLASS_MINIMUM_CLEARANCE,
+                        RISK_ORDER, authorize_clearance)
 
 
 _SENSITIVE_KEYS = {"api_key", "apikey", "access_token", "refresh_token", "token",
@@ -384,6 +385,24 @@ class TaskScheduler:
                 raise PermissionError("Task author cannot independently review the submission")
             if task.get("department") not in principal.departments:
                 raise PermissionError("Reviewer is not authorized for this task department")
+            payload = task.get("payload")
+            if payload is None and isinstance(task.get("payload_json"), str):
+                try:
+                    payload = json.loads(task["payload_json"])
+                except (TypeError, ValueError):
+                    payload = None
+            if not isinstance(payload, dict):
+                raise PermissionError("Task security scope is unavailable; reviewer access defaults to deny")
+            clearance = authorize_clearance(
+                level=getattr(principal, "clearance_level", None),
+                compartments=getattr(principal, "compartments", ()),
+                required_compartment=payload.get("compartment"),
+                risk=payload.get("risk_level"),
+                data_class=payload.get("data_class"))
+            if not clearance.allowed:
+                raise PermissionError(
+                    "Reviewer lacks the clearance or compartment required for this task: "
+                    + clearance.reason)
             review_skills = {"audit", "independent-review"} & set(principal.skills)
             if not review_skills:
                 raise PermissionError("Reviewer lacks an audit or independent-review skill grant")
@@ -411,7 +430,11 @@ class TaskScheduler:
                 "evidence_ref":assessment["evidence_ref"],
                 "score":assessment["score"],"sample_size":assessment["sample_size"],
                 "evaluator_id":assessment["evaluator_id"],
-                "runtime_version":assessment["runtime_version"]}
+                "runtime_version":assessment["runtime_version"],
+                "clearance":{"required_clearance":clearance.required_clearance,
+                    "effective_clearance":clearance.effective_clearance,
+                    "compartment":payload["compartment"],"risk":payload["risk_level"],
+                    "data_class":payload["data_class"]}}
         if reviewer_id == task.get("assigned_agent_id"):
             raise PermissionError("Task author cannot independently review the submission")
         return reviewer_id, reviewer_version, qualification
@@ -427,14 +450,14 @@ class TaskScheduler:
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
             current = db.execute("""SELECT status,attempt_count,max_attempts,mission_id,
-                department,assigned_agent_id FROM task_queue WHERE task_id=?""", (task_id,)).fetchone()
+                department,assigned_agent_id,payload_json FROM task_queue WHERE task_id=?""", (task_id,)).fetchone()
             if current is None:
                 raise KeyError(task_id)
             if current[0] != "AWAITING_REVIEW":
                 raise ValueError("Task is not awaiting review")
             task = {"task_id":task_id,"status":current[0],"attempt_count":current[1],
                 "max_attempts":current[2],"mission_id":current[3],"department":current[4],
-                "assigned_agent_id":current[5]}
+                "assigned_agent_id":current[5],"payload_json":current[6]}
             reviewer_id, reviewer_version, reviewer_qualification = self._resolve_independent_reviewer(
                 task=task, session_token=reviewer_session, supplied_id=reviewer_id,
                 supplied_version=reviewer_version, purpose="submission_review",
