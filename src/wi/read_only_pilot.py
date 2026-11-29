@@ -187,13 +187,23 @@ class ReadOnlyPilot:
         return {"pilot_id": pilot_id, "status": "OWNER_ACCEPTED",
                 "reviewer_id": row["reviewer_id"], "acceptance_ref": acceptance_ref.strip()}
 
-    def get_pilot(self, *, owner_id: str, pilot_id: str) -> dict:
+    def get_pilot_authenticated(self, *, owner_sessions: Any, owner_session: str,
+                                pilot_id: str) -> dict:
+        return self.get_pilot(owner_id=self.owner_id,pilot_id=pilot_id,
+            _owner_sessions=owner_sessions,_owner_session=owner_session)
+
+    def get_pilot(self, *, owner_id: str, pilot_id: str,
+                  _owner_sessions: Any = None,
+                  _owner_session: str | None = None) -> dict:
         """Return the exact persisted pilot record; inspection never executes the pilot."""
-        if owner_id != self.owner_id:
+        if _owner_sessions is None and owner_id != self.owner_id:
             raise PermissionError("Only the canonical Owner may inspect pilot records")
         if not isinstance(pilot_id, str) or not pilot_id.strip():
             raise ValueError("A pilot identifier is required")
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN")
+            if _owner_sessions is not None:
+                owner_id=self._owner(_owner_session,_connection=db)
             db.row_factory = sqlite3.Row
             row = db.execute("SELECT * FROM read_only_pilots WHERE pilot_id=?", (pilot_id,)).fetchone()
         if row is None:
@@ -210,13 +220,26 @@ class ReadOnlyPilot:
             "evidence_refs": json.loads(row["evidence_refs_json"]) if row["evidence_refs_json"] else [],
             "execution_started": False}
 
-    def list_pilots(self, *, owner_id: str, limit: int = 50) -> list[dict]:
+    def list_pilots_authenticated(self, *, owner_sessions: Any, owner_session: str,
+                                  limit: int = 50) -> list[dict]:
+        return self.list_pilots(owner_id=self.owner_id,limit=limit,
+            _owner_sessions=owner_sessions,_owner_session=owner_session)
+
+    def list_pilots(self, *, owner_id: str, limit: int = 50,
+                    _owner_sessions: Any = None,
+                    _owner_session: str | None = None) -> list[dict]:
         """Bounded Owner-only inventory of prepared and accepted pilots."""
-        if owner_id != self.owner_id:
+        if _owner_sessions is None and owner_id != self.owner_id:
             raise PermissionError("Only the canonical Owner may list pilot records")
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
             raise ValueError("limit must be between 1 and 200")
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN")
+            if _owner_sessions is not None:
+                owner_id=self._owner(_owner_session,_connection=db)
             ids = [row[0] for row in db.execute(
                 "SELECT pilot_id FROM read_only_pilots ORDER BY created_at DESC,pilot_id LIMIT ?", (limit,))]
-        return [self.get_pilot(owner_id=owner_id, pilot_id=pilot_id) for pilot_id in ids]
+        if _owner_sessions is None:
+            return [self.get_pilot(owner_id=owner_id,pilot_id=pilot_id) for pilot_id in ids]
+        return [self.get_pilot_authenticated(owner_sessions=_owner_sessions,
+            owner_session=_owner_session,pilot_id=pilot_id) for pilot_id in ids]
