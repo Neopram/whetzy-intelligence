@@ -29,7 +29,7 @@ Each request must return 405. The test snapshots EventLedger and coordination-me
 ## Verification state
 
 - Source and regression changes are authored.
-- GitHub compare and file-level static inspection are pending final PR validation.
+- GitHub compare confirms exactly five intended files; patch inspection confirms the early 405 guard precedes generic dispatch and the regression asserts unchanged EventLedger/message counts.
 - Tests are NOT EXECUTED; no CI PASS is claimed.
 - No local Mission Control server was started.
 - No Whetzy source, credentials, App, installation token or external endpoint was accessed.
