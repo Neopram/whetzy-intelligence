@@ -45,7 +45,7 @@ class AssetDevelopmentEngine:
         self.owner_id = owner_id
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with self._connection() as db:
-            db.executescript("""
+            db.executescript("""BEGIN IMMEDIATE;
                 CREATE TABLE IF NOT EXISTS asset_development_plans (
                     plan_id TEXT PRIMARY KEY,
                     asset_id TEXT NOT NULL,
