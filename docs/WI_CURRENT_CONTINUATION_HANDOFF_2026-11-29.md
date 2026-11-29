@@ -646,7 +646,7 @@ This section must be followed by the exact live PR/HEAD metadata after the conti
 - Clarified src/wi/knowledge.py _authorize_owner_read documentation: when persistent OwnerSessionAuthority exists, the live revocable session is verified over the exact active DB connection; without it, the compatibility environment bootstrap bearer fallback has no per-session revocation semantics. No runtime behavior changed.
 - Created docs/WI_GDI_00B_KNOWLEDGE_STORE_OWNER_FACADE_REGRESSION_2026-11-29.md, added an addendum to docs/WI_GDI_00B_KNOWLEDGE_STORE_WRITE_CALLER_BOUNDARIES_2026-11-29.md, and indexed the new report in docs/INDEX.md.
 - Test status: AUTHORED / NOT EXECUTED. No KnowledgeStore tests, scripts, AST inventories or Actions ran.
-- No connector intake principal, endpoint, worker capability, document-byte entitlement or Whetzy connector was added. No database, migration, historical event, external ingestion, paid service, financial operation, merge or deployment occurred.
+- No connector intake principal, endpoint, worker capability, departmental/agent document-byte entitlement or Whetzy connector was added; a separate Owner-authenticated byte-read facade is documented in the subsequent section. No database, migration, historical event, external ingestion, paid service, financial operation, merge or deployment occurred.
 - GDI-00B remains IN_PROGRESS. Complete repository caller triage, raw-read confinement and exact-SHA final verification remain open.
 
 ### Commit and blob evidence
@@ -656,3 +656,40 @@ This section must be followed by the exact live PR/HEAD metadata after the conti
 - New KnowledgeStore regression report: commit cd5b9828a71773c0ffec54673cec55e10f7c9bd6.
 - KnowledgeStore boundary addendum: commit efa299a772cc6fe8eedad0c1e93c99ee4456d2c0.
 - Index update: commit 47b09fea09341711c5516d60ee1259eabacacad9.
+
+
+## 40. Owner-authenticated reviewed-document byte reader — 2026-11-29
+
+### Code and trust boundary
+
+- Added KnowledgeStore._get_reviewed_document_bytes_in_transaction() to centralize the existing document/source join and review/rights checks on a caller-owned SQLite transaction.
+- Kept get_reviewed_document_bytes() as an explicitly internal-only raw primitive. It still does not authenticate a caller or enforce department, compartment, claim or purpose scope.
+- Added get_reviewed_document_bytes_authenticated(document_id, owner_token). It begins a read transaction, verifies the Owner credential through the existing _authorize_owner_read helper on that exact connection, and then calls the shared transaction-local rights/review helper.
+- The authenticated facade is Owner-only. It is not a departmental or agent reader, and no Mission Control HTTP route was added.
+- Clarified KnowledgeStore authorization documentation: when persistent OwnerSessionAuthority is configured, the helper verifies a live revocable session on the same connection; the compatibility bootstrap bearer-token fallback does not provide per-session revocation.
+- Added test_authenticated_reviewed_bytes_require_live_owner_session to tests/test_knowledge.py. The real OwnerSessionAuthority is instrumented to prove transaction-bound verification; the test covers successful retrieval and rejection after revocation. AUTHORED / NOT EXECUTED.
+
+### Inventory and documentation
+
+- Added get_reviewed_document_bytes_authenticated to the KnowledgeStore method inventory in scripts/wi_gdi_consumer_inventory.py.
+- Expanded tests/test_gdi_consumer_inventory.py's synthetic fixture/assertions to require discovery of the authenticated byte-read facade. AUTHORED / NOT EXECUTED.
+- Updated docs/WI_GDI_00B_KNOWLEDGE_STORE_WRITE_CALLER_BOUNDARIES_2026-11-29.md to distinguish raw internal byte retrieval from the new Owner-only read facade.
+- Updated docs/WI_GDI_00B_KNOWLEDGE_STORE_OWNER_FACADE_REGRESSION_2026-11-29.md and docs/WI_GDI_00B_REPEATABLE_CONSUMER_INVENTORY_TOOL_2026-11-29.md.
+- No raw-read API, worker/agent tool, connector route or departmental entitlement was added.
+
+### Verification and safety
+
+- Tests, scripts, AST inventories and Actions remain NOT EXECUTED.
+- No database or historical EventLedger data was modified; no external ingestion or connector was activated.
+- No worker, agent, provider, paid service, wallet/signing, trading, financial operation, merge, external deployment or Whetzy write occurred.
+- This closes only the Owner-authenticated byte-read service facade at source/test level. Departmental and purpose-scoped reads, raw-reader confinement, complete KnowledgeStore caller triage and exact-SHA verification remain open. GDI-00B remains IN_PROGRESS.
+
+### Commit and blob evidence
+
+- KnowledgeStore code: commit ae52430c2cf76c44a506fb43cd80651af061e142, blob 0b370aa3ad23bdd58adfedaac15e35ade60c654d.
+- KnowledgeStore byte-read test: commit afde8fc2488701961f0c13066a55d405defef29a, blob ef3eed79aa47fcc81b861be4223a73f3d659b896.
+- GDI consumer scanner target: commit 762b92fd8daab91d7a653591df36920603045f13, blob 2aea81adf9bb40cf23aaa1730e97f88dbaec60e3.
+- GDI consumer scanner regression: commit 673526eccd21ad4e41dada12865f75cb36f6b675, blob b089ca2d5622d8175b4e89589ae22394db214efa.
+- KnowledgeStore regression report: commit c4552ec1ef5d4fbee44c306546c64f96b442c878, blob c94d0dbfab9e8c17473ca8b4b118c095650c29c5.
+- KnowledgeStore boundary matrix: commit 9175124be9954d7a71a5b03759c38efe4befd049, blob 25ea17d570b2f83828e4b3087f37a9a51ae6e024.
+- Repeatable inventory documentation: commit caccd8c7d78f71bbb63ade5b565fabad1e34b508, blob 87e9b21dede8b2d35073fff714c932dbf1099492.
