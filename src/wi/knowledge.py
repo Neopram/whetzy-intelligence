@@ -94,7 +94,7 @@ class KnowledgeStore:
 
     def _initialize(self):
         with self._connect() as db:
-            db.executescript("""
+            db.executescript("""BEGIN IMMEDIATE;
             CREATE TABLE IF NOT EXISTS knowledge_sources(
                 source_id TEXT PRIMARY KEY, url TEXT NOT NULL, host TEXT NOT NULL,
                 publisher TEXT NOT NULL, license_status TEXT NOT NULL, purpose TEXT NOT NULL,
