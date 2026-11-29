@@ -144,7 +144,7 @@ class Handler(BaseHTTPRequestHandler):
             or (path.startswith("/api/agents/") and path.endswith("/events")))
         if owner_only:
             try:
-                _,principal=self._owner_principal()
+                owner_token,principal=self._owner_principal()
             except PermissionError:
                 self._send(401,"Owner authentication required","text/plain; charset=utf-8")
                 return
@@ -158,10 +158,10 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path.startswith("/api/knowledge/"):
             knowledge=self.server.knowledge
-            if path=="/api/knowledge/summary": self._json(knowledge.summary()); return
-            if path=="/api/knowledge/sources": self._json(knowledge.list_sources()); return
-            if path=="/api/knowledge/documents": self._json(knowledge.list_documents(limit=100)); return
-            if path=="/api/knowledge/claims": self._json(knowledge.list_claims(limit=100)); return
+            if path=="/api/knowledge/summary": self._json(knowledge.summary_authenticated(owner_token=owner_token)); return
+            if path=="/api/knowledge/sources": self._json(knowledge.list_sources_authenticated(owner_token=owner_token)); return
+            if path=="/api/knowledge/documents": self._json(knowledge.list_documents_authenticated(owner_token=owner_token,limit=100)); return
+            if path=="/api/knowledge/claims": self._json(knowledge.list_claims_authenticated(owner_token=owner_token,limit=100)); return
             self._send(404,"Unknown knowledge endpoint","text/plain; charset=utf-8"); return
 
         if path.startswith("/api/whetzy/"):
@@ -4544,6 +4544,7 @@ def main():
     httpd.owner_sessions=(OwnerSessionAuthority(session_secret,database,
         owner_id=owner_id)
         if len(session_secret)>=32 else None)
+    httpd.knowledge.owner_sessions = httpd.owner_sessions
     def verify_principal(token):
         return verify_mission_control_principal(token,httpd.owner_sessions)
     httpd.verify_principal=verify_principal
