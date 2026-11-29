@@ -118,3 +118,18 @@ Previously reported device: Windows 11, Ryzen 5 7530U, 6 cores / 12 threads, 16 
 ## 10. Required continuation discipline
 
 Use WI_OS_EXECUTION_PROMPT_MASTER_2026-11-29.md. Document before changing source, inspect all consumers, preserve current stores and authorities, execute only when a real environment is available, and never describe authored tests as passed.
+
+
+## 11. Free GPU / MCP source refresh — 2026-11-29
+
+Current official/primary pages were rechecked:
+- Hugging Face ZeroGPU publishes 5 GPU minutes/day for Free accounts and shared, on-demand Spaces; this is not arbitrary persistent compute.
+- Kaggle Notebooks lists free GPU options subject to limited availability and queue; notebook sessions are experimental/batch work, not durable workers.
+- Colab Free explicitly states that GPU access and resource limits fluctuate and are not guaranteed; free runtime sessions may last up to 12 hours depending on availability and usage.
+- GPU.ai MCP exposes account tools and provisioning with prices/confirmation; this is not a free GPU allocation.
+- gpyou MCP is a read-only inventory and hourly price lookup; it does not provision compute.
+- No WI GPU endpoint, MCP GPU provider, token, account, job or machine was connected/created.
+
+Decision: only consider an opt-in, manually launched, quota-preflighted experimental adapter over existing Provider/HAL interfaces. Public/synthetic data only; no private data tunnel, no payment or paid fallback, no automatic retry after uncertain results. See Local-First runbook.
+
+Sources: Hugging Face ZeroGPU, Kaggle Notebooks, Google Colab FAQ, GPU.ai MCP and gpyou MCP (linked from the runbook).
