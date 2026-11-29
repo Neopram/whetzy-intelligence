@@ -6,7 +6,7 @@ from wi.institutional_market_data import InstitutionalMarketDataCatalog
 from wi.aqil_paper_portfolio import AQILPaperPortfolio,AQILPaperPortfolioError
 
 class Owner:
- def verify(self,t):
+ def verify(self,t,*,_connection=None):
   if t!="owner":raise PermissionError()
   return SimpleNamespace(owner_id="FGT")
 
