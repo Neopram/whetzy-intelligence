@@ -30,7 +30,7 @@ class AQILPaperPortfolio:
   if owner_sessions is None or owner_id!=self.OWNER_ID:raise ValueError("FGT Owner session authority is required")
   self.database=str(Path(database).resolve());self.owner_sessions=owner_sessions
   with sqlite3.connect(self.database) as db:
-   db.executescript("""
+   db.executescript("""BEGIN IMMEDIATE;
    CREATE TABLE IF NOT EXISTS aqil_paper_portfolios(
     portfolio_id TEXT PRIMARY KEY,name TEXT NOT NULL,base_currency TEXT NOT NULL,
     initial_cash TEXT NOT NULL,created_at TEXT NOT NULL,status TEXT NOT NULL CHECK(status='PAPER_ONLY'));
