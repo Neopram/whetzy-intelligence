@@ -2285,6 +2285,29 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(history[0]["decision"],"CONFIRMED_NOT_EXECUTED")
 
 
+
+    def test_revoked_owner_session_cannot_access_action_reconciliation_endpoints(self):
+        token=self.server.owner_sessions.issue()
+        self.server.owner_sessions.revoke(token)
+        headers={"Authorization":"Bearer "+token}
+        with self.assertRaises(HTTPError) as unresolved:
+            self.request("/api/owner/runtime/actions/unresolved",headers=headers)
+        self.assertEqual(unresolved.exception.code,401)
+        with self.assertRaises(HTTPError) as history:
+            self.request("/api/owner/runtime/actions/history?agent_id=mail-sender&idempotency_key=http-action-key-001",
+                headers=headers)
+        self.assertEqual(history.exception.code,401)
+        with self.assertRaises(HTTPError) as reconcile:
+            self.request_json("/api/owner/runtime/actions/reconcile",{
+                "agent_id":"mail-sender","idempotency_key":"http-action-key-001",
+                "decision":"CONFIRMED_NOT_EXECUTED","evidence_ref":"provider-audit:no-request"
+            },token=token)
+        self.assertEqual(reconcile.exception.code,401)
+        with sqlite3.connect(self.database) as db:
+            status=db.execute("SELECT status FROM runtime_action_requests WHERE idempotency_key=?",
+                ("http-action-key-001",)).fetchone()[0]
+        self.assertEqual(status,"UNCERTAIN")
+
     def test_key_rotation_reconciliation_route_is_fgt_only_and_dispatches_by_phase(self):
         from types import SimpleNamespace
         calls=[]
