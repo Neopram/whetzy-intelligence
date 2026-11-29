@@ -40,12 +40,13 @@ _OWNER_AUTH_LOCK=threading.Lock()
 ASSETS={"index.html":"text/html; charset=utf-8","app.js":"text/javascript; charset=utf-8","office-3d.js":"text/javascript; charset=utf-8","wealth-capital.js":"text/javascript; charset=utf-8","style.css":"text/css; charset=utf-8","quant-lab.html":"text/html; charset=utf-8","quant-lab.js":"text/javascript; charset=utf-8","quant-lab.css":"text/css; charset=utf-8"}
 
 def attach_runtime_host(server, runtime_host):
-    """Attach a prepared host explicitly; never called by Mission Control startup."""
+    """Attach a prepared host only after validating every shared identity boundary."""
     if getattr(server,"runtime_host",None) is not None:
         raise RuntimeError("A runtime host is already attached")
     original_verifier=server.verify_principal
     sessions=runtime_host["sessions"]
     owner_id=server.coordination.owner_id
+
     def verify_with_runtime(token):
         try:
             return original_verifier(token)
@@ -57,32 +58,41 @@ def attach_runtime_host(server, runtime_host):
             return {"actor_id":principal.agent_id,"role":"AGENT",
                 "departments":list(principal.departments),
                 "compartments":list(principal.departments)}
-    server.verify_principal=verify_with_runtime
-    server.coordination.verify_token=verify_with_runtime
-    server.runtime_host=runtime_host
+
     reviewer_authority=runtime_host.get("reviewer_authority")
+    research=getattr(server,"research_intelligence",None)
     if reviewer_authority is not None:
-        research=server.research_intelligence
-        authority_database=getattr(reviewer_authority,"database",None)
-        authority_sessions=getattr(reviewer_authority,"runtime_sessions",None)
-        if (authority_database is None
-                or Path(authority_database).resolve()!=Path(research.database).resolve()
+        if research is None:
+            raise RuntimeError("ResearchIntelligence is required for reviewer authority attachment")
+        if (getattr(reviewer_authority,"database",None) is None
+                or Path(reviewer_authority.database).resolve()!=Path(research.database).resolve()
                 or getattr(reviewer_authority,"owner_id",None)!=owner_id
-                or authority_sessions is not sessions):
-            raise RuntimeError("Research reviewer authority is not bound to the attached runtime host identity and database")
-        research.reviewer_authority=reviewer_authority
+                or getattr(reviewer_authority,"runtime_sessions",None) is not sessions
+                or getattr(reviewer_authority,"owner_sessions",None) is not getattr(server,"owner_sessions",None)):
+            raise RuntimeError("Research reviewer authority is not bound to Mission Control's canonical Owner/runtime identities and database")
+
     graph_access=runtime_host.get("institutional_graph_access")
     if graph_access is not None:
         if (Path(graph_access.graph.database).resolve()!=Path(server.database).resolve()
                 or graph_access.owner_sessions is not getattr(server,"owner_sessions",None)):
             raise RuntimeError("Institutional graph access is not bound to Mission Control's canonical Owner database and session authority")
+
     decision_journal=runtime_host.get("decision_journal")
     if decision_journal is not None and Path(decision_journal.database).resolve()!=Path(server.database).resolve():
         raise RuntimeError("DecisionJournal is not bound to Mission Control's canonical database")
+
+    owner_bridge=OwnerCoordinationBridge(
+        coordination=server.coordination,runtime_host=runtime_host,owner_id=owner_id)
+
+    # Commit the in-memory attachment only after every boundary above has passed.
+    server.verify_principal=verify_with_runtime
+    server.coordination.verify_token=verify_with_runtime
+    server.runtime_host=runtime_host
+    if reviewer_authority is not None:
+        research.reviewer_authority=reviewer_authority
     server.institutional_graph_access=graph_access
     server.decision_journal=decision_journal
-    server.owner_coordination_bridge=OwnerCoordinationBridge(
-        coordination=server.coordination,runtime_host=runtime_host,owner_id=owner_id)
+    server.owner_coordination_bridge=owner_bridge
     return {"status":"PREPARED_NOT_STARTED","agents":list(runtime_host["agent_ids"]),
         "owner_bridge":"ATTACHED","workers_started":False}
 
