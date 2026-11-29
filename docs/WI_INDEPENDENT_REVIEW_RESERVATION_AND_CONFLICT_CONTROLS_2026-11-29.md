@@ -198,3 +198,14 @@ The artifact-author rule is now regression-tested across a simulated task-queue 
 - `complete` binds reviewer independence to the verified task lease owner.
 
 This ensures a later mutable assignment does not rewrite who produced the artifact. The test is authored, not executed.
+
+
+## 16. Final-acceptance qualification conflict regression — 2026-11-29
+
+The same task-author/evaluator exclusion is now explicitly exercised on the terminal acceptance path:
+- The worker claims a task and owns its lease.
+- The task author is set as evaluator for the reviewer's current Academy audit evidence.
+- `TaskScheduler.complete` must reject the evaluator before writing `task.accepted`.
+- The task remains RUNNING, and the original lease owner/token remain intact.
+
+Regression: `test_task_author_cannot_certify_final_acceptance_evaluator`. It is authored and not yet executed.
