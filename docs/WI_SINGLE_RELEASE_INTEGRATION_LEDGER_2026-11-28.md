@@ -436,9 +436,14 @@ Added tests/test_sqlite_foreign_key_connection_policy.py covering 29 stores/fact
 
 The 126-module source audit identified six additional relational stores that lacked per-connection foreign-key enforcement: AccountingDocumentRegistry, ChannelGovernanceService, CustomerSuccessService, OwnerGrantedReviewerAuthority, ScheduleRegistry and SuccessionRegistry. Added _connect() factories to all six, with foreign_keys=ON and busy_timeout=10000. SchedulePoller now delegates every database connection to ScheduleRegistry._connect(), avoiding a second connection policy on the shared ledger database.
 
-Expanded tests/test_sqlite_foreign_key_connection_policy.py from 29 to 35 store factories and added an AST guard for SchedulePoller. This is authored regression coverage only; no tests, scripts or CI were run. The source scan covered all 126 changed src/wi Python modules for literal REFERENCES / FOREIGN KEY declarations. Dynamic SQL, external/runtime-created schemas, legacy orphan rows, foreign_key_check, and end-to-end ledger recovery remain unverified. No acceptance gate is promoted.
+Expanded tests/test_sqlite_foreign_key_connection_policy.py from 29 to 38 store factories and added an AST guard for SchedulePoller. This is authored regression coverage only; no tests, scripts or CI were run. The source scan covered all 126 changed src/wi Python modules for literal REFERENCES / FOREIGN KEY declarations. Dynamic SQL, external/runtime-created schemas, legacy orphan rows, foreign_key_check, and end-to-end ledger recovery remain unverified. No acceptance gate is promoted.
 
 
 ## 2026-11-29 — Read-only historical SQLite integrity auditor
 
 Added scripts/audit_sqlite_foreign_key_integrity.py. It opens explicitly supplied SQLite database files in URI mode=ro and inventories integrity_check, foreign_key_check, table columns, foreign-key definitions/actions, indexes and triggers. It never mutates the database. Added three regression methods covering healthy schemas, historical orphan detection without repair, and missing-file behavior. AUTHORED — NOT EXECUTED. The tool has not been run against WI data; locating and inventorying actual local historical databases remains a prerequisite. This diagnostic does not establish a clean database or acceptance PASS.
+
+
+### Regression inventory correction — 2026-11-29
+
+A final cross-check of all literal REFERENCES declarations found three already-centralized factories that had been omitted from the test inventory: CommercialEvidenceLedger, AgentMailbox and PrototypeDossierService. Added all three to both the per-connection runtime policy test and the AST no-bypass contract. The connection-policy regression now covers 38 factories/stores, plus the SchedulePoller delegation guard. This corrects the earlier 35-store inventory count; tests remain AUTHORED — NOT EXECUTED.
