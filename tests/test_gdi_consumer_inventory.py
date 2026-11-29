@@ -117,17 +117,25 @@ class GDIConsumerInventoryTests(unittest.TestCase):
             scripts.mkdir(parents=True)
             (scripts / "module_consumer.py").write_text(
                 "import wi.knowledge as knowledge_module\\n"
+                "import wi.institutional as institutional_module\\n"
                 "def build(database):\\n"
-                "    return knowledge_module.KnowledgeStore(database)\\n",
+                "    store = knowledge_module.KnowledgeStore(database)\\n"
+                "    graph = institutional_module.InstitutionalGraph(database)\\n"
+                "    access = institutional_module.InstitutionalGraphOwnerAccess(database)\\n"
+                "    return store, graph, access\\n",
                 encoding="utf-8",
             )
             report = build_inventory(root)
             self.assertEqual([], report["parse_errors"])
-            self.assertEqual(1, len(report["constructor_calls"]))
-            candidate = report["constructor_calls"][0]
-            self.assertEqual("KnowledgeStore", candidate["class"])
-            self.assertEqual("scripts/module_consumer.py", candidate["file"])
-            self.assertEqual("module_alias", candidate["import_style"])
+            self.assertEqual(
+                {"KnowledgeStore", "InstitutionalGraph", "InstitutionalGraphOwnerAccess"},
+                {item["class"] for item in report["constructor_calls"]},
+            )
+            self.assertTrue(all(
+                item["file"] == "scripts/module_consumer.py"
+                and item["import_style"] == "module_alias"
+                for item in report["constructor_calls"]
+            ))
 
     def test_inventory_reports_parse_errors_without_silently_dropping_them(self):
         with tempfile.TemporaryDirectory() as directory:
