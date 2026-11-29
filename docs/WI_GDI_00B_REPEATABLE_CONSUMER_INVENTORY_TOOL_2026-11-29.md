@@ -124,3 +124,12 @@ The regression fixture checks a constructed KnowledgeStore, an alias of that ins
 ### Fixture source integrity correction
 
 The receiver-aware regression fixture was re-fetched after commit and its Python source string literals were corrected to contain actual newline escape sequences (`\\n` in the test source), rather than a literal backslash followed by the letter n. The exact-HEAD excerpt now shows valid Python string-literal structure. This is source inspection only; the test has still not been executed.
+
+
+## DecisionJournal module-alias coverage correction — 2026-11-29
+
+Reviewing the scanner against the target registry exposed one additional omission: `DecisionJournal` was included in the method target registry and direct-import constructor detection, but was absent from the module-alias class map for `wi.institutional`. Thus `import wi.institutional as institutional_module; institutional_module.DecisionJournal(...)` would not be recognized as a constructor, and its receiver would remain unresolved.
+
+Added DecisionJournal to the institutional module's recognized constructor classes and expanded the module-alias regression fixture to require all four institutional/knowledge service constructors. The module-alias path now covers KnowledgeStore, InstitutionalGraph, InstitutionalGraphOwnerAccess and DecisionJournal.
+
+**Verification:** regression authored / not executed. This is a scanner coverage correction only; it does not prove any runtime call path or authorization.
