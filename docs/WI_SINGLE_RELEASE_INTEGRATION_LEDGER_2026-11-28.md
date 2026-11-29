@@ -538,3 +538,12 @@ The schedule materialize endpoint now calls poll_once_authenticated(), which ver
 - Global repo discovery is an initial source-checked shortlist, not a complete global audit. No external dependencies installed or executed. WI-CIF remains a proposal, not operational code.
 - Legacy `CouncilGovernance` is not wired in RuntimeHost/Mission Control; classified LEGACY_NOT_WIRED_IN_CURRENT_RUNTIME / SECURITY_REVIEW_REQUIRED_BEFORE_REUSE.
 - No Whetzy writes, financial operations, wallet actions, merge or deployment. Keep PR #25 Draft pending complete verification, independent review and explicit FGT approval.
+
+
+
+## Technology intelligence and authorization read hardening — 2026-11-29
+
+- Added the global technology discovery dossier and Wave B candidate catalog, evidence ledger, scorecard, capability matrix, scoped reverse-engineering report, license audit, external-project security review, WI-CIF architecture and non-destructive integration blueprint.
+- No external package installed or executed. All unverified scorecard dimensions remain null; Blockscout custom license, n8n Sustainable Use License, GPL-3.0 projects and Restate BUSL-1.1 remain legal-review gates.
+- Added transaction-bound read verification for ExecutiveBriefing, ExecutiveTelemetry, ResourceBudgetLedger summary, ScheduleRegistry metrics and InstitutionalGovernance docket/journal/body/seat projections. EventLedger supports caller-owned read transactions.
+- Tests authored, not executed. PR #25 remains Draft and unmerged; no deployment, Whetzy writes or financial operations.
