@@ -131,6 +131,27 @@ class KnowledgeRegistryTests(unittest.TestCase):
                 db, learner_id="agent-b", skill_id="analysis", runtime_version="runtime-v1")
         self.assertIsNone(evidence)
 
+    def test_latest_assessment_reader_finds_stale_event_beyond_previous_scan_cap(self):
+        self.registry.record_assessment(assessment_id="skill-proof-long-history", learner_id="agent-long",
+            skill_id="critical-skill", evaluator_id="reviewer", rubric_version="rubric-long",
+            score=0.94, sample_size=7, evidence_ref="artifact:long-history",
+            runtime_version="runtime-v1", actor_id="reviewer")
+        with sqlite3.connect(self.db) as db:
+            db.execute("BEGIN IMMEDIATE")
+            self.registry.ledger.append_in_transaction(db,actor_id="owner",actor_version="owner",
+                domain="ACADEMY",event_type="career.skill.staled",aggregate_id="agent-long",
+                correlation_id="agent-long",payload={"skill_id":"critical-skill","reason_ref":"review:critical"})
+            for index in range(1001):
+                self.registry.ledger.append_in_transaction(db,actor_id="owner",actor_version="owner",
+                    domain="ACADEMY",event_type="career.skill.staled",aggregate_id="agent-long",
+                    correlation_id="agent-long",payload={"skill_id":"unrelated-"+str(index),
+                        "reason_ref":"review:unrelated"})
+        with sqlite3.connect(self.db) as db:
+            db.execute("BEGIN IMMEDIATE")
+            evidence=self.registry.latest_assessment_in_transaction(
+                db,learner_id="agent-long",skill_id="critical-skill",runtime_version="runtime-v1")
+        self.assertIsNone(evidence)
+
     def test_latest_assessment_reader_rejects_missing_or_weak_evidence(self):
         self.registry.record_assessment(assessment_id="skill-proof-3", learner_id="agent-c",
             skill_id="sql", evaluator_id="reviewer", rubric_version="rubric-3",
