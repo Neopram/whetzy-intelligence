@@ -465,3 +465,14 @@ The earlier snapshot in this section is historical and superseded by section 27.
 - Authored regression methods: seven DecisionJournal tests in `tests/test_institutional.py`, three envelope tests in `tests/test_decision_envelope.py`, plus Mission Control and inventory-tool tests. None were executed.
 - This is a pre-handoff-commit snapshot; refresh live PR metadata after this file update. No merge, rebase, deployment, runtime/worker/provider activation, financial operation or Whetzy write occurred.
 - GDI-00B remains IN_PROGRESS. No acceptance control, wave or release is promoted.
+
+
+## 28. ResearchIntelligence canonical Owner authority attachment — 2026-11-29
+
+- Static inspection confirmed that normal Mission Control startup assigns its exact `OwnerSessionAuthority` instance to both KnowledgeStore and ResearchIntelligence, while RuntimeHost creates the OwnerGrantedReviewerAuthority with the canonical Owner/runtime session authorities.
+- Found a missing attachment invariant: `attach_runtime_host()` verified the reviewer authority's OwnerSessionAuthority identity but did not independently verify `research_intelligence.owner_sessions` identity.
+- Hardened the attachment gate to require `research_intelligence.owner_sessions is server.owner_sessions`, in addition to the existing reviewer database, Owner ID, runtime-session and reviewer Owner-session identity checks.
+- Added `test_runtime_host_attach_rejects_research_owner_authority_substitution_without_partial_mutation`. It asserts rejection before any partial attachment state is committed. **AUTHORED / NOT EXECUTED.**
+- Added and indexed `WI_GDI_00B_RESEARCH_OWNER_AUTHORITY_CANONICAL_BINDING_2026-11-29.md`.
+- No tests, scripts, Actions, runtime, workers, providers, paid services, financial operations, deployment, merge or Whetzy writes occurred. No schema or persisted data changed.
+- This closes one composition identity gap only. It does not complete the ResearchIntelligence/KnowledgeStore caller inventory, graph compartment policy or GDI-00B.
