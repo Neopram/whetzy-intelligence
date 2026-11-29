@@ -255,4 +255,5 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 
 - [Cloudflare Tunnel + Access example](../config/cloudflared-wi.example.yml) and [guarded launcher](../scripts/run_cloudflare_tunnel.ps1) — loopback-bound local origin; requires a pre-created Access application.
 - [Install Cloudflare Tunnel client](../scripts/install_cloudflared.ps1) and [prepare protected Tunnel config](../scripts/prepare_cloudflare_tunnel.ps1) — signed Windows MSI, user-restricted credentials/config, no DNS or Access mutations.
+- The generated ingress requires `originRequest.access.required: true`, exact `teamName` and the Access application AUD; `cloudflared` validates the Access JWT before proxying to WI.
 - [WI deployment and operations runbook](WI_DEPLOYMENT_AND_OPERATIONS_RUNBOOK_2026-11-29.md) — private-first topology, exact Host/Origin policy, Railway service plan, persistent SQLite, backups and staged future activation.
