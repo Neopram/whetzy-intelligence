@@ -416,3 +416,10 @@ This improves discovery coverage only. It does not inspect live sqlite_master st
 Extended scripts/wi_engineering_audit.py to inspect SQL arguments passed to execute, executemany and executescript. The conservative resolver handles literal SQL, simple concatenation through statically assigned names and f-strings with dynamic expressions represented by placeholders; it records source-located DDL execution sites and schema facts. Added regression coverage for concatenated CREATE TABLE and f-string CREATE INDEX.
 
 This is static discovery only. It does not evaluate Python, resolve arbitrary helpers/imported constants/control flow, prove runtime SQL validity, inspect sqlite_master or establish historical compatibility. Regression coverage is AUTHORED / NOT EXECUTED. No acceptance gate is promoted.
+
+
+## 2026-11-29 — Connection-local SQLite foreign-key enforcement
+
+Source review found that PRAGMA foreign_keys is connection-local: several stores declared REFERENCES constraints but only enabled enforcement during initialization or on selected methods. Centralized connection creation for InstitutionalGraph, DecisionJournal, OpportunityRegistry, VentureFoundry, CommercialOrderService, FounderPortfolioSnapshotRegistry and FounderPortfolioReconciliationRegistry. Every connection now enables foreign_keys and a 10-second busy timeout before use. Existing compliant factories in EventLedger, InstitutionalGovernanceEngine, DoubleEntryBook, KnowledgeStore, ContributionLedger, CommercialSettlementReconciliation and AssetRegistry are included in regression coverage.
+
+Added tests/test_sqlite_foreign_key_connection_policy.py with connection-level enforcement, invalid-child-insert and static no-bypass checks. AUTHORED — NOT EXECUTED. The audit remains bounded to the listed stores; exhaustive REFERENCES discovery, live foreign_key_check, historical orphan remediation and exact-SHA test execution remain open. No acceptance gate is promoted.
