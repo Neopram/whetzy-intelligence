@@ -520,3 +520,12 @@ Counts are source-level method inventories only. None of these tests have been e
 - Found and fixed a domain/audit split in ExecutiveAuthority: the local authority audit row and EventLedger event now commit atomically on the same connection. The Owner token is re-verified inside that transaction, and the constructor enforces a shared database with OwnerSessionAuthority and EventLedger.
 - Added ExecutiveAuthority regressions for ledger-failure rollback and split-database rejection. Its test module now has 9 methods, AUTHORED / NOT EXECUTED.
 - Canonical historical migration matrix updated. The repository-wide static guard covers the 48 discovered executescript modules; this tranche additionally closes direct-DDL initialization paths that do not use executescript.
+
+
+## 45. DecisionJournal, OpportunityRegistry and VentureFoundry transaction parity — 2026-11-29
+
+- Fixed five domain/audit split paths in Institutional services: DecisionJournal decision creation, forecast locking and outcome resolution; OpportunityRegistry opportunity creation and stage transitions.
+- Fixed three VentureFoundry writes: proposal creation, validation-plan attachment and prototype attachment. All now use one write transaction with EventLedger; mutable stage checks are performed under the write lock.
+- DecisionJournal and OpportunityRegistry enforce shared database wiring with EventLedger. VentureFoundry additionally enforces shared database wiring with OwnerSessionAuthority and InstitutionalGovernance; Owner session verification is repeated on the same connection used for the governance proof and venture decision.
+- Added injected-ledger-failure regressions in `tests/test_institutional.py` and `tests/test_venture.py`. AUTHORED / NOT EXECUTED.
+- A 126-module direct-call scan found remaining direct ledger append calls in append-only CareerService events and fail-closed read/rejection audit paths in ContextRegistry and Whetzy source reader. No separately committed domain mutation was identified in those reviewed call sites. Whetzy remains read-only.
