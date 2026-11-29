@@ -178,6 +178,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.server.owner_sessions = OwnerSessionAuthority(
             b"mission-control-owner-session-secret-32bytes", self.database,
             owner_id="owner", ttl_seconds=300)
+        self.server.knowledge.owner_sessions = self.server.owner_sessions
         self.memory_owner_sessions = OwnerSessionAuthority(
             b"mission-control-fgt-owner-session-secret-32bytes", self.database,
             owner_id="FGT", ttl_seconds=300)
@@ -1547,6 +1548,15 @@ class MissionControlHttpTests(unittest.TestCase):
         with self.assertRaises(HTTPError) as raised:
             self.request("/api/knowledge/summary", headers={})
         self.assertEqual(raised.exception.code, 401)
+
+    def test_revoked_owner_session_cannot_read_knowledge_projection(self) -> None:
+        revoked = self.server.owner_sessions.issue()
+        self.server.owner_sessions.revoke(revoked)
+        with self.assertRaises(HTTPError) as raised:
+            self.request("/api/knowledge/summary", headers={"Authorization":"Bearer "+revoked})
+        self.assertEqual(raised.exception.code, 401)
+        with self.assertRaises(PermissionError):
+            self.server.knowledge.summary_authenticated(owner_token=revoked)
 
     def test_unknown_path_is_not_served(self) -> None:
         with self.assertRaises(HTTPError) as raised:
