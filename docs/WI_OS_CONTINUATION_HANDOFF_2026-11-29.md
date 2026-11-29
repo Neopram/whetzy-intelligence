@@ -4,37 +4,41 @@
 **Repository:** Neopram/whetzy-intelligence  
 **Child branch:** feat/wi-os-constitution-local-first-v2-2026-11-29  
 **Parent AOS branch:** feat/wi-aos-evolution-2026-11-29  
-**Canonical release:** PR #25, Draft and unmerged  
-**AOS evolution review:** PR #27, Draft and unmerged  
-**Exact child branch head at handoff preparation:** 83d3fcf3b02f37c45cafaeb4f439bb837f1f4bb8  
-**Status:** architecture and documentation tranche in progress; no tests executed and no deployment.
+**Parent PR:** #27 — OPEN / DRAFT / UNMERGED  
+**Canonical release:** PR #25 — OPEN / DRAFT / UNMERGED  
+**Exact parent SHA when refreshed child branch was created:** ff9f8d3c08fbc68ac3b1f8893022169d2f3e0aa8  
+**Status:** architecture and documentation tranche implemented; provider integrity code implemented; tests authored but not executed; no deployment.
 
 ## 1. Exact lineage
 
-- main: 9365ade014114d50c90f57c3048faf9779199f9d.
-- PR #25: OPEN / DRAFT / UNMERGED; integration branch integration/wi-single-release-2026-11-28 at e136d81d79654f60360cc05530e767b271119689.
-- PR #27: OPEN / DRAFT / UNMERGED; feature branch feat/wi-aos-evolution-2026-11-29 at ff9f8d3c08fbc68ac3b1f8893022169d2f3e0aa8 when this child branch was created.
-- Child branch created from the exact PR #27 SHA above; no parent/main branch was changed.
-- PR #26 remains open and unmerged; its roadmap content was already ported into the parent release lineage.
+- main: 9365ade014114d50c90f57c3048faf9779199f9d (point-in-time snapshot; refresh before next work).
+- PR #25: OPEN / DRAFT / UNMERGED; integration branch integration/wi-single-release-2026-11-28 at e136d81d79654f60360cc05530e767b271119689 at the last checked metadata snapshot.
+- PR #27: OPEN / DRAFT / UNMERGED; branch feat/wi-aos-evolution-2026-11-29 at ff9f8d3c08fbc68ac3b1f8893022169d2f3e0aa8 when refreshed child branch was created.
+- Child branch feat/wi-os-constitution-local-first-2026-11-29 was preserved as an earlier, diverged checkpoint. Do not force-update or use it as the PR head.
+- Active child branch created from the refreshed live PR27 head: feat/wi-os-constitution-local-first-v2-2026-11-29.
+- Parent PRs and main have not been merged or modified by this tranche.
 
-Refresh all live refs before continuing. This document's SHA is a point-in-time record, not a future branch-head assertion.
+Refresh live refs before continuing; the above SHAs are historical snapshots, not live guarantees.
 
-## 2. Documents added on this child branch
+## 2. Documents added on the refreshed child branch
 
 1. WI_OS_MASTER_ARCHITECTURE_AND_ENGINEERING_CONSTITUTION_1_0_2026-11-29.md
 2. WI_OS_EVOLUTIONARY_PROGRAM_AND_WAVE_CROSSWALK_2026-11-29.md
 3. WI_OS_LOCAL_FIRST_HYBRID_AND_OFFLINE_OPERATIONS_2026-11-29.md
 4. WI_OS_EXECUTION_PROMPT_MASTER_2026-11-29.md
+5. WI_PROVIDER_INVOCATION_OUTCOME_INTEGRITY_2026-11-29.md
+6. WI_INDEPENDENT_REVIEW_RESERVATION_AND_CONFLICT_CONTROLS_2026-11-29.md
+7. WI_JARVIS_EXECUTIVE_MISSION_PIPELINE_INTEGRATION_2026-11-29.md
+8. WI_OS_CONTINUATION_HANDOFF_2026-11-29.md (this file)
 
-Existing operational documents updated:
-- docs/ROADMAP.md
-- docs/INDEX.md
+Existing operational documents updated on the refreshed child branch:
 - README.md
+- docs/INDEX.md
+- docs/ROADMAP.md
 - docs/WI_AOS_WAVE_ROADMAP_2026-11-29.md
 - docs/WI_3_0_MASTER_ACTIVATION_AND_EVOLUTION_PLAN_2026-11-29.md
 - docs/WI_AGENT_OPERATING_SYSTEM_MASTER_RECONCILIATION_2026-11-29.md
-
-The canonical continuation handoff in docs/WI_CURRENT_CONTINUATION_HANDOFF_2026-11-29.md must be refreshed after the remaining implementation work.
+- docs/WI_CURRENT_CONTINUATION_HANDOFF_2026-11-29.md
 
 ## 3. Architecture decisions
 
@@ -61,51 +65,56 @@ The following source changes already exist on PR27 and must not be reimplemented
 
 These remain IMPLEMENTED IN SOURCE / TESTS AUTHORED / NOT EXECUTED / NOT ACCEPTED. No test pass or production readiness is claimed.
 
-## 5. Next dependency-ordered work
+## 5. P0 provider invocation outcome change
 
-1. Finish refreshing stale AOS/3.0/README/index references and this handoff.
-2. Execute exact-SHA qualification/context/reviewer tests when a reproducible environment is available.
-3. Inspect and model provider in-flight cancellation, timeout ambiguity and durable unknown-outcome reconciliation.
-4. Implement named independent reviewer reservation, capacity, conflict-of-interest, expiry and reassignment through existing canonical scheduler and evidence services.
-5. Complete JARVIS authenticated request → contract → plan preview → FGT approval → existing mission dispatch.
-6. Build a minimal Windows local install/offline test slice using existing runtime components.
-7. Only then extend Desktop/app ecosystem, private nodes, update servicing and Meta-OS.
+The new child branch implements:
+- runtime tracking of provider adapter invocation and structured response receipt;
+- provider_outcome_unknown when the adapter was invoked but no trusted response returned;
+- provider_result_uncommitted when a response returned but the artifact/result could not be durably committed;
+- explicit scheduler routing of both outcome codes to BLOCKED_RECONCILIATION, never automatic retry;
+- bounded, non-secret ledger metadata with provider/model/attempt/outcome and optional provider request ID;
+- retention of estimated budget settlement on ambiguous post-invocation errors.
 
-## 6. Host/resource target
+Source commits on refreshed branch:
+- runtime: 063cea6b76ca86b058ea7423ab95c90d85883395
+- scheduler: 50e5592c223fad102bd7225bc5096c9f7c9479f8
+- tests for timeout and response-not-persisted: 7eb9a9c4e5dd799fb781648e400aa86eaaa948c5
+- ProviderUnavailable transport ambiguity test: 5104eae2539a4906336a47003a36865f0448ebaf
+
+The prior runtime test expecting provider timeout to requeue is changed to expect Owner reconciliation. Safe scheduler timeout/backoff behavior for non-invoked/independently classified cases has not been removed.
+
+**Verification:** tests authored, NOT EXECUTED. Exact-SHA tests, ledger persistence, provider cancellation/restart behavior, budget settlement and independent review remain open.
+
+## 6. P1 reviewer and JARVIS design contracts
+
+- Independent reviewer reservation design: use existing task_submissions/TaskScheduler; current live-session and Academy evidence checks remain. No authoritative organizational conflict source exists in the inspected code; do not claim full conflict-cleared independence.
+- JARVIS pipeline design: bind Founder Direct Line request, MissionContract and MissionPlan digests, then require exact FGT ratification before existing MissionPlanDispatcher. Current proposal endpoint is still non-persisting and non-dispatching.
+
+No P1 reviewer or JARVIS bridge code is implemented by this tranche.
+
+## 7. Host/resource target
 
 Previously reported device: Windows 11, Ryzen 5 7530U, 6 cores / 12 threads, 16 GB RAM, no dedicated NVIDIA GPU identified. Re-measure free disk/RAM and current runtime versions before install. No 24/7 service, GPU acceleration or 1,000 concurrent model agents is assumed.
 
-## 7. Verification and activation status
+## 8. Verification and activation status
 
-- Documentation was committed to this child feature branch.
+- Documentation and code changes are committed to this child feature branch.
 - No Python/Node tests, local Windows install, browser E2E, migration/backup restore, process-kill drill or GitHub Actions run was executed by this tranche.
-- A previous combined commit-status lookup returned 403; missing workflow result is UNKNOWN, not PASS.
+- The repository CI workflow only declares workflow_dispatch. The current connector surface does not expose a workflow-dispatch action; absence of a run is UNKNOWN, not PASS.
 - No merge, deployment, runtime, worker, model provider, GPU job, paid service, external channel, financial operation or Whetzy write occurred.
 - PR #25 and PR #27 remain Draft and unmerged; main is unchanged.
+- The earlier child branch remains preserved and was not force-pushed.
 
-## 8. Required continuation discipline
+## 9. Required next wave
 
-Use docs/WI_OS_EXECUTION_PROMPT_MASTER_2026-11-29.md for the next wave. Document before changing source, inspect all consumers, preserve current stores and authorities, execute only when a real environment is available, and never describe authored tests as passed.
+1. Refresh live refs and compare this branch to the current PR27 head; do not merge blindly.
+2. Execute focused training/dispatcher/runtime/context/scheduler tests for parent PR27 and provider outcome tests on this exact branch SHA using a reproducible environment.
+3. Add an end-to-end task restart/reconciliation test and verify budget settlement/ledger redaction after provider uncertainty.
+4. Implement named independent reviewer reservation only after a canonical conflict-declaration source, migration plan and all task_submissions consumers/writers are mapped.
+5. Complete JARVIS authenticated request → contract → plan preview → exact FGT ratification → existing dispatcher handoff.
+6. Implement local Windows Core and Offline Safe tests with measured current host resources.
+7. Only then extend Desktop/app ecosystem, private nodes, update servicing and Meta-OS.
 
-## 9. Provider invocation integrity tranche — 2026-11-29
+## 10. Required continuation discipline
 
-After documenting the defect in WI_PROVIDER_INVOCATION_OUTCOME_INTEGRITY_2026-11-29.md, source changes were added to this branch:
-- Runtime records adapter invocation and response receipt separately.
-- An invoked request with no confirmed response is classified provider_outcome_unknown.
-- A received response that failed before durable artifact/task submission is provider_result_uncommitted.
-- TaskScheduler maps both to BLOCKED_RECONCILIATION. No automatic retry occurs.
-- The existing provider timeout test now expects Owner reconciliation. Safe scheduler timeout/backoff behavior elsewhere is unchanged.
-- Two regressions were added for timeout after invocation and failure to persist a returned response. Event payload assertions use the LedgerEvent's validated payload object.
-
-Commits: runtime 04f1746012a6138ec7fcc2c2c1fde5913192fb21; scheduler 2946257883ba803894581314ae2714a634680908; initial tests 1901a2d588cc3cdb76e4c604ca294da00bc50c20; test corrections 51969ef0fcfb3dffd96c618c398a6505784ec7b0.
-
-Tests remain AUTHORED / NOT EXECUTED. No CI or local runner was available through the current GitHub tool surface; this is not a PASS. Exact-SHA validation, provider cancellation/uncertain-state persistence and budget accounting remain open.
-
-
-## 10. Reviewer lifecycle and JARVIS integration contracts — 2026-11-29
-
-Two substantial P1 design records were added before implementation:
-- WI_INDEPENDENT_REVIEW_RESERVATION_AND_CONFLICT_CONTROLS_2026-11-29.md: current TaskScheduler already verifies a live signed reviewer session and current Academy audit evidence in the review transaction, but has no named reviewer reservation, workload capacity, expiry/reassignment lifecycle, or authoritative conflict-of-interest source. The design extends task_submissions only, and explicitly avoids claiming organizational independence without a conflict registry.
-- WI_JARVIS_EXECUTIVE_MISSION_PIPELINE_INTEGRATION_2026-11-29.md: joins Founder Direct Line, deterministic MissionContract preparation, MissionPlanDispatcher proposal and FGT digest ratification into one safe lifecycle. No second dispatcher or mission queue is allowed.
-
-These are designs, not implementation claims. The current JARVIS proposal endpoint still returns dispatch_permitted=false / mission_persisted=false. Full plan materialization and dispatcher handoff remain open.
+Use WI_OS_EXECUTION_PROMPT_MASTER_2026-11-29.md. Document before changing source, inspect all consumers, preserve current stores and authorities, execute only when a real environment is available, and never describe authored tests as passed.
