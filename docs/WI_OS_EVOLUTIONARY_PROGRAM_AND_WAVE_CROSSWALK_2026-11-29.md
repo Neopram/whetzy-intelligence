@@ -134,7 +134,7 @@ Work:
 - Add workload placement, node enrollment, heartbeat, fencing, drain, quarantine and recovery.
 - Treat MCP/A2A as adapter protocols, not authority layers.
 - Add OpenTelemetry export only after event and metrics semantics are defined.
-- Keep free GPU notebooks/Spaces as manual research, never persistent workers.
+- Keep free GPU notebooks/Spaces as manual research, never persistent workers. Current checked options: Hugging Face ZeroGPU (Free quota 5 min/day in the current published table), Kaggle free GPU notebooks with limited/queued availability, and Colab Free with dynamic non-guaranteed availability. GPU.ai MCP's surfaced provisioning path is paid; gpyou MCP is read-only inventory/pricing. No service is connected or provisioned. See the Local-First runbook for data and execution controls.
 
 Exit gate E:
 - A worker can be moved or stopped without losing durable mission state.
