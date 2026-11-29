@@ -27,9 +27,8 @@ class PublicWebResearch:
   day=utc_now()[:10]
   with sqlite3.connect(self.database,timeout=10) as db:
    db.execute("BEGIN IMMEDIATE")
-   if self.owner_sessions is not None:
-    if not owner_session:raise PermissionError("Owner session required for public web research")
-    self._authorize_owner_read(db,owner_session)
+   if owner_session is not None:self._authorize_owner_read(db,owner_session)
+   elif self.owner_sessions is not None:raise PermissionError("Owner session required for public web research")
    row=db.execute("SELECT requests FROM web_research_quota WHERE day=?",(day,)).fetchone()
    used=row[0] if row else 0
    if used>=self.daily_limit:raise PermissionError("WI daily public research budget exhausted")
@@ -57,7 +56,8 @@ class PublicWebResearch:
   digest=hashlib.sha256(payload.encode()).hexdigest()
   with sqlite3.connect(self.database,timeout=10) as db:
    db.execute("BEGIN IMMEDIATE")
-   if self.owner_sessions is not None:self._authorize_owner_read(db,owner_session)
+   if owner_session is not None:self._authorize_owner_read(db,owner_session)
+   elif self.owner_sessions is not None:raise PermissionError("Owner session required for public web research")
    db.execute("INSERT INTO web_research_runs VALUES(?,?,?,?,?,?,?,?,?)",
     (search_id,actor_id,hashlib.sha256(query.encode()).hexdigest(),query.strip(),len(cleaned),payload,digest,"QUARANTINED",utc_now()))
    self.ledger.append_in_transaction(db,actor_id=actor_id,actor_version="public-web-search-v1",domain="knowledge-source",
