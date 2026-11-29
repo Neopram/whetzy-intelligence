@@ -250,3 +250,12 @@ This closes constructor transaction and fail-closed validation gaps for the revi
 The source inventory expanded to all 126 changed `src/wi/*.py` modules. Forty-eight modules used `executescript` for schema bootstrap. Each schema script now begins with `BEGIN IMMEDIATE;`, keeping its DDL/index/trigger statements in one explicit transaction until the owning connection context commits or rolls back. InstitutionalGovernance's second script was converted to individual trigger statements to avoid the implicit commit boundary between the base schema and its additive ratification migration.
 
 A static regression scans all `src/wi/*.py` modules and verifies that every recognized script starts with the transaction marker. This closes the identified implicit-commit risk for those script blocks. It does not validate every existing table's historical shape, all foreign-key relationships, every external writer, or runtime crash/concurrency behavior. Tests remain AUTHORED / NOT EXECUTED.
+
+
+### Direct-DDL initialization and JARVIS authority audit transaction — 2026-11-29
+
+Second-pass review of source files with direct `CREATE TABLE` statements (rather than `executescript`) identified FinancialRecoveryControlPlane, InstitutionalGraph, DecisionJournal, OpportunityRegistry, ExecutiveAuthority, QuotaManager and InferenceUsageLedger constructors without an explicit schema write transaction. These initializers now use `BEGIN IMMEDIATE`.
+
+ExecutiveAuthority also had a confirmed domain/audit split: it inserted `executive_authority_audit` and appended the ledger event separately. The method now re-verifies the Owner token inside the same write transaction, inserts the audit record, and calls `append_in_transaction`; the constructor rejects split databases against OwnerSessionAuthority and EventLedger. Regressions cover injected ledger failure rollback and database mismatch. Nine test methods in `tests/test_executive_authority.py`; AUTHORED / NOT EXECUTED.
+
+No tests, Actions or runtime operations were executed. The source-level change is implemented; final exact-SHA verification remains pending.
