@@ -2285,5 +2285,48 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(history[0]["decision"],"CONFIRMED_NOT_EXECUTED")
 
 
+    def test_key_rotation_reconciliation_route_is_fgt_only_and_dispatches_by_phase(self):
+        from types import SimpleNamespace
+        calls=[]
+        def record(phase):
+            def invoke(**kwargs):
+                calls.append((phase,kwargs))
+                return {"phase":phase,"accepted":True}
+            return invoke
+        coordinator=SimpleNamespace(owner_id="FGT",
+            reconcile_interrupted_stage=record("stage"),
+            reconcile_interrupted_activation=record("activation"),
+            reconcile_interrupted_restart=record("restart"))
+        self.server.runtime_host["key_rotation"]=coordinator
+        base={"operation_id":"rotation-http","observed_outcome":"UNKNOWN",
+              "evidence_refs":["http:process-manager:status"]}
+        with self.assertRaises(HTTPError) as unauthenticated:
+            self.request_json("/api/owner/runtime/reconcile-key-rotation",
+                {**base,"phase":"restart"},token="")
+        self.assertEqual(unauthenticated.exception.code,401)
+        with self.assertRaises(HTTPError) as non_fgt_owner:
+            self.request_json("/api/owner/runtime/reconcile-key-rotation",
+                {**base,"phase":"restart"},token=self.owner_session)
+        self.assertEqual(non_fgt_owner.exception.code,403)
+        with self.request_json("/api/owner/runtime/reconcile-key-rotation",
+            {**base,"phase":"stage","observed_outcome":"FOUND",
+             "secret_version":"v-staged-http"},token=self.memory_owner_token) as response:
+            self.assertEqual(json.loads(response.read())["phase"],"stage")
+        with self.request_json("/api/owner/runtime/reconcile-key-rotation",
+            {**base,"phase":"activation"},token=self.memory_owner_token) as response:
+            self.assertEqual(json.loads(response.read())["phase"],"activation")
+        with self.request_json("/api/owner/runtime/reconcile-key-rotation",
+            {**base,"phase":"restart"},token=self.memory_owner_token) as response:
+            self.assertEqual(json.loads(response.read())["phase"],"restart")
+        self.assertEqual([item[0] for item in calls],["stage","activation","restart"])
+        self.assertEqual(calls[0][1]["secret_version"],"v-staged-http")
+        with self.assertRaises(HTTPError) as extra_field:
+            self.request_json("/api/owner/runtime/reconcile-key-rotation",
+                {**base,"phase":"restart","secret_version":"unexpected"},
+                token=self.memory_owner_token)
+        self.assertEqual(extra_field.exception.code,400)
+
+
+
 if __name__ == "__main__":
     unittest.main()
