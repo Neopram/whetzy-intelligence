@@ -1571,6 +1571,7 @@ class MissionControlHttpTests(unittest.TestCase):
             }
 
         for endpoint in (
+            "/api/knowledge",
             "/api/knowledge/sources",
             "/api/knowledge/documents/bytes",
             "/api/knowledge/claims/review",
