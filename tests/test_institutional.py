@@ -172,6 +172,27 @@ class DecisionJournalTests(unittest.TestCase):
                                       forecast_key="target-hit", evidence_ref="analysis:a")
 
 
+    def test_decision_read_projection_verifies_owner_inside_read_transaction(self):
+        original=self.owner_sessions.verify
+        observed=[]
+        def verify_in_transaction(value,*,_connection=None):
+            observed.append(_connection is not None and _connection.in_transaction)
+            return original(value,_connection=_connection)
+        self.owner_sessions.verify=verify_in_transaction
+        try:
+            result=self.journal.get_authenticated("d1",owner_sessions=self.owner_sessions,
+                owner_session=self.owner_token)
+        finally:
+            self.owner_sessions.verify=original
+        self.assertEqual(result["decision_id"],"d1")
+        self.assertEqual(observed,[True])
+
+    def test_revoked_owner_session_cannot_read_decision_projection(self):
+        token=self.owner_sessions.issue()
+        self.owner_sessions.revoke(token)
+        with self.assertRaises(PermissionError):
+            self.journal.get_authenticated("d1",owner_sessions=self.owner_sessions,owner_session=token)
+
 class OpportunityRegistryTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -340,6 +361,27 @@ class OpportunityRegistryTests(unittest.TestCase):
             self.registry.transition("o1","APPROVED",
                 owner_sessions=sessions,owner_session=sessions.issue())
         self.assertEqual(self.registry.get("o1")["status"],"DISCOVERED")
+
+    def test_opportunity_read_projection_verifies_owner_inside_read_transaction(self):
+        original=self.owner_sessions.verify
+        observed=[]
+        def verify_in_transaction(value,*,_connection=None):
+            observed.append(_connection is not None and _connection.in_transaction)
+            return original(value,_connection=_connection)
+        self.owner_sessions.verify=verify_in_transaction
+        try:
+            result=self.registry.get_authenticated("o1",owner_sessions=self.owner_sessions,
+                owner_session=self.owner_token)
+        finally:
+            self.owner_sessions.verify=original
+        self.assertEqual(result["opportunity_id"],"o1")
+        self.assertEqual(observed,[True])
+
+    def test_revoked_owner_session_cannot_read_opportunity_details(self):
+        token=self.owner_sessions.issue()
+        self.owner_sessions.revoke(token)
+        with self.assertRaises(PermissionError):
+            self.registry.get_authenticated("o1",owner_sessions=self.owner_sessions,owner_session=token)
 
 if __name__ == "__main__":
     unittest.main()
