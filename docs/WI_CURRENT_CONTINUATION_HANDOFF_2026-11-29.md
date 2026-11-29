@@ -736,3 +736,16 @@ This section must be followed by the exact live PR/HEAD metadata after the conti
 - Index update: commit `8707f182715eb9f2785ba041f4e793ca20d93c30`, blob `c6ff7b80e103b923a0f7858ae9bd72f5f3726d66`.
 
 The exact PR #25 head and acceptance registry snapshot must be fetched after this section is committed; do not reuse the previous HEAD metadata.
+
+
+## 42. Exact candidate snapshot after KnowledgeStore HTTP boundary — 2026-11-29
+
+- Canonical PR: [#25](https://github.com/Neopram/whetzy-intelligence/pull/25), branch `integration/wi-single-release-2026-11-28`, target `main`.
+- Exact candidate HEAD fetched after the section 41 boundary work: `135b8ea01c63c45c7ce55ffc1ce2f0644e086868`.
+- PR metadata: OPEN, DRAFT, unmerged, `mergeable=false`; 3,880 commits; 582 changed files; +113,964 / -1,516.
+- Exact-HEAD pull-request workflow runs returned: 0. No passing CI or test execution is inferred.
+- Re-fetched source confirms the namespace-wide POST guard is placed before generic POST dispatch and denies both `/api/knowledge` and nested paths. The regression test is present and checks 405, hypothetical raw-byte GET 404, and unchanged EventLedger/message/KnowledgeStore row counts.
+- Re-fetched at this HEAD: `src/wi/mission_control.py`, `tests/test_mission_control.py`, `docs/INDEX.md`, and `docs/WI_GDI_00B_MISSION_CONTROL_KNOWLEDGE_READ_ONLY_HTTP_BOUNDARY_2026-11-29.md`. This is source-presence verification only; the test was not run.
+- Tests and static inventory scripts remain deferred to the authorized final verification phase. The new HTTP regression is AUTHORED / NOT EXECUTED.
+- No Actions were triggered; no runtime/HTTP service/worker/provider was started; no connector, external ingestion, paid service, financial operation, wallet, signing, trading, external publication, merge, deployment or Whetzy write occurred.
+- This tranche closes the inspected KnowledgeStore HTTP POST fall-through risk at source/test level only. GDI-00B remains IN_PROGRESS: generated and manually reconciled AST inventories, raw primitive confinement, bounded intake-principal design, exact-SHA tests, browser E2E and independent security acceptance remain open.
