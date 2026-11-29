@@ -412,8 +412,8 @@ class RuntimeKeyRotationCoordinator:
                 "evidence_refs": evidence_refs, "automatic_retry": False}
             changed = db.execute("""UPDATE runtime_key_rotation_operations
                 SET status=?,restart_result_json=?
-                WHERE operation_id=? AND status='RESTARTING'""",
-                (status, json.dumps(result, sort_keys=True), operation_id)).rowcount
+                WHERE operation_id=? AND status=?""",
+                (status, json.dumps(result, sort_keys=True), operation_id, row["status"])).rowcount
             if changed != 1:
                 raise RuntimeError("Interrupted restart state changed during Owner reconciliation")
             self.ledger.append_in_transaction(db, actor_id=self.owner_id, actor_version="owner",
