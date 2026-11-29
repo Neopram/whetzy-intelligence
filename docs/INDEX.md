@@ -4,6 +4,8 @@ This index separates live operational guidance from architecture, domain specifi
 
 ## Current operational authority
 
+- [Current continuation handoff — 2026-11-29](WI_CURRENT_CONTINUATION_HANDOFF_2026-11-29.md) — latest WI branch snapshot, GDI-00B progress, transaction-bound AQIL/provider authorization and next work.
+
 Read these first when reviewing the live implementation or deciding whether a change is safe:
 
 - [Current continuation handoff — 2026-11-28](WI_CURRENT_CONTINUATION_HANDOFF_2026-11-28.md) — live PR #25 baseline, WI-only scope extraction, interrupted governance recovery and next critical path.
