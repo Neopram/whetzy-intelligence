@@ -218,3 +218,10 @@ For task execution, compartment mismatch and C0–C5 denial now produce a struct
 For tool invocation, clearance denial re-verifies the live SessionAuthority token on the same write connection used for `security.clearance.denied`. No idempotency claim, budget reservation or adapter invocation occurs before this denial record. Ledger failure aborts the denial path before any tool side effect.
 
 TaskScheduler's atomic transition helper now supports a bounded list of additional audit events while preserving the existing single-extra-event call contract. Added two Runtime regression methods for task-denial audit rollback and tool-denial audit failure, and strengthened existing denial tests to assert event parity/order and hash-chain integrity. Runtime test source inventory: 42 methods; AUTHORED, NOT EXECUTED. Clearance denial implementation is complete for the reviewed task/tool paths; exact-SHA tests and concurrency/fault verification remain in the final local phase.
+
+
+### ArtifactVault retention tombstone recovery follow-up — 2026-11-29
+
+A second-pass review of `retention_sweep` found that metadata is disabled before filesystem unlink, intentionally preserving confidentiality if deletion fails. The orphan reconciler initially treated every metadata row as a live reference, which would have left a failed retention unlink permanently undiscoverable. It now treats enabled artifacts and legal-hold rows as protected references; disabled, non-held rows are retention tombstones eligible for cleanup after the configured age threshold.
+
+The recovery journal now ignores already-DELETED history during discovery and can reopen a prior path record if the same content-addressed path reappears after a restore and later becomes expired. This preserves one stable recovery ID per relative path while resetting observed file identity and journal state only from DELETED. The regression now includes an expired disabled artifact alongside a generic orphan, a fresh file and a live referenced artifact. ArtifactVault remains at 13 authored test methods, NOT EXECUTED.
