@@ -524,3 +524,17 @@ Mailbox retention preview/sweep and Owner outbox reads now require a live Owner 
 
 
 The schedule materialize endpoint now calls poll_once_authenticated(), which verifies the configured Owner inside the poll-claim transaction and appends an owner-request event before materialization. The background loop retains its internal poll path; the HTTP action is Owner-bound. The earlier tracked materialize-route authorization exception is closed in source; tests authored, not executed.
+
+
+
+## WI-CIF documentation + authorization read-continuation snapshot — 2026-11-29
+
+- Exact branch HEAD: `785dd21db924e850e9d8e9ea53e240806214f1d4`.
+- Base: `main@bb51d49097b9f0c00734f32b4b05570a9b5349ec`; compare: 3,500 commits ahead / 0 behind.
+- PR #25: OPEN / DRAFT / unmerged; live GitHub Pulls API reports `mergeable=true`, `mergeable_state=clean`; 542 changed files, +104,442 / -1,486.
+- New documentation: global open-source landscape, verified repository discovery catalog, WI Collective Intelligence Fabric architecture proposal, non-destructive integration blueprint, Executive Intelligence authorization audit and Institutional Governance authorization audit. README, documentation index, technology doctrine, transaction audit and continuation handoff updated.
+- Source hardening: EventLedger connection-bound read helpers; ExecutiveBriefing and ExecutiveTelemetry transaction-bound Owner checks; same-database wiring checks; authenticated ResourceBudgetLedger summary and ScheduleRegistry metrics; InstitutionalGovernanceEngine Owner read APIs now transaction-bound; Mission Control passes explicit Owner tokens for governance body/seat inventories.
+- Added regression methods in executive briefing, executive telemetry, resource-budget, schedule-registry and institutional-governance tests. All tests are AUTHORED / NOT EXECUTED. No static auditor, test suite, script, migration, workflow, runtime, provider or worker was executed.
+- Global repo discovery is an initial source-checked shortlist, not a complete global audit. No external dependencies installed or executed. WI-CIF remains a proposal, not operational code.
+- Legacy `CouncilGovernance` is not wired in RuntimeHost/Mission Control; classified LEGACY_NOT_WIRED_IN_CURRENT_RUNTIME / SECURITY_REVIEW_REQUIRED_BEFORE_REUSE.
+- No Whetzy writes, financial operations, wallet actions, merge or deployment. Keep PR #25 Draft pending complete verification, independent review and explicit FGT approval.
