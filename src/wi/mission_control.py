@@ -2076,7 +2076,7 @@ class Handler(BaseHTTPRequestHandler):
         request_path=urlsplit(self.path).path
         # KnowledgeStore is a read-only Owner observatory at the HTTP boundary.
         # Fail closed before any generic POST/message fallback can interpret its body.
-        if request_path.startswith("/api/knowledge/"):
+        if request_path == "/api/knowledge" or request_path.startswith("/api/knowledge/"):
             self._send(405,"Knowledge endpoints are read-only","text/plain; charset=utf-8")
             return
         if request_path=="/api/agent/presence":
