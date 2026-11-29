@@ -145,4 +145,6 @@ A child Draft PR was opened:
 - Comparison at that check: 27 commits ahead, 0 behind, 18 changed files; GitHub reported mergeable=true.
 - PR #29 remains OPEN / DRAFT / UNMERGED. Parent PR27/#25 and main remain untouched.
 
-Additional runtime regressions now cover provider cancellation after invocation and conservative provider/compute budget settlement as estimated units on ambiguous outcomes. These tests are authored and unexecuted.
+Additional runtime regressions now cover provider cancellation after invocation and conservative provider/compute budget settlement as estimated units on timeout, transport failure and ambiguous outcomes. Response-received/artifact-persistence failure is also covered. These tests are authored and unexecuted.
+
+The latest PR #29 metadata snapshot before this handoff update reported 30 commits, 18 changed files, 2,075 additions, 29 deletions and mergeable=true; branch head was 36a754d7b9250c1c734f80f6678b2d1e7378de93. Refresh the live head after this handoff commit.
