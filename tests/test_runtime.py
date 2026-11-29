@@ -192,13 +192,16 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(payload["provider"],"fake")
         self.assertEqual(payload["model_id"],"test-model")
         self.assertEqual(payload["attempt_count"],1)
-        provider_budget=self.budgets.get_reservation("runtime:t1:1:fake")
         compute_request_id="compute:"+hashlib.sha256(b"researcher:t1:1").hexdigest()
-        compute_budget=self.budgets.get_dimension_reservation(compute_request_id)
-        self.assertEqual(provider_budget["status"],"SETTLED")
-        self.assertTrue(provider_budget["actual_is_estimate"])
-        self.assertEqual(compute_budget["status"],"SETTLED")
-        self.assertTrue(compute_budget["actual_is_estimate"])
+        with sqlite3.connect(self.db) as db:
+            provider_budget=db.execute(
+                "SELECT status,actual_is_estimate FROM resource_budget_reservations WHERE request_id=?",
+                ("runtime:t1:1:fake",)).fetchone()
+            compute_budget=db.execute(
+                "SELECT status,actual_is_estimate FROM resource_dimension_reservations WHERE request_id=?",
+                (compute_request_id,)).fetchone()
+        self.assertEqual(provider_budget,("SETTLED",1))
+        self.assertEqual(compute_budget,("SETTLED",1))
         self.assertEqual(self.ledger.verify_chain(),(True,None))
 
     def test_provider_timeout_after_invocation_requires_owner_reconciliation(self):
