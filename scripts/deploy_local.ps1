@@ -1,7 +1,8 @@
 [CmdletBinding()]
 param(
     [string]$DataDir = (Join-Path $env:LOCALAPPDATA "WI\data"),
-    [int]$Port = 8765
+    [int]$Port = 8765,
+    [string]$PrivateTunnelOrigin = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -63,6 +64,14 @@ $env:WI_OWNER_SESSION_SECRET = $SessionSecret
 $env:WI_DATA_DIR = $DataDir
 $env:WI_BIND_HOST = "127.0.0.1"
 $env:WI_PRIVATE_DEPLOYMENT = "false"
+$env:WI_LOCAL_TUNNEL_MODE = "false"
+$env:WI_PRIVATE_ALLOWED_HOST = ""
+$env:WI_PRIVATE_ALLOWED_ORIGIN = ""
+if (-not [string]::IsNullOrWhiteSpace($PrivateTunnelOrigin)) {
+    $env:WI_LOCAL_TUNNEL_MODE = "true"
+    $env:WI_PRIVATE_ALLOWED_HOST = "127.0.0.1:$Port"
+    $env:WI_PRIVATE_ALLOWED_ORIGIN = $PrivateTunnelOrigin
+}
 $env:WI_PREPARE_RUNTIME_HOST = "false"
 $env:PYTHONPATH = Join-Path $RepoRoot "src"
 $env:PORT = "$Port"
@@ -78,6 +87,10 @@ if ($NewBootstrap) {
 Push-Location $RepoRoot
 try {
     Write-Host "Starting WI Mission Control at http://127.0.0.1:$Port"
+    if (-not [string]::IsNullOrWhiteSpace($PrivateTunnelOrigin)) {
+        Write-Host "Trusted tunnel mode enabled; origin allowlisted: $PrivateTunnelOrigin"
+        Write-Host "Mission Control remains bound to 127.0.0.1. Start the configured cloudflared tunnel in a second terminal only after Cloudflare Access is active."
+    }
     Write-Host "Persistent data: $DataDir"
     & $Python -m wi.mission_control --data-dir $DataDir --host 127.0.0.1 --port $Port
     if ($LASTEXITCODE -ne 0) { throw "WI Mission Control exited with code $LASTEXITCODE" }
@@ -86,4 +99,7 @@ finally {
     Pop-Location
     Remove-Item Env:\WI_OWNER_ACCESS_TOKEN -ErrorAction SilentlyContinue
     Remove-Item Env:\WI_OWNER_SESSION_SECRET -ErrorAction SilentlyContinue
+    Remove-Item Env:\WI_LOCAL_TUNNEL_MODE -ErrorAction SilentlyContinue
+    Remove-Item Env:\WI_PRIVATE_ALLOWED_HOST -ErrorAction SilentlyContinue
+    Remove-Item Env:\WI_PRIVATE_ALLOWED_ORIGIN -ErrorAction SilentlyContinue
 }
