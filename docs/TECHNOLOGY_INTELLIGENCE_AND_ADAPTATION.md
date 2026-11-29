@@ -178,3 +178,31 @@ No result is promoted on headline return alone. A beautiful backtest without cle
 The existing AQIL work is a foundation, not a hedge fund, trading desk or live market intelligence platform. The signal engine is deterministic research code using supplied fixtures/data; there is no live provider adapter, calibrated forecast dataset, durable external forecast ledger, live agent runtime, paper feed or broker connection. CI has not yet executed the tests successfully because GitHub runner assignment failed before steps began.
 
 The next engineering objective is to complete the time-safe data and forecast-validation substrate, establish reproducible tests, and only then add model breadth or an interactive terminal.
+
+
+## 5. Global discovery extension — 2026-11-29
+The first source-checked candidate dossier is maintained in:
+- [Global open-source landscape](WI_GLOBAL_OPEN_SOURCE_LANDSCAPE_2026-11-29.md)
+- [Machine-readable repository discovery catalog](WI_REPOSITORY_DISCOVERY_CATALOG_2026-11-29.json)
+- [Non-destructive integration blueprint](WI_NON_DESTRUCTIVE_INTEGRATION_BLUEPRINT_2026-11-29.md)
+
+The discovery pass directly verified repository metadata and selected top-level LICENSE files for LangGraph (MIT), Pydantic AI (MIT), Graphiti (Apache-2.0), Cognee (Apache-2.0), Langfuse (MIT base with separately licensed EE paths), Temporal (MIT), Restate (BUSL-1.1 with additional-use grant), DuckDB (MIT) and OpenBB (Apache-2.0). Microsoft Agent Framework's guessed canonical repository path returned 404 and remains UNKNOWN until canonical ownership is confirmed. These are source-presence/license observations, not complete security or legal approvals.
+
+### 5.1 WI-CIF architecture proposal
+[WI Collective Intelligence Fabric](WI_COLLECTIVE_INTELLIGENCE_FABRIC_2026-11-29.md) defines a governed multi-agent cognition layer over existing WI services. It adds dynamic team formation, independent council deliberation, adversarial challenge, evidence-carrying decision envelopes, temporal world-model projections, counterfactual analysis and an institutional learning tribunal.
+
+This proposal does not authorize replacing AgentRuntime, MissionStore, TaskScheduler, MissionPlanDispatcher, EventLedger, OwnerSessionAuthority, ResourceBudgetLedger, ContextRegistry, AgentMemory or AgentMailbox. There must be exactly one authority for identity, task state, budgets, policy and audit.
+
+### 5.2 Initial technology decisions
+- LangGraph: REFERENCE; compare graph/checkpoint semantics, do not introduce a second orchestrator.
+- Pydantic AI: ADAPT typed contract ideas, not a second runtime.
+- Graphiti and Cognee: EXPERIMENT separately on synthetic data; do not install both or replace canonical memory/event history.
+- Langfuse: ADAPT tracing/evaluation concepts; review EE license paths and sensitive-data handling.
+- Temporal: REFERENCE; revisit only if measured durability/scale gaps exceed current scheduler's viable scope.
+- Restate: LEGAL_REVIEW_REQUIRED because repository LICENSE is BUSL-1.1.
+- DuckDB: ADAPT for offline analytics only, never authoritative transactional state.
+- OpenBB: ADAPT selected data/research interfaces; data entitlements and connector terms remain separate.
+- Microsoft Agent Framework: UNKNOWN until the exact canonical repository is verified.
+
+### 5.3 Selection policy
+The scorecard is deliberately not a popularity ranking. A candidate with unknown license, unverified security posture, unclear data rights or duplicate authority cannot be ADOPT. A component may be technically excellent yet rejected for this system due to operational complexity, license scope or overlap.
