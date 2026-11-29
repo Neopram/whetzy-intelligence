@@ -121,11 +121,15 @@ class KnowledgeRegistry:
         # assessment is persisted. Revalidation must not be inferred from rank/title.
         stale_events = db.execute("""SELECT timestamp_utc,payload_json FROM ledger_events
             WHERE aggregate_id=? AND event_type='career.skill.staled'
-            ORDER BY event_id DESC LIMIT 1000""", (learner_id,)).fetchall()
+            ORDER BY event_id DESC""", (learner_id,))
         for stale_timestamp, payload_json in stale_events:
             try:
                 payload = json.loads(payload_json)
             except (TypeError, ValueError):
+                # Any malformed invalidation event for this learner makes the
+                # evidence state ambiguous; fail closed rather than skip it.
+                return None
+            if not isinstance(payload, dict):
                 return None
             if payload.get("skill_id") == skill_id and stale_timestamp > created_at:
                 return None
