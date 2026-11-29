@@ -500,3 +500,6 @@ External-action revocation boundaries are extended: task sessions are checked af
 
 
 External-action and resource-budget reconciliation HTTP routes now verify Owner sessions inside the same SQLite transaction as the action/budget mutation or read. Revoked sessions cannot resolve actions, inspect unresolved-action history, or reconcile resource reservations. The key-rotation reconciliation route is FGT-only, phase-dispatched, and rejects unexpected payload fields. Regressions authored, not executed.
+
+
+Task-lease release and interrupted supervisor-tick reconciliation routes now use service methods that verify the live Owner session inside the same write transaction as their state transitions and EventLedger entries. Both enforce the configured Owner identity and strict request fields; revoked sessions are denied without mutation. Regressions authored, not executed.
