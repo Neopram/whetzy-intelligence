@@ -183,7 +183,7 @@ class MissionTests(unittest.TestCase):
 
 
     def test_legacy_mission_schema_migrates_additively_and_preserves_rows(self):
-        legacy_db = self.root / "legacy-missions.sqlite3"
+        legacy_db = Path(self.temp.name) / "legacy-missions.sqlite3"
         legacy_ledger = EventLedger(legacy_db)
         with sqlite3.connect(legacy_db) as db:
             db.execute("""CREATE TABLE missions(
