@@ -706,7 +706,7 @@ class RuntimeTests(unittest.TestCase):
         policy=PolicyEngine(self.db,owner_id="owner",owner_sessions=self.owner_sessions,ledger=self.ledger)
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=policy,gateway=self.runtime.gateway,
-            sessions=self.sessions,model_adapters={},artifacts=self.runtime.artifacts,
+            sessions=self.sessions,model_adapters={},artifacts=self.runtime.artifacts,knowledge_registry=self.knowledge_registry,
             tools={"echo":ToolDefinition("local:echo","execute","R0","PUBLIC",tool)},
             resource_budgets=budgets)
         with self.assertRaises(RuntimeDenied):
@@ -735,7 +735,7 @@ class RuntimeTests(unittest.TestCase):
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=self.policy,gateway=self.runtime.gateway,
             sessions=low_clearance_sessions,model_adapters={},artifacts=self.runtime.artifacts,knowledge_registry=self.knowledge_registry,
-            tools=self.runtime.tools,knowledge_registry=self.knowledge_registry,resource_budgets=self.budgets)
+            tools=self.runtime.tools,resource_budgets=self.budgets)
         with self.assertRaises(RuntimeDenied):
             runtime.execute_tool(session_token=low_token,mission_id="m1",tool_name="echo",
                 input={"x":1},idempotency_key="clearance-deny-01")
@@ -1070,7 +1070,7 @@ class RuntimeTests(unittest.TestCase):
         token=low_sessions.issue("researcher")
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=self.policy,gateway=self.runtime.gateway,
-            sessions=low_sessions,model_adapters={},artifacts=self.runtime.artifacts,
+            sessions=low_sessions,model_adapters={},artifacts=self.runtime.artifacts,knowledge_registry=self.knowledge_registry,
             tools=self.runtime.tools,resource_budgets=self.budgets)
         with patch.object(self.ledger,"append_in_transaction",side_effect=OSError("ledger unavailable")):
             with self.assertRaises(OSError):
