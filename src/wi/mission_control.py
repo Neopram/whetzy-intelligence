@@ -3023,7 +3023,8 @@ class Handler(BaseHTTPRequestHandler):
                     expected={"mission_id","plan_digest","approval_ref"}
                     if set(payload)!=expected:
                         raise ValueError("Plan dispatch requires exactly mission_id, plan_digest and approval_ref")
-                    result=dispatcher.approve_and_dispatch(**payload,owner_id=principal["actor_id"])
+                    result=dispatcher.approve_and_dispatch(**payload,
+                        owner_sessions=self._owner_sessions_for(dispatcher.owner_id),owner_session=token)
                     self._json(result); return
                 except LookupError as exc:
                     self._send(409,str(exc),"text/plain; charset=utf-8"); return
