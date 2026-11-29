@@ -15,7 +15,7 @@ Local-first, zero-budget-first, controlled-autonomy corporate operating system f
 
 ## Deployment and operations
 
-For local Windows operation, use `scripts/deploy_local.ps1`; optional private daily backups are available through `scripts/backup_local.ps1` and `scripts/register_backup_task.ps1`.
+For the guided local Windows first run, use `scripts/setup_wi_windows.ps1` (preflight only) and add `-Start` to launch Mission Control. The lower-level `scripts/deploy_local.ps1` remains available for direct launches. Optional private daily backups are prepared by the bootstrap and can be managed through `scripts/backup_local.ps1` and `scripts/register_backup_task.ps1`.
 
 For remote Owner access without a dedicated cloud host, the optional [Cloudflare Tunnel + Access path](docs/WI_DEPLOYMENT_AND_OPERATIONS_RUNBOOK_2026-11-29.md) keeps Mission Control bound to `127.0.0.1`; configure Cloudflare Access before publishing its DNS route.
 
