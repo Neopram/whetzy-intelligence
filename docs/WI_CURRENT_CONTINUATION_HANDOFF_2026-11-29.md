@@ -635,3 +635,24 @@ The real reviewer authority and Mission Control injection path now have explicit
 - Index update: commit `53902fdec49198f0b2bfde33b972a12cc6d6ea49`.
 
 This section must be followed by the exact live PR/HEAD metadata after the continuation commits. Do not reuse the previous HEAD as the current snapshot.
+
+
+## 39. KnowledgeStore authenticated Owner governance regression coverage — 2026-11-29
+
+- Added test_authenticated_claim_assessment_and_source_perspective_use_canonical_owner to tests/test_knowledge.py.
+- The new regression uses a real OwnerSessionAuthority and the existing KnowledgeStore Owner-token paths to register/enable a source, review a document, assess a claim and record a publisher perspective. It supplies deliberately spoofed actor/reviewer fields and checks that persisted reviewer/assessor identity and EventLedger actor attribution come from the verified Owner session.
+- It instruments the real OwnerSessionAuthority and asserts that all five Owner-token governance operations pass an active SQLite transaction to session verification.
+- Existing KnowledgeStore regressions already cover source registration/enablement, revocation denial for source disablement, and Owner-token document review identity. The new method extends claim-assessment and source-perspective coverage; it does not claim complete write-method coverage.
+- Clarified src/wi/knowledge.py _authorize_owner_read documentation: when persistent OwnerSessionAuthority exists, the live revocable session is verified over the exact active DB connection; without it, the compatibility environment bootstrap bearer fallback has no per-session revocation semantics. No runtime behavior changed.
+- Created docs/WI_GDI_00B_KNOWLEDGE_STORE_OWNER_FACADE_REGRESSION_2026-11-29.md, added an addendum to docs/WI_GDI_00B_KNOWLEDGE_STORE_WRITE_CALLER_BOUNDARIES_2026-11-29.md, and indexed the new report in docs/INDEX.md.
+- Test status: AUTHORED / NOT EXECUTED. No KnowledgeStore tests, scripts, AST inventories or Actions ran.
+- No connector intake principal, endpoint, worker capability, document-byte entitlement or Whetzy connector was added. No database, migration, historical event, external ingestion, paid service, financial operation, merge or deployment occurred.
+- GDI-00B remains IN_PROGRESS. Complete repository caller triage, raw-read confinement and exact-SHA final verification remain open.
+
+### Commit and blob evidence
+
+- KnowledgeStore Owner regression: commit 51f50ca582f7b33876cfd06410a70d52546f67b4, blob cca2d34cfe155bd6faa39229bcd656915e535c92.
+- KnowledgeStore authorization-helper documentation: commit 445e39e26a5c1f2975677f680bed040f8c7030a0, blob cb2bfbcfa57e2806a1a5b5614488fec90a1c4f0b.
+- New KnowledgeStore regression report: commit cd5b9828a71773c0ffec54673cec55e10f7c9bd6.
+- KnowledgeStore boundary addendum: commit efa299a772cc6fe8eedad0c1e93c99ee4456d2c0.
+- Index update: commit 47b09fea09341711c5516d60ee1259eabacacad9.
