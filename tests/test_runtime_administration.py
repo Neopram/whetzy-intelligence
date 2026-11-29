@@ -91,20 +91,25 @@ class RuntimeAdministrationTests(unittest.TestCase):
     def test_session_revocation_remains_effective_when_ledger_append_fails(self):
         token = self.sessions.issue("agent-a")
 
-        def fail_append(**kwargs):
-            raise OSError("ledger unavailable")
+        with patch.object(
+            self.ledger, "append_in_transaction",
+            side_effect=OSError("ledger unavailable"),
+        ):
+            with self.assertRaises(OSError):
+                self.admin.revoke_session(
+                    owner_token=self.owner_token, runtime_token=token,
+                    reason_ref="owner:session-ledger-failure",
+                )
 
-        self.ledger.append = fail_append
-        with self.assertRaises(OSError):
-            self.admin.revoke_session(
-                owner_token=self.owner_token, runtime_token=token,
-                reason_ref="owner:session-ledger-failure",
-            )
         with self.assertRaises(RuntimeDenied):
             self.sessions.verify(token)
         with sqlite3.connect(self.database) as db:
-            self.assertEqual(1, db.execute("SELECT COUNT(*) FROM runtime_admin_audit_outbox WHERE status='PENDING'").fetchone()[0])
-        self.ledger.append_in_transaction = original
+            self.assertEqual(
+                1,
+                db.execute(
+                    "SELECT COUNT(*) FROM runtime_admin_audit_outbox WHERE status='PENDING'"
+                ).fetchone()[0],
+            )
         result = self.admin.reconcile_audit_outbox(owner_token=self.owner_token)
         self.assertEqual({"reconciled": 1, "pending": 0}, result)
         self.assertTrue(self.ledger.verify_chain()[0])
