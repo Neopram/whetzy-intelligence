@@ -2778,5 +2778,51 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertIs(server.verify_principal, verifier)
         self.assertIsNone(coordination.verify_token)
 
+    def test_runtime_host_attach_rejects_knowledge_database_substitution_without_partial_mutation(self):
+        sessions = object()
+        owner_sessions = object()
+        database = "/tmp/wi-canonical-knowledge-test.sqlite3"
+        knowledge = SimpleNamespace(
+            database="/tmp/wi-other-knowledge-test.sqlite3",
+            owner_id="FGT",
+            owner_sessions=owner_sessions,
+        )
+        verifier = lambda token: {"actor_id": "FGT", "role": "OWNER"}
+        coordination = SimpleNamespace(owner_id="FGT", verify_token=None)
+        server = SimpleNamespace(
+            runtime_host=None, database=database, owner_sessions=owner_sessions,
+            knowledge=knowledge, verify_principal=verifier, coordination=coordination,
+        )
+        with self.assertRaisesRegex(RuntimeError, "KnowledgeStore must use Mission Control's canonical database"):
+            attach_runtime_host(server, {
+                "sessions": sessions, "owner_sessions": owner_sessions, "agent_ids": [],
+            })
+        self.assertIsNone(server.runtime_host)
+        self.assertIs(server.verify_principal, verifier)
+        self.assertIsNone(coordination.verify_token)
+
+    def test_runtime_host_attach_rejects_research_database_substitution_without_reviewer_service(self):
+        sessions = object()
+        owner_sessions = object()
+        database = "/tmp/wi-canonical-research-test.sqlite3"
+        research = SimpleNamespace(
+            database="/tmp/wi-other-research-test.sqlite3",
+            owner_id="FGT",
+            owner_sessions=owner_sessions,
+        )
+        verifier = lambda token: {"actor_id": "FGT", "role": "OWNER"}
+        coordination = SimpleNamespace(owner_id="FGT", verify_token=None)
+        server = SimpleNamespace(
+            runtime_host=None, database=database, owner_sessions=owner_sessions,
+            research_intelligence=research, verify_principal=verifier, coordination=coordination,
+        )
+        with self.assertRaisesRegex(RuntimeError, "ResearchIntelligence must use Mission Control's canonical database"):
+            attach_runtime_host(server, {
+                "sessions": sessions, "owner_sessions": owner_sessions, "agent_ids": [],
+            })
+        self.assertIsNone(server.runtime_host)
+        self.assertIs(server.verify_principal, verifier)
+        self.assertIsNone(coordination.verify_token)
+
 if __name__ == "__main__":
     unittest.main()
