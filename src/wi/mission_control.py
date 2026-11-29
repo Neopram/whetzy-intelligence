@@ -1613,7 +1613,7 @@ class Handler(BaseHTTPRequestHandler):
             agent_id=query.get("agent_id",[""])[0]
             idempotency_key=query.get("idempotency_key",[""])[0]
             try:
-                self._json(reconciler.history_authenticated(owner_sessions=self.server.owner_sessions,
+                self._json(reconciler.history_authenticated(owner_sessions=self._owner_sessions_for(reconciler.owner_id),
                     owner_session=token,agent_id=agent_id,idempotency_key=idempotency_key)); return
             except OwnerAuthenticationError:
                 self._send(401,"Invalid or expired Owner session","text/plain; charset=utf-8"); return
