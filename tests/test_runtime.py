@@ -133,7 +133,7 @@ class RuntimeTests(unittest.TestCase):
         low_sessions=SessionAuthority(b"x"*32,[
             AgentPrincipal("researcher","test:1",("research",),("research",),
                 True,"C2",("PUBLIC",))
-        ],database=self.root/"low-task-clearance.db")
+        ],database=self.db)
         low_token=low_sessions.issue("researcher")
         model=CountingModel()
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
@@ -144,8 +144,14 @@ class RuntimeTests(unittest.TestCase):
             runtime.execute_one(session_token=low_token)
         self.assertEqual(model.calls,0)
         self.assertEqual(self.scheduler.get("t1")["status"],"FAILED")
-        events=self.ledger.list_events(limit=30,latest=True)
-        self.assertTrue(any(e.event_type=="security.clearance.denied" for e in events))
+        events=self.ledger.list_events(aggregate_id="t1")
+        event_types=[e.event_type for e in events]
+        self.assertIn("security.clearance.denied",event_types)
+        self.assertIn("task.failed",event_types)
+        self.assertIn("runtime.execution.failed",event_types)
+        self.assertLess(event_types.index("task.failed"),event_types.index("runtime.execution.failed"))
+        self.assertLess(event_types.index("runtime.execution.failed"),event_types.index("security.clearance.denied"))
+        self.assertEqual(self.ledger.verify_chain(),(True,None))
 
     def test_provider_daily_quota_is_persisted_and_fails_closed(self):
         self.runtime.adapters["fake"].daily_request_limit=1
@@ -497,7 +503,7 @@ class RuntimeTests(unittest.TestCase):
             db.execute("UPDATE runtime_sessions SET revoked_at='revoked' WHERE agent_id='researcher'")
         low_clearance_sessions=SessionAuthority(b"x"*32,[
             AgentPrincipal("researcher","test:1",("research",),("research",),True,"C0",())
-        ],database=self.root/"low-clearance.db")
+        ],database=self.db)
         low_token=low_clearance_sessions.issue("researcher")
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=self.policy,gateway=self.runtime.gateway,
@@ -507,8 +513,9 @@ class RuntimeTests(unittest.TestCase):
             runtime.execute_tool(session_token=low_token,mission_id="m1",tool_name="echo",
                 input={"x":1},idempotency_key="clearance-deny-01")
         self.assertEqual(tool.calls,0)
-        events=self.ledger.list_events(limit=20,latest=True)
+        events=self.ledger.list_events(aggregate_id="researcher:echo")
         self.assertTrue(any(e.event_type=="security.clearance.denied" for e in events))
+        self.assertEqual(self.ledger.verify_chain(),(True,None))
 
     def test_tool_requires_owner_granted_exact_scope(self):
         with self.assertRaises(RuntimeDenied):
