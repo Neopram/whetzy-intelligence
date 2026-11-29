@@ -236,3 +236,4 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [WI OS Local-First, Hybrid & Offline Operations Runbook](WI_OS_LOCAL_FIRST_HYBRID_AND_OFFLINE_OPERATIONS_2026-11-29.md) — Windows 11 host, resource budgets, offline intent handling, installation target and recovery.
 - [WI OS Master Execution Prompt](WI_OS_EXECUTION_PROMPT_MASTER_2026-11-29.md) — repeatable non-destructive execution mandate for future waves.
 - [WI OS child-branch continuation handoff](WI_OS_CONTINUATION_HANDOFF_2026-11-29.md) — exact branch lineage, documents and current blockers.
+- [Provider Invocation Outcome Integrity](WI_PROVIDER_INVOCATION_OUTCOME_INTEGRITY_2026-11-29.md) — P0 design to prevent duplicate model execution/cost after uncertain provider outcomes.
