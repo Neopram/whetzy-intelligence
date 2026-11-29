@@ -421,7 +421,7 @@ def load_whetzy_github_app_token_provider(*,root,config_path=None,vault_path=Non
   return GitHubAppInstallationTokenProvider(
    secret_manager=vault,app_client_id=app_client_id.strip(),
    installation_id=installation_id,private_key_secret_id=secret_id)
- except (TypeError,ValueError,OSError) as exc:
+ except (TypeError,ValueError,OSError,RuntimeError) as exc:
   raise RuntimeHostUnavailable("Could not configure the DPAPI-backed GitHub App token provider") from exc
 
 def resolve_whetzy_github_client(*, existing_client=None, token_provider=None):
