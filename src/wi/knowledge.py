@@ -69,7 +69,7 @@ class KnowledgeStore:
     """SQLite knowledge/evidence store with append-only decision events."""
 
     def __init__(self, database: str | Path, ledger: EventLedger, *, owner_id: str | None = None,
-                 max_document_bytes: int = 2_000_000):
+                 max_document_bytes: int = 2_000_000, owner_sessions: Any = None):
         if max_document_bytes < 1024:
             raise ValueError("max_document_bytes must be at least 1024")
         self.database = str(Path(database).resolve())
@@ -77,6 +77,9 @@ class KnowledgeStore:
             raise ValueError("KnowledgeStore and EventLedger must share one database")
         self.ledger = ledger
         self.owner_id = owner_id
+        self.owner_sessions = owner_sessions
+        if owner_sessions is not None and hasattr(owner_sessions, "database") and Path(owner_sessions.database).resolve() != Path(self.database).resolve():
+            raise ValueError("KnowledgeStore and OwnerSessionAuthority must share one database")
         self.max_document_bytes = max_document_bytes
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         self._initialize()
@@ -493,6 +496,75 @@ class KnowledgeStore:
                     status,confidence_rationale,created_by,created_at,updated_at,assessed_by,
                     assessment_reason,next_review_at FROM knowledge_claims
                     ORDER BY updated_at DESC LIMIT ?""",(limit,)).fetchall()
+        return [dict(row) for row in rows]
+
+
+    def _authorize_owner_read(self, db: sqlite3.Connection, owner_token: str) -> str:
+        """Verify the live Owner session inside the active read transaction."""
+        if self.owner_sessions is None:
+            raise PermissionError("Transaction-bound OwnerSessionAuthority is required")
+        identity = self.owner_sessions.verify(owner_token, _connection=db)
+        if not self.owner_id or identity.owner_id != self.owner_id:
+            raise PermissionError("Authenticated session is not the configured KnowledgeStore Owner")
+        return identity.owner_id
+
+    def summary_authenticated(self, *, owner_token: str) -> dict[str, int]:
+        with self._connect() as db:
+            db.execute("BEGIN")
+            self._authorize_owner_read(db, owner_token)
+            sources = db.execute("SELECT COUNT(*) FROM knowledge_sources").fetchone()[0]
+            enabled = db.execute("SELECT COUNT(*) FROM knowledge_sources WHERE enabled=1").fetchone()[0]
+            docs = db.execute("SELECT COUNT(*) FROM knowledge_documents").fetchone()[0]
+            quarantine = db.execute("SELECT COUNT(*) FROM knowledge_documents WHERE review_status='QUARANTINED'").fetchone()[0]
+            reviewed = db.execute("SELECT COUNT(*) FROM knowledge_documents WHERE review_status='REVIEWED'").fetchone()[0]
+            claims = db.execute("SELECT COUNT(*) FROM knowledge_claims").fetchone()[0]
+            contested = db.execute("SELECT COUNT(*) FROM knowledge_claims WHERE status='CONTESTED'").fetchone()[0]
+        return {"sources":sources,"enabled_sources":enabled,"documents":docs,
+                "quarantined_documents":quarantine,"reviewed_documents":reviewed,
+                "claims":claims,"contested_claims":contested}
+
+    def list_sources_authenticated(self, *, owner_token: str) -> list[dict[str, Any]]:
+        with self._connect() as db:
+            db.execute("BEGIN")
+            self._authorize_owner_read(db, owner_token)
+            rows = db.execute("""SELECT source_id,url,publisher,license_status,department,enabled,
+                approved_by,updated_at FROM knowledge_sources ORDER BY source_id""").fetchall()
+        return [dict(row) for row in rows]
+
+    def list_documents_authenticated(self, *, owner_token: str,
+                                     review_status: str | None = None,
+                                     limit: int = 100) -> list[dict[str, Any]]:
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 1000:
+            raise ValueError("limit must be between 1 and 1000")
+        with self._connect() as db:
+            db.execute("BEGIN")
+            self._authorize_owner_read(db, owner_token)
+            if review_status:
+                rows = db.execute("SELECT * FROM knowledge_documents WHERE review_status=? ORDER BY retrieved_at DESC LIMIT ?",
+                                  (review_status, limit)).fetchall()
+            else:
+                rows = db.execute("SELECT * FROM knowledge_documents ORDER BY retrieved_at DESC LIMIT ?",
+                                  (limit,)).fetchall()
+        return [self._document_summary(row) for row in rows]
+
+    def list_claims_authenticated(self, *, owner_token: str,
+                                  status: str | None = None,
+                                  limit: int = 100) -> list[dict[str, Any]]:
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 1000:
+            raise ValueError("limit must be between 1 and 1000")
+        with self._connect() as db:
+            db.execute("BEGIN")
+            self._authorize_owner_read(db, owner_token)
+            if status:
+                rows = db.execute("""SELECT claim_id,normalized_claim,claim_type,scope,time_window,
+                    status,confidence_rationale,created_by,created_at,updated_at,assessed_by,
+                    assessment_reason,next_review_at FROM knowledge_claims
+                    WHERE status=? ORDER BY updated_at DESC LIMIT ?""", (status, limit)).fetchall()
+            else:
+                rows = db.execute("""SELECT claim_id,normalized_claim,claim_type,scope,time_window,
+                    status,confidence_rationale,created_by,created_at,updated_at,assessed_by,
+                    assessment_reason,next_review_at FROM knowledge_claims
+                    ORDER BY updated_at DESC LIMIT ?""", (limit,)).fetchall()
         return [dict(row) for row in rows]
 
     def summary(self) -> dict[str, int]:
