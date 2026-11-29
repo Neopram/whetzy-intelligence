@@ -422,3 +422,8 @@ New tests are AUTHORED / NOT EXECUTED:
 - stale reviewer evidence blocks independent acceptance without changing the pending submission.
 
 The implementation has not been run on this branch in a local test environment. No suite, CI, provider, worker, VM, external channel, deployment or security certification is claimed.
+
+ 
+### Reviewer skill selection refinement
+
+When a reviewer holds both audit and independent-review declared skills, the Scheduler now evaluates each candidate skill against current KnowledgeRegistry evidence and chooses a currently qualified one. A stale audit credential no longer blocks an otherwise qualified independent-review credential; if none is current, review still fails closed. Regression coverage is authored for this fallback.
