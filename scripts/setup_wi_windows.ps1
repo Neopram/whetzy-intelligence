@@ -24,9 +24,6 @@ if ($Port -lt 1 -or $Port -gt 65535) {
 if ($EnableWhetzyGitHubApp -and -not $Start) {
     throw "-EnableWhetzyGitHubApp requires -Start; the provider is prepared only as part of an explicit Mission Control launch."
 }
-if ($EnableWhetzyGitHubApp -and -not $Start) {
-    throw "-EnableWhetzyGitHubApp requires -Start; the provider is prepared only as part of an explicit Mission Control launch."
-}
 if (-not [string]::IsNullOrWhiteSpace($PrivateTunnelOrigin) -and
     $PrivateTunnelOrigin -notmatch '^https://[A-Za-z0-9.-]+(?::[0-9]{1,5})?$') {
     throw "PrivateTunnelOrigin must be one exact HTTPS origin without a path, query or fragment."
@@ -156,9 +153,6 @@ if ($Start) {
     }
     if (-not [string]::IsNullOrWhiteSpace($PrivateTunnelOrigin)) {
         $DeployArguments["PrivateTunnelOrigin"] = $PrivateTunnelOrigin
-    }
-    if ($EnableWhetzyGitHubApp) {
-        $DeployArguments["EnableWhetzyGitHubApp"] = $true
     }
     if ($EnableWhetzyGitHubApp) {
         $DeployArguments["EnableWhetzyGitHubApp"] = $true
