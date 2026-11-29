@@ -139,3 +139,15 @@ Reservation expiry is not a review rejection. It requires deterministic revalida
 ## 10. Decision
 
 Implement named reviewer reservation only after the conflict declaration source is specified and consumers are inventoried. In the interim, current live-token + current Academy evidence checks remain mandatory. Never upgrade the status to "full independent review" until both reservation and conflict controls pass.
+
+
+## 11. Implemented interim clearance enforcement — 2026-11-29
+
+Before a named reviewer reservation exists, WI now enforces task-scoped clearance on the existing authenticated review path:
+- The scheduler loads the task's authoritative persisted payload scope inside the active `BEGIN IMMEDIATE` transaction.
+- Both `review_submission` and final `complete` route through `_resolve_independent_reviewer`, which calls the canonical C0–C5 `authorize_clearance` policy against the task compartment, risk and data class.
+- Missing/malformed scope, missing principal clearance fields, insufficient level or missing compartment grant fails closed before changing submission/task state.
+- The review qualification event carries required/effective clearance and the evaluated task scope as audit metadata.
+- Regression test `test_reviewer_without_task_compartment_is_denied_before_acceptance` confirms denial leaves the submission PENDING, task AWAITING_REVIEW and ledger chain valid.
+
+This is an implemented identity-and-clearance safeguard, **not** a reviewer reservation, conflict-of-interest decision or independent-review lifecycle completion. The organizational conflict source, reviewer preassignment/capacity/expiry/reassignment, and restart/concurrency tests remain open. The new regression is authored, not executed on the current exact SHA.
