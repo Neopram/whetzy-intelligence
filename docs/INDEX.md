@@ -95,6 +95,7 @@ Read these first when reviewing the live implementation or deciding whether a ch
 - [Whetzy independent business unit](WI_WHETZY_INDEPENDENT_BUSINESS_UNIT.md)
 - [Whetzy product stewardship](WI_WHETZY_PRODUCT_STEWARDSHIP.md)
 - [Whetzy read-only integration inventory](WI_WHETZY_READ_ONLY_INTEGRATION_INVENTORY.md)
+- [Whetzy GitHub App read-only credential setup](WI_WHETZY_GITHUB_APP_CREDENTIAL_SETUP.md) — one-repository Contents/Metadata read token, current-user DPAPI vault and explicit opt-in; no live connection by default.
 - [Whetzy admin / WI gap audit](WHETZY_ADMIN_WI_GAP_AUDIT.md)
 
 Whetzy remains a separate product/security compartment. The integration inventory and stewardship rules do not grant permission for production writes.
