@@ -13,9 +13,11 @@ from .ledger import EventLedger,canonical_json,utc_now
 _ID=re.compile(r"^[a-z0-9][a-z0-9._-]{1,99}$")
 _REL={"SUPPORTS","REFUTES","CONTEXT"}
 class ResearchIntelligence:
-    def __init__(self,database:str|Path,ledger:EventLedger,*,owner_id:str):
+    def __init__(self,database:str|Path,ledger:EventLedger,*,owner_id:str,owner_sessions=None):
         if not owner_id.strip():raise ValueError("owner_id is required")
-        self.database=str(Path(database).resolve());self.ledger=ledger;self.owner_id=owner_id
+        self.database=str(Path(database).resolve());self.ledger=ledger;self.owner_id=owner_id;self.owner_sessions=owner_sessions
+        if owner_sessions is not None and hasattr(owner_sessions,"database") and Path(owner_sessions.database).resolve()!=Path(self.database).resolve():
+            raise ValueError("ResearchIntelligence and OwnerSessionAuthority must share one database")
         if Path(ledger.database).resolve()!=Path(self.database).resolve():
             raise ValueError("ResearchIntelligence and EventLedger must share one database")
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
@@ -162,6 +164,22 @@ class ResearchIntelligence:
             r=db.execute("SELECT claim_id,statement,domain,created_by,status,created_at,updated_at FROM research_claims WHERE claim_id=?",(claim_id,)).fetchone()
         if not r:raise KeyError(claim_id)
         return {"id":r[0],"statement":r[1],"domain":r[2],"created_by":r[3],"status":r[4],"created_at":r[5],"updated_at":r[6]}
+
+    def summary_authenticated(self, *, owner_token: str)->dict:
+        if self.owner_sessions is None:
+            raise PermissionError("Transaction-bound OwnerSessionAuthority is required")
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN")
+            identity=self.owner_sessions.verify(owner_token,_connection=db)
+            if identity.owner_id!=self.owner_id:
+                raise PermissionError("Authenticated session is not the configured ResearchIntelligence Owner")
+            sources=db.execute("SELECT COUNT(*) FROM research_sources").fetchone()[0]
+            claims=db.execute("SELECT status,COUNT(*) FROM research_claims GROUP BY status").fetchall()
+            pending=db.execute("SELECT COUNT(*) FROM claim_evidence WHERE review_status='PENDING'").fetchone()[0]
+            promoted=db.execute("SELECT COUNT(*) FROM research_promotions").fetchone()[0]
+        return {"sources":sources,"claims":sum(x[1] for x in claims),"claims_by_status":dict(claims),
+                "evidence_pending_review":pending,"promoted_claims":promoted,
+                "web_fetcher":"NOT_CONFIGURED","automatic_memory_ingestion":False}
 
     def summary(self)->dict:
         with sqlite3.connect(self.database) as db:
