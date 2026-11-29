@@ -56,7 +56,7 @@ class ExecutiveBriefing:
                 "content":json.loads(row[3]),"content_digest":row[4],"reused_existing":True}
 
     def generate(self,*,owner_token:str,briefing_date:str|None=None)->dict:
-        owner=self._owner(owner_token);day=self._day(briefing_date)
+        owner=self.owner_id;day=self._day(briefing_date)
         existing=self._stored(day,owner_token=owner_token)
         if existing:return existing
         generated=utc_now()
