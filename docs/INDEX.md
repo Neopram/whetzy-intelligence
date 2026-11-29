@@ -220,3 +220,8 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [AOS implementation wave roadmap](WI_AOS_WAVE_ROADMAP_2026-11-29.md)
 - [Agent Operating System master reconciliation](WI_AGENT_OPERATING_SYSTEM_MASTER_RECONCILIATION_2026-11-29.md)
 - [Free GPU and MCP compute assessment](WI_AOS_FREE_GPU_AND_MCP_COMPUTE_ASSESSMENT_2026-11-29.md)
+
+ 
+## WI 3.0 governance and asset assurance
+- [FGT executive directive — WI 3.0 development authorization](FGT_EXECUTIVE_DIRECTIVE_WI_3_0_2026-11-29.md)
+- [WI IP and supply-chain assurance programme](WI_IP_AND_SUPPLY_CHAIN_ASSURANCE_PLAN_2026-11-29.md)
