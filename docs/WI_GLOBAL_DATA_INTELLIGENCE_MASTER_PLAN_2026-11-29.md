@@ -237,3 +237,11 @@ FGT approval is required for implementation tranches, credentials, non-zero spen
 14. How do we verify provider terms, quota and pricing on a recurring schedule without accidental paid calls?
 
 **Success criterion:** WI can explain what it knows, which exact dataset/version supports it, when it became available, what rights permit its use, which departments may access it, how uncertain it is, and how to reproduce or revoke the result.
+
+## 14. GDI-00B technical crosswalk — status update 2026-11-29
+
+GDI-00B has produced a source-to-responsibility crosswalk and closed the identified pre-transaction Owner authorization gap in the AQIL market-data catalog, experiment registry and research-run pipeline. Details, exact module boundaries and test limitations are recorded in [WI GDI-00B crosswalk and authorization hardening](WI_GDI_00B_CROSSWALK_AND_AUTHORIZATION_HARDENING_2026-11-29.md).
+
+The next gate is not to activate providers. It is to complete the call graph across KnowledgeStore, KnowledgeRegistry, SafeWebFetcher, SafePdfFetcher, PublicWebResearch, feed ingestion, ResearchIntelligence, AQIL and InstitutionalGraph, including Mission Control consumers and database topology. GDI-01 contracts remain blocked until that crosswalk identifies the canonical source, rights, payload, evidence and distribution boundaries.
+
+The new authorization regressions are authored, not executed. The source catalog remains metadata-only; rights remain unverified; datasets remain quarantined; no data acquisition or research execution is enabled.
