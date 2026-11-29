@@ -99,6 +99,18 @@ class KnowledgeStoreTests(unittest.TestCase):
                 confidence_rationale="mixed", assessment_reason="review", next_review_at=None,
                 reviewer_id="owner", actor_id="owner")
 
+    def test_ingestion_rechecks_source_enablement_under_write_transaction(self):
+        self.register_enabled_source()
+        self.store.disable_source(source_id="source-one", actor_id="owner",
+            reason="rights review suspended")
+        with self.assertRaisesRegex(PermissionError, "Source is disabled"):
+            self.ingest("must not be persisted")
+        with sqlite3.connect(self.db) as db:
+            count = db.execute(
+                "SELECT COUNT(*) FROM knowledge_documents WHERE source_id='source-one'"
+            ).fetchone()[0]
+        self.assertEqual(count, 0)
+
     def test_document_url_must_match_exact_registered_host(self):
         self.register_enabled_source()
         with self.assertRaises(PermissionError):
