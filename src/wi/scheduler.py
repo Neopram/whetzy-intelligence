@@ -76,6 +76,9 @@ class TaskScheduler:
         # Production hosts inject the authenticated runtime authority after constructing
         # the scheduler. When present, raw reviewer/evaluator IDs are never trusted.
         self.runtime_sessions = None
+        # The canonical runtime host injects the same Academy evidence registry
+        # used by AgentRuntime; reviewer qualification must share its freshness rules.
+        self.knowledge_registry = None
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with sqlite3.connect(self.database, timeout=10) as db:
             # Serialize legacy-column upgrades across concurrent process startup.
@@ -384,23 +387,26 @@ class TaskScheduler:
             if not review_skills:
                 raise PermissionError("Reviewer lacks an audit or independent-review skill grant")
             review_skill = sorted(review_skills)[0]
-            if _connection is not None:
-                assessment = _connection.execute("""SELECT score,sample_size,evaluator_id,runtime_version
-                    FROM skill_assessments WHERE learner_id=? AND skill_id=?
-                    ORDER BY created_at DESC,assessment_id DESC LIMIT 1""",
-                    (reviewer_id, review_skill)).fetchone()
-            else:
-                with sqlite3.connect(self.database) as db:
-                    assessment = db.execute("""SELECT score,sample_size,evaluator_id,runtime_version
-                        FROM skill_assessments WHERE learner_id=? AND skill_id=?
-                        ORDER BY created_at DESC,assessment_id DESC LIMIT 1""",
-                        (reviewer_id, review_skill)).fetchone()
-            if (not assessment or assessment[0] < 0.8 or assessment[1] < 3 or
-                assessment[2] == reviewer_id or assessment[3] != reviewer_version):
-                raise PermissionError("Reviewer qualification is missing, stale, version-mismatched or not independently assessed")
+            if _connection is None or not _connection.in_transaction:
+                raise PermissionError("Reviewer qualification requires the active review transaction")
+            registry=self.knowledge_registry
+            if (registry is None or not callable(
+                    getattr(registry,"latest_assessment_in_transaction",None))
+                    or Path(getattr(registry,"database","")).resolve()!=Path(self.database).resolve()):
+                raise PermissionError("Canonical KnowledgeRegistry is required for independent review")
+            assessment=registry.latest_assessment_in_transaction(
+                _connection,learner_id=reviewer_id,skill_id=review_skill,
+                runtime_version=reviewer_version)
+            if assessment is None:
+                raise PermissionError(
+                    "Reviewer qualification is missing, stale, version-mismatched or not independently assessed")
             qualification = {"mode":"RUNTIME_SKILL_ASSESSMENT","skill_id":review_skill,
-                "score":assessment[0],"sample_size":assessment[1],"evaluator_id":assessment[2],
-                "runtime_version":assessment[3]}
+                "assessment_id":assessment["assessment_id"],
+                "rubric_version":assessment["rubric_version"],
+                "evidence_ref":assessment["evidence_ref"],
+                "score":assessment["score"],"sample_size":assessment["sample_size"],
+                "evaluator_id":assessment["evaluator_id"],
+                "runtime_version":assessment["runtime_version"]}
         if reviewer_id == task.get("assigned_agent_id"):
             raise PermissionError("Task author cannot independently review the submission")
         return reviewer_id, reviewer_version, qualification
