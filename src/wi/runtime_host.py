@@ -372,15 +372,31 @@ def load_whetzy_github_app_token_provider(*,root,config_path=None,vault_path=Non
   raise RuntimeHostUnavailable("GitHub App installation ID is missing")
  if secret_id!="whetzy-github-app-private-key":
   raise RuntimeHostUnavailable("GitHub App private-key secret reference is not the approved vault entry")
- if not isinstance(token_request,dict) or token_request.get("repositories")!=["whetzy"] or token_request.get("permissions")!={"contents":"read","metadata":"read"}:
-  raise RuntimeHostUnavailable("GitHub App token request must be restricted to one repository and read-only permissions")
- if token_request.get("api_version")!="2026-03-10":
-  raise RuntimeHostUnavailable("GitHub App API version must be explicitly pinned to a supported version")
+ if len(app_client_id)>128 or any(ch.isspace() for ch in app_client_id):
+  raise RuntimeHostUnavailable("GitHub App client ID is malformed")
+ if secret_id!="whetzy-github-app-private-key":
+  raise RuntimeHostUnavailable("GitHub App private-key secret reference is not the approved vault entry")
+ expected_request={
+  "endpoint":"POST https://api.github.com/app/installations/{installation_id}/access_tokens",
+  "api_version":"2026-03-10",
+  "repositories":["whetzy"],
+  "permissions":{"contents":"read","metadata":"read"},
+  "maximum_lifetime_seconds":3600,
+  "cache_in_memory_only":True,
+  "redirects":"DENY",
+ }
+ if not isinstance(token_request,dict) or token_request!=expected_request:
+  raise RuntimeHostUnavailable("GitHub App token request differs from the exact one-repository read-only contract")
  if os.name!="nt":
   raise RuntimeHostUnavailable("The current-user DPAPI GitHub App vault is available only on Windows")
  vault_config=config.get("credential_vault")
- if not isinstance(vault_config,dict) or vault_config.get("implementation")!="WindowsDPAPICredentialVault":
-  raise RuntimeHostUnavailable("A current-user Windows DPAPI credential vault is required")
+ if (
+  not isinstance(vault_config,dict)
+  or vault_config.get("implementation")!="WindowsDPAPICredentialVault"
+  or vault_config.get("protection")!="Windows DPAPI current-user"
+  or vault_config.get("secret_material_in_repository") is not False
+ ):
+  raise RuntimeHostUnavailable("A current-user, repository-external Windows DPAPI credential vault is required")
  if vault_path is None:
   configured_path=vault_config.get("default_path")
   if not isinstance(configured_path,str) or not configured_path.strip():
@@ -391,6 +407,15 @@ def load_whetzy_github_app_token_provider(*,root,config_path=None,vault_path=Non
   vault_file=Path(configured_path).expanduser()
  else:
   vault_file=Path(vault_path).expanduser()
+ if not vault_file.is_absolute():
+  raise RuntimeHostUnavailable("GitHub App credential vault path must be absolute")
+ resolved_vault=vault_file.resolve()
+ try:
+  resolved_vault.relative_to(Path(root).resolve())
+ except ValueError:
+  pass
+ else:
+  raise RuntimeHostUnavailable("GitHub App credential vault must remain outside the WI repository")
  try:
   from .windows_dpapi import WindowsDPAPICredentialVault
   from .whetzy_github_reader import GitHubAppInstallationTokenProvider
