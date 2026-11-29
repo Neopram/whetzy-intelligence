@@ -237,6 +237,16 @@
         "src/wi/institutional.py::OpportunityRegistry"
       ],
       "gap": "Not RuntimeHost-wired; Owner approval is transaction-bound after 2026-11-29 hardening; external market-data integration and outcome tracking remain pending."
+    },
+    {
+      "domain": "multi_agent_intelligence",
+      "capability": "Evidence-carrying decision envelope contract and DecisionJournal persistence",
+      "state": "IMPLEMENTED",
+      "evidence": [
+        "src/wi/decision_envelope.py",
+        "src/wi/institutional.py::DecisionJournal.create_from_envelope"
+      ],
+      "gap": "Not RuntimeHost-integrated; agent identity binding, source-content verification, qualified council assignment and authenticated submission adapter remain pending."
     }
   ],
   "external_adoption_status": "No external repositories installed or executed in this tranche."
