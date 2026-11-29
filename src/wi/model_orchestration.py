@@ -123,7 +123,8 @@ class QuotaManager:
     def __init__(self,database:str|Path,policy:QuotaPolicy):
         self.database,self.policy=str(database),policy
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("CREATE TABLE IF NOT EXISTS quota_reservations(id TEXT PRIMARY KEY,day TEXT,scope TEXT,key TEXT,request_id TEXT,emergency INTEGER,status TEXT,UNIQUE(day,request_id,scope))")
             db.execute("CREATE INDEX IF NOT EXISTS quota_idx ON quota_reservations(day,scope,key,status)")
     def reserve(self,*,request_id:str,task:InferenceTask,provider_id:str)->str:
