@@ -386,7 +386,6 @@ class TaskScheduler:
             review_skills = {"audit", "independent-review"} & set(principal.skills)
             if not review_skills:
                 raise PermissionError("Reviewer lacks an audit or independent-review skill grant")
-            review_skill = sorted(review_skills)[0]
             if _connection is None or not _connection.in_transaction:
                 raise PermissionError("Reviewer qualification requires the active review transaction")
             registry=self.knowledge_registry
@@ -394,12 +393,17 @@ class TaskScheduler:
                     getattr(registry,"latest_assessment_in_transaction",None))
                     or Path(getattr(registry,"database","")).resolve()!=Path(self.database).resolve()):
                 raise PermissionError("Canonical KnowledgeRegistry is required for independent review")
-            assessment=registry.latest_assessment_in_transaction(
-                _connection,learner_id=reviewer_id,skill_id=review_skill,
-                runtime_version=reviewer_version)
-            if assessment is None:
+            qualified_reviews=[]
+            for review_skill in sorted(review_skills):
+                assessment=registry.latest_assessment_in_transaction(
+                    _connection,learner_id=reviewer_id,skill_id=review_skill,
+                    runtime_version=reviewer_version)
+                if assessment is not None:
+                    qualified_reviews.append((review_skill,assessment))
+            if not qualified_reviews:
                 raise PermissionError(
                     "Reviewer qualification is missing, stale, version-mismatched or not independently assessed")
+            review_skill,assessment=qualified_reviews[0]
             qualification = {"mode":"RUNTIME_SKILL_ASSESSMENT","skill_id":review_skill,
                 "assessment_id":assessment["assessment_id"],
                 "rubric_version":assessment["rubric_version"],
