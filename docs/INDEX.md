@@ -6,6 +6,8 @@ This index separates live operational guidance from architecture, domain specifi
 - [W0 live main reconciliation](WI_W0_LIVE_MAIN_RECONCILIATION_2026-11-30.md) — exact `main` SHA, PR/CI state, distinct roadmap crosswalks, acceptance-registry limitations, Whetzy read-only boundary, and ordered continuation backlog. This is the current repository snapshot; historical scorecards are not retroactively recalculated.
 
 - [GDI-00B Runtime reviewer composition and authenticated evidence review](WI_GDI_00B_RUNTIME_REVIEWER_COMPOSITION_AND_EVIDENCE_REVIEW_2026-11-29.md)
+- [Whetzy Mission Control POST namespace isolation — 2026-11-30](WI_WHETZY_POST_NAMESPACE_GUARD_2026-11-30.md) — default-deny POST guard against generic coordination-message fallthrough, with no-side-effect regression contract.
+
 ## Current operational authority
 
 - [Current continuation handoff — 2026-11-29](WI_CURRENT_CONTINUATION_HANDOFF_2026-11-29.md) — latest WI branch snapshot, GDI-00B progress, transaction-bound AQIL/provider authorization and next work.
