@@ -187,7 +187,24 @@ class DecisionEnvelopeJournalIntegrationTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.database = Path(self.temp.name) / "wi.sqlite3"
         self.ledger = EventLedger(self.database)
-        self.journal = DecisionJournal(self.database, self.ledger, owner_id="FGT")
+        self.runtime_sessions = SessionAuthority(
+            b"z" * 32,
+            [
+                AgentPrincipal(
+                    agent_id="agent:proposer", runtime_version="test-1",
+                    departments=("WI_INSTITUTIONAL",), skills=("research",),
+                ),
+                AgentPrincipal(
+                    agent_id="different-agent", runtime_version="test-1",
+                    departments=("WI_INSTITUTIONAL",), skills=("research",),
+                ),
+            ],
+            self.database, ttl_seconds=300,
+        )
+        self.journal = DecisionJournal(
+            self.database, self.ledger, owner_id="FGT",
+            runtime_sessions=self.runtime_sessions,
+        )
 
     def tearDown(self):
         self.temp.cleanup()
@@ -205,14 +222,9 @@ class DecisionEnvelopeJournalIntegrationTests(unittest.TestCase):
         self.assertFalse(events[0].payload["execution_authorized"])
 
     def _runtime_session(self, agent_id="agent:proposer", runtime_version="test-1"):
-        principal = AgentPrincipal(
-            agent_id=agent_id, runtime_version=runtime_version,
-            departments=("WI_INSTITUTIONAL",), skills=("research",),
-        )
-        sessions = SessionAuthority(
-            b"z" * 32, [principal], self.database, ttl_seconds=300
-        )
-        return sessions, sessions.issue(agent_id)
+        if runtime_version != "test-1":
+            raise ValueError("This fixture uses the canonical test runtime version")
+        return self.runtime_sessions, self.runtime_sessions.issue(agent_id)
 
     def test_authenticated_envelope_requires_matching_live_proposer_in_transaction(self):
         value = envelope()
