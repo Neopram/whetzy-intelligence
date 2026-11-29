@@ -13,7 +13,9 @@ class FakeSecretManager:
     def __init__(self):
         self.active = "v1"
         self.staged = None
+        self.stage_calls = 0
     def stage_rotation(self):
+        self.stage_calls += 1
         self.staged = ("v2", b"z" * 32)
         return self.staged
     def activate_version(self, version):
@@ -97,6 +99,46 @@ class RuntimeKeyRotationTests(unittest.TestCase):
         self.assertEqual(third["status"],"RESTART_REQUESTED")
         self.assertEqual(process_manager.calls,2)
         self.assertEqual(secret_manager.active,"v2")
+
+    def test_duplicate_operation_id_is_rejected_before_second_secret_stage(self):
+        secret_manager = FakeSecretManager()
+        coordinator = RuntimeKeyRotationCoordinator(self.db,self.ledger,
+            owner_sessions=self.owner_sessions,runtime_sessions=self.runtime_sessions,
+            owner_id="owner",secret_manager=secret_manager,
+            process_manager=FakeProcessManager())
+        coordinator.rotate(owner_session=self.owner_sessions.issue(),
+            operation_id="rotation-once")
+        with self.assertRaisesRegex(ValueError, "single-use"):
+            coordinator.rotate(owner_session=self.owner_sessions.issue(),
+                operation_id="rotation-once")
+        self.assertEqual(secret_manager.stage_calls, 1)
+        with sqlite3.connect(self.db) as db:
+            row = db.execute(
+                "SELECT status,secret_version FROM runtime_key_rotation_operations WHERE operation_id=?",
+                ("rotation-once",),
+            ).fetchone()
+        self.assertEqual(row, ("RESTART_REQUESTED", "v2"))
+
+    def test_secret_stage_failure_is_durably_recorded(self):
+        class FailingSecretManager(FakeSecretManager):
+            def stage_rotation(self):
+                self.stage_calls += 1
+                raise TimeoutError("secret manager unavailable")
+        coordinator = RuntimeKeyRotationCoordinator(self.db,self.ledger,
+            owner_sessions=self.owner_sessions,runtime_sessions=self.runtime_sessions,
+            owner_id="owner",secret_manager=FailingSecretManager(),
+            process_manager=FakeProcessManager())
+        with self.assertRaises(TimeoutError):
+            coordinator.rotate(owner_session=self.owner_sessions.issue(),
+                operation_id="rotation-stage-failure")
+        with sqlite3.connect(self.db) as db:
+            row = db.execute(
+                "SELECT status,secret_version FROM runtime_key_rotation_operations WHERE operation_id=?",
+                ("rotation-stage-failure",),
+            ).fetchone()
+        self.assertEqual(row, ("STAGE_FAILED", "PENDING"))
+        event = self.ledger.list_events(aggregate_id="rotation-stage-failure")
+        self.assertIn("runtime.key_rotation.stage_failed", [item.event_type for item in event])
 
     def test_wrong_owner_cannot_rotate(self):
         coordinator = RuntimeKeyRotationCoordinator(self.db,self.ledger,
