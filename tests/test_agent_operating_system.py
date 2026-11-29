@@ -129,6 +129,8 @@ class AgentOperatingSystemTests(unittest.TestCase):
     def test_mission_contract_rejects_unbounded_scope_and_invalid_timestamps(self):
         with self.assertRaisesRegex(ValueError,"scope_in"):
             mission_contract(scope_in=[])
+        with self.assertRaisesRegex(ValueError,"scope_out"):
+            mission_contract(scope_out=[])
         with self.assertRaisesRegex(ValueError,"deadline"):
             mission_contract(deadline="2026-11-28T12:00:00Z")
         with self.assertRaisesRegex(ValueError,"timezone"):
