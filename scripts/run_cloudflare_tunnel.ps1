@@ -2,147 +2,18 @@
 param(
     [Parameter(Mandatory = $true)]
     [guid]$TunnelId,
+
     [Parameter(Mandatory = $true)]
     [switch]$AccessAppAndOwnerPolicyVerified,
+
     [Parameter(Mandatory = $true)]
-    [ValidatePattern('^[A-Za-z0-9-]{1,63} = (Join-Path $env:LOCALAPPDATA "WI\cloudflared\config.yml"),
-    [string]$Hostname = "wi-console.whetzy.com",
-    [int]$Port = 8765
-)
-
-$ErrorActionPreference = "Stop"
-if (-not $AccessAppAndOwnerPolicyVerified) {
-    throw "Do not start a published tunnel until the exact Cloudflare Access application and Owner-only Allow policy are active. Pass -AccessAppAndOwnerPolicyVerified only after verifying them in the dashboard."
-}
-$Cloudflared = (Get-Command cloudflared -ErrorAction Stop).Source
-$Config = (Resolve-Path -LiteralPath $ConfigPath).Path
-$Yaml = Get-Content -Raw -LiteralPath $Config
-
-if ($Yaml -match "<TUNNEL_UUID>|<WINDOWS_USER>") {
-    throw "Cloudflare config still contains template placeholders."
-}
-if ($Yaml -notmatch "(?m)^\s*tunnel:\s*([0-9a-fA-F-]{36})\s*$") {
-    throw "Cloudflare config must contain one tunnel UUID."
-}
-$ConfiguredTunnelId = [guid]$Matches[1]
-if ($ConfiguredTunnelId -ne $TunnelId) {
-    throw "TunnelId does not match the UUID in config.yml."
-}
-if ($Yaml -notmatch "(?m)^\s*hostname:\s*$([regex]::Escape($Hostname))\s*$") {
-    throw "Tunnel config hostname does not match the approved WI hostname $Hostname."
-}
-if ($Yaml -notmatch "(?m)^\s*httpHostHeader:\s*127\.0\.0\.1:$Port\s*$") {
-    throw "Tunnel config must override the upstream Host to 127.0.0.1:$Port."
-}
-if ($Yaml -notmatch "(?m)^\s*service:\s*http://127\.0\.0\.1:$Port\s*$") {
-    throw "Tunnel origin must point to the loopback-only WI service on port $Port."
-}
-if ([regex]::Matches($Yaml, '(?m)^\s{2}-\s+hostname:').Count -ne 1) {
-    throw "Tunnel config must contain exactly one public hostname ingress."
-}
-if ([regex]::Matches($Yaml, '(?m)^\s{2}-\s+service: http_status:404\s*$CredentialMatch = [regex]::Match($Yaml, '(?m)^\s*credentials-file:\s*["'']?([^\r\n"'']+)["'']?\s*$')
-if (-not $CredentialMatch.Success) {
-    throw "Cloudflare config must contain a credentials-file path."
-}
-$CredentialPath = $CredentialMatch.Groups[1].Value.Trim()
-if (-not (Test-Path -LiteralPath $CredentialPath -PathType Leaf)) {
-    throw "Tunnel credential file not found. Keep the Cloudflare credentials in the protected WI cloudflared directory."
-}
-
-# Restrict the configuration, tunnel credential and account certificate to the current Windows user.
-$Identity = "$env:USERDOMAIN\$env:USERNAME"
-& icacls $Config /inheritance:r /grant:r "$($Identity):F" | Out-Null
-if ($LASTEXITCODE -ne 0) { throw "Could not apply private ACLs to the Tunnel configuration." }
-$AccountCertificate = Join-Path $env:USERPROFILE ".cloudflared\cert.pem"
-if (Test-Path -LiteralPath $AccountCertificate -PathType Leaf) {
-    & icacls $AccountCertificate /inheritance:r /grant:r "$($Identity):F" | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "Could not apply private ACLs to the Cloudflare account certificate." }
-}
-& icacls $CredentialPath /inheritance:r /grant:r "$($Identity):F" | Out-Null
-if ($LASTEXITCODE -ne 0) { throw "Could not apply private ACLs to the Cloudflare tunnel credentials." }
-
-# Validate ingress first. This command does not create DNS routes or modify Cloudflare settings.
-& $Cloudflared --config $Config tunnel ingress validate
-if ($LASTEXITCODE -ne 0) { throw "cloudflared rejected the ingress configuration." }
-
-Write-Host "Owner attested that Cloudflare Access and the Owner-only Allow policy are configured for $Hostname."
-Write-Host "Tunnel ingress requires origin-side Access JWT validation for team '$AccessTeamName' and the supplied application AUD."
-Write-Warning "Keep the WI origin loopback-only. Do not remove the required originRequest.access block."
-Write-Host "Starting Cloudflare Tunnel $TunnelId for $Hostname."
-Write-Host "WI origin: http://127.0.0.1:$Port (loopback only)"
-Write-Host "Press Ctrl+C to stop the tunnel."
-& $Cloudflared --config $Config tunnel run $TunnelId
-if ($LASTEXITCODE -ne 0) { throw "cloudflared exited with code $LASTEXITCODE" }
-)]
+    [ValidatePattern('^[A-Za-z0-9-]{1,63}$')]
     [string]$AccessTeamName,
+
     [Parameter(Mandatory = $true)]
-    [ValidatePattern('^[A-Za-z0-9._-]{1,256} = (Join-Path $env:LOCALAPPDATA "WI\cloudflared\config.yml"),
-    [string]$Hostname = "wi-console.whetzy.com",
-    [int]$Port = 8765
-)
-
-$ErrorActionPreference = "Stop"
-if (-not $AccessAppAndOwnerPolicyVerified) {
-    throw "Do not start a published tunnel until the exact Cloudflare Access application and Owner-only Allow policy are active. Pass -AccessAppAndOwnerPolicyVerified only after verifying them in the dashboard."
-}
-$Cloudflared = (Get-Command cloudflared -ErrorAction Stop).Source
-$Config = (Resolve-Path -LiteralPath $ConfigPath).Path
-$Yaml = Get-Content -Raw -LiteralPath $Config
-
-if ($Yaml -match "<TUNNEL_UUID>|<WINDOWS_USER>") {
-    throw "Cloudflare config still contains template placeholders."
-}
-if ($Yaml -notmatch "(?m)^\s*tunnel:\s*([0-9a-fA-F-]{36})\s*$") {
-    throw "Cloudflare config must contain one tunnel UUID."
-}
-$ConfiguredTunnelId = [guid]$Matches[1]
-if ($ConfiguredTunnelId -ne $TunnelId) {
-    throw "TunnelId does not match the UUID in config.yml."
-}
-if ($Yaml -notmatch "(?m)^\s*hostname:\s*$([regex]::Escape($Hostname))\s*$") {
-    throw "Tunnel config hostname does not match the approved WI hostname $Hostname."
-}
-if ($Yaml -notmatch "(?m)^\s*httpHostHeader:\s*127\.0\.0\.1:$Port\s*$") {
-    throw "Tunnel config must override the upstream Host to 127.0.0.1:$Port."
-}
-if ($Yaml -notmatch "(?m)^\s*service:\s*http://127\.0\.0\.1:$Port\s*$") {
-    throw "Tunnel origin must point to the loopback-only WI service on port $Port."
-}
-
-$CredentialMatch = [regex]::Match($Yaml, '(?m)^\s*credentials-file:\s*["'']?([^\r\n"'']+)["'']?\s*$')
-if (-not $CredentialMatch.Success) {
-    throw "Cloudflare config must contain a credentials-file path."
-}
-$CredentialPath = $CredentialMatch.Groups[1].Value.Trim()
-if (-not (Test-Path -LiteralPath $CredentialPath -PathType Leaf)) {
-    throw "Tunnel credential file not found. Keep the Cloudflare credentials in the protected WI cloudflared directory."
-}
-
-# Restrict the configuration, tunnel credential and account certificate to the current Windows user.
-$Identity = "$env:USERDOMAIN\$env:USERNAME"
-& icacls $Config /inheritance:r /grant:r "$($Identity):F" | Out-Null
-if ($LASTEXITCODE -ne 0) { throw "Could not apply private ACLs to the Tunnel configuration." }
-$AccountCertificate = Join-Path $env:USERPROFILE ".cloudflared\cert.pem"
-if (Test-Path -LiteralPath $AccountCertificate -PathType Leaf) {
-    & icacls $AccountCertificate /inheritance:r /grant:r "$($Identity):F" | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "Could not apply private ACLs to the Cloudflare account certificate." }
-}
-& icacls $CredentialPath /inheritance:r /grant:r "$($Identity):F" | Out-Null
-if ($LASTEXITCODE -ne 0) { throw "Could not apply private ACLs to the Cloudflare tunnel credentials." }
-
-# Validate ingress first. This command does not create DNS routes or modify Cloudflare settings.
-& $Cloudflared --config $Config tunnel ingress validate
-if ($LASTEXITCODE -ne 0) { throw "cloudflared rejected the ingress configuration." }
-
-Write-Host "Owner attested that Cloudflare Access and the Owner-only Allow policy are configured for $Hostname."
-Write-Warning "Keep the WI origin loopback-only. Enable Protect with Access validation at the origin if available for this Tunnel type."
-Write-Host "Starting Cloudflare Tunnel $TunnelId for $Hostname."
-Write-Host "WI origin: http://127.0.0.1:$Port (loopback only)"
-Write-Host "Press Ctrl+C to stop the tunnel."
-& $Cloudflared --config $Config tunnel run $TunnelId
-if ($LASTEXITCODE -ne 0) { throw "cloudflared exited with code $LASTEXITCODE" }
-)]
+    [ValidatePattern('^[A-Za-z0-9._-]{1,256}$')]
     [string]$AccessApplicationAudienceTag,
+
     [string]$ConfigPath = (Join-Path $env:LOCALAPPDATA "WI\cloudflared\config.yml"),
     [string]$Hostname = "wi-console.whetzy.com",
     [int]$Port = 8765
@@ -152,406 +23,103 @@ $ErrorActionPreference = "Stop"
 if (-not $AccessAppAndOwnerPolicyVerified) {
     throw "Do not start a published tunnel until the exact Cloudflare Access application and Owner-only Allow policy are active. Pass -AccessAppAndOwnerPolicyVerified only after verifying them in the dashboard."
 }
-$Cloudflared = (Get-Command cloudflared -ErrorAction Stop).Source
+if ($Port -lt 1 -or $Port -gt 65535) {
+    throw "Port must be between 1 and 65535."
+}
+
+$Cloudflared = Get-Command "cloudflared.exe" -ErrorAction SilentlyContinue
+if (-not $Cloudflared) {
+    $Cloudflared = Get-Command "cloudflared" -ErrorAction Stop
+}
 $Config = (Resolve-Path -LiteralPath $ConfigPath).Path
 $Yaml = Get-Content -Raw -LiteralPath $Config
 
-if ($Yaml -match "<TUNNEL_UUID>|<WINDOWS_USER>") {
+if ($Yaml -match "<TUNNEL_UUID>|<WINDOWS_USER>|<CLOUDFLARE_TEAM_NAME>|<ACCESS_APPLICATION_AUD>") {
     throw "Cloudflare config still contains template placeholders."
 }
-if ($Yaml -notmatch "(?m)^\s*tunnel:\s*([0-9a-fA-F-]{36})\s*$") {
-    throw "Cloudflare config must contain one tunnel UUID."
+if ($Yaml -notmatch "(?m)^tunnel:\s*([0-9a-fA-F-]{36})\s*$") {
+    throw "Tunnel config must contain exactly one Tunnel UUID."
 }
 $ConfiguredTunnelId = [guid]$Matches[1]
 if ($ConfiguredTunnelId -ne $TunnelId) {
     throw "TunnelId does not match the UUID in config.yml."
 }
-if ($Yaml -notmatch "(?m)^\s*hostname:\s*$([regex]::Escape($Hostname))\s*$") {
-    throw "Tunnel config hostname does not match the approved WI hostname $Hostname."
+
+$HostnamePattern = "(?m)^[ \t]{2}-[ \t]+hostname:[ \t]*$([regex]::Escape($Hostname))[ \t]*$"
+if ([regex]::Matches($Yaml, $HostnamePattern).Count -ne 1) {
+    throw "Tunnel config must contain exactly one ingress for hostname $Hostname."
 }
-if ($Yaml -notmatch "(?m)^\s*httpHostHeader:\s*127\.0\.0\.1:$Port\s*$") {
+$ServicePattern = "(?m)^[ \t]+service:[ \t]*http://127\.0\.0\.1:$Port[ \t]*$"
+if ([regex]::Matches($Yaml, $ServicePattern).Count -ne 1) {
+    throw "Tunnel origin must point only to http://127.0.0.1:$Port."
+}
+$HostHeaderPattern = "(?m)^[ \t]+httpHostHeader:[ \t]*127\.0\.0\.1:$Port[ \t]*$"
+if ([regex]::Matches($Yaml, $HostHeaderPattern).Count -ne 1) {
     throw "Tunnel config must override the upstream Host to 127.0.0.1:$Port."
 }
-if ($Yaml -notmatch "(?m)^\s*service:\s*http://127\.0\.0\.1:$Port\s*$") {
-    throw "Tunnel origin must point to the loopback-only WI service on port $Port."
+if ([regex]::Matches($Yaml, '(?m)^[ \t]{2}-[ \t]+hostname:').Count -ne 1) {
+    throw "Tunnel config must not expose any additional hostname."
 }
-
-$CredentialMatch = [regex]::Match($Yaml, '(?m)^\s*credentials-file:\s*["'']?([^\r\n"'']+)["'']?\s*$')
-if (-not $CredentialMatch.Success) {
-    throw "Cloudflare config must contain a credentials-file path."
-}
-$CredentialPath = $CredentialMatch.Groups[1].Value.Trim()
-if (-not (Test-Path -LiteralPath $CredentialPath -PathType Leaf)) {
-    throw "Tunnel credential file not found. Keep the Cloudflare credentials in the protected WI cloudflared directory."
-}
-
-# Restrict the configuration, tunnel credential and account certificate to the current Windows user.
-$Identity = "$env:USERDOMAIN\$env:USERNAME"
-& icacls $Config /inheritance:r /grant:r "$($Identity):F" | Out-Null
-if ($LASTEXITCODE -ne 0) { throw "Could not apply private ACLs to the Tunnel configuration." }
-$AccountCertificate = Join-Path $env:USERPROFILE ".cloudflared\cert.pem"
-if (Test-Path -LiteralPath $AccountCertificate -PathType Leaf) {
-    & icacls $AccountCertificate /inheritance:r /grant:r "$($Identity):F" | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "Could not apply private ACLs to the Cloudflare account certificate." }
-}
-& icacls $CredentialPath /inheritance:r /grant:r "$($Identity):F" | Out-Null
-if ($LASTEXITCODE -ne 0) { throw "Could not apply private ACLs to the Cloudflare tunnel credentials." }
-
-# Validate ingress first. This command does not create DNS routes or modify Cloudflare settings.
-& $Cloudflared --config $Config tunnel ingress validate
-if ($LASTEXITCODE -ne 0) { throw "cloudflared rejected the ingress configuration." }
-
-Write-Host "Owner attested that Cloudflare Access and the Owner-only Allow policy are configured for $Hostname."
-Write-Warning "Keep the WI origin loopback-only. Enable Protect with Access validation at the origin if available for this Tunnel type."
-Write-Host "Starting Cloudflare Tunnel $TunnelId for $Hostname."
-Write-Host "WI origin: http://127.0.0.1:$Port (loopback only)"
-Write-Host "Press Ctrl+C to stop the tunnel."
-& $Cloudflared --config $Config tunnel run $TunnelId
-if ($LASTEXITCODE -ne 0) { throw "cloudflared exited with code $LASTEXITCODE" }
-).Count -ne 1) {
+if ([regex]::Matches($Yaml, '(?m)^[ \t]{2}-[ \t]+service:[ \t]*http_status:404[ \t]*$').Count -ne 1) {
     throw "Tunnel config must end with exactly one catch-all 404 ingress."
 }
-if ([regex]::Matches($Yaml, '(?m)^\s+required: true\s*$CredentialMatch = [regex]::Match($Yaml, '(?m)^\s*credentials-file:\s*["'']?([^\r\n"'']+)["'']?\s*$')
-if (-not $CredentialMatch.Success) {
-    throw "Cloudflare config must contain a credentials-file path."
-}
-$CredentialPath = $CredentialMatch.Groups[1].Value.Trim()
-if (-not (Test-Path -LiteralPath $CredentialPath -PathType Leaf)) {
-    throw "Tunnel credential file not found. Keep the Cloudflare credentials in the protected WI cloudflared directory."
-}
 
-# Restrict the configuration, tunnel credential and account certificate to the current Windows user.
-$Identity = "$env:USERDOMAIN\$env:USERNAME"
-& icacls $Config /inheritance:r /grant:r "$($Identity):F" | Out-Null
-if ($LASTEXITCODE -ne 0) { throw "Could not apply private ACLs to the Tunnel configuration." }
-$AccountCertificate = Join-Path $env:USERPROFILE ".cloudflared\cert.pem"
-if (Test-Path -LiteralPath $AccountCertificate -PathType Leaf) {
-    & icacls $AccountCertificate /inheritance:r /grant:r "$($Identity):F" | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "Could not apply private ACLs to the Cloudflare account certificate." }
-}
-& icacls $CredentialPath /inheritance:r /grant:r "$($Identity):F" | Out-Null
-if ($LASTEXITCODE -ne 0) { throw "Could not apply private ACLs to the Cloudflare tunnel credentials." }
-
-# Validate ingress first. This command does not create DNS routes or modify Cloudflare settings.
-& $Cloudflared --config $Config tunnel ingress validate
-if ($LASTEXITCODE -ne 0) { throw "cloudflared rejected the ingress configuration." }
-
-Write-Host "Owner attested that Cloudflare Access and the Owner-only Allow policy are configured for $Hostname."
-Write-Warning "Keep the WI origin loopback-only. Enable Protect with Access validation at the origin if available for this Tunnel type."
-Write-Host "Starting Cloudflare Tunnel $TunnelId for $Hostname."
-Write-Host "WI origin: http://127.0.0.1:$Port (loopback only)"
-Write-Host "Press Ctrl+C to stop the tunnel."
-& $Cloudflared --config $Config tunnel run $TunnelId
-if ($LASTEXITCODE -ne 0) { throw "cloudflared exited with code $LASTEXITCODE" }
-)]
-    [string]$AccessTeamName,
-    [Parameter(Mandatory = $true)]
-    [ValidatePattern('^[A-Za-z0-9._-]{1,256} = (Join-Path $env:LOCALAPPDATA "WI\cloudflared\config.yml"),
-    [string]$Hostname = "wi-console.whetzy.com",
-    [int]$Port = 8765
-)
-
-$ErrorActionPreference = "Stop"
-if (-not $AccessAppAndOwnerPolicyVerified) {
-    throw "Do not start a published tunnel until the exact Cloudflare Access application and Owner-only Allow policy are active. Pass -AccessAppAndOwnerPolicyVerified only after verifying them in the dashboard."
-}
-$Cloudflared = (Get-Command cloudflared -ErrorAction Stop).Source
-$Config = (Resolve-Path -LiteralPath $ConfigPath).Path
-$Yaml = Get-Content -Raw -LiteralPath $Config
-
-if ($Yaml -match "<TUNNEL_UUID>|<WINDOWS_USER>") {
-    throw "Cloudflare config still contains template placeholders."
-}
-if ($Yaml -notmatch "(?m)^\s*tunnel:\s*([0-9a-fA-F-]{36})\s*$") {
-    throw "Cloudflare config must contain one tunnel UUID."
-}
-$ConfiguredTunnelId = [guid]$Matches[1]
-if ($ConfiguredTunnelId -ne $TunnelId) {
-    throw "TunnelId does not match the UUID in config.yml."
-}
-if ($Yaml -notmatch "(?m)^\s*hostname:\s*$([regex]::Escape($Hostname))\s*$") {
-    throw "Tunnel config hostname does not match the approved WI hostname $Hostname."
-}
-if ($Yaml -notmatch "(?m)^\s*httpHostHeader:\s*127\.0\.0\.1:$Port\s*$") {
-    throw "Tunnel config must override the upstream Host to 127.0.0.1:$Port."
-}
-if ($Yaml -notmatch "(?m)^\s*service:\s*http://127\.0\.0\.1:$Port\s*$") {
-    throw "Tunnel origin must point to the loopback-only WI service on port $Port."
-}
-
-$CredentialMatch = [regex]::Match($Yaml, '(?m)^\s*credentials-file:\s*["'']?([^\r\n"'']+)["'']?\s*$')
-if (-not $CredentialMatch.Success) {
-    throw "Cloudflare config must contain a credentials-file path."
-}
-$CredentialPath = $CredentialMatch.Groups[1].Value.Trim()
-if (-not (Test-Path -LiteralPath $CredentialPath -PathType Leaf)) {
-    throw "Tunnel credential file not found. Keep the Cloudflare credentials in the protected WI cloudflared directory."
-}
-
-# Restrict the configuration, tunnel credential and account certificate to the current Windows user.
-$Identity = "$env:USERDOMAIN\$env:USERNAME"
-& icacls $Config /inheritance:r /grant:r "$($Identity):F" | Out-Null
-if ($LASTEXITCODE -ne 0) { throw "Could not apply private ACLs to the Tunnel configuration." }
-$AccountCertificate = Join-Path $env:USERPROFILE ".cloudflared\cert.pem"
-if (Test-Path -LiteralPath $AccountCertificate -PathType Leaf) {
-    & icacls $AccountCertificate /inheritance:r /grant:r "$($Identity):F" | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "Could not apply private ACLs to the Cloudflare account certificate." }
-}
-& icacls $CredentialPath /inheritance:r /grant:r "$($Identity):F" | Out-Null
-if ($LASTEXITCODE -ne 0) { throw "Could not apply private ACLs to the Cloudflare tunnel credentials." }
-
-# Validate ingress first. This command does not create DNS routes or modify Cloudflare settings.
-& $Cloudflared --config $Config tunnel ingress validate
-if ($LASTEXITCODE -ne 0) { throw "cloudflared rejected the ingress configuration." }
-
-Write-Host "Owner attested that Cloudflare Access and the Owner-only Allow policy are configured for $Hostname."
-Write-Warning "Keep the WI origin loopback-only. Enable Protect with Access validation at the origin if available for this Tunnel type."
-Write-Host "Starting Cloudflare Tunnel $TunnelId for $Hostname."
-Write-Host "WI origin: http://127.0.0.1:$Port (loopback only)"
-Write-Host "Press Ctrl+C to stop the tunnel."
-& $Cloudflared --config $Config tunnel run $TunnelId
-if ($LASTEXITCODE -ne 0) { throw "cloudflared exited with code $LASTEXITCODE" }
-)]
-    [string]$AccessApplicationAudienceTag,
-    [string]$ConfigPath = (Join-Path $env:LOCALAPPDATA "WI\cloudflared\config.yml"),
-    [string]$Hostname = "wi-console.whetzy.com",
-    [int]$Port = 8765
-)
-
-$ErrorActionPreference = "Stop"
-if (-not $AccessAppAndOwnerPolicyVerified) {
-    throw "Do not start a published tunnel until the exact Cloudflare Access application and Owner-only Allow policy are active. Pass -AccessAppAndOwnerPolicyVerified only after verifying them in the dashboard."
-}
-$Cloudflared = (Get-Command cloudflared -ErrorAction Stop).Source
-$Config = (Resolve-Path -LiteralPath $ConfigPath).Path
-$Yaml = Get-Content -Raw -LiteralPath $Config
-
-if ($Yaml -match "<TUNNEL_UUID>|<WINDOWS_USER>") {
-    throw "Cloudflare config still contains template placeholders."
-}
-if ($Yaml -notmatch "(?m)^\s*tunnel:\s*([0-9a-fA-F-]{36})\s*$") {
-    throw "Cloudflare config must contain one tunnel UUID."
-}
-$ConfiguredTunnelId = [guid]$Matches[1]
-if ($ConfiguredTunnelId -ne $TunnelId) {
-    throw "TunnelId does not match the UUID in config.yml."
-}
-if ($Yaml -notmatch "(?m)^\s*hostname:\s*$([regex]::Escape($Hostname))\s*$") {
-    throw "Tunnel config hostname does not match the approved WI hostname $Hostname."
-}
-if ($Yaml -notmatch "(?m)^\s*httpHostHeader:\s*127\.0\.0\.1:$Port\s*$") {
-    throw "Tunnel config must override the upstream Host to 127.0.0.1:$Port."
-}
-if ($Yaml -notmatch "(?m)^\s*service:\s*http://127\.0\.0\.1:$Port\s*$") {
-    throw "Tunnel origin must point to the loopback-only WI service on port $Port."
-}
-
-$CredentialMatch = [regex]::Match($Yaml, '(?m)^\s*credentials-file:\s*["'']?([^\r\n"'']+)["'']?\s*$')
-if (-not $CredentialMatch.Success) {
-    throw "Cloudflare config must contain a credentials-file path."
-}
-$CredentialPath = $CredentialMatch.Groups[1].Value.Trim()
-if (-not (Test-Path -LiteralPath $CredentialPath -PathType Leaf)) {
-    throw "Tunnel credential file not found. Keep the Cloudflare credentials in the protected WI cloudflared directory."
-}
-
-# Restrict the configuration, tunnel credential and account certificate to the current Windows user.
-$Identity = "$env:USERDOMAIN\$env:USERNAME"
-& icacls $Config /inheritance:r /grant:r "$($Identity):F" | Out-Null
-if ($LASTEXITCODE -ne 0) { throw "Could not apply private ACLs to the Tunnel configuration." }
-$AccountCertificate = Join-Path $env:USERPROFILE ".cloudflared\cert.pem"
-if (Test-Path -LiteralPath $AccountCertificate -PathType Leaf) {
-    & icacls $AccountCertificate /inheritance:r /grant:r "$($Identity):F" | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "Could not apply private ACLs to the Cloudflare account certificate." }
-}
-& icacls $CredentialPath /inheritance:r /grant:r "$($Identity):F" | Out-Null
-if ($LASTEXITCODE -ne 0) { throw "Could not apply private ACLs to the Cloudflare tunnel credentials." }
-
-# Validate ingress first. This command does not create DNS routes or modify Cloudflare settings.
-& $Cloudflared --config $Config tunnel ingress validate
-if ($LASTEXITCODE -ne 0) { throw "cloudflared rejected the ingress configuration." }
-
-Write-Host "Owner attested that Cloudflare Access and the Owner-only Allow policy are configured for $Hostname."
-Write-Warning "Keep the WI origin loopback-only. Enable Protect with Access validation at the origin if available for this Tunnel type."
-Write-Host "Starting Cloudflare Tunnel $TunnelId for $Hostname."
-Write-Host "WI origin: http://127.0.0.1:$Port (loopback only)"
-Write-Host "Press Ctrl+C to stop the tunnel."
-& $Cloudflared --config $Config tunnel run $TunnelId
-if ($LASTEXITCODE -ne 0) { throw "cloudflared exited with code $LASTEXITCODE" }
-).Count -ne 1) {
+$AccessRequiredPattern = '(?m)^[ \t]+required:[ \t]*true[ \t]*$'
+if ([regex]::Matches($Yaml, $AccessRequiredPattern).Count -ne 1) {
     throw "Tunnel config must require Cloudflare Access JWT validation at the origin."
 }
-if ([regex]::Matches($Yaml, "(?m)^\s+teamName:\s*$([regex]::Escape($AccessTeamName))\s*$").Count -ne 1) {
+$TeamPattern = "(?m)^[ \t]+teamName:[ \t]*$([regex]::Escape($AccessTeamName))[ \t]*$"
+if ([regex]::Matches($Yaml, $TeamPattern).Count -ne 1) {
     throw "Tunnel config teamName does not match the Access team supplied to this runner."
 }
-if ([regex]::Matches($Yaml, "(?m)^\s+-\s*$([regex]::Escape($AccessApplicationAudienceTag))\s*$").Count -ne 1) {
+$AudiencePattern = "(?m)^[ \t]+-[ \t]+$([regex]::Escape($AccessApplicationAudienceTag))[ \t]*$"
+if ([regex]::Matches($Yaml, $AudiencePattern).Count -ne 1) {
     throw "Tunnel config audTag does not match the Access application audience supplied to this runner."
 }
 
-$CredentialMatch = [regex]::Match($Yaml, '(?m)^\s*credentials-file:\s*["'']?([^\r\n"'']+)["'']?\s*$')
+$CredentialMatch = [regex]::Match($Yaml, '(?m)^credentials-file:[ \t]*''([^\r\n'']+)''[ \t]*$')
 if (-not $CredentialMatch.Success) {
-    throw "Cloudflare config must contain a credentials-file path."
+    throw "Tunnel config must contain one single-quoted credentials-file path."
 }
-$CredentialPath = $CredentialMatch.Groups[1].Value.Trim()
-if (-not (Test-Path -LiteralPath $CredentialPath -PathType Leaf)) {
-    throw "Tunnel credential file not found. Keep the Cloudflare credentials in the protected WI cloudflared directory."
-}
-
-# Restrict the configuration, tunnel credential and account certificate to the current Windows user.
-$Identity = "$env:USERDOMAIN\$env:USERNAME"
-& icacls $Config /inheritance:r /grant:r "$($Identity):F" | Out-Null
-if ($LASTEXITCODE -ne 0) { throw "Could not apply private ACLs to the Tunnel configuration." }
-$AccountCertificate = Join-Path $env:USERPROFILE ".cloudflared\cert.pem"
-if (Test-Path -LiteralPath $AccountCertificate -PathType Leaf) {
-    & icacls $AccountCertificate /inheritance:r /grant:r "$($Identity):F" | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "Could not apply private ACLs to the Cloudflare account certificate." }
-}
-& icacls $CredentialPath /inheritance:r /grant:r "$($Identity):F" | Out-Null
-if ($LASTEXITCODE -ne 0) { throw "Could not apply private ACLs to the Cloudflare tunnel credentials." }
-
-# Validate ingress first. This command does not create DNS routes or modify Cloudflare settings.
-& $Cloudflared --config $Config tunnel ingress validate
-if ($LASTEXITCODE -ne 0) { throw "cloudflared rejected the ingress configuration." }
-
-Write-Host "Owner attested that Cloudflare Access and the Owner-only Allow policy are configured for $Hostname."
-Write-Warning "Keep the WI origin loopback-only. Enable Protect with Access validation at the origin if available for this Tunnel type."
-Write-Host "Starting Cloudflare Tunnel $TunnelId for $Hostname."
-Write-Host "WI origin: http://127.0.0.1:$Port (loopback only)"
-Write-Host "Press Ctrl+C to stop the tunnel."
-& $Cloudflared --config $Config tunnel run $TunnelId
-if ($LASTEXITCODE -ne 0) { throw "cloudflared exited with code $LASTEXITCODE" }
-)]
-    [string]$AccessTeamName,
-    [Parameter(Mandatory = $true)]
-    [ValidatePattern('^[A-Za-z0-9._-]{1,256} = (Join-Path $env:LOCALAPPDATA "WI\cloudflared\config.yml"),
-    [string]$Hostname = "wi-console.whetzy.com",
-    [int]$Port = 8765
+$CredentialPath = [System.IO.Path]::GetFullPath($CredentialMatch.Groups[1].Value.Trim())
+$ExpectedCredentialPath = [System.IO.Path]::GetFullPath(
+    (Join-Path $env:LOCALAPPDATA "WI\cloudflared\$TunnelId.json")
 )
-
-$ErrorActionPreference = "Stop"
-if (-not $AccessAppAndOwnerPolicyVerified) {
-    throw "Do not start a published tunnel until the exact Cloudflare Access application and Owner-only Allow policy are active. Pass -AccessAppAndOwnerPolicyVerified only after verifying them in the dashboard."
+if (-not $CredentialPath.Equals($ExpectedCredentialPath, [System.StringComparison]::OrdinalIgnoreCase)) {
+    throw "Tunnel credentials must be stored in the protected WI cloudflared directory."
 }
-$Cloudflared = (Get-Command cloudflared -ErrorAction Stop).Source
-$Config = (Resolve-Path -LiteralPath $ConfigPath).Path
-$Yaml = Get-Content -Raw -LiteralPath $Config
-
-if ($Yaml -match "<TUNNEL_UUID>|<WINDOWS_USER>") {
-    throw "Cloudflare config still contains template placeholders."
-}
-if ($Yaml -notmatch "(?m)^\s*tunnel:\s*([0-9a-fA-F-]{36})\s*$") {
-    throw "Cloudflare config must contain one tunnel UUID."
-}
-$ConfiguredTunnelId = [guid]$Matches[1]
-if ($ConfiguredTunnelId -ne $TunnelId) {
-    throw "TunnelId does not match the UUID in config.yml."
-}
-if ($Yaml -notmatch "(?m)^\s*hostname:\s*$([regex]::Escape($Hostname))\s*$") {
-    throw "Tunnel config hostname does not match the approved WI hostname $Hostname."
-}
-if ($Yaml -notmatch "(?m)^\s*httpHostHeader:\s*127\.0\.0\.1:$Port\s*$") {
-    throw "Tunnel config must override the upstream Host to 127.0.0.1:$Port."
-}
-if ($Yaml -notmatch "(?m)^\s*service:\s*http://127\.0\.0\.1:$Port\s*$") {
-    throw "Tunnel origin must point to the loopback-only WI service on port $Port."
-}
-
-$CredentialMatch = [regex]::Match($Yaml, '(?m)^\s*credentials-file:\s*["'']?([^\r\n"'']+)["'']?\s*$')
-if (-not $CredentialMatch.Success) {
-    throw "Cloudflare config must contain a credentials-file path."
-}
-$CredentialPath = $CredentialMatch.Groups[1].Value.Trim()
 if (-not (Test-Path -LiteralPath $CredentialPath -PathType Leaf)) {
-    throw "Tunnel credential file not found. Keep the Cloudflare credentials in the protected WI cloudflared directory."
+    throw "Tunnel credential file not found: $CredentialPath"
+}
+$CredentialJson = Get-Content -Raw -LiteralPath $CredentialPath | ConvertFrom-Json
+if ([guid]$CredentialJson.TunnelID -ne $TunnelId) {
+    throw "Tunnel credential JSON does not match the TunnelId."
 }
 
-# Restrict the configuration, tunnel credential and account certificate to the current Windows user.
 $Identity = "$env:USERDOMAIN\$env:USERNAME"
-& icacls $Config /inheritance:r /grant:r "$($Identity):F" | Out-Null
-if ($LASTEXITCODE -ne 0) { throw "Could not apply private ACLs to the Tunnel configuration." }
 $AccountCertificate = Join-Path $env:USERPROFILE ".cloudflared\cert.pem"
-if (Test-Path -LiteralPath $AccountCertificate -PathType Leaf) {
-    & icacls $AccountCertificate /inheritance:r /grant:r "$($Identity):F" | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "Could not apply private ACLs to the Cloudflare account certificate." }
+if (-not (Test-Path -LiteralPath $AccountCertificate -PathType Leaf)) {
+    throw "Cloudflare account certificate not found. Run 'cloudflared tunnel login' before starting the locally-managed Tunnel."
 }
-& icacls $CredentialPath /inheritance:r /grant:r "$($Identity):F" | Out-Null
-if ($LASTEXITCODE -ne 0) { throw "Could not apply private ACLs to the Cloudflare tunnel credentials." }
+foreach ($ProtectedFile in @($Config, $CredentialPath, $AccountCertificate)) {
+    & icacls $ProtectedFile /inheritance:r /grant:r "$($Identity):F" | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        throw "Could not apply private ACLs to $ProtectedFile"
+    }
+}
 
-# Validate ingress first. This command does not create DNS routes or modify Cloudflare settings.
-& $Cloudflared --config $Config tunnel ingress validate
-if ($LASTEXITCODE -ne 0) { throw "cloudflared rejected the ingress configuration." }
+# Validate the same protected config that will be used to start the Tunnel.
+& $Cloudflared.Source tunnel --config $Config ingress validate
+if ($LASTEXITCODE -ne 0) {
+    throw "cloudflared rejected the ingress configuration."
+}
 
 Write-Host "Owner attested that Cloudflare Access and the Owner-only Allow policy are configured for $Hostname."
-Write-Warning "Keep the WI origin loopback-only. Enable Protect with Access validation at the origin if available for this Tunnel type."
+Write-Host "cloudflared will validate Access JWTs for team '$AccessTeamName' and the supplied application AUD."
 Write-Host "Starting Cloudflare Tunnel $TunnelId for $Hostname."
 Write-Host "WI origin: http://127.0.0.1:$Port (loopback only)"
 Write-Host "Press Ctrl+C to stop the tunnel."
-& $Cloudflared --config $Config tunnel run $TunnelId
-if ($LASTEXITCODE -ne 0) { throw "cloudflared exited with code $LASTEXITCODE" }
-)]
-    [string]$AccessApplicationAudienceTag,
-    [string]$ConfigPath = (Join-Path $env:LOCALAPPDATA "WI\cloudflared\config.yml"),
-    [string]$Hostname = "wi-console.whetzy.com",
-    [int]$Port = 8765
-)
-
-$ErrorActionPreference = "Stop"
-if (-not $AccessAppAndOwnerPolicyVerified) {
-    throw "Do not start a published tunnel until the exact Cloudflare Access application and Owner-only Allow policy are active. Pass -AccessAppAndOwnerPolicyVerified only after verifying them in the dashboard."
+& $Cloudflared.Source tunnel --config $Config run $TunnelId
+if ($LASTEXITCODE -ne 0) {
+    throw "cloudflared exited with code $LASTEXITCODE."
 }
-$Cloudflared = (Get-Command cloudflared -ErrorAction Stop).Source
-$Config = (Resolve-Path -LiteralPath $ConfigPath).Path
-$Yaml = Get-Content -Raw -LiteralPath $Config
-
-if ($Yaml -match "<TUNNEL_UUID>|<WINDOWS_USER>") {
-    throw "Cloudflare config still contains template placeholders."
-}
-if ($Yaml -notmatch "(?m)^\s*tunnel:\s*([0-9a-fA-F-]{36})\s*$") {
-    throw "Cloudflare config must contain one tunnel UUID."
-}
-$ConfiguredTunnelId = [guid]$Matches[1]
-if ($ConfiguredTunnelId -ne $TunnelId) {
-    throw "TunnelId does not match the UUID in config.yml."
-}
-if ($Yaml -notmatch "(?m)^\s*hostname:\s*$([regex]::Escape($Hostname))\s*$") {
-    throw "Tunnel config hostname does not match the approved WI hostname $Hostname."
-}
-if ($Yaml -notmatch "(?m)^\s*httpHostHeader:\s*127\.0\.0\.1:$Port\s*$") {
-    throw "Tunnel config must override the upstream Host to 127.0.0.1:$Port."
-}
-if ($Yaml -notmatch "(?m)^\s*service:\s*http://127\.0\.0\.1:$Port\s*$") {
-    throw "Tunnel origin must point to the loopback-only WI service on port $Port."
-}
-
-$CredentialMatch = [regex]::Match($Yaml, '(?m)^\s*credentials-file:\s*["'']?([^\r\n"'']+)["'']?\s*$')
-if (-not $CredentialMatch.Success) {
-    throw "Cloudflare config must contain a credentials-file path."
-}
-$CredentialPath = $CredentialMatch.Groups[1].Value.Trim()
-if (-not (Test-Path -LiteralPath $CredentialPath -PathType Leaf)) {
-    throw "Tunnel credential file not found. Keep the Cloudflare credentials in the protected WI cloudflared directory."
-}
-
-# Restrict the configuration, tunnel credential and account certificate to the current Windows user.
-$Identity = "$env:USERDOMAIN\$env:USERNAME"
-& icacls $Config /inheritance:r /grant:r "$($Identity):F" | Out-Null
-if ($LASTEXITCODE -ne 0) { throw "Could not apply private ACLs to the Tunnel configuration." }
-$AccountCertificate = Join-Path $env:USERPROFILE ".cloudflared\cert.pem"
-if (Test-Path -LiteralPath $AccountCertificate -PathType Leaf) {
-    & icacls $AccountCertificate /inheritance:r /grant:r "$($Identity):F" | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "Could not apply private ACLs to the Cloudflare account certificate." }
-}
-& icacls $CredentialPath /inheritance:r /grant:r "$($Identity):F" | Out-Null
-if ($LASTEXITCODE -ne 0) { throw "Could not apply private ACLs to the Cloudflare tunnel credentials." }
-
-# Validate ingress first. This command does not create DNS routes or modify Cloudflare settings.
-& $Cloudflared --config $Config tunnel ingress validate
-if ($LASTEXITCODE -ne 0) { throw "cloudflared rejected the ingress configuration." }
-
-Write-Host "Owner attested that Cloudflare Access and the Owner-only Allow policy are configured for $Hostname."
-Write-Warning "Keep the WI origin loopback-only. Enable Protect with Access validation at the origin if available for this Tunnel type."
-Write-Host "Starting Cloudflare Tunnel $TunnelId for $Hostname."
-Write-Host "WI origin: http://127.0.0.1:$Port (loopback only)"
-Write-Host "Press Ctrl+C to stop the tunnel."
-& $Cloudflared --config $Config tunnel run $TunnelId
-if ($LASTEXITCODE -ne 0) { throw "cloudflared exited with code $LASTEXITCODE" }
