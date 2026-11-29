@@ -479,8 +479,22 @@ The WI OS child branch adds provider invocation uncertainty handling: adapter-in
 See WI OS Constitution, Evolutionary Programme, Local-First Runbook, Provider Outcome Integrity, Reviewer Reservation and JARVIS Pipeline integration records.
 
 
-## 16. JARVIS Contract-to-Plan implementation correction — 2026-11-29
+## 16. Current implementation corrections — assignment, JARVIS and runtime — 2026-11-29
 
 The current PR #27 parent includes the authenticated MissionContract-to-plan bridge, canonical dispatcher persistence, explicit task-to-scope/deliverable bindings, append-only plan content, exact DAG antichain limit, Owner dispatch-time revalidation and runtime MissionContract tool allowlisting. The earlier section 15 statements that mission persistence, digest-bound plan preview and dispatch handoff remain future work are superseded by this section.
 
 The implementation remains PARTIAL / NOT ACCEPTED until exact-SHA bridge/dispatcher/runtime tests, full suite, independent review, recovery tests and end-to-end approval/status UX are completed. Natural-language interpretation, team optimizer, reviewer reservation, runtime-wide mission resource limits and progress supervision remain open.
+
+
+### Skill-evidence finding superseded by later PR #27 implementation
+
+The original source-audit findings in sections 3.2 and 3.3 correctly describe the inspected pre-implementation baseline, but are no longer the current code state for dispatch-time skill freshness:
+
+- PR #27 now pins the selected canonical skill-assessment snapshot into the task payload and `task.queued` event during dispatch.
+- AgentRuntime requires the same-database canonical KnowledgeRegistry, revalidates the evidence after task claim and again immediately before provider invocation, and blocks stale/mismatched/revoked evidence to reconciliation without calling the provider.
+- TaskScheduler revalidates the independent reviewer's current Academy evidence inside the active review transaction.
+- Context provenance/ACL is also re-fetched at the final provider boundary and the ContextManifest hash is linked to artifact/result metadata.
+
+Therefore, the old statement that dispatch does not re-read skill evidence is a historical finding and is superseded by the implementation above. It remains **IMPLEMENTED IN SOURCE / TESTS AUTHORED / NOT EXECUTED / NOT ACCEPTED** until exact-SHA regression and integration runs pass.
+
+The separate assignment finding remains open: MissionPlanDispatcher still does not optimize the complete multi-agent team against multiple objectives, reviewer independence, workload and capacity. Selecting an individually eligible principal with fresh skill evidence is not the same as a global team optimizer. Reviewer reservation/conflict lifecycle and independent verification remain pending.
