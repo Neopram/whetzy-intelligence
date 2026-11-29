@@ -202,3 +202,7 @@ The service-boundary gap identified in section 8 has been partially closed:
 ### Current continuation boundary
 
 GDI-00B is not complete. Remaining P0/P1 work includes the KnowledgeStore write/review lifecycle and internal call graph, PublicWebResearch external-read lifecycle during revocation, complete Mission Control route inventory, and cross-store consumer/outbox reconciliation. Do not start GDI-01 schemas or activate data ingestion until those boundaries are reconciled.
+
+
+### Public search return-path clarification
+PublicWebResearch re-verifies Owner in its final authenticated detail read before returning a persisted search result. If the session is revoked while the external read is in flight, the remote request itself cannot be undone, but the result is not returned or retried automatically.
