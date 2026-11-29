@@ -32,7 +32,7 @@ class AccountingPeriodCloseService:
         self.accounting=accounting;self.controls=accounting_controls;self.owner_id=owner_id
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
         with sqlite3.connect(self.database) as db:
-            db.executescript("""
+            db.executescript("""BEGIN IMMEDIATE;
             CREATE TABLE IF NOT EXISTS accounting_period_close_packages(
               package_id TEXT PRIMARY KEY,period TEXT NOT NULL,version INTEGER NOT NULL,
               snapshot_json TEXT NOT NULL,snapshot_sha256 TEXT NOT NULL,source_evidence_ref TEXT NOT NULL,
