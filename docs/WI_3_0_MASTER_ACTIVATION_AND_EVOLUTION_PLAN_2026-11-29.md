@@ -400,3 +400,10 @@ This is a reviewable proposal, not an accepted release. Its regression tests rem
 The evolution branch now contains `build_mission_contract()` in `src/wi/agent_operating_system.py`, with `tests/test_agent_operating_system.py` coverage. The builder accepts structured fields only, uses the Founder Direct Line request ID/hash (not raw message body), enforces explicit input/output scope, deliverables and acceptance, validates data class/risk/autonomy/tool/resource envelopes, and emits deterministic digest plus HOLD/READY status. Positive EUR spend (including sub-cent values), T4, reserved actions or open questions cannot be promoted to READY. The result always has owner_approval_required=true, dispatch_permitted=false and authorization_effect=NONE.
 
 This does not yet parse natural language, create a MissionStore object, call PolicyEngine, find candidates, call a provider or dispatch tasks. The authenticated Founder Direct Line/mission proposal route and the handoff to existing MissionPlanDispatcher remain subsequent work. The schema is in WI_JARVIS_MISSION_CONTRACT_SCHEMA_2026-11-29.md. Tests are AUTHORED / NOT EXECUTED.
+
+ 
+## 13. JARVIS Founder Direct Line proposal route
+
+A structured MissionContract preview route is now wired in Mission Control: `POST /api/owner/jarvis/mission-contract/propose`. The service binds the exact Founder Direct Line source message, recomputes the canonical CoordinationFabric SHA-256, rejects non-FGT source authors and digest drift, calls the existing ExecutiveAuthority for the allowed `DRAFT_PLAN / PREPARE` check, and returns a deterministic contract digest.
+
+The route has no mission persistence, dispatch, runtime or provider side effect. A status of READY_FOR_OWNER_REVIEW only means the structured contract passed validation. HOLD conditions remain visible. MissionPlanDispatcher remains the sole dispatch authority. Free-form natural-language parsing and the end-to-end preview/approval/progress UX are not yet implemented. Tests AUTHORED / NOT EXECUTED.
