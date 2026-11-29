@@ -26,6 +26,9 @@ from wi.marketplace_job_contracts import MarketplaceJobContracts
 from wi.opportunity_registry import OpportunityRegistry
 from wi.venture import VentureFoundry
 from wi.token_readiness import TokenReadinessRegistry
+from wi.token_disclosures import TokenDisclosureRegistry
+from wi.token_paper_market import TokenPaperMarketEngine
+from wi.tokenomics_scenarios import TokenomicsScenarioEngine
 from wi.subscription_operations import SubscriptionOperations
 from wi.asset_registry import AssetRegistry
 
@@ -55,6 +58,9 @@ class SQLiteForeignKeyConnectionPolicyTests(unittest.TestCase):
             "aqil_research_pipeline.py": {"AQILResearchPipeline"},
             "external_provider_registry.py": {"ExternalProviderRegistry"},
             "token_readiness.py": {"TokenReadinessRegistry"},
+            "token_disclosures.py": {"TokenDisclosureRegistry"},
+            "token_paper_market.py": {"TokenPaperMarketEngine"},
+            "tokenomics_scenarios.py": {"TokenomicsScenarioEngine"},
         }
         for filename, class_names in contracts.items():
             tree = ast.parse((source_root / filename).read_text(encoding="utf-8"))
@@ -105,6 +111,9 @@ class SQLiteForeignKeyConnectionPolicyTests(unittest.TestCase):
             AQILResearchPipeline,
             ExternalProviderRegistry,
             TokenReadinessRegistry,
+            TokenDisclosureRegistry,
+            TokenPaperMarketEngine,
+            TokenomicsScenarioEngine,
         )
         with tempfile.TemporaryDirectory() as tmp:
             for index, store_type in enumerate(stores):
