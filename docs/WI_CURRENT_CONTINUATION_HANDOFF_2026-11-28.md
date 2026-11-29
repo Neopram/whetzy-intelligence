@@ -400,3 +400,14 @@ Next tranche: inspect execute_tool end-to-end for IN_PROGRESS/UNCERTAIN request 
 - Tool idempotency error messaging now accurately states that any already-claimed key is non-replayable pending explicit reconciliation, including FAILED terminal states.
 - Runtime test inventory remains 34 authored methods; NOT EXECUTED. No acceptance state is promoted.
 - This source snapshot is not locally verified. PR metadata must be refreshed after this handoff commit; PR remains Draft and unmerged.
+
+
+## 36. Durable mailbox lifecycle — 2026-11-29
+
+- Added runtime_mailbox_replies durable claims keyed by (agent_id,message_id), with canonical message hash, provider/model, lifecycle status and persisted response/artifact references.
+- SessionAuthority is re-verified on the same BEGIN IMMEDIATE connection that claims a message. Identical COMPLETED messages return the stored response; content mismatch and all non-completed states are blocked from automatic replay.
+- Start, completion, pre-provider failure and provider/persistence uncertainty have hash-chained lifecycle events. Provider invocation stays outside SQLite write transactions. If uncertainty audit persistence fails, the claim remains IN_PROGRESS and non-replayable.
+- Added Owner-only, evidence-referenced reconciliation through PolicyEngine.owner_sessions. It marks an interrupted/uncertain claim RECONCILED_UNCERTAIN and never replays the provider call. Non-Owner tokens are rejected.
+- Added mailbox regression coverage for idempotent completion, message-ID content mismatch, provider timeout, pre-provider budget failure, completion-audit failure, Owner reconciliation and non-Owner denial. Runtime test module source inventory: 40 methods; AUTHORED, NOT EXECUTED.
+- Remaining mailbox limitations: filesystem artifact may be orphaned if final DB transaction fails; no provider-side request ID exists to query/confirm a lost remote response; Owner reconciliation is deliberately terminal and conservative. Continue with orphan artifact inventory/recovery, clearance-denial transaction parity, then full SQLite writer/migration audit.
+- G1-05 remains IN_PROGRESS. No tests/scripts/Actions/runtime operations executed; no merge, deployment, provider/worker activation, Whetzy write or financial action.
