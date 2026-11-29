@@ -5,8 +5,10 @@ from types import SimpleNamespace
 from wi.external_provider_registry import ExternalProviderRegistry,ExternalProviderError
 
 class Owner:
- def verify(self,t):
+ def __init__(self):self.transaction_checks=[]
+ def verify(self,t,*,_connection=None):
   if t!="owner": raise PermissionError()
+  self.transaction_checks.append(_connection is not None and _connection.in_transaction)
   return SimpleNamespace(owner_id="FGT")
 class Runtime:
  def verify(self,t):
@@ -15,7 +17,8 @@ class Runtime:
 class ExternalProviderRegistryTests(unittest.TestCase):
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory();self.db=str(Path(self.tmp.name)/"wi.sqlite")
-  self.s=ExternalProviderRegistry(self.db,owner_sessions=Owner(),runtime_sessions=Runtime())
+  self.owner=Owner()
+  self.s=ExternalProviderRegistry(self.db,owner_sessions=self.owner,runtime_sessions=Runtime())
  def tearDown(self): self.tmp.cleanup()
  def provider(self):
   return self.s.register_provider(owner_session="owner",display_label="Candidate studio",
@@ -66,6 +69,19 @@ class ExternalProviderRegistryTests(unittest.TestCase):
     capability_name="unsafe",version=1,
     scope={"allowed_tools":["*"],"allowed_data_classes":["SECRET"],"deliverable_types":[],"unbounded":True},
     evidence_refs=["e"],expires_at=(datetime.now(timezone.utc)+timedelta(days=5)).isoformat())
+ def test_owner_checks_are_bound_to_provider_registry_transactions(self):
+  self.owner.transaction_checks.clear()
+  p=self.provider();self.s.list_providers(owner_session="owner")
+  c=self.capability(p["provider_id"]);self.s.list_capabilities(owner_session="owner")
+  self.s.review_capability(agent_token="reviewer",capability_id=c["capability_id"],
+   decision="APPROVE_DOSSIER",rationale="Independent review",evidence_ref="review:1",
+   conflict_of_interest=False,conflict_declaration_ref="conflict:none:1")
+  self.s.approve_capability(owner_session="owner",capability_id=c["capability_id"],
+   approval_evidence_ref="founder:approval:1")
+  self.s.revoke_provider(owner_session="owner",provider_id=p["provider_id"],
+   evidence_ref="revocation:1",reason="Owner test")
+  self.assertEqual(len(self.owner.transaction_checks),6)
+  self.assertTrue(all(self.owner.transaction_checks))
  def test_revocation_cascades_to_capabilities_and_is_audited(self):
   p=self.provider();c=self.capability(p["provider_id"])
   r=self.s.revoke_provider(owner_session="owner",provider_id=p["provider_id"],
