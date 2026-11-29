@@ -4246,13 +4246,23 @@ class Handler(BaseHTTPRequestHandler):
                 registry=host.get("schedule_registry") if host else None
                 if registry is None:
                     self._send(503,"Prepared schedule registry is not attached","text/plain; charset=utf-8"); return
-                principal=self.server.verify_principal(token)
-                if principal.get("role")!="OWNER":
-                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
-                result=registry.register_daily(owner_id=principal.get("actor_id"),
-                    schedule_id=payload.get("schedule_id"),department=payload.get("department"),
-                    local_time=payload.get("local_time"),timezone_name=payload.get("timezone_name"),
-                    misfire_policy=payload.get("misfire_policy","SKIP"))
+                try:
+                    principal=self.server.verify_principal(token)
+                except PermissionError:
+                    self._send(401,"Invalid or expired Owner session","text/plain; charset=utf-8"); return
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!=registry.owner_id:
+                    self._send(403,"Canonical Owner principal required","text/plain; charset=utf-8"); return
+                expected={"schedule_id","department","local_time","timezone_name","misfire_policy"}
+                if set(payload) not in (expected,expected-{"misfire_policy"}):
+                    raise ValueError("Schedule registration contains missing or unknown fields")
+                try:
+                    result=registry.register_daily_authenticated(owner_sessions=self.server.owner_sessions,
+                        owner_session=token,schedule_id=payload["schedule_id"],
+                        department=payload["department"],local_time=payload["local_time"],
+                        timezone_name=payload["timezone_name"],
+                        misfire_policy=payload.get("misfire_policy","SKIP"))
+                except OwnerAuthenticationError:
+                    self._send(401,"Invalid or expired Owner session","text/plain; charset=utf-8"); return
                 self._json(result)
                 return
             if request_path=="/api/owner/schedules/materialize":
@@ -4260,9 +4270,12 @@ class Handler(BaseHTTPRequestHandler):
                 poller=host.get("schedule_poller") if host else None
                 if poller is None:
                     self._send(503,"Prepared schedule poller is not attached","text/plain; charset=utf-8"); return
-                principal=self.server.verify_principal(token)
-                if principal.get("role")!="OWNER":
-                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                try:
+                    principal=self.server.verify_principal(token)
+                except PermissionError:
+                    self._send(401,"Invalid or expired Owner session","text/plain; charset=utf-8"); return
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Canonical FGT Owner principal required","text/plain; charset=utf-8"); return
                 self._json(poller.poll_once())
                 return
             if request_path=="/api/owner/schedules/dispatch":
@@ -4270,14 +4283,25 @@ class Handler(BaseHTTPRequestHandler):
                 registry=host.get("schedule_registry") if host else None
                 if registry is None:
                     self._send(503,"Prepared schedule registry is not attached","text/plain; charset=utf-8"); return
-                principal=self.server.verify_principal(token)
-                if principal.get("role")!="OWNER":
-                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
-                result=registry.dispatch_occurrence(owner_id=principal.get("actor_id"),
-                    occurrence_id=payload.get("occurrence_id"),mission_id=payload.get("mission_id"),
-                    title=payload.get("title"),assigned_agent_id=payload.get("assigned_agent_id"),
-                    required_skill=payload.get("required_skill"),payload=payload.get("task_payload"),
-                    max_attempts=payload.get("max_attempts",3))
+                try:
+                    principal=self.server.verify_principal(token)
+                except PermissionError:
+                    self._send(401,"Invalid or expired Owner session","text/plain; charset=utf-8"); return
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!=registry.owner_id:
+                    self._send(403,"Canonical Owner principal required","text/plain; charset=utf-8"); return
+                required={"occurrence_id","mission_id","title","assigned_agent_id","required_skill","task_payload"}
+                allowed=required|{"max_attempts"}
+                if not required.issubset(payload) or not set(payload).issubset(allowed):
+                    raise ValueError("Schedule dispatch contains missing or unknown fields")
+                try:
+                    result=registry.dispatch_occurrence_authenticated(
+                        owner_sessions=self.server.owner_sessions,owner_session=token,
+                        occurrence_id=payload["occurrence_id"],mission_id=payload["mission_id"],
+                        title=payload["title"],assigned_agent_id=payload["assigned_agent_id"],
+                        required_skill=payload["required_skill"],payload=payload["task_payload"],
+                        max_attempts=payload.get("max_attempts",3))
+                except OwnerAuthenticationError:
+                    self._send(401,"Invalid or expired Owner session","text/plain; charset=utf-8"); return
                 self._json(result)
                 return
             if request_path=="/api/owner/tasks/reconcile-expired":
