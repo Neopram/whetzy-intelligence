@@ -168,3 +168,10 @@ The reviewer qualification path now also excludes an Academy assessment if its e
 - This is a task-specific qualification independence guard. It does not replace organizational conflict declarations, named reviewer reservations, or full independence review.
 
 The regression is authored and has not been executed on the current exact SHA.
+
+
+## 13. Clearance migration of scheduler test principals — 2026-11-29
+
+The new production reviewer resolver requires explicit clearance/compartment attributes. Existing test-only SessionAuthority doubles were updated to model explicit grants instead of relying on absent fields; negative fixtures remain explicitly compartment-less. The positive review regression now also asserts the exact clearance decision is persisted in reviewer qualification audit metadata (`required_clearance`, `effective_clearance`, compartment, risk and data class).
+
+This is test-contract alignment and audit-coverage improvement, not a relaxation of production checks. The new and updated tests remain authored, not executed.
