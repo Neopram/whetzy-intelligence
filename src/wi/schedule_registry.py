@@ -305,7 +305,7 @@ class SchedulePoller:
         self._loop_state = "PREPARED"
         self._last_error_code = None
         self._lock = threading.Lock()
-        with sqlite3.connect(self.database) as db:
+        with self.registry._connect() as db:
             db.execute("""CREATE TABLE IF NOT EXISTS schedule_poller_state (
                 poller_id TEXT PRIMARY KEY, last_poll_at TEXT, last_status TEXT NOT NULL,
                 last_materialized_count INTEGER NOT NULL DEFAULT 0,
@@ -336,7 +336,7 @@ class SchedulePoller:
     def status(self) -> dict:
         recovery_policy=self.registry.get_recovery_policy()
         effective_lookback=(recovery_policy["max_lookback_days"] if recovery_policy["owner_approved"] else self.max_lookback_days)
-        with sqlite3.connect(self.database) as db:
+        with self.registry._connect() as db:
             row = db.execute("""SELECT last_poll_at,last_status,last_materialized_count,
                 poll_count,throttled_count,failure_count,total_materialized_count,
                 last_duration_ms,max_duration_ms,last_error_code
@@ -405,7 +405,7 @@ class SchedulePoller:
             raise ValueError("Schedule poll time must be timezone-aware")
         stamp = moment.astimezone(timezone.utc).isoformat(timespec="microseconds")
         retry_after = None
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with self.registry._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT last_poll_at FROM schedule_poller_state WHERE poller_id='daily-schedules'").fetchone()
             if row is None:
@@ -416,7 +416,7 @@ class SchedulePoller:
                 if elapsed < self.min_interval_seconds:
                     retry_after = max(0, int(self.min_interval_seconds - elapsed))
         if retry_after is not None:
-            with sqlite3.connect(self.database, timeout=10) as db:
+            with self.registry._connect() as db:
                 db.execute("UPDATE schedule_poller_state SET throttled_count=throttled_count+1,last_status='THROTTLED' WHERE poller_id='daily-schedules'")
             return {"status": "THROTTLED", "retry_after_seconds": retry_after,
                     "materialized": [], "poller": self.status()}
@@ -430,7 +430,7 @@ class SchedulePoller:
         except Exception as exc:
             duration_ms = max(0, int((time.monotonic() - started) * 1000))
             error_code = type(exc).__name__[:64]
-            with sqlite3.connect(self.database, timeout=10) as db:
+            with self.registry._connect() as db:
                 db.execute("BEGIN IMMEDIATE")
                 db.execute("""UPDATE schedule_poller_state SET last_status='FAILED',
                     failure_count=failure_count+1,last_duration_ms=?,
@@ -444,7 +444,7 @@ class SchedulePoller:
                              "max_lookback_days": effective_lookback})
             self._last_error_code = error_code
             raise
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with self.registry._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             duration_ms = max(0, int((time.monotonic() - started) * 1000))
             db.execute("""UPDATE schedule_poller_state SET last_poll_at=?,
