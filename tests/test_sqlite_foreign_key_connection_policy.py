@@ -8,12 +8,16 @@ import unittest
 from pathlib import Path
 
 from wi.accounting import DoubleEntryBook
+from wi.aqil_experiment_registry import AQILExperimentRegistry
+from wi.aqil_paper_portfolio import AQILPaperPortfolio
+from wi.aqil_research_pipeline import AQILResearchPipeline
 from wi.agent_economy import ContributionLedger
 from wi.commercial_orders import CommercialOrderService
 from wi.commercial_catalog import CommercialCatalogService
 from wi.commercial_reconciliation import CommercialSettlementReconciliation
 from wi.founder_portfolio_reconciliation import FounderPortfolioReconciliationRegistry
 from wi.founder_portfolio_snapshots import FounderPortfolioSnapshotRegistry
+from wi.external_provider_registry import ExternalProviderRegistry
 from wi.institutional import DecisionJournal, InstitutionalGraph
 from wi.institutional_governance import InstitutionalGovernanceEngine
 from wi.knowledge import KnowledgeStore
@@ -21,6 +25,7 @@ from wi.ledger import EventLedger
 from wi.marketplace_job_contracts import MarketplaceJobContracts
 from wi.opportunity_registry import OpportunityRegistry
 from wi.venture import VentureFoundry
+from wi.token_readiness import TokenReadinessRegistry
 from wi.subscription_operations import SubscriptionOperations
 from wi.asset_registry import AssetRegistry
 
@@ -45,6 +50,11 @@ class SQLiteForeignKeyConnectionPolicyTests(unittest.TestCase):
             "agent_economy.py": {"ContributionLedger"},
             "commercial_reconciliation.py": {"CommercialSettlementReconciliation"},
             "asset_registry.py": {"AssetRegistry"},
+            "aqil_experiment_registry.py": {"AQILExperimentRegistry"},
+            "aqil_paper_portfolio.py": {"AQILPaperPortfolio"},
+            "aqil_research_pipeline.py": {"AQILResearchPipeline"},
+            "external_provider_registry.py": {"ExternalProviderRegistry"},
+            "token_readiness.py": {"TokenReadinessRegistry"},
         }
         for filename, class_names in contracts.items():
             tree = ast.parse((source_root / filename).read_text(encoding="utf-8"))
@@ -90,6 +100,11 @@ class SQLiteForeignKeyConnectionPolicyTests(unittest.TestCase):
             ContributionLedger,
             CommercialSettlementReconciliation,
             AssetRegistry,
+            AQILExperimentRegistry,
+            AQILPaperPortfolio,
+            AQILResearchPipeline,
+            ExternalProviderRegistry,
+            TokenReadinessRegistry,
         )
         with tempfile.TemporaryDirectory() as tmp:
             for index, store_type in enumerate(stores):
