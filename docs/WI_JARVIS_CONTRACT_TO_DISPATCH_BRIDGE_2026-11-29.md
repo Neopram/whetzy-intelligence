@@ -107,3 +107,11 @@ Contract-bound tasks now require exact `scope_ref` references into `scope_in` an
 SQLite immutability triggers protect plan identity/content fields after proposal. The runtime validates the persisted plan/contract digests, requires DISPATCHED state and enforces the exact MissionContract `allowed_tools` list at the tool execution boundary and immediately before adapter invocation.
 
 Regression tests for these conditions are authored, not executed. Exact-SHA acceptance and independent review remain open.
+
+## 11. Identical proposal retry and collision behavior — 2026-11-30
+
+The canonical dispatcher now treats an identical retry of an existing `AWAITING_APPROVAL` proposal as an idempotent read of that same proposal. Before returning it, the dispatcher checks that the mission and plan rows both exist, remain inert and unapproved, belong to the same Owner and department, contain byte-for-byte identical canonical plan JSON and digest, have no queued tasks, and have exactly one matching Owner `mission.plan.proposed` ledger event on a valid EventLedger chain. Contract digest and Founder request ID/hash must match the ledger payload.
+
+A partial mission/plan pair, altered content, changed actor/department, advanced state, unexpected queued task, duplicate/mismatched proposal event or invalid ledger chain fails closed. The retry never inserts a second mission, plan, task or proposal event. Reuse of a mission ID with different content is rejected; no update/overwrite path is introduced.
+
+Regression sources cover identical retries, changed-content collisions and duplicate proposal-evidence rejection. Tests are authored; execution on the exact branch SHA is still pending. This change does not dispatch, start workers, invoke providers or activate any integration.
