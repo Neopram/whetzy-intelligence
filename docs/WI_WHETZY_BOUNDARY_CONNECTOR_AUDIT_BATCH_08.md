@@ -47,13 +47,13 @@
 
 This is consistent with the user's read-only-first mandate.
 
-## 2. WHT-01 — The gateway's approval reference is opaque, not independently validated
+## 2. WHT-01 — Historical finding CLOSED in merged PR #44 (2026-11-30)
 
-**Evidence:** `create_read_grant` requires a non-empty `reason_ref` and writes it into `approval_ref`; it does not resolve a signed/recorded Owner approval object or verify that the approval binds this exact grant.
+**Original evidence (superseded):** the pre-PR #44 implementation treated `reason_ref` as an opaque approval reference.
 
-**Reality:** a valid FGT session and exact grant scope are enforced, but the approval reference is an opaque string. The database row does not prove that the cited approval exists or that it authorizes the exact principal, repository, commit, resource, purpose, data class, expiry and quota.
+**Current source reality:** merged PR #44 (`4231a6d`) now requires a live FGT Owner session verified in the same SQLite transaction that creates the grant and appends the approval event. The grant stores that EventLedger event ID and a SHA-256 digest binding the exact principal, repository, immutable commit, resource, operation, environment, purpose, data class, expiry, quota, Owner, rationale reference and policy version. Every authorization resolves and validates the referenced event and digest before recording a request or incrementing quota. `reason_ref` is supporting rationale only; it is not the authority.
 
-**Closure:** introduce an approval registry/artifact with digest and single-use nonce. Grant creation must verify the live FGT session and an approval digest over the complete grant payload. Add foreign-reference, tampering, replay, expired approval, changed payload and revoked approver tests.
+**Residual limitation:** the gateway verifies the referenced event and its immediate predecessor link; it does not perform a full historical EventLedger scan or claim tamper-proof storage against a database administrator. Regression tests are authored but not executed, so WHT-01 is source-remediated, not independently accepted.
 
 ## 3. WHT-02 — Gateway state transitions and ledger append are not atomic
 
@@ -99,27 +99,30 @@ Do not implement remote writes merely to make the manifest and code agree. The r
 
 `WhetzyStewardship.create` accepts proposal metadata and a `created_by` identity string; the local service itself does not verify a session. No Whetzy repository write or production route is exposed by this service in the inspected Mission Control handler. Its current role is a local proposal record. Any future API wrapper must authenticate FGT/agent sessions and derive actor identity server-side rather than trusting `created_by`.
 
-## 8. Required acceptance sequence
+## 8. Required acceptance sequence — refreshed after PRs #43–#45
 
-1. Reconcile manifest scopes with actual gateway allowlist.
-2. Add verifiable, payload-bound FGT grant approval.
-3. Make gateway and audit transitions transactionally consistent or recoverable.
-4. Implement a concrete least-privilege GitHub token provider and secret-manager integration.
-5. Keep adapter unconnected until the Owner approves a dedicated synthetic staging test.
-6. Add a Mission Control route only after contract/security review; no general-purpose repo reader.
-7. Verify path allowlist, immutable ref, redirect/SSRF, secret/PII quarantine, prompt-injection handling, audit failure and revocation.
-8. Preserve level 1 observer-only until the full chain is independently verified and FGT separately grants any higher level.
+1. **Closed in source:** reconcile manifest scopes with the actual gateway allowlist (PR #43).
+2. **Closed in source:** bind each FGT read grant to exact-scope Owner EventLedger evidence and make grant/authorize/revoke audit transitions transactional or recoverable (PR #44). Full exact-SHA tests and independent review remain outstanding.
+3. **Implemented in source, not configured:** least-privilege GitHub App token provider and isolated Windows DPAPI vault (PR #45). No App, installation, key or token configured.
+4. **Open P0:** add a dedicated Owner-invoked Mission Control read endpoint; bind scope/purpose server-side, quarantine raw content and return only sanitized output.
+5. **Open P0:** create a synthetic staging repository/tenant and record a real read, audit, revocation and no-write proof after explicit Owner setup.
+6. Verify path allowlist, immutable ref, redirect/SSRF, secret/PII and prompt-injection quarantine, audit failure and revocation on exact SHA.
+7. Preserve level 1 observer-only until the full chain is independently verified and FGT separately grants any higher level.
 
-## 9. Status
+## 9. Status — current source disposition at main `d9b7c07`
 
-- `Whetzy gateway source: IMPLEMENTED_FOUNDATION`
+- `Whetzy gateway source: IMPLEMENTED_POLICY_V2_OWNER_APPROVAL_BOUND_AND_TRANSACTIONALLY_AUDITED`
 - `GitHub reader source: IMPLEMENTED_FOUNDATION`
 - `Fake-client tests: PRESENT_NOT_EXECUTED`
-- `Concrete credential provider: NOT_IMPLEMENTED/NOT_INJECTED`
+- `Concrete GitHub App credential provider: IMPLEMENTED_SOURCE_NOT_CONFIGURED`
+- `Windows DPAPI credential vault: IMPLEMENTED_SOURCE_NOT_CONFIGURED`
 - `Mission Control end-to-end read route: NOT_IMPLEMENTED`
-- `Remote proposal draft-write: NOT_IMPLEMENTED`
-- `Whetzy production connection: DISABLED`
+- `Synthetic staging read: NOT_EXECUTED`
+- `Remote proposal draft-write: NOT_IMPLEMENTED; explicitly deferred`
+- `Whetzy production connection: DISABLED / NOT_CONNECTED`
 - `Effective autonomy: LEVEL 1 / OBSERVER_ONLY`
+
+Source-level closure of WHT-01/WHT-02 and implementation of WHT-03 do not imply external connection, executed tests or production acceptance.
 
 No Whetzy repository access, code write, credential, production API, staging test, merge or deployment occurred in this audit.
 
@@ -135,7 +138,7 @@ The manifest discrepancy identified in this audit has been reconciled in the cur
 - `enabled` remains `false`; no connection, grant, credential or staging action is enabled.
 - Configuration regressions now assert that manifest scopes exactly match the gateway allowlist, remain disjoint from future/forbidden scopes, and preserve the deferred mutation boundary.
 
-This supersedes only the WHT-05 manifest mismatch. WHT-01 (opaque approval reference), WHT-03 (no concrete independently attested token provider), WHT-04 (no Mission Control source-read route/real connection) and WHT-06 (local-only proposal primitive) remain open. The new tests are authored and have not been executed because the available GitHub Actions jobs have not received a runner; no PASS is claimed.
+This supersedes only the WHT-05 manifest mismatch. At this historical checkpoint WHT-01 and WHT-02 were still open; their source remediation is recorded in section 11 and merged by PR #44. WHT-03, WHT-04 and WHT-06 remained open at this checkpoint. The tests were authored but not executed; no PASS was claimed.
 
 
 ## 11. WHT-01/WHT-02 disposition — Owner grant evidence and transaction consistency — 2026-11-30
@@ -154,7 +157,7 @@ Regression tests added for exact event/digest binding, missing approval event, d
 
 **Verification:** tests authored, NOT EXECUTED. Exact-SHA tests and independent review remain outstanding. This is local authorization-gateway hardening only: it does not configure credentials, expose a Mission Control read route, access Whetzy, create a staging tenant or connect the external repository.
 
-**Disposition:** WHT-01 and the previously documented WHT-02 transaction-consistency gaps have source-level remediation in this branch; independent test execution and security review are still required before either is accepted. WHT-03, WHT-04 and WHT-06 remain open.
+**Disposition at this historical checkpoint:** WHT-01 and WHT-02 had source-level remediation on a review branch. PR #44 subsequently merged that remediation into main as `4231a6d`; source-level closure is integrated, but exact-SHA test execution and independent security review remain required before acceptance. WHT-03, WHT-04 and WHT-06 remained open at this checkpoint.
 
 
 Additional negative regressions now also reject approval-event ID substitution between two grants and direct tampering of the referenced event hash. The verifier checks the referenced event and its immediate predecessor link; this is not a full historical EventLedger scan or a claim of tamper-proof storage against a database administrator.
@@ -208,3 +211,18 @@ The current source now contains:
 **WHT-03 disposition:** provider source implementation integrated, but external credential configuration and connectivity are NOT CONFIGURED / NOT CONNECTED. WHT-04 remains OPEN: no dedicated Owner-invoked Mission Control read route exists; a synthetic staging read, quarantine and read-audit end-to-end proof are still missing.
 
 **Verification:** tests are AUTHORED / NOT EXECUTED. Actions run `46322339507` for the PR head and `46322420282` for merged main both failed before any step with `runner_id=0`, blank runner name and empty steps. No test PASS is claimed.
+
+## 15. Exact-main status after PRs #43–#46 — 2026-11-30
+
+The historical findings in sections 2–14 are retained as audit history, but the current disposition is:
+
+| Finding | Current disposition at main `d9b7c07` | Remaining evidence |
+|---|---|---|
+| WHT-01 — Owner approval reference | Source-remediated and integrated by PR #44; exact-scope Owner EventLedger event ID + digest | Exact-SHA tests and independent security review not executed |
+| WHT-02 — gateway/audit transaction consistency | Source-remediated and integrated by PR #44 using shared transactions and revocation audit outbox | Failure-injection tests and independent review not executed |
+| WHT-03 — concrete token provider | Source implementation integrated by PR #45; one-repository, read-only GitHub App provider + Windows DPAPI vault | App/installation/PEM/token not configured; no external connectivity proof |
+| WHT-04 — Mission Control read route | OPEN | Owner-invoked, server-scoped read route; sanitized output; quarantine and audit E2E |
+| WHT-05 — manifest scope mismatch | Source-remediated by PR #43 | Exact-SHA tests not executed |
+| WHT-06 — local stewardship actor binding | OPEN for any future API wrapper | Current service remains a local proposal primitive; wrapper must derive actor from authenticated session |
+
+No Whetzy repository or customer data was accessed in these changes. The connector remains disabled/disconnected at autonomy level 1. No source write, deployment, provider invocation, staging read, wallet or financial action is authorized by this audit.
