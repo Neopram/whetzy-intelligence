@@ -490,3 +490,9 @@ The previously tracked one-shot /api/owner/schedules/materialize exception is no
 - Global repo discovery is an initial source-checked shortlist, not a complete global audit. No external dependencies installed or executed. WI-CIF remains a proposal, not operational code.
 - Legacy `CouncilGovernance` is not wired in RuntimeHost/Mission Control; classified LEGACY_NOT_WIRED_IN_CURRENT_RUNTIME / SECURITY_REVIEW_REQUIRED_BEFORE_REUSE.
 - No Whetzy writes, financial operations, wallet actions, merge or deployment. Keep PR #25 Draft pending complete verification, independent review and explicit FGT approval.
+
+
+
+## MissionPlanDispatcher service authorization correction — 2026-11-29
+
+The direct mission-plan approval/dispatch service no longer accepts a canonical Owner ID string as proof of authority. It requires a live OwnerSessionAuthority token, rejects split database wiring and verifies the session inside the same write transaction as plan approval, mission/task changes and ledger appends. Mission Control forwards its service-specific authority and original token. Regression coverage is authored, not executed. See `WI_MISSION_PLAN_DISPATCHER_AUTHORIZATION_AUDIT_2026-11-29.md`.
