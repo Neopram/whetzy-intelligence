@@ -360,3 +360,15 @@ Added a second integration layer in `tests/test_research_intelligence.py` compos
 - **Tests are AUTHORED / NOT EXECUTED.** The new methods are not yet wired to a public route, agent tool or worker. Legacy create/forecast/envelope methods remain trusted internal primitives; authenticated envelope submission and raw read-projection confinement remain open.
 - No schema, migration, runtime, worker, provider, agent assignment, paid/financial operation, deployment, merge or Whetzy repository state changed. No tests or scripts were executed.
 - GDI-00B remains IN_PROGRESS; no acceptance PASS or wave closure is claimed.
+
+
+## 18. Authenticated DecisionJournal envelope submission — 2026-11-29
+
+- Added `DecisionJournal.create_from_envelope_authenticated()` in `src/wi/institutional.py`.
+- The method validates the evidence envelope, verifies SessionAuthority inside `BEGIN IMMEDIATE`, and requires the authenticated agent ID and runtime version to match the envelope's PROPOSER opinion. The canonical principal supplies the stored decision owner and EventLedger actor/version.
+- Added three regression methods in `tests/test_decision_envelope.py`: successful proposer/session match with transaction verification, mismatched/revoked principal denial without mutation, and audit-append rollback.
+- Combined with the four authenticated create/forecast tests in `tests/test_institutional.py`, seven new regression methods now cover the three DecisionJournal authenticated write facades. **All remain AUTHORED / NOT EXECUTED.**
+- The methods are not yet wired to Mission Control, an agent tool or a worker. Legacy methods remain internal trusted primitives; raw read projections and graph compartment enforcement remain open.
+- Added the follow-up to `docs/WI_GDI_00B_DECISION_JOURNAL_RUNTIME_AUTH_WRITE_FACADES_2026-11-29.md`. The document is already indexed.
+- No tests, scripts, Actions, runtime, workers, providers, paid/financial operations, deployment, merge or Whetzy writes occurred. No schema migration was introduced.
+- GDI-00B remains IN_PROGRESS; no acceptance PASS or wave closure is claimed.
