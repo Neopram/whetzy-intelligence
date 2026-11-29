@@ -237,3 +237,6 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [WI OS Master Execution Prompt](WI_OS_EXECUTION_PROMPT_MASTER_2026-11-29.md) — repeatable non-destructive execution mandate for future waves.
 - [WI OS child-branch continuation handoff](WI_OS_CONTINUATION_HANDOFF_2026-11-29.md) — exact branch lineage, documents and current blockers.
 - [Provider Invocation Outcome Integrity](WI_PROVIDER_INVOCATION_OUTCOME_INTEGRITY_2026-11-29.md) — P0 design to prevent duplicate model execution/cost after uncertain provider outcomes.
+
+- [Independent Review Reservation & Conflict Controls](WI_INDEPENDENT_REVIEW_RESERVATION_AND_CONFLICT_CONTROLS_2026-11-29.md) — additive reviewer reservation, capacity, expiration, reassignment and conflict-of-interest design over canonical TaskScheduler/task_submissions.
+- [JARVIS Executive Mission Pipeline Integration](WI_JARVIS_EXECUTIVE_MISSION_PIPELINE_INTEGRATION_2026-11-29.md) — authenticated Founder request → MissionContract → plan preview → exact Owner ratification → canonical dispatch → reviewed result.
