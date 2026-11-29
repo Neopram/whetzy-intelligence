@@ -688,5 +688,40 @@ class InstitutionalGovernanceTests(unittest.TestCase):
 
 
 
+    def test_owner_governance_reads_verify_session_inside_read_transaction(self):
+        self._open_docket()
+        original=self.owner.verify
+        calls=[]
+        def verify_in_transaction(value,*,_connection=None):
+            self.assertIsNotNone(_connection)
+            self.assertTrue(_connection.in_transaction)
+            calls.append(True)
+            return original(value,_connection=_connection)
+        self.owner.verify=verify_in_transaction
+        try:
+            self.engine.list_decision_journal(owner_token=self.owner_token,docket_id="docket-1")
+            self.engine.list_dockets(owner_token=self.owner_token,limit=10)
+            self.engine.get_docket(owner_token=self.owner_token,docket_id="docket-1")
+            self.engine.list_bodies(owner_token=self.owner_token)
+            self.engine.list_seats("global",owner_token=self.owner_token)
+        finally:
+            self.owner.verify=original
+        self.assertEqual(len(calls),5)
+
+    def test_revoked_owner_cannot_read_governance_projections(self):
+        self._open_docket()
+        token=self.owner.issue()
+        self.owner.revoke(token)
+        operations=(
+            lambda:self.engine.list_decision_journal(owner_token=token,docket_id="docket-1"),
+            lambda:self.engine.list_dockets(owner_token=token,limit=10),
+            lambda:self.engine.get_docket(owner_token=token,docket_id="docket-1"),
+            lambda:self.engine.list_bodies(owner_token=token),
+            lambda:self.engine.list_seats("global",owner_token=token),
+        )
+        for operation in operations:
+            with self.subTest(operation=operation),self.assertRaises(PermissionError):
+                operation()
+
 if __name__ == "__main__":
     unittest.main()
