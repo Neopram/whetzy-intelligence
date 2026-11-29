@@ -58,3 +58,14 @@ No blind cherry-pick, no dependency install on operational WI host during discov
 - P3: Temporal/Restate durable execution comparison only if measured reliability/scale gaps cannot be solved inside current runtime.
 
 No candidate is installed or activated by this queue.
+
+
+## 10. Wave B adapter queue refinement
+- **P1 — OpenTelemetry trace context:** add correlation propagation to existing WI events/spans before selecting a backend. Redact secrets and confidential prompt content.
+- **P1 — Inspect AI / Promptfoo offline evaluation:** create synthetic suites for tool selection, refusal, evidence citation, permission boundaries, correlated model failure and prompt injection.
+- **P1 — MCP/A2A protocol boundary:** define one WI gateway that authenticates peer identity, validates compartment and schema, enforces tool capabilities, and logs every request/response digest. Never expose raw internal service methods as protocol tools.
+- **P1 — OPA evaluation spike:** compare policy evaluation against existing WI C0-C5/approval logic on synthetic cases. OPA must be a pure evaluator; no independent grants or identity authority.
+- **P2 — Polars/Qlib/LEAN research spike:** benchmark on fixed reproducible datasets within current local hardware and RAM; verify point-in-time data and leakage tests.
+- **P2 — OpenBao adapter design:** compare against current key-rotation protocol; no credentials or provider activation.
+- **P2 — Foundry contract testing:** disposable local test chain only, no mainnet RPC credentials/signing.
+- **LEGAL_REVIEW_REQUIRED:** Blockscout custom license, n8n Sustainable Use, Freqtrade/ERPNext GPL-3.0, Restate BUSL-1.1.
