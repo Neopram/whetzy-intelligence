@@ -15,17 +15,17 @@
 
 Open PowerShell in the repository root:
 
-${fence}powershell
+```powershell
 .\scripts\setup_wi_windows.ps1
-${fence}
+```
 
 This performs a local preflight, checks Python and WI imports, creates persistent data and backup directories, restricts those directories to the current Windows user, checks that port 8765 is free, and registers the daily backup task. It does not start Mission Control unless -Start is supplied.
 
 To prepare and start the local control plane in one command:
 
-${fence}powershell
+```powershell
 .\scripts\setup_wi_windows.ps1 -Start
-${fence}
+```
 
 At the first launch, deploy_local.ps1 creates separate random Owner and session secrets, protects them with Windows DPAPI for the current user, and displays the Owner bootstrap token once. Save that token in a password manager. It is not written to the repository.
 
@@ -51,46 +51,46 @@ Use wi-console.whetzy.com only when whetzy.com is confirmed as an active DNS zon
 
 1. Install the client:
 
-   ${fence}powershell
+   ```powershell
    .\scripts\setup_wi_windows.ps1 -InstallCloudflared
-   ${fence}
+   ```
 
 2. In Cloudflare Zero Trust, create a Self-hosted Access application for the exact hostname and configure a deny-by-default policy with an Allow rule for the Owner identity only. Confirm the selected identity provider and test that a non-Owner identity is denied. Do this before creating/publishing the DNS route.
 
 3. Authenticate the local machine and create a named Tunnel:
 
-   ${fence}powershell
+   ```powershell
    cloudflared tunnel login
    cloudflared tunnel create wi-owner-machine
-   ${fence}
+   ```
 
    Record the returned Tunnel UUID. The credentials JSON is normally created under %USERPROFILE%\.cloudflared\<UUID>.json.
 
 4. Copy the exact Access team name and the application's AUD from the Cloudflare dashboard. Generate the protected local Tunnel configuration:
 
-   ${fence}powershell
+   ```powershell
    .\scripts\prepare_cloudflare_tunnel.ps1 -TunnelId "<TUNNEL_UUID>" -Hostname "wi-console.whetzy.com" -CredentialsPath "$env:USERPROFILE\.cloudflared\<TUNNEL_UUID>.json" -AccessTeamName "<ACCESS_TEAM_NAME>" -AccessApplicationAudienceTag "<ACCESS_APPLICATION_AUD>"
-   ${fence}
+   ```
 
    The script checks the credentials UUID, protects credentials/configuration with current-user ACLs, writes a loopback-only origin, requires origin-side Access JWT validation, and runs cloudflared tunnel ingress validate.
 
 5. Only after the Access application and Owner-only Allow policy are active, publish the DNS route:
 
-   ${fence}powershell
+   ```powershell
    cloudflared tunnel route dns "<TUNNEL_UUID>" "wi-console.whetzy.com"
-   ${fence}
+   ```
 
 6. In a first PowerShell window, start Mission Control with the exact HTTPS origin:
 
-   ${fence}powershell
+   ```powershell
    .\scripts\setup_wi_windows.ps1 -Start -PrivateTunnelOrigin "https://wi-console.whetzy.com"
-   ${fence}
+   ```
 
 7. In a second PowerShell window, start the Tunnel. Supply the exact team name and AUD copied from the Access application:
 
-   ${fence}powershell
+   ```powershell
    .\scripts\run_cloudflare_tunnel.ps1 -TunnelId "<TUNNEL_UUID>" -Hostname "wi-console.whetzy.com" -AccessTeamName "<ACCESS_TEAM_NAME>" -AccessApplicationAudienceTag "<ACCESS_APPLICATION_AUD>" -AccessAppAndOwnerPolicyVerified
-   ${fence}
+   ```
 
 The final switch is an explicit Owner attestation; do not supply it until the application and Owner-only policy have been checked in Cloudflare. The runner revalidates the generated YAML, tunnel UUID, loopback origin, Host override, single hostname, catch-all 404, credential path and Access JWT settings before starting the process.
 
