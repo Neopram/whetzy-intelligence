@@ -852,3 +852,29 @@ Fetch exact live PR #25 metadata after this section commit; do not reuse the pre
 - Index update: commit `9ee8179a5add25c35dd1b24eb60d3fa51c220630`.
 
 Fetch exact PR metadata and verify all files after this section commit; do not infer acceptance from the presence of code or tests.
+
+
+## 46. Expanded Founder authorization and release gates — 2026-11-29
+
+### Authorization change recorded
+
+- Founder explicitly authorized the WI operator to proceed with code integration and, when the release gates are satisfied, merge, production deployment, worker startup, provider activation and financial-service activation. This supersedes the earlier blanket prohibition on those categories of action.
+- This is permission to perform those actions when technically and operationally justified; it is not an instruction to bypass readiness gates or to activate every subsystem immediately.
+- Financial-service activation does not authorize custody transfers, wallet signing, trading, investment execution, movement of funds, irreversible financial commitments or third-party payments. Those remain separate, transaction-specific Founder approvals.
+- Whetzy remains isolated unless a separately documented integration boundary and explicit scope are approved. No Whetzy writes are included in this authorization.
+- No merge, deployment, worker startup, provider activation or financial-service activation was performed in the current tranche. The PR is still draft and GitHub reports `mergeable=false`; tests remain unexecuted and production readiness has not been established.
+
+### Latest implementation tranche
+
+- ResearchIntelligence now has Owner-session-bound source, claim and evidence intake facades. Tests include fake-authority transaction contract coverage and a new source-authored integration test using the real `OwnerSessionAuthority`, canonical FGT actor attribution, revocation and no-write-after-revocation assertions.
+- Updated GDI inventory targets and synthetic inventory regression for the three authenticated methods.
+- Dedicated report and index entry updated. Tests and AST inventory remain AUTHORED / NOT EXECUTED.
+
+### Verification status
+
+- Authorization is recorded; no deployment or activation is implied by this record.
+- GDI-00B remains IN_PROGRESS. Raw legacy intake remains trusted-internal only; all consumers must be identified and manually reconciled before enabling untrusted ingestion.
+- Merge gate: PR must become mergeable, required review and exact-SHA verification must be satisfied.
+- Production gate: reproducible tests, browser E2E, security review, backup/restore and rollback evidence, runtime health checks and explicit release readiness.
+- Financial gate: service activation may be considered after production readiness, but actual fund movement, custody, signing, trading and irreversible transactions require separate explicit approvals.
+
