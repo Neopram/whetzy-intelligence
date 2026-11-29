@@ -25,7 +25,7 @@
     "status": {
       "enum": [
         "NOT_CONFIGURED",
-        "CONFIGURED_DISABLED",
+        "READY_TO_CONNECT",
         "CONNECTED_READ_ONLY"
       ]
     },
