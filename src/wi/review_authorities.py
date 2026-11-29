@@ -9,7 +9,7 @@ from typing import Any
 
 from .asset_review import ArtifactAuthorIdentity, ReviewerIdentity, AssetReviewUnavailable
 
-_ALLOWED = {"FUNCTIONAL", "TECHNICAL", "SECURITY", "LICENSE"}
+_ALLOWED = {"FUNCTIONAL", "TECHNICAL", "SECURITY", "LICENSE", "RESEARCH"}
 
 
 class OwnerGrantedReviewerAuthority:
@@ -31,6 +31,10 @@ class OwnerGrantedReviewerAuthority:
         self.owner_sessions = owner_sessions
         self.runtime_sessions = runtime_sessions
         self.owner_id = owner_id
+        for authority in (owner_sessions, runtime_sessions):
+            authority_database = getattr(authority, "database", None)
+            if authority_database is not None and Path(authority_database).resolve() != Path(self.database).resolve():
+                raise ValueError("Reviewer, OwnerSessionAuthority and SessionAuthority must share one database")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as db:
             db.executescript("""BEGIN IMMEDIATE;
@@ -54,8 +58,8 @@ class OwnerGrantedReviewerAuthority:
                 BEFORE DELETE ON reviewer_grant_revocations BEGIN SELECT RAISE(ABORT,'reviewer revocations are append-only'); END;
             """)
 
-    def _owner(self, token: str) -> None:
-        identity = self.owner_sessions.verify(token)
+    def _owner(self, token: str, *, _connection: sqlite3.Connection | None = None) -> None:
+        identity = self.owner_sessions.verify(token, _connection=_connection)
         if getattr(identity, "owner_id", None) != self.owner_id:
             raise PermissionError("Only the configured Owner may grant reviewer authority")
 
@@ -99,6 +103,40 @@ class OwnerGrantedReviewerAuthority:
                 raise ValueError("Unknown or already revoked reviewer grant")
             db.execute("INSERT INTO reviewer_grant_revocations VALUES(?,?,?,?,datetime('now'))",
                        (str(uuid.uuid4()), grant_id, self.owner_id, reason.strip()))
+
+    def verify_reviewer_in_transaction(self, session_token: str, *, category: str,
+                                       scope: str, _connection: sqlite3.Connection):
+        """Verify live runtime session and active Owner grant on the caller transaction."""
+        if not isinstance(_connection, sqlite3.Connection) or not _connection.in_transaction:
+            raise PermissionError("An active caller-owned SQLite transaction is required")
+        if not isinstance(category, str) or category.upper() not in _ALLOWED:
+            raise PermissionError("Unsupported reviewer category")
+        category = category.upper()
+        if not isinstance(scope, str) or not scope.strip() or len(scope) > 200 or scope == "*":
+            raise PermissionError("An explicit bounded reviewer scope is required")
+        if getattr(self.runtime_sessions, "database", None) is None or Path(self.runtime_sessions.database).resolve() != Path(self.database).resolve():
+            raise PermissionError("Runtime session authority is not bound to the reviewer database")
+        try:
+            _, principal = self.runtime_sessions.verify(session_token, _connection=_connection)
+        except Exception as exc:
+            raise PermissionError("Reviewer runtime session is invalid, expired or revoked") from exc
+        rows = _connection.execute("""SELECT g.categories_json,g.asset_scopes_json,g.clearance
+            FROM reviewer_grants g WHERE g.agent_id=? AND NOT EXISTS(
+                SELECT 1 FROM reviewer_grant_revocations r WHERE r.grant_id=g.grant_id)""",
+            (principal.agent_id,)).fetchall()
+        eligible = []
+        for categories_json, scopes_json, clearance in rows:
+            categories = json.loads(categories_json)
+            scopes = json.loads(scopes_json)
+            if category in categories and scope in scopes:
+                eligible.append((tuple(sorted(categories)), tuple(sorted(scopes)), clearance))
+        if not eligible:
+            raise AssetReviewUnavailable("No active Owner-granted reviewer authority covers this category and scope")
+        all_clearances = {row[2] for row in rows}
+        all_scopes = {tuple(sorted(json.loads(row[1])) for row in rows}
+        if len(all_clearances) != 1 or len(all_scopes) != 1:
+            raise AssetReviewUnavailable("Conflicting reviewer grants require Owner reconciliation")
+        return ReviewerIdentity(principal.agent_id, (category,), (scope,), eligible[0][2], True)
 
     def resolve_reviewer(self, session_token: str) -> ReviewerIdentity:
         _, principal = self.runtime_sessions.verify(session_token)
