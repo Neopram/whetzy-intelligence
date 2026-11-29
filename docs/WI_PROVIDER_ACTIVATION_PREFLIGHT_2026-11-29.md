@@ -12,7 +12,7 @@ The existing routes are configuration-only:
 They now distinguish catalog flags and credential presence from a provider that is actually eligible for Owner activation review. The report exposes no secret values and performs no network calls.
 
 A model or research provider becomes eligible_for_owner_activation_review only when its required current evidence is present. For model candidates, that means:
-- catalog enabled / available state is surfaced separately (disabled entries are not review-ready);
+- catalog enabled / available state is surfaced separately; disabled entries remain blocked even when their other evidence is complete;
 - host credential presence for cloud providers, or current local-host verification evidence for Ollama;
 - verified terms with reference, SHA-256 and fresh timestamp;
 - positive free quota with account reference, SHA-256 and fresh observation;
@@ -33,6 +33,6 @@ network_probed=false and secret_values_exposed=false are returned explicitly. Pr
 
 ## Verification
 
-Seven new regression methods are authored for hidden secret values, disabled/unverified configuration, fresh model evidence, stale evidence, Ollama local-host evidence, Tavily setup blockers and a complete research-provider record. **AUTHORED / NOT EXECUTED.**
+Seven new regression methods are authored for hidden secret values, disabled/unverified configuration, a fully evidenced enabled model, stale evidence, a locally evidenced Ollama model, Tavily setup blockers and a complete research-provider record. **AUTHORED / NOT EXECUTED.**
 
 This is a preflight hardening step only. No provider, worker, runtime or financial service is activated by it.
