@@ -231,6 +231,18 @@ class JarvisMissionPlanBridgeTests(unittest.TestCase):
             self.assertEqual(row[0], first["plan_digest"])
             self.assertEqual(db.execute("SELECT COUNT(*) FROM task_queue").fetchone()[0], 0)
 
+    def test_identical_proposal_retry_rejects_tampered_mission_projection(self):
+        first = self.propose()
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE missions SET title=? WHERE mission_id=?",
+                ("tampered projection", first["contract"]["mission_id"]))
+        with self.assertRaisesRegex(ValueError, "altered metadata"):
+            self.propose()
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM missions").fetchone()[0], 1)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM mission_plans").fetchone()[0], 1)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM task_queue").fetchone()[0], 0)
+
     def test_identical_proposal_retry_fails_closed_on_duplicate_proposal_evidence(self):
         first = self.propose()
         self.ledger.append(actor_id="FGT", actor_version="owner",
