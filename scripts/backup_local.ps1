@@ -15,8 +15,8 @@ if (-not (Test-Path -LiteralPath $SourceDatabase -PathType Leaf)) {
 }
 New-Item -ItemType Directory -Force -Path $BackupRoot | Out-Null
 
-$SourcePrefix = $SourceDatabase.TrimEnd([System.IO.Path]::DirectorySeparatorChar) + [System.IO.Path]::DirectorySeparatorChar
-if ($BackupRoot.StartsWith($SourcePrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+$SourceDataRoot = [System.IO.Path]::GetFullPath($DataDir).TrimEnd([System.IO.Path]::DirectorySeparatorChar) + [System.IO.Path]::DirectorySeparatorChar
+if ($BackupRoot.StartsWith($SourceDataRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
     throw "BackupDirectory must be outside the live WI data directory."
 }
 
