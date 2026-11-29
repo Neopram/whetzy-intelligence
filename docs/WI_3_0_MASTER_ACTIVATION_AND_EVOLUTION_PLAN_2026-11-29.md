@@ -300,10 +300,10 @@ These are code/tree and GitHub metadata observations, not a completed full-suite
 
 | Priority | Work item | Reason / acceptance evidence |
 |---|---|---|
-| P0 | Remove the 1,000-row cap from skill-stale event validation using a streaming per-agent/per-skill-safe query | A stale skill event must never be missed because newer unrelated events filled a fixed result window |
-| P0 | Revalidate canonical Academy skill evidence inside AgentRuntime immediately before model invocation | Dispatch-time evidence may become stale or be revoked while a task waits in queue |
-| P0 | Propagate the exact dispatched assessment ID/runtime generation into the durable task payload and runtime audit | The worker must execute only the qualification that dispatch actually approved |
-| P0 | Add negative tests for missing registry, stale evidence after dispatch, runtime-generation mismatch, malformed event and assessor self-review | Fail closed before provider call and preserve the task's reconciliation state |
+| P0 | Execute and review PR27's implemented streaming stale-evidence check, including >1,000 unrelated events and malformed relevant payloads | The code exists; correctness and performance evidence is not yet executed |
+| P0 | Execute PR27's post-claim and final pre-provider evidence revalidation tests, including no-provider-call guarantees | The code exists; runtime race and failure behavior still need proof |
+| P0 | Verify dispatch-pinned assessment identity and runtime generation across task payload, event ledger, run and artifact | Provenance fields are implemented in PR27; exact-SHA evidence is outstanding |
+| P0 | Execute authored negative tests for missing registry, stale/revoked evidence, generation mismatch, malformed event and assessor conflict | Regression sources exist on PR27; tests have not been executed |
 | P0 | Reconcile JARVIS docs, AOS master report and wave overlay with live source | Prevent stale docs from stating that alphabetical selection remains or that integrations do not exist |
 | P1 | Make mission/task contract include all safety, resource and acceptance dimensions | Prevent natural-language intent from becoming under-specified execution |
 | P1 | Integrate independent reviewer proposal with existing review scheduler/authority path | A proposal-only reviewer is not a completed review lifecycle |
@@ -363,7 +363,7 @@ A phase does not close because code, tests, documentation or UI exist separately
 
 1. Refresh live branch and PR state; record exact SHA.
 2. Update architecture and runbooks before the next code change.
-3. Implement P0 stale-evidence correctness and runtime evidence revalidation.
+3. Execute and review the already implemented P0 stale-evidence, runtime revalidation and ContextManifest regressions; implement only issues exposed by those tests.
 4. Add exact negative regression cases and document test status as AUTHORED / NOT EXECUTED until actually run.
 5. Reconcile MissionPlanDispatcher, RuntimeHost, AgentRuntime and Academy integration.
 6. Update AOS wave status, INDEX and continuation handoff.
@@ -399,7 +399,7 @@ This is a reviewable proposal, not an accepted release. Its regression tests rem
 
 The evolution branch now contains `build_mission_contract()` in `src/wi/agent_operating_system.py`, with `tests/test_agent_operating_system.py` coverage. The builder accepts structured fields only, uses the Founder Direct Line request ID/hash (not raw message body), enforces explicit input/output scope, deliverables and acceptance, validates data class/risk/autonomy/tool/resource envelopes, and emits deterministic digest plus HOLD/READY status. Positive EUR spend (including sub-cent values), T4, reserved actions or open questions cannot be promoted to READY. The result always has owner_approval_required=true, dispatch_permitted=false and authorization_effect=NONE.
 
-This does not yet parse natural language, create a MissionStore object, call PolicyEngine, find candidates, call a provider or dispatch tasks. The authenticated Founder Direct Line/mission proposal route and the handoff to existing MissionPlanDispatcher remain subsequent work. The schema is in WI_JARVIS_MISSION_CONTRACT_SCHEMA_2026-11-29.md. Tests are AUTHORED / NOT EXECUTED.
+The pure builder itself does not parse natural language, persist missions, call PolicyEngine, select candidates, call providers or dispatch. The separate authenticated MissionContract preview route and MissionContract-to-MissionPlan proposal bridge are now implemented through the existing MissionPlanDispatcher; see section 14 below. Natural-language interpretation and end-to-end progress UX remain open. The schema is in WI_JARVIS_MISSION_CONTRACT_SCHEMA_2026-11-29.md. Tests are AUTHORED / NOT EXECUTED.
 
  
 ## 13. JARVIS Founder Direct Line proposal route
@@ -407,3 +407,35 @@ This does not yet parse natural language, create a MissionStore object, call Pol
 A structured MissionContract preview route is now wired in Mission Control: `POST /api/owner/jarvis/mission-contract/propose`. The service binds the exact Founder Direct Line source message, recomputes the canonical CoordinationFabric SHA-256, rejects non-FGT source authors and digest drift, calls the existing ExecutiveAuthority for the allowed `DRAFT_PLAN / PREPARE` check, and returns a deterministic contract digest.
 
 The route has no mission persistence, dispatch, runtime or provider side effect. A status of READY_FOR_OWNER_REVIEW only means the structured contract passed validation. HOLD conditions remain visible. MissionPlanDispatcher remains the sole dispatch authority. Free-form natural-language parsing and the end-to-end preview/approval/progress UX are not yet implemented. Tests AUTHORED / NOT EXECUTED.
+
+
+## WI OS and refreshed P0 implementation status — 2026-11-29
+
+WI OS is an additive architecture overlay, not a new competing roadmap. Its eight planes, 40 capability families, WI-OS-00–12 programmes, local/Hybrid/Offline profiles and execution standard are defined in the WI OS Constitution, programme crosswalk, local runbook and master prompt.
+
+PR27 already implements the source-level P0 qualification and context changes. New tests are still AUTHORED / NOT EXECUTED / NOT ACCEPTED. The WI OS child tranche further implements explicit uncertain-provider outcome handling: when the adapter was invoked without a confirmed response, or a response returned but the result could not be committed, the task enters BLOCKED_RECONCILIATION instead of blind retry. Exact tests remain unexecuted.
+
+### Updated dependency order
+1. Run exact-SHA verification for PR27 skill invalidation/dispatch/runtime/context/reviewer tests.
+2. Verify the child-branch provider_outcome_unknown and provider_result_uncommitted paths and persisted reconciliation.
+3. Implement reviewer reservation only after conflict declarations and schema consumer/migration audit.
+4. Complete JARVIS request → contract → plan preview → exact FGT ratification → existing dispatcher handoff.
+5. Verify Local Core and Offline Safe.
+6. Expand Desktop, applications, private nodes, servicing and Meta-OS after the above.
+
+
+## 14. JARVIS Contract-to-Plan and dispatch-boundary implementation update — 2026-11-29
+
+The later PR #27 source tranche advances beyond the preview-only state described in sections 12–13:
+
+- `POST /api/owner/jarvis/mission-plan/propose` requires a live FGT Owner session, exact Founder Direct Line request ID, a source-verified structured MissionContract and a bounded task DAG.
+- The bridge validates canonical department/compartment mapping, mission objective identity, risk/data ceilings, task dependencies, task-to-`scope_in` binding, deliverable references and all global/deliverable acceptance criteria.
+- Concurrency limit validation uses the exact maximum antichain width of the task DAG, not a Kahn-layer approximation.
+- The plan document binds the normalized contract snapshot, task DAG and task-to-contract map under a canonical SHA-256 digest. SQLite triggers prevent updates/deletion of immutable plan content.
+- A READY proposal persists an inert `AWAITING_APPROVAL` plan. A HOLD proposal persists no mission/plan. Proposal never queues tasks or invokes a worker/provider.
+- Owner dispatch separately revalidates plan digest, contract snapshot, proposal EventLedger chain, current principal qualification and approval authorization before queue writes.
+- Contract-bound `AgentRuntime.execute_tool` checks the persisted plan/contract digests, requires `DISPATCHED` state and enforces the exact `allowed_tools` allowlist at the runtime boundary and immediately before adapter invocation.
+
+Still open: natural-language interpretation/assumption extraction, complete Founder approval/status/report UX, multi-objective team selection, mission-wide model-call/wall-clock/context/artifact reservations, reviewer reservation/conflict lifecycle and exact-SHA test execution.
+
+**Verification:** tests authored, NOT EXECUTED / NOT ACCEPTED. No CI pass, E2E, recovery proof or production activation is claimed.

@@ -20,7 +20,7 @@ Join the existing authenticated Founder Direct Line MissionContract preview to t
 5. The deterministic contract builder validates scope, exclusions, deliverables, acceptance tests, data class, risk/autonomy, tool allowlist, prohibited actions, resource ceiling, dates, and unresolved questions.
 6. If the contract is HOLD, no mission or plan is persisted.
 7. For READY contracts, JarvisMissionPlanBridge validates the task DAG using the same `build_plan` compiler used by MissionPlanDispatcher.
-8. The bridge checks exact department/compartment mapping, task risk and data ceilings, complete mapping of contract acceptance criteria, and a conservative upper bound on the number of tasks that may be ready simultaneously.
+8. The bridge checks exact department/compartment mapping, task risk and data ceilings, complete mapping of contract acceptance criteria, and the exact maximum antichain width of the task DAG (transitive closure plus deterministic bipartite matching), which is the concurrency bound.
 9. MissionPlanDispatcher stores the normalized contract snapshot inside the canonical plan document and persists an inert `AWAITING_APPROVAL` mission plan.
 10. FGT reviews the returned contract and plan digest. A separate Owner-session-bound call to the existing dispatch endpoint must approve that exact plan digest before task queue writes can occur.
 
@@ -52,7 +52,7 @@ The bridge rejects:
 - tasks whose data class exceeds the contract ceiling;
 - tasks whose risk exceeds the contract ceiling;
 - plans omitting a global acceptance test or any deliverable acceptance criterion;
-- task DAGs whose conservative ready frontier exceeds `max_parallel_tasks`;
+- task DAGs whose exact maximum antichain width exceeds `max_parallel_tasks`;
 - cyclic, malformed, duplicate or unbounded tasks through the existing build_plan contract.
 
 The bridge does not use names, personality, seniority or declared profile labels as competence evidence. At actual dispatch, the existing dispatcher remains responsible for live skill assessment, runtime generation, department, compartment, clearance and workload checks.
@@ -96,3 +96,14 @@ The runtime enforces mission-level tool permissions. `AgentRuntime.execute_tool`
 Plan content is append-only at the SQLite layer: immutable identity/content columns cannot be updated and plan rows cannot be deleted. Dispatch-time hash and ledger checks remain active as defense in depth.
 
 **Semantic boundary:** `scope_ref` and `deliverable_refs` are explicit assertions supplied with the structured proposal. The bridge does not use an LLM or text similarity to decide whether a task's prose truly belongs to the referenced scope. FGT must review that mapping before approval.
+
+
+## 10. Exact DAG concurrency width and runtime contract binding — 2026-11-29
+
+The latest PR #27 implementation replaces the earlier conservative Kahn-layer estimate with an exact maximum antichain width computation over the DAG's transitive reachability relation (Dilworth reduction to bipartite maximum matching). This prevents undercounting mutually incomparable tasks that can become ready at different topological depths.
+
+Contract-bound tasks now require exact `scope_ref` references into `scope_in` and unique `deliverable_refs`. Every declared deliverable must be mapped and its acceptance criteria covered by tasks explicitly assigned to that deliverable; global acceptance tests must also be covered. Included/excluded scopes must be disjoint. The mapping is persisted inside the digest-bound plan document.
+
+SQLite immutability triggers protect plan identity/content fields after proposal. The runtime validates the persisted plan/contract digests, requires DISPATCHED state and enforces the exact MissionContract `allowed_tools` list at the tool execution boundary and immediately before adapter invocation.
+
+Regression tests for these conditions are authored, not executed. Exact-SHA acceptance and independent review remain open.

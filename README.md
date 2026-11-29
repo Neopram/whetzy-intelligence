@@ -14,6 +14,18 @@ Local-first, zero-budget-first, controlled-autonomy corporate operating system f
 - Whetzy and Financial Intelligence are isolated security compartments.
 
 ## Documentation
+
+
+### WI OS — Local-First Institutional Operating System
+
+- [WI OS 120-probe system assurance atlas](docs/WI_OS_DEEP_SYSTEM_ASSURANCE_ATLAS_2026-11-29.md)
+
+- [WI OS architecture constitution](docs/WI_OS_MASTER_ARCHITECTURE_AND_ENGINEERING_CONSTITUTION_1_0_2026-11-29.md)
+- [WI OS programmes and wave crosswalk](docs/WI_OS_EVOLUTIONARY_PROGRAM_AND_WAVE_CROSSWALK_2026-11-29.md)
+- [Local-first, hybrid and offline runbook](docs/WI_OS_LOCAL_FIRST_HYBRID_AND_OFFLINE_OPERATIONS_2026-11-29.md)
+- [WI OS master execution prompt](docs/WI_OS_EXECUTION_PROMPT_MASTER_2026-11-29.md)
+- WI OS is an evolutionary user-space platform target. It is not a custom Windows kernel, and its programmes do not replace existing acceptance denominators.
+
 - [Documentation index and authority guide](docs/INDEX.md)
 - [Current continuation handoff (2026-11-28)](docs/WI_CONTINUATION_STATUS_2026-11-28.md)
 - [E2E coverage and looping audit (2026-11-28)](docs/WI_E2E_COVERAGE_AND_LOOP_AUDIT_2026-11-28.md)

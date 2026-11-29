@@ -16,7 +16,8 @@ from typing import Any
 
 from .ledger import EventLedger, canonical_json, utc_now
 from .missions import MissionStore
-from .clearance import COMPARTMENT_MINIMUM_CLEARANCE, DATA_CLASS_MINIMUM_CLEARANCE, RISK_ORDER
+from .clearance import (COMPARTMENT_MINIMUM_CLEARANCE, DATA_CLASS_MINIMUM_CLEARANCE,
+                        RISK_ORDER, authorize_clearance)
 
 
 _SENSITIVE_KEYS = {"api_key", "apikey", "access_token", "refresh_token", "token",
@@ -26,6 +27,7 @@ _RETRYABLE_ERROR_CODES = {"transient", "transient_error", "provider_timeout",
                           "provider_unavailable", "rate_limited", "transient_io"}
 _TERMINAL_ERROR_CODES = {"runtime_denied", "no_eligible_model", "execution_cancelled",
                          "invalid_task_payload", "policy_denied"}
+_UNCERTAIN_ERROR_CODES = {"provider_outcome_unknown", "provider_result_uncommitted"}
 
 
 def _validate_task_payload(value: Any, path: str = "payload") -> None:
@@ -363,7 +365,7 @@ class TaskScheduler:
 
     def _resolve_independent_reviewer(self, *, task: dict[str, Any], session_token: str | None,
                                      supplied_id: str | None, supplied_version: str | None,
-                                     purpose: str,
+                                     purpose: str, task_author_id: str,
                                      _connection: sqlite3.Connection | None = None) -> tuple[str, str, dict[str, Any]]:
         """Resolve a reviewer from a live signed session, never from caller-supplied labels."""
         if self.runtime_sessions is None:
@@ -379,10 +381,30 @@ class TaskScheduler:
                 raise PermissionError("Caller-supplied reviewer identity does not match the authenticated session")
             if supplied_version is not None and supplied_version != reviewer_version:
                 raise PermissionError("Caller-supplied reviewer version does not match the authenticated session")
-            if reviewer_id == task.get("assigned_agent_id"):
+            if not isinstance(task_author_id, str) or not task_author_id.strip():
+                raise PermissionError("Verified submission author identity is required for independent review")
+            if reviewer_id == task_author_id:
                 raise PermissionError("Task author cannot independently review the submission")
             if task.get("department") not in principal.departments:
                 raise PermissionError("Reviewer is not authorized for this task department")
+            payload = task.get("payload")
+            if payload is None and isinstance(task.get("payload_json"), str):
+                try:
+                    payload = json.loads(task["payload_json"])
+                except (TypeError, ValueError):
+                    payload = None
+            if not isinstance(payload, dict):
+                raise PermissionError("Task security scope is unavailable; reviewer access defaults to deny")
+            clearance = authorize_clearance(
+                level=getattr(principal, "clearance_level", None),
+                compartments=getattr(principal, "compartments", ()),
+                required_compartment=payload.get("compartment"),
+                risk=payload.get("risk_level"),
+                data_class=payload.get("data_class"))
+            if not clearance.allowed:
+                raise PermissionError(
+                    "Reviewer lacks the clearance or compartment required for this task: "
+                    + clearance.reason)
             review_skills = {"audit", "independent-review"} & set(principal.skills)
             if not review_skills:
                 raise PermissionError("Reviewer lacks an audit or independent-review skill grant")
@@ -398,7 +420,8 @@ class TaskScheduler:
                 assessment=registry.latest_assessment_in_transaction(
                     _connection,learner_id=reviewer_id,skill_id=review_skill,
                     runtime_version=reviewer_version)
-                if assessment is not None:
+                if (assessment is not None
+                        and assessment.get("evaluator_id") != task_author_id):
                     qualified_reviews.append((review_skill,assessment))
             if not qualified_reviews:
                 raise PermissionError(
@@ -410,8 +433,12 @@ class TaskScheduler:
                 "evidence_ref":assessment["evidence_ref"],
                 "score":assessment["score"],"sample_size":assessment["sample_size"],
                 "evaluator_id":assessment["evaluator_id"],
-                "runtime_version":assessment["runtime_version"]}
-        if reviewer_id == task.get("assigned_agent_id"):
+                "runtime_version":assessment["runtime_version"],
+                "clearance":{"required_clearance":clearance.required_clearance,
+                    "effective_clearance":clearance.effective_clearance,
+                    "compartment":payload["compartment"],"risk":payload["risk_level"],
+                    "data_class":payload["data_class"]}}
+        if reviewer_id == task_author_id:
             raise PermissionError("Task author cannot independently review the submission")
         return reviewer_id, reviewer_version, qualification
 
@@ -426,23 +453,26 @@ class TaskScheduler:
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
             current = db.execute("""SELECT status,attempt_count,max_attempts,mission_id,
-                department,assigned_agent_id FROM task_queue WHERE task_id=?""", (task_id,)).fetchone()
+                department,assigned_agent_id,payload_json FROM task_queue WHERE task_id=?""", (task_id,)).fetchone()
             if current is None:
                 raise KeyError(task_id)
             if current[0] != "AWAITING_REVIEW":
                 raise ValueError("Task is not awaiting review")
-            task = {"task_id":task_id,"status":current[0],"attempt_count":current[1],
-                "max_attempts":current[2],"mission_id":current[3],"department":current[4],
-                "assigned_agent_id":current[5]}
-            reviewer_id, reviewer_version, reviewer_qualification = self._resolve_independent_reviewer(
-                task=task, session_token=reviewer_session, supplied_id=reviewer_id,
-                supplied_version=reviewer_version, purpose="submission_review",
-                _connection=db)
             row = db.execute("""SELECT agent_id,artifact_ref,artifact_hash,review_status
                 FROM task_submissions WHERE task_id=? AND attempt_count=?""",
-                (task_id, task["attempt_count"])).fetchone()
+                (task_id, current[1])).fetchone()
             if row is None or row[3] != "PENDING":
                 raise ValueError("Submission missing or already reviewed")
+            if not isinstance(row[0], str) or not row[0].strip():
+                raise PermissionError("Verified submission author identity is unavailable")
+            task = {"task_id":task_id,"status":current[0],"attempt_count":current[1],
+                "max_attempts":current[2],"mission_id":current[3],"department":current[4],
+                "assigned_agent_id":row[0],"payload_json":current[6]}
+            reviewer_id, reviewer_version, reviewer_qualification = self._resolve_independent_reviewer(
+                task=task, session_token=reviewer_session, supplied_id=reviewer_id,
+                supplied_version=reviewer_version,
+                purpose="submission_review", task_author_id=row[0],
+                _connection=db)
             if row[0] == reviewer_id:
                 raise PermissionError("Author cannot review own submission")
             status = "COMPLETED" if decision == "ACCEPT" else (
@@ -498,7 +528,7 @@ class TaskScheduler:
             evaluator_id, evaluator_version, evaluator_qualification = self._resolve_independent_reviewer(
                 task=task, session_token=evaluator_session, supplied_id=evaluator_id,
                 supplied_version=evaluator_version, purpose="task_acceptance",
-                _connection=db)
+                task_author_id=agent_id, _connection=db)
             if evaluator_id == agent_id:
                 raise PermissionError("Task completion requires an independent evaluator")
             changed = db.execute("""UPDATE task_queue SET status='COMPLETED', evidence_refs_json=?,
@@ -543,6 +573,8 @@ class TaskScheduler:
                 next_status = "FAILED"
         elif error_code in _TERMINAL_ERROR_CODES:
             next_status = "FAILED"
+        elif error_code in _UNCERTAIN_ERROR_CODES:
+            next_status = "BLOCKED_RECONCILIATION"
         else:
             # Unknown failure modes are not retried blindly. Owner must reconcile.
             next_status = "BLOCKED_RECONCILIATION"
