@@ -239,7 +239,8 @@ class MissionPlanDispatcher:
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
             existing_mission = db.execute(
-                """SELECT status,department,created_by,approval_ref
+                """SELECT status,department,created_by,approval_ref,title,acceptance_json,
+                          owner_approval_required
                    FROM missions WHERE mission_id=?""", (mission_id,)).fetchone()
             existing_plan = db.execute(
                 """SELECT plan_json,plan_digest,department,status,created_by,approval_ref
@@ -256,10 +257,14 @@ class MissionPlanDispatcher:
                         or existing_mission[2] != actor_id
                         or existing_plan[4] != actor_id
                         or existing_mission[3] is not None
-                        or existing_plan[5] is not None):
+                        or existing_plan[5] is not None
+                        or existing_mission[4] != objective
+                        or existing_mission[5] != canonical_json([objective])
+                        or existing_mission[6] != 1):
                     raise ValueError("Mission ID already exists or has advanced beyond inert proposal state")
                 stored_json, stored_digest = existing_plan[0], existing_plan[1]
-                if (stored_json != raw or stored_digest != digest
+                if (not isinstance(stored_json, str) or not isinstance(stored_digest, str)
+                        or stored_json != raw or stored_digest != digest
                         or hashlib.sha256(stored_json.encode("utf-8")).hexdigest() != stored_digest):
                     raise ValueError("Mission ID already exists with different or altered proposal content")
                 queue_table_exists = db.execute(
