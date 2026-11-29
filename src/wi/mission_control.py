@@ -108,6 +108,14 @@ class Handler(BaseHTTPRequestHandler):
             raise
         return token
 
+    def _owner_sessions_for(self, owner_id: str):
+        """Resolve the attached OwnerSessionAuthority matching a service's configured identity."""
+        for authority in (getattr(self.server,"owner_sessions",None),
+                          getattr(self.server,"memory_owner_sessions",None)):
+            if getattr(authority,"owner_id",None)==owner_id:
+                return authority
+        raise PermissionError("Matching OwnerSessionAuthority is not attached")
+
     def _owner_principal(self):
         """Return the verified principal for a bearer token; callers enforce its role."""
         token=self._owner_token()
@@ -1578,7 +1586,7 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 limit=int(query.get("limit",["200"])[0])
                 self._json(reconciler.list_unresolved_authenticated(
-                    owner_sessions=context_owner_sessions,owner_session=token,limit=limit)); return
+                    owner_sessions=self._owner_sessions_for(reconciler.owner_id),owner_session=token,limit=limit)); return
             except OwnerAuthenticationError:
                 self._send(401,"Invalid or expired Owner session","text/plain; charset=utf-8"); return
             except (ValueError,TypeError) as exc:
@@ -3949,7 +3957,7 @@ class Handler(BaseHTTPRequestHandler):
                 if set(payload)!=expected:
                     raise ValueError("Action reconciliation requires exactly agent_id, idempotency_key, decision and evidence_ref")
                 try:
-                    result=reconciler.resolve_authenticated(owner_sessions=context_owner_sessions,
+                    result=reconciler.resolve_authenticated(owner_sessions=self._owner_sessions_for(reconciler.owner_id),
                         owner_session=token,agent_id=payload["agent_id"],
                         idempotency_key=payload["idempotency_key"],decision=payload["decision"],
                         evidence_ref=payload["evidence_ref"])
@@ -3975,7 +3983,7 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Supervisor reconciliation requires exactly request_id, decision, evidence_refs and uncertain_side_effects_disposition")
                 try:
                     result=supervisor.resolve_interrupted_authenticated(
-                        owner_sessions=context_owner_sessions,owner_session=token,
+                        owner_sessions=self._owner_sessions_for(supervisor.owner_id),owner_session=token,
                         request_id=payload["request_id"],decision=payload["decision"],
                         evidence_refs=payload["evidence_refs"],
                         uncertain_side_effects_disposition=payload["uncertain_side_effects_disposition"])
@@ -4294,7 +4302,7 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Reservation reconciliation requires reservation_type, request_id, disposition, evidence_ref and optional accounted_units")
                 try:
                     result=budgets.reconcile_reservation_authenticated(
-                        owner_sessions=context_owner_sessions,owner_session=token,
+                        owner_sessions=self._owner_sessions_for(budgets.owner_id),owner_session=token,
                         reservation_type=payload["reservation_type"],request_id=payload["request_id"],
                         disposition=payload["disposition"],evidence_ref=payload["evidence_ref"],
                         accounted_units=payload.get("accounted_units"))
@@ -4319,7 +4327,7 @@ class Handler(BaseHTTPRequestHandler):
                 if set(payload)!=expected:
                     raise ValueError("Alert policy requires exactly dimension, scope_id, period, warning_percent and critical_percent")
                 try:
-                    result=budgets.set_alert_policy_authenticated(owner_sessions=context_owner_sessions,
+                    result=budgets.set_alert_policy_authenticated(owner_sessions=self._owner_sessions_for(budgets.owner_id),
                         owner_session=token,dimension=payload["dimension"],scope_id=payload["scope_id"],
                         period=payload["period"],warning_percent=payload["warning_percent"],
                         critical_percent=payload["critical_percent"])
@@ -4342,7 +4350,7 @@ class Handler(BaseHTTPRequestHandler):
                 if set(payload)!=expected:
                     raise ValueError("Budget limit requires exactly dimension, scope_id, period and max_units")
                 try:
-                    result=budgets.set_limit_authenticated(owner_sessions=context_owner_sessions,
+                    result=budgets.set_limit_authenticated(owner_sessions=self._owner_sessions_for(budgets.owner_id),
                         owner_session=token,dimension=payload["dimension"],scope_id=payload["scope_id"],
                         period=payload["period"],max_units=payload["max_units"])
                 except OwnerAuthenticationError:
@@ -4364,7 +4372,7 @@ class Handler(BaseHTTPRequestHandler):
                 if set(payload) not in (expected,expected-{"misfire_policy"}):
                     raise ValueError("Schedule registration contains missing or unknown fields")
                 try:
-                    result=registry.register_daily_authenticated(owner_sessions=context_owner_sessions,
+                    result=registry.register_daily_authenticated(owner_sessions=self._owner_sessions_for(registry.owner_id),
                         owner_session=token,schedule_id=payload["schedule_id"],
                         department=payload["department"],local_time=payload["local_time"],
                         timezone_name=payload["timezone_name"],
@@ -4403,7 +4411,7 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Schedule dispatch contains missing or unknown fields")
                 try:
                     result=registry.dispatch_occurrence_authenticated(
-                        owner_sessions=context_owner_sessions,owner_session=token,
+                        owner_sessions=self._owner_sessions_for(registry.owner_id),owner_session=token,
                         occurrence_id=payload["occurrence_id"],mission_id=payload["mission_id"],
                         title=payload["title"],assigned_agent_id=payload["assigned_agent_id"],
                         required_skill=payload["required_skill"],payload=payload["task_payload"],
@@ -4428,7 +4436,7 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Expired task reconciliation requires exactly task_id, decision, evidence_refs and uncertain_side_effects_disposition")
                 try:
                     result=scheduler.owner_release_after_reconciliation_authenticated(
-                        owner_sessions=context_owner_sessions,owner_session=token,
+                        owner_sessions=self._owner_sessions_for(scheduler.owner_id),owner_session=token,
                         task_id=payload["task_id"],decision=payload["decision"],
                         evidence_refs=payload["evidence_refs"],
                         uncertain_side_effects_disposition=payload["uncertain_side_effects_disposition"])
