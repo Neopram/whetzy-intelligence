@@ -26,10 +26,11 @@ Added to `tests/test_research_intelligence.py`:
 
 - `test_authenticated_intake_binds_owner_identity_and_transaction`: exercises all three facades, checks canonical Owner attribution in domain records and EventLedger, and asserts each authority verification receives an active transaction.
 - `test_authenticated_intake_rejects_revoked_or_missing_owner_session_without_mutation`: checks denial for an invalid/revoked token and confirms no source or claim rows are created.
+- `test_real_owner_session_authenticates_all_three_research_intake_facades`: composes the actual persistent OwnerSessionAuthority, verifies canonical FGT attribution in all three domain records and EventLedger events, then revokes the session and confirms a later claim write is denied.
 
 Updated `scripts/wi_gdi_consumer_inventory.py` to include all three authenticated facades. Expanded `tests/test_gdi_consumer_inventory.py` to require discovery of those calls in an operational-script fixture.
 
-All new tests are AUTHORED / NOT EXECUTED. No AST inventory or test command was run.
+All new tests are AUTHORED / NOT EXECUTED. The real-authority test is source-authored against the actual OwnerSessionAuthority implementation; it has not been executed. No AST inventory or test command was run.
 
 ## Boundaries and remaining work
 
