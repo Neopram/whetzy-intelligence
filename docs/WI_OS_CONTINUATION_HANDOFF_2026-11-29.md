@@ -100,3 +100,12 @@ After documenting the defect in WI_PROVIDER_INVOCATION_OUTCOME_INTEGRITY_2026-11
 Commits: runtime 04f1746012a6138ec7fcc2c2c1fde5913192fb21; scheduler 2946257883ba803894581314ae2714a634680908; initial tests 1901a2d588cc3cdb76e4c604ca294da00bc50c20; test corrections 51969ef0fcfb3dffd96c618c398a6505784ec7b0.
 
 Tests remain AUTHORED / NOT EXECUTED. No CI or local runner was available through the current GitHub tool surface; this is not a PASS. Exact-SHA validation, provider cancellation/uncertain-state persistence and budget accounting remain open.
+
+
+## 10. Reviewer lifecycle and JARVIS integration contracts — 2026-11-29
+
+Two substantial P1 design records were added before implementation:
+- WI_INDEPENDENT_REVIEW_RESERVATION_AND_CONFLICT_CONTROLS_2026-11-29.md: current TaskScheduler already verifies a live signed reviewer session and current Academy audit evidence in the review transaction, but has no named reviewer reservation, workload capacity, expiry/reassignment lifecycle, or authoritative conflict-of-interest source. The design extends task_submissions only, and explicitly avoids claiming organizational independence without a conflict registry.
+- WI_JARVIS_EXECUTIVE_MISSION_PIPELINE_INTEGRATION_2026-11-29.md: joins Founder Direct Line, deterministic MissionContract preparation, MissionPlanDispatcher proposal and FGT digest ratification into one safe lifecycle. No second dispatcher or mission queue is allowed.
+
+These are designs, not implementation claims. The current JARVIS proposal endpoint still returns dispatch_permitted=false / mission_persisted=false. Full plan materialization and dispatcher handoff remain open.
