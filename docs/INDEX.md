@@ -139,3 +139,5 @@ Before declaring any branch complete:
 - [Reverse-engineering report — 2026-11-29](WI_REVERSE_ENGINEERING_REPORT_2026-11-29.md) — scoped static architecture lessons from the first shortlist.
 - [License and dependency audit — 2026-11-29](WI_LICENSE_AND_DEPENDENCY_AUDIT_2026-11-29.md) — license findings and outstanding component/SBOM review.
 - [External project security review — 2026-11-29](WI_SECURITY_REVIEW_EXTERNAL_PROJECTS_2026-11-29.md) — threat model and mandatory sandbox controls.
+
+- [Global open-source discovery wave B — 2026-11-29](WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md) — protocols, evaluation, policy, data, quant, blockchain and ERP candidates with license cautions.
