@@ -538,3 +538,26 @@ Counts are source-level method inventories only. None of these tests have been e
 - `tests/test_executive_authority.py`: 9 methods.
 - Previously inventoried: AgentMemory 17; LearningMemory 9; Runtime 43; ArtifactVault 16; EventLedger 9; SQLite migration matrix 5; MissionStore 15; MissionPlanDispatcher 13; Engineering Audit 5.
 - All figures are source-level test method counts only. No tests have been executed.
+
+
+## 11. Global technology intelligence and WI-CIF — 2026-11-29
+The first discovery/documentation tranche was added directly to this PR #25 branch:
+- `docs/WI_GLOBAL_OPEN_SOURCE_LANDSCAPE_2026-11-29.md`
+- `docs/WI_REPOSITORY_DISCOVERY_CATALOG_2026-11-29.json`
+- `docs/WI_COLLECTIVE_INTELLIGENCE_FABRIC_2026-11-29.md`
+- `docs/WI_NON_DESTRUCTIVE_INTEGRATION_BLUEPRINT_2026-11-29.md`
+- Updated `docs/TECHNOLOGY_INTELLIGENCE_AND_ADAPTATION.md`, `docs/INDEX.md` and `README.md`.
+
+The discovery pass verified repository metadata and top-level license files for selected projects. It is an initial shortlist, not a complete global audit. Restate is marked LEGAL_REVIEW_REQUIRED (BUSL-1.1); Langfuse has separately licensed EE paths; Microsoft Agent Framework exact guessed repository path returned 404 and remains UNKNOWN. No external code was cloned, executed, installed or integrated.
+
+WI-CIF is a proposal over existing WI authority/runtime/memory/ledger services, not an implemented or active swarm. It does not create a second task, identity, budget, approval or policy authority.
+
+### Updated live snapshot before documentation batch
+PR #25 was OPEN / DRAFT / unmerged, GitHub mergeable=true; branch `integration/wi-single-release-2026-11-28`; HEAD `88415e72a9aa4b17d4007f07ff1c4fd535a2fe17`; 3,464 commits ahead / 0 behind; 535 changed files; +103,542 / -1,477. This is the pre-documentation snapshot. Refresh live metadata after all writes; do not use this SHA as the new documentation HEAD.
+
+### Next execution sequence
+1. Continue source-level authorization and transaction audit in the existing institutional services; no tests are run during this tranche.
+2. Finish the global repository investigation domain by domain with exact canonical URLs, pinned releases/SHAs, full license scope, SBOM, security advisories, tests and WI overlap.
+3. Build a capability/compatibility matrix before any dependency integration.
+4. Implement WI-CIF only as a schema/contract and offline synthetic proof first, reusing current runtime and governance.
+5. Keep PR #25 Draft and defer exact-SHA full verification to the clean local final run. No merge, deployment, provider/worker activation, Whetzy write or financial operation.
