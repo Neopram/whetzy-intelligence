@@ -457,3 +457,13 @@ The previously tracked one-shot /api/owner/schedules/materialize exception is no
 - Added regression coverage for in-transaction session verification and split-database rejection. All tests are AUTHORED / NOT EXECUTED.
 - Detailed audit: `docs/WI_EXECUTIVE_INTELLIGENCE_READ_AUTHORIZATION_AUDIT_2026-11-29.md`.
 - Remaining: service-specific auth for downstream telemetry adapters; direct-read authorization for InstitutionalGovernanceEngine read methods; legacy CouncilGovernance caller/authority audit. No test, scanner, migration, workflow, runtime or provider was executed.
+
+
+
+## Institutional Governance Owner-read continuation — 2026-11-29
+
+- Moved `list_decision_journal`, `list_dockets` and `get_docket` Owner verification into the same SQLite read transaction as their queries.
+- `list_bodies` and `list_seats` now require an Owner token and verify it on the active read connection; Mission Control passes its authenticated token into both.
+- Added regressions for connection-bound verification and revoked-session denial across all five read methods. AUTHORED / NOT EXECUTED.
+- Legacy `CouncilGovernance` is not wired in RuntimeHost or Mission Control; its actor-ID-based API and split ledger writes remain unsafe for reuse. It is tracked as legacy/security-review-required, not removed.
+- Detailed report: `docs/WI_INSTITUTIONAL_GOVERNANCE_READ_AUTHORIZATION_AUDIT_2026-11-29.md`.
