@@ -481,3 +481,6 @@ Governance read-boundary clarification: `list_bodies()` and `list_seats()` are l
 
 
 Interrupted key-rotation restart recovery is now explicit: Owner-only `reconcile_interrupted_restart` records ACCEPTED / NOT_ACCEPTED / UNKNOWN with evidence. UNKNOWN becomes `RESTART_OUTCOME_UNCERTAIN` and cannot be automatically retried; reconciliation is immutable/idempotent for the same evidence. Regression authored, not executed.
+
+
+Key-rotation wiring now rejects any split SQLite database among the coordinator, EventLedger, OwnerSessionAuthority and SessionAuthority, preserving the shared-connection authorization invariant. Constructor regression authored, not executed.
