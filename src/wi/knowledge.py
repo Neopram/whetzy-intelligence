@@ -579,7 +579,13 @@ class KnowledgeStore:
 
 
     def _authorize_owner_read(self, db: sqlite3.Connection, owner_token: str) -> str:
-        """Verify the live Owner session inside the active read transaction."""
+        """Verify the Owner credential while the caller transaction is active.
+
+        With persistent OwnerSessionAuthority configured, verification reads the live,
+        revocable Owner session through this exact connection. Without it, the legacy
+        bootstrap bearer-token fallback is used; that fallback has no per-session
+        revocation semantics and must not be described as a persistent session.
+        """
         if self.owner_sessions is None:
             from .owner_auth import verify_owner_token
             identity = verify_owner_token(owner_token)
