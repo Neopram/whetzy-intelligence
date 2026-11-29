@@ -189,13 +189,14 @@ The selector is only a deterministic selection helper over a trusted, already-fi
 
 ### 4.3 Test source
 
-The new regression file contains 11 test methods covering:
+The new regression file contains 12 test methods covering:
 - successful specialist plus independent reviewer proposal;
 - no candidate without VERIFIED evidence;
 - direct and transfer-validated configuration-generation evidence;
 - higher sample threshold for high-risk tasks;
 - partial status when an independent reviewer cannot be found;
 - missing or mismatched author independence group;
+- aggregate capacity across multiple tasks;
 - evidence expiry;
 - ACL/freshness/data-class/token-budget context selection;
 - deterministic manifest hash and tamper detection;
