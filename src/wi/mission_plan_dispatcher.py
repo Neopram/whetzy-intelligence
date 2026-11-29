@@ -261,7 +261,7 @@ class MissionPlanDispatcher:
                         or existing_mission[4] != objective
                         or existing_mission[5] != canonical_json([objective])
                         or existing_mission[6] != 1):
-                    raise ValueError("Mission ID already exists or has advanced beyond inert proposal state")
+                    raise ValueError("Mission ID already exists with altered metadata or has advanced beyond inert proposal state")
                 stored_json, stored_digest = existing_plan[0], existing_plan[1]
                 if (not isinstance(stored_json, str) or not isinstance(stored_digest, str)
                         or stored_json != raw or stored_digest != digest
