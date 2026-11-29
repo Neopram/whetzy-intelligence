@@ -13,6 +13,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from .ledger import EventLedger, utc_now
+from .decision_envelope import decision_envelope_digest, validate_decision_envelope
 
 
 def _required(value: str, label: str) -> str:
@@ -240,6 +241,54 @@ class DecisionJournal:
                 correlation_id=decision_id,
                 payload={"question": question, "options": options, "evidence_refs": evidence_refs})
         return self.get(decision_id)
+
+    def create_from_envelope(self, envelope: dict[str, Any]) -> dict[str, Any]:
+        """Persist a validated collective-intelligence envelope in the existing DecisionJournal.
+
+        This records a proposal only. It does not authenticate the agent metadata, approve
+        policy, authorize tools, or execute the proposed action. The trusted orchestrator
+        must authenticate each submitting runtime principal before calling this method.
+        """
+        normalized = validate_decision_envelope(envelope)
+        digest = decision_envelope_digest(normalized)
+        proposer = next(item for item in normalized["opinions"] if item["role"] == "PROPOSER")
+        decision_id = normalized["envelope_id"]
+        evidence_refs = [
+            f'{item["evidence_id"]}:{item["content_sha256"]}'
+            for item in normalized["evidence"]
+        ]
+        assumptions = {
+            "decision_envelope": normalized,
+            "decision_envelope_digest": digest,
+            "mission_id": normalized["mission_id"],
+            "compartment": normalized["compartment"],
+            "risk_level": normalized["risk_level"],
+            "assumptions": normalized["assumptions"],
+            "unknowns": normalized["unknowns"],
+        }
+        created = normalized["created_at"]
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("""INSERT INTO decisions
+                (decision_id,question,decision_owner,status,options_json,evidence_json,
+                 assumptions_json,created_at,outcome,outcome_evidence_ref,resolved_at)
+                VALUES (?,?,?,'PROPOSED',?,?,?,?,NULL,NULL,NULL)""",
+                (decision_id, normalized["proposal"]["question"], proposer["agent_id"],
+                 json.dumps(normalized["proposal"]["options"], sort_keys=True),
+                 json.dumps(evidence_refs, sort_keys=True),
+                 json.dumps(assumptions, sort_keys=True, separators=(",", ":")), created))
+            event = self.ledger.append_in_transaction(db, actor_id=proposer["agent_id"],
+                actor_version=proposer["model_version"], domain=normalized["compartment"],
+                event_type="decision.envelope.recorded", aggregate_id=decision_id,
+                correlation_id=normalized["mission_id"],
+                payload={"envelope_digest": digest, "schema_version": normalized["schema_version"],
+                         "mission_id": normalized["mission_id"], "state": normalized["state"],
+                         "claim_count": len(normalized["claims"]),
+                         "evidence_count": len(normalized["evidence"]),
+                         "opinion_count": len(normalized["opinions"]),
+                         "objection_count": len(normalized["objections"]),
+                         "execution_authorized": False})
+        return self.get(decision_id) | {"envelope_digest": digest, "event_id": event.event_id}
 
     def add_forecast(self, *, forecast_id: str, decision_id: str, forecaster_id: str,
                      runtime_version: str, probability: float, forecast_key: str,
