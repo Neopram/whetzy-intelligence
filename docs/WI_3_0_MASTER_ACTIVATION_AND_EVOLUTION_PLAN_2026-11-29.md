@@ -386,3 +386,10 @@ The following bounded implementation tranche is now on the evolution branch:
 - FGT Executive Directive and IP/Supply Chain Assurance Programme are recorded as internal governance work products.
 
 Regression tests are AUTHORED / NOT EXECUTED. AOS-2/4/5/6/7 acceptance gates remain open. No worker/provider/VM/host/external channel/deployment is active. The exact branch SHA and Draft child PR are recorded in the continuation handoff once created.
+
+ 
+## 11. Reviewable implementation tranche
+
+The first WI 3.0 implementation tranche is published for review as [PR #27](https://github.com/Neopram/whetzy-intelligence/pull/27), a Draft child of canonical PR #25's integration branch. It contains evidence-bound dispatch/runtime/reviewer qualification, final-boundary context revalidation and ContextManifest correlation, plus the programme/contract/directive documentation. The branch was 76 commits ahead and 0 behind the PR #25 integration head when the child PR was opened.
+
+This is a reviewable proposal, not an accepted release. Its regression tests remain AUTHORED / NOT EXECUTED, GitHub Actions runs were not returned for the PR-creation SHA, and combined status access returned 403. No production service, worker, model provider, VM, external channel or deployment is active.
