@@ -1215,3 +1215,12 @@ Documented before code in WI_PROVIDER_INVOCATION_OUTCOME_INTEGRITY_2026-11-29.md
 - regression tests for timeout and artifact persistence failure; previous runtime timeout expectation changed from auto retry to Owner reconciliation.
 
 Commits: 04f1746012a6138ec7fcc2c2c1fde5913192fb21; 2946257883ba803894581314ae2714a634680908; 1901a2d588cc3cdb76e4c604ca294da00bc50c20; 51969ef0fcfb3dffd96c618c398a6505784ec7b0. Tests not executed; no CI PASS, no provider connection, no deployment.
+
+
+## 19. P1 reviewer and JARVIS design contracts — 2026-11-29
+
+Added design-first records on child branch:
+- WI_INDEPENDENT_REVIEW_RESERVATION_AND_CONFLICT_CONTROLS_2026-11-29.md — named reviewer reservation over existing task_submissions/TaskScheduler; current review still requires live SessionAuthority token and fresh KnowledgeRegistry evidence. A genuine organizational conflict graph is not present and must not be inferred.
+- WI_JARVIS_EXECUTIVE_MISSION_PIPELINE_INTEGRATION_2026-11-29.md — binds request digest, MissionContract digest and MissionPlan digest; exact FGT ratification remains a separate required step and dispatch continues through MissionPlanDispatcher.
+
+No P1 code was changed yet. Before implementing, inventory every task_submissions consumer/writer and migrations; resolve conflict declarations; validate MissionPlan document schema, digest and all endpoints. Never dispatch directly from JARVIS language output.
