@@ -66,12 +66,14 @@ def attach_runtime_host(server, runtime_host):
     if reviewer_authority is not None:
         if research is None:
             raise RuntimeError("ResearchIntelligence is required for reviewer authority attachment")
+        canonical_owner_sessions = getattr(server,"owner_sessions",None)
         if (getattr(reviewer_authority,"database",None) is None
                 or Path(reviewer_authority.database).resolve()!=Path(research.database).resolve()
                 or getattr(reviewer_authority,"owner_id",None)!=owner_id
                 or getattr(reviewer_authority,"runtime_sessions",None) is not sessions
-                or getattr(reviewer_authority,"owner_sessions",None) is not getattr(server,"owner_sessions",None)):
-            raise RuntimeError("Research reviewer authority is not bound to Mission Control's canonical Owner/runtime identities and database")
+                or getattr(reviewer_authority,"owner_sessions",None) is not canonical_owner_sessions
+                or getattr(research,"owner_sessions",None) is not canonical_owner_sessions):
+            raise RuntimeError("ResearchIntelligence and its reviewer authority must use Mission Control's exact canonical OwnerSessionAuthority, RuntimeHost SessionAuthority and database")
 
     graph_access=runtime_host.get("institutional_graph_access")
     if graph_access is not None:
