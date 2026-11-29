@@ -370,8 +370,6 @@ def load_whetzy_github_app_token_provider(*,root,config_path=None,vault_path=Non
   raise RuntimeHostUnavailable("GitHub App client ID is missing")
  if isinstance(installation_id,bool) or not isinstance(installation_id,int) or installation_id<=0:
   raise RuntimeHostUnavailable("GitHub App installation ID is missing")
- if secret_id!="whetzy-github-app-private-key":
-  raise RuntimeHostUnavailable("GitHub App private-key secret reference is not the approved vault entry")
  if len(app_client_id)>128 or any(ch.isspace() for ch in app_client_id):
   raise RuntimeHostUnavailable("GitHub App client ID is malformed")
  if secret_id!="whetzy-github-app-private-key":
