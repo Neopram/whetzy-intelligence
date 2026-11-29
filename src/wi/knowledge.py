@@ -464,7 +464,10 @@ class KnowledgeStore:
 
     def attach_evidence(self, *, claim_id: str, document_id: str, relation: str,
                         excerpt: str, locator: str, actor_id: str) -> None:
-        """Attach evidence using caller attribution; actor_id is not authenticated."""
+        """Attach evidence only while the document and its current source rights remain eligible.
+
+        actor_id is caller attribution, not an authenticated research principal.
+        """
         if relation not in EVIDENCE_RELATIONS:
             raise ValueError("Unsupported evidence relation")
         excerpt = _text(excerpt,"excerpt",2000)
@@ -483,6 +486,11 @@ class KnowledgeStore:
                      assessment_reason: str, next_review_at: str | None,
                      reviewer_id: str | None = None, actor_id: str | None = None,
                      owner_token: str | None = None) -> dict[str, Any]:
+        """Assess only with evidence whose review and current source rights remain eligible.
+
+        A disabled source, newly restricted source license, stale review state or
+        restricted document rights blocks assessment before any state or ledger write.
+        """
         if owner_token is None:
             self._require_owner(actor_id)
             if reviewer_id != actor_id:
