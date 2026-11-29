@@ -170,3 +170,24 @@ Those service methods now repeat Owner verification inside their own SQLite read
 The same source inspection found a separate gap that must not be hidden: `/api/knowledge/summary`, `/api/knowledge/sources`, `/api/knowledge/documents` and `/api/knowledge/claims` are included in the Owner-only path prefix and perform an HTTP Owner precheck, but the current `KnowledgeStore.summary/list_sources/list_documents/list_claims` methods do not accept an Owner session or verify it within the read transaction. `ResearchIntelligence.summary` and `PublicWebResearch.list/get` are likewise exposed behind Mission Control route-level checks without a demonstrated transaction-bound service authorization contract.
 
 This is not evidence of an unauthenticated public endpoint; it is a service-boundary and revocation-race gap. The next wave must add authenticated read facades at the service layer, pass the exact Owner session from Mission Control, preserve trusted internal call paths, and add revoked-session/no-read regressions. Until then, these services must not be described as fully transaction-authenticated.
+
+
+## 10. Knowledge and research service read-facade hardening — 2026-11-29
+
+The next portion of GDI-00B has now been implemented additively:
+
+- `KnowledgeStore`: added authenticated read facades for summary, source inventory, document inventory and claim inventory. Each verifies the Owner inside the same SQLite read transaction as its projection.
+- `ResearchIntelligence`: added `summary_authenticated`, with transaction-bound Owner verification.
+- `PublicWebResearch`: added authenticated list/detail reads. Owner-invoked search now verifies the Owner inside the quota-reservation transaction and again inside the result-persistence transaction.
+- Mission Control now passes the exact bearer session to these service methods. The AQIL and GDI routes remain read-only except the explicitly owner-invoked public search action.
+- When a persistent OwnerSessionAuthority is configured, verification is bound to the active transaction and the authority database path is checked where supported. When no session authority is configured, the existing bootstrap Owner bearer is verified inside the read transaction; that fallback has no per-session revocation semantics and does not replace the recommended persistent-session configuration.
+- Existing internal/trusted methods remain available for service composition; Owner-facing HTTP routes now use the authenticated facades.
+
+Regression coverage was added in Mission Control, PublicWebResearch and ResearchIntelligence tests for transaction-bound checks and revoked-session denial. All tests are **NOT EXECUTED**.
+
+### Remaining GDI-00B gaps
+
+- Audit the full KnowledgeStore write/review lifecycle and internal consumers for actor attribution and whether an authenticated service facade is required at every trust boundary.
+- Audit PublicWebResearch search's external provider invocation lifecycle, quota semantics and behavior if the session is revoked during the remote read.
+- Add equivalent authenticated read facades to any additional ResearchIntelligence endpoints exposed in future.
+- Complete Mission Control route inventory and cross-store consumer graph before GDI-01.
