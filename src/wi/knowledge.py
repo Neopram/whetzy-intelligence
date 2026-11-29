@@ -311,10 +311,22 @@ class KnowledgeStore:
             "reviewed_by","review_reason"
         )}
 
-    def _get_reviewed_document_bytes_in_transaction(
+    @staticmethod
+    def _require_current_reviewed_document(row: sqlite3.Row) -> None:
+        """Fail closed unless review and live source/document rights still permit use."""
+        if row["review_status"] != "REVIEWED":
+            raise PermissionError("Document must be reviewed before evidence or retrieval use")
+        if not row["source_enabled"]:
+            raise PermissionError("Source is disabled; reviewed evidence use is suspended")
+        if row["current_license_status"] in {"unknown", "permission_required"}:
+            raise PermissionError("Current source rights do not permit evidence or document retrieval")
+        if row["rights_status"] in {"unknown", "permission_required"}:
+            raise PermissionError("Document rights are not cleared for evidence or retrieval use")
+
+    def _get_current_reviewed_document_row(
         self, db: sqlite3.Connection, document_id: str
-    ) -> tuple[dict[str, Any], bytes]:
-        """Resolve reviewed bytes only after rechecking current source/document rights."""
+    ) -> sqlite3.Row:
+        """Resolve one document and validate its current review/source-rights state."""
         row = db.execute("""SELECT d.*, s.enabled AS source_enabled,
                 s.license_status AS current_license_status
             FROM knowledge_documents d
@@ -322,14 +334,14 @@ class KnowledgeStore:
             WHERE d.document_id=?""", (document_id,)).fetchone()
         if not row:
             raise KeyError(document_id)
-        if row["review_status"] != "REVIEWED":
-            raise PermissionError("Document must be reviewed before parser or retrieval access")
-        if not row["source_enabled"]:
-            raise PermissionError("Source is disabled; reviewed document retrieval is suspended")
-        if row["current_license_status"] in {"unknown", "permission_required"}:
-            raise PermissionError("Current source rights do not permit document retrieval")
-        if row["rights_status"] in {"unknown", "permission_required"}:
-            raise PermissionError("Document rights are not cleared for retrieval")
+        self._require_current_reviewed_document(row)
+        return row
+
+    def _get_reviewed_document_bytes_in_transaction(
+        self, db: sqlite3.Connection, document_id: str
+    ) -> tuple[dict[str, Any], bytes]:
+        """Resolve reviewed bytes only after rechecking current source/document rights."""
+        row = self._get_current_reviewed_document_row(db, document_id)
         return self._document_summary(row), bytes(row["content_blob"])
 
     def get_reviewed_document_bytes(self, document_id: str) -> tuple[dict[str, Any], bytes]:
@@ -459,12 +471,7 @@ class KnowledgeStore:
         locator = _text(locator,"locator",300)
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            doc = db.execute("SELECT review_status FROM knowledge_documents WHERE document_id=?",
-                             (document_id,)).fetchone()
-            if not doc:
-                raise KeyError(document_id)
-            if doc["review_status"] != "REVIEWED":
-                raise PermissionError("Only independently reviewed documents can support institutional claim dossiers")
+            self._get_current_reviewed_document_row(db, document_id)
             db.execute("INSERT INTO claim_evidence VALUES(?,?,?,?,?,?,?)",
                        (claim_id,document_id,relation,excerpt,locator,actor_id,_now()))
             self.ledger.append_in_transaction(db,actor_id=actor_id,actor_version="research",domain="knowledge",
@@ -494,11 +501,19 @@ class KnowledgeStore:
                 raise KeyError(claim_id)
             if reviewer_id == claim["created_by"]:
                 raise PermissionError("Claim author cannot independently assess their own claim")
-            counts = db.execute("""SELECT
-                SUM(CASE WHEN relation='SUPPORTS' THEN 1 ELSE 0 END) AS supporting,
-                SUM(CASE WHEN relation='CONTRADICTS' THEN 1 ELSE 0 END) AS contradicting,
-                COUNT(*) AS total
-                FROM claim_evidence WHERE claim_id=?""",(claim_id,)).fetchone()
+            evidence_rows = db.execute("""SELECT ce.relation, d.review_status, d.rights_status,
+                    s.enabled AS source_enabled, s.license_status AS current_license_status
+                FROM claim_evidence ce
+                LEFT JOIN knowledge_documents d ON d.document_id=ce.document_id
+                LEFT JOIN knowledge_sources s ON s.source_id=d.source_id
+                WHERE ce.claim_id=?""", (claim_id,)).fetchall()
+            for evidence_row in evidence_rows:
+                self._require_current_reviewed_document(evidence_row)
+            counts = {
+                "supporting": sum(row["relation"] == "SUPPORTS" for row in evidence_rows),
+                "contradicting": sum(row["relation"] == "CONTRADICTS" for row in evidence_rows),
+                "total": len(evidence_rows),
+            }
             if not counts["total"] and status != "INSUFFICIENT_EVIDENCE":
                 raise ValueError("This assessment requires reviewed evidence; use INSUFFICIENT_EVIDENCE when evidence is absent")
             if status == "SUPPORTED" and not counts["supporting"]:
