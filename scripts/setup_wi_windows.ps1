@@ -24,6 +24,9 @@ if ($Port -lt 1 -or $Port -gt 65535) {
 if ($EnableWhetzyGitHubApp -and -not $Start) {
     throw "-EnableWhetzyGitHubApp requires -Start; the provider is prepared only as part of an explicit Mission Control launch."
 }
+if ($EnableWhetzyGitHubApp -and -not $Start) {
+    throw "-EnableWhetzyGitHubApp requires -Start; the provider is prepared only as part of an explicit Mission Control launch."
+}
 if (-not [string]::IsNullOrWhiteSpace($PrivateTunnelOrigin) -and
     $PrivateTunnelOrigin -notmatch '^https://[A-Za-z0-9.-]+(?::[0-9]{1,5})?$') {
     throw "PrivateTunnelOrigin must be one exact HTTPS origin without a path, query or fragment."
@@ -140,7 +143,8 @@ Write-Host "Python: $VersionOutput"
 Write-Host "Mission Control bind: 127.0.0.1:$Port"
 Write-Host "Persistent data: $DataDirFull"
 Write-Host "Backups: $BackupDirectoryFull"
-Write-Host "RuntimeHost: disabled"
+Write-Host "RuntimeHost: disabled unless explicitly enabled at start"
+Write-Host "Whetzy GitHub App: disabled unless -EnableWhetzyGitHubApp is explicitly supplied with -Start"
 Write-Host "Workers, agents, providers, wallets, live financial operations and payments: disabled"
 Write-Host "No Cloudflare Access application, Tunnel, DNS route or public endpoint was created."
 Write-Host "Full exact-SHA and regression validation remains in the final release phase."
@@ -152,6 +156,9 @@ if ($Start) {
     }
     if (-not [string]::IsNullOrWhiteSpace($PrivateTunnelOrigin)) {
         $DeployArguments["PrivateTunnelOrigin"] = $PrivateTunnelOrigin
+    }
+    if ($EnableWhetzyGitHubApp) {
+        $DeployArguments["EnableWhetzyGitHubApp"] = $true
     }
     if ($EnableWhetzyGitHubApp) {
         $DeployArguments["EnableWhetzyGitHubApp"] = $true
