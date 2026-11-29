@@ -1,8 +1,12 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "integration_mode": "read_only_first",
   "service_principal": "wi-whetzy-observer",
   "allowed_scopes": [
+    "github.repository.metadata:read",
+    "github.repository.source:read"
+  ],
+  "future_scopes": [
     "product_metadata:read",
     "curriculum:read",
     "skill_catalog:read",
@@ -11,7 +15,9 @@
     "language_parity_reports:read",
     "release_metadata:read",
     "health_status:read",
-    "admin_configuration_status:redacted_read",
+    "admin_configuration_status:redacted_read"
+  ],
+  "deferred_mutation_scopes": [
     "improvement_proposals:draft_write"
   ],
   "forbidden_scopes": [
@@ -28,7 +34,7 @@
   "synthetic_learner_tenant_required": true,
   "real_learner_data_minimized": true,
   "owner_2fa_mutations_remain_owner_only": true,
-  "contract_version": "1.0.0",
+  "contract_version": "1.1.0",
   "enabled": false,
-  "notes": "No live integration is enabled until the Whetzy owner approves the exact API contract and staging verification."
+  "notes": "Only the two GitHub read resources implemented by WhetzyGovernanceGateway are in allowed_scopes. future_scopes are proposals, not grants; deferred_mutation_scopes are not authorized. The manifest remains disabled until the Whetzy owner approves the exact API contract, a least-privilege credential provider is configured, and synthetic staging verification passes."
 }
