@@ -48,6 +48,12 @@ def _list(value: Any, field: str, maximum: int = 20) -> list[str]:
 
 class TokenDisclosureRegistry:
     """FGT-only append-only drafts. Approval is internal-reference only, never publication."""
+    def _connect(self) -> sqlite3.Connection:
+        db = sqlite3.connect(self.database, timeout=10)
+        db.execute("PRAGMA foreign_keys = ON")
+        db.execute("PRAGMA busy_timeout = 10000")
+        return db
+
     def __init__(self, database: str | Path, *, owner_sessions: Any, owner_id: str = "FGT"):
         if owner_sessions is None:
             raise ValueError("FGT Owner session authority is required")
@@ -55,7 +61,7 @@ class TokenDisclosureRegistry:
         self.owner_sessions = owner_sessions
         self.owner_id = owner_id
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.execute("PRAGMA foreign_keys=ON")
             db.executescript("""BEGIN IMMEDIATE;
             CREATE TABLE IF NOT EXISTS token_disclosure_drafts(
@@ -129,7 +135,7 @@ class TokenDisclosureRegistry:
         digest = hashlib.sha256(canonical.encode()).hexdigest()
         now = datetime.now(timezone.utc).isoformat(timespec="seconds")
         disclosure_id = "td-" + uuid.uuid4().hex
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.execute("PRAGMA foreign_keys=ON")
             db.execute("BEGIN IMMEDIATE")
             exists = db.execute("SELECT 1 FROM token_readiness_revisions WHERE proposal_id=? AND revision=?",
@@ -155,7 +161,7 @@ class TokenDisclosureRegistry:
         rationale = _text(rationale, "rationale", 1600)
         now = datetime.now(timezone.utc).isoformat(timespec="seconds")
         review_id = "tdr-" + uuid.uuid4().hex
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT status,risk_flags_json FROM token_disclosure_drafts WHERE disclosure_id=?",
                              (disclosure_id,)).fetchone()
@@ -178,7 +184,7 @@ class TokenDisclosureRegistry:
         self._owner(owner_session)
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
             raise TokenDisclosureError("limit must be between 1 and 200")
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.row_factory = sqlite3.Row
             rows = db.execute("""
                 SELECT d.*, r.decision, r.rationale, r.reviewer_id
