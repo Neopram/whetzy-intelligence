@@ -6,6 +6,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from wi.mailbox import AgentMailbox, MailboxError
+from wi.owner_auth import OwnerSessionAuthority
 from wi.runtime import AgentPrincipal, RuntimeDenied, SessionAuthority
 
 
@@ -30,6 +31,9 @@ class AgentMailboxTests(unittest.TestCase):
         ]
         self.sessions = SessionAuthority(b"m" * 32, principals, database=self.database)
         self.tokens = {p.agent_id: self.sessions.issue(p.agent_id) for p in principals}
+        self.owner_sessions=OwnerSessionAuthority(b"mailbox-owner-auth-secret-32-bytes",
+            self.database,owner_id="FGT",ttl_seconds=300)
+        self.owner_token=self.owner_sessions.issue()
         self.mailbox = AgentMailbox(self.database, self.sessions, encryption_provider=TestCipher(), owner_id="FGT")
 
     def send(self, key="m-1"):
@@ -180,7 +184,7 @@ class AgentMailboxTests(unittest.TestCase):
             db.execute("UPDATE agent_messages SET status='EXPIRED' WHERE message_id=?",
                        (message['message_id'],))
         future = datetime.now(timezone.utc) + timedelta(days=8)
-        self.assertEqual(self.mailbox.retention_sweep(now=future), 1)
+        self.assertEqual(self.mailbox.retention_sweep_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token,now=future), 1)
         self.assertEqual(self.mailbox.retention_sweep(now=future), 0)
         with sqlite3.connect(self.database) as db:
             subject, body, erased = db.execute(
@@ -194,7 +198,7 @@ class AgentMailboxTests(unittest.TestCase):
         with self.assertRaises(RuntimeDenied):
             self.mailbox.list_owner_outbox(owner_id='not-owner')
         owner_mail = AgentMailbox(self.database, self.sessions, encryption_provider=TestCipher(), owner_id='FGT')
-        result = owner_mail.list_owner_outbox(owner_id='FGT')
+        result = owner_mail.list_owner_outbox_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token)
         self.assertEqual(result[0]['message_id'], message['message_id'])
     def test_retention_trigger_rejects_erasure_before_expiry(self):
         message = self.send('retention-guard')
@@ -257,8 +261,8 @@ class AgentMailboxTests(unittest.TestCase):
             db.execute("UPDATE agent_messages SET status='EXPIRED',expires_at='2020-01-01T00:00:00Z' WHERE message_id=?",
                        (sent["message_id"],))
         from datetime import datetime, timezone
-        preview=self.mailbox.retention_preview(owner_id="FGT",
-            now=datetime(2026,11,25,tzinfo=timezone.utc),limit=1)
+        preview=self.mailbox.retention_preview_authenticated(owner_sessions=self.owner_sessions,
+            owner_session=self.owner_token,now=datetime(2026,11,25,tzinfo=timezone.utc),limit=1)
         self.assertEqual(preview["payloads_eligible"],1)
         self.assertEqual(preview["payloads_in_next_batch"],1)
         self.assertTrue(preview["read_only"])
