@@ -302,3 +302,9 @@ That is the minimum credible foundation on which the larger OS can compound.
 ### P0 implementation update — provider invocation outcome integrity
 
 The previously documented P0 is now implemented in source on this child branch. AgentRuntime distinguishes provider invocation from a confirmed structured response and emits provider_outcome_unknown or provider_result_uncommitted as appropriate. TaskScheduler places either condition in BLOCKED_RECONCILIATION. The runtime timeout regression was updated; a second regression covers response received but artifact persistence failure. The code is not yet test-executed or accepted. See WI_PROVIDER_INVOCATION_OUTCOME_INTEGRITY_2026-11-29.md and the child handoff for exact commits. The next acceptance must verify persistence across restart, Owner-only reconciliation, budget settlement and no automatic second provider call.
+
+
+### P1 design records — review and executive mission lifecycle
+
+- [Independent Review Reservation & Conflict Controls](WI_INDEPENDENT_REVIEW_RESERVATION_AND_CONFLICT_CONTROLS_2026-11-29.md): reuse task_submissions/TaskScheduler; add bounded, hash-bound reviewer reservation only after a canonical conflict-declaration source and schema migration inventory are resolved. Existing live-session and Academy evidence checks remain mandatory. No "full conflict-cleared independence" claim until the source exists.
+- [JARVIS Executive Mission Pipeline Integration](WI_JARVIS_EXECUTIVE_MISSION_PIPELINE_INTEGRATION_2026-11-29.md): bind Founder request, MissionContract and MissionPlan digests, then use existing MissionPlanDispatcher and FGT ratification. The current prepared-proposal endpoint is not a dispatch endpoint.
