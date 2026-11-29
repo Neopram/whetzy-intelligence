@@ -117,3 +117,33 @@ Before changing any model or research-provider catalog status, the Owner should 
 - GET /api/research/providers/status
 
 These endpoints report catalog state, credential presence, evidence references/hashes, positive quota and freshness blockers. They do not expose secret values, issue network requests, validate account billing or prove provider connectivity. A row eligible for Owner activation review is not an active connection and does not authorize non-public data disclosure or spending. Current logic and limitations are documented in WI_PROVIDER_ACTIVATION_PREFLIGHT_2026-11-29.md.
+
+
+## 10. Post-consolidation and private deployment continuation — 2026-11-29
+
+The prior PR #25 release vehicle is historical. The canonical WI code consolidation has been merged to `main` through PR #25, its AOS successor #30, WI OS successor #31 and work-record successor #32. Current main at the start of this deployment-preparation tranche was:
+
+`7512dce862b25f55249bdf4774022f6a8d71291e`
+
+The next incremental deployment-preparation changes are isolated on:
+
+`deploy/wi-private-readiness-2026-11-29`
+
+They add an exact private-gateway Host/HTTPS-Origin mode (loopback remains default), Docker packaging, a container health check, SQLite online backup + ledger-chain verification, a Windows DPAPI-protected local launcher, a machine-readable deployment profile, and the operations runbook. These changes are not yet merged into main and must not be presented as a deployed release.
+
+The live deployment runbook is [WI Deployment and Operations](WI_DEPLOYMENT_AND_OPERATIONS_RUNBOOK_2026-11-29.md). The machine-readable profile is `config/deployment_profile.json`.
+
+### Railway provisioning attempt
+
+The connected Railway account currently lists only the separate `whetzy` project, which is connected to `Neopram/whetzy`. A separate private project for WI was requested, but Railway rejected project creation because the trial has expired and the account must select a plan. No plan was selected. Consequently, no WI Railway project/service/volume/staged patch was created. Whetzy infrastructure was not modified.
+
+### Deployment decision
+
+- Do not use the Whetzy Railway project for WI.
+- Do not expose `wi-control-plane` through a public Railway domain or TCP proxy.
+- Keep the WI backend on Railway private networking only; a Founder-authenticated gateway with a real HTTPS origin is required for browser access.
+- Do not accept a staged Railway deployment patch until the Owner has deliberately resolved account plan/cost, gateway, DNS and secret-management decisions.
+- The initial cloud control plane must start with `WI_PREPARE_RUNTIME_HOST=false`, an empty runtime principal manifest, disabled providers, disconnected wallets and no live financial/payment execution.
+- Workers, agents, external providers, wallets, finance execution and payment services are future separately gated activation phases, not prerequisites to building the dormant control plane.
+
+**Current result:** GitHub code base is integrated; deployment packaging and operational preparation are in a review branch; Railway provisioning is blocked by account-plan state; no cloud deployment exists.
