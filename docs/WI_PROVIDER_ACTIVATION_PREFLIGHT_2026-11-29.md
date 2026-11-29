@@ -9,7 +9,7 @@ The existing routes are configuration-only:
 - GET /api/providers/status
 - GET /api/research/providers/status
 
-They now distinguish catalog flags and credential presence from a provider that is actually eligible for Owner activation review. The report exposes no secret values and performs no network calls.
+They now distinguish catalog flags and credential presence from a provider that is actually eligible for Owner activation review. The report exposes no secret values and performs no network calls. Every provider row explicitly reports connectivity_verified=false.
 
 A model or research provider becomes eligible_for_owner_activation_review only when its required current evidence is present. For model candidates, that means:
 - catalog enabled / available state is surfaced separately; disabled entries remain blocked even when their other evidence is complete;
@@ -29,7 +29,7 @@ Research providers additionally require an enabled catalog status, a credential 
 - The preflight does not start runtime, workers, scheduled jobs or external requests.
 - It does not evaluate financial transaction authority, wallet state, or live trading.
 
-network_probed=false and secret_values_exposed=false are returned explicitly. Provider connection, model benchmark execution, account quota, billing and terms must still be verified through the owner's actual account/host before activation.
+network_probed=false, connectivity_verified=false and secret_values_exposed=false are returned explicitly. The legacy free_quota_verified field now requires positive quota plus a fresh, hashed quota observation. Provider connection, model benchmark execution, account quota, billing and terms must still be verified through the owner's actual account/host before activation.
 
 ## Verification
 
