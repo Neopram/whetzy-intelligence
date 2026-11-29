@@ -521,3 +521,6 @@ Institutional context administration now has transaction-authenticated Owner pat
 
 
 Mailbox retention preview/sweep and Owner outbox reads now require a live Owner session verified inside their SQLite transaction; owner_id strings alone no longer authorize these paths. Mission Control uses the matching mailbox Owner authority. Regression tests authored, not executed.
+
+
+The schedule materialize endpoint now calls poll_once_authenticated(), which verifies the configured Owner inside the poll-claim transaction and appends an owner-request event before materialization. The background loop retains its internal poll path; the HTTP action is Owner-bound. The earlier tracked materialize-route authorization exception is closed in source; tests authored, not executed.
