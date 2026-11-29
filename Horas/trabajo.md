@@ -761,19 +761,21 @@ Actions run `46322420282` for `main@fb911f8` completed with both jobs failing be
 - The W0 PR table omitted merged PR #43–#46 and the newly open Draft PR #47.
 - `docs/LOCAL_VERIFICATION.md` incorrectly said `.github/workflows/ci.yml` was `workflow_dispatch`-only. The checked-in workflow actually declares `pull_request` to main, `push` to main and `workflow_dispatch`.
 - Historical PR #25 guidance was being presented without a current-main caveat.
+- The Whetzy connector audit still listed WHT-01 (opaque `reason_ref`) as open even though PR #44 had merged exact-scope Owner EventLedger evidence and transactional grant/authorization/revocation changes.
 
 ### Corrections prepared on this branch
 
 - Updated `config/wi_current_main_snapshot_2026-11-30.json` to exact main `d9b7c07`, current tree counts, merged PRs #41–#46, open PRs #47/#10 and exact main/PR #47 CI run IDs.
 - Reconciled the W0 document's HEAD, tree inventory, PR table, CI evidence and current status; retained historical acceptance denominators without promoting any PASS.
+- Closed the stale WHT-01 statement in the W0 backlog and reconciled `docs/WI_WHETZY_BOUNDARY_CONNECTOR_AUDIT_BATCH_08.md`: PR #44 source-remediates WHT-01/WHT-02; PR #45 implements the GitHub App provider/DPAPI vault but leaves it unconfigured; WHT-04 read route remains open.
 - Corrected the local verification runbook's CI trigger description and marked PR #25 references as historical.
 - Recorded that main run `46322649688` and PR #47 run `46323188359` both failed before workflow steps with `runner_id=0`, blank runner names and empty step arrays. Tests and Docker build remain NOT EXECUTED.
 
 ### Verification and disposition
 
 - GitHub recursive tree and PR/Actions metadata were read at exact base SHA; no repository checkout or local test execution occurred.
-- Changes are documentation/config-only on a review branch. JSON syntax and cross-document consistency still require exact-branch verification; no scorecard is promoted.
+- Seven documentation/config files are changed on a review branch; no runtime source files changed. The machine snapshot parses as JSON and targeted exact-HEAD/PR/CI/cross-document assertions pass; no scorecard is promoted.
 - No source code, Whetzy repository, customer data, credential, provider, worker, wallet, payment, deployment or external connection was touched.
 - Open Draft PR: [#48 — exact-main W0 and verification-guidance reconciliation](https://github.com/Neopram/whetzy-intelligence/pull/48), based on `d9b7c07`.
-- PR #48 Actions runs `46324879237` and `46324913849` failed before any step: both jobs have `runner_id=0`, blank runner names and empty step arrays. No verifier or Docker build ran; tests remain NOT EXECUTED.
+- PR #48 Actions runs `46324879237`, `46324913849` and `46324955897` failed before any step: both jobs have `runner_id=0`, blank runner names and empty step arrays. No verifier or Docker build ran; tests remain NOT EXECUTED.
 - Final disposition: static consistency review completed; PR #48 remains Draft/unmerged pending review and real exact-SHA execution.
