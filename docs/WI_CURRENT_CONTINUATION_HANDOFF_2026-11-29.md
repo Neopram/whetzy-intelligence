@@ -1207,3 +1207,10 @@ Fetch exact PR metadata and verify all files after this section commit; do not i
 
 ### Test state
 New tests remain AUTHORED / NOT EXECUTED. No claim of route tests, integration tests, CI or suite passing.
+
+ 
+### Founder Direct Line source integrity hardening
+- MissionContract preparation now verifies the message row and exact `coordination.message_sent` audit event in one SQLite read snapshot, runs full EventLedger hash-chain verification, requires sender FGT and recipient JARVIS, requires a valid stored SHA-256 payload digest and reconciles event metadata with the message row.
+- The pure MissionContract builder now sets `source_verified=false`; only `JarvisMissionContractService` can set it true after Owner-session/source/ledger checks.
+- Added tests for duplicate/mismatched source ledger events, source row versus audit event digest drift, a non-JARVIS recipient, tampered EventLedger chain, and missing required proposal fields. All are AUTHORED / NOT EXECUTED.
+- Important precision: the EventLedger is a tamper-evident hash chain with actor attribution, not an identity signature. Authentication derives from the FGT Owner session and the trusted CoordinationFabric send path; the ledger adds provenance and integrity.
