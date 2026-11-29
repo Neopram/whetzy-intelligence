@@ -27,6 +27,7 @@ from .public_web_research import PublicWebResearch
 from .learning_memory import LearningMemory
 from .providers import TavilySearchAdapter, ProviderUnavailable
 from .resource_telemetry import resource_snapshot
+from .runtime import RuntimeDenied
 from .whetzy_integration_status import whetzy_integration_status
 from .clearance import RISK_MINIMUM_CLEARANCE, COMPARTMENT_MINIMUM_CLEARANCE
 from .policy import Action
