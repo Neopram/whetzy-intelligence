@@ -151,3 +151,8 @@ Before a named reviewer reservation exists, WI now enforces task-scoped clearanc
 - Regression test `test_reviewer_without_task_compartment_is_denied_before_acceptance` confirms denial leaves the submission PENDING, task AWAITING_REVIEW and ledger chain valid.
 
 This is an implemented identity-and-clearance safeguard, **not** a reviewer reservation, conflict-of-interest decision or independent-review lifecycle completion. The organizational conflict source, reviewer preassignment/capacity/expiry/reassignment, and restart/concurrency tests remain open. The new regression is authored, not executed on the current exact SHA.
+
+
+### Regression expansion — final acceptance surface
+
+A second authored regression, `test_final_acceptance_rejects_evaluator_without_task_compartment`, exercises `TaskScheduler.complete` directly. It confirms an authenticated evaluator lacking the task compartment cannot transition RUNNING to COMPLETED, the original task lease remains intact, no `task.accepted` event is appended, and the ledger chain remains valid. The shared resolver is therefore covered at both submission review and terminal acceptance; these tests still require exact-SHA execution.
