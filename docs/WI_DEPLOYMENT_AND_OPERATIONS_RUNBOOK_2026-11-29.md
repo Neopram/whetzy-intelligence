@@ -29,9 +29,12 @@ Railway documents private networking as service-to-service communication within 
 Mission Control retains loopback-only as its default behavior:
 
 - `WI_PRIVATE_DEPLOYMENT=false` (default);
+- `WI_LOCAL_TUNNEL_MODE=false` (default);
 - bind host `127.0.0.1`;
-- browser origin must match the loopback Host;
+- browser Origin must match the loopback Host;
 - non-loopback binding is rejected.
+
+An opt-in Windows local-tunnel mode is also available. It keeps the server bound to `127.0.0.1`, requires the upstream Host to be exactly `127.0.0.1:<PORT>`, requires one exact HTTPS Origin and requires the same Owner secrets. It does not open a LAN listener; only a local `cloudflared` process can reach the app. Do not combine `WI_LOCAL_TUNNEL_MODE=true` with `WI_PRIVATE_DEPLOYMENT=true`.
 
 An explicit private-deployment mode is available for a service that is reachable only over a private service network and an authenticated gateway:
 
@@ -122,9 +125,10 @@ Never commit these values or put them in GitHub files, PR descriptions, chat mes
 | `WI_OWNER_ID` | `FGT` | Canonical Founder identity |
 | `WI_OWNER_ACCESS_TOKEN` | Yes; 32+ chars | Bootstrap Founder Direct Line session |
 | `WI_OWNER_SESSION_SECRET` | Yes; 32+ chars | HMAC signing and revocable Owner sessions |
-| `WI_PRIVATE_DEPLOYMENT` | `true` | Explicit private gateway mode |
-| `WI_BIND_HOST` | `0.0.0.0` | Container interface, not public exposure |
-| `WI_PRIVATE_ALLOWED_HOST` | Exact value | Gateway-to-app Host allowlist |
+| `WI_PRIVATE_DEPLOYMENT` | `true` | Cloud private-service gateway mode |
+| `WI_LOCAL_TUNNEL_MODE` | `true` only for Windows tunnel | Loopback-bound trusted Cloudflare Tunnel mode |
+| `WI_BIND_HOST` | `0.0.0.0` for cloud private mode; `127.0.0.1` for Windows | Bind interface |
+| `WI_PRIVATE_ALLOWED_HOST` | Exact value | Upstream Host allowlist; loopback Host for local tunnel |
 | `WI_PRIVATE_ALLOWED_ORIGIN` | Exact HTTPS origin | Browser Origin allowlist |
 | `WI_DATA_DIR` | `/data` | Persistent SQLite location |
 | `WI_PREPARE_RUNTIME_HOST` | `false` | Keep RuntimeHost detached initially |
