@@ -167,29 +167,43 @@ Use `wi-console.whetzy.com` only if the `whetzy.com` DNS zone is active in the F
 2. Add an Allow policy for the Founder identity only. Access is deny-by-default: no matching Allow policy means no access.
 3. Choose a verified identity provider or email one-time PIN and bind the allow rule to the Owner's real email address in the Cloudflare dashboard. Do not copy credentials or identity secrets into Git.
 4. Create the Tunnel only after the Access application and policy exist. Cloudflare specifically warns that a published tunnel route without Access protection can make the application available to anyone on the Internet.
-5. Enable Cloudflare's **Protect with Access** validation for the tunnel route where available, so requests that bypass the Access edge are rejected at the tunnel/origin boundary.
+5. Require origin-side **Protect with Access** validation. The generated `originRequest.access` block sets `required: true`, the team name and the exact application AUD; `cloudflared` rejects L7 requests without a valid Access JWT before forwarding them to WI.
 6. Do not create a public port-forward or expose TCP 8765 on the router/firewall.
 
 Official references: [Publish a self-hosted application](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/), [Choose an Access application type](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/choose-application-type/).
 
-### 6.2 Create the locally managed Tunnel on Windows
+### 6.2 Install and prepare the Windows Tunnel client
 
-Install the current `cloudflared` Windows binary from [Cloudflare's official install/download guidance](https://developers.cloudflare.com/tunnel/features/locally-managed-tunnels/as-a-service/windows/). In a PowerShell terminal:
+Install the pinned 64-bit MSI using the repository helper (Cloudflare release `2026.11.2`):
+
+```powershell
+.\scripts\install_cloudflared.ps1
+# Open a new PowerShell window after MSI setup to refresh PATH.
+cloudflared.exe --version
+```
+
+The installer downloads the official Windows AMD64 MSI for Cloudflare release `2026.11.2` and verifies its published SHA-256 (`b74b40da283fdbb45122b32af4d00b4227c80fb222c3b5ec0634a82f712c5836`) before installation. If Authenticode is present, it must be valid and identify Cloudflare as publisher; if the upstream MSI is `NotSigned`, the exact pinned release hash is still mandatory. Any other signature status blocks installation. The version and checksum are intentionally pinned; update them together from a reviewed Cloudflare release. It does not authenticate, create a Tunnel, publish DNS or start WI. Cloudflare says Windows installations do not auto-update, so rerun the installer when updating. Official sources: [Cloudflare downloads](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) and [locally-managed Tunnel guide](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/local-management/create-local-tunnel/).
+
+Authenticate and create the locally managed Tunnel:
 
 ```powershell
 cloudflared tunnel login
 cloudflared tunnel create wi-local
 ```
 
-The login flow creates an account certificate and the tunnel command creates a UUID plus a JSON credentials file. Treat both as secrets. Put the tunnel credentials under:
+The login flow creates the account certificate `%USERPROFILE%\.cloudflared\cert.pem`. Tunnel creation returns a UUID and a JSON credential file under `%USERPROFILE%\.cloudflared\<TUNNEL_UUID>.json`. Treat both as secrets. Never commit or send them through chat.
 
-`%LOCALAPPDATA%\WI\cloudflared\<TUNNEL_UUID>.json`
+After the Cloudflare Access application and Owner-only Allow policy are active, prepare the WI-local configuration and copy the tunnel credential into the protected WI directory:
 
-Create the directory with access restricted to the current Windows user. Copy `config/cloudflared-wi.example.yml` to:
+```powershell
+.\scripts\prepare_cloudflare_tunnel.ps1 -TunnelId "<TUNNEL_UUID>" -Hostname "wi-console.whetzy.com" -CredentialsPath "$env:USERPROFILE\.cloudflared\<TUNNEL_UUID>.json" -AccessTeamName "<CLOUDFLARE_TEAM_NAME>" -AccessApplicationAudienceTag "<ACCESS_APPLICATION_AUD>"
+```
 
-`%LOCALAPPDATA%\WI\cloudflared\config.yml`
+The script verifies the UUID inside the credential JSON, copies it to `%LOCALAPPDATA%\WI\cloudflared`, restricts the source and destination credentials, the account certificate and config file to the current Windows user, writes `config.yml` and runs `cloudflared tunnel ingress validate`. It also requires `originRequest.access.required: true`, the exact Access `teamName` and the application's AUD tag. It does not create DNS routes or start the Tunnel.
 
-Replace the tunnel UUID, Windows username, credentials path and hostname. Keep these routing properties unchanged:
+The team name is the Cloudflare Zero Trust organization slug (the prefix of the team's `cloudflareaccess.com` domain). The AUD tag is shown in the Access application's details. These values are not credentials, but must match the Access application exactly.
+
+Keep these routing properties unchanged:
 
 - origin service: `http://127.0.0.1:8765`;
 - `httpHostHeader: 127.0.0.1:8765`;
@@ -197,13 +211,13 @@ Replace the tunnel UUID, Windows username, credentials path and hostname. Keep t
 
 The upstream Host override is intentional: it lets WI check one exact loopback Host while retaining the browser's exact HTTPS Origin. Cloudflare documents `httpHostHeader` as the setting that overrides the Host sent to the local service. See [Tunnel origin parameters](https://developers.cloudflare.com/tunnel/reference/origin-parameters/) and [configuration files](https://developers.cloudflare.com/tunnel/features/locally-managed-tunnels/configuration-file/).
 
-After the Access application and Allow policy are active, create the DNS route:
+Only after the Access application and Owner-only Allow policy are active, create the DNS route:
 
 ```powershell
 cloudflared tunnel route dns <TUNNEL_UUID> wi-console.whetzy.com
 ```
 
-Do not create the DNS route before Access is configured.
+Do not create the DNS route before Access is configured. The account certificate is required for tunnel management commands; the JSON credential is used by the running tunnel.
 
 ### 6.3 Start WI and the Tunnel
 
@@ -223,10 +237,10 @@ This sets:
 Terminal 2 — validate and run the already-created Tunnel:
 
 ```powershell
-.\scripts\run_cloudflare_tunnel.ps1 -TunnelId "<TUNNEL_UUID>"
+.\scripts\run_cloudflare_tunnel.ps1 -TunnelId "<TUNNEL_UUID>" -Hostname "wi-console.whetzy.com" -AccessTeamName "<CLOUDFLARE_TEAM_NAME>" -AccessApplicationAudienceTag "<ACCESS_APPLICATION_AUD>" -AccessAppAndOwnerPolicyVerified
 ```
 
-The script verifies the UUID, loopback origin, Host override and credentials-file existence; applies a user-only ACL to the Tunnel credentials file; validates ingress; then starts `cloudflared`. It does not create DNS routes or modify Cloudflare account settings.
+The script refuses to run unless the operator passes `-AccessAppAndOwnerPolicyVerified` after checking the exact Cloudflare Access application and Owner-only Allow policy in the dashboard. It also requires the exact team name and AUD, and rejects configuration without `originRequest.access.required: true`. `cloudflared` then validates the Access JWT before forwarding L7 requests to WI. The runner verifies the UUID, hostname, loopback origin and Host override; applies user-only ACLs to the Tunnel credential, account certificate and config; validates ingress; then starts `cloudflared`. The switch is an operator attestation, not an API-side verification. The script does not create DNS routes or modify Cloudflare account settings.
 
 ### 6.4 Security properties and limits
 
@@ -243,7 +257,7 @@ The script verifies the UUID, loopback origin, Host override and credentials-fil
 
 First prove the interactive Tunnel works and confirm Access policy behavior. Only then consider installing `cloudflared` as a Windows service, following [Cloudflare's Windows service guide](https://developers.cloudflare.com/tunnel/features/locally-managed-tunnels/as-a-service/windows/). Keep the service's certificate, tunnel JSON and config ACL-restricted; do not put Tunnel tokens in command history, scripts or Git.
 
-## 6. Local Windows deployment
+## 7. Local Windows deployment
 
 For a private local instance, use:
 
@@ -253,7 +267,7 @@ For a private local instance, use:
 
 The launcher:
 
-- requires Python 3.12+;
+- requires Python 3.11+;
 - uses the repository source tree without downloading optional providers;
 - binds only to `127.0.0.1`;
 - uses `%LOCALAPPDATA%\WI\data` for the database by default;
@@ -265,9 +279,9 @@ The launcher:
 
 The local launcher is the current usable private-first deployment path. It is not a cloud deployment and does not establish a cloud backup.
 
-## 7. Backups and recovery
+## 8. Backups and recovery
 
-### 7.1 Windows local backup
+### 8.1 Windows local backup
 
 From the repository root, create a private backup outside the live data directory:
 
@@ -303,7 +317,7 @@ The backup script verifies `PRAGMA integrity_check` and emits the backup path, s
 
 A backup on the same volume is not disaster recovery. Before production, copy an encrypted backup to a separate access-controlled location, verify that it can be restored into a separate test directory, inspect the ledger hash chain and record the recovery point. Do not overwrite the live database during a restore. Stop the application first and use a reviewed restore procedure.
 
-## 8. Staged capability activation — later phases
+## 9. Staged capability activation — later phases
 
 The architecture is prepared to evolve, but each subsystem remains separately gated. No subsystem below is turned on by deploying the control plane.
 
@@ -329,7 +343,7 @@ The architecture is prepared to evolve, but each subsystem remains separately ga
 - Paid model fallback and unbounded spend remain prohibited.
 - External publication, customer contact, payment collection, production Whetzy writes and irreversible actions require separate exact-scope Owner approval.
 
-## 9. Pre-deploy checklist
+## 10. Pre-deploy checklist
 
 Before committing staged Railway changes:
 
@@ -351,7 +365,7 @@ Before committing staged Railway changes:
 - [ ] Exact-SHA verifier, security review and smoke tests are recorded.
 - [ ] FGT has approved the environment patch and one controlled deployment.
 
-## 10. Post-deploy smoke checks
+## 11. Post-deploy smoke checks
 
 After a separately approved deployment:
 
@@ -371,7 +385,7 @@ After a separately approved deployment:
 Record the deployed SHA, image digest, environment, gateway, volume, backup references, smoke-test result and approver. Do not report production readiness from a successful container boot alone.
 
 
-## 11. Live infrastructure checkpoint — 2026-11-29
+## 12. Live infrastructure checkpoint — 2026-11-29
 
 ### Railway account result
 
@@ -412,7 +426,7 @@ The machine-readable intent is recorded in `config/deployment_profile.json`. Its
 
 No project creation retry should be made until the Owner has deliberately resolved the expired-trial/plan decision.
 
-## 12. Cloudflare integration checkpoint — 2026-11-29
+## 13. Cloudflare integration checkpoint — 2026-11-29
 
 PR #35 has been merged to canonical `main` as `d6b2e40f9e7b2926ce1765c9292865374e30be79`. The `LOCAL_TRUSTED_TUNNEL` support is now part of the integrated application.
 
@@ -421,3 +435,11 @@ Account state remains unchanged: no Cloudflare Access application, Owner-only Al
 The optional Windows remote-access path is not a cloud-hosted server. WI remains on the Founder PC and requires that PC, Mission Control and `cloudflared` to stay online. Railway remains a separate future cloud-hosting option blocked by the expired trial.
 
 Validation state: local tunnel regression tests authored/not executed; PowerShell scripts and `cloudflared` configuration not executed in this session. No remote access is claimed.
+
+## 14. Windows Cloudflare bootstrap hardening — 2026-11-29
+
+The branch `ops/wi-cloudflared-windows-bootstrap-2026-11-29` contains the Windows MSI installer, secure Tunnel config preparation, and guarded Tunnel runner. The generated ingress requires Cloudflare Access JWT validation at the origin (`originRequest.access.required: true`) with the exact team name and application AUD. The runner rejects configurations missing these controls and requires an Owner attestation that the Access app and Owner-only Allow policy have been configured.
+
+The Mission Control health endpoint bypass is limited to the Railway `PRIVATE_GATEWAY` mode; the local loopback tunnel does not bypass Host validation. The Windows local launcher now matches the repository's Python 3.11+ package requirement.
+
+No MSI installation, Cloudflare login, Access application, DNS route, Tunnel process or WI server was created or started. Scripts and tests remain authored/not executed; this branch is prepared separately from `main`.

@@ -4,7 +4,7 @@ from __future__ import annotations
 import unittest
 from types import SimpleNamespace
 
-from wi.mission_control import Handler, resolve_deployment_network_policy
+from wi.mission_control import Handler, is_platform_health_probe, resolve_deployment_network_policy
 
 
 class PrivateDeploymentPolicyTests(unittest.TestCase):
@@ -118,6 +118,13 @@ class PrivateDeploymentPolicyTests(unittest.TestCase):
         env["WI_PRIVATE_DEPLOYMENT"] = "true"
         with self.assertRaisesRegex(ValueError, "cannot both"):
             resolve_deployment_network_policy("127.0.0.1", env, port=8765)
+
+    def test_only_private_gateway_health_probe_can_bypass_host_gate(self):
+        gateway = SimpleNamespace(private_access_mode="PRIVATE_GATEWAY")
+        local_tunnel = SimpleNamespace(private_access_mode="LOCAL_TRUSTED_TUNNEL")
+        self.assertTrue(is_platform_health_probe(gateway, "/api/health"))
+        self.assertFalse(is_platform_health_probe(local_tunnel, "/api/health"))
+        self.assertFalse(is_platform_health_probe(gateway, "/api/events"))
 
     def make_handler(self, host, origin=""):
         server = SimpleNamespace(

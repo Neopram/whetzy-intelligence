@@ -189,3 +189,17 @@ This code integration does not create a Cloudflare Access application, DNS route
 Before public DNS routing, create the Access application and Owner-only Allow policy. Keep the loopback origin inaccessible on LAN/WAN. Use the commands in the deployment and operations runbook after the account setup.
 
 **Current state:** software prepared and integrated; account-side gateway configuration and first Windows launch remain pending.
+
+## 14. Windows Cloudflare Tunnel bootstrap and origin JWT enforcement — 2026-11-29
+
+The follow-up branch `ops/wi-cloudflared-windows-bootstrap-2026-11-29` extends the already-integrated `LOCAL_TRUSTED_TUNNEL` path with:
+
+- Signed Windows AMD64 MSI installer helper that checks Authenticode status and Cloudflare publisher identity before requesting UAC installation.
+- Config generation from the locally managed Tunnel UUID and credentials JSON, with Windows user-only ACLs for the credential, account certificate and config.
+- Required `originRequest.access` JWT validation with `required: true`, the exact Cloudflare Zero Trust `teamName` and the Access application's AUD.
+- A Tunnel runner that requires an explicit Owner attestation for the Access application/policy, checks exactly one hostname, loopback origin, exact Host override, 404 catch-all, credentials and Access JWT settings before starting.
+- Health endpoint Host-bypass restricted to `PRIVATE_GATEWAY`; the local Cloudflare tunnel retains exact Host validation.
+
+The Cloudflare team name and AUD are not secrets, but they must be copied from the exact Access application. The setup scripts do not create an Access app/policy, Tunnel, DNS route or credentials. The account-side setup and Windows execution remain pending.
+
+Validation state: PowerShell syntax/execution, MSI signature, Cloudflare account policy, DNS, and `cloudflared tunnel ingress validate` are NOT EXECUTED in this session. The branch is prepared separately and not yet merged.

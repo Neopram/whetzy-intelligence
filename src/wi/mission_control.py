@@ -128,6 +128,18 @@ def resolve_deployment_network_policy(bind_host: str, environ=None, port: int = 
         "private_allowed_origin": allowed_origin,
     }
 
+def is_platform_health_probe(server, path: str) -> bool:
+    """Only private service gateways may bypass Host validation for the platform probe.
+
+    The loopback-bound Cloudflare tunnel must enforce the exact 127.0.0.1 Host even
+    for /api/health; its health probe is local and does not need this exception.
+    """
+    return (
+        getattr(server, "private_access_mode", "") == "PRIVATE_GATEWAY"
+        and path == "/api/health"
+    )
+
+
 def attach_runtime_host(server, runtime_host):
     """Attach a prepared host only after validating every shared identity boundary."""
     if getattr(server,"runtime_host",None) is not None:
@@ -294,8 +306,7 @@ class Handler(BaseHTTPRequestHandler):
         # The health projection contains no credentials or private business data. It is
         # intentionally reachable by the platform health probe even when that probe's
         # Host header is not the application gateway Host.
-        health_probe=(getattr(self.server,"private_deployment_mode",False)
-                      and path=="/api/health")
+        health_probe=is_platform_health_probe(self.server,path)
         if not self._host_allowed() and not health_probe:
             self._send(403,"Forbidden","text/plain; charset=utf-8"); return
         owner_only_paths={

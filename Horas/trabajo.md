@@ -499,3 +499,70 @@ El árbol integrado conserva el modelo preparado/no iniciado. No se activaron wo
 - Tests for local tunnel network policy remain AUTHORED / NOT EXECUTED; `cloudflared ingress validate` not run.
 
 **Result:** local remote-access software support integrated in `main`; external Cloudflare account setup and first Windows launch remain outstanding.
+
+## 22. Windows Cloudflare Tunnel bootstrap automation — 2026-11-29
+
+**Rama:** `ops/wi-cloudflared-windows-bootstrap-2026-11-29`  
+**Base:** `main@c7bc73bf0362f1fd95d146910d72dda08f5af600`  
+**Estado:** preparado en rama; no ejecutado en el host Windows.
+
+### Automatización añadida
+
+- `scripts/install_cloudflared.ps1`: descarga el MSI Windows AMD64 de la release oficial fijada, verifica siempre el SHA-256 del asset y valida Authenticode/editor Cloudflare cuando la firma está presente; solo acepta `NotSigned` si el hash coincide exactamente, y bloquea otros estados antes de pedir elevación UAC.
+- `scripts/prepare_cloudflare_tunnel.ps1`: valida el Tunnel UUID en el JSON de credenciales, copia el JSON a `%LOCALAPPDATA%\WI\cloudflared`, restringe ACL del original/copia, `cert.pem` y config, escribe el `config.yml` loopback y ejecuta `cloudflared tunnel ingress validate`.
+- `scripts/run_cloudflare_tunnel.ps1`: requiere `-AccessAppAndOwnerPolicyVerified`, valida hostname/UUID/origin/Host/credenciales, endurece ACL y después inicia el túnel.
+- El runbook normaliza las secciones y contiene un único procedimiento secuencial de instalación, login, creación, preparación, DNS y arranque.
+
+### Operaciones que el código no realiza
+
+- No inicia sesión en Cloudflare, no crea Access application, no crea la Allow policy, no crea el Tunnel ni su DNS route.
+- No publica DNS antes de que el Owner haya confirmado Access.
+- No inicia `cloudflared` ni WI en este entorno GitHub.
+- No instala el MSI en el Windows del Founder; el script espera ejecución local y autorización UAC.
+- El switch `-AccessAppAndOwnerPolicyVerified` es una confirmación humana explícita, no una lectura de API ni prueba criptográfica de la política.
+
+### Validación
+
+- PowerShell: AUTHORED / NOT EXECUTED (no hay host Windows unido a esta sesión).
+- Authenticode/instalador: NOT EXECUTED.
+- `cloudflared tunnel ingress validate`: NOT EXECUTED.
+- DNS/Access authentication: NOT EXECUTED.
+- No hay secretos ni archivos de credenciales en Git.
+
+**Resultado:** la fase de bootstrap Windows queda automatizada y documentada; la conexión real de cuenta y el primer arranque siguen pendientes.
+
+### 22A. Revisión de seguridad adicional — 2026-11-29
+
+- Se detectó y corrigió la cabecera truncada de `prepare_cloudflare_tunnel.ps1`; ahora el archivo se reescribió íntegramente y valida Tunnel UUID, hostname, credencial, Team name y AUD obligatorios.
+- Se reescribió `run_cloudflare_tunnel.ps1` para validar exactamente un hostname público, origen `127.0.0.1:<PORT>`, `httpHostHeader` exacto, catch-all 404, credencial y `originRequest.access.required: true` con team/AUD exactos.
+- `cloudflared` valida el JWT de Access (`Cf-Access-Jwt-Assertion`) antes de reenviar tráfico L7 al origen; este requisito está en el YAML generado y en el runner.
+- Se cerró la excepción del endpoint `/api/health`: el bypass de Host solo está disponible para `PRIVATE_GATEWAY`; `LOCAL_TRUSTED_TUNNEL` conserva la allowlist exacta también en health.
+- Se añadieron tests para asegurar que la excepción de health probe no aplica al túnel local.
+- El launcher local queda alineado con `pyproject.toml`: Python 3.11+.
+- Los scripts PowerShell, el MSI y `cloudflared ingress validate` siguen sin poder ejecutarse en esta sesión; no declarar validación ejecutada.
+
+### 22B. Validación JWT obligatoria en el origen y compatibilidad Windows — 2026-11-29
+
+- El YAML local ahora genera `originRequest.access.required: true`, `teamName` y `audTag`; `cloudflared` valida el `Cf-Access-Jwt-Assertion` antes de reenviar el tráfico L7 a Mission Control.
+- `prepare_cloudflare_tunnel.ps1` exige `AccessTeamName` y `AccessApplicationAudienceTag`, comprueba el `TunnelID` dentro del JSON de credenciales, copia el JSON a `%LOCALAPPDATA%\WI\cloudflared`, protege las ACL y ejecuta la validación del ingress con el mismo `config.yml`.
+- `run_cloudflare_tunnel.ps1` exige confirmación Owner-only de Access, Team name y AUD; comprueba que solo exista un hostname, origen loopback, Host exacto, catch-all 404, `required: true` y la credencial correcta.
+- Ambos scripts localizan `cloudflared.exe` tanto en PATH como en las rutas MSI habituales de Program Files.
+- La excepción de `GET /api/health` quedó limitada a `PRIVATE_GATEWAY`; la modalidad `LOCAL_TRUSTED_TUNNEL` no evita la validación de Host.
+- El mínimo del lanzador Windows se alineó con `pyproject.toml` (Python 3.11+).
+- El diff fue revisado estáticamente desde GitHub; PowerShell, MSI, Access, DNS y `cloudflared ingress validate` siguen sin ejecutarse en el host del Founder.
+
+**Estado:** preparado en rama, aún no fusionado ni desplegado.
+
+### 22C. Instalador reproducible con versión y checksum fijados — 2026-11-29
+
+- `scripts/install_cloudflared.ps1` queda fijado a la release oficial `2026.11.2` de Cloudflare.
+- Antes de Authenticode y UAC comprueba SHA-256 exacto del asset Windows AMD64 MSI: `b74b40da283fdbb45122b32af4d00b4227c80fb222c3b5ec0634a82f712c5836`.
+- El perfil de despliegue almacena versión, URL de release y hash para revisión y futuras actualizaciones controladas.
+- El instalador no sigue silenciosamente el alias `latest`; una actualización requiere cambiar explícitamente versión y checksum tras revisar la nueva release.
+- La descarga, hash, firma y MSI siguen sin ejecutarse en el host Windows; evidencia de cuenta GitHub consultada para el asset/checksum, no prueba de instalación.
+
+### 22D. Política de firma del MSI — 2026-11-29
+
+- Se confirmó que el pipeline upstream genera el paquete MSI mediante `wixl`; no se presupone que todo asset MSI lleve firma Authenticode.
+- El instalador exige siempre el SHA-256 publicado del release fijado. Si Authenticode está presente, debe ser válido y el editor debe identificar Cloudflare; si el estado es `NotSigned`, permite continuar únicamente tras validar el hash exacto. Cualquier otro estado bloquea.
+- El runbook, índice y perfil de despliegue ya describen esta política; no afirmar que el MSI necesariamente está firmado.

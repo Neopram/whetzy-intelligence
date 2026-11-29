@@ -1,6 +1,5 @@
-# Copy this file to %LOCALAPPDATA%\WI\cloudflared\config.yml and replace placeholders.
-# Create the Cloudflare Access application and its deny-by-default Allow policy BEFORE
-# adding this tunnel route, otherwise the hostname can be publicly accessible.
+# Template only. Generate the protected config with scripts/prepare_cloudflare_tunnel.ps1.
+# Create the Cloudflare Access application and its Owner-only Allow policy BEFORE DNS.
 tunnel: <TUNNEL_UUID>
 credentials-file: C:\Users\<WINDOWS_USER>\AppData\Local\WI\cloudflared\<TUNNEL_UUID>.json
 
@@ -8,6 +7,10 @@ ingress:
   - hostname: wi-console.whetzy.com
     service: http://127.0.0.1:8765
     originRequest:
-      # cloudflared overrides the upstream Host so WI can enforce an exact loopback Host.
       httpHostHeader: 127.0.0.1:8765
+      access:
+        required: true
+        teamName: <CLOUDFLARE_TEAM_NAME>
+        audTag:
+          - <ACCESS_APPLICATION_AUD>
   - service: http_status:404
