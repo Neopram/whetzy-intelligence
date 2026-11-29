@@ -181,6 +181,9 @@ def validate_decision_envelope(value: Mapping[str, Any]) -> dict[str, Any]:
         conflict = opinion["conflict_of_interest"]
         if not isinstance(conflict, bool):
             raise ValueError("conflict_of_interest must be boolean")
+        dissent = opinion["dissent"]
+        if not isinstance(dissent, str) or len(dissent) > 4096:
+            raise ValueError("opinion.dissent must be a string of at most 4096 characters")
         independence = _required(opinion["independence_status"], "independence_status", max_length=32)
         if independence not in INDEPENDENCE:
             raise ValueError("Unknown independence status")
@@ -200,9 +203,7 @@ def validate_decision_envelope(value: Mapping[str, Any]) -> dict[str, Any]:
             "model_version": _required(opinion["model_version"], "model_version", max_length=128),
             "submitted_at": opinion["submitted_at"], "claim_ids": list(claim_refs),
             "position": _required(opinion["position"], "opinion.position"),
-            "dissent": (opinion["dissent"] if isinstance(opinion["dissent"], str)
-                        and len(opinion["dissent"]) <= 4096 else
-                        (_ for _ in ()).throw(ValueError("opinion.dissent must be a string of at most 4096 characters"))),
+            "dissent": dissent,
             "conflict_of_interest": conflict, "independence_status": independence,
             "independence_basis": sorted(set(bases)),
         })
