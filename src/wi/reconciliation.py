@@ -104,10 +104,34 @@ class ActionReconciler:
 
     def history_authenticated(self, *, owner_sessions: Any, owner_session: str,
                               agent_id: str, idempotency_key: str) -> list[dict[str, Any]]:
-        """Authenticate the owner session before exposing reconciliation history."""
-        identity = owner_sessions.verify(owner_session)
-        return self.history(agent_id=agent_id, idempotency_key=idempotency_key,
-                            owner_id=identity.owner_id)
+        """Verify Owner authority and read history in one consistent SQLite transaction."""
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.row_factory = sqlite3.Row
+            db.execute("BEGIN")
+            identity = owner_sessions.verify(owner_session, _connection=db)
+            if identity.owner_id != self.owner_id:
+                raise PermissionError("Authenticated session is not the configured Owner")
+            rows = db.execute("""SELECT mission_id,decision,evidence_ref,owner_id,recorded_at
+                FROM runtime_reconciliation_audit
+                WHERE agent_id=? AND idempotency_key=? ORDER BY audit_id""",
+                (agent_id, idempotency_key)).fetchall()
+            return [dict(row) for row in rows]
+
+    def list_unresolved_authenticated(self, *, owner_sessions: Any, owner_session: str,
+                                      limit: int = 200) -> list[dict[str, Any]]:
+        """Verify Owner authority and list unresolved actions in one read transaction."""
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 1000:
+            raise ValueError("limit must be between 1 and 1000")
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.row_factory = sqlite3.Row
+            db.execute("BEGIN")
+            identity = owner_sessions.verify(owner_session, _connection=db)
+            if identity.owner_id != self.owner_id:
+                raise PermissionError("Authenticated session is not the configured Owner")
+            rows = db.execute("""SELECT agent_id,idempotency_key,mission_id,status,created_at
+                FROM runtime_action_requests WHERE status IN ('IN_PROGRESS','UNCERTAIN')
+                ORDER BY created_at,agent_id,idempotency_key LIMIT ?""", (limit,)).fetchall()
+            return [dict(row) for row in rows]
 
     def resolve(self, *, agent_id: str, idempotency_key: str, decision: str,
                 evidence_ref: str, owner_id: str, _owner_sessions: Any = None,
