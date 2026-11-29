@@ -13,6 +13,12 @@ import json
 from pathlib import Path
 from typing import Any
 
+TARGET_MODULES = {
+    "knowledge": "KnowledgeStore",
+    "research_intelligence": "ResearchIntelligence",
+    "institutional": "InstitutionalGraph",
+}
+
 TARGETS = {
     "KnowledgeStore": {
         "module": "knowledge",
@@ -66,10 +72,19 @@ class InventoryVisitor(ast.NodeVisitor):
     def __init__(self, path: Path, root: Path):
         self.path = path.relative_to(root).as_posix()
         self.import_aliases: dict[str, str] = {}
+        self.module_aliases: dict[str, str] = {}
         self.constructor_calls: list[dict[str, Any]] = []
         self.method_candidates: list[dict[str, Any]] = []
         self.class_definitions: list[dict[str, Any]] = []
         self._scope: list[str] = []
+
+    def visit_Import(self, node: ast.Import) -> None:
+        for alias in node.names:
+            module_path = alias.name
+            module_name = module_path.rsplit(".", 1)[-1]
+            if module_name in TARGET_MODULES and alias.asname:
+                self.module_aliases[alias.asname] = module_name
+        self.generic_visit(node)
 
     def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
         module = node.module or ""
@@ -77,6 +92,8 @@ class InventoryVisitor(ast.NodeVisitor):
             for class_name, spec in TARGETS.items():
                 if module.endswith("." + spec["module"]) and alias.name == class_name:
                     self.import_aliases[alias.asname or alias.name] = class_name
+            if alias.name in TARGET_MODULES and (module == "wi" or module.endswith(".wi")):
+                self.module_aliases[alias.asname or alias.name] = alias.name
         self.generic_visit(node)
 
     def visit_ClassDef(self, node: ast.ClassDef) -> None:
@@ -105,6 +122,16 @@ class InventoryVisitor(ast.NodeVisitor):
                     "scope": ".".join(self._scope), "expression": ast.unparse(node)[:240],
                 })
         elif isinstance(func, ast.Attribute):
+            receiver = func.value
+            if isinstance(receiver, ast.Name):
+                module_name = self.module_aliases.get(receiver.id)
+                if module_name and func.attr == TARGET_MODULES[module_name]:
+                    self.constructor_calls.append({
+                        "class": func.attr, "file": self.path, "line": node.lineno,
+                        "scope": ".".join(self._scope),
+                        "expression": ast.unparse(node)[:240],
+                        "import_style": "module_alias",
+                    })
             method = func.attr
             for class_name, spec in TARGETS.items():
                 if method in spec["methods"]:
@@ -161,7 +188,9 @@ def build_inventory(root: Path) -> dict[str, Any]:
             "No runtime reachability or authorization proof.",
             "Method-name matches can include unrelated objects and require manual triage.",
             "Dynamic imports, reflection, aliases through attributes, dependency injection, "
-            "decorators and calls outside src/ or tests/ are not fully resolved.",
+            "decorators and runtime receiver types are not fully resolved.",
+            "Module-alias constructor resolution is limited to explicit aliases such as "
+            "'import wi.knowledge as knowledge_module'; unaliased dotted imports are not resolved.",
             "A missing result does not prove a method has no callers.",
         ],
     }
