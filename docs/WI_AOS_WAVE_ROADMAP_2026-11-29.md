@@ -268,3 +268,18 @@ Reviewer qualification selection also now checks every declared review skill (au
 | JARVIS plan preview and Owner dispatch handoff | NOT IMPLEMENTED | Owner UI/route integration with existing PolicyEngine and MissionPlanDispatcher |
 
 AOS-3 and JARVIS-1 remain PARTIAL / NOT ACCEPTED. The builder itself never creates a mission or dispatches work.
+
+ 
+## 13. JARVIS MissionContract preview API status
+
+| Component | State on evolution branch | Still required |
+|---|---|---|
+| Pure MissionContract builder | IMPLEMENTED | Execute tests and schema/security review |
+| Founder Direct Line source binding | IMPLEMENTED in preview service; exact stored payload SHA is recomputed | End-to-end test against real Mission Control auth/session fixtures |
+| Owner + JARVIS PREPARE audit | IMPLEMENTED through ExecutiveAuthority DRAFT_PLAN/PREPARE | Verify route transaction and idempotent audit semantics |
+| HTTP preview endpoint | IMPLEMENTED; Owner-authenticated and non-dispatching | HTTP tests, CSRF/session/rate-limit review and API contract tests |
+| Natural-language interpreter | NOT IMPLEMENTED | Injection-resistant structured extraction, source citations, assumptions and uncertainty |
+| MissionStore + plan DAG handoff | NOT IMPLEMENTED | Existing dispatcher proposal/approval contract, no implicit queueing |
+| Status observer and JARVIS report loop | NOT IMPLEMENTED | Persisted evidence aggregation, deadlines, pause/cancel and recovery handling |
+
+AOS-3 and JARVIS-1 remain PARTIAL / NOT ACCEPTED. The preview route cannot start a mission or trigger a provider call.
