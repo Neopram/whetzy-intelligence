@@ -34,7 +34,7 @@ try {
     }
 
     Write-Host "Installing cloudflared MSI. Windows may request administrator approval."
-    $Process = Start-Process -FilePath "msiexec.exe" -ArgumentList @("/i", "`"$MsiPath`"", "/qn", "/norestart") -Wait -PassThru
+    $Process = Start-Process -FilePath "msiexec.exe" -Verb RunAs -ArgumentList @("/i", "`"$MsiPath`"", "/qn", "/norestart") -Wait -PassThru
     if ($Process.ExitCode -notin @(0, 3010)) {
         throw "cloudflared MSI installation failed with exit code $($Process.ExitCode)."
     }
