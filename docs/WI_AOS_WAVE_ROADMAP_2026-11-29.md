@@ -176,8 +176,7 @@ This programme does not mark a wave complete merely because the roadmap, code, t
 
 - AOS proposal primitive and ContextManifest builder: code added on evolution branch.
 - Regression tests: authored, not executed.
-- MissionPlanDispatcher integration: not yet performed.
-- Runtime ContextManifest binding: not yet performed.
+- MissionPlanDispatcher qualification integration and runtime ContextManifest/artifact/ledger binding are implemented in PR27 source; tests are authored but not executed.
 - Runtime principals/workers/models/providers: unchanged and disabled.
 - GPU provider: no account connected; no job launched.
 - Merge/deployment: not performed.
@@ -194,12 +193,12 @@ The prior status rows are historical snapshots. Current implementation state mus
 |---|---|---|
 | AOS-0 | PARTIAL; major service and route inventories exist | Full exact-SHA call graph, dynamic/non-Python routes, external adapter and test execution |
 | AOS-1 | FOUNDATIONS IMPLEMENTED | Runtime-principal/profiles/HQ consistency; no mass activation |
-| AOS-2 | PARTIAL; canonical Academy evidence is now consumed by the evolution-branch MissionPlanDispatcher | Stale-event scan cap, runtime-time evidence check, skill alias normalization and renewal policy |
+| AOS-2 | PARTIAL; PR27 pins canonical Academy evidence at dispatch and revalidates it before model invocation | Exact-SHA tests, skill alias normalization, renewal and operational evidence |
 | AOS-3 | PARTIAL; mission plan and Owner-bound approval exist | Full MissionContract fields, deterministic assumption register and cost/resource ceiling integration |
 | AOS-4 | PARTIAL INTEGRATION IMPLEMENTED; candidate selection is no longer alphabetic | Reviewer lifecycle, assignment plan freshness, task evidence payload and exact-SHA execution |
 | AOS-5 | FOUNDATIONS IMPLEMENTED; CoordinationFabric, AgentMailbox and bounded mailbox worker exist | Whole-team lifecycle, conflict model, reviewer authority connection, retry/reconciliation and measured outcomes |
-| AOS-6 | FIRST BUILDERS IMPLEMENTED | Persist manifest, bind to runtime run/artifact, fresh ACL and policy recheck before provider/tool calls |
-| AOS-7 | EXECUTION FOUNDATIONS IMPLEMENTED BUT DORMANT | Runtime-time skill evidence revalidation, host/provider provision, worker supervision drills and verified model connectivity |
+| AOS-6 | Context provenance and ContextManifest are bound to runtime result artifact and ledger on PR27 | Execute ACL-race, tampering, recovery and E2E tests; reconcile composer semantics |
+| AOS-7 | Execution foundations implemented but dormant; qualification is revalidated at provider boundary on PR27 | Execute tests; host/provider provisioning, worker supervision drills and verified model connectivity remain |
 | AOS-8 | ACADEMY FOUNDATIONS IMPLEMENTED | Learning-path enrollment, held-out practical/adversarial tests, qualified pilot cohort and expiry/renewal evidence |
 | AOS-9 | PARTIAL; CIF-1 envelope and existing institutional cognition primitives | Runtime composition, independent evidence diversity, dissent preservation and outcome reconciliation |
 | AOS-10 | PARTIAL; worker/service/watchdog/backup primitives exist | Hard process-kill recovery, multi-process tests, unified task-quality/calibration/reviewer metrics |
@@ -208,10 +207,10 @@ The prior status rows are historical snapshots. Current implementation state mus
 ### 9.1 Corrections to previous P0 wording
 
 - The evolution branch's MissionPlanDispatcher does consume transaction-bound independent skill evidence and balances load. The old "first alphabetical candidate" weakness is corrected in this branch.
-- Runtime still needs to revalidate the assessment at execution time immediately before model invocation; dispatch-time validation alone is insufficient.
-- The stale-event reader's 1,000-row cap remains an integrity defect to remove before worker activation.
+- SUPERSEDED BY PR27: AgentRuntime now revalidates canonical Academy evidence after claim and immediately before model invocation. This source change remains unverified until exact-SHA regressions execute.
+- SUPERSEDED BY PR27: the skill-staleness reader now streams relevant events without an arbitrary 1,000-row cap; malformed relevant event payloads fail closed. Exact regression and performance tests remain unexecuted.
 - The reviewer compiler in the AOS module remains a proposal and is not the independent-review execution path.
-- ContextManifest is a pure builder/verifier today; it is not yet persisted/bound to AgentRuntime runs and output artifacts.
+- SUPERSEDED BY PR27: ContextManifest is hash-bound in ArtifactVault metadata and correlated from runtime result ledger events; the final context read revalidates ACL/content/source/policy/freshness. Tests remain unexecuted.
 
 ### 9.2 WI 3.0 programme crosswalk
 
@@ -287,3 +286,25 @@ AOS-3 and JARVIS-1 remain PARTIAL / NOT ACCEPTED. The preview route cannot start
  
 ### MissionContract authenticity refinement
 The preview service now checks the exact FGT-to-JARVIS coordination message and its stored SHA-256 against one matching `coordination.message_sent` audit record and the full EventLedger hash chain in the same SQLite snapshot. It also checks duplicate metadata consistency and refuses legacy or malformed records without a stored digest. The EventLedger remains an integrity/attribution mechanism, not a cryptographic identity signature. Tests are authored, not executed.
+
+
+## 13. WI OS and current integration status — 2026-11-29
+
+This section supersedes earlier snapshot statements where they conflict with the current PR27 source inventory. Historical observations remain preserved.
+
+- Academy invalidation scanning, dispatch evidence pinning, runtime post-claim/final-provider qualification and context ACL/freshness revalidation are implemented on PR27.
+- ContextManifest is linked to ArtifactVault result metadata and runtime result ledger correlation.
+- TaskScheduler checks current reviewer Academy evidence inside the active review transaction.
+- JARVIS has a deterministic authenticated MissionContract preparation endpoint, but preview remains non-persisting and non-dispatching.
+- The current review path has no named reservation/capacity/expiry/reassignment lifecycle, and the repository has no canonical organizational conflict-of-interest registry.
+- Provider timeout after adapter invocation is being hardened in the WI OS child branch to avoid blind duplicate model calls/cost. See Provider Invocation Outcome Integrity design record.
+
+Tests authored on PR27 and this child line remain NOT EXECUTED / NOT ACCEPTED. No worker/provider/model/GPU activation or deployment is claimed.
+
+### Next acceptance sequence
+1. Exact-SHA unit/contract/integration tests of PR27 qualification and context work.
+2. Execute and review provider invocation outcome tests, including no-auto-retry and restart reconciliation.
+3. Add named reviewer reservation only after principal inventory, conflicts and legacy task_submissions migration are fully reviewed.
+4. Bind JARVIS contract to MissionPlan with exact digest and explicit FGT ratification before existing dispatcher.
+5. Demonstrate local Windows Core and Offline Safe profile.
+6. Extend desktop/app/package/update and Meta-OS only after core reliability gates.
