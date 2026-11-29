@@ -249,3 +249,14 @@ Added tests/test_sqlite_foreign_key_integrity_audit.py for a healthy relational 
 ### Regression inventory correction — 2026-11-29
 
 A final cross-check of all literal REFERENCES declarations found three already-centralized factories that had been omitted from the test inventory: CommercialEvidenceLedger, AgentMailbox and PrototypeDossierService. Added all three to both the per-connection runtime policy test and the AST no-bypass contract. The connection-policy regression now covers 38 factories/stores, plus the SchedulePoller delegation guard. This corrects the earlier 35-store inventory count; tests remain AUTHORED — NOT EXECUTED.
+
+
+
+## Executive/governance authorization read snapshots and ledger connection helpers — 2026-11-29
+
+- EventLedger now exposes connection-aware `verify_chain_in_transaction` and `list_events_in_transaction` helpers. They normalize a plain caller-owned SQLite connection to `sqlite3.Row` when needed and preserve the caller's active transaction. Existing `verify_chain()` and `list_events()` delegate to these helpers.
+- ExecutiveBriefing and ExecutiveTelemetry use transaction-bound Owner authorization for canonical SQLite projections; the telemetry projection obtains chain status, latest event and mission counts in one authorized read snapshot.
+- ResourceBudgetLedger `summary_authenticated` and ScheduleRegistry `metrics_authenticated` add transaction-bound Owner verification for downstream executive telemetry reads.
+- InstitutionalGovernanceEngine Owner docket/journal/body/seat read APIs now verify on the same connection as their queries.
+- Added regression coverage for plain SQLite connections passed to EventLedger helpers, Owner session transaction binding, split database rejection and revoked-session denial. All tests are AUTHORED — NOT EXECUTED.
+- This does not create one globally serializable dashboard snapshot across multiple services; each adapter reports its own observation time. No tests, migrations, live database inventory, static auditors or recovery drills were run.
