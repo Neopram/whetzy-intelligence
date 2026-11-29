@@ -688,5 +688,32 @@ class ResourceBudgetTests(unittest.TestCase):
         self.assertEqual(row,(17,0))
 
 
+    def test_authenticated_reconciliation_binds_owner_verification_to_write_transaction(self):
+        from wi.owner_auth import OwnerSessionAuthority,OwnerAuthenticationError
+        auth=OwnerSessionAuthority(b"resource-budget-owner-auth-secret-32-bytes",
+            self.db,owner_id="FGT",ttl_seconds=300)
+        token=auth.issue()
+        self.configure()
+        self.reserve(request_id="authenticated-reconcile",units=21)
+        original=auth.verify
+        observed=[]
+        def verify_in_transaction(value,*,_connection=None):
+            observed.append(_connection is not None and _connection.in_transaction)
+            return original(value,_connection=_connection)
+        auth.verify=verify_in_transaction
+        result=self.budgets.reconcile_reservation_authenticated(owner_sessions=auth,
+            owner_session=token,reservation_type="PRIMARY",request_id="authenticated-reconcile",
+            disposition="SETTLE_AT_RESERVED_ESTIMATE",evidence_ref="incident:owner-auth")
+        self.assertEqual(result["status"],"SETTLED")
+        self.assertEqual(observed,[True])
+        revoked=auth.issue()
+        auth.revoke(revoked)
+        with self.assertRaises(OwnerAuthenticationError):
+            self.budgets.reconcile_reservation_authenticated(owner_sessions=auth,
+                owner_session=revoked,reservation_type="PRIMARY",request_id="another-reservation",
+                disposition="RELEASE_CONFIRMED_UNUSED",evidence_ref="incident:revoked")
+
+
+
 if __name__ == "__main__":
     unittest.main()
