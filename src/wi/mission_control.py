@@ -3959,11 +3959,23 @@ class Handler(BaseHTTPRequestHandler):
                 supervisor=host.get("supervisor") if host else None
                 if supervisor is None:
                     self._send(503,"Prepared runtime supervisor is not attached","text/plain; charset=utf-8"); return
-                principal=self.server.verify_principal(token)
-                result=supervisor.resolve_interrupted(owner_principal=principal,
-                    request_id=payload.get("request_id"),decision=payload.get("decision"),
-                    evidence_refs=payload.get("evidence_refs"),
-                    uncertain_side_effects_disposition=payload.get("uncertain_side_effects_disposition"))
+                try:
+                    principal=self.server.verify_principal(token)
+                except PermissionError:
+                    self._send(401,"Invalid or expired Owner session","text/plain; charset=utf-8"); return
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!=supervisor.owner_id:
+                    self._send(403,"Canonical Owner principal required","text/plain; charset=utf-8"); return
+                expected={"request_id","decision","evidence_refs","uncertain_side_effects_disposition"}
+                if set(payload)!=expected:
+                    raise ValueError("Supervisor reconciliation requires exactly request_id, decision, evidence_refs and uncertain_side_effects_disposition")
+                try:
+                    result=supervisor.resolve_interrupted_authenticated(
+                        owner_sessions=self.server.owner_sessions,owner_session=token,
+                        request_id=payload["request_id"],decision=payload["decision"],
+                        evidence_refs=payload["evidence_refs"],
+                        uncertain_side_effects_disposition=payload["uncertain_side_effects_disposition"])
+                except OwnerAuthenticationError:
+                    self._send(401,"Invalid or expired Owner session","text/plain; charset=utf-8"); return
                 self._json(result)
                 return
             if request_path.startswith("/api/owner/academy/"):
@@ -4255,13 +4267,23 @@ class Handler(BaseHTTPRequestHandler):
                 scheduler=host.get("scheduler") if host else None
                 if scheduler is None:
                     self._send(503,"Prepared task scheduler is not attached","text/plain; charset=utf-8"); return
-                principal=self.server.verify_principal(token)
-                if principal.get("role")!="OWNER":
-                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
-                result=scheduler.owner_release_after_reconciliation(
-                    task_id=payload.get("task_id"),owner_id=principal.get("actor_id"),
-                    decision=payload.get("decision"),evidence_refs=payload.get("evidence_refs"),
-                    uncertain_side_effects_disposition=payload.get("uncertain_side_effects_disposition"))
+                try:
+                    principal=self.server.verify_principal(token)
+                except PermissionError:
+                    self._send(401,"Invalid or expired Owner session","text/plain; charset=utf-8"); return
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!=scheduler.owner_id:
+                    self._send(403,"Canonical Owner principal required","text/plain; charset=utf-8"); return
+                expected={"task_id","decision","evidence_refs","uncertain_side_effects_disposition"}
+                if set(payload)!=expected:
+                    raise ValueError("Expired task reconciliation requires exactly task_id, decision, evidence_refs and uncertain_side_effects_disposition")
+                try:
+                    result=scheduler.owner_release_after_reconciliation_authenticated(
+                        owner_sessions=self.server.owner_sessions,owner_session=token,
+                        task_id=payload["task_id"],decision=payload["decision"],
+                        evidence_refs=payload["evidence_refs"],
+                        uncertain_side_effects_disposition=payload["uncertain_side_effects_disposition"])
+                except OwnerAuthenticationError:
+                    self._send(401,"Invalid or expired Owner session","text/plain; charset=utf-8"); return
                 self._json(result)
                 return
             if request_path=="/api/owner/research/search":
