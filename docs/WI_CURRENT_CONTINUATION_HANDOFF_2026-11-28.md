@@ -616,3 +616,12 @@ Next: inspect downstream telemetry adapters, then InstitutionalGovernanceEngine 
 - Added `WI_GLOBAL_CAPABILITY_MATRIX_2026-11-29.json`; WI runtime/governance/finance foundations are distinguished from WI-CIF proposal-only capabilities.
 - Added `WI_RESEARCH_EVIDENCE_LEDGER_2026-11-29.json`, `WI_REVERSE_ENGINEERING_REPORT_2026-11-29.md`, `WI_LICENSE_AND_DEPENDENCY_AUDIT_2026-11-29.md` and `WI_SECURITY_REVIEW_EXTERNAL_PROJECTS_2026-11-29.md`.
 - No external package installed or executed; no candidate receives production/security/legal approval from this initial pass.
+
+
+
+## SQLite/EventLedger read-snapshot compatibility follow-up — 2026-11-29
+
+- Hardened EventLedger's new caller-owned read helpers to normalize plain sqlite3 connections to `sqlite3.Row`, avoiding a hidden requirement that callers configure row_factory themselves.
+- Added a regression using a plain connection and active transaction for chain verification and latest-event reads.
+- The migration/compatibility matrix now records the transaction-bound executive, governance, budget and schedule read surfaces and clarifies that telemetry is not a globally serializable cross-service snapshot.
+- Tests are AUTHORED / NOT EXECUTED. No migration, script, static auditor, test suite, worker, provider or external operation was run.
