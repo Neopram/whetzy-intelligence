@@ -110,3 +110,61 @@ class ResearchIntelligenceTests(unittest.TestCase):
   with sqlite3.connect(self.db) as db:
    self.assertEqual(0,db.execute("SELECT COUNT(*) FROM research_promotions WHERE claim_id='claim-1'").fetchone()[0])
 
+ def test_authenticated_promotion_rechecks_eligibility_and_authorities_in_one_transaction(self):
+  self.source("auth-a","group-a");self.source("auth-b","group-b")
+  self.evidence("auth-e1","auth-a","SUPPORTS");self.evidence("auth-e2","auth-b","SUPPORTS")
+  class ReviewerAuthority:
+   def __init__(self):self.checked=False
+   def verify_reviewer_in_transaction(self,token,*,category,scope,_connection):
+    self.checked=_connection.in_transaction and token=="reviewer-session" and category=="RESEARCH" and scope=="claim:claim-1"
+    if not self.checked:raise PermissionError()
+    return SimpleNamespace(agent_id="qualified-reviewer")
+  authority=ReviewerAuthority()
+  result=self.r.promote_claim_authenticated(claim_id="claim-1",owner_token="owner",
+   reviewer_session="reviewer-session",reviewer_authority=authority,knowledge_ref="kb:claim-1")
+  self.assertTrue(authority.checked)
+  self.assertEqual(result["status"],"PROMOTED_WITH_OWNER_APPROVAL")
+  with sqlite3.connect(self.db) as db:
+   self.assertEqual(("CORROBORATED",),db.execute("SELECT status FROM research_claims WHERE claim_id='claim-1'").fetchone())
+   self.assertEqual(("owner","qualified-reviewer"),db.execute(
+    "SELECT approved_by,reviewer_id FROM research_promotions WHERE claim_id='claim-1'").fetchone())
+  with self.assertRaises(ValueError):
+   self.r.promote_claim_authenticated(claim_id="claim-1",owner_token="owner",
+    reviewer_session="reviewer-session",reviewer_authority=authority,knowledge_ref="kb:claim-1")
+
+ def test_authenticated_promotion_rejects_revoked_owner_or_unqualified_reviewer_without_mutation(self):
+  self.source("deny-a","group-a");self.source("deny-b","group-b")
+  self.evidence("deny-e1","deny-a","SUPPORTS");self.evidence("deny-e2","deny-b","SUPPORTS")
+  class ReviewerAuthority:
+   def verify_reviewer_in_transaction(self,token,*,category,scope,_connection):
+    if token!="reviewer-session" or not _connection.in_transaction:raise PermissionError()
+    return SimpleNamespace(agent_id="qualified-reviewer")
+  with self.assertRaises(PermissionError):
+   self.r.promote_claim_authenticated(claim_id="claim-1",owner_token="revoked",
+    reviewer_session="reviewer-session",reviewer_authority=ReviewerAuthority(),knowledge_ref="kb:deny")
+  with self.assertRaises(PermissionError):
+   self.r.promote_claim_authenticated(claim_id="claim-1",owner_token="owner",
+    reviewer_session="reviewer-session",reviewer_authority=object(),knowledge_ref="kb:deny")
+  with sqlite3.connect(self.db) as db:
+   self.assertEqual(0,db.execute("SELECT COUNT(*) FROM research_promotions WHERE claim_id='claim-1'").fetchone()[0])
+   self.assertEqual("UNVERIFIED",db.execute("SELECT status FROM research_claims WHERE claim_id='claim-1'").fetchone()[0])
+
+ def test_authenticated_promotion_rolls_back_assessment_and_promotion_on_ledger_failure(self):
+  self.source("fail-a","group-a");self.source("fail-b","group-b")
+  self.evidence("fail-e1","fail-a","SUPPORTS");self.evidence("fail-e2","fail-b","SUPPORTS")
+  class ReviewerAuthority:
+   def verify_reviewer_in_transaction(self,token,*,category,scope,_connection):
+    return SimpleNamespace(agent_id="qualified-reviewer")
+  original=self.ledger.append_in_transaction
+  calls={"count":0}
+  def fail_second(db,**kwargs):
+   calls["count"]+=1
+   if calls["count"]==2:raise RuntimeError("promotion ledger failure")
+   return original(db,**kwargs)
+  with patch.object(self.ledger,"append_in_transaction",side_effect=fail_second):
+   with self.assertRaisesRegex(RuntimeError,"promotion ledger failure"):
+    self.r.promote_claim_authenticated(claim_id="claim-1",owner_token="owner",
+     reviewer_session="reviewer-session",reviewer_authority=ReviewerAuthority(),knowledge_ref="kb:fail")
+  with sqlite3.connect(self.db) as db:
+   self.assertEqual(0,db.execute("SELECT COUNT(*) FROM research_promotions WHERE claim_id='claim-1'").fetchone()[0])
+   self.assertEqual("UNVERIFIED",db.execute("SELECT status FROM research_claims WHERE claim_id='claim-1'").fetchone()[0])
