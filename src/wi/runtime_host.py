@@ -419,6 +419,8 @@ def load_whetzy_github_app_token_provider(*,root,config_path=None,vault_path=Non
   from .windows_dpapi import WindowsDPAPICredentialVault
   from .whetzy_github_reader import GitHubAppInstallationTokenProvider
   vault=WindowsDPAPICredentialVault(vault_file)
+  if not vault.has_secret(secret_id):
+   raise RuntimeHostUnavailable("GitHub App private-key entry is missing from the DPAPI vault")
   return GitHubAppInstallationTokenProvider(
    secret_manager=vault,app_client_id=app_client_id.strip(),
    installation_id=installation_id,private_key_secret_id=secret_id)
