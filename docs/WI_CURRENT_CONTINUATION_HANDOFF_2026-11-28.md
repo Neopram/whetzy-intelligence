@@ -586,3 +586,11 @@ Next: inspect downstream telemetry adapters, then InstitutionalGovernanceEngine 
 - Added regression tests for in-transaction verification and revoked-session denial across all five read surfaces. Tests are AUTHORED / NOT EXECUTED.
 - `CouncilGovernance` in `src/wi/governance.py` is confirmed absent from RuntimeHost and Mission Control wiring; it remains a legacy module whose own documentation says it does not authenticate the human Owner. It is classified LEGACY_NOT_WIRED_IN_CURRENT_RUNTIME / SECURITY_REVIEW_REQUIRED_BEFORE_REUSE, not silently deleted.
 - Audit: `docs/WI_INSTITUTIONAL_GOVERNANCE_READ_AUTHORIZATION_AUDIT_2026-11-29.md`.
+
+
+## 14. Executive telemetry adapter authorization — 2026-11-29
+
+- Added authenticated read wrappers for ResourceBudgetLedger aggregate summary and ScheduleRegistry schedule metrics; both validate Owner session inside the same read transaction as their SQL queries and reject split database wiring.
+- ExecutiveTelemetry now calls these wrappers with the actual Owner session instead of passing only an Owner ID to the budget summary or using unauthenticated schedule metrics.
+- Added regression tests for in-transaction verification and revoked-session denial. AUTHORED / NOT EXECUTED.
+- Snapshot semantics remain explicitly non-global: independently sampled service observations, not one globally serializable cross-service snapshot. In-memory worker/lifecycle statuses are not database snapshots; security and business-finance adapters remain unavailable.
