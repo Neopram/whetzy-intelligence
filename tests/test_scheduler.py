@@ -243,6 +243,10 @@ class TaskSchedulerTests(unittest.TestCase):
             # author's identity remains the immutable task_submissions.agent_id.
             db.execute("UPDATE task_queue SET assigned_agent_id='agent-b' WHERE task_id='t1'")
             db.execute("UPDATE skill_assessments SET evaluator_id='agent-a' WHERE learner_id='reviewer'")
+        with self.assertRaisesRegex(PermissionError,"Task author cannot independently review"):
+            self.scheduler.review_submission(task_id="t1",
+                reviewer_session="author-session",decision="ACCEPT",
+                evidence_refs=["review:self-author"])
         with self.assertRaisesRegex(PermissionError,"qualification is missing|not independently assessed"):
             self.scheduler.review_submission(task_id="t1",
                 reviewer_session="reviewer-session",decision="ACCEPT",
