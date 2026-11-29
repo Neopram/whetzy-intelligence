@@ -2546,19 +2546,25 @@ class MissionControlHttpTests(unittest.TestCase):
 
     def test_runtime_host_attach_wires_only_matching_research_reviewer_authority(self):
         sessions = object()
+        owner_sessions = object()
+        database = "/tmp/wi-reviewer-test.sqlite3"
         reviewer = SimpleNamespace(
-            database="/tmp/wi-reviewer-test.sqlite3",
+            database=database,
             owner_id="FGT",
             runtime_sessions=sessions,
+            owner_sessions=owner_sessions,
         )
-        research = SimpleNamespace(database="/tmp/wi-reviewer-test.sqlite3")
+        research = SimpleNamespace(database=database, owner_id="FGT", owner_sessions=owner_sessions)
         server = SimpleNamespace(
             runtime_host=None,
+            database=database,
+            owner_sessions=owner_sessions,
             verify_principal=lambda token: {"actor_id": "FGT", "role": "OWNER"},
             coordination=SimpleNamespace(owner_id="FGT", verify_token=None),
             research_intelligence=research,
         )
-        host = {"sessions": sessions, "reviewer_authority": reviewer, "agent_ids": []}
+        host = {"sessions": sessions, "owner_sessions": owner_sessions,
+                "reviewer_authority": reviewer, "agent_ids": []}
         with patch("wi.mission_control.OwnerCoordinationBridge", return_value=object()):
             result = attach_runtime_host(server, host)
         self.assertIs(research.reviewer_authority, reviewer)
@@ -2567,20 +2573,28 @@ class MissionControlHttpTests(unittest.TestCase):
 
     def test_runtime_host_attach_rejects_split_research_reviewer_database(self):
         sessions = object()
+        owner_sessions = object()
+        database = "/tmp/wi-reviewer-test.sqlite3"
         reviewer = SimpleNamespace(
             database="/tmp/other-wi.sqlite3",
             owner_id="FGT",
             runtime_sessions=sessions,
+            owner_sessions=owner_sessions,
         )
         server = SimpleNamespace(
             runtime_host=None,
+            database=database,
+            owner_sessions=owner_sessions,
             verify_principal=lambda token: {"actor_id": "FGT", "role": "OWNER"},
             coordination=SimpleNamespace(owner_id="FGT", verify_token=None),
-            research_intelligence=SimpleNamespace(database="/tmp/wi-reviewer-test.sqlite3"),
+            research_intelligence=SimpleNamespace(
+                database=database, owner_id="FGT", owner_sessions=owner_sessions
+            ),
         )
         with patch("wi.mission_control.OwnerCoordinationBridge", return_value=object()):
             with self.assertRaises(RuntimeError):
-                attach_runtime_host(server, {"sessions": sessions, "reviewer_authority": reviewer, "agent_ids": []})
+                attach_runtime_host(server, {"sessions": sessions, "owner_sessions": owner_sessions,
+                                             "reviewer_authority": reviewer, "agent_ids": []})
         self.assertFalse(hasattr(server.research_intelligence, "reviewer_authority"))
 
 
@@ -2679,6 +2693,7 @@ class MissionControlHttpTests(unittest.TestCase):
         )
         research = SimpleNamespace(
             database=database,
+            owner_id="FGT",
             owner_sessions=substituted_owner_sessions,
         )
         verifier = lambda token: {"actor_id": "FGT", "role": "OWNER"}
@@ -2740,6 +2755,7 @@ class MissionControlHttpTests(unittest.TestCase):
         database = "/tmp/wi-research-owner-no-reviewer-test.sqlite3"
         research = SimpleNamespace(
             database=database,
+            owner_id="FGT",
             owner_sessions=object(),
         )
         verifier = lambda token: {"actor_id": "FGT", "role": "OWNER"}
