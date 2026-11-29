@@ -914,3 +914,16 @@ Fetch exact PR metadata and verify all files after this section commit; do not i
 - Exact-HEAD pull-request workflow runs returned: 0. The combined commit-status endpoint returned HTTP 403 (integration permission limitation); no CI conclusion is inferred from that endpoint.
 - Regression remains AUTHORED / NOT EXECUTED; no inventory output generated. No acceptance control promoted.
 - No merge, deployment, runtime, worker, provider, connector, financial service, external ingestion, fund movement, custody, signing, trading or Whetzy write occurred. Keep PR #25 Draft and unmerged.
+
+
+## 50. GDI-00B receiver-aware static consumer attribution — 2026-11-29
+
+- Re-inspected the exact-head inventory implementation and service/route composition. Found that the scanner emitted every matching method name once for every target class defining it; this created noisy candidate inflation and did not establish the receiver class.
+- Added simple constructor-assignment resolution and direct variable-alias propagation to the AST visitor. Candidate records now distinguish `constructor_assignment` from `method_name_only`.
+- Added a synthetic regression that constructs KnowledgeStore, aliases its variable, verifies the alias call resolves to KnowledgeStore, and verifies an unrelated receiver remains unresolved.
+- The analysis is deliberately conservative and is not a Python type/data-flow proof. Branch-sensitive reassignment, nested attributes, factories, dependency injection, interprocedural returns, dynamic imports and reflection remain outside the resolver.
+- Updated the inventory limitations, report and `docs/INDEX.md`.
+- Tests remain AUTHORED / NOT EXECUTED. No repository-wide inventory generated, no CI run, no acceptance control promoted.
+- Static review of Mission Control still shows KnowledgeStore GET facades Owner-authenticated, POST namespace fail-closed at 405, and ResearchIntelligence exposed only through Owner-authenticated summary in inspected routes. This is source inspection only, not a dynamic HTTP test.
+- RuntimeHost creates and attaches canonical graph / DecisionJournal services; raw graph and DecisionJournal methods remain trusted-internal primitives. No agent-scoped DecisionJournal forecast reader was identified in inspected source.
+- Next: use the receiver-aware report from an exact local checkout, manually reconcile all consumers, and then add missing authenticated façades or prevent accidental public exposure where evidence warrants. Keep PR #25 Draft/unmerged pending tests and CI.
