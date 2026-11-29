@@ -1521,3 +1521,17 @@ Implemented:
 The current assignment is no longer treated as proof of who authored the already-submitted artifact. Organizational relationship/conflict checks and the named reservation lifecycle remain separate outstanding work.
 
 **Verification remains outstanding:** new and updated tests have not been executed. Keep PR #29 Draft.
+
+
+## 74. Reassignment-safe artifact author identity — 2026-11-29
+
+The reviewer resolver no longer infers the author solely from mutable `task_queue.assigned_agent_id`.
+- The resolver takes a required explicit `task_author_id`.
+- `review_submission` fetches the PENDING `task_submissions` row before reviewer resolution within the same transaction and binds the author to persisted `agent_id`.
+- `complete` binds the author to the worker owning the verified lease.
+- The task-author qualification-evaluator guard and self-review guard now use this explicit author identity.
+- Extended `test_task_author_cannot_certify_the_reviewer_for_the_same_task`: after submission the queue assignment changes to `agent-b`; the original submitter `agent-a` is still denied as reviewer and cannot serve as evaluator of the reviewer's qualifying Academy evidence.
+
+This closes a specific mutable-assignment identity gap. It is not a substitute for the organization-wide conflict graph, named reviewer reservations, or full reviewer capacity/expiry/reassignment workflow.
+
+**Current candidate after this section's code and test updates:** re-read branch head; exact-SHA tests have not run. PR #29 remains Draft.
