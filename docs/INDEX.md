@@ -147,3 +147,5 @@ Before declaring any branch complete:
 - [Institutional Graph and DecisionJournal authorization audit — 2026-11-29](WI_INSTITUTIONAL_GRAPH_DECISION_JOURNAL_AUTHORIZATION_AUDIT_2026-11-29.md) — reuses existing temporal graph/forecast foundations and closes Owner check/use gaps.
 
 - [OpportunityRegistry approval authorization audit — 2026-11-29](WI_OPPORTUNITY_REGISTRY_AUTHORIZATION_AUDIT_2026-11-29.md) — replaces caller-supplied Owner ID with transaction-bound Owner session verification.
+
+- [WI-CIF 1 Evidence Envelope implementation — 2026-11-29](WI_CIF_1_EVIDENCE_ENVELOPE_IMPLEMENTATION_2026-11-29.md) — pure typed evidence contract and atomic DecisionJournal persistence; not yet RuntimeHost-integrated.
