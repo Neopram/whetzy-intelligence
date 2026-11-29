@@ -2,6 +2,7 @@
 import sqlite3
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from wi.institutional import DecisionJournal, InstitutionalGraph, InstitutionalGraphOwnerAccess, OpportunityRegistry
@@ -123,6 +124,35 @@ class DecisionJournalTests(unittest.TestCase):
             self.journal.resolve(decision_id="d1", outcome=0.0,
                                  evidence_ref="experiment:result", actor_id="agent-a")
 
+    def test_decision_writes_and_ledger_events_roll_back_together(self):
+        before = len(self.ledger.list_events())
+        with patch.object(self.ledger, "append_in_transaction",
+                          side_effect=RuntimeError("injected ledger failure")):
+            with self.assertRaises(RuntimeError):
+                self.journal.create(decision_id="d2", question="Second decision?",
+                    decision_owner="owner", options=["yes","no"],
+                    evidence_refs=["source:2"], assumptions={})
+        with sqlite3.connect(self.db) as db:
+            self.assertIsNone(db.execute(
+                "SELECT 1 FROM decisions WHERE decision_id='d2'").fetchone())
+        self.assertEqual(len(self.ledger.list_events()), before)
+        with patch.object(self.ledger, "append_in_transaction",
+                          side_effect=RuntimeError("injected ledger failure")):
+            with self.assertRaises(RuntimeError):
+                self.journal.add_forecast(forecast_id="f-fail", decision_id="d1",
+                    forecaster_id="agent-a", runtime_version="model-a", probability=.4,
+                    forecast_key="atomic-fail", evidence_ref="analysis:fail")
+        with sqlite3.connect(self.db) as db:
+            self.assertIsNone(db.execute(
+                "SELECT 1 FROM decision_forecasts WHERE forecast_id='f-fail'").fetchone())
+        with patch.object(self.ledger, "append_in_transaction",
+                          side_effect=RuntimeError("injected ledger failure")):
+            with self.assertRaises(RuntimeError):
+                self.journal.resolve(decision_id="d1", outcome=1.0,
+                    evidence_ref="result:fail", actor_id="owner")
+        self.assertIsNone(self.journal.get("d1")["outcome"])
+        self.assertEqual(len(self.ledger.list_events()), before)
+
     def test_forecast_probability_is_bounded(self):
         with self.assertRaises(ValueError):
             self.journal.add_forecast(forecast_id="f1", decision_id="d1", forecaster_id="agent-a",
@@ -154,6 +184,27 @@ class OpportunityRegistryTests(unittest.TestCase):
         self.assertEqual(approved["status"], "APPROVED")
         self.assertEqual(approved["source_url"], "https://example.org/bounty")
 
+
+    def test_opportunity_writes_and_ledger_events_roll_back_together(self):
+        before = len(self.ledger.list_events())
+        with patch.object(self.ledger, "append_in_transaction",
+                          side_effect=RuntimeError("injected ledger failure")):
+            with self.assertRaises(RuntimeError):
+                self.registry.create(opportunity_id="o2", title="Atomic lead",
+                    source_url="https://example.org/atomic", description="rollback",
+                    estimated_cost_eur=0, hidden_costs=[], probability=.2,
+                    risk_level="low", terms_reviewed=False, legal_notes="pending",
+                    created_by="research-agent")
+        with sqlite3.connect(self.db) as db:
+            self.assertIsNone(db.execute(
+                "SELECT 1 FROM opportunities WHERE opportunity_id='o2'").fetchone())
+        self.assertEqual(len(self.ledger.list_events()), before)
+        with patch.object(self.ledger, "append_in_transaction",
+                          side_effect=RuntimeError("injected ledger failure")):
+            with self.assertRaises(RuntimeError):
+                self.registry.transition("o1", "UNDER_REVIEW", actor_id="research-agent")
+        self.assertEqual(self.registry.get("o1")["status"], "DISCOVERED")
+        self.assertEqual(len(self.ledger.list_events()), before)
 
     def test_terms_review_is_required_before_approval(self):
         self.registry.transition("o1", "UNDER_REVIEW", actor_id="research-agent")
