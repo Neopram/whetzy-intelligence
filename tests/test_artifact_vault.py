@@ -239,6 +239,13 @@ class ArtifactVaultTests(unittest.TestCase):
         orphan.write_bytes(b"orphan ciphertext")
         old = time.time() - 7200
         os.utime(orphan, (old, old))
+        retired = vault.put({"retention": "expired"}, actor_id="agent-a",
+            department="research", allowed_agents=["agent-a"])
+        retired_digest = retired["artifact_ref"][7:]
+        retired_path = vault.root / retired_digest[:2] / (retired_digest[2:] + ".enc")
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE protected_artifacts SET enabled=0 WHERE digest=?", (retired_digest,))
+        os.utime(retired_path, (old, old))
         fresh_digest = "de" + ("f" * 62)
         fresh = vault.root / fresh_digest[:2] / (fresh_digest[2:] + ".enc")
         fresh.parent.mkdir(parents=True, exist_ok=True)
@@ -246,8 +253,9 @@ class ArtifactVaultTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             vault.reconcile_orphan_files(owner_token="invalid-owner-token", min_age_seconds=3600)
         result = vault.reconcile_orphan_files(owner_token=token, min_age_seconds=3600)
-        self.assertEqual(result, {"discovered": 1, "deleted": 1, "pending": 0})
+        self.assertEqual(result, {"discovered": 2, "deleted": 2, "pending": 0})
         self.assertFalse(orphan.exists())
+        self.assertFalse(retired_path.exists())
         self.assertTrue(fresh.exists())
         self.assertTrue(live_path.exists())
         with sqlite3.connect(self.db) as db:
