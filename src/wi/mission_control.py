@@ -4201,13 +4201,22 @@ class Handler(BaseHTTPRequestHandler):
                 budgets=host.get("resource_budgets") if host else None
                 if budgets is None:
                     self._send(503,"Prepared resource budget service is not attached","text/plain; charset=utf-8"); return
-                principal=self.server.verify_principal(token)
-                if principal.get("role")!="OWNER":
-                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
-                result=budgets.set_alert_policy(owner_id=principal.get("actor_id"),
-                    dimension=payload.get("dimension"),scope_id=payload.get("scope_id"),
-                    period=payload.get("period"),warning_percent=payload.get("warning_percent"),
-                    critical_percent=payload.get("critical_percent"))
+                try:
+                    principal=self.server.verify_principal(token)
+                except PermissionError:
+                    self._send(401,"Invalid or expired Owner session","text/plain; charset=utf-8"); return
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!=budgets.owner_id:
+                    self._send(403,"Canonical Owner principal required","text/plain; charset=utf-8"); return
+                expected={"dimension","scope_id","period","warning_percent","critical_percent"}
+                if set(payload)!=expected:
+                    raise ValueError("Alert policy requires exactly dimension, scope_id, period, warning_percent and critical_percent")
+                try:
+                    result=budgets.set_alert_policy_authenticated(owner_sessions=self.server.owner_sessions,
+                        owner_session=token,dimension=payload["dimension"],scope_id=payload["scope_id"],
+                        period=payload["period"],warning_percent=payload["warning_percent"],
+                        critical_percent=payload["critical_percent"])
+                except OwnerAuthenticationError:
+                    self._send(401,"Invalid or expired Owner session","text/plain; charset=utf-8"); return
                 self._json(result)
                 return
             if request_path=="/api/owner/resource-budgets/set":
@@ -4215,12 +4224,21 @@ class Handler(BaseHTTPRequestHandler):
                 budgets=host.get("resource_budgets") if host else None
                 if budgets is None:
                     self._send(503,"Prepared resource budget service is not attached","text/plain; charset=utf-8"); return
-                principal=self.server.verify_principal(token)
-                if principal.get("role")!="OWNER":
-                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
-                result=budgets.set_limit(owner_id=principal.get("actor_id"),
-                    dimension=payload.get("dimension"),scope_id=payload.get("scope_id"),
-                    period=payload.get("period"),max_units=payload.get("max_units"))
+                try:
+                    principal=self.server.verify_principal(token)
+                except PermissionError:
+                    self._send(401,"Invalid or expired Owner session","text/plain; charset=utf-8"); return
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!=budgets.owner_id:
+                    self._send(403,"Canonical Owner principal required","text/plain; charset=utf-8"); return
+                expected={"dimension","scope_id","period","max_units"}
+                if set(payload)!=expected:
+                    raise ValueError("Budget limit requires exactly dimension, scope_id, period and max_units")
+                try:
+                    result=budgets.set_limit_authenticated(owner_sessions=self.server.owner_sessions,
+                        owner_session=token,dimension=payload["dimension"],scope_id=payload["scope_id"],
+                        period=payload["period"],max_units=payload["max_units"])
+                except OwnerAuthenticationError:
+                    self._send(401,"Invalid or expired Owner session","text/plain; charset=utf-8"); return
                 self._json(result)
                 return
             if request_path=="/api/owner/schedules/register":
