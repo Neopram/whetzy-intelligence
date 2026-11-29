@@ -409,3 +409,10 @@ Extended the read-only engineering inventory to emit source-located schema facts
 Canonical implementation: scripts/wi_engineering_audit.py. Regression: tests/test_wi_engineering_audit.py. Migration/interpretation notes: docs/WI_SQLITE_HISTORICAL_MIGRATION_MATRIX_2026-11-28.md.
 
 This improves discovery coverage only. It does not inspect live sqlite_master state, prove that foreign_keys is enabled on every connection, validate referential integrity, compare schema versions, or establish historical compatibility. Dynamic SQL and indirect DDL remain possible blind spots. The scanner and regression are AUTHORED — NOT EXECUTED; no acceptance PASS is inferred. G1-05 remains IN_PROGRESS and G9-07 remains NOT_STARTED.
+
+
+## 2026-11-29 — Static SQL execution-site discovery
+
+Extended scripts/wi_engineering_audit.py to inspect SQL arguments passed to execute, executemany and executescript. The conservative resolver handles literal SQL, simple concatenation through statically assigned names and f-strings with dynamic expressions represented by placeholders; it records source-located DDL execution sites and schema facts. Added regression coverage for concatenated CREATE TABLE and f-string CREATE INDEX.
+
+This is static discovery only. It does not evaluate Python, resolve arbitrary helpers/imported constants/control flow, prove runtime SQL validity, inspect sqlite_master or establish historical compatibility. Regression coverage is AUTHORED / NOT EXECUTED. No acceptance gate is promoted.
