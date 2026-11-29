@@ -114,3 +114,18 @@ Added a legacy fixture containing a pre-migration `mission_plans` table and one 
 The read-only AST inventory now recognizes both module aliases (`import sqlite3 as sql; sql.connect(...)`) and imported connect aliases (`from sqlite3 import connect as open_db; open_db(...)`). Connection records identify the binding form while retaining the original database expression and source line. Added a dedicated regression for both patterns.
 
 This closes a false-negative class in the static inventory, not the broader limitation that dynamic factories, runtime path indirection, C extensions and other SQLite-compatible drivers may not be recognized. Scanner and tests remain AUTHORED / NOT EXECUTED.
+
+
+## Transactional schema bootstrap and legacy-shape validation — 2026-11-29
+
+The following WI-owned stores now serialize constructor-time schema work with `BEGIN IMMEDIATE`, validate required legacy columns before dependent indexes are created, and fail closed on unknown/incompatible historical layouts rather than silently proceeding:
+
+- `AgentMemoryIndex`: required index identity/provenance fields validated; the two known additive claim/contradiction columns are migrated; append-only triggers and scoped/event lookup indexes are installed in the same transaction.
+- `LearningMemory`: all three tables are validated; missing required columns abort the entire initialization transaction; proposal/review/version lookup indexes are installed atomically.
+- `SessionAuthority` and `AgentRuntime`: session, revocation, signing-key, run, provider-usage, mailbox and action-request schemas are validated; the known `runtime_action_requests.mission_id` addition remains additive; mailbox status index is installed after validation.
+- `ArtifactVault`: protected artifact, audit outbox, filesystem recovery and review-grant tables are validated; known `legal_hold` addition remains additive; triggers and indexes are installed without `executescript` implicit-commit behavior.
+- `TaskScheduler`: queue, submission and lease-reconciliation schemas are validated after the known lease/dependency/retry additions; claim index is installed after validation.
+- `RuntimeOperationsSupervisor`, `RuntimeAdministration`, `RuntimeKeyRotationCoordinator`, `RuntimeSupervisor` and `RuntimeWatchdog`: constructor DDL now runs inside explicit write transactions; maintenance, outbox, rotation, supervisor and watchdog schemas fail closed when required legacy columns are absent.
+- `RuntimeHost`: process-session schema is validated after the known additive `process_id` migration and before interrupted-session recovery.
+
+New targeted regressions cover incompatible legacy layouts and DDL rollback for AgentMemoryIndex, LearningMemory, SessionAuthority and ArtifactVault. Tests are authored, NOT EXECUTED. These changes do not claim a complete historical production snapshot matrix: foreign-key/trigger parity, real supported release snapshots, multi-process startup races and exact-SHA fault injection remain for the final local verification phase.
