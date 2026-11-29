@@ -146,9 +146,9 @@ class RuntimeKeyRotationTests(unittest.TestCase):
                 "SELECT status,secret_version FROM runtime_key_rotation_operations WHERE operation_id=?",
                 ("rotation-stage-failure",),
             ).fetchone()
-        self.assertEqual(row, ("STAGE_FAILED", "PENDING"))
+        self.assertEqual(row, ("STAGE_OUTCOME_UNCERTAIN", "PENDING"))
         event = self.ledger.list_events(aggregate_id="rotation-stage-failure")
-        self.assertIn("runtime.key_rotation.stage_failed", [item.event_type for item in event])
+        self.assertIn("runtime.key_rotation.stage_outcome_uncertain", [item.event_type for item in event])
 
     def test_activation_failure_is_persisted_without_claiming_rotation(self):
         class FailingActivationSecretManager(FakeSecretManager):
@@ -222,6 +222,72 @@ class RuntimeKeyRotationTests(unittest.TestCase):
             event.event_type for event in self.ledger.list_events(
                 aggregate_id="rotation-interrupted")
         ])
+
+
+    def test_interrupted_stage_unknown_outcome_is_not_replayed(self):
+        coordinator = RuntimeKeyRotationCoordinator(self.db,self.ledger,
+            owner_sessions=self.owner_sessions,runtime_sessions=self.runtime_sessions,
+            owner_id="owner",secret_manager=FakeSecretManager(),
+            process_manager=FakeProcessManager())
+        with sqlite3.connect(self.db) as db:
+            db.execute("""INSERT INTO runtime_key_rotation_operations
+                (operation_id,secret_version,status,created_at,completed_at,
+                 revoked_session_count,restart_result_json)
+                VALUES('rotation-stage-interrupted','PENDING','STAGING','2026-11-29T00:00:00Z',NULL,NULL,NULL)""")
+        evidence=["secret-manager:lookup-timeout"]
+        result=coordinator.reconcile_interrupted_stage(owner_session=self.owner_sessions.issue(),
+            operation_id="rotation-stage-interrupted",observed_outcome="UNKNOWN",
+            evidence_refs=evidence)
+        self.assertEqual(result["status"],"STAGE_OUTCOME_UNCERTAIN")
+        replay=coordinator.reconcile_interrupted_stage(owner_session=self.owner_sessions.issue(),
+            operation_id="rotation-stage-interrupted",observed_outcome="UNKNOWN",
+            evidence_refs=evidence)
+        self.assertTrue(replay["idempotent_replay"])
+        with self.assertRaises(ValueError):
+            coordinator.rotate(owner_session=self.owner_sessions.issue(),
+                operation_id="rotation-stage-interrupted")
+        self.assertTrue(self.ledger.verify_chain()[0])
+
+    def test_found_staged_secret_requires_manual_recovery_and_never_activates(self):
+        secret_manager=FakeSecretManager()
+        coordinator=RuntimeKeyRotationCoordinator(self.db,self.ledger,
+            owner_sessions=self.owner_sessions,runtime_sessions=self.runtime_sessions,
+            owner_id="owner",secret_manager=secret_manager,
+            process_manager=FakeProcessManager())
+        with sqlite3.connect(self.db) as db:
+            db.execute("""INSERT INTO runtime_key_rotation_operations
+                (operation_id,secret_version,status,created_at,completed_at,
+                 revoked_session_count,restart_result_json)
+                VALUES('rotation-stage-found','PENDING','STAGING','2026-11-29T00:00:00Z',NULL,NULL,NULL)""")
+        result=coordinator.reconcile_interrupted_stage(owner_session=self.owner_sessions.issue(),
+            operation_id="rotation-stage-found",observed_outcome="FOUND",
+            secret_version="v-staged-orphan",evidence_refs=["secret-manager:version:v-staged-orphan"])
+        self.assertEqual(result["status"],"STAGED_SECRET_RECOVERY_REQUIRED")
+        self.assertEqual(secret_manager.active,"v1")
+        self.assertEqual(secret_manager.stage_calls,0)
+        with sqlite3.connect(self.db) as db:
+            row=db.execute("SELECT secret_version,status FROM runtime_key_rotation_operations "
+                "WHERE operation_id='rotation-stage-found'").fetchone()
+        self.assertEqual(row,("v-staged-orphan","STAGED_SECRET_RECOVERY_REQUIRED"))
+
+    def test_stage_reconciliation_requires_owner_and_evidence(self):
+        coordinator=RuntimeKeyRotationCoordinator(self.db,self.ledger,
+            owner_sessions=self.owner_sessions,runtime_sessions=self.runtime_sessions,
+            owner_id="owner",secret_manager=FakeSecretManager(),
+            process_manager=FakeProcessManager())
+        with sqlite3.connect(self.db) as db:
+            db.execute("""INSERT INTO runtime_key_rotation_operations
+                (operation_id,secret_version,status,created_at,completed_at,
+                 revoked_session_count,restart_result_json)
+                VALUES('rotation-stage-owner','PENDING','STAGING','2026-11-29T00:00:00Z',NULL,NULL,NULL)""")
+        with self.assertRaises(PermissionError):
+            coordinator.reconcile_interrupted_stage(owner_session=self.owner_sessions.issue(),
+                operation_id="rotation-stage-owner",observed_outcome="NOT_FOUND",
+                evidence_refs=["secret-manager:lookup"])
+        with self.assertRaises(ValueError):
+            coordinator.reconcile_interrupted_stage(owner_session=self.owner_sessions.issue(),
+                operation_id="rotation-stage-owner",observed_outcome="NOT_FOUND",
+                evidence_refs=[])
 
     def test_wrong_owner_cannot_rotate(self):
         coordinator = RuntimeKeyRotationCoordinator(self.db,self.ledger,
