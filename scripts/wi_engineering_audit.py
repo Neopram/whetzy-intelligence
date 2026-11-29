@@ -36,6 +36,33 @@ SQLITE_SCHEMA_FACT_PATTERNS = {
 
 
 
+def static_sql_text(node: ast.AST, assignments: dict[str, str], depth: int = 0) -> str | None:
+    """Resolve conservative, side-effect-free SQL text from literal AST expressions."""
+    if depth > 12:
+        return None
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return node.value
+    if isinstance(node, ast.Name):
+        value = assignments.get(node.id)
+        return value if value is not None else None
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        left = static_sql_text(node.left, assignments, depth + 1)
+        right = static_sql_text(node.right, assignments, depth + 1)
+        return left + right if left is not None and right is not None else None
+    if isinstance(node, ast.JoinedStr):
+        pieces: list[str] = []
+        for value in node.values:
+            if isinstance(value, ast.Constant) and isinstance(value.value, str):
+                pieces.append(value.value)
+            elif isinstance(value, ast.FormattedValue):
+                # Preserve static SQL around dynamic values without evaluating them.
+                pieces.append(" ? ")
+            else:
+                return None
+        return "".join(pieces)
+    return None
+
+
 def sha256(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as stream:
@@ -83,6 +110,7 @@ def scan(root: Path) -> dict[str, Any]:
     sqlite_connections: list[dict[str, Any]] = []
     sqlite_schema_operations: list[dict[str, Any]] = []
     sqlite_schema_facts: list[dict[str, Any]] = []
+    sqlite_execution_sites: list[dict[str, Any]] = []
     sqlite_transaction_sites: list[dict[str, Any]] = []
 
     for path in files:
@@ -111,7 +139,32 @@ def scan(root: Path) -> dict[str, Any]:
                         for imported in import_node.names:
                             if imported.name == "connect":
                                 sqlite_connect_aliases.add(imported.asname or imported.name)
+                static_assignments: dict[str, str] = {}
+                for assignment in ast.walk(parsed_tree):
+                    if isinstance(assignment, (ast.Assign, ast.AnnAssign)):
+                        value_node = assignment.value
+                        targets = assignment.targets if isinstance(assignment, ast.Assign) else [assignment.target]
+                        resolved = static_sql_text(value_node, static_assignments) if value_node is not None else None
+                        if resolved is not None:
+                            for target in targets:
+                                if isinstance(target, ast.Name):
+                                    static_assignments[target.id] = resolved
                 for node in ast.walk(parsed_tree):
+                    if isinstance(node, ast.Call):
+                        function_name = node.func.attr if isinstance(node.func, ast.Attribute) else (
+                            node.func.id if isinstance(node.func, ast.Name) else "")
+                        if function_name in {"execute", "executemany", "executescript"} and node.args:
+                            sql_text = static_sql_text(node.args[0], static_assignments)
+                            if sql_text is not None:
+                                ddl_matches = [re.sub(r"\s+", " ", match.group(1).upper())
+                                    for match in SQLITE_DDL.finditer(sql_text)]
+                                if ddl_matches:
+                                    facts = []
+                                    for fact_name, pattern in SQLITE_SCHEMA_FACT_PATTERNS.items():
+                                        for match in pattern.finditer(sql_text):
+                                            facts.append({"kind": fact_name, "name": match.group(1) if match.lastindex else None})
+                                    sqlite_execution_sites.append({"path": rel, "line": node.lineno,
+                                        "method": function_name, "ddl_operations": ddl_matches, "facts": facts})
                     if isinstance(node, ast.Call):
                         function = node.func
                         module_connect = (isinstance(function, ast.Attribute)
@@ -182,6 +235,7 @@ def scan(root: Path) -> dict[str, Any]:
             "sqlite_connection_sites": len(sqlite_connections),
             "sqlite_schema_operations": len(sqlite_schema_operations),
             "sqlite_schema_fact_blocks": len(sqlite_schema_facts),
+            "sqlite_ddl_execution_sites": len(sqlite_execution_sites),
             "sqlite_transaction_sites": len(sqlite_transaction_sites),
         },
         "python_modules": python_modules,
@@ -192,7 +246,7 @@ def scan(root: Path) -> dict[str, Any]:
         "python_syntax_errors": python_errors,
         "ui_api_literals": sorted(api_literals),
         "imports": imports,
-        "sqlite_inventory": {"connections": sqlite_connections, "schema_operations": sqlite_schema_operations, "schema_facts": sqlite_schema_facts, "transaction_sites": sqlite_transaction_sites, "limitations": ["Static AST/string-literal discovery only; dynamically constructed SQL and indirect connection factories may be missed.", "Connection expressions are not proof of the effective on-disk database path.", "DDL discovery does not establish historical schema compatibility or migration correctness.", "Every discovered database path and schema operation requires human review against runtime wiring and supported data snapshots."]},
+        "sqlite_inventory": {"connections": sqlite_connections, "schema_operations": sqlite_schema_operations, "schema_facts": sqlite_schema_facts, "ddl_execution_sites": sqlite_execution_sites, "transaction_sites": sqlite_transaction_sites, "limitations": ["Static AST discovery only; dynamically constructed SQL and indirect connection factories may be missed.", "Connection expressions are not proof of the effective on-disk database path.", "DDL discovery does not establish historical schema compatibility or migration correctness.", "Every discovered database path and schema operation requires human review against runtime wiring and supported data snapshots."]},
         "files": file_records,
         "limitations": [
             "Filesystem inventory is not proof that code is reachable or operational.",
