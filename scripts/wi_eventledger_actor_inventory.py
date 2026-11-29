@@ -45,7 +45,7 @@ class LedgerAppendVisitor(ast.NodeVisitor):
             method = func.attr
             receiver = _dotted_name(func.value)
             receiver_parts = receiver.replace(" ", "").split(".")
-            is_ledger_receiver = "ledger" in receiver_parts or receiver.endswith("EventLedger")
+            is_ledger_receiver = any("ledger" in part.lower() for part in receiver_parts) or receiver.endswith("EventLedger")
             if method == "append_in_transaction" or (method == "append" and is_ledger_receiver):
                 keywords = {item.arg: _dotted_name(item.value)
                             for item in node.keywords if item.arg is not None}
@@ -67,8 +67,13 @@ class LedgerAppendVisitor(ast.NodeVisitor):
 
 def build_inventory(root: Path) -> dict[str, Any]:
     root = root.resolve()
-    source_root = root / "src"
-    files = sorted(source_root.rglob("*.py")) if source_root.exists() else []
+    source_roots = [root / "src", root / "scripts"]
+    files: list[Path] = []
+    files_by_root: dict[str, int] = {}
+    for source_root in source_roots:
+        discovered = sorted(source_root.rglob("*.py")) if source_root.exists() else []
+        files_by_root[source_root.name] = len(discovered)
+        files.extend(discovered)
     calls: list[dict[str, Any]] = []
     errors: list[dict[str, str]] = []
     parsed = 0
@@ -87,8 +92,9 @@ def build_inventory(root: Path) -> dict[str, Any]:
         calls.extend(visitor.calls)
     return {
         "schema_version": 1,
-        "scope": "src/**/*.py AST candidates for EventLedger append calls",
+        "scope": "src/ and scripts/ Python AST candidates for EventLedger append calls",
         "files_discovered": len(files),
+        "files_by_root": files_by_root,
         "files_parsed": parsed,
         "parse_errors": errors,
         "append_candidates": calls,
