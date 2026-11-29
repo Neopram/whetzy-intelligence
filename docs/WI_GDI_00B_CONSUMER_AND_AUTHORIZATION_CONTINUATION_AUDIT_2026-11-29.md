@@ -145,3 +145,30 @@ This closes the stale source-state check/use gap for these two paths. It does **
 - A disabled source, or a current `unknown` / `permission_required` license status, cannot be accepted into the reviewed corpus even if the document's earlier ingestion snapshot had a permissive rights label.
 - Added a regression proving that attempted acceptance after source disablement leaves the document `QUARANTINED`.
 - This third regression is AUTHORED / NOT EXECUTED. The three KnowledgeStore source-rights regressions remain unexecuted.
+
+
+## 7. Authenticated research promotion tranche — implementation added, integration gate remains open
+
+**Implementation commits:** `e3d06f6cf9c6631063b128b6299a1a1ddc680055` (service) and `2c21e8176bf41617b724a3d508e56b450b13f254` (regressions).
+
+Added `ResearchIntelligence.promote_claim_authenticated()` as an additive Owner-facing promotion boundary:
+
+- Requires the persistent `OwnerSessionAuthority`; the legacy bootstrap token verifier is not accepted for this operation.
+- Acquires `BEGIN IMMEDIATE` before verifying the configured FGT Owner session on the exact active SQLite connection.
+- Requires an injected reviewer authority implementing `verify_reviewer_in_transaction(session_token, category="RESEARCH", scope="claim:<id>", _connection=db)`. Missing or incompatible authority fails closed.
+- Recomputes accepted evidence and independent publisher-group support after acquiring the write lock; the promotion decision no longer relies on a previously stored claim status.
+- Rejects a reviewer who submitted evidence for the same claim, requires at least two distinct supporting publisher groups and no accepted refutation, and prevents duplicate promotion.
+- Persists claim assessment, promotion row and both EventLedger events in the same transaction. An audit failure rolls back the complete operation.
+- Preserves legacy ID-based `promote_claim()` as a trusted internal primitive; it is not upgraded or described as authenticated.
+
+### Regression source added — NOT EXECUTED
+
+Three tests were authored for transaction-bound Owner/reviewer checks, duplicate/revoked/unqualified denial without mutation, and assessment+promotion rollback on ledger failure. These tests use a narrow fake reviewer authority to verify the service contract. They do **not** prove that the production `OwnerGrantedReviewerAuthority` currently implements this contract.
+
+### Explicit remaining P0
+
+- Extend the existing reviewer authority compatibly with a transaction-bound `RESEARCH` category and claim-bound scope, proving runtime session validity and grant non-revocation against the supplied connection. Do not create a second reviewer registry.
+- Wire the actual authority into RuntimeHost/ResearchIntelligence and prove both authorities share the same SQLite database.
+- Add a negative integration test using the real authority for revoked reviewer, out-of-scope grant, same-person reviewer, and concurrent revocation.
+- Complete callsite inventory for all ResearchIntelligence methods and close KnowledgeStore governance/connector/reviewer authority parity.
+- No tests, scripts, Actions or runtime operations were executed in this tranche. No acceptance control or GDI capability is promoted to PASS.
