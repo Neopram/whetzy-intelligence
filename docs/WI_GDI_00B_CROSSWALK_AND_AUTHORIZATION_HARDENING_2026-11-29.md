@@ -191,3 +191,6 @@ Regression coverage was added in Mission Control, PublicWebResearch and Research
 - Audit PublicWebResearch search's external provider invocation lifecycle, quota semantics and behavior if the session is revoked during the remote read.
 - Add equivalent authenticated read facades to any additional ResearchIntelligence endpoints exposed in future.
 - Complete Mission Control route inventory and cross-store consumer graph before GDI-01.
+
+
+A final return-path check was added to PublicWebResearch: after result persistence, the search operation uses the authenticated detail facade before returning the result. Thus a session revoked during the external search or persistence window cannot receive the stored result through the same call. The external read itself may already have occurred; it is not automatically repeated or reversed.
