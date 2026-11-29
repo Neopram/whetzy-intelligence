@@ -71,4 +71,27 @@ class ExecutiveAlertQueueTests(unittest.TestCase):
                 db.execute("DELETE FROM executive_alert_history WHERE alert_id=?",(alert["alert_id"],))
         self.assertTrue(self.ledger.verify_chain()[0])
 
+
+    def test_owner_session_is_verified_inside_alert_reads_and_mutations(self):
+        from wi.owner_auth import OwnerAuthenticationError
+        alert=self.publish()
+        original=self.sessions.verify
+        observed=[]
+        def verify_in_transaction(value,*,_connection=None):
+            observed.append(_connection is not None and _connection.in_transaction)
+            return original(value,_connection=_connection)
+        self.sessions.verify=verify_in_transaction
+        self.queue.list(owner_token=self.token)
+        self.queue.summary(owner_token=self.token)
+        self.queue.acknowledge(owner_token=self.token,alert_id=alert["alert_id"])
+        self.queue.assign(owner_token=self.token,alert_id=alert["alert_id"],assigned_to="JARVIS")
+        self.queue.resolve(owner_token=self.token,alert_id=alert["alert_id"],resolution_ref="decision:tx-bound")
+        self.queue.evaluate_lifecycle(owner_token=self.token,now=self.now+timedelta(minutes=1))
+        self.assertEqual(observed,[True]*6)
+        revoked=self.sessions.issue()
+        original(revoked)
+        self.sessions.revoke(revoked)
+        with self.assertRaises(OwnerAuthenticationError):
+            self.queue.summary(owner_token=revoked)
+
 if __name__=="__main__":unittest.main()
