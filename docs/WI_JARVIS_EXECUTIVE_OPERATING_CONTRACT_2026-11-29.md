@@ -126,3 +126,9 @@ This is deliberately not a natural-language parser, route or mission creator. Fo
 Mission Control now exposes `POST /api/owner/jarvis/mission-contract/propose`. It accepts an exact Founder Direct Line message ID and a structured MissionContract proposal. It verifies the authenticated constitutional Owner FGT, checks that the source message was sent by FGT, recomputes and compares the stored coordination payload digest, validates the proposal, and records JARVIS's permitted `DRAFT_PLAN / PREPARE` action through ExecutiveAuthority.
 
 The endpoint is non-dispatching: no mission row, task row, provider call or worker activation. It returns `dispatch_permitted=false` and `mission_persisted=false`. A malformed proposal is 400, an unknown source is 404, a tampered source is 409, a non-Owner/denied mandate is 403 and a missing executive authority is 503. It does not interpret natural language; structured fields must be supplied. Tests are authored, not executed.
+
+ 
+### Source authenticity and audit-chain limitation
+The preview service now requires a current FGT Owner session, a source message authored by FGT and addressed to JARVIS, a mandatory digest match, exactly one matching `coordination.message_sent` entry, matching event metadata and successful full-chain EventLedger integrity verification on the same SQLite snapshot. The pure builder alone cannot assert authenticated provenance.
+
+The EventLedger is tamper-evident and records actor attribution; it is not itself a cryptographic identity signature. The trust boundary is the authenticated Owner session plus CoordinationFabric's verified send path, with the ledger as a correlated integrity/audit record.
