@@ -80,4 +80,4 @@ No connector principal, ingestion endpoint, raw document-byte reader or public w
 
 The new get_reviewed_document_bytes_authenticated facade now requires a configured persistent OwnerSessionAuthority and fails closed when it is absent. Unlike legacy Owner-token governance methods that retain the documented bootstrap bearer compatibility fallback, this sensitive full-byte read does not accept a static bootstrap credential. The exact Owner session is verified through the active read transaction, then the shared helper rechecks current document/source review and rights state.
 
-Regression source now covers successful retrieval, revocation denial and missing persistent authority. Tests remain AUTHORED / NOT EXECUTED. Department/agent-scoped reads remain unimplemented; no route exposes the method.
+Regression source now covers successful retrieval, source-disablement denial while the Owner session is still valid, session-revocation denial and missing persistent authority. Tests remain AUTHORED / NOT EXECUTED. Department/agent-scoped reads remain unimplemented; no route exposes the method.
