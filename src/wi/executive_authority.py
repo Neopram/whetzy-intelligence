@@ -44,7 +44,11 @@ class ExecutiveAuthority:
             raise ValueError("Trusted OwnerSessionAuthority is required")
         if owner_id != self.OWNER_ID:
             raise ValueError("JARVIS constitutional Owner must be FGT")
-        self.database = str(database)
+        self.database = str(Path(database).resolve())
+        if Path(ledger.database).resolve() != Path(self.database).resolve():
+            raise ValueError("ExecutiveAuthority and EventLedger must share one database")
+        if Path(owner_sessions.database).resolve() != Path(self.database).resolve():
+            raise ValueError("ExecutiveAuthority and OwnerSessionAuthority must share one database")
         self.owner_sessions = owner_sessions
         self.ledger = ledger
         self.owner_id = owner_id
@@ -78,23 +82,28 @@ class ExecutiveAuthority:
             raise ExecutiveAuthorityError("Authenticated session is not constitutional Owner FGT")
         return identity.owner_id
 
-    def _record(self, *, owner_id: str, action: str, scope: str,
+    def _record(self, *, owner_token: str, owner_id: str, action: str, scope: str,
                 target_id: str | None, decision: str, reason: str,
                 context: dict[str, Any]) -> None:
         digest = hashlib.sha256(canonical_json(context).encode("utf-8")).hexdigest()
         at = utc_now()
         with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            identity = self.owner_sessions.verify(owner_token, _connection=db)
+            if identity.owner_id != self.owner_id or identity.owner_id != owner_id:
+                raise ExecutiveAuthorityError("Owner session changed before authority audit commit")
             db.execute("""INSERT INTO executive_authority_audit
                 (at,principal_id,owner_id,action,scope,target_id,decision,reason,context_digest)
                 VALUES(?,?,?,?,?,?,?,?,?)""",
                 (at, self.PRINCIPAL_ID, owner_id, action, scope, target_id,
                  decision, reason, digest))
-        self.ledger.append(actor_id=self.PRINCIPAL_ID, actor_version="executive-authority-v1",
-            domain="executive", event_type="executive.authority_checked",
-            aggregate_id=f"{action}:{scope}", correlation_id=target_id or digest[:24],
-            payload={"owner_id": owner_id, "action": action, "scope": scope,
-                     "target_id": target_id, "decision": decision, "reason": reason,
-                     "context_digest": digest})
+            self.ledger.append_in_transaction(db, actor_id=self.PRINCIPAL_ID,
+                actor_version="executive-authority-v1", domain="executive",
+                event_type="executive.authority_checked",
+                aggregate_id=f"{action}:{scope}", correlation_id=target_id or digest[:24],
+                payload={"owner_id": owner_id, "action": action, "scope": scope,
+                         "target_id": target_id, "decision": decision, "reason": reason,
+                         "context_digest": digest})
 
     def authorize(self, *, owner_token: str, action: str, scope: str,
                   target_id: str | None = None,
@@ -119,7 +128,7 @@ class ExecutiveAuthority:
             decision, reason = "DENY", "SCOPE_NOT_IN_JARVIS_MANDATE"
         else:
             decision, reason = "ALLOW", "WITHIN_BOUNDED_EXECUTIVE_MANDATE"
-        self._record(owner_id=owner_id, action=action_key, scope=scope_key,
+        self._record(owner_token=owner_token, owner_id=owner_id, action=action_key, scope=scope_key,
                      target_id=target_id, decision=decision, reason=reason, context=context)
         return {"principal_id": self.PRINCIPAL_ID, "owner_id": owner_id,
                 "action": action_key, "scope": scope_key, "target_id": target_id,
