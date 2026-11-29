@@ -147,3 +147,16 @@ The connected Railway account currently lists only the separate `whetzy` project
 - Workers, agents, external providers, wallets, finance execution and payment services are future separately gated activation phases, not prerequisites to building the dormant control plane.
 
 **Current result:** GitHub code base is integrated; deployment packaging and operational preparation are in a review branch; Railway provisioning is blocked by account-plan state; no cloud deployment exists.
+
+## 11. Deployment preparation integrated — 2026-11-29
+
+PR #33 is merged into canonical `main`.
+
+- Merge commit: `33ac0112fe2bdeb7c967b24b2818657d7309883a`.
+- Main now contains the private-gateway Host/Origin policy, Docker packaging, Windows local launcher, health check, SQLite online backup and optional daily Windows backup task.
+- The machine-readable deployment profile now targets `main` rather than the temporary preparation branch.
+- Railway project provisioning remains uncompleted because the connected Railway trial expired. No paid plan was selected and no project/service/volume/domain was provisioned.
+- No Docker build, exact-SHA tests, backup/restore drill or cloud deployment is claimed.
+- All autonomous workers, agent principals, external providers, wallet connections, live financial execution and payment services remain disabled.
+
+**Current release state:** deployment preparation integrated; local launcher available; no running WI instance; no cloud deployment.
