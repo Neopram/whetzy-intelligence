@@ -1,0 +1,214 @@
+{
+  "schema_version": "1.0.0",
+  "reviewed_at": "2026-11-29",
+  "states": [
+    "NOT_FOUND",
+    "DOCUMENTED_ONLY",
+    "IMPLEMENTED",
+    "INTEGRATED",
+    "TESTED",
+    "OPERATIONAL",
+    "RESILIENT",
+    "BLOCKED",
+    "DEPRECATED",
+    "UNKNOWN"
+  ],
+  "state_policy": "Current source and wiring inspection can support IMPLEMENTED/INTEGRATED. No new tranche is TESTED because tests were not executed. Operational/resilient requires runtime and recovery evidence.",
+  "capabilities": [
+    {
+      "domain": "institutional_core",
+      "capability": "Owner identity/session authority",
+      "state": "INTEGRATED",
+      "evidence": [
+        "src/wi/owner_auth.py",
+        "src/wi/runtime_host.py"
+      ],
+      "gap": "full exact-SHA and independent security verification pending"
+    },
+    {
+      "domain": "institutional_core",
+      "capability": "EventLedger and transactional append",
+      "state": "INTEGRATED",
+      "evidence": [
+        "src/wi/ledger.py"
+      ],
+      "gap": "external tamper-evidence and restore drills pending"
+    },
+    {
+      "domain": "institutional_core",
+      "capability": "Mission store, scheduler and plan dispatcher",
+      "state": "INTEGRATED",
+      "evidence": [
+        "src/wi/missions.py",
+        "src/wi/scheduler.py",
+        "src/wi/mission_plan_dispatcher.py"
+      ],
+      "gap": "full crash/recovery and end-to-end execution evidence pending"
+    },
+    {
+      "domain": "institutional_core",
+      "capability": "Resource budgets and reconciliation",
+      "state": "INTEGRATED",
+      "evidence": [
+        "src/wi/resource_budgets.py",
+        "src/wi/reconciliation.py"
+      ],
+      "gap": "authenticated read paths expanded; suite not executed"
+    },
+    {
+      "domain": "institutional_core",
+      "capability": "Runtime key rotation and uncertainty reconciliation",
+      "state": "INTEGRATED",
+      "evidence": [
+        "src/wi/runtime_key_rotation.py"
+      ],
+      "gap": "external secret-manager/process-manager fault drills pending"
+    },
+    {
+      "domain": "agent_os",
+      "capability": "Agent runtime and session execution",
+      "state": "INTEGRATED",
+      "evidence": [
+        "src/wi/runtime.py",
+        "src/wi/runtime_host.py"
+      ],
+      "gap": "provider execution remains dormant; exact-SHA verification pending"
+    },
+    {
+      "domain": "agent_os",
+      "capability": "Agent memory and ContextRegistry",
+      "state": "INTEGRATED",
+      "evidence": [
+        "src/wi/agent_memory.py",
+        "src/wi/context_registry.py"
+      ],
+      "gap": "world-model temporal graph not implemented"
+    },
+    {
+      "domain": "agent_os",
+      "capability": "Agent mailbox and supervision",
+      "state": "INTEGRATED",
+      "evidence": [
+        "src/wi/agent_mailbox.py",
+        "src/wi/worker_supervisor.py"
+      ],
+      "gap": "worker activation remains disabled; live failure drills pending"
+    },
+    {
+      "domain": "governance",
+      "capability": "Institutional governance and Owner docket review",
+      "state": "INTEGRATED",
+      "evidence": [
+        "src/wi/institutional_governance.py",
+        "src/wi/mission_control.py"
+      ],
+      "gap": "tests not executed; legacy CouncilGovernance must remain unused pending disposition"
+    },
+    {
+      "domain": "executive_intelligence",
+      "capability": "Executive alerts, briefing and telemetry",
+      "state": "INTEGRATED",
+      "evidence": [
+        "src/wi/executive_alerts.py",
+        "src/wi/executive_briefing.py",
+        "src/wi/executive_telemetry.py"
+      ],
+      "gap": "cross-service snapshot is not globally serializable; some sources remain UNAVAILABLE"
+    },
+    {
+      "domain": "data_intelligence",
+      "capability": "Temporal institutional world model",
+      "state": "DOCUMENTED_ONLY",
+      "evidence": [
+        "docs/WI_COLLECTIVE_INTELLIGENCE_FABRIC_2026-11-29.md"
+      ],
+      "gap": "synthetic Graphiti/Cognee benchmark and canonical graph projection design"
+    },
+    {
+      "domain": "multi_agent_intelligence",
+      "capability": "Cognitive Council and Adversarial Twin",
+      "state": "DOCUMENTED_ONLY",
+      "evidence": [
+        "docs/WI_COLLECTIVE_INTELLIGENCE_FABRIC_2026-11-29.md"
+      ],
+      "gap": "typed evidence envelope, independence controls, quorum semantics and offline evaluator"
+    },
+    {
+      "domain": "multi_agent_intelligence",
+      "capability": "Dynamic Swarm Compiler",
+      "state": "DOCUMENTED_ONLY",
+      "evidence": [
+        "docs/WI_COLLECTIVE_INTELLIGENCE_FABRIC_2026-11-29.md"
+      ],
+      "gap": "capability qualification and permission-safe team-plan implementation"
+    },
+    {
+      "domain": "multi_agent_intelligence",
+      "capability": "Counterfactual Decision Lab",
+      "state": "DOCUMENTED_ONLY",
+      "evidence": [
+        "docs/WI_COLLECTIVE_INTELLIGENCE_FABRIC_2026-11-29.md"
+      ],
+      "gap": "bounded scenario engine and outcome calibration"
+    },
+    {
+      "domain": "multi_agent_intelligence",
+      "capability": "Institutional Learning Tribunal",
+      "state": "DOCUMENTED_ONLY",
+      "evidence": [
+        "docs/WI_COLLECTIVE_INTELLIGENCE_FABRIC_2026-11-29.md"
+      ],
+      "gap": "proposal/review/regression/promotion workflow"
+    },
+    {
+      "domain": "financial_quant",
+      "capability": "Paper portfolio and AQIL research",
+      "state": "INTEGRATED",
+      "evidence": [
+        "src/wi/aqil_research_pipeline.py",
+        "src/wi/aqil_paper_portfolio.py",
+        "src/wi/aqil_risk_governance.py"
+      ],
+      "gap": "data entitlements, scientific validation and exact-SHA tests"
+    },
+    {
+      "domain": "blockchain",
+      "capability": "Multichain live execution/custody",
+      "state": "BLOCKED",
+      "evidence": [
+        "docs/MULTICHAIN_WALLET_TRADING_AND_EVENT_TOKEN_INTELLIGENCE.md"
+      ],
+      "gap": "research/paper-only policy; no signing, custody or live transaction authorization"
+    },
+    {
+      "domain": "venture_business",
+      "capability": "Venture Foundry and business operations",
+      "state": "INTEGRATED",
+      "evidence": [
+        "src/wi/business_studio.py",
+        "src/wi/venture_studio.py"
+      ],
+      "gap": "no customers/revenue/market claims without source evidence"
+    },
+    {
+      "domain": "whetzy_boundary",
+      "capability": "Whetzy isolated portfolio business",
+      "state": "INTEGRATED",
+      "evidence": [
+        "docs/WI_WHETZY_INTEGRATION_BOUNDARY.md"
+      ],
+      "gap": "no write authorization in this workstream"
+    },
+    {
+      "domain": "mission_control",
+      "capability": "Virtual HQ and executive Mission Control",
+      "state": "INTEGRATED",
+      "evidence": [
+        "src/wi/mission_control.py",
+        "docs/WI_VIRTUAL_HEADQUARTERS_ROADMAP.md"
+      ],
+      "gap": "browser E2E and real-data projection validation"
+    }
+  ],
+  "external_adoption_status": "No external repositories installed or executed in this tranche."
+}
