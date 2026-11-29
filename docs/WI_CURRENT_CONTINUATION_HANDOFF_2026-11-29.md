@@ -186,3 +186,19 @@ No tests or scripts were executed; no workers, providers, paid services, financi
 ## 9. Additional test compatibility
 
 The AQIL paper-portfolio test Owner double was updated to accept the optional transaction connection now supplied by the market-data catalog. This is a test-fixture compatibility change only; no test was run.
+
+
+## 10. GDI service-level read authorization continuation
+
+The service-boundary gap identified in section 8 has been partially closed:
+
+- KnowledgeStore now provides transaction-authenticated summary, source, document and claim read facades.
+- ResearchIntelligence now provides a transaction-authenticated summary facade.
+- PublicWebResearch now provides transaction-authenticated list/detail facades; Owner-invoked search verifies Owner in the quota transaction and again before result persistence.
+- Mission Control passes the exact Owner token to these methods.
+- The persistent OwnerSessionAuthority path is preferred. If persistent sessions are not configured, the existing bootstrap bearer is verified inside the read transaction; this fallback has no per-session revocation semantics.
+- Tests were authored for transaction-bound reads and revoked-session denial. They remain NOT EXECUTED.
+
+### Current continuation boundary
+
+GDI-00B is not complete. Remaining P0/P1 work includes the KnowledgeStore write/review lifecycle and internal call graph, PublicWebResearch external-read lifecycle during revocation, complete Mission Control route inventory, and cross-store consumer/outbox reconciliation. Do not start GDI-01 schemas or activate data ingestion until those boundaries are reconciled.
