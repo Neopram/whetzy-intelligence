@@ -26,11 +26,17 @@ class AccountingDocumentRegistry:
  TYPES={"SUPPLIER_INVOICE","CUSTOMER_INVOICE_EVIDENCE","EXPENSE_RECEIPT"}
  CATEGORIES={"SOFTWARE","CLOUD","LEGAL","ACCOUNTING","CONTRACTOR","TRAVEL","EQUIPMENT","OFFICE","OTHER"}
  REVIEW_DEPARTMENTS={"accounting","finance-operations","financial-intelligence","audit","global-audit"}
+ def _connect(self) -> sqlite3.Connection:
+     db = self._connect()
+     db.execute("PRAGMA foreign_keys = ON")
+     db.execute("PRAGMA busy_timeout = 10000")
+     return db
+
  def __init__(self,database:str|Path,*,owner_sessions:Any,runtime_sessions:Any,owner_id:str="FGT"):
   if owner_sessions is None or runtime_sessions is None or owner_id!="FGT": raise ValueError("FGT Owner and runtime authorities required")
   self.database=str(database);self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions;self.owner_id=owner_id
   Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-  with sqlite3.connect(self.database) as db:
+  with self._connect() as db:
    db.executescript("""BEGIN IMMEDIATE;
    CREATE TABLE IF NOT EXISTS accounting_documents(
     document_id TEXT PRIMARY KEY,entity_key TEXT NOT NULL CHECK(entity_key='WI_OPERATING'),
@@ -94,7 +100,7 @@ class AccountingDocumentRegistry:
   elif expense_category is not None: raise AccountingDocumentError("Expense category is only valid for expense receipts")
   evidence=_ref(source_evidence_ref,"Source evidence reference");digest=_hash(source_document_sha256,"Source document digest")
   did="fin-doc-"+uuid.uuid4().hex;now=_now()
-  with sqlite3.connect(self.database) as db:
+  with self._connect() as db:
    db.execute("BEGIN IMMEDIATE")
    db.execute("""INSERT INTO accounting_documents VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
     (did,entity_key,document_type,counterparty,reference,issued,due,currency.upper(),gross,tax,
@@ -114,7 +120,7 @@ class AccountingDocumentRegistry:
   conflict_ref=_ref(conflict_declaration_ref,"Conflict declaration")
   if conflict_of_interest and decision=="REVIEW_SOURCE": raise AccountingDocumentError("Conflicted reviewer cannot approve document evidence")
   rationale=_ref(rationale,"Review rationale",1000);evidence=_ref(evidence_ref,"Review evidence");now=_now()
-  with sqlite3.connect(self.database) as db:
+  with self._connect() as db:
    db.execute("BEGIN IMMEDIATE")
    row=db.execute("SELECT status FROM accounting_documents WHERE document_id=?",(document_id,)).fetchone()
    if not row or row[0]!="RECORDED_UNCLASSIFIED": raise AccountingDocumentError("Only unclassified documents may be reviewed")
@@ -128,7 +134,7 @@ class AccountingDocumentRegistry:
   return {"document_id":document_id,"status":status,"journal_posted":False}
  def approve_for_bookkeeping(self,*,owner_session,document_id,approval_evidence_ref):
   self._owner(owner_session);evidence=_ref(approval_evidence_ref,"FGT approval evidence");now=_now()
-  with sqlite3.connect(self.database) as db:
+  with self._connect() as db:
    db.execute("BEGIN IMMEDIATE")
    row=db.execute("SELECT status FROM accounting_documents WHERE document_id=?",(document_id,)).fetchone()
    if not row or row[0]!="REVIEWED_NOT_FGT_APPROVED": raise AccountingDocumentError("Independent positive review required")
@@ -146,7 +152,7 @@ class AccountingDocumentRegistry:
   amount=_amount(amount_minor,"Payment evidence amount",zero=False)
   evidence=_ref(source_evidence_ref,"Payment source evidence");digest=_hash(source_document_sha256,"Payment document digest")
   key=_ref(idempotency_key,"Payment evidence idempotency key",160);now=_now()
-  with sqlite3.connect(self.database) as db:
+  with self._connect() as db:
    db.execute("BEGIN IMMEDIATE")
    doc=db.execute("SELECT document_type,currency,source_stated_gross_minor,status FROM accounting_documents WHERE document_id=?",(document_id,)).fetchone()
    if not doc or doc[3]!="APPROVED_FOR_INTERNAL_BOOKKEEPING_NOT_POSTED":
@@ -175,14 +181,14 @@ class AccountingDocumentRegistry:
  def list_documents(self,*,owner_session,limit=100):
   self._owner(owner_session)
   if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200: raise AccountingDocumentError("limit must be 1..200")
-  with sqlite3.connect(self.database) as db:
+  with self._connect() as db:
    db.row_factory=sqlite3.Row
    rows=db.execute("""SELECT document_id,entity_key,document_type,document_reference,document_date,due_date,
     currency,source_stated_gross_minor,source_stated_tax_minor,expense_category,source_document_sha256,
     tax_treatment,accounting_treatment,status,created_at,updated_at FROM accounting_documents
     ORDER BY created_at DESC LIMIT ?""",(limit,)).fetchall()
   result=[]
-  with sqlite3.connect(self.database) as db:
+  with self._connect() as db:
    db.row_factory=sqlite3.Row
    for row in rows:
     payments=db.execute("SELECT payment_evidence_id,payment_direction,payment_date,currency,amount_minor,source_evidence_ref,source_document_sha256,status FROM accounting_document_payment_evidence WHERE document_id=? ORDER BY created_at",(row["document_id"],)).fetchall()
