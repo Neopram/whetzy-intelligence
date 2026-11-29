@@ -63,6 +63,18 @@ class RuntimeTests(unittest.TestCase):
             resource_budgets=self.budgets)
         self.worker=self.sessions.issue("researcher"); self.auditor=self.sessions.issue("auditor")
     def tearDown(self): self.tmp.cleanup()
+    def test_session_authority_rejects_incompatible_legacy_schema(self):
+        database = self.root / "legacy-runtime-session.sqlite3"
+        with sqlite3.connect(database) as db:
+            db.execute("CREATE TABLE runtime_sessions(nonce TEXT PRIMARY KEY)")
+        with self.assertRaisesRegex(RuntimeError, "missing required columns"):
+            SessionAuthority(b"z" * 32, [], database=database)
+        with sqlite3.connect(database) as db:
+            tables = {row[0] for row in db.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'")}
+        self.assertNotIn("runtime_agent_revocations", tables)
+        self.assertNotIn("runtime_signing_key_state", tables)
+
     def test_provider_timeout_uses_bounded_retry_backoff(self):
         class TimeoutModel:
             daily_request_limit=5
