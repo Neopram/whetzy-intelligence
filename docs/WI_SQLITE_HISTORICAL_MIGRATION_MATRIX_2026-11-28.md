@@ -196,3 +196,26 @@ Each now routes every connection through a store-local _connect() factory that e
 Added tests/test_sqlite_foreign_key_connection_policy.py. It checks PRAGMA foreign_keys on every factory connection, proves an invalid child insert is rejected, and statically verifies that covered stores do not bypass their _connect() factory with raw sqlite3.connect calls. These tests are AUTHORED — NOT EXECUTED.
 
 This closes the identified connection-local enforcement gap for the listed stores only. It does not prove that every WI module with REFERENCES declarations has been found, validate historical data, or establish that existing databases contain no orphan rows. Live PRAGMA foreign_key_check and exact-SHA migration verification remain pending.
+
+
+## Expanded REFERENCES-store connection audit — 2026-11-29
+
+A second source pass identified additional stores where REFERENCES constraints were declared but foreign-key enforcement was not guaranteed on every opened connection. The same connection-factory policy was applied to:
+
+- CommercialCatalogService.
+- MarketplaceJobContracts.
+- SubscriptionOperations.
+- AQILExperimentRegistry.
+- AQILPaperPortfolio.
+- AQILResearchPipeline.
+- ExternalProviderRegistry.
+- TokenReadinessRegistry.
+- TokenPaperMarketEngine.
+- TokenDisclosureRegistry.
+- TokenomicsScenarioEngine.
+
+Existing factories already present in ProductLifecycle, AssetDevelopmentEngine, AssetReviewService and TokenLaunchAgent were added to the regression matrix. All newly refactored stores use a single _connect() factory that sets foreign_keys=ON and busy_timeout=10000 before returning the connection.
+
+The connection-policy regression now covers these stores in addition to the earlier tranche. It checks enforcement on every factory and asserts that invalid child rows are rejected; an AST guard asserts that raw sqlite3.connect calls occur only inside the designated _connect() factory for every covered class. AUTHORED — NOT EXECUTED.
+
+This is still a bounded source audit of the WI modules inspected to date, not proof that all REFERENCES declarations across all 126 changed modules have been discovered. Live foreign_key_check, legacy orphan handling, and exact-SHA test execution remain pending.
