@@ -85,7 +85,7 @@ class JarvisMissionContractService:
             row = db.execute("""SELECT message_id,correlation_id,sender_id,recipient_id,message_type,
                 priority,subject,body,evidence_json,payload_digest
                 FROM coordination_messages WHERE message_id=?""", (founder_request_id,)).fetchone()
-            event_rows = db.execute("""SELECT event_id,actor_id,correlation_id,payload_json
+            event_rows = db.execute("""SELECT event_id,actor_id,actor_version,domain,correlation_id,payload_json
                 FROM ledger_events WHERE aggregate_id=? AND event_type='coordination.message_sent'
                 ORDER BY event_id""", (founder_request_id,)).fetchall()
             chain_valid, first_bad_event_id = self.coordination.ledger.verify_chain_in_transaction(db)
@@ -97,6 +97,8 @@ class JarvisMissionContractService:
                 raise KeyError(founder_request_id)
             if row["sender_id"] != self.owner_id:
                 raise PermissionError("MissionContract source message must have been authored by Founder FGT")
+            if row["recipient_id"] != "JARVIS":
+                raise JarvisMissionContractError("Founder source message must be addressed to JARVIS")
             if not isinstance(row["body"], str) or not row["body"].strip():
                 raise JarvisMissionContractError("Founder source message has no verifiable body")
             try:
@@ -115,10 +117,11 @@ class JarvisMissionContractService:
             }
             computed_digest = hashlib.sha256(canonical_json(source_payload).encode("utf-8")).hexdigest()
             stored_digest = row["payload_digest"]
-            if stored_digest is not None and (not isinstance(stored_digest, str)
-                    or not _SHA256.fullmatch(stored_digest) or stored_digest != computed_digest):
+            if (not isinstance(stored_digest, str) or not _SHA256.fullmatch(stored_digest)
+                    or stored_digest != computed_digest):
                 raise JarvisMissionContractError("Founder source message digest failed integrity verification")
             if (len(event_rows) != 1 or event_rows[0]["actor_id"] != self.owner_id
+                    or event_rows[0]["domain"] != "coordination"
                     or event_rows[0]["correlation_id"] != row["correlation_id"]):
                 raise JarvisMissionContractError(
                     "Founder source message does not match the append-only CoordinationFabric ledger")
@@ -127,9 +130,14 @@ class JarvisMissionContractService:
             except (TypeError, ValueError) as exc:
                 raise JarvisMissionContractError("Founder source ledger metadata is malformed") from exc
             if (not isinstance(event_payload, dict)
-                    or event_payload.get("payload_digest") != computed_digest):
+                    or event_payload.get("payload_digest") != computed_digest
+                    or event_payload.get("recipient_id") != row["recipient_id"]
+                    or event_payload.get("message_type") != row["message_type"]
+                    or event_payload.get("priority") != row["priority"]
+                    or event_payload.get("subject") != row["subject"]
+                    or event_payload.get("evidence_count") != len(evidence_refs)):
                 raise JarvisMissionContractError(
-                    "Founder source message digest does not match the append-only CoordinationFabric ledger")
+                    "Founder source message does not match the CoordinationFabric ledger payload")
 
         try:
             proposal_digest = hashlib.sha256(canonical_json(proposal).encode("utf-8")).hexdigest()
@@ -148,7 +156,7 @@ class JarvisMissionContractService:
         # Only this Owner-session + CoordinationFabric + EventLedger service can set VERIFIED.
         contract["founder_request"]["source_verified"] = True
         contract["founder_request"]["source_verification"] = (
-            "OWNER_SESSION_COORDINATION_TABLE_AND_APPEND_ONLY_LEDGER"
+            "OWNER_SESSION_COORDINATION_ROW_AND_EVENTLEDGER_HASH_CHAIN"
         )
         contract.pop("contract_digest", None)
         contract["contract_digest"] = hashlib.sha256(
