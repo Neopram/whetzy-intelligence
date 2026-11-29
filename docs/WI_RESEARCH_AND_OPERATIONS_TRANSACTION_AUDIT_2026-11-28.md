@@ -435,3 +435,8 @@ ExecutiveAlertQueue list/summary reads and acknowledge/assign/resolve/lifecycle 
 Mission Control now resolves an OwnerSessionAuthority by matching the target service's configured Owner identity rather than relying on a shared ambient variable. This also fixes previously unresolved references in action reconciliation, supervisor reconciliation, resource-budget, schedule and task reconciliation handlers. Context routes resolve the authority after attaching the registry, including distinct Owner IDs.
 
 Regression tests were added for context governance/retention/export, context HTTP routes, AgentMemory read/export, pilot Owner/reviewer/read paths, executive alerts and executive-authority snapshots. Tests are authored, not executed. No runtime, retention sweep, pilot execution, provider, financial action, deployment or merge was performed.
+
+
+### Mailbox retention and Owner oversight hardening — 2026-11-29
+
+Mailbox retention preview, destructive retention sweep, and Owner outbox inspection now require an OwnerSessionAuthority and bearer token, revalidated inside the same SQLite read/write transaction. The former owner_id-string-only access path is no longer sufficient for these operations. Mission Control resolves the authority matching the mailbox's configured Owner identity for both retention and outbox routes; the sweep endpoint rejects unknown request fields and records no success until the service returns. Regressions cover transaction-bound verification, revoked-session no-erasure, and the HTTP route. Tests authored, not executed.
