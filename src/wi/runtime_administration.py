@@ -29,7 +29,8 @@ class RuntimeAdministration:
             raise ValueError("RuntimeAdministration and OwnerSessionAuthority must share one database")
         if Path(runtime_sessions.database).resolve() != Path(self.database).resolve():
             raise ValueError("RuntimeAdministration and SessionAuthority must share one database")
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS runtime_admin_audit_outbox(
                 outbox_id TEXT PRIMARY KEY, actor_id TEXT NOT NULL, actor_version TEXT NOT NULL,
                 domain TEXT NOT NULL, event_type TEXT NOT NULL, aggregate_id TEXT NOT NULL,
