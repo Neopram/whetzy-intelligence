@@ -173,6 +173,26 @@ The local launcher is the current usable private-first deployment path. It is no
 
 ## 7. Backups and recovery
 
+### 7.1 Windows local backup
+
+From the repository root, create a private backup outside the live data directory:
+
+```powershell
+.\scripts\backup_local.ps1
+```
+
+By default, the backup is written under `%USERPROFILE%\Documents\WI-Backups`, and the directory ACL is restricted to the current Windows user. The script refuses a destination that is the live data directory or a child of it.
+
+To register an optional daily task at 03:00 local time (runs only while the current user is logged on):
+
+```powershell
+.\scripts\register_backup_task.ps1
+Get-ScheduledTask -TaskName "WI Daily SQLite Backup"
+```
+
+The task is not registered automatically by the WI launcher. No backup schedule is enabled until the Owner runs the registration command. Backups are not automatically deleted; choose and review a retention policy separately.
+
+
 Create an online-consistent SQLite backup using SQLite's backup API:
 
 ```powershell
