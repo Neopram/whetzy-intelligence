@@ -82,3 +82,14 @@ A second composition invariant is now enforced alongside canonical Owner authori
 - All new/updated tests are **AUTHORED / NOT EXECUTED**.
 
 This prevents a service from being attached with an isolated SQLite database while appearing to share Mission Control's canonical Owner authority. It does not merge databases or migrate persisted data; it rejects the composition before attachment.
+
+
+## 9. Reviewed document-byte retrieval and connector identity follow-up
+
+The exact-branch follow-up audit is recorded in [WI_GDI_00B_DOCUMENT_BYTES_CONNECTOR_AND_GRAPH_READ_BOUNDARIES_2026-11-29.md](WI_GDI_00B_DOCUMENT_BYTES_CONNECTOR_AND_GRAPH_READ_BOUNDARIES_2026-11-29.md).
+
+- `get_reviewed_document_bytes()` checks review state and current source/document rights in one read snapshot, but has no caller authentication or department/compartment/claim scope. It returns the complete stored bytes.
+- The inspected Mission Control knowledge routes expose metadata through Owner-authenticated facades; no document-byte route was identified. Keep raw byte retrieval internal until an actual consumer and scoped reader grant are established.
+- ResearchIntelligence intake persists caller-provided `registered_by`, `created_by` and `reviewer_id` values without authenticating those identities. The authenticated reviewer facade applies only to evidence review; it does not authenticate source/claim/evidence intake.
+- No intake adapter or write route was identified in the inspected RuntimeHost/Mission Control surfaces. Do not invent a service identity or expose these methods to agents before an existing canonical principal and adapter are identified.
+- This remains source inspection only. No tests, scripts or inventory were run; GDI-00B remains open.
