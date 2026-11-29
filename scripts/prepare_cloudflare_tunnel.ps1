@@ -28,7 +28,20 @@ if ($Port -lt 1 -or $Port -gt 65535) {
 
 $Cloudflared = Get-Command "cloudflared.exe" -ErrorAction SilentlyContinue
 if (-not $Cloudflared) {
-    $Cloudflared = Get-Command "cloudflared" -ErrorAction Stop
+    $Cloudflared = Get-Command "cloudflared" -ErrorAction SilentlyContinue
+}
+if ($Cloudflared) {
+    $CloudflaredPath = if ($Cloudflared.Path) { $Cloudflared.Path } else { $Cloudflared.Source }
+} else {
+    $PF86 = [Environment]::GetEnvironmentVariable("ProgramFiles(x86)")
+    $Candidates = @(
+        (Join-Path $env:ProgramFiles "cloudflared\cloudflared.exe"),
+        (Join-Path $PF86 "cloudflared\cloudflared.exe")
+    )
+    $CloudflaredPath = $Candidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+}
+if (-not $CloudflaredPath) {
+    throw "cloudflared.exe was not found. Run scripts/install_cloudflared.ps1 or add its installation directory to PATH."
 }
 
 $CredentialSource = (Resolve-Path -LiteralPath $CredentialsPath).Path
@@ -92,7 +105,7 @@ if ($LASTEXITCODE -ne 0) {
     throw "Could not restrict the Tunnel config ACL."
 }
 
-& $Cloudflared.Source tunnel --config $ConfigPath ingress validate
+& $CloudflaredPath tunnel --config $ConfigPath ingress validate
 if ($LASTEXITCODE -ne 0) {
     throw "cloudflared rejected the generated ingress configuration."
 }
