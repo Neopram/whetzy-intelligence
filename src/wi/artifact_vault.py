@@ -75,6 +75,12 @@ class EncryptedArtifactVault:
                 status TEXT NOT NULL CHECK(status IN ('PENDING','RECONCILED')),
                 created_at TEXT NOT NULL, reconciled_at TEXT, last_error TEXT)""")
             db.execute("CREATE INDEX IF NOT EXISTS idx_artifact_audit_outbox_status ON artifact_audit_outbox(status,created_at)")
+            db.execute("""CREATE TABLE IF NOT EXISTS artifact_file_recovery(
+                recovery_id TEXT PRIMARY KEY, relative_path TEXT NOT NULL UNIQUE,
+                observed_size INTEGER NOT NULL, observed_mtime_ns INTEGER NOT NULL,
+                status TEXT NOT NULL CHECK(status IN ('DISCOVERED','DELETED')),
+                created_at TEXT NOT NULL, deleted_at TEXT)""")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_artifact_file_recovery_status ON artifact_file_recovery(status,created_at)")
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS artifact_review_grants(
                     grant_id TEXT PRIMARY KEY,digest TEXT NOT NULL,learner_id TEXT NOT NULL,
@@ -293,6 +299,135 @@ class EncryptedArtifactVault:
                     (utc_now(),item["outbox_id"]))
             pending=db.execute("SELECT COUNT(*) FROM artifact_audit_outbox WHERE status='PENDING'").fetchone()[0]
         return {"reconciled":len(rows),"pending":pending}
+
+    def reconcile_orphan_files(self, *, owner_token: str, min_age_seconds: int = 3600,
+                               limit: int = 100) -> dict[str, int]:
+        """Discover and remove only stale, unreferenced content-addressed ciphertext files.
+
+        Discovery and deletion are separately journaled. A crash after unlink is
+        recoverable because DISCOVERED rows are finalized on the next Owner pass.
+        Symlinks, temporary files, malformed names and recently modified files are
+        deliberately excluded.
+        """
+        if self.owner_sessions is None:
+            raise ArtifactAccessDenied("Trusted Owner session authority is required")
+        if isinstance(min_age_seconds, bool) or not isinstance(min_age_seconds, int) or min_age_seconds < 0:
+            raise ValueError("min_age_seconds must be a non-negative integer")
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
+            raise ValueError("limit must be between 1 and 500")
+        root = self.root.resolve()
+        now_epoch = time.time()
+        discovered = 0
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.row_factory = sqlite3.Row
+            db.execute("BEGIN IMMEDIATE")
+            identity = self.owner_sessions.verify(owner_token, _connection=db)
+            if getattr(identity, "owner_id", None) != self.owner_id:
+                raise ArtifactAccessDenied("Constitutional Owner session required")
+            referenced = {row[0] for row in db.execute(
+                "SELECT relative_path FROM protected_artifacts")}
+            known = {row[0] for row in db.execute(
+                "SELECT relative_path FROM artifact_file_recovery")}
+            candidates = []
+            for folder, dirs, files in os.walk(root, followlinks=False):
+                dirs[:] = [name for name in dirs if not (Path(folder) / name).is_symlink()]
+                for name in files:
+                    path = Path(folder) / name
+                    if path.is_symlink() or not name.endswith(".enc"):
+                        continue
+                    relative = path.relative_to(root).as_posix()
+                    parts = relative.split("/")
+                    if (len(parts) != 2 or len(parts[0]) != 2
+                            or len(name) != 66 or not name.endswith(".enc")
+                            or any(ch not in "0123456789abcdef" for ch in parts[0] + name[:-4])):
+                        continue
+                    if relative in referenced or relative in known:
+                        continue
+                    try:
+                        stat = path.lstat()
+                    except FileNotFoundError:
+                        continue
+                    if not path.is_file() or now_epoch - stat.st_mtime < min_age_seconds:
+                        continue
+                    candidates.append((relative, stat.st_size, stat.st_mtime_ns))
+            candidates.sort()
+            for relative, size, mtime_ns in candidates[:limit]:
+                recovery_id = hashlib.sha256(relative.encode("utf-8")).hexdigest()
+                db.execute("""INSERT OR IGNORE INTO artifact_file_recovery
+                    (recovery_id,relative_path,observed_size,observed_mtime_ns,status,created_at,deleted_at)
+                    VALUES(?,?,?,?,'DISCOVERED',?,NULL)""",
+                    (recovery_id, relative, size, mtime_ns, utc_now()))
+                if db.execute("SELECT changes()").fetchone()[0]:
+                    self.ledger.append_in_transaction(db, actor_id=self.owner_id,
+                        actor_version="owner-session", domain="artifact-vault",
+                        event_type="artifact.file.orphan_discovered", aggregate_id=recovery_id,
+                        correlation_id=recovery_id,
+                        payload={"relative_path": relative, "byte_length": size})
+                    discovered += 1
+        deleted = 0
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.row_factory = sqlite3.Row
+            db.execute("BEGIN IMMEDIATE")
+            identity = self.owner_sessions.verify(owner_token, _connection=db)
+            if getattr(identity, "owner_id", None) != self.owner_id:
+                raise ArtifactAccessDenied("Constitutional Owner session required")
+            pending = db.execute("""SELECT * FROM artifact_file_recovery
+                WHERE status='DISCOVERED' ORDER BY created_at,recovery_id LIMIT ?""",
+                (limit,)).fetchall()
+        for item in pending:
+            relative = item["relative_path"]
+            parts = relative.split("/")
+            if (len(parts) != 2 or len(parts[0]) != 2 or len(parts[1]) != 66
+                    or any(ch not in "0123456789abcdef" for ch in parts[0] + parts[1][:-4])
+                    or not parts[1].endswith(".enc")):
+                continue
+            target = root / relative
+            try:
+                resolved_parent = target.parent.resolve()
+                if resolved_parent != root / parts[0] or target.parent.is_symlink():
+                    continue
+                stat = target.lstat()
+                if target.is_symlink() or not target.is_file():
+                    continue
+                if stat.st_size != item["observed_size"] or stat.st_mtime_ns != item["observed_mtime_ns"]:
+                    continue
+            except FileNotFoundError:
+                stat = None
+            with sqlite3.connect(self.database, timeout=10) as db:
+                db.row_factory = sqlite3.Row
+                db.execute("BEGIN IMMEDIATE")
+                identity = self.owner_sessions.verify(owner_token, _connection=db)
+                if getattr(identity, "owner_id", None) != self.owner_id:
+                    raise ArtifactAccessDenied("Constitutional Owner session required")
+                if db.execute("SELECT 1 FROM protected_artifacts WHERE relative_path=?",
+                              (relative,)).fetchone():
+                    continue
+                current = db.execute("""SELECT status,observed_size,observed_mtime_ns
+                    FROM artifact_file_recovery WHERE recovery_id=?""",
+                    (item["recovery_id"],)).fetchone()
+                if current is None or current["status"] != "DISCOVERED":
+                    continue
+                if stat is not None:
+                    try:
+                        latest = target.lstat()
+                        if (target.is_symlink() or latest.st_size != current["observed_size"]
+                                or latest.st_mtime_ns != current["observed_mtime_ns"]):
+                            continue
+                        target.unlink()
+                    except FileNotFoundError:
+                        pass
+                db.execute("""UPDATE artifact_file_recovery SET status='DELETED',deleted_at=?
+                    WHERE recovery_id=? AND status='DISCOVERED'""",
+                    (utc_now(), item["recovery_id"]))
+                self.ledger.append_in_transaction(db, actor_id=self.owner_id,
+                    actor_version="owner-session", domain="artifact-vault",
+                    event_type="artifact.file.orphan_deleted", aggregate_id=item["recovery_id"],
+                    correlation_id=item["recovery_id"],
+                    payload={"relative_path": relative, "file_was_present": stat is not None})
+                deleted += 1
+        with sqlite3.connect(self.database) as db:
+            remaining = db.execute("SELECT COUNT(*) FROM artifact_file_recovery WHERE status='DISCOVERED'").fetchone()[0]
+        return {"discovered": discovered, "deleted": deleted, "pending": remaining}
 
     def grant_review_access(self, *, owner_token: str, artifact_ref: str,
                             learner_id: str, assessor_id: str, department: str,
