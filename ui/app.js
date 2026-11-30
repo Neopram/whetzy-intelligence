@@ -271,7 +271,7 @@ function renderOwnerAgents(){
  const select=$("owner-agent-select");
  const current=select.value;
  select.innerHTML='<option value="">Choose an agent…</option><option value="JARVIS">JARVIS · Founder Direct Line</option>'+state.agents.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+' · '+esc(a.department)+'</option>').join("");
- if(state.agents.some(a=>a.id===current))select.value=current;
+ if(current==="JARVIS"||state.agents.some(a=>a.id===current))select.value=current;
 }
 function renderOwnerThread(messages){
  const root=$("owner-thread");
@@ -1763,7 +1763,7 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("owner-auth-status").textContent="Authenticated · short-lived Owner session";
   $("owner-auth-status").classList.add("connected");
   $("owner-send-message").disabled=false;
-  $("owner-process-message").disabled=false;
+  $("owner-process-message").disabled=$("owner-agent-select").value==="JARVIS";
   $("jarvis-plan-propose").disabled=false;
   $("jarvis-plan-dispatch").disabled=true;
   $("runtime-recovery-refresh").disabled=false;
