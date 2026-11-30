@@ -343,7 +343,7 @@ class DecisionJournalTests(unittest.TestCase):
             self.db, self.ledger, owner_id="owner", runtime_sessions=canonical
         )
         attacker = SessionAuthority(
-            b"q" * 32,
+            b"r" * 32,
             [AgentPrincipal(agent_id="research-agent", runtime_version="runtime-v1",
                             departments=("CORE",), skills=("research",))],
             self.db, ttl_seconds=300,
