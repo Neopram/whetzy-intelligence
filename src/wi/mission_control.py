@@ -500,6 +500,7 @@ class Handler(BaseHTTPRequestHandler):
                                         or not isinstance(task_payload,dict)
                                         or task_payload.get("objective")!=task["objective"]
                                         or task_payload.get("acceptance_criteria")!=task["acceptance_criteria"]
+                                        or task_payload.get("compartment")!=plan_doc.get("compartment")
                                         or task_payload.get("data_class")!=task["data_class"]
                                         or task_payload.get("risk_level")!=task["risk_level"]
                                         or task_payload.get("plan_digest")!=row["plan_digest"]
