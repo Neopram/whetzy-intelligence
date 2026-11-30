@@ -1400,6 +1400,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertTrue(dispatched["dispatched"])
         self.assertFalse(dispatched["idempotent_replay"])
         self.assertEqual("QUEUED",dispatched["status"])
+        self.assertFalse(dispatched["execution_started"])
         self.assertEqual(2,dispatched["task_count"])
         with self.request_json("/api/owner/missions/plan/dispatch",approval_payload,
                                token=self.memory_owner_token) as response:
