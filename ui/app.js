@@ -1764,6 +1764,8 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("owner-auth-status").classList.add("connected");
   $("owner-send-message").disabled=false;
   $("owner-process-message").disabled=false;
+  $("jarvis-plan-propose").disabled=false;
+  $("jarvis-plan-dispatch").disabled=true;
   $("runtime-recovery-refresh").disabled=false;
   $("runtime-action-reconcile").disabled=false;
   $("runtime-budget-reconcile").disabled=false;
@@ -1795,10 +1797,16 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("owner-auth-status").classList.remove("connected");
   $("owner-send-message").disabled=true;
   $("owner-process-message").disabled=true;
+  $("jarvis-plan-propose").disabled=true;
+  $("jarvis-plan-dispatch").disabled=true;
+  jarvisMissionPlan=null;
   $("owner-supervisor-tick").disabled=true;
   ["owner-runtime-start","owner-runtime-stop","owner-workers-start","owner-workers-stop",
    "owner-operations-start","owner-operations-stop","owner-mailbox-start","owner-mailbox-stop"].forEach(id=>{const control=$(id);if(control)control.disabled=true;});
   $("owner-inbox-refresh").disabled=true;
+  $("jarvis-plan-propose").disabled=true;
+  $("jarvis-plan-dispatch").disabled=true;
+  jarvisMissionPlan=null;
   $("owner-exec-refresh").disabled=true;
   $("owner-exec-generate-briefing").disabled=true;
   $("owner-memory-refresh").disabled=true;
