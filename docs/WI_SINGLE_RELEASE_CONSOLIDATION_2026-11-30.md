@@ -156,3 +156,10 @@ PR #10 (`feature/agent-runtime-execution-kernel`) was reviewed rather than impor
 - These three legacy assertions remain a **coverage review backlog**. They were not copied blindly because the PR #10 fixtures and implementation predate the later Owner/runtime/policy contracts. Their intent must be mapped to current test contracts before adding new regressions.
 
 **Disposition:** PR #10 is superseded as an implementation branch and is not included in the release candidate. This is not a claim that every historical test intent has been independently re-proven. Its source history remains available in the closed PR; no old source file was copied over current main or the release branch.
+
+
+## Approved WI expansion planning baseline — 2026-11-30
+
+The WI-specific expansion inventory has been reconciled into [WI Approved Expansion Register and Master Crosswalk](WI_EXPANSION_PROPOSAL_REGISTER_AND_MASTER_CROSSWALK_2026-11-30.md), with supporting references in `docs/ROADMAP.md`, the WI-AOS reconciliation/roadmap, WI 3.0, GDI, the global capability matrix and the expansion portfolio.
+
+This is a documentation/planning update only. It does not change release acceptance criteria, add a release scope waiver, close a wave/package, or authorize merge/deployment/provider/runtime/financial activation. The register explicitly corrects WI 3.0 to six stages/24 work packages and GDI to 20 domains/11 work packages. Canonical phases 00–20, AOS-0–11 and WI 3.0 A–F retain separate denominators.
