@@ -801,3 +801,10 @@ The previous working note that withdrew Gemini 4 Neon/Carbon was incorrect. Curr
 
 ### Disposition
 Premium API candidates remain blocked under EUR 0. Free Google tiers remain public/synthetic only pending exact terms/quota verification. Ollama remains pending a local host benchmark. No provider enabled, no credentials used, no benchmark run, no private data sent.
+
+
+### Additional source-level defensive review
+Inspected `src/wi/model_gateway.py`, `src/wi/runtime.py`, `src/wi/policy.py`, `src/wi/agent_memory.py`, `src/wi/providers.py`, `src/wi/runtime_host.py` and `tests/test_providers.py` on current main.
+- Observed zero-cost/fresh-evidence model selection, data-class checks, untrusted retrieved-context labeling, durable per-provider/day usage in the canonical DB, final-boundary session/skill/context revalidation, tool idempotency and UNCERTAIN outcomes, exact-action Owner approvals, append-only policy audit, encrypted-context-backed memory with provenance, fixed provider hosts and PUBLIC-only adapters.
+- Important nuance: model API daily limit is enforced in AgentRuntime via `provider_daily_usage`, not independently in `OpenAICompatibleAdapter.generate`. Tavily's own counter is in-process and merits restart/multi-process review.
+- Eight H0/H1 adversarial gaps were added to the doctrine. Source review only; tests not executed and no bypass test run.
