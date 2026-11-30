@@ -78,11 +78,16 @@ class CoordinationFabric:
         digest=hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
         now=utc_now()
         with sqlite3.connect(self.database,timeout=10) as db:
+            db.row_factory=sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             existing=db.execute("""SELECT correlation_id,sender_id,recipient_id,message_type,priority,
                 subject,body,evidence_json,created_at,status,payload_digest,delivery_status
                 FROM coordination_messages WHERE message_id=?""",(message_id,)).fetchone()
             if existing is not None:
+                persisted=db.execute(
+                    "SELECT * FROM coordination_messages WHERE message_id=?", (message_id,)
+                ).fetchone()
+                self._verify_message_integrity(db, persisted)
                 old_payload={"correlation_id":existing[0],"sender_id":existing[1],
                     "recipient_id":existing[2],"message_type":existing[3],"priority":existing[4],
                     "subject":existing[5],"body":existing[6],"evidence_refs":json.loads(existing[7])}
