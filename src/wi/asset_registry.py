@@ -10,7 +10,7 @@ import hashlib
 import json
 import sqlite3
 import uuid
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -151,6 +151,7 @@ class AssetRegistry:
         quota: dict[str, Any], data_class: str, permissions: dict[str, Any],
         dependencies: list[str], sla: dict[str, Any], risk_level: str,
         evidence_refs: list[str], rollback_plan: str,
+        _connection: sqlite3.Connection | None = None,
     ) -> dict[str, Any]:
         if actor_id != self.owner_id:
             raise PermissionError("Only the Owner can register institutional assets")
@@ -180,7 +181,17 @@ class AssetRegistry:
         }
         metadata_json = _json(metadata)
         now = _now()
-        with self._connection() as db:
+        if _connection is not None:
+            if not isinstance(_connection, sqlite3.Connection) or not _connection.in_transaction:
+                raise PermissionError("Asset registration requires an active caller-owned transaction")
+            main_db = _connection.execute("PRAGMA database_list").fetchone()
+            if main_db is None or Path(main_db[2]).resolve() != Path(self.database).resolve():
+                raise PermissionError("Asset registration transaction must use the canonical registry database")
+            transaction_context = nullcontext(_connection)
+        else:
+            transaction_context = self._connection()
+
+        with transaction_context as db:
             try:
                 db.execute(
                     """INSERT INTO institutional_assets
