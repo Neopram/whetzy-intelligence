@@ -55,7 +55,7 @@ Use wi-console.whetzy.com. The active whetzy.com zone and the Owner-only Cloudfl
    .\scripts\setup_wi_windows.ps1 -InstallCloudflared
    ```
 
-2. Verify the existing Cloudflare Zero Trust self-hosted application `WI Mission Control — Owner only` for `wi-console.whetzy.com`. Its Allow policy is currently set to `fgalindezt@gmail.com`; confirm that this is the correct Owner sign-in identity, then test that a non-Owner identity is denied before publishing DNS. Do not create a duplicate application.
+2. Verify the existing Cloudflare Zero Trust self-hosted application `WI Mission Control — Owner only` for `wi-console.whetzy.com`. Its Allow policy is set to the Owner-confirmed identity `fgalindezt@gmail.com`; test that a non-Owner identity is denied before publishing DNS. Do not create a duplicate application.
 
 3. Authenticate the local machine and create a named Tunnel:
 
