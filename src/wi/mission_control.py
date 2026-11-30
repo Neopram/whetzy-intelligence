@@ -388,11 +388,56 @@ class Handler(BaseHTTPRequestHandler):
                         self._send(409,"Mission plan proposal ledger payload is invalid","text/plain; charset=utf-8"); return
                     if not isinstance(event_payload,dict) or event_payload.get("plan_digest")!=row["plan_digest"]:
                         self._send(409,"Mission plan proposal ledger digest mismatch","text/plain; charset=utf-8"); return
+                    dispatch_verified=False
+                    if row["status"]=="AWAITING_APPROVAL":
+                        mission=db.execute("SELECT status,approval_ref FROM missions WHERE mission_id=?",
+                            (mission_id,)).fetchone()
+                        approvals=db.execute("SELECT COUNT(*) FROM mission_approvals WHERE mission_id=?",
+                            (mission_id,)).fetchone()[0]
+                        dispatch_events=db.execute("""SELECT COUNT(*) FROM ledger_events
+                            WHERE aggregate_id=? AND event_type='mission.plan.dispatched'""",
+                            (mission_id,)).fetchone()[0]
+                        if (mission is None or mission["status"]!="AWAITING_APPROVAL"
+                                or mission["approval_ref"] is not None or row["approval_ref"] is not None
+                                or approvals!=0 or dispatch_events!=0):
+                            self._send(409,"Awaiting-approval mission state is inconsistent","text/plain; charset=utf-8"); return
+                    elif row["status"]=="DISPATCHED":
+                        mission=db.execute("SELECT status,approval_ref FROM missions WHERE mission_id=?",
+                            (mission_id,)).fetchone()
+                        approval=db.execute("""SELECT mission_id,approved_by,action_digest
+                            FROM mission_approvals WHERE approval_ref=?""",
+                            (row["approval_ref"],)).fetchone()
+                        dispatch_events=db.execute("""SELECT actor_id,domain,correlation_id,payload_json
+                            FROM ledger_events WHERE aggregate_id=? AND event_type='mission.plan.dispatched'
+                            ORDER BY event_id""",(mission_id,)).fetchall()
+                        try:
+                            dispatch_payload=json.loads(dispatch_events[0]["payload_json"]) if len(dispatch_events)==1 else None
+                        except (TypeError,ValueError,json.JSONDecodeError):
+                            dispatch_payload=None
+                        queued_count=db.execute("SELECT COUNT(*) FROM task_queue WHERE mission_id=?",
+                            (mission_id,)).fetchone()[0]
+                        if (mission is None or mission["status"] not in {"QUEUED","RUNNING","COMPLETED","FAILED","BLOCKED"}
+                                or mission["approval_ref"]!=row["approval_ref"]
+                                or approval is None or approval["mission_id"]!=mission_id
+                                or approval["approved_by"]!="FGT" or approval["action_digest"]!=row["plan_digest"]
+                                or len(dispatch_events)!=1 or dispatch_events[0]["actor_id"]!="FGT"
+                                or dispatch_events[0]["domain"]!=row["department"]
+                                or dispatch_events[0]["correlation_id"]!=mission_id
+                                or not isinstance(dispatch_payload,dict)
+                                or dispatch_payload.get("plan_digest")!=row["plan_digest"]
+                                or dispatch_payload.get("approval_ref")!=row["approval_ref"]
+                                or dispatch_payload.get("task_count")!=len(plan_doc.get("tasks",[]))
+                                or dispatch_payload.get("execution_started") is not False
+                                or queued_count!=len(plan_doc.get("tasks",[]))):
+                            self._send(409,"Dispatched mission state or queue evidence is inconsistent","text/plain; charset=utf-8"); return
+                        dispatch_verified=True
+                    else:
+                        self._send(409,"Mission plan is not in a recoverable approval/dispatch state","text/plain; charset=utf-8"); return
                     result={"mission_id":row["mission_id"],"plan":plan_doc,
                         "plan_digest":row["plan_digest"],"department":row["department"],
                         "status":row["status"],"approval_ref":row["approval_ref"],
                         "created_at":row["created_at"],"updated_at":row["updated_at"],
-                        "ledger_verified":True}
+                        "ledger_verified":True,"dispatch_verified":dispatch_verified}
             except sqlite3.OperationalError:
                 self._send(503,"Mission plan registry is not provisioned","text/plain; charset=utf-8"); return
             self._json(result)
