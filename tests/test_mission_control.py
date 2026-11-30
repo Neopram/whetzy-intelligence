@@ -325,7 +325,8 @@ class MissionControlHttpTests(unittest.TestCase):
         self.reflections = ReflectionJournal(self.database,missions=self.missions,
             artifact_vault=self.artifact_vault,runtime_sessions=self.agent_sessions,
             owner_sessions=self.memory_owner_sessions,ledger=self.ledger)
-        self.venture_foundry = VentureFoundry(self.database,self.ledger,owner_id='FGT')
+        self.venture_foundry = VentureFoundry(self.database,self.ledger,owner_id='FGT',
+            owner_sessions=self.memory_owner_sessions,governance=self.institutional_governance)
         self.asset_registry = AssetRegistry(self.database,owner_id='FGT')
         self.asset_registry.register(actor_id='FGT',asset_id='asset-studio-test',asset_type='PRODUCT',
             name='Studio test asset',owner_id='FGT',purpose='Internal test only',license='UNVERIFIED',
@@ -344,7 +345,8 @@ class MissionControlHttpTests(unittest.TestCase):
         self.venture_intake = VentureAssetIntake(foundry=self.venture_foundry,
             registry=self.asset_registry,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
         self.venture_studio = VentureStudioService(foundry=self.venture_foundry,
-            asset_intake=self.venture_intake,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
+            asset_intake=self.venture_intake,owner_sessions=self.memory_owner_sessions,
+            governance=self.institutional_governance,owner_id='FGT')
         self.customer_success = CustomerSuccessService(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,owner_id='FGT')
         self.external_provider_registry = ExternalProviderRegistry(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,owner_id='FGT')
         self.marketplace_job_contracts = MarketplaceJobContracts(self.database,owner_sessions=self.memory_owner_sessions,provider_registry=self.external_provider_registry,owner_id='FGT')
