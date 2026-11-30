@@ -1,0 +1,51 @@
+# WI-only private staging topology. No public Render service is created.
+# Render applies this only after a separately reviewed Blueprint approval.
+services:
+  - type: pserv
+    name: wi-control-plane
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: 0.5c-512mb
+    region: frankfurt
+    numInstances: 1
+    autoDeploy: false
+    envVars:
+      - key: WI_OWNER_ID
+        value: FGT
+      - key: WI_DATA_DIR
+        value: /data
+      - key: PORT
+        value: "8765"
+      - key: WI_BIND_HOST
+        value: 0.0.0.0
+      - key: WI_PRIVATE_DEPLOYMENT
+        value: "true"
+      - key: WI_LOCAL_TUNNEL_MODE
+        value: "false"
+      - key: WI_PRIVATE_ALLOWED_HOST
+        value: wi-control-plane:8765
+      - key: WI_PRIVATE_ALLOWED_ORIGIN
+        value: https://wi-console.whetzy.com
+      - key: WI_PREPARE_RUNTIME_HOST
+        value: "false"
+      - key: WI_OWNER_ACCESS_TOKEN
+        generateValue: true
+      - key: WI_OWNER_SESSION_SECRET
+        generateValue: true
+    disk:
+      name: wi-control-plane-data
+      mountPath: /data
+      sizeGB: 10
+
+  - type: worker
+    name: wi-cloudflared
+    runtime: image
+    image:
+      url: docker.io/cloudflare/cloudflared:2026.11.2
+    dockerCommand: tunnel --no-autoupdate run --token $TUNNEL_TOKEN
+    plan: 0.5c-512mb
+    region: frankfurt
+    autoDeploy: false
+    envVars:
+      - key: TUNNEL_TOKEN
+        sync: false
