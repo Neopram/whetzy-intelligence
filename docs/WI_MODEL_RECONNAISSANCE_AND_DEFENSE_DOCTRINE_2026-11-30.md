@@ -243,3 +243,8 @@ Report these independently; do not collapse into one "autonomy %" score:
 **No model has been reverse-engineered internally. No provider has been tested by this document. No model is enabled. No security control is declared newly enforced by this document.**
 
 This is a lawful reconnaissance and defensive engineering plan. The next implementation step is to turn the highest-risk controls into executable tests against WI-owned components, starting with identity, tool authorization, prompt injection, data compartments and uncertain provider outcomes.
+
+
+### Provider identity correction — 2026-11-30
+
+Google's current AI Studio and pricing pages confirm Gemini 4 Carbon (`gemini-4-carbon`) and Gemini 4 Neon (`gemini-4-neon`) as official model IDs, in addition to Gemini 4 Hydrogen and Gemini 3.8 Flash. A previous working note incorrectly withdrew Neon and Carbon; that statement is superseded. The dated price and free-tier/data-use facts are recorded in `WI_MODEL_PROVIDER_RECONNAISSANCE_DOSSIERS_2026-11-30.md`. This is a reminder that provider catalogs must be checked at source, not inferred from search snippets or stale model lists.
