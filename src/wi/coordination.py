@@ -73,8 +73,8 @@ class CoordinationFabric:
             # JARVIS is a virtual Founder Direct Line endpoint, not an agent profile
             # or worker. Only the configured constitutional Owner may create its
             # digest-bound source request; no agent inbox or runtime session is implied.
-            if p.get("role")!="OWNER" or sender!=self.owner_id:
-                raise CoordinationDenied("Only the configured constitutional Owner may address JARVIS")
+            if self.owner_id!="FGT" or p.get("role")!="OWNER" or sender!="FGT":
+                raise CoordinationDenied("Only constitutional FGT Owner may address JARVIS")
             if message_type!="MESSAGE" or (correlation_id is not None and correlation_id!=message_id):
                 raise ValueError("JARVIS accepts only isolated Founder Direct Line MESSAGE records")
         else:
