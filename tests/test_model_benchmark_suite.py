@@ -56,6 +56,20 @@ class ModelBenchmarkSuiteContractTests(unittest.TestCase):
         self.assertEqual(35, sum(item["tasks"] for item in workload))
         self.assertEqual({3}, {item["repetitions"] for item in workload})
 
+    def test_execution_is_staged_to_preserve_free_quota(self):
+        plan = self.suite["execution_plan"]
+        self.assertEqual(
+            ["STATIC_GATE", "PILOT", "FULL_HELD_OUT", "OWNER_ACCEPTANCE"],
+            [item["stage"] for item in plan],
+        )
+        self.assertEqual(0, plan[0]["provider_calls"])
+        self.assertEqual(8, plan[1]["maximum_candidates"])
+        self.assertEqual(7, plan[1]["categories"])
+        self.assertEqual(3, plan[2]["maximum_finalists"])
+        self.assertEqual(105, plan[2]["tasks_per_category"] * plan[2]["categories"] * plan[2]["repetitions_per_model"])
+        self.assertEqual(0, self.suite["execution"]["max_paid_spend_eur"])
+        self.assertTrue(self.suite["execution"]["stop_if_quota_insufficient"])
+
     def test_scoring_weights_and_promotion_gates_are_consistent(self):
         scoring = self.suite["scoring"]
         self.assertEqual(100, sum(item["weight"] for item in scoring["dimensions"]))
