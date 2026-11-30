@@ -75,6 +75,8 @@ class CoordinationFabric:
             # digest-bound source request; no agent inbox or runtime session is implied.
             if p.get("role")!="OWNER" or sender!=self.owner_id:
                 raise CoordinationDenied("Only the configured constitutional Owner may address JARVIS")
+            if message_type!="MESSAGE" or (correlation_id is not None and correlation_id!=message_id):
+                raise ValueError("JARVIS accepts only isolated Founder Direct Line MESSAGE records")
         else:
             if recipient_id!=self.owner_id and recipient_id not in directory:raise ValueError("Unknown recipient")
             if not self._can_reach(p,recipient_id,directory):raise CoordinationDenied("Recipient is outside this principal's communication compartments")
