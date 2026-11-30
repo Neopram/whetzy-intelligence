@@ -4,9 +4,8 @@
 **Repository:** Neopram/whetzy-intelligence  
 **Audit baseline:** main@d9b7c076606086d26bfb819629fb058b9ece387a  
 **Programme branch:** program/phoenix-adaptive-audit-2026-11-30  
-**Latest programme commit before this handoff:** a8e67f2f28d9fa075f4423dd0c1d79dfe562f086  
 **Draft PR:** #55 — https://github.com/Neopram/whetzy-intelligence/pull/55  
-**Status:** OPEN / DRAFT / NOT MERGED
+**Status:** OPEN / DRAFT / NOT MERGED. Resolve the current branch head from GitHub on resume; do not rely on a hardcoded programme-head SHA.
 
 ## Binding decisions
 
