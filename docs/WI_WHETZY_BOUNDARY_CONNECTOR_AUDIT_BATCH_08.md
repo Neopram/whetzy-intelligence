@@ -208,3 +208,37 @@ The current source now contains:
 **WHT-03 disposition:** provider source implementation integrated, but external credential configuration and connectivity are NOT CONFIGURED / NOT CONNECTED. WHT-04 remains OPEN: no dedicated Owner-invoked Mission Control read route exists; a synthetic staging read, quarantine and read-audit end-to-end proof are still missing.
 
 **Verification:** tests are AUTHORED / NOT EXECUTED. Actions run `46322339507` for the PR head and `46322420282` for merged main both failed before any step with `runner_id=0`, blank runner name and empty steps. No test PASS is claimed.
+
+
+## 15. WHT-04 source-read route implemented — FGT Owner-only, one-file, one-use — 2026-11-30
+
+The integration branch adds a dedicated `POST /api/whetzy/source-read` Mission Control path:
+
+- Requires a verified constitutional FGT Owner session; non-FGT Owner and every agent principal are denied.
+- Requires the exact RuntimeHost Whetzy reader and gateway to be attached and bound to the same gateway instance. If absent or mismatched, returns 503 before grant creation.
+- Accepts exactly `path`, `commit_sha` and `reason`; path and immutable 40-character commit are checked against the reader allowlists.
+- Derives a path-bound purpose using SHA-256 of the normalized path.
+- Creates a FGT-created grant for the exact repo/ref/resource/purpose, with one call and five-minute expiry; the Owner approval event/digest is checked by the v2 gateway.
+- Reads exactly one file through the existing GitHub reader. Size, encoding, path, Git blob SHA, secret and personal-data scans remain mandatory. Rejected/completed reads are appended to EventLedger with the `owner_invoked` authorization mode.
+- Revokes the grant after successful read and attempts revocation after errors; if audit cannot be reconciled, content is withheld. The grant remains one-use and short-lived.
+- Returns the file only to the FGT Owner HTTP request. It does not write to KnowledgeStore, AgentMemory, artifacts, prompts or models; `model_ingestion_allowed=false`.
+
+Regression tests were authored for:
+- FGT-only route success with a synthetic GitHub client and exact grant audit/revocation.
+- 503 / no grant when the Whetzy reader is absent.
+- non-FGT Owner denied before grant creation.
+- path traversal rejected before grant creation/fetch.
+- gateway direct Owner authorization is FGT-bound and cannot consume an agent grant.
+- reader Owner path records the FGT actor and does not permit model ingestion.
+
+**Important boundary:** this is a source-level, fake-client-tested route contract, not a connected Whetzy integration. The default GitHub App profile remains disabled/not configured, RuntimeHost opt-in remains false by default, and no credential, token, App, install, staging read or customer data exists. A real App install and approved staging read remain future Owner-side steps.
+
+**Verification:** tests authored, NOT EXECUTED; no CI PASS, E2E, external read, or production connection is claimed.
+
+## Mission Control POST namespace isolation — 2026-11-30
+
+The FGT-invoked `POST /api/whetzy/source-read` route is the only explicitly permitted Whetzy POST operation. The HTTP dispatcher now rejects the exact `/api/whetzy` namespace and every other nested Whetzy POST path with HTTP 405 before generic coordination-message dispatch. The generic coordination fallback is reachable only at the exact `/api/owner/coordination/messages` path; unmatched POST paths return 404.
+
+A regression test submits message-shaped bodies to the Whetzy namespace root, a known GET endpoint, an unknown nested Whetzy endpoint and an unrelated unsupported route. It snapshots EventLedger and coordination-message counts and requires no changes after all rejected requests.
+
+**Verification:** source and regression authored; tests NOT EXECUTED. No Mission Control server started and no Whetzy credential, App, token, repository API or source content accessed. The source-read route remains disabled unless an explicitly prepared RuntimeHost exposes the exact gateway/reader pair; no deployment or autonomy change occurred.
