@@ -42,7 +42,7 @@ services:
     runtime: image
     image:
       url: docker.io/cloudflare/cloudflared:2026.11.2
-    dockerCommand: tunnel --no-autoupdate run --token $TUNNEL_TOKEN
+    dockerCommand: tunnel --no-autoupdate run
     plan: 0.5c-512mb
     region: frankfurt
     autoDeploy: false
