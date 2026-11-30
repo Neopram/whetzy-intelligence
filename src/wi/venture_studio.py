@@ -104,6 +104,7 @@ class VentureStudioService:
             return self.foundry.propose(
                 venture_id=venture_id, title=title, problem_statement=problem,
                 evidence_refs=refs, cost_ceiling_eur=0, created_by=owner_id,
+                owner_token=owner_token,
             )
 
         if action == "ATTACH_VALIDATION":
@@ -111,7 +112,8 @@ class VentureStudioService:
             plan = self._text(payload.get("validation_plan"), "validation_plan", 4000)
             refs = self._refs(payload.get("evidence_refs"), "evidence_refs")
             return self.foundry.attach_validation(
-                venture_id=venture_id, validation_plan=plan, actor_id=owner_id, evidence_refs=refs,
+                venture_id=venture_id, validation_plan=plan, actor_id=owner_id,
+                evidence_refs=refs, owner_token=owner_token,
             )
 
         if action == "ATTACH_PROTOTYPE":
@@ -121,7 +123,8 @@ class VentureStudioService:
             if isinstance(cost, bool) or cost != 0:
                 raise PermissionError("W6 prototype budget ceiling is EUR 0")
             return self.foundry.attach_prototype(
-                venture_id=venture_id, prototype_ref=prototype_ref, actor_id=owner_id, cost_eur=0,
+                venture_id=venture_id, prototype_ref=prototype_ref, actor_id=owner_id,
+                cost_eur=0, owner_token=owner_token,
             )
 
         if action == "TRANSITION":
@@ -147,7 +150,7 @@ class VentureStudioService:
                 venture_id, target, actor_id=owner_id, evidence_ref=evidence_ref,
                 governance_docket_id=proof["docket_id"] if proof else None,
                 governance_decision_digest=proof["decision_digest"] if proof else None,
-                owner_token=owner_token if proof else None,
+                owner_token=owner_token,
             )
 
         if action in {"SUBMIT_ASSET_FOR_REVIEW", "APPROVE_ASSET"}:
@@ -159,12 +162,14 @@ class VentureStudioService:
             if action == "SUBMIT_ASSET_FOR_REVIEW":
                 return registry.transition(
                     actor_id=owner_id, asset_id=asset_id, to_state="UNDER_REVIEW",
-                    evidence_refs=evidence_refs,
+                    evidence_refs=evidence_refs, _owner_sessions=self.owner_sessions,
+                    _owner_session=owner_token,
                 )
             approval_ref = self._text(payload.get("approval_ref"), "approval_ref", 256)
             return registry.transition(
                 actor_id=owner_id, asset_id=asset_id, to_state="APPROVED",
                 evidence_refs=evidence_refs, approval_ref=approval_ref,
+                _owner_sessions=self.owner_sessions, _owner_session=owner_token,
             )
 
         venture_id = self._identifier(payload.get("venture_id"), "venture_id")
