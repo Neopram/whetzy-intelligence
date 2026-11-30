@@ -2588,7 +2588,7 @@ class MissionControlHttpTests(unittest.TestCase):
             self.request_json("/api/agent/business-studio/support/cases",{
                 "customer_ref_hash":"a"*64,"category":"PRIVACY","severity":"NORMAL",
                 "summary":"Data access request","purpose_ref":"purpose:request","order_id":None
-            })
+            },token="")
         self.assertEqual(unauthenticated.exception.code,401)
         with self.request_json("/api/agent/business-studio/support/cases",{
             "customer_ref_hash":"a"*64,"category":"PRIVACY","severity":"NORMAL",
