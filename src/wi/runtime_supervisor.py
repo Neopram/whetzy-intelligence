@@ -228,6 +228,7 @@ class RuntimeSupervisor:
                 return {"request_id": request_id, "status": row[0],
                     "evidence_refs": evidence_refs, "agent_in_flight": payload.get("agent_in_flight"),
                     "completed_agents": len(payload.get("results", [])),
+                    "uncertain_side_effects_disposition": payload.get("uncertain_side_effects_disposition", "NOT_APPLICABLE"),
                     "uncertain_side_effects_review_required": bool(payload.get("agent_in_flight")),
                     "automatic_replay": False, "idempotent_replay": True}
             if row[0] != "RUNNING":
