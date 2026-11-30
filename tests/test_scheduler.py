@@ -388,7 +388,8 @@ class TaskSchedulerTests(unittest.TestCase):
         original = self._fail_atomic_ledger_event("task.reconciliation.owner_cancelled")
         with self.assertRaises(OSError):
             self.scheduler.owner_release_after_reconciliation(task_id="t1",owner_id="owner",
-                decision="CANCEL",evidence_refs=["reconciliation:reviewed"])
+                decision="CANCEL",evidence_refs=["reconciliation:reviewed"],
+                uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
         task = self.scheduler.get("t1")
         self.assertEqual(task["status"],"BLOCKED_RECONCILIATION")
         self.assertEqual(task["last_error"],"needs_review")
