@@ -92,3 +92,8 @@ The current HTML/JS contains many endpoint strings and shared helper flows. Lite
 - NÉMESIS may recommend disabling or removing a control if its promise cannot be substantiated by an exact contract and tests.
 
 **NÉMESIS verdict:** the UI is more wired than the previous fear suggested, but its behavioral truth is still unproven. We do not have 135 working controls; we have 135 source-bound controls awaiting contract and browser verification.
+
+
+## Cross-audit correction — Whetzy POST namespace (PHOENIX PR #55)
+
+NÉMESIS reviewed its initial assumptions against PHOENIX's complete Mission Control control-flow trace. The earlier PR #50 description of a current-main Whetzy POST fallthrough is **withdrawn**: current main's positive Owner mutation allowlist already rejects unsupported Whetzy POST paths before the generic coordination-message fallback. No demonstrated current-main exploit path is established. PR #50 is defense-in-depth and code clarity. PR #51 combines the exact FGT source-read exception with the namespace guard; #50 and #51 must not be merged independently unchanged. The existing unsupported-POST status on current main is 405, and regression expectations must preserve that unless a deliberate API-contract change is separately justified.
