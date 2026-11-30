@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import sqlite3
 import secrets
 import threading
@@ -12,7 +13,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
-from .ledger import EventLedger
+from .ledger import EventLedger, canonical_json
 from .continuity import inspect_history
 from .knowledge import KnowledgeStore
 from .context_registry import ContextAccessDenied
@@ -317,10 +318,11 @@ class Handler(BaseHTTPRequestHandler):
             "/api/learning/summary","/api/coordination/summary",
             "/api/runtime/resources","/api/runtime/status","/api/runtime/runs",
             "/api/office-layout","/api/presence","/api/events","/api/agents",
-            "/api/tasks","/api/missions",
+            "/api/tasks","/api/missions","/api/owner/missions/plans",
         }
         owner_only=(path.startswith(("/api/whetzy/","/api/institution/",
-                "/api/operations/","/api/research/","/api/runtime/","/api/knowledge/"))
+                "/api/operations/","/api/research/","/api/runtime/","/api/knowledge/",
+                "/api/owner/missions/plans/"))
             or path in owner_only_paths
             or (path.startswith("/api/agents/") and path.endswith("/events")))
         if owner_only:
@@ -332,6 +334,69 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(principal,dict) or principal.get("role")!="OWNER":
                 self._send(403,"Owner principal required","text/plain; charset=utf-8")
                 return
+        if path=="/api/owner/missions/plans":
+            if principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner required","text/plain; charset=utf-8"); return
+            try:
+                with sqlite3.connect(self.server.database) as db:
+                    rows=db.execute("""SELECT mission_id,department,status,plan_digest,
+                        approval_ref,created_at,updated_at FROM mission_plans
+                        WHERE created_by='FGT' AND status IN ('AWAITING_APPROVAL','DISPATCHED')
+                        ORDER BY updated_at DESC LIMIT 100""").fetchall()
+            except sqlite3.OperationalError:
+                self._send(503,"Mission plan registry is not provisioned","text/plain; charset=utf-8"); return
+            self._json([{"mission_id":r[0],"department":r[1],"status":r[2],
+                "plan_digest":r[3],"approval_ref":r[4],"created_at":r[5],"updated_at":r[6]}
+                for r in rows])
+            return
+        if path.startswith("/api/owner/missions/plans/"):
+            if principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner required","text/plain; charset=utf-8"); return
+            mission_id=unquote(path[len("/api/owner/missions/plans/"):])
+            if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}",mission_id):
+                self._send(400,"Invalid mission ID","text/plain; charset=utf-8"); return
+            try:
+                with sqlite3.connect(self.server.database) as db:
+                    db.row_factory=sqlite3.Row
+                    db.execute("BEGIN")
+                    row=db.execute("""SELECT mission_id,plan_json,plan_digest,department,
+                        status,created_by,approval_ref,created_at,updated_at
+                        FROM mission_plans WHERE mission_id=? AND created_by='FGT'""",
+                        (mission_id,)).fetchone()
+                    if row is None:
+                        self._send(404,"Mission plan not found","text/plain; charset=utf-8"); return
+                    try:
+                        plan_doc=json.loads(row["plan_json"])
+                    except (TypeError,ValueError,json.JSONDecodeError):
+                        self._send(409,"Stored mission plan JSON is invalid","text/plain; charset=utf-8"); return
+                    computed=hashlib.sha256(canonical_json(plan_doc).encode("utf-8")).hexdigest()
+                    if computed!=row["plan_digest"]:
+                        self._send(409,"Stored mission plan digest verification failed","text/plain; charset=utf-8"); return
+                    chain_valid,bad_event=self.server.ledger.verify_chain_in_transaction(db)
+                    if not chain_valid:
+                        self._send(409,"EventLedger integrity verification failed at event "+str(bad_event),"text/plain; charset=utf-8"); return
+                    events=db.execute("""SELECT actor_id,domain,correlation_id,payload_json
+                        FROM ledger_events WHERE aggregate_id=? AND event_type='mission.plan.proposed'
+                        ORDER BY event_id""",(mission_id,)).fetchall()
+                    if (len(events)!=1 or events[0]["actor_id"]!="FGT"
+                            or events[0]["domain"]!=row["department"]
+                            or events[0]["correlation_id"]!=mission_id):
+                        self._send(409,"Mission plan proposal ledger evidence is inconsistent","text/plain; charset=utf-8"); return
+                    try:
+                        event_payload=json.loads(events[0]["payload_json"])
+                    except (TypeError,ValueError,json.JSONDecodeError):
+                        self._send(409,"Mission plan proposal ledger payload is invalid","text/plain; charset=utf-8"); return
+                    if not isinstance(event_payload,dict) or event_payload.get("plan_digest")!=row["plan_digest"]:
+                        self._send(409,"Mission plan proposal ledger digest mismatch","text/plain; charset=utf-8"); return
+                    result={"mission_id":row["mission_id"],"plan":plan_doc,
+                        "plan_digest":row["plan_digest"],"department":row["department"],
+                        "status":row["status"],"approval_ref":row["approval_ref"],
+                        "created_at":row["created_at"],"updated_at":row["updated_at"],
+                        "ledger_verified":True}
+            except sqlite3.OperationalError:
+                self._send(503,"Mission plan registry is not provisioned","text/plain; charset=utf-8"); return
+            self._json(result)
+            return
         if path=="/api/health":
             report=inspect_history(self.server.ledger)
             self._json({"service":"wi-mission-control","status":"controlled_local","owner_mutations":"authenticated_only","history_chain_valid":report.chain_valid,
