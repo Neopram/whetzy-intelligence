@@ -396,6 +396,8 @@ class OpportunityRegistryTests(unittest.TestCase):
             self.db,owner_id="owner",ttl_seconds=300)
         self.owner_token=self.owner_sessions.issue()
         self.registry = OpportunityRegistry(self.db, self.ledger, owner_id="owner")
+        self.graph = InstitutionalGraph(self.db, self.ledger)
+        self.journal = DecisionJournal(self.db, self.ledger, owner_id="owner")
         self.registry.create(opportunity_id="o1", title="Open-source bounty",
                              source_url="https://example.org/bounty", description="Research-only lead",
                              estimated_cost_eur=0, hidden_costs=["time"], probability=0.25,
@@ -457,7 +459,7 @@ class OpportunityRegistryTests(unittest.TestCase):
 
 
     def test_graph_owner_facade_rechecks_session_inside_each_graph_transaction(self):
-        owner_sessions=OwnerSessionAuthority(b"h"*32,self.db,owner_id="FGT",ttl_seconds=300)
+        owner_sessions=OwnerSessionAuthority(b"opportunity-owner-session-secret-32bytes",self.db,owner_id="FGT",ttl_seconds=300)
         access=InstitutionalGraphOwnerAccess(self.graph,owner_sessions)
         token=owner_sessions.issue()
         original=owner_sessions.verify
@@ -480,7 +482,7 @@ class OpportunityRegistryTests(unittest.TestCase):
         self.assertEqual(observed,[True,True,True])
 
     def test_revoked_graph_owner_session_cannot_write_or_read(self):
-        owner_sessions=OwnerSessionAuthority(b"i"*32,self.db,owner_id="FGT",ttl_seconds=300)
+        owner_sessions=OwnerSessionAuthority(b"opportunity-owner-session-secret-32bytes",self.db,owner_id="FGT",ttl_seconds=300)
         access=InstitutionalGraphOwnerAccess(self.graph,owner_sessions)
         token=owner_sessions.issue()
         owner_sessions.revoke(token)
