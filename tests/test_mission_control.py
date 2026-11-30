@@ -1349,6 +1349,26 @@ class MissionControlHttpTests(unittest.TestCase):
                 (result["contract"]["mission_id"],)).fetchone()[0]
         self.assertEqual("AWAITING_APPROVAL",mission[0])
         self.assertEqual(0,queued)
+        auth={"Authorization":"Bearer "+self.memory_owner_token}
+        with self.request("/api/owner/missions/plans",headers=auth) as response:
+            saved_plans=json.loads(response.read())
+        self.assertTrue(any(item["mission_id"]==result["contract"]["mission_id"] for item in saved_plans))
+        with self.request("/api/owner/missions/plans/"+result["contract"]["mission_id"],headers=auth) as response:
+            saved_plan=json.loads(response.read())
+        self.assertTrue(saved_plan["ledger_verified"])
+        self.assertEqual(result["plan_digest"],saved_plan["plan_digest"])
+        self.assertEqual("AWAITING_APPROVAL",saved_plan["status"])
+        self.assertEqual(result["contract"]["mission_id"],saved_plan["plan"]["mission_id"])
+        with self.assertRaises(HTTPError) as non_fgt_read:
+            self.request("/api/owner/missions/plans",headers={"Authorization":"Bearer "+self.owner_session})
+        self.assertEqual(403,non_fgt_read.exception.code)
+        with sqlite3.connect(self.database) as db:
+            db.execute("DROP TRIGGER wi_mission_plans_content_immutable")
+            db.execute("UPDATE mission_plans SET plan_json='{}' WHERE mission_id=?",
+                (result["contract"]["mission_id"],))
+        with self.assertRaises(HTTPError) as tampered:
+            self.request("/api/owner/missions/plans/"+result["contract"]["mission_id"],headers=auth)
+        self.assertEqual(409,tampered.exception.code)
         with self.assertRaises(HTTPError) as non_fgt:
             self.request_json("/api/owner/jarvis/mission-plan/propose",payload,token=self.owner_session)
         self.assertEqual(403,non_fgt.exception.code)
