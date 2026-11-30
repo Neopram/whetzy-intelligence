@@ -7,6 +7,7 @@ This index separates live operational guidance from architecture, domain specifi
 
 ## Live repository reconciliation — 2026-11-30
 - [PHOENIX Batch 01 — Runtime guard and exact-SHA CI triage](PHOENIX_BATCH_2026-11-30_01_RUNTIME_GUARD_AND_CI_TRIAGE.md) — final pre-provider session revalidation, budget-test isolation, contract/test corrections, exact-SHA verification history and remaining failure triage; post-remediation run was queued, not passed.
+- [PHOENIX Batch 02 — runtime security, transaction boundaries and HTTP routing](PHOENIX_BATCH_2026-11-30_02_RUNTIME_SECURITY_AND_HTTP_ROUTING.md) — transaction-bound Owner/session checks, mailbox revocation protection, Mission Control POST allowlist, runtime lifecycle fixes, exact-SHA status and open release gates.
 - [JARVIS Founder Direct Line and Mission Workbench](WI_JARVIS_FOUNDER_DIRECT_LINE_AND_MISSION_WORKBENCH_2026-11-30.md) — virtual FGT-only source endpoint, structured MissionContract/plan preview, explicit dispatch boundary and remaining acceptance gaps.
 - [JARVIS Mission Lifecycle Read Projection](WI_JARVIS_MISSION_LIFECYCLE_PROJECTION_2026-11-30.md) — FGT-only, read-only task progress projection with independent acceptance evidence and explicit stale-parent reporting.
 - [W0 live main reconciliation](WI_W0_LIVE_MAIN_RECONCILIATION_2026-11-30.md) — exact `main` SHA, PR/CI state, distinct roadmap crosswalks, acceptance-registry limitations, Whetzy read-only boundary, and ordered continuation backlog. This is the current repository snapshot; historical scorecards are not retroactively recalculated.
