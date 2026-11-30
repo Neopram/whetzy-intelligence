@@ -5,7 +5,8 @@
 **Owner / constitutional authority:** FGT  
 **Institutional director:** WI — Global Director / institutional strategy  
 **Executive interface:** JARVIS — Chief of Staff / Executive Intelligence  
-**Canonical release line:** PR #25, integration/wi-single-release-2026-11-28  
+**Historical source release line at initial planning:** PR #25, integration/wi-single-release-2026-11-28  
+**Current canonical release integration (2026-11-30):** PR #62, release/wi-single-release-2026-11-30  
 **Evolution line:** feat/wi-aos-evolution-2026-11-29  
 **Status:** implementation programme and architecture decision; no runtime, provider, external channel, VM, worker or deployment is activated by this document.
 
@@ -102,7 +103,7 @@ These are code/tree and GitHub metadata observations, not a completed full-suite
 
 ---
 
-## 4. Six strategic stages and 18 work packages
+## 4. Six strategic stages and 24 work packages
 
 ### Stage A — Consolidation, forensic audit and integrity
 
@@ -439,3 +440,14 @@ The later PR #27 source tranche advances beyond the preview-only state described
 Still open: natural-language interpretation/assumption extraction, complete Founder approval/status/report UX, multi-objective team selection, mission-wide model-call/wall-clock/context/artifact reservations, reviewer reservation/conflict lifecycle and exact-SHA test execution.
 
 **Verification:** tests authored, NOT EXECUTED / NOT ACCEPTED. No CI pass, E2E, recovery proof or production activation is claimed.
+
+
+## 17. Approved expansion register and package-count reconciliation — 2026-11-30
+
+The WI-only expansion inventory is approved for planning and is consolidated in [WI Approved Expansion Register and Master Crosswalk](WI_EXPANSION_PROPOSAL_REGISTER_AND_MASTER_CROSSWALK_2026-11-30.md). It connects WI-AOS's 16 capability families and 12 waves, WI 3.0's A–F stages, GDI, JARVIS, Academy/Foundry, Virtual Infrastructure, quantitative research and future divisions to canonical roadmap phases 00–20.
+
+**Package count correction:** the A–F lists in section 4 contain A1–A4 (4), B1–B4 (4), C1–C4 (4), D1–D5 (5), E1–E3 (3) and F1–F4 (4): **24 work packages**, not 18. The section title and planning register now use 24. The six stage denominator is unchanged.
+
+GDI similarly contains GDI-00 through GDI-10, or **11** packages. Its existing table already lists all eleven; the prior prose shorthand “ten work packages” is superseded. These are child work packages, not new WI 3.0 stages, AOS waves or canonical phases.
+
+These approvals are planning-level only. No package is closed, no test is promoted, and no agent, provider, worker, VM, external channel or financial capability is activated by this addendum.
