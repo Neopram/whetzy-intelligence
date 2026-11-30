@@ -1915,8 +1915,8 @@ $("jarvis-saved-plan-load")?.addEventListener("click",async()=>{
  try{
   const saved=await ownerRequest("/api/owner/missions/plans/"+encodeURIComponent(missionId));
   if(saved.ledger_verified!==true||!/^[a-f0-9]{64}$/.test(saved.plan_digest||""))throw new Error("Saved plan integrity evidence is missing.");
-  const awaiting=saved.status==="AWAITING_APPROVAL";
-  const dispatched=saved.status==="DISPATCHED"&&typeof saved.approval_ref==="string"&&saved.approval_ref.length>0;
+  const awaiting=saved.status==="AWAITING_APPROVAL"&&saved.dispatch_verified===false;
+  const dispatched=saved.status==="DISPATCHED"&&saved.dispatch_verified===true&&typeof saved.approval_ref==="string"&&saved.approval_ref.length>0;
   if(!awaiting&&!dispatched)throw new Error("Saved plan is not in a recoverable approval/dispatch state.");
   jarvisMissionPlan={
    status:awaiting?"PLAN_AWAITING_OWNER_APPROVAL":"PLAN_DISPATCHED_RECOVERY",
