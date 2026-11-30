@@ -311,12 +311,9 @@ class DecisionJournalTests(unittest.TestCase):
         sessions = SessionAuthority(
             b"s" * 32, [principal], other_db, ttl_seconds=300
         )
-        token = sessions.issue("research-agent")
         with self.assertRaisesRegex(ValueError, "share one database"):
-            self.journal.create_authenticated(
-                decision_id="d-split", question="Must not persist",
-                options=["yes"], evidence_refs=[], assumptions={},
-                runtime_sessions=sessions, runtime_session=token,
+            DecisionJournal(
+                self.db, self.ledger, owner_id="owner", runtime_sessions=sessions
             )
         with sqlite3.connect(self.db) as db:
             self.assertIsNone(db.execute(
@@ -527,6 +524,9 @@ class OpportunityRegistryTests(unittest.TestCase):
         self.assertIsNone(self.journal.get("d-revoked")["outcome"])
 
     def test_opportunity_approval_verifies_owner_inside_write_transaction(self):
+        # Approval is only valid after the evidence and Owner-review stages.
+        self.registry.transition("o1", "UNDER_REVIEW", actor_id="research-agent")
+        self.registry.transition("o1", "OWNER_REVIEW", actor_id="auditor")
         original=self.owner_sessions.verify
         observed=[]
         def verify_in_transaction(value,*,_connection=None):
