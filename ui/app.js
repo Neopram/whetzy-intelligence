@@ -1830,12 +1830,18 @@ $("owner-connect")?.addEventListener("click",async()=>{
 });
 $("owner-inbox-refresh")?.addEventListener("click",async()=>{
  try{await refreshOwnerExecutive();await refreshJarvisExecutive();await refreshAcademy();$("owner-auth-status").textContent="Executive view refreshed";}
- catch(error){ownerToken="";$("owner-auth-status").textContent="Session expired or unavailable · "+error.message;$("owner-send-message").disabled=true;$("owner-inbox-refresh").disabled=true;}
+ catch(error){ownerToken="";jarvisMissionPlan=null;$("owner-auth-status").textContent="Session expired or unavailable · "+error.message;$("owner-send-message").disabled=true;$("owner-inbox-refresh").disabled=true;$("jarvis-plan-propose").disabled=true;$("jarvis-plan-dispatch").disabled=true;}
 });
 $("owner-agent-select")?.addEventListener("change",()=>{
  ownerThreadId="";
  $("owner-thread-state").textContent="New conversation";
  $("owner-thread").textContent="Write a message to start a new conversation.";
+ if($("owner-agent-select").value!=="JARVIS"){
+  $("jarvis-founder-request-id").value="";
+  jarvisMissionPlan=null;
+  $("jarvis-plan-dispatch").disabled=true;
+  $("jarvis-plan-result").textContent="Select JARVIS and send a Founder request to create a new provenance anchor.";
+ }
 });
 $("owner-send-message")?.addEventListener("click",async()=>{
  const recipient=$("owner-agent-select").value,subject=$("owner-message-subject").value.trim(),body=$("owner-message-body").value.trim();
@@ -1845,6 +1851,7 @@ $("owner-send-message")?.addEventListener("click",async()=>{
   const sent=await ownerRequest("/api/owner/coordination/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({recipient_id:recipient,subject,body,priority:$("owner-message-priority").value})});
   ownerThreadId=sent.correlation_id;
   if(recipient==="JARVIS")$("jarvis-founder-request-id").value=sent.message_id;
+  else $("jarvis-founder-request-id").value="";
   $("owner-message-body").value="";
   $("owner-thread-state").textContent="Stored · ready for an explicitly requested response if runtime host is attached";
   $("owner-process-message").disabled=false;
