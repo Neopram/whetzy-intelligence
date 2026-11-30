@@ -20,6 +20,7 @@ Complete WI scope; adaptive evidence-led execution; preserve-first; initial audi
 4. Created PHOENIX master plan, baseline JSON and initial findings report; linked them from docs/INDEX.md.
 5. Created Draft PR #55 containing documentation/baseline artifacts only.
 6. Inspected Mission Control, UI scripts, HTTP tests, JARVIS contract/bridge, mission dispatcher, scheduler, AgentRuntime, RuntimeHost and Whetzy gateway/reader code at the pinned main SHA.
+7. Added PHOENIX_W2_ROUTE_AND_MISSION_LIFECYCLE_REVIEW_2026-11-30.md with the detailed adversarial review of POST routing, PR #47 idempotency, PR #49–#51 trust boundary, and JARVIS intent/dispatch gap.
 7. Confirmed all 135 ID-bearing HTML buttons have source-level bindings across app.js and wealth-capital.js; six navigation buttons use delegated/class listeners. This is wiring evidence, not E2E proof.
 8. Identified the JARVIS gap: structured MissionContract validation/dispatch exists, but the pure builder explicitly does not parse natural language or call a model; no shipped UI script references the contract/plan/dispatch endpoints.
 9. Identified main's deterministic proposal retry collision; PR #47 proposes exact, digest-checked idempotent replay.
