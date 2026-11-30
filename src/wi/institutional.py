@@ -318,8 +318,7 @@ class DecisionJournal:
             event = self.ledger.append_in_transaction(db, actor_id=actor_id,
                 actor_version=runtime_version, domain="CORE", event_type="decision.proposed",
                 aggregate_id=decision_id, correlation_id=decision_id,
-                payload={"question": question, "options": options, "evidence_refs": evidence_refs,
-                         "authorization": "transaction-bound-runtime-session"})
+                payload={"question": question, "options": options, "evidence_refs": evidence_refs})
         # Do not call the raw get() projection here: it includes every agent's
         # forecasts and is not an agent-scoped read facade.
         return {
@@ -504,8 +503,7 @@ class DecisionJournal:
                 actor_version=runtime_version, domain="CORE", event_type="decision.forecast.locked",
                 aggregate_id=decision_id, correlation_id=decision_id,
                 payload={"forecast_id": forecast_id, "probability": probability,
-                         "forecast_key": forecast_key, "evidence_ref": evidence_ref,
-                         "authorization": "transaction-bound-runtime-session"})
+                         "forecast_key": forecast_key, "evidence_ref": evidence_ref})
         return {"forecast_id": forecast_id, "decision_id": decision_id,
                 "forecaster_id": forecaster_id, "runtime_version": runtime_version,
                 "probability": probability, "forecast_key": forecast_key,
