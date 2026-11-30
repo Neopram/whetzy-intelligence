@@ -747,3 +747,34 @@ No account, app, installation, private key or token was configured. No Whetzy re
 Actions run `46322420282` for `main@fb911f8` completed with both jobs failing before any workflow step: `runner_id=0`, blank runner name and empty step arrays. No verifier or Docker build step ran. This is a hosted-runner allocation failure, not a test assertion result and not a PASS.
 
 **Verification:** provider/vault/runtime tests are authored, NOT EXECUTED. No exact-SHA test status or Windows DPAPI/PowerShell execution is claimed.
+
+
+## 34. WI model reconnaissance and defensive doctrine — 2026-11-30
+
+**Branch:** `security/model-reconnaissance-and-defense-doctrine-2026-11-30`  
+**Status:** review branch, not merged; no runtime permissions changed.
+
+### Deliverables
+- `docs/WI_MODEL_RECONNAISSANCE_AND_DEFENSE_DOCTRINE_2026-11-30.md`: lawful black-box/public-source model reconnaissance; CSI-style model dossiers; candidate inventory; behavioural test families; model-neutral authority boundaries; "military-libertarian" constitutional defence doctrine; H0–H6 hardening roadmap.
+- `config/model_threat_register.json`: 14 threat families with severity, controls to verify, empty evidence and explicit NOT_ASSESSED status.
+- `tests/test_model_threat_register.py`: six structural doctrine/register regressions.
+- Docs index updated.
+
+### Research corrections and evidence
+- OpenAI's current API catalog identifies GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.1 Terra and GPT-6 Luna; API IDs must be checked against the exact platform and account at evaluation time.
+- Anthropic's current model overview lists Claude Opus 5.5, Fable 5.2, Sonnet 5.5 and Haiku 5.5.
+- Google's official Gemini API model page identifies Gemini 3.8 Flash and Gemini 3.1 Pro (preview) among the current candidates.
+- DeepSeek's official changelog uses `deepseek-flash` for V4.1 Flash and records subsequent 1017 update; model alias drift must be tracked.
+- OWASP's LLM risk categories inform the threat register. These sources are candidate discovery and threat taxonomy, not WI acceptance evidence.
+
+### Governance and safety
+- Reverse engineering is explicitly limited to lawful public-source research and authorized black-box tests.
+- No weights, hidden prompts, training data, credentials or provider internals are to be extracted.
+- Models are untrusted proposers; policy and tools enforce authority outside prompts.
+- FGT is accountable Founder under current repository contract; charter, rights, due process, separation of powers, appeal and time-bounded emergency authority constrain institutional power.
+- No provider enabled, no benchmark or exploit test run, no external account contacted, no private data sent.
+
+### Verification
+- Threat JSON parsed and six structural regression tests authored.
+- Tests are AUTHORED / NOT EXECUTED; CI and runtime enforcement are NOT VERIFIED.
+- All 14 threats remain NOT_ASSESSED; no new control is marked enforced or passed.
