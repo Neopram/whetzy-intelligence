@@ -71,7 +71,7 @@ class CoordinationFabric:
         directory=self.agent_directory()
         if recipient_id=="JARVIS":
             # JARVIS is a virtual Founder Direct Line endpoint, not an agent profile
-            # or worker. Only the configured constitutional Owner may create its
+            # or worker. Only the constitutional FGT Owner may create its
             # digest-bound source request; no agent inbox or runtime session is implied.
             if self.owner_id!="FGT" or p.get("role")!="OWNER" or sender!="FGT":
                 raise CoordinationDenied("Only constitutional FGT Owner may address JARVIS")
