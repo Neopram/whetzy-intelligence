@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "reviewed_at": "2026-11-30",
+  "reviewed_at": "2026-11-29",
   "states": [
     "NOT_FOUND",
     "DOCUMENTED_ONLY",
@@ -290,6 +290,7 @@
       "Institutional Learning Tribunal",
       "Global Data Intelligence"
     ],
-    "policy": "Approval is planning-only. It does not promote capability states, prove tests, grant dataset/provider rights, enable credentials, activate workers/providers/channels, authorize spend, deployment, payments, custody or live financial execution. Existing code must be extended/reconciled rather than duplicated."
+    "policy": "Approval is planning-only. It does not promote capability states, prove tests, grant dataset/provider rights, enable credentials, activate workers/providers/channels, authorize spend, deployment, payments, custody or live financial execution. Existing code must be extended/reconciled rather than duplicated.",
+    "note": "The planning register was approved on 2026-11-30; capability maturity assessments remain at their separately recorded review date and no capability state was re-audited or promoted by this planning update."
   }
 }
