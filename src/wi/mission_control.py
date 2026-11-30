@@ -416,7 +416,7 @@ class Handler(BaseHTTPRequestHandler):
                             dispatch_payload=None
                         queued_count=db.execute("SELECT COUNT(*) FROM task_queue WHERE mission_id=?",
                             (mission_id,)).fetchone()[0]
-                        if (mission is None or mission["status"] not in {"QUEUED","RUNNING","COMPLETED","FAILED","BLOCKED"}
+                        if (mission is None or mission["status"] not in {"QUEUED","RUNNING","AWAITING_REVIEW","COMPLETED","PENDING","FAILED","BLOCKED","BLOCKED_RECONCILIATION","CANCELLED","RESERVED"}
                                 or mission["approval_ref"]!=row["approval_ref"]
                                 or approval is None or approval["mission_id"]!=mission_id
                                 or approval["approved_by"]!="FGT" or approval["action_digest"]!=row["plan_digest"]
