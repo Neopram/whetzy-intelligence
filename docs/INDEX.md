@@ -13,6 +13,9 @@ This index separates live operational guidance from architecture, domain specifi
 - [PHOENIX W2 Mission Control route inventory](PHOENIX_W2_MISSION_CONTROL_ROUTE_INVENTORY_2026-11-30.md) — GET/POST path-literal baseline, authentication order, route slices, UI/test cross-check and normalization limits.
 - [PHOENIX W3 JARVIS mission lifecycle review](PHOENIX_W3_JARVIS_MISSION_LIFECYCLE_REVIEW_2026-11-30.md) — Founder Direct Line to MissionContract, plan, dispatch, runtime, artifact/review and mission-closure gaps.
 - [PHOENIX W4 NÉMESIS adversarial campaign](PHOENIX_W4_NEMESIS_ADVERSARIAL_CAMPAIGN_2026-11-30.md) — synthetic adversarial test design across HTTP, Whetzy, dispatch, runtime, review, mission closure and JARVIS authority.
+- [NÉMESIS adversarial review charter](WI_NEMESIS_ADVERSARIAL_REVIEW_CHARTER_2026-11-30.md) — authority, evidence classes, finding format and prohibited actions for the adversarial review role.
+- [NÉMESIS Headquarters control audit](WI_NEMESIS_UI_CONTROL_ADVERSARIAL_AUDIT_2026-11-30.md) — 141-button inventory review and source-level control findings; not behavioral E2E proof.
+- [NÉMESIS Headquarters control inventory](WI_NEMESIS_UI_CONTROL_INVENTORY_2026-11-30.json) — machine-readable source binding and endpoint inventory.
 - [PHOENIX W1 document authority and supersession ledger](PHOENIX_W1_DOCUMENT_AUTHORITY_AND_SUPERSESSION_LEDGER_2026-11-30.md) — current-main authority rules, stale/historical report dispositions, PR dependencies and explicit coverage limits.
 - [Machine-readable exact-main snapshot](../config/wi_current_main_snapshot_2026-11-30.json) — repository, PR, CI, acceptance-baseline and activation state with explicit non-promotion rules.
 
