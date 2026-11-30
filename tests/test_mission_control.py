@@ -1346,6 +1346,45 @@ class MissionControlHttpTests(unittest.TestCase):
         with sqlite3.connect(self.database) as db:
             self.assertEqual(0,db.execute("SELECT COUNT(*) FROM whetzy_access_grants").fetchone()[0])
 
+    def test_whetzy_source_read_rejects_malformed_and_ambiguous_http_payloads(self):
+        gateway=WhetzyGovernanceGateway(
+            self.database,owner_sessions=self.memory_owner_sessions,
+            runtime_sessions=self.agent_sessions,ledger=self.ledger,owner_id="FGT"
+        )
+        class NeverFetch:
+            def fetch_file(self,**kwargs):
+                raise AssertionError("Rejected HTTP payload must not reach GitHub")
+        reader=WhetzyGitHubReadAdapter(gateway=gateway,client=NeverFetch())
+        self.server.runtime_host={"whetzy_governance_gateway":gateway,"whetzy_github_reader":reader}
+        valid={
+            "path":"backend/app/main.py",
+            "commit_sha":"ea3e11b59f472bb0e8842dd56ab1f740af5a4855",
+            "reason":"Review one backend entrypoint",
+        }
+        valid_json=json.dumps(valid,separators=(",",":")).encode("utf-8")
+        cases=[
+            (b'{"path":', "application/json", 400, "malformed JSON"),
+            (b'{"path":"backend/app/main.py","path":"backend/app/other.py","commit_sha":"ea3e11b59f472bb0e8842dd56ab1f740af5a4855","reason":"Review"}', "application/json", 400, "duplicate key"),
+            (json.dumps({**valid,"unexpected":"field"}).encode("utf-8"), "application/json", 400, "unknown field"),
+            (valid_json, "text/plain", 415, "wrong content type"),
+            (b"x"*4001, "application/json", 400, "oversized body"),
+        ]
+        with sqlite3.connect(self.database) as db:
+            before_grants=db.execute("SELECT COUNT(*) FROM whetzy_access_grants").fetchone()[0]
+        for body,content_type,expected_status,label in cases:
+            with self.subTest(case=label):
+                request=Request(
+                    self.base+"/api/whetzy/source-read",data=body,method="POST",
+                    headers={"Authorization":"Bearer "+self.memory_owner_token,
+                             "Content-Type":content_type,"Origin":self.base}
+                )
+                with self.assertRaises(HTTPError) as rejected:
+                    urlopen(request,timeout=3)
+                self.assertEqual(expected_status,rejected.exception.code)
+        with sqlite3.connect(self.database) as db:
+            after_grants=db.execute("SELECT COUNT(*) FROM whetzy_access_grants").fetchone()[0]
+        self.assertEqual(before_grants,after_grants)
+
     def test_whetzy_http_namespace_rejects_posts_before_generic_message_dispatch(self) -> None:
         payload = {
             "recipient_id": "test-agent",
