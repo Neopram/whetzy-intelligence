@@ -95,6 +95,23 @@ class CoordinationTests(unittest.TestCase):
   self.assertEqual(sum(e.event_type=="coordination.message_sent" for e in events),1)
   self.assertTrue(ledger.verify_chain()[0])
 
+ def test_virtual_jarvis_rejects_non_message_types_and_cross_thread_correlation(self):
+  def verify(token):
+   if token=="fgt":return {"actor_id":"FGT","role":"OWNER"}
+   raise ValueError()
+  db=Path(self.tmp.name)/"jarvis-shape.db"
+  fabric=CoordinationFabric(db,EventLedger(db),verify_token=verify,
+   agent_directory=lambda:{},owner_id="FGT")
+  with self.assertRaises(ValueError):
+   fabric.send(token="fgt",message_id="wrong-type",recipient_id="JARVIS",
+    message_type="TASK_REQUEST",priority="NORMAL",subject="No",body="Not a direct line message")
+  with self.assertRaises(ValueError):
+   fabric.send(token="fgt",message_id="wrong-thread",recipient_id="JARVIS",
+    message_type="MESSAGE",priority="NORMAL",subject="No",body="Not an isolated request",
+    correlation_id="shared-thread")
+  with sqlite3.connect(db) as conn:
+   self.assertEqual(conn.execute("SELECT COUNT(*) FROM coordination_messages").fetchone()[0],0)
+
  def test_only_configured_fgt_owner_can_address_virtual_jarvis(self):
   def verify(token):
    if token=="fgt":return {"actor_id":"FGT","role":"OWNER"}
