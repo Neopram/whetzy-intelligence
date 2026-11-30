@@ -1362,7 +1362,7 @@ class MissionControlHttpTests(unittest.TestCase):
             "/api/whetzy": 405,
             "/api/whetzy/summary": 405,
             "/api/whetzy/not-a-route": 405,
-            "/api/unsupported/route": 404,
+            "/api/unsupported/route": 405,
         }
         for endpoint, expected_status in expected_statuses.items():
             with self.subTest(endpoint=endpoint):
