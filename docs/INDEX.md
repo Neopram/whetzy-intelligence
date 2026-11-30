@@ -2,6 +2,9 @@
 
 This index separates live operational guidance from architecture, domain specifications and historical snapshots. It is a navigation aid, not an authority override.
 
+## Approved planning baseline — 2026-11-30
+- [WI Approved Expansion Register and Master Crosswalk](WI_EXPANSION_PROPOSAL_REGISTER_AND_MASTER_CROSSWALK_2026-11-30.md) — approved WI-only planning scope; 16 AOS capabilities, 12 AOS waves, six WI 3.0 stages/24 work packages, GDI 20 domains/11 work packages, JARVIS, VIL, quantitative research, candidate divisions and crosswalk to canonical phases 00–20.
+
 ## Live repository reconciliation — 2026-11-30
 - [JARVIS Founder Direct Line and Mission Workbench](WI_JARVIS_FOUNDER_DIRECT_LINE_AND_MISSION_WORKBENCH_2026-11-30.md) — virtual FGT-only source endpoint, structured MissionContract/plan preview, explicit dispatch boundary and remaining acceptance gaps.
 - [JARVIS Mission Lifecycle Read Projection](WI_JARVIS_MISSION_LIFECYCLE_PROJECTION_2026-11-30.md) — FGT-only, read-only task progress projection with independent acceptance evidence and explicit stale-parent reporting.
