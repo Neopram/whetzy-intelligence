@@ -785,3 +785,16 @@ The JARVIS contract bridge derives a deterministic mission ID from the Founder r
 - Tests are AUTHORED / NOT EXECUTED. GitHub-hosted CI is not evidence unless jobs actually start; main run `46322649688` and this PR run `46323079027` both failed before steps with `runner_id=0`, blank runner names and empty step arrays.
 - No acceptance control, functional coverage percentage or production status is promoted.
 - PR remains Draft/unmerged pending exact-SHA execution and review.
+
+
+## NÉMESIS — coordination message integrity — 2026-11-30
+
+**Base:** `main@d9b7c076606086d26bfb819629fb058b9ece387a`  
+**PR:** [#61](https://github.com/Neopram/whetzy-intelligence/pull/61) — Draft, unmerged  
+**Finding:** Coordination messages persisted a SHA-256 `payload_digest` and the matching `coordination.message_sent` ledger event, but inbox and thread reads did not recompute or compare that evidence. An altered database row could be returned to an agent as an authentic message. Identical-send retries also trusted the stored digest without checking that the persisted body still matched it.
+
+**Correction candidate:** Before inbox/thread exposure and before idempotent replay success, recompute the canonical digest from the persisted message fields and evidence references; require exactly one matching send event whose actor, correlation ID and digest agree. Fail closed on missing, duplicate, malformed or mismatched evidence.
+
+**Regression coverage authored:** body alteration rejected in inbox; evidence-reference alteration rejected in thread; identical-send replay rejected after body alteration. Existing coordination tests retained.
+
+**Current candidate snapshot:** `3765d35a3d61ce7f5acde511f6b3f825b192bc50`; 2 code/test files plus this record pending commit inclusion. Tests are **AUTHORED / NOT EXECUTED**. No CI, runtime or production pass is claimed. No main changes.
