@@ -81,6 +81,15 @@ class CoordinationTests(unittest.TestCase):
   with self.assertRaisesRegex(CoordinationDenied,"integrity verification"):
    self.fabric.inbox(token="b")
 
+ def test_identical_send_retry_rejects_tampered_persisted_message(self):
+  args=dict(token="a",message_id="m-tamper-replay",recipient_id="a",message_type="MESSAGE",
+   priority="NORMAL",subject="Integrity",body="Original body")
+  self.fabric.send(**args)
+  with sqlite3.connect(self.fabric.database) as db:
+   db.execute("UPDATE coordination_messages SET body='Altered body' WHERE message_id='m-tamper-replay'")
+  with self.assertRaisesRegex(CoordinationDenied,"integrity verification"):
+   self.fabric.send(**args)
+
  def test_thread_rejects_evidence_reference_tampering(self):
   self.fabric.send(token="a",message_id="m-tamper-thread",recipient_id="a",message_type="MESSAGE",
    priority="NORMAL",subject="Integrity",body="Original body",evidence_refs=["evidence:original"],
