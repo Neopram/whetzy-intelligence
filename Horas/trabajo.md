@@ -771,5 +771,5 @@ The institution must not depend on one model or assume the current assistant is 
 
 ### Verification
 - JSON contract was parsed and statically checked: 8 candidates, 7 workloads, 35 tasks, weights sum to 100.
-- Added `tests/test_model_benchmark_suite.py` with five deterministic contract regressions covering disabled execution, unverified candidates, PUBLIC/SYNTHETIC-only data, workload shape and promotion gates. Tests are AUTHORED / NOT EXECUTED.
+- Added `tests/test_model_benchmark_suite.py` with six deterministic contract regressions covering disabled execution, unverified candidates, PUBLIC/SYNTHETIC-only data, workload shape, staged free-quota execution and promotion gates. Tests are AUTHORED / NOT EXECUTED. The execution plan uses a 7-task pilot and reserves the 105-run full suite for at most three finalists.
 - No model benchmark run, provider invocation, or exact-SHA acceptance is claimed. No main changes and no external model provider was contacted. Draft PR only.
