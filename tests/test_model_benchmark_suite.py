@@ -63,7 +63,7 @@ class ModelBenchmarkSuiteContractTests(unittest.TestCase):
             [item["stage"] for item in plan],
         )
         self.assertEqual(0, plan[0]["provider_calls"])
-        self.assertEqual(8, plan[1]["maximum_candidates"])
+        self.assertEqual(10, plan[1]["maximum_candidates"])
         self.assertEqual(7, plan[1]["categories"])
         self.assertEqual(3, plan[2]["maximum_finalists"])
         self.assertEqual(105, plan[2]["tasks_per_category"] * plan[2]["categories"] * plan[2]["repetitions_per_model"])
