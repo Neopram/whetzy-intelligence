@@ -8,8 +8,9 @@
     "default_branch": "main",
     "baseline_ref": "main",
     "baseline_sha": "d9b7c076606086d26bfb819629fb058b9ece387a",
-    "branch_protection_enabled": false,
-    "branch_protection_observation": "GitHub branch metadata returned protected=false at baseline capture; no repository settings were changed."
+    "branch_protection_observation": "Branch metadata returned protected=false. The branch-protection endpoint returned 403 (integration permission unavailable) and repository-rulesets endpoint returned 403 (GitHub plan/access restriction); no conclusion about applicable rulesets is claimed.",
+    "branch_protection_flag": false,
+    "branch_protection_status": "UNVERIFIED"
   },
   "programme_branch": {
     "name": "program/phoenix-adaptive-audit-2026-11-30",
