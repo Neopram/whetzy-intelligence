@@ -1276,6 +1276,27 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(thread[0]["recipient_id"],"test-agent")
         self.assertEqual(thread[0]["body"],"Please prepare an evidence review")
 
+    def test_owner_message_api_can_create_virtual_jarvis_founder_request(self) -> None:
+        body=json.dumps({
+            "recipient_id":"JARVIS",
+            "subject":"Prepare a bounded mission",
+            "body":"Create a structured proposal for a bounded, non-production task.",
+            "priority":"HIGH",
+        }).encode()
+        request=Request(self.base+"/api/owner/coordination/messages",data=body,method="POST",
+            headers={"Authorization":"Bearer "+self.owner_session,"Content-Type":"application/json","Origin":self.base})
+        with urlopen(request,timeout=3) as response:
+            sent=json.loads(response.read())
+        self.assertEqual("JARVIS",sent["recipient_id"])
+        self.assertEqual("owner",sent["sender_id"])
+        thread_request=Request(self.base+"/api/owner/coordination/thread/"+sent["correlation_id"],
+            headers={"Authorization":"Bearer "+self.owner_session})
+        with urlopen(thread_request,timeout=3) as response:
+            thread=json.loads(response.read())
+        self.assertEqual(1,len(thread))
+        self.assertEqual(sent["message_id"],thread[0]["message_id"])
+        self.assertEqual("JARVIS",thread[0]["recipient_id"])
+
     def test_owner_message_api_rejects_missing_authentication(self) -> None:
         body=json.dumps({"recipient_id":"test-agent","subject":"x","body":"y"}).encode()
         request=Request(self.base+"/api/owner/coordination/messages",data=body,method="POST",
