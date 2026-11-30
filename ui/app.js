@@ -1965,6 +1965,7 @@ $("jarvis-plan-propose")?.addEventListener("click",async()=>{
    ["jarvis-founder-request-id","jarvis-contract-json","jarvis-tasks-json"].forEach(id=>$(id).readOnly=true);
    button.disabled=true;
    dispatch.disabled=false;
+   try{await refreshJarvisSavedPlans();}catch(error){}
   }else if(result.status==="HOLD_FOR_CLARIFICATION"&&result.mission_persisted===false&&result.dispatch_permitted===false){
    $("jarvis-plan-status").textContent="HOLD FOR CLARIFICATION · no mission or task was persisted. Resolve the open questions and submit a revised proposal.";
   }else{
