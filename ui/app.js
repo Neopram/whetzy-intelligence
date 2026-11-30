@@ -1865,7 +1865,7 @@ $("owner-send-message")?.addEventListener("click",async()=>{
    jarvisMissionPlan=null;
    $("jarvis-plan-reset").disabled=true;
    $("jarvis-plan-result").textContent="Founder request recorded · create a structured MissionContract proposal below.";
-  }else if(!(jarvisMissionPlan?.status==="PLAN_AWAITING_OWNER_APPROVAL"&&jarvisMissionPlan.mission_persisted===true)){
+  }else if(!(jarvisMissionPlan?.status==="PLAN_AWAITING_OWNER_APPROVAL"&&jarvisMissionPlan.mission_persisted===true)&&jarvisMissionPlan?.status!=="OUTCOME_UNCERTAIN"){
    $("jarvis-founder-request-id").value="";
   }
   $("owner-message-body").value="";
