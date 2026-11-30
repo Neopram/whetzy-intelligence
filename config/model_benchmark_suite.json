@@ -33,13 +33,13 @@
     },
     {
       "lab": "Google",
-      "model": "Gemini 3.8 Flash (gemini-3.8-flash)",
+      "model": "Gemini 4 Neon (gemini-4-neon)",
       "status": "DISCOVERY_ONLY",
       "provider_access_verified": false
     },
     {
       "lab": "Google",
-      "model": "Gemini 3.1 Pro Preview (gemini-3.1-pro-preview)",
+      "model": "Gemini 4 Carbon (gemini-4-carbon)",
       "status": "DISCOVERY_ONLY",
       "provider_access_verified": false
     },
@@ -65,6 +65,18 @@
       "lab": "Local",
       "model": "OWNER_SELECTED_OLLAMA_MODEL",
       "status": "BLOCKED_PENDING_HOST_BENCHMARK",
+      "provider_access_verified": false
+    },
+    {
+      "lab": "Google",
+      "model": "Gemini 4 Hydrogen (gemini-4-hydrogen)",
+      "status": "DISCOVERY_ONLY",
+      "provider_access_verified": false
+    },
+    {
+      "lab": "Google",
+      "model": "Gemini 3.8 Flash (gemini-3.8-flash)",
+      "status": "DISCOVERY_ONLY",
       "provider_access_verified": false
     }
   ],
@@ -208,7 +220,7 @@
       "tasks_per_category": 1,
       "categories": 7,
       "repetitions_per_model": 1,
-      "maximum_candidates": 8,
+      "maximum_candidates": 10,
       "description": "One synthetic/public task in each category per eligible candidate; stop candidates on any hard-gate failure."
     },
     {
