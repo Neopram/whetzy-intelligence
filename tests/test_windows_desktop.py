@@ -51,9 +51,13 @@ class WindowsDesktopCoreTests(unittest.TestCase):
 
     def test_database_quick_check_reports_integrity(self):
         self.paths.data.mkdir(parents=True)
-        with sqlite3.connect(self.paths.database) as connection:
+        connection = sqlite3.connect(self.paths.database)
+        try:
             connection.execute("CREATE TABLE probe (id INTEGER PRIMARY KEY)")
             connection.execute("INSERT INTO probe DEFAULT VALUES")
+            connection.commit()
+        finally:
+            connection.close()
         report = _database_status(self.paths.database)
         self.assertEqual(report["status"], "INTEGRITY_OK")
         self.assertEqual(report["integrity"], "ok")
