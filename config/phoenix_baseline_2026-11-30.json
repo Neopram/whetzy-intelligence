@@ -7,7 +7,9 @@
     "visibility": "private",
     "default_branch": "main",
     "baseline_ref": "main",
-    "baseline_sha": "d9b7c076606086d26bfb819629fb058b9ece387a"
+    "baseline_sha": "d9b7c076606086d26bfb819629fb058b9ece387a",
+    "branch_protection_enabled": false,
+    "branch_protection_observation": "GitHub branch metadata returned protected=false at baseline capture; no repository settings were changed."
   },
   "programme_branch": {
     "name": "program/phoenix-adaptive-audit-2026-11-30",
@@ -18,7 +20,10 @@
     "latest_findings_commit": "c314d65b81790d9c1e378b8a8836a17284ae35c3",
     "handoff_commit": "87ee4d70642918b5f56d0b459029b0347aa2b445",
     "w2_review_commit": "37a7a2d1da287dd79dfe751db570913670abd0ec",
-    "handoff_refresh_commit": "62eb6b96f33a7d57bef3e4ba4072b0d16bfede63"
+    "handoff_refresh_commit": "62eb6b96f33a7d57bef3e4ba4072b0d16bfede63",
+    "branch_protection_finding_commit": "523816c4c55adec4ccb59fd37763c59f862a6589",
+    "plan_protection_note_commit": "66fd6598912d8347b11d2f3c182523afc96baa22",
+    "handoff_protection_note_commit": "a64a06e85fc361368a3e351ac1262885f6613e29"
   },
   "tree": {
     "recursive_tree_complete": true,
