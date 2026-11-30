@@ -53,6 +53,14 @@ class VentureStudioService:
         return value
 
     @staticmethod
+    def _governance_reference(value: Any, field: str) -> str:
+        # Governance docket identifiers are namespaced references (for example,
+        # ratified:venture-owner-decision), unlike plain entity identifiers.
+        if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:/-]{2,255}", value):
+            raise ValueError(f"{field} must be a 3-256 character governance reference")
+        return value
+
+    @staticmethod
     def _text(value: Any, field: str, maximum: int) -> str:
         if not isinstance(value, str) or not value.strip() or len(value.strip()) > maximum:
             raise ValueError(f"{field} must be non-empty and at most {maximum} characters")
@@ -128,7 +136,7 @@ class VentureStudioService:
             if target in decision_stages:
                 if evidence_ref is None:
                     raise ValueError("A decision evidence reference is required for sensitive venture stages")
-                governance_docket_id=self._identifier(governance_docket_id,"governance_docket_id")
+                governance_docket_id=self._governance_reference(governance_docket_id,"governance_docket_id")
                 proof=self.governance.require_owner_ratified_resolution(
                     owner_token=owner_token,docket_id=governance_docket_id,
                     required_evidence_refs=[f"venture:{venture_id}",f"venture-stage:{target}",
