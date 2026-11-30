@@ -32,10 +32,18 @@ class RuntimeTests(unittest.TestCase):
         self.scheduler.enqueue(task_id="t1",mission_id="m1",title="Compare sources",department="research",
             assigned_agent_id="researcher",required_skill="research",payload={"objective":"Compare public sources","task_category":"research","data_class":"PUBLIC","compartment":"RESEARCH","risk_level":"R1","required_capabilities":["reasoning"]},actor_id="owner",actor_version="owner")
         self.catalog=self.root/"models.json"
+        observed_at=datetime.now(timezone.utc).isoformat()
         self.catalog.write_text(json.dumps({"schema_version":"1.0.0","selection_policy":{"require_terms_verified":True,"no_paid_fallback":True},
             "models":[{"provider":"fake","model_id":"test-model","enabled":True,"available":True,"price_per_million_tokens_eur":0,
-            "free_quota_remaining":10,"terms_verified":True,"context_window":8192,"allowed_data_classes":["PUBLIC"],
-            "capabilities":["reasoning"],"benchmark_version":"test:1","benchmarks":{"research":{"quality":.9,"reliability":.9,"latency_score":.9}}}]}))
+            "free_quota_remaining":10,"free_daily_limit":10,"free_requests_per_minute":5,
+            "terms_verified":True,"terms_verified_at":observed_at,
+            "terms_evidence_ref":"https://example.test/terms","terms_evidence_sha256":"a"*64,
+            "quota_observed_at":observed_at,"quota_evidence_ref":"https://example.test/quota","quota_evidence_sha256":"b"*64,
+            "observed_at":observed_at,"benchmark_observed_at":observed_at,
+            "benchmark_evidence_ref":"https://example.test/benchmark","benchmark_evidence_sha256":"c"*64,
+            "context_window":8192,"allowed_data_classes":["PUBLIC"],
+            "capabilities":["reasoning"],"benchmark_version":"test:1",
+            "benchmarks":{"research":{"quality":.9,"reliability":.9,"latency_score":.9}}}]}))
         self.sessions=SessionAuthority(b"x"*32,[AgentPrincipal("researcher","test:1",("research",),("research",),True,"C2",("RESEARCH",)),
             AgentPrincipal("auditor","audit:1",("research",),("audit","independent-review"),True,"C2",("RESEARCH",))],database=self.db)
         with sqlite3.connect(self.db) as db:
