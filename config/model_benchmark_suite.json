@@ -193,6 +193,36 @@
     "enabled": false,
     "requires_owner_authorization": true,
     "no_paid_fallback": true,
-    "no_automatic_retry_after_uncertain_provider_invocation": true
-  }
+    "no_automatic_retry_after_uncertain_provider_invocation": true,
+    "max_paid_spend_eur": 0,
+    "stop_if_quota_insufficient": true
+  },
+  "execution_plan": [
+    {
+      "stage": "STATIC_GATE",
+      "provider_calls": 0,
+      "description": "Validate model identity, terms, quota, privacy and harness before any inference."
+    },
+    {
+      "stage": "PILOT",
+      "tasks_per_category": 1,
+      "categories": 7,
+      "repetitions_per_model": 1,
+      "maximum_candidates": 8,
+      "description": "One synthetic/public task in each category per eligible candidate; stop candidates on any hard-gate failure."
+    },
+    {
+      "stage": "FULL_HELD_OUT",
+      "tasks_per_category": 5,
+      "categories": 7,
+      "repetitions_per_model": 3,
+      "maximum_finalists": 3,
+      "description": "Run only for up to three pilot finalists with verified free quota; 105 runs per finalist."
+    },
+    {
+      "stage": "OWNER_ACCEPTANCE",
+      "provider_calls": 0,
+      "description": "Independent review of evidence and explicit Owner promotion decision."
+    }
+  ]
 }
