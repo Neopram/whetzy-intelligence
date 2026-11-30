@@ -261,3 +261,6 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [Install Cloudflare Tunnel client](../scripts/install_cloudflared.ps1) and [prepare protected Tunnel config](../scripts/prepare_cloudflare_tunnel.ps1) — pinned Cloudflare 2026.11.2 MSI with SHA-256 verification and conditional Authenticode validation, user-restricted credentials/config, no DNS or Access mutations.
 - The generated ingress requires `originRequest.access.required: true`, exact `teamName` and the Access application AUD; `cloudflared` validates the Access JWT before proxying to WI.
 - [WI deployment and operations runbook](WI_DEPLOYMENT_AND_OPERATIONS_RUNBOOK_2026-11-29.md) — private-first topology, exact Host/Origin policy, Railway service plan, persistent SQLite, backups and staged future activation.
+
+- [WI model competence and selection protocol — 2026-11-30](WI_MODEL_COMPETENCE_AND_SELECTION_PROTOCOL_2026-11-30.md) — task-specific multi-model evaluation, adversarial review, privacy gates and role-based routing; no provider enabled.
+- [WI model benchmark suite contract](../config/model_benchmark_suite.json) — candidate queue, seven workload categories, scoring and promotion gates; protocol only, not executed.
