@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import sqlite3
 import threading
-import time
+import time as monotonic_clock
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -477,7 +477,7 @@ class SchedulePoller:
     def poll_once(self, *, now: datetime | None = None,
                   _owner_sessions: Any = None,
                   _owner_session: str | None = None) -> dict:
-        started = time.monotonic()
+        started = monotonic_clock.monotonic()
         moment = now or datetime.now(timezone.utc)
         if moment.tzinfo is None:
             raise ValueError("Schedule poll time must be timezone-aware")
@@ -515,7 +515,7 @@ class SchedulePoller:
             created = self.registry.materialize_due(now=moment,
                 max_lookback_days=effective_lookback)
         except Exception as exc:
-            duration_ms = max(0, int((time.monotonic() - started) * 1000))
+            duration_ms = max(0, int((monotonic_clock.monotonic() - started) * 1000))
             error_code = type(exc).__name__[:64]
             with self.registry._connect() as db:
                 db.execute("BEGIN IMMEDIATE")
@@ -533,7 +533,7 @@ class SchedulePoller:
             raise
         with self.registry._connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            duration_ms = max(0, int((time.monotonic() - started) * 1000))
+            duration_ms = max(0, int((monotonic_clock.monotonic() - started) * 1000))
             db.execute("""UPDATE schedule_poller_state SET last_poll_at=?,
                 last_status='POLLED',last_materialized_count=?,
                 poll_count=poll_count+1,total_materialized_count=total_materialized_count+?,
