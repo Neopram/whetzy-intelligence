@@ -169,7 +169,7 @@ class WorkerSupervisor:
   with self._lock:
    self._stop.set()
    if not self._background_started and not self._started:
-    self._finished=True
+    # Preserve STOP_REQUESTED: the pool was never started and cannot be restarted.
     for agent in self.workers:self._status[agent]="STOPPED"
     self._finished_event.set();self._started_event.set()
  def wait_stopped(self,*,timeout_seconds:float=30.0)->bool:
