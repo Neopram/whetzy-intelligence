@@ -4,6 +4,7 @@
  */
 let ownerToken = "";
 let ownerThreadId = "";
+let jarvisMissionPlan = null;
 const state={floor:"whetzy",agents:[],missions:[],tasks:[],events:[],health:null,knowledge:null,knowledgeSources:[],knowledgeDocuments:[],knowledgeClaims:[],whetzySummary:null,whetzyProposals:[],runtimeStatus:null,runtimeRuns:[],selected:null,zoom:1,perspective:false,viewMode:"3d",cameraYaw:0,lastSync:null,layout:null,presence:{},previousPresence:{},connectionStale:false};
 let floors={
  whetzy:{title:"WHETZY HEADQUARTERS",subtitle:"PRODUCT · ENGINEERING · LEARNING · GROWTH",caption:"FLOOR 02 · WHETZY DIVISION",departments:["whetzy","product","engineering","learning-science","creative-media","growth","enterprise-operations","core"]},
@@ -1835,6 +1836,7 @@ $("owner-send-message")?.addEventListener("click",async()=>{
  try{
   const sent=await ownerRequest("/api/owner/coordination/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({recipient_id:recipient,subject,body,priority:$("owner-message-priority").value})});
   ownerThreadId=sent.correlation_id;
+  if(recipient==="JARVIS")$("jarvis-founder-request-id").value=sent.message_id;
   $("owner-message-body").value="";
   $("owner-thread-state").textContent="Stored · ready for an explicitly requested response if runtime host is attached";
   $("owner-process-message").disabled=false;
@@ -1843,6 +1845,61 @@ $("owner-send-message")?.addEventListener("click",async()=>{
  finally{button.disabled=false;}
 });
 
+
+$("jarvis-plan-propose")?.addEventListener("click",async()=>{
+ const founderRequestId=$("jarvis-founder-request-id").value.trim();
+ if(!founderRequestId){$("jarvis-plan-status").textContent="Founder request ID is required. Send a message to JARVIS first.";return;}
+ let proposal,tasks;
+ try{
+  proposal=JSON.parse($("jarvis-contract-json").value);
+  tasks=JSON.parse($("jarvis-tasks-json").value);
+  if(!proposal||typeof proposal!=="object"||Array.isArray(proposal)||!Array.isArray(tasks))throw new Error("Contract must be a JSON object and tasks must be a JSON array.");
+ }catch(error){$("jarvis-plan-status").textContent="Invalid proposal JSON · "+error.message;return;}
+ const button=$("jarvis-plan-propose"),dispatch=$("jarvis-plan-dispatch");
+ button.disabled=true;dispatch.disabled=true;jarvisMissionPlan=null;
+ $("jarvis-plan-status").textContent="Validating Founder provenance, contract scope, task bindings and resource limits…";
+ try{
+  const result=await ownerRequest("/api/owner/jarvis/mission-plan/propose",{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({founder_request_id:founderRequestId,proposal,tasks})
+  });
+  jarvisMissionPlan=result;
+  $("jarvis-plan-result").textContent=JSON.stringify(result,null,2);
+  if(result.status==="PLAN_AWAITING_OWNER_APPROVAL"&&result.mission_persisted===true&&result.dispatch_permitted===false&&result.execution_started===false){
+   $("jarvis-plan-status").textContent="Inert plan persisted · review the exact contract, tasks and digest below. Nothing is queued or running.";
+   dispatch.disabled=false;
+  }else if(result.status==="HOLD_FOR_CLARIFICATION"){
+   $("jarvis-plan-status").textContent="HOLD FOR CLARIFICATION · no mission or task was persisted. Resolve the open questions and submit a revised proposal.";
+  }else{
+   $("jarvis-plan-status").textContent="Unexpected JARVIS response state · dispatch remains disabled.";
+  }
+ }catch(error){
+  $("jarvis-plan-result").textContent="No accepted plan response.\n"+error.message;
+  $("jarvis-plan-status").textContent="Plan proposal rejected or unavailable · "+error.message;
+ }finally{button.disabled=!ownerToken;}
+});
+$("jarvis-plan-dispatch")?.addEventListener("click",async()=>{
+ const result=jarvisMissionPlan;
+ if(!ownerToken||!result||result.status!=="PLAN_AWAITING_OWNER_APPROVAL"||result.dispatch_permitted!==false||result.execution_started!==false){
+  $("jarvis-plan-status").textContent="No inert plan is eligible for explicit FGT approval.";return;
+ }
+ if(!window.confirm("FGT approval required. Queue this exact plan digest? This does not start RuntimeHost or workers."))return;
+ const button=$("jarvis-plan-dispatch");button.disabled=true;
+ try{
+  const approvalRef="FGT-JARVIS-WORKBENCH:"+crypto.randomUUID();
+  const dispatched=await ownerRequest("/api/owner/missions/plan/dispatch",{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({mission_id:result.contract.mission_id,plan_digest:result.plan_digest,approval_ref:approvalRef})
+  });
+  $("jarvis-plan-result").textContent=JSON.stringify({proposal:result,dispatch:dispatched},null,2);
+  $("jarvis-plan-status").textContent=dispatched.dispatched===true&&dispatched.status==="QUEUED"
+   ?"FGT approval recorded · tasks queued. Workers/runtime were not started; execution is still a separate operational step."
+   :"Dispatch returned an unrecognized state. Verify the persisted mission before retrying.";
+  jarvisMissionPlan=null;
+ }catch(error){
+  $("jarvis-plan-status").textContent="Dispatch rejected or outcome uncertain · "+error.message+". Do not blindly retry; inspect the canonical mission state first.";
+ }finally{button.disabled=true;}
+});
 
 $("owner-process-message")?.addEventListener("click",async()=>{
  if(!ownerToken||!ownerThreadId){$("owner-thread-state").textContent="Authenticate and select a conversation first.";return;}
