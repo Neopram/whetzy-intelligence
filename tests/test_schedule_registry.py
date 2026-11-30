@@ -23,7 +23,8 @@ class ScheduleRegistryTests(unittest.TestCase):
         self.registry.register_daily(schedule_id="daily", owner_id="FGT",
             department="operations", local_time="09:30",
             timezone_name="Europe/Athens", misfire_policy="SKIP")
-        now = datetime(2026, 11, 24, 7, 0, tzinfo=timezone.utc)
+        # Europe/Athens is UTC+02:00 on this date; 09:30 local is 07:30 UTC.
+        now = datetime(2026, 11, 24, 7, 30, tzinfo=timezone.utc)
         first = self.registry.materialize_due(now=now)
         second = self.registry.materialize_due(now=now)
         self.assertEqual(len(first), 1)
