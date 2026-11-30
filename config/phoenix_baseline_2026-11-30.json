@@ -27,7 +27,7 @@
     "handoff_protection_note_commit": "a64a06e85fc361368a3e351ac1262885f6613e29",
     "latest_plan_commit": "ee938aec57e44ab418b3932f2bd353b4a83df99b",
     "latest_w2_review_commit": "37a7a2d1da287dd79dfe751db570913670abd0ec",
-    "latest_handoff_commit": "61cbe614a25676e01641841a4b18965525f01498",
+    "latest_handoff_commit": "c1074510d9268ff9f9ec07f5523a88d6a5169cca",
     "latest_index_commit": "796430c138686cf17ebe285654537cc08ebc13b1"
   },
   "tree": {
@@ -216,7 +216,7 @@
     "tests/test_mission_control.py": "3d18963e067e3d6d957eb68eb2ad1113b9e9007f",
     "src/wi/mission_control.py": "e285766974d9aafac596cf89d570d75d6f9fadfa",
     "src/wi/mission_plan_dispatcher.py": "f1ab69202061b0ff55560e8bb6ed3cac81aae828",
-    "docs/PHOENIX_CONTINUATION_HANDOFF_2026-11-30.md": "773657e1aa056e889528a5d3f1ef33b0ad6e7526",
+    "docs/PHOENIX_CONTINUATION_HANDOFF_2026-11-30.md": "335a7ddb3199337f21d549683de1a22a74976304",
     "docs/PHOENIX_W2_ROUTE_AND_MISSION_LIFECYCLE_REVIEW_2026-11-30.md": "e86a16cf56b50cc8778446d3ae50fc39e9f8f656",
     "docs/PHOENIX_ADAPTIVE_AUDIT_AND_EVOLUTION_PROGRAM_2026-11-30.md": "26d8bad21fd36e31c071d897e3723f5c11eee2da"
   }
