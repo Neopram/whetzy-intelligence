@@ -2235,7 +2235,14 @@ class Handler(BaseHTTPRequestHandler):
                 length=int(self.headers.get("Content-Length","0"))
                 if not 1<=length<=4000:
                     raise ValueError("Source-read request body must be between 1 and 4000 bytes")
-                payload=json.loads(self.rfile.read(length))
+                def reject_duplicate_fields(pairs):
+                    parsed={}
+                    for key,value in pairs:
+                        if key in parsed:
+                            raise ValueError("Duplicate JSON field: "+str(key))
+                        parsed[key]=value
+                    return parsed
+                payload=json.loads(self.rfile.read(length),object_pairs_hook=reject_duplicate_fields)
                 expected={"path","commit_sha","reason"}
                 if not isinstance(payload,dict) or set(payload)!=expected:
                     raise ValueError("Source-read request requires exactly path, commit_sha and reason")
