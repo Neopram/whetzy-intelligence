@@ -16,7 +16,7 @@ Use -RequireInstaller to require Inno Setup 6. The build creates dist/WI/WI.exe,
     $env:PYTHONPATH = "src"
     python -m unittest discover -s tests -p test_windows_desktop.py -v
 
-The DPAPI integration test runs only on Windows; it is skipped on other platforms. The GitHub Actions workflow runs the build on a Windows runner and uploads the artifacts.
+The DPAPI integration test runs only on Windows; it is skipped on other platforms. The packaged diagnostic smoke uses Start-Process -Wait because WI.exe is a windowed GUI-subsystem executable; the build validates the child exit code and the written JSON before packaging. The GitHub Actions workflow runs the build on a Windows runner and uploads the artifacts.
 
 ## Legacy installation migration
 

@@ -48,14 +48,27 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "WI-ImportSecrets.exe did not start." }
 
     $SmokeReport = Join-Path $Root "dist\wi-build-diagnostic.json"
-    & $Exe --diagnose --report $SmokeReport
-    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $SmokeReport)) {
-        $ErrorReport = [System.IO.Path]::ChangeExtension($SmokeReport, ".error.txt")
-        if (Test-Path -LiteralPath $ErrorReport) {
+    $ErrorReport = [System.IO.Path]::ChangeExtension($SmokeReport, ".error.txt")
+    Remove-Item -LiteralPath $SmokeReport,$ErrorReport -Force -ErrorAction SilentlyContinue
+    $SmokeArguments = '--diagnose --report "{0}"' -f $SmokeReport
+    # WI.exe is a windowed GUI-subsystem binary. Start-Process -Wait is required;
+    # invoking it with '&' can return before the child finishes writing the report.
+    $SmokeProcess = Start-Process -FilePath $Exe -ArgumentList $SmokeArguments -WindowStyle Hidden -Wait -PassThru
+    $SmokeExitCode = $SmokeProcess.ExitCode
+    if ($SmokeExitCode -ne 0 -or -not (Test-Path -LiteralPath $SmokeReport -PathType Leaf)) {
+        if (Test-Path -LiteralPath $ErrorReport -PathType Leaf) {
             Write-Host "Packaged diagnostic error details:"
             Get-Content -LiteralPath $ErrorReport
         }
-        throw "Packaged diagnostic smoke test failed (exit $LASTEXITCODE)."
+        throw "Packaged diagnostic smoke test failed (exit $SmokeExitCode)."
+    }
+    try {
+        $SmokeEvidence = Get-Content -LiteralPath $SmokeReport -Raw | ConvertFrom-Json
+        if ($SmokeEvidence.schema_version -ne "1.0.0" -or $SmokeEvidence.product -ne "Whetzy Intelligence Desktop") {
+            throw "Unexpected diagnostic report schema or product."
+        }
+    } catch {
+        throw "Packaged diagnostic report is not valid WI JSON: $($_.Exception.Message)"
     }
 
     $SourceCommit = $env:WI_SOURCE_COMMIT

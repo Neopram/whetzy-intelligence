@@ -35,7 +35,7 @@ WI is an application platform that runs above Windows, not a replacement kernel 
 **Authored:** per-user application data layout, persistent DB, logs, backups path and optional HKCU Run startup. Startup is opt-in. The manager owns the child process and attempts Ctrl+Break before termination fallback. No Windows service or administrator privilege is required.
 
 ### Tanda 6 — Reproducible PyInstaller build
-**Authored:** packaging/windows/WI.spec and build.ps1. The build targets a one-folder distribution, includes the existing UI/config data and collects WI modules. It generates a portable ZIP and SHA-256 manifest, then performs packaged --version and --diagnose smoke checks. It requires a real Windows build host.
+**Authored:** packaging/windows/WI.spec and build.ps1. The build targets a one-folder distribution, includes the existing UI/config data and collects WI modules. It generates a portable ZIP and SHA-256 manifest, then performs packaged --version and --diagnose smoke checks. Because WI.exe is a windowed GUI-subsystem executable, the smoke test uses Start-Process -Wait and validates the process exit code and completed JSON file rather than checking immediately after launching the GUI process. It requires a real Windows build host.
 
 ### Tanda 7 — Per-user setup/upgrade installer
 **Authored:** Inno Setup recipe. It installs under the current user's profile, creates Start Menu shortcut, optionally desktop shortcut, and preserves owner data on both upgrade and uninstall. No administrator installation is required; no autorun is added by the installer.
