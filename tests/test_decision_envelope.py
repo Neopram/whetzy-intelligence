@@ -2,6 +2,7 @@ import copy
 import sqlite3
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from wi.decision_envelope import decision_envelope_digest, validate_decision_envelope
