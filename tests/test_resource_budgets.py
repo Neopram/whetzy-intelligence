@@ -66,7 +66,9 @@ class ResourceBudgetTests(unittest.TestCase):
 
     def reserve(self, request_id="request-1", units=40):
         return self.budgets.reserve(request_id=request_id, actor_id="agent-1",
-            **self.scopes, period="2026-11-24", estimated_units=units)
+            provider=self.scopes["provider"], task_id=self.scopes["task"],
+            agent_id=self.scopes["agent"], department=self.scopes["department"],
+            period="2026-11-24", estimated_units=units)
 
     def test_budget_periods_are_iso_daily_or_monthly_and_unit_labels_are_explicit(self):
         self.configure()
@@ -104,7 +106,9 @@ class ResourceBudgetTests(unittest.TestCase):
         self.reserve(units=40)
         with self.assertRaises(ResourceBudgetDenied):
             self.budgets.reserve(request_id="request-2", actor_id="agent-1",
-                **self.scopes, period="2026-11-24", estimated_units=11)
+                provider=self.scopes["provider"], task_id=self.scopes["task"],
+                agent_id=self.scopes["agent"], department=self.scopes["department"],
+                period="2026-11-24", estimated_units=11)
 
     def test_settlement_is_immutable_and_overrun_is_recorded(self):
         self.configure()
@@ -269,7 +273,9 @@ class ResourceBudgetTests(unittest.TestCase):
             barrier.wait(timeout=10)
             try:
                 result = self.budgets.reserve(request_id=f"parallel-{index}",
-                    actor_id="agent-1", **self.scopes, period="2026-11-24",
+                    actor_id="agent-1", provider=self.scopes["provider"],
+                    task_id=self.scopes["task"], agent_id=self.scopes["agent"],
+                    department=self.scopes["department"], period="2026-11-24",
                     estimated_units=30)
                 outcome = ("reserved", result["request_id"])
             except ResourceBudgetDenied:
