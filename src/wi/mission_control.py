@@ -419,19 +419,70 @@ class Handler(BaseHTTPRequestHandler):
                             "SELECT status,COUNT(*) FROM task_queue WHERE mission_id=? GROUP BY status",
                             (mission_id,)).fetchall()}
                         queued_count=sum(task_status_counts.values())
+                        expected_tasks={task["task_id"]:task for task in plan_doc.get("tasks",[])}
+                        queue_rows=db.execute("""SELECT task_id,mission_id,title,department,assigned_agent_id,
+                            required_skill,payload_json,depends_on_json FROM task_queue WHERE mission_id=?""",
+                            (mission_id,)).fetchall()
+                        task_events=db.execute("""SELECT actor_id,domain,aggregate_id,correlation_id,payload_json
+                            FROM ledger_events WHERE event_type='task.queued' AND correlation_id=?
+                            ORDER BY event_id""",(mission_id,)).fetchall()
+                        approval_count=db.execute("SELECT COUNT(*) FROM mission_approvals WHERE mission_id=?",
+                            (mission_id,)).fetchone()[0]
+                        task_evidence_valid=(len(queue_rows)==len(expected_tasks)
+                            and {item["task_id"] for item in queue_rows}==set(expected_tasks)
+                            and len(task_events)==len(expected_tasks)
+                            and {item["aggregate_id"] for item in task_events}==set(expected_tasks))
+                        if task_evidence_valid:
+                            event_by_task={item["aggregate_id"]:item for item in task_events}
+                            for queued in queue_rows:
+                                task=expected_tasks[queued["task_id"]]
+                                event=event_by_task[queued["task_id"]]
+                                try:
+                                    task_payload=json.loads(queued["payload_json"])
+                                    event_payload=json.loads(event["payload_json"])
+                                    dependencies=json.loads(queued["depends_on_json"])
+                                except (TypeError,ValueError,KeyError):
+                                    task_evidence_valid=False; break
+                                if (queued["mission_id"]!=mission_id
+                                        or queued["title"]!=task["objective"]
+                                        or queued["department"]!=row["department"]
+                                        or queued["required_skill"]!=task["required_skill"]
+                                        or dependencies!=task.get("depends_on",[])
+                                        or not isinstance(task_payload,dict)
+                                        or task_payload.get("objective")!=task["objective"]
+                                        or task_payload.get("acceptance_criteria")!=task["acceptance_criteria"]
+                                        or task_payload.get("data_class")!=task["data_class"]
+                                        or task_payload.get("risk_level")!=task["risk_level"]
+                                        or task_payload.get("plan_digest")!=row["plan_digest"]
+                                        or event["actor_id"]!="FGT" or event["domain"]!=row["department"]
+                                        or event["correlation_id"]!=mission_id
+                                        or not isinstance(event_payload,dict)
+                                        or event_payload.get("mission_id")!=mission_id
+                                        or event_payload.get("plan_digest")!=row["plan_digest"]
+                                        or event_payload.get("assigned_agent_id")!=queued["assigned_agent_id"]
+                                        or event_payload.get("required_skill")!=task["required_skill"]
+                                        or event_payload.get("depends_on")!=task.get("depends_on",[])):
+                                    task_evidence_valid=False; break
+                                for evidence_key in ("skill_assessment_id","skill_score","skill_sample_size",
+                                        "skill_evidence_ref","skill_rubric_version","skill_runtime_version"):
+                                    if (evidence_key not in task_payload or evidence_key not in event_payload
+                                            or task_payload[evidence_key]!=event_payload[evidence_key]):
+                                        task_evidence_valid=False; break
+                                if not task_evidence_valid: break
                         if (mission is None or mission["status"] not in {"QUEUED","RUNNING","AWAITING_REVIEW","COMPLETED","PENDING","FAILED","BLOCKED","BLOCKED_RECONCILIATION","CANCELLED","RESERVED"}
                                 or mission["approval_ref"]!=row["approval_ref"]
                                 or approval is None or approval["mission_id"]!=mission_id
                                 or approval["approved_by"]!="FGT" or approval["action_digest"]!=row["plan_digest"]
+                                or approval_count!=1
                                 or len(dispatch_events)!=1 or dispatch_events[0]["actor_id"]!="FGT"
                                 or dispatch_events[0]["domain"]!=row["department"]
                                 or dispatch_events[0]["correlation_id"]!=mission_id
                                 or not isinstance(dispatch_payload,dict)
                                 or dispatch_payload.get("plan_digest")!=row["plan_digest"]
                                 or dispatch_payload.get("approval_ref")!=row["approval_ref"]
-                                or dispatch_payload.get("task_count")!=len(plan_doc.get("tasks",[]))
+                                or dispatch_payload.get("task_count")!=len(expected_tasks)
                                 or dispatch_payload.get("execution_started") is not False
-                                or queued_count!=len(plan_doc.get("tasks",[]))):
+                                or queued_count!=len(expected_tasks) or not task_evidence_valid):
                             self._send(409,"Dispatched mission state or queue evidence is inconsistent","text/plain; charset=utf-8"); return
                         dispatch_verified=True
                     else:
