@@ -345,6 +345,121 @@ class MissionPlanDispatcher:
             result["contract_digest"] = normalized_contract["contract_digest"]
         return result
 
+    def _verify_dispatched_replay(self, db: sqlite3.Connection, *, mission_id: str,
+                                  plan_row: sqlite3.Row, plan_doc: dict[str, Any],
+                                  owner_id: str, approval_ref: str) -> dict[str, Any]:
+        """Prove that a replay refers to the exact durable dispatch already committed."""
+        required_tables = {"missions", "mission_approvals", "task_queue", "ledger_events"}
+        present = {item[0] for item in db.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'")}
+        if not required_tables.issubset(present):
+            raise PermissionError("Dispatched mission replay evidence schema is incomplete")
+
+        mission = db.execute(
+            "SELECT status,approval_ref FROM missions WHERE mission_id=?", (mission_id,)
+        ).fetchone()
+        approvals = db.execute(
+            """SELECT approval_ref,mission_id,approved_by,action_digest
+               FROM mission_approvals WHERE mission_id=?""", (mission_id,)
+        ).fetchall()
+        if (mission is None or mission["status"] not in {
+                "QUEUED", "RUNNING", "AWAITING_REVIEW", "COMPLETED", "PENDING",
+                "FAILED", "BLOCKED", "BLOCKED_RECONCILIATION", "CANCELLED", "RESERVED"}
+                or mission["approval_ref"] != approval_ref
+                or plan_row["approval_ref"] != approval_ref
+                or len(approvals) != 1
+                or approvals[0]["approval_ref"] != approval_ref
+                or approvals[0]["mission_id"] != mission_id
+                or approvals[0]["approved_by"] != owner_id
+                or approvals[0]["action_digest"] != plan_row["plan_digest"]):
+            raise PermissionError("Dispatched mission approval projection is inconsistent")
+
+        dispatch_events = db.execute(
+            """SELECT actor_id,domain,correlation_id,payload_json FROM ledger_events
+               WHERE aggregate_id=? AND event_type='mission.plan.dispatched'
+               ORDER BY event_id""", (mission_id,)
+        ).fetchall()
+        try:
+            dispatch_payload = json.loads(dispatch_events[0]["payload_json"]) if len(dispatch_events) == 1 else None
+        except (TypeError, ValueError):
+            dispatch_payload = None
+        expected_tasks = {task["task_id"]: task for task in plan_doc.get("tasks", [])}
+        if (not isinstance(dispatch_payload, dict) or len(dispatch_events) != 1
+                or dispatch_events[0]["actor_id"] != owner_id
+                or dispatch_events[0]["domain"] != plan_row["department"]
+                or dispatch_events[0]["correlation_id"] != mission_id
+                or dispatch_payload.get("plan_digest") != plan_row["plan_digest"]
+                or dispatch_payload.get("approval_ref") != approval_ref
+                or dispatch_payload.get("task_count") != len(expected_tasks)
+                or dispatch_payload.get("execution_started") is not False):
+            raise PermissionError("Dispatched mission ledger evidence is inconsistent")
+
+        queue_rows = db.execute(
+            """SELECT task_id,mission_id,title,department,assigned_agent_id,required_skill,
+                      status,payload_json,depends_on_json
+               FROM task_queue WHERE mission_id=?""", (mission_id,)
+        ).fetchall()
+        if (len(queue_rows) != len(expected_tasks)
+                or {item["task_id"] for item in queue_rows} != set(expected_tasks)):
+            raise PermissionError("Dispatched mission task queue does not match the canonical plan")
+
+        queued_events = db.execute(
+            """SELECT actor_id,domain,aggregate_id,correlation_id,payload_json
+               FROM ledger_events WHERE event_type='task.queued' AND correlation_id=?
+               ORDER BY event_id""", (mission_id,)
+        ).fetchall()
+        if (len(queued_events) != len(expected_tasks)
+                or {item["aggregate_id"] for item in queued_events} != set(expected_tasks)):
+            raise PermissionError("Dispatched mission task ledger evidence is incomplete or duplicated")
+        event_by_task = {item["aggregate_id"]: item for item in queued_events}
+
+        status_counts: dict[str, int] = {}
+        for queued in queue_rows:
+            task = expected_tasks[queued["task_id"]]
+            try:
+                payload = json.loads(queued["payload_json"])
+                event_payload = json.loads(event_by_task[queued["task_id"]]["payload_json"])
+                dependencies = json.loads(queued["depends_on_json"])
+            except (TypeError, ValueError, KeyError) as exc:
+                raise PermissionError("Dispatched task evidence contains malformed JSON") from exc
+            event = event_by_task[queued["task_id"]]
+            expected_dependencies = task.get("depends_on", [])
+            if (queued["mission_id"] != mission_id
+                    or queued["title"] != task["objective"]
+                    or queued["department"] != plan_row["department"]
+                    or queued["required_skill"] != task["required_skill"]
+                    or dependencies != expected_dependencies
+                    or not isinstance(payload, dict)
+                    or payload.get("objective") != task["objective"]
+                    or payload.get("acceptance_criteria") != task["acceptance_criteria"]
+                    or payload.get("data_class") != task["data_class"]
+                    or payload.get("risk_level") != task["risk_level"]
+                    or payload.get("plan_digest") != plan_row["plan_digest"]
+                    or payload.get("depends_on") not in (None, expected_dependencies)
+                    or event["actor_id"] != owner_id
+                    or event["domain"] != plan_row["department"]
+                    or event["correlation_id"] != mission_id
+                    or not isinstance(event_payload, dict)
+                    or event_payload.get("mission_id") != mission_id
+                    or event_payload.get("plan_digest") != plan_row["plan_digest"]
+                    or event_payload.get("assigned_agent_id") != queued["assigned_agent_id"]
+                    or event_payload.get("required_skill") != task["required_skill"]
+                    or event_payload.get("depends_on") != expected_dependencies):
+                raise PermissionError("Dispatched task row or task.queued evidence does not match the plan")
+            for key in ("skill_assessment_id", "skill_score", "skill_sample_size",
+                        "skill_evidence_ref", "skill_rubric_version", "skill_runtime_version"):
+                if not payload.get(key) or payload.get(key) != event_payload.get(key):
+                    raise PermissionError("Dispatched task skill evidence does not match its ledger event")
+            status_counts[queued["status"]] = status_counts.get(queued["status"], 0) + 1
+
+        return {
+            "task_count": len(expected_tasks),
+            "task_status_counts": status_counts,
+            "mission_status": mission["status"],
+            "execution_started": any(status not in {"QUEUED", "CANCELLED"}
+                                     for status in status_counts),
+        }
+
     def approve_and_dispatch(self, *, mission_id: str, plan_digest: str,
                              approval_ref: str, owner_sessions: Any,
                              owner_session: str) -> dict[str, Any]:
@@ -421,10 +536,16 @@ class MissionPlanDispatcher:
             task_by_id = {task["task_id"]: task for task in doc["tasks"]}
             if row["status"] == "DISPATCHED":
                 if row["approval_ref"] == approval_ref:
-                    count = db.execute("SELECT COUNT(*) FROM task_queue WHERE mission_id=?",
-                                       (mission_id,)).fetchone()[0]
+                    replay = self._verify_dispatched_replay(
+                        db, mission_id=mission_id, plan_row=row, plan_doc=doc,
+                        owner_id=owner_id, approval_ref=approval_ref)
                     return {"mission_id": mission_id, "status": "QUEUED",
-                            "task_count": count, "dispatched": True, "idempotent_replay": True}
+                            "task_count": replay["task_count"], "dispatched": True,
+                            "idempotent_replay": True,
+                            "mission_status": replay["mission_status"],
+                            "task_status_counts": replay["task_status_counts"],
+                            "execution_started": replay["execution_started"],
+                            "approval_ref": approval_ref}
                 raise ValueError("Plan has already been dispatched under another approval")
             if row["status"] != "AWAITING_APPROVAL":
                 raise ValueError("Plan is not awaiting approval")
