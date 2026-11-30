@@ -797,3 +797,11 @@ Se conserva como **último baseline histórico no reestimado** el rango 145–23
 6. Recalcular estados de scorecard solo con evidencia ejecutada y aceptación independiente.
 
 **Verificación:** inspección de fuentes y diffs GitHub. No se ejecutaron tests ni runtime, no se desplegó, no se tocó el repositorio Whetzy y no se cambió `main`.
+
+
+### 32A. CI del SHA de auditoría
+
+- PR #52 head `48a3f79db4115eb23d93853dfcc3998a274b041f`: Actions run `46326451187`, evento `pull_request`, conclusión `failure`.
+- El run duró aproximadamente tres segundos; ambos jobs aparecen completados con `steps=null` en la respuesta disponible y no hay logs accesibles.
+- Clasificación: `WORKFLOW_FAILURE_CAUSE_UNOBSERVABLE`. No afirmar que fallaron las aserciones; tampoco atribuirlo a runner allocation sin metadata que lo demuestre.
+- No se ejecutaron tests localmente en esta auditoría. El PR sigue Draft/unmerged.
