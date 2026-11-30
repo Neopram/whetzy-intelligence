@@ -22,6 +22,7 @@ Complete WI scope; adaptive evidence-led execution; preserve-first; initial audi
 7. Added PHOENIX_W2_ROUTE_AND_MISSION_LIFECYCLE_REVIEW_2026-11-30.md with the detailed adversarial review of POST routing, PR #47 idempotency, PR #49–#51 trust boundary, and JARVIS intent/dispatch gap.
 8. Added PHOENIX_W1_DOCUMENT_AUTHORITY_AND_SUPERSESSION_LEDGER_2026-11-30.md and indexed it. It reconciles the high-impact Hours/scorecard, W0 snapshot, Whetzy, Mission Control, JARVIS, GDI, AOS, technology and deployment reports; explicitly marks W1 as partial rather than claiming all 347 Markdown files were reviewed.
 9. Confirmed PR #48 and #52 both modify Horas/trabajo.md and docs/INDEX.md; treat them as one combined documentation review set. Confirmed PR #50/#51 overlap on the Mission Control POST boundary; do not merge both unchanged.
+10. Added PHOENIX_W2_MISSION_CONTROL_ROUTE_INVENTORY_2026-11-30.md: exact-main raw literal counts (139 GET, 191 POST, 301 union), handler auth order, Whetzy/JARVIS route slices, UI/test string cross-check and normalization limitations. Ten test-only strings were classified as seven dynamic-prefix examples and three intentional KnowledgeStore negative tests; no missing route inferred.
 7. Confirmed all 135 ID-bearing HTML buttons have source-level bindings across app.js and wealth-capital.js; six navigation buttons use delegated/class listeners. This is wiring evidence, not E2E proof.
 8. Identified the JARVIS gap: structured MissionContract validation/dispatch exists, but the pure builder explicitly does not parse natural language or call a model; no shipped UI script references the contract/plan/dispatch endpoints.
 9. Identified main's deterministic proposal retry collision; PR #47 proposes exact, digest-checked idempotent replay.
@@ -32,7 +33,7 @@ Complete WI scope; adaptive evidence-led execution; preserve-first; initial audi
 ## Current findings
 
 - PHX-W0-01: main W0 reconciliation document's opening snapshot is stale; PR #48 contains a refresh.
-- PHX-W2-01: historical 198-route matrix is pinned to older source; current main has 139 GET-side and 191 POST-side unique `/api/` string literals (301 unique strings combined), including exact paths, prefixes and references; this is not a normalized route count. Regenerate with a source-aware extractor.
+- PHX-W2-01: historical 198-route matrix is pinned to older source. Current-main raw scan has 139 GET, 191 POST and 301 combined unique `/api/` string literals; the new W2 inventory documents method guards, auth order and limits. It is not a normalized route count; AST/control-flow extraction remains open.
 - PHX-W2-02: UI/API/service/test behavioral crosswalk remains incomplete despite source-level button wiring.
 - PHX-SEC-01: first fallthrough claim withdrawn after full do_POST trace. The positive Owner mutation allowlist returns 405 for unsupported Whetzy paths before the generic fallback. PR #50/#51 namespace guards are defense-in-depth; #51 additionally proposes a new FGT source-read route.
 - PHX-MISSION-01: identical JARVIS proposal retry collides after successful persistence; PR #47 proposes exact replay verification.
