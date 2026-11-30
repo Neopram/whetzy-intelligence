@@ -6,6 +6,14 @@ This index separates live operational guidance from architecture, domain specifi
 - [JARVIS Founder Direct Line and Mission Workbench](WI_JARVIS_FOUNDER_DIRECT_LINE_AND_MISSION_WORKBENCH_2026-11-30.md) — virtual FGT-only source endpoint, structured MissionContract/plan preview, explicit dispatch boundary and remaining acceptance gaps.
 - [JARVIS Mission Lifecycle Read Projection](WI_JARVIS_MISSION_LIFECYCLE_PROJECTION_2026-11-30.md) — FGT-only, read-only task progress projection with independent acceptance evidence and explicit stale-parent reporting.
 - [W0 live main reconciliation](WI_W0_LIVE_MAIN_RECONCILIATION_2026-11-30.md) — exact `main` SHA, PR/CI state, distinct roadmap crosswalks, acceptance-registry limitations, Whetzy read-only boundary, and ordered continuation backlog. This is the current repository snapshot; historical scorecards are not retroactively recalculated.
+- [PHOENIX adaptive audit and safe evolution programme](PHOENIX_ADAPTIVE_AUDIT_AND_EVOLUTION_PROGRAM_2026-11-30.md) — binding scope, preservation rules, adversarial roles, evidence model, phase gates and continuity protocol.
+- [PHOENIX initial W0–W2 findings](PHOENIX_W0_W2_INITIAL_FINDINGS_2026-11-30.md) — exact-main baseline, PR reconciliation, first documentation/source findings and adaptive next batch.
+- [PHOENIX continuation handoff](PHOENIX_CONTINUATION_HANDOFF_2026-11-30.md) — durable continuation state, completed work, active findings, safety limits and next bounded batch.
+- [PHOENIX W2 route and mission lifecycle review](PHOENIX_W2_ROUTE_AND_MISSION_LIFECYCLE_REVIEW_2026-11-30.md) — adversarial review of POST routing, Whetzy boundary, proposal idempotency and JARVIS intent-to-dispatch.
+- [PHOENIX W2 Mission Control route inventory](PHOENIX_W2_MISSION_CONTROL_ROUTE_INVENTORY_2026-11-30.md) — GET/POST path-literal baseline, authentication order, route slices, UI/test cross-check and normalization limits.
+- [PHOENIX W3 JARVIS mission lifecycle review](PHOENIX_W3_JARVIS_MISSION_LIFECYCLE_REVIEW_2026-11-30.md) — Founder Direct Line to MissionContract, plan, dispatch, runtime, artifact/review and mission-closure gaps.
+- [PHOENIX W4 NÉMESIS adversarial campaign](PHOENIX_W4_NEMESIS_ADVERSARIAL_CAMPAIGN_2026-11-30.md) — synthetic adversarial test design across HTTP, Whetzy, dispatch, runtime, review, mission closure and JARVIS authority.
+- [PHOENIX W1 document authority and supersession ledger](PHOENIX_W1_DOCUMENT_AUTHORITY_AND_SUPERSESSION_LEDGER_2026-11-30.md) — current-main authority rules, stale/historical report dispositions, PR dependencies and explicit coverage limits.
 - [Machine-readable exact-main snapshot](../config/wi_current_main_snapshot_2026-11-30.json) — repository, PR, CI, acceptance-baseline and activation state with explicit non-promotion rules.
 
 - [GDI-00B Runtime reviewer composition and authenticated evidence review](WI_GDI_00B_RUNTIME_REVIEWER_COMPOSITION_AND_EVIDENCE_REVIEW_2026-11-29.md)
