@@ -73,7 +73,7 @@ No model provider, external research provider, Whetzy connector, wallet, payment
 
 - Coordination unit tests: configured FGT Owner can create a virtual JARVIS source message; non-FGT Owner and agent principals are denied, including an agent with cross-department messaging; non-`MESSAGE` types and cross-thread correlation are rejected.
 - Mission Control HTTP test: authenticated Owner can create and read back a JARVIS source message through the existing coordination route.
-- Mission Control HTTP integration: the JARVIS MissionPlan proposal route verifies FGT identity, persists an inert plan with no queued tasks, rejects a non-FGT Owner, and returns 503 when prepared services are absent.
+- Mission Control HTTP integration: the JARVIS MissionPlan proposal route verifies FGT identity, persists an inert plan with no queued tasks, rejects a non-FGT Owner, and returns 503 when prepared services are absent. The test uses a test-double ExecutiveAuthority for route composition and the real MissionPlanDispatcher; it does not certify production RuntimeHost attachment or live ExecutiveAuthority behavior.
 - Existing MissionContract and MissionPlan bridge tests continue to define the structured proposal and inert-plan behavior.
 
 Tests are authored, NOT EXECUTED. No browser E2E or exact-SHA execution is claimed.
