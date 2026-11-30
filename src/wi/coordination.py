@@ -69,8 +69,15 @@ class CoordinationFabric:
         if not isinstance(refs,list) or len(refs)>30 or any(not isinstance(x,str) or not x.strip() or len(x)>500 for x in refs):
             raise ValueError("Invalid evidence references")
         directory=self.agent_directory()
-        if recipient_id!=self.owner_id and recipient_id not in directory:raise ValueError("Unknown recipient")
-        if not self._can_reach(p,recipient_id,directory):raise CoordinationDenied("Recipient is outside this principal's communication compartments")
+        if recipient_id=="JARVIS":
+            # JARVIS is a virtual Founder Direct Line endpoint, not an agent profile
+            # or worker. Only the configured constitutional Owner may create its
+            # immutable source request; no agent inbox or runtime session is implied.
+            if p.get("role")!="OWNER" or sender!=self.owner_id:
+                raise CoordinationDenied("Only the configured constitutional Owner may address JARVIS")
+        else:
+            if recipient_id!=self.owner_id and recipient_id not in directory:raise ValueError("Unknown recipient")
+            if not self._can_reach(p,recipient_id,directory):raise CoordinationDenied("Recipient is outside this principal's communication compartments")
         thread=correlation_id or message_id
         payload={"correlation_id":thread,"sender_id":sender,"recipient_id":recipient_id,
             "message_type":message_type,"priority":priority,"subject":subject,"body":body,
