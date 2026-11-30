@@ -221,5 +221,23 @@
     "do_not_promote_source_integration_to_operational": true,
     "exact_sha_verification_required": true,
     "external_credentials_and_owner_host_actions_are_separate_gates": true
+  },
+  "ci_observation": {
+    "run_id": 46326451187,
+    "event": "pull_request",
+    "head_sha": "48a3f79db4115eb23d93853dfcc3998a274b041f",
+    "conclusion": "failure",
+    "jobs": [
+      {
+        "name": "Build private control-plane image",
+        "steps": null
+      },
+      {
+        "name": "Unified WI verification",
+        "steps": null
+      }
+    ],
+    "classification": "WORKFLOW_FAILURE_CAUSE_UNOBSERVABLE",
+    "note": "Run completed in approximately three seconds. The accessible jobs payload has null step details and no logs. Do not claim verifier/test assertions passed or failed; do not infer runner allocation failure without runner metadata."
   }
 }
