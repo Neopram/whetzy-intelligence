@@ -12,8 +12,6 @@
   "programme_branch": {
     "name": "program/phoenix-adaptive-audit-2026-11-30",
     "base_sha": "d9b7c076606086d26bfb819629fb058b9ece387a",
-    "programme_plan_commit": "a72a358215bd598960636011fa70bdd44b52d978",
-    "initial_findings_commit": "50831a09bca347de98ed61609eea745d83c8bce0",
     "index_update_commit": "1bc0869b79d9fc973c80d9fe8a66ed113d4d2a63",
     "draft_pr_number": 55,
     "draft_pr_url": "https://github.com/Neopram/whetzy-intelligence/pull/55",
