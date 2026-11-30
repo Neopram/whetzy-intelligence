@@ -934,3 +934,37 @@ Se conserva como **último baseline histórico no reestimado** el rango 145–23
 - Actions run `46326513022` para el head intermedio `5d8e0b76a8ca2eeff500b3551e98517e7772f3e5`: conclusión `failure`; ambos jobs devolvieron `steps=null` y `logs_url=null`.
 - El último head de la rama tras la nota 32A/32B es `53572f4414f46df0c27d74a711ce35d47560b6ea`; no se observó un Actions run asociado a ese SHA en la consulta realizada.
 - La causa de ambos fallos continúa sin ser observable. No clasificar como assertion failure ni como runner allocation sin metadata.
+
+
+## 33. WI model competence and selection protocol — 2026-11-30
+
+**Branch:** `research/model-competence-benchmark-2026-11-30`  
+**Base:** `main@d9b7c076606086d26bfb819629fb058b9ece387a`  
+**Status:** protocol and machine-readable benchmark contract authored; review required.
+
+### Why
+The institution must not depend on one model or assume the current assistant is sufficient. Public rankings are candidate-discovery evidence, not proof on WI. The previous subjective global maturity percentage is not a defensible substitute for workload-specific evaluation.
+
+### Deliverables
+- `docs/WI_MODEL_COMPETENCE_AND_SELECTION_PROTOCOL_2026-11-30.md`: model-agnostic role portfolio, candidate set, seven WI workload categories, evidence-based scoring, non-compensable safety gates, promotion thresholds, routing policy and hardware/no-spend constraints.
+- `config/model_benchmark_suite.json`: versioned machine-readable benchmark contract with eight unverified candidates, 35 held-out tasks, three repetitions, weighted dimensions and promotion gates.
+- Documentation index updated.
+
+### Repository facts incorporated
+- Current `config/model_catalog.json` candidates remain disabled and have no verified terms/quota/benchmark evidence.
+- `src/wi/providers.py` currently supports fixed OpenAI-compatible endpoints for GroqCloud, OpenRouter, Gemini and loopback Ollama.
+- Current model adapters declare PUBLIC-only data handling, including local Ollama; internal/private data is not approved.
+- No provider/model was enabled, no credentials/accounts/quota were configured, and no benchmark or runtime was executed.
+
+### Verification
+- JSON contract was parsed and statically checked: 8 candidates, 7 workloads, 35 tasks, weights sum to 100.
+- Added `tests/test_model_benchmark_suite.py` with six deterministic contract regressions covering disabled execution, unverified candidates, PUBLIC/SYNTHETIC-only data, workload shape, staged free-quota execution and promotion gates. Tests are AUTHORED / NOT EXECUTED. The execution plan uses a 7-task pilot and reserves the 105-run full suite for at most three finalists.
+- No model benchmark run, provider invocation, or exact-SHA acceptance is claimed. No main changes and no external model provider was contacted. Draft PR only.
+
+
+### Candidate catalogue correction — 2026-11-30
+An earlier draft candidate list used unverified Gemini labels "Gemini 4 Neon" and "Gemini 4 Carbon". These have been withdrawn. The benchmark contract now records official catalogue identifiers for GPT-6.2 Astra/Sol, Claude Opus 5.5/Fable 5.2, Gemini 3.8 Flash/Gemini 3.1 Pro Preview, and DeepSeek V4.1 Flash's current API alias `deepseek-flash`. All remain discovery-only, access-unverified, disabled and unbenchmarked. Official provider documentation was checked; model aliases/availability must be revalidated at execution time.
+
+
+### Correction to Gemini candidate correction — 2026-11-30
+A subsequent direct check of Google's current AI Studio and pricing documentation confirmed that Gemini 4 Neon (`gemini-4-neon`) and Gemini 4 Carbon (`gemini-4-carbon`) are official models. The prior correction that withdrew these names was incorrect and is superseded. The candidate suite now includes Gemini 4 Neon, Gemini 4 Carbon, Gemini 4 Hydrogen and Gemini 3.8 Flash. Google free-tier eligibility differs by model; the companion dossier records no-spend/privacy restrictions. No provider access or model run has been verified.
