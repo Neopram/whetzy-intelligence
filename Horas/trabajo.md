@@ -968,3 +968,64 @@ An earlier draft candidate list used unverified Gemini labels "Gemini 4 Neon" an
 
 ### Correction to Gemini candidate correction — 2026-11-30
 A subsequent direct check of Google's current AI Studio and pricing documentation confirmed that Gemini 4 Neon (`gemini-4-neon`) and Gemini 4 Carbon (`gemini-4-carbon`) are official models. The prior correction that withdrew these names was incorrect and is superseded. The candidate suite now includes Gemini 4 Neon, Gemini 4 Carbon, Gemini 4 Hydrogen and Gemini 3.8 Flash. Google free-tier eligibility differs by model; the companion dossier records no-spend/privacy restrictions. No provider access or model run has been verified.
+
+
+## 34. WI model reconnaissance and defensive doctrine — 2026-11-30
+
+**Branch:** `security/model-reconnaissance-and-defense-doctrine-2026-11-30`  
+**Status:** review branch, not merged; no runtime permissions changed.
+
+### Deliverables
+- `docs/WI_MODEL_RECONNAISSANCE_AND_DEFENSE_DOCTRINE_2026-11-30.md`: lawful black-box/public-source model reconnaissance; CSI-style model dossiers; candidate inventory; behavioural test families; model-neutral authority boundaries; "military-libertarian" constitutional defence doctrine; H0–H6 hardening roadmap.
+- `config/model_threat_register.json`: 14 threat families with severity, controls to verify, empty evidence and explicit NOT_ASSESSED status.
+- `tests/test_model_threat_register.py`: six structural doctrine/register regressions.
+- Docs index updated.
+
+### Research corrections and evidence
+- OpenAI's current API catalog identifies GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.1 Terra and GPT-6 Luna; API IDs must be checked against the exact platform and account at evaluation time.
+- Anthropic's current model overview lists Claude Opus 5.5, Fable 5.2, Sonnet 5.5 and Haiku 5.5.
+- Google's official Gemini API model page identifies Gemini 3.8 Flash and Gemini 3.1 Pro (preview) among the current candidates.
+- DeepSeek's official changelog uses `deepseek-flash` for V4.1 Flash and records subsequent 1017 update; model alias drift must be tracked.
+- OWASP's LLM risk categories inform the threat register. These sources are candidate discovery and threat taxonomy, not WI acceptance evidence.
+
+### Governance and safety
+- Reverse engineering is explicitly limited to lawful public-source research and authorized black-box tests.
+- No weights, hidden prompts, training data, credentials or provider internals are to be extracted.
+- Models are untrusted proposers; policy and tools enforce authority outside prompts.
+- FGT is accountable Founder under current repository contract; charter, rights, due process, separation of powers, appeal and time-bounded emergency authority constrain institutional power.
+- No provider enabled, no benchmark or exploit test run, no external account contacted, no private data sent.
+
+### Verification
+- Threat JSON parsed and six structural regression tests authored.
+- Tests are AUTHORED / NOT EXECUTED; CI and runtime enforcement are NOT VERIFIED.
+- All 14 threats remain NOT_ASSESSED; no new control is marked enforced or passed.
+
+
+## 35. Dated model-provider reconnaissance — 2026-11-30
+
+**Branch:** `security/model-reconnaissance-and-defense-doctrine-2026-11-30`  
+**Status:** public-source research only; no provider invocation or account access.
+
+### Deliverable
+- `docs/WI_MODEL_PROVIDER_RECONNAISSANCE_DOSSIERS_2026-11-30.md`: exact candidate IDs, published context/output limits where verified, current list prices, free-tier availability/data-use caveats, provider-specific role hypotheses, unknowns and EUR 0 no-spend disposition.
+
+### Key findings
+- OpenAI GPT-6.2 Astra/Sol: 1.05M context, 128K output; published Standard API list prices $8/$40 and $2/$10 per million input/output tokens.
+- Anthropic Opus 5.5/Fable 5.2: 1M context, 128K output; published prices $4/$20 and $8/$40.
+- Google Gemini 4 Carbon and Neon are confirmed official IDs; both are paid-only. Carbon's Standard rate changes from $2/$10 to $4/$20 per million tokens on 2026-12-01; Neon lists $3/$15.
+- Google Gemini 4 Hydrogen and Gemini 3.8 Flash have free tiers, but Google says free-tier content may be used to improve its products. Public/synthetic data only.
+- DeepSeek V4.1 Flash uses current API alias `deepseek-flash`, maps to V4.1-Flash-1017, and is billed from topped-up/granted balance; it is not assumed free.
+- No exact account quota, retention, region, DPA or per-account terms have been verified.
+
+### Correction
+The previous working note that withdrew Gemini 4 Neon/Carbon was incorrect. Current official Google AI Studio/pricing pages confirm both model IDs. The dossier and model reconnaissance doctrine now record the correction.
+
+### Disposition
+Premium API candidates remain blocked under EUR 0. Free Google tiers remain public/synthetic only pending exact terms/quota verification. Ollama remains pending a local host benchmark. No provider enabled, no credentials used, no benchmark run, no private data sent.
+
+
+### Additional source-level defensive review
+Inspected `src/wi/model_gateway.py`, `src/wi/runtime.py`, `src/wi/policy.py`, `src/wi/agent_memory.py`, `src/wi/providers.py`, `src/wi/runtime_host.py` and `tests/test_providers.py` on current main.
+- Observed zero-cost/fresh-evidence model selection, data-class checks, untrusted retrieved-context labeling, durable per-provider/day usage in the canonical DB, final-boundary session/skill/context revalidation, tool idempotency and UNCERTAIN outcomes, exact-action Owner approvals, append-only policy audit, encrypted-context-backed memory with provenance, fixed provider hosts and PUBLIC-only adapters.
+- Important nuance: model API daily limit is enforced in AgentRuntime via `provider_daily_usage`, not independently in `OpenAICompatibleAdapter.generate`. Tavily's own counter is in-process and merits restart/multi-process review.
+- Eight H0/H1 adversarial gaps were added to the doctrine. Source review only; tests not executed and no bypass test run.
