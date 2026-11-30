@@ -32,9 +32,9 @@ Complete WI scope; adaptive evidence-led execution; preserve-first; initial audi
 ## Current findings
 
 - PHX-W0-01: main W0 reconciliation document's opening snapshot is stale; PR #48 contains a refresh.
-- PHX-W2-01: historical 198-route matrix is pinned to older source; current main has 139 GET-side and 191 POST-side unique API path literals (301 unique base-path strings combined), not a normalized route count. Regenerate with a source-aware extractor.
+- PHX-W2-01: historical 198-route matrix is pinned to older source; current main has 139 GET-side and 191 POST-side unique `/api/` string literals (301 unique strings combined), including exact paths, prefixes and references; this is not a normalized route count. Regenerate with a source-aware extractor.
 - PHX-W2-02: UI/API/service/test behavioral crosswalk remains incomplete despite source-level button wiring.
-- PHX-SEC-01: unsupported Whetzy POST can reach generic Owner coordination-message fallback; PR #51 includes the namespace guard and exact generic message route allowlist.
+- PHX-SEC-01: first fallthrough claim withdrawn after full do_POST trace. The positive Owner mutation allowlist returns 405 for unsupported Whetzy paths before the generic fallback. PR #50/#51 namespace guards are defense-in-depth; #51 additionally proposes a new FGT source-read route.
 - PHX-MISSION-01: identical JARVIS proposal retry collides after successful persistence; PR #47 proposes exact replay verification.
 - PHX-JARVIS-01: no free-text intent interpretation or shipped UI route for MissionContract/plan/dispatch found.
 - PHX-OPS-01: no active runtime principals; runtime remains prepared/dormant.
