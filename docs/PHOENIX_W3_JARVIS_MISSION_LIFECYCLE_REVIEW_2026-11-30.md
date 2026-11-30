@@ -222,3 +222,27 @@ The four new PR tests cover identical retry, changed-content collision, tampered
 - No task was dispatched and no message was sent.
 - No test or browser E2E was executed.
 - All source statements are static inspection at the pinned main SHA; no operational behavior is claimed.
+
+## 9. Candidate PR review update — JARVIS workbench and provenance continuity (2026-11-30)
+
+The current-main conclusions above remain valid for the pinned baseline. A later candidate, PR #58 (`feat/jarvis-owner-mission-workbench-2026-11-30`), now adds a substantial UI/API slice without changing main:
+
+- A virtual JARVIS recipient restricted to the FGT Owner; it is not a runtime agent or model.
+- A structured human-authored MissionContract/task-DAG workbench with explicit digest review and separate FGT dispatch.
+- FGT-only saved-plan list/detail reads and browser reload recovery for pending and dispatched plans.
+- Clear UI language distinguishing proposal persistence, queueing and worker execution.
+
+This closes part of the previously identified UI wiring gap. It does **not** add natural-language interpretation, ambiguity extraction, model-backed planning, automatic worker startup, task-result aggregation or parent mission closure. The correct label remains **structured human-authored workbench**, not autonomous JARVIS.
+
+### Additional adversarial findings
+
+1. **Count-only queue recovery was insufficient.** PR #58's initial saved-plan detail read compared only the number of queued rows with the number of planned tasks. It could not prove that the exact task IDs, payloads, dependencies, assignments and `task.queued` events corresponded to the plan. The candidate was strengthened to compare the exact task set and per-task queue/ledger evidence, and a tampered-plan-digest regression was added.
+2. **Founder source provenance could drift after proposal.** MissionContract preparation verifies the original `coordination_messages` row digest and matching `coordination.message_sent` event. The dispatcher previously validated only the stored contract snapshot and proposal event at later approval time; it did not re-read the source message row. A database-level body mutation after proposal could therefore leave the stored snapshot looking valid at dispatch. PR #47 now revalidates the original FGT/JARVIS message row, recomputed digest and matching source event inside the same dispatch transaction. PR #58's saved-plan detail route also revalidates that source row before presenting a plan as recoverable.
+3. **Dispatch replay could overstate the current state.** The previous replay path could return `QUEUED` based on plan status and approval reference without rechecking the durable approval, dispatch event, exact task rows and per-task ledger evidence. PR #47 now verifies these records before returning idempotent replay and includes current mission/task state in the response.
+
+### Candidate disposition
+
+- PR #47: updated proposal/dispatch idempotency and provenance revalidation; tests authored, NOT EXECUTED.
+- PR #58: updated saved-plan queue and source-provenance recovery checks; tests authored, NOT EXECUTED.
+- Both remain OPEN / DRAFT / unmerged. Recommended order if later accepted: review and verify #47 first, then verify #58 against the resulting main; #58 does not modify `mission_plan_dispatcher.py`, so it should not duplicate the dispatcher patch.
+- Exact-SHA local verification, browser E2E, concurrency/fault injection, independent review and FGT acceptance remain open.
