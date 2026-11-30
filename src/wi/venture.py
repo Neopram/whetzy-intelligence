@@ -238,20 +238,39 @@ class VentureFoundry:
                     "owner_approval_ref":evidence_ref if target=="APPROVED_PILOT" else None})
         return self.get(venture_id) | {"event_id":event.event_id}
 
-    def get(self, venture_id: str) -> dict[str, Any]:
-        """Return a venture dossier with its stage and evidence links."""
-        with self._connect() as db:
+    def get(self, venture_id: str, *,
+            _connection: sqlite3.Connection | None = None) -> dict[str, Any]:
+        """Return a venture dossier, optionally within a caller-owned transaction."""
+        if _connection is not None:
+            if not isinstance(_connection, sqlite3.Connection) or not _connection.in_transaction:
+                raise PermissionError("Transactional venture read requires an active caller-owned transaction")
+            main_db = _connection.execute("PRAGMA database_list").fetchone()
+            if main_db is None or Path(main_db[2]).resolve() != Path(self.database).resolve():
+                raise PermissionError("Venture read transaction must use the canonical foundry database")
+            db = _connection
             db.row_factory = sqlite3.Row
             row = db.execute("SELECT * FROM ventures WHERE venture_id=?", (venture_id,)).fetchone()
-        if row is None:
-            raise KeyError(venture_id)
-        result = dict(row)
-        result["evidence_refs"] = json.loads(result.pop("evidence_refs_json"))
-        with self._connect() as db:
-            db.row_factory = sqlite3.Row
+            if row is None:
+                raise KeyError(venture_id)
+            result = dict(row)
+            result["evidence_refs"] = json.loads(result.pop("evidence_refs_json"))
             decisions = db.execute("""SELECT from_stage,to_stage,governance_docket_id,
                 governance_decision_digest,evidence_ref,decided_by,decided_at
                 FROM venture_governance_decisions WHERE venture_id=? ORDER BY decision_id""",
                 (venture_id,)).fetchall()
-        result["governance_decisions"] = [dict(item) for item in decisions]
+            result["governance_decisions"] = [dict(item) for item in decisions]
+            return result
+
+        with self._connect() as db:
+            db.row_factory = sqlite3.Row
+            row = db.execute("SELECT * FROM ventures WHERE venture_id=?", (venture_id,)).fetchone()
+            if row is None:
+                raise KeyError(venture_id)
+            result = dict(row)
+            result["evidence_refs"] = json.loads(result.pop("evidence_refs_json"))
+            decisions = db.execute("""SELECT from_stage,to_stage,governance_docket_id,
+                governance_decision_digest,evidence_ref,decided_by,decided_at
+                FROM venture_governance_decisions WHERE venture_id=? ORDER BY decision_id""",
+                (venture_id,)).fetchall()
+            result["governance_decisions"] = [dict(item) for item in decisions]
         return result
