@@ -85,7 +85,7 @@ Read these first when reviewing the live implementation or deciding whether a ch
 - [Clearance and compartmental security](CLEARANCE_AND_COMPARTMENTAL_SECURITY.md)
 - [Founder-gated release readiness](FOUNDER_GATED_RELEASE_READINESS.md)
 - [Independent review and quality assurance](INDEPENDENT_REVIEW_QUALITY_ASSURANCE.md)
-- [Architecture decision records](adr/) — numbered decisions that explain durable design constraints.
+- [Architecture decision records](../adr/README.md) — numbered decisions that explain durable design constraints.
 
 ## Runtime, agents and institutional services
 
@@ -233,7 +233,7 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [WI-AOS master reconciliation](WI_AGENT_OPERATING_SYSTEM_MASTER_RECONCILIATION_2026-11-29.md) — point-by-point source reconciliation of all 16 proposed capabilities, existing code owners, implementation gaps, additional requirements, architecture boundaries and integration gates.
 - [WI-AOS 12-wave evolutionary roadmap](WI_AOS_WAVE_ROADMAP_2026-11-29.md) — overlays the AOS work programme on canonical phases 00–20 and legacy W0–W11 without replacing or combining their acceptance registries.
 - [WI-AOS free GPU and MCP compute assessment](WI_AOS_FREE_GPU_AND_MCP_COMPUTE_ASSESSMENT_2026-11-29.md) — Higgsfield, Hugging Face ZeroGPU, Kaggle, Colab and credit/overage risk; no account or GPU job activated.
-- [ADR-0009 — WI-AOS evolutionary architecture](adr/0009-wi-agent-operating-system-evolution.md) — AOS composes existing WI authorities instead of creating duplicate registries, runtimes, task stores or permission engines.
+- [ADR-0009 — WI-AOS evolutionary architecture](../adr/0009-wi-agent-operating-system-evolution.md) — AOS composes existing WI authorities instead of creating duplicate registries, runtimes, task stores or permission engines.
 - [AOS planning primitives](../src/wi/agent_operating_system.py) and [regressions](../tests/test_agent_operating_system.py) — side-effect-free team-proposal planner and integrity-checked ContextManifest builder; tests authored, not executed.
 
  
