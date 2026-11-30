@@ -747,3 +747,16 @@ No account, app, installation, private key or token was configured. No Whetzy re
 Actions run `46322420282` for `main@fb911f8` completed with both jobs failing before any workflow step: `runner_id=0`, blank runner name and empty step arrays. No verifier or Docker build step ran. This is a hosted-runner allocation failure, not a test assertion result and not a PASS.
 
 **Verification:** provider/vault/runtime tests are authored, NOT EXECUTED. No exact-SHA test status or Windows DPAPI/PowerShell execution is claimed.
+
+
+## NÉMESIS — reviewer self-assessment guard — 2026-11-30
+
+**Base:** `main@d9b7c076606086d26bfb819629fb058b9ece387a`  
+**Branch:** `fix/wi-reviewer-self-assessment-guard-2026-11-30`  
+**Finding:** `TaskScheduler._resolve_independent_reviewer()` rejected a qualification evaluator only when that evaluator was the task author. It did not reject the case where the reviewer had assessed their own review skill. This contradicted the documented requirement that the reviewer qualification be independently assessed by someone other than the reviewer, and could admit self-certified review capability.
+
+**Correction candidate:** qualification assessment evaluator must differ from both the authenticated reviewer principal and the task author. The reviewer identity still comes from the live signed runtime session; caller-supplied labels remain non-authoritative.
+
+**Regression authored:** self-assessment by the authenticated reviewer must leave the task in `AWAITING_REVIEW`, keep the submission `PENDING`, append no acceptance event and preserve a valid ledger chain.
+
+**Verification:** tests authored, NOT EXECUTED. No acceptance percentage, security certification or production status is promoted. Main is unchanged; candidate remains an unmerged review branch.
