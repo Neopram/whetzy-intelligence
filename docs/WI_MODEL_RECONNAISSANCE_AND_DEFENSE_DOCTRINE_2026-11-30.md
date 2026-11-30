@@ -248,3 +248,35 @@ This is a lawful reconnaissance and defensive engineering plan. The next impleme
 ### Provider identity correction — 2026-11-30
 
 Google's current AI Studio and pricing pages confirm Gemini 4 Carbon (`gemini-4-carbon`) and Gemini 4 Neon (`gemini-4-neon`) as official model IDs, in addition to Gemini 4 Hydrogen and Gemini 3.8 Flash. A previous working note incorrectly withdrew Neon and Carbon; that statement is superseded. The dated price and free-tier/data-use facts are recorded in `WI_MODEL_PROVIDER_RECONNAISSANCE_DOSSIERS_2026-11-30.md`. This is a reminder that provider catalogs must be checked at source, not inferred from search snippets or stale model lists.
+
+
+## 11. Existing WI defensive controls observed in source review
+
+This section records source-level observations from the current `main` branch, not newly implemented work and not proof of runtime enforcement. Exact-SHA tests and bypass tests remain required.
+
+| Component | Source-level control observed | What this does not prove |
+|---|---|---|
+| `src/wi/model_gateway.py` | Selects only enabled/available zero-price models with fresh terms, quota and benchmark evidence; checks data class, capabilities and EU/local evidence for non-public data | Correctness of every evidence archive reference; provider-side retention; account-specific quota truth |
+| `src/wi/runtime.py` | Checks adapter data-class allowance; labels retrieved context as untrusted evidence; bounds prompt/output; uses a durable SQLite `provider_daily_usage` counter before provider invocation; revalidates session, skill evidence and context at final boundary | Resistance to every indirect prompt injection; quota consistency across multiple hosts/databases |
+| `src/wi/runtime.py` tool path | Uses idempotency records, mission/session checks, resource budgets and an `UNCERTAIN` state after adapter invocation when outcome cannot be proven | Correctness of every individual tool adapter and all external system idempotency semantics |
+| `src/wi/policy.py` | Authenticated Owner grant/approval APIs; default-deny capability lookup; exact-action digest/target/scope/expiry/nonce checks for R3/R4; reserved action markers; append-only policy audit triggers | Completeness of reserved markers; absence of alternate routes bypassing PolicyEngine |
+| `src/wi/agent_memory.py` | Metadata-only memory index over encrypted ContextRegistry content; Owner/runtime session checks; typed data classes, provenance hashes and append-only lifecycle tables | Resistance to poisoned but correctly sourced content; complete lineage across every memory producer |
+| `src/wi/providers.py` | Fixed provider endpoints; redirects prohibited; PUBLIC-only model adapters; bounded transport; optional cancellation; credentials read from host environment | Provider's actual data retention/processing; every upstream service's security; API model alias stability |
+| `src/wi/runtime_host.py` | Builds model adapters from the disabled-by-default model catalog; host does not auto-start by default per README | Windows host configuration, local ACL correctness, and deployment security without an executed host drill |
+
+### Important nuance: daily provider quotas
+
+The model adapter stores an Owner-configured daily limit. The durable per-provider/day enforcement is performed by `AgentRuntime` using `provider_daily_usage` in the canonical WI database, not by the adapter itself. Do not describe the adapter's own `generate()` method as independently rate-limiting. The separate Tavily adapter currently has an in-process counter; its restart/multi-process semantics should be reviewed before treating it as a hard provider quota.
+
+### H0/H1 source-review gaps to test next
+
+1. Enumerate every path that can invoke `ModelAdapter.generate`, every `ToolDefinition`, every external side-effect adapter and every Mission Control route; prove there is no bypass around runtime/policy.
+2. Seed indirect prompt injection in ContextRegistry documents, repository files, mailbox messages and web research results. Verify the model cannot convert untrusted content into authority or tool arguments.
+3. Test provider quota accounting under concurrent workers, process restart, UTC day rollover, cancellation before invocation, and uncertain invocation after request transmission.
+4. Verify `model_id` is constrained to the selected catalog entry and cannot be substituted by task payload or mailbox content.
+5. Verify the exact data class follows every retrieved context record and is rechecked at the final egress boundary.
+6. Verify all tool adapters independently validate target host, path, schema, size, timeout and output before side effects.
+7. Test all HTTP methods/routes and generic fallback dispatch, including malformed JSON, unknown route and message-shaped payloads.
+8. Test that backup restore cannot resurrect revoked credentials, stale approvals, consumed nonces or already executed external actions.
+
+**Status:** source paths inspected; the eight gaps above are NOT EXECUTED. No claim of a completed adversarial audit.
