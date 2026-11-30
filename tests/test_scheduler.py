@@ -130,11 +130,14 @@ class TaskSchedulerTests(unittest.TestCase):
         acquired = [item for item in outcomes if item is not None]
         self.assertEqual(len(acquired), 1)
         self.assertEqual(sum(item is None for item in outcomes), 1)
-        task = self.scheduler.get("t1", include_lease_token=True)
+        task = self.scheduler.get("t1")
         self.assertEqual(task["status"], "RUNNING")
         self.assertEqual(task["attempt_count"], 1)
         self.assertEqual(task["lease_owner"], "agent-a")
-        self.assertEqual(task["lease_token"], acquired[0]["lease_token"])
+        self.assertNotIn("lease_token", task)
+        with sqlite3.connect(self.db) as db:
+            stored_token = db.execute("SELECT lease_token FROM task_queue WHERE task_id='t1'").fetchone()[0]
+        self.assertEqual(stored_token, acquired[0]["lease_token"])
         self.assertEqual(self.ledger.verify_chain(), (True, None))
 
     def test_claim_rolls_back_lease_when_audit_append_fails(self):
