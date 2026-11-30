@@ -9,6 +9,8 @@ This index separates live operational guidance from architecture, domain specifi
 - [Machine-readable exact-main snapshot](../config/wi_current_main_snapshot_2026-11-30.json) — repository, PR, CI, acceptance-baseline and activation state with explicit non-promotion rules.
 
 - [GDI-00B Runtime reviewer composition and authenticated evidence review](WI_GDI_00B_RUNTIME_REVIEWER_COMPOSITION_AND_EVIDENCE_REVIEW_2026-11-29.md)
+- [Adversarial rebase of Horas/trabajo and WI scorecards — 2026-11-30](WI_HORAS_SCORECARD_ADVERSARIAL_REBASE_2026-11-30.md) — retires the 40-row historical estimate as a current metric; exact-main acceptance, crosswalk, capability-state and technology-scorecard reconciliation.
+- [Machine-readable adversarial scorecard snapshot — 2026-11-30](WI_HORAS_SCORECARD_ADVERSARIAL_SNAPSHOT_2026-11-30.json) — pinned SHA, counts, registry states, ten unmapped IDs and explicit evidence limits.
 ## Current operational authority
 
 - [Current continuation handoff — 2026-11-29](WI_CURRENT_CONTINUATION_HANDOFF_2026-11-29.md) — latest WI branch snapshot, GDI-00B progress, transaction-bound AQIL/provider authorization and next work.
