@@ -57,7 +57,10 @@ class TokenDisclosureRegistry:
     def __init__(self, database: str | Path, *, owner_sessions: Any, owner_id: str = "FGT"):
         if owner_sessions is None:
             raise ValueError("FGT Owner session authority is required")
-        self.database = str(database)
+        self.database = str(Path(database).resolve())
+        authority_database = getattr(owner_sessions, "database", None)
+        if authority_database is not None and Path(authority_database).resolve() != Path(self.database).resolve():
+            raise ValueError("Disclosure registry and OwnerSessionAuthority must share one canonical database")
         self.owner_sessions = owner_sessions
         self.owner_id = owner_id
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
