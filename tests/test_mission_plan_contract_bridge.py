@@ -96,7 +96,7 @@ class JarvisMissionPlanBridgeTests(unittest.TestCase):
 
     def _insert_founder_message(self):
         payload = {
-            "correlation_id": "founder-thread",
+            "correlation_id": "founder-request-1",
             "sender_id": "FGT", "recipient_id": "JARVIS",
             "message_type": "MESSAGE", "priority": "HIGH",
             "subject": "Create a contained implementation plan",
@@ -112,7 +112,7 @@ class JarvisMissionPlanBridgeTests(unittest.TestCase):
                 ("founder-request-1", payload["correlation_id"], payload["sender_id"],
                  payload["recipient_id"], payload["message_type"], payload["priority"],
                  payload["subject"], payload["body"], json.dumps(payload["evidence_refs"]), digest))
-        self.ledger.append(actor_id="FGT", actor_version="owner-session-v1",
+        self.ledger.append(actor_id="FGT", actor_version="coordination-v1",
             domain="coordination", event_type="coordination.message_sent",
             aggregate_id="founder-request-1", correlation_id=payload["correlation_id"],
             payload={"recipient_id": payload["recipient_id"],
