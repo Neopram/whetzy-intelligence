@@ -24,6 +24,7 @@ The projection:
 - Reports the observed queue state separately from the persisted parent mission state.
 - For `AWAITING_REVIEW`, requires a matching pending `task_submissions` row for the current attempt and assigned principal.
 - For `COMPLETED`, requires a corresponding independent `task.accepted` event or an independent-review acceptance event tied to an accepted submission and matching artifact hash.
+- Binds the qualification to the reviewer principal and task author: the qualification's `evaluator_id` must be distinct from both, and its `runtime_version` must match the ledger event actor version. Here `evaluator_id` identifies who assessed the reviewer; it is not the reviewer who authored the event.
 - Exposes `parent_status_sync` as `IN_SYNC`, `STALE` or `REVIEW_REQUIRED`.
 - Reports `READY_FOR_FOUNDER_REVIEW` only when every expected task is completed and has qualifying acceptance evidence.
 
@@ -66,6 +67,6 @@ Mission-level result acceptance must remain a separate, explicit gate. Child-tas
 
 ## 6. Verification required
 
-The new unit tests cover queued, running, awaiting-review, missing review evidence, direct acceptance, review acceptance and exact task-manifest mismatch. Mission Control regression assertions cover the FGT read route and stale-parent signal.
+The new unit tests cover queued, running, awaiting-review, missing review evidence, direct acceptance, review acceptance, exact task-manifest mismatch, self-assessed reviewers, task-author assessors and stale reviewer runtime versions. Mission Control regression assertions cover the FGT read route and stale-parent signal.
 
 **All new tests are authored, not executed.** The current repository's recent hosted PR workflows have returned jobs without assigned runners or steps, so no CI test pass is claimed. Exact-SHA local verification and browser E2E remain required.
