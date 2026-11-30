@@ -87,3 +87,34 @@ Severity labels are priority gates, not claims of exploitability. PR proposals a
 - Do not claim background execution between sessions. Resume by rereading this handoff, the PHOENIX plan, baseline JSON and findings report, then re-resolve main SHA before new source inspection.
 
 **Next state:** W1-A + W2-A, with W3-A mission-chain review in parallel where dependencies permit.
+
+## Adaptive continuation update — 2026-11-30 10:52 Europe/Athens
+
+### Candidate branches updated after adversarial review
+
+- PR #47 (`fix/wi-mission-proposal-idempotency-2026-11-30`) HEAD `28b511c8845f637f6000d3957e31417d5a810867`, 5 files, +471/-5, OPEN/DRAFT. Added exact dispatch replay verification for approval, mission projection, dispatch ledger event, exact queued task IDs/payloads, task.queued events and current task state. Added a dispatch-time revalidation of the original FGT/JARVIS coordination row, payload digest and source ledger event. Added regressions for missing queue evidence, current task state and source-row tampering after proposal.
+- PR #58 (`feat/jarvis-owner-mission-workbench-2026-11-30`) HEAD `b0ffd632795f418564c671a7426574fbb2d66220`, 9 files, +860/-25, OPEN/DRAFT. Added exact task/queue/ledger verification and Founder source-row revalidation to saved-plan detail reads; added regressions for altered task digest and altered Founder source after dispatch. Corrected stale UI copy and local-verification documentation.
+- PR #55 programme branch updated with W3 candidate review and W4 NÉMESIS D07/D08; campaign now contains 50 designed cases, still TEST DESIGN / NOT EXECUTED.
+
+### New material findings and decisions
+
+- Founder Direct Line provenance was verified when MissionContract was prepared but not re-read by the dispatcher at later FGT approval. Since the coordination row can be modified at the database layer, this was a real integrity-continuity gap. PR #47 now checks the row, recomputed digest and single matching source event inside the approval transaction.
+- Dispatch replay previously could return a positive replay response without re-proving the approval record, dispatch event, exact task set and per-task task.queued evidence. PR #47 now fails closed if any are missing or inconsistent.
+- Saved-plan recovery in PR #58 previously used queue row count as a proxy for task identity. It now checks exact IDs, plan-bound task fields, assignments, skill evidence and matching task ledger events.
+- Merge sequencing, if eventually accepted: #47 first, then #58 after rebase/revalidation. PR #58 does not modify `mission_plan_dispatcher.py`; keep the dispatcher replay/provenance implementation canonical in #47.
+- JARVIS remains a structured human-authored workbench, not natural-language intelligence. No model interpretation, clarification engine, automatic workers, task-result aggregation or parent mission closure has been added.
+
+### CI evidence for updated candidates
+
+- PR #47 latest head run `46385043528`; PR #58 latest head run `46385176942`.
+- Both runs completed in about 1–2 seconds. Every job had `runner_id=0`, blank `runner_name`, and `steps=[]`; step endpoints were empty and all four job-log requests returned `BlobNotFound`.
+- No verifier, tests or Docker build step ran. Root cause remains unobservable; no test assertion result or runner-pool diagnosis is inferred. No manual rerun was triggered.
+
+### Current blockers
+
+1. Owner-side exact-SHA local verification on a clean Windows checkout. PR #58 now documents the correct PR-ref fetch/detach procedure.
+2. Browser E2E is not configured: no Playwright dependency, config or `tests/e2e` browser suite exists. The normal verifier can only report a core pass with `CORE_PASS_BROWSER_E2E_GAP`; `--require-browser-e2e` should fail closed until the harness exists.
+3. Review all new test code and run it. Tests authored in #47/#58 are NOT EXECUTED and must not be counted as passes.
+4. Complete runtime/worker crash-recovery, artifact review, parent mission finalization and final Founder delivery tests.
+
+**No main changes, merges, provider activation, Whetzy connection, deployment or hosted workflow rerun occurred.**
