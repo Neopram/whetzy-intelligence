@@ -805,3 +805,10 @@ Se conserva como **último baseline histórico no reestimado** el rango 145–23
 - El run duró aproximadamente tres segundos; ambos jobs aparecen completados con `steps=null` en la respuesta disponible y no hay logs accesibles.
 - Clasificación: `WORKFLOW_FAILURE_CAUSE_UNOBSERVABLE`. No afirmar que fallaron las aserciones; tampoco atribuirlo a runner allocation sin metadata que lo demuestre.
 - No se ejecutaron tests localmente en esta auditoría. El PR sigue Draft/unmerged.
+
+
+### 32B. Segundo workflow observado y último SHA
+
+- Actions run `46326513022` para el head intermedio `5d8e0b76a8ca2eeff500b3551e98517e7772f3e5`: conclusión `failure`; ambos jobs devolvieron `steps=null` y `logs_url=null`.
+- El último head de la rama tras la nota 32A/32B es `53572f4414f46df0c27d74a711ce35d47560b6ea`; no se observó un Actions run asociado a ese SHA en la consulta realizada.
+- La causa de ambos fallos continúa sin ser observable. No clasificar como assertion failure ni como runner allocation sin metadata.
