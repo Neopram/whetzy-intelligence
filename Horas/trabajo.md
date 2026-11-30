@@ -837,3 +837,35 @@ Added `docs/WI_WHETZY_MISSION_CONTROL_READ_BOUNDARY_AUDIT_2026-11-30.md` and lin
 
 ### Safety and verification
 No endpoint was added because the designated service-principal lifecycle is not yet proven. No App, credential, token, external GitHub call, Whetzy source read, agent, runtime, deployment or write access was activated. No tests were executed. Source-level findings only; PR remains Draft/unmerged pending review.
+
+## 31. Exact-main audit correction and W0 source-of-truth refresh — 2026-11-30
+
+**Audit branch:** `audit/wi-live-main-reconciliation-2026-11-30`  
+**Audited base:** `main@d9b7c076606086d26bfb819629fb058b9ece387a`  
+**Scope:** documentation and machine-readable audit snapshot only; no runtime or external integration activated.
+
+### Discrepancies found
+
+- The W0 reconciliation document and machine snapshot still pointed at `fb911f8` / earlier `fd4426f` checkpoints although live `main` had advanced to PR #46 merge `d9b7c07`.
+- The current tracked tree was 810 paths, not the old 802-path count: 334 Python files, 174 Python test files, 5 JS/TS/TSX files (one JS test), 79 JSON files and 347 Markdown files.
+- The W0 PR table omitted merged PR #43–#46 and the newly open Draft PR #47.
+- `docs/LOCAL_VERIFICATION.md` incorrectly said `.github/workflows/ci.yml` was `workflow_dispatch`-only. The checked-in workflow actually declares `pull_request` to main, `push` to main and `workflow_dispatch`.
+- Historical PR #25 guidance was being presented without a current-main caveat.
+- The Whetzy connector audit still listed WHT-01 (opaque `reason_ref`) as open even though PR #44 had merged exact-scope Owner EventLedger evidence and transactional grant/authorization/revocation changes.
+
+### Corrections prepared on this branch
+
+- Updated `config/wi_current_main_snapshot_2026-11-30.json` to exact main `d9b7c07`, current tree counts, merged PRs #41–#46, open PRs #47/#10 and exact main/PR #47 CI run IDs.
+- Reconciled the W0 document's HEAD, tree inventory, PR table, CI evidence and current status; retained historical acceptance denominators without promoting any PASS.
+- Closed the stale WHT-01 statement in the W0 backlog and reconciled `docs/WI_WHETZY_BOUNDARY_CONNECTOR_AUDIT_BATCH_08.md`: PR #44 source-remediates WHT-01/WHT-02; PR #45 implements the GitHub App provider/DPAPI vault but leaves it unconfigured; WHT-04 read route remains open.
+- Corrected the local verification runbook's CI trigger description and marked PR #25 references as historical.
+- Recorded that main run `46322649688` and PR #47 run `46323188359` both failed before workflow steps with `runner_id=0`, blank runner names and empty step arrays. Tests and Docker build remain NOT EXECUTED.
+
+### Verification and disposition
+
+- GitHub recursive tree and PR/Actions metadata were read at exact base SHA; no repository checkout or local test execution occurred.
+- Seven documentation/config files are changed on a review branch; no runtime source files changed. The machine snapshot parses as JSON and targeted exact-HEAD/PR/CI/cross-document assertions pass; no scorecard is promoted.
+- No source code, Whetzy repository, customer data, credential, provider, worker, wallet, payment, deployment or external connection was touched.
+- Open Draft PR: [#48 — exact-main W0 and verification-guidance reconciliation](https://github.com/Neopram/whetzy-intelligence/pull/48), based on `d9b7c07`.
+- PR #48 Actions runs `46324879237`, `46324913849` and `46324955897` failed before any step: both jobs have `runner_id=0`, blank runner names and empty step arrays. No verifier or Docker build ran; tests remain NOT EXECUTED.
+- Final disposition: static consistency review completed; PR #48 remains Draft/unmerged pending review and real exact-SHA execution.
