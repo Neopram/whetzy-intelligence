@@ -65,7 +65,7 @@ class MissionLifecycleProjectionTests(unittest.TestCase):
             "assessment_id": "assessment-reviewer",
             "skill_id": "independent-review",
             "evidence_ref": "assessment:evidence",
-            "runtime_version": "runtime-v1",
+            "runtime_version": "reviewer-v1",
             "evaluator_id": "independent-assessor",
         }
 
@@ -144,6 +144,73 @@ class MissionLifecycleProjectionTests(unittest.TestCase):
             "TASK_ACCEPTED_EVENT",
         )
         self.assertFalse(result["finalization_performed"])
+
+    def test_completed_projection_rejects_reviewer_self_assessment(self):
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE task_queue SET status='COMPLETED',attempt_count=1 WHERE task_id='task-1'")
+        self.ledger.append(
+            actor_id="independent-assessor",
+            actor_version="reviewer-v1",
+            domain="whetzy",
+            event_type="task.accepted",
+            aggregate_id="task-1",
+            correlation_id="mission-1",
+            payload={
+                "agent_id": "agent-1",
+                "evidence_refs": ["artifact:acceptance"],
+                "acceptance_passed": True,
+                "agent_runtime_version": "runtime-v1",
+                "evaluator_qualification": self.qualification(),
+            },
+        )
+        with self.assertRaisesRegex(MissionLifecycleIntegrityError, "no matching independent acceptance"):
+            self.project(parent_status="AWAITING_REVIEW")
+
+    def test_completed_projection_rejects_task_author_as_qualification_evaluator(self):
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE task_queue SET status='COMPLETED',attempt_count=1 WHERE task_id='task-1'")
+        qualification = self.qualification()
+        qualification["evaluator_id"] = "agent-1"
+        self.ledger.append(
+            actor_id="independent-reviewer",
+            actor_version="reviewer-v1",
+            domain="whetzy",
+            event_type="task.accepted",
+            aggregate_id="task-1",
+            correlation_id="mission-1",
+            payload={
+                "agent_id": "agent-1",
+                "evidence_refs": ["artifact:acceptance"],
+                "acceptance_passed": True,
+                "agent_runtime_version": "runtime-v1",
+                "evaluator_qualification": qualification,
+            },
+        )
+        with self.assertRaisesRegex(MissionLifecycleIntegrityError, "no matching independent acceptance"):
+            self.project(parent_status="AWAITING_REVIEW")
+
+    def test_completed_projection_rejects_qualification_for_different_runtime_version(self):
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE task_queue SET status='COMPLETED',attempt_count=1 WHERE task_id='task-1'")
+        qualification = self.qualification()
+        qualification["runtime_version"] = "old-reviewer-version"
+        self.ledger.append(
+            actor_id="independent-reviewer",
+            actor_version="reviewer-v1",
+            domain="whetzy",
+            event_type="task.accepted",
+            aggregate_id="task-1",
+            correlation_id="mission-1",
+            payload={
+                "agent_id": "agent-1",
+                "evidence_refs": ["artifact:acceptance"],
+                "acceptance_passed": True,
+                "agent_runtime_version": "runtime-v1",
+                "evaluator_qualification": qualification,
+            },
+        )
+        with self.assertRaisesRegex(MissionLifecycleIntegrityError, "no matching independent acceptance"):
+            self.project(parent_status="AWAITING_REVIEW")
 
     def test_review_acceptance_requires_matching_accepted_submission(self):
         with sqlite3.connect(self.database) as db:
