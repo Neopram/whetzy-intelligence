@@ -196,7 +196,7 @@ class MissionPlanDispatcherTests(unittest.TestCase):
         contract["contract_digest"] = hashlib.sha256(
             canonical_json(contract).encode("utf-8")).hexdigest()
         fgt_sessions = OwnerSessionAuthority(
-            b"mission-plan-fgt-source-recheck-secret-32bytes",
+            b"mission-plan-owner-session-secret-32bytes",
             self.db, owner_id="FGT", ttl_seconds=300)
         fgt_token = fgt_sessions.issue()
         fgt_dispatcher = MissionPlanDispatcher(database=str(self.db), ledger=self.ledger,
