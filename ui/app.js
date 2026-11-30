@@ -270,7 +270,7 @@ async function ownerRequest(path,options={}){
 function renderOwnerAgents(){
  const select=$("owner-agent-select");
  const current=select.value;
- select.innerHTML='<option value="">Choose an agent…</option>'+state.agents.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+' · '+esc(a.department)+'</option>').join("");
+ select.innerHTML='<option value="">Choose an agent…</option><option value="JARVIS">JARVIS · Founder Direct Line</option>'+state.agents.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+' · '+esc(a.department)+'</option>').join("");
  if(state.agents.some(a=>a.id===current))select.value=current;
 }
 function renderOwnerThread(messages){
@@ -1836,6 +1836,7 @@ $("owner-agent-select")?.addEventListener("change",()=>{
  ownerThreadId="";
  $("owner-thread-state").textContent="New conversation";
  $("owner-thread").textContent="Write a message to start a new conversation.";
+ $("owner-process-message").disabled=!ownerToken||$("owner-agent-select").value==="JARVIS";
  if($("owner-agent-select").value!=="JARVIS"){
   $("jarvis-founder-request-id").value="";
   jarvisMissionPlan=null;
@@ -1854,7 +1855,10 @@ $("owner-send-message")?.addEventListener("click",async()=>{
   else $("jarvis-founder-request-id").value="";
   $("owner-message-body").value="";
   $("owner-thread-state").textContent="Stored · ready for an explicitly requested response if runtime host is attached";
-  $("owner-process-message").disabled=false;
+  $("owner-process-message").disabled=recipient==="JARVIS";
+  if(recipient==="JARVIS"){
+   $("owner-thread-state").textContent="Founder request stored · JARVIS is a virtual proposal endpoint, not an active agent worker. Use the structured Mission Workbench; no response or execution is implied.";
+  }
   await refreshOwnerThread();
  }catch(error){$("owner-thread-state").textContent="Could not send · "+error.message;}
  finally{button.disabled=false;}
@@ -1917,6 +1921,7 @@ $("jarvis-plan-dispatch")?.addEventListener("click",async()=>{
 });
 
 $("owner-process-message")?.addEventListener("click",async()=>{
+ if($("owner-agent-select").value==="JARVIS"){$("owner-thread-state").textContent="JARVIS is a virtual Founder Direct Line endpoint, not a worker mailbox. Use the structured Mission Workbench.";return;}
  if(!ownerToken||!ownerThreadId){$("owner-thread-state").textContent="Authenticate and select a conversation first.";return;}
  const messages=await ownerRequest("/api/owner/coordination/thread/"+encodeURIComponent(ownerThreadId));
  const original=messages.find(m=>m.recipient_id===$("owner-agent-select").value);
