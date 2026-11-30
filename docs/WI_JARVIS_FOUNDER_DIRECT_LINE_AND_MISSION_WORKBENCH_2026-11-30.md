@@ -84,7 +84,7 @@ Tests are authored, NOT EXECUTED. No browser E2E or exact-SHA execution is claim
 3. Prove a prepared RuntimeHost without active workers returns a truthful 503 or queues work without starting execution.
 4. Verify dispatch qualification failure leaves no approval/queue side effects.
 5. Verify UI/API state after lost response and reload; current in-memory preview state is not a durable recovery UI.
-6. Add a dedicated route/API test for the JARVIS MissionContract and MissionPlan proposal endpoints.
+6. Add direct HTTP coverage for the standalone MissionContract proposal route and the explicit dispatch route; the combined MissionPlan proposal route now has an HTTP integration test.
 7. Do not label JARVIS as natural-language capable until a model/interpretation adapter, ambiguity workflow and independent held-out evaluation exist.
 
 **Disposition:** the workbench is a structured, human-authored proposal and approval interface. It closes part of the Founder provenance and UI gap, but does not close natural-language executive intelligence or end-to-end worker execution.
