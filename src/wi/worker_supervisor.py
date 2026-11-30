@@ -236,7 +236,7 @@ class WorkerSupervisor:
    raise ValueError("max_tasks_per_agent must be a positive integer")
   self._register_with_lifecycle()
   with self._lock:
-   if self._started or self._finished or self._stop.is_set():
+   if self._started or self._finished:
     raise RuntimeError("WorkerSupervisor instances are single-use; construct a new instance to restart")
    self._started=True
    self._started_event.set()
