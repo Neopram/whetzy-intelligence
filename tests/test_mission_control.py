@@ -1422,6 +1422,18 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(2,dispatched_plan["task_count"])
         self.assertEqual("fgt-http-dispatch-1",dispatched_plan["approval_ref"])
         with sqlite3.connect(self.database) as db:
+            original_payload=db.execute("SELECT payload_json FROM task_queue WHERE mission_id=? LIMIT 1",
+                (result["contract"]["mission_id"],)).fetchone()[0]
+            altered_payload=json.loads(original_payload)
+            altered_payload["plan_digest"]="0"*64
+            db.execute("UPDATE task_queue SET payload_json=? WHERE mission_id=? AND task_id=?",
+                (json.dumps(altered_payload),result["contract"]["mission_id"],"task-implement"))
+        with self.assertRaises(HTTPError) as altered_queue:
+            self.request("/api/owner/missions/plans/"+result["contract"]["mission_id"],headers=auth)
+        self.assertEqual(409,altered_queue.exception.code)
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE task_queue SET payload_json=? WHERE mission_id=? AND task_id=?",
+                (original_payload,result["contract"]["mission_id"],"task-implement"))
             db.execute("DROP TRIGGER wi_mission_plans_content_immutable")
             db.execute("UPDATE mission_plans SET plan_json='{}' WHERE mission_id=?",
                 (result["contract"]["mission_id"],))
