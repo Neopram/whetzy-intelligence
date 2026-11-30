@@ -134,3 +134,10 @@ Severity labels are priority gates, not claims of exploitability. PR proposals a
 - Saved-plan detail recovery now also checks that each task payload's compartment equals the canonical plan compartment.
 - Current PR #58 HEAD: `dc656814f309dbc6f9f6c3fdf99cd4a950d5285f`.
 - Auto-run `46386694534` had both jobs with `runner_id=0`, blank runner names, empty steps and `BlobNotFound` logs. No tests/build steps ran; root cause remains unobservable.
+
+
+### PR #47 proposal replay fail-closed hardening — 2026-11-30 11:08 Europe/Athens
+- Added explicit schema requirements for `task_queue`, `mission_approvals` and `ledger_events` before returning an exact inert proposal replay. Missing tables no longer count as proof that no side effects occurred.
+- Proposal replay now rejects stale mission approval rows, `mission.plan.dispatched`, `task.*` lifecycle ledger events, and mission approval/status transition events even if the mission/plan status fields were reset to AWAITING_APPROVAL.
+- Added four synthetic regressions: missing task_queue table, missing mission_approvals table, stale approval row, orphan `task.queued` event.
+- Current PR #47 HEAD `d58c890d9dcdcefac8630c77be53143dd4bab09b`; latest auto-run `46387380801` again had runner_id=0, empty steps and BlobNotFound logs. No tests/build steps ran.
