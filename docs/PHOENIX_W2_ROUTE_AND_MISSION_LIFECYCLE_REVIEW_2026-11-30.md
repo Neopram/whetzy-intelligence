@@ -53,15 +53,22 @@ PR #49 originally recommended a server-designated, active Whetzy read-service pr
 
 This is a coherent alternative for an explicitly human-operated observer. It avoids activating an agent principal merely to let FGT inspect one file. However, it is a deliberate change from PR #49's service-principal design and needs an explicit ADR/decision: direct Owner observation only, no agent delegation, no background reads, no model ingestion.
 
-**Residual test gaps before acceptance:**
-- missing/invalid Content-Length, malformed JSON, unknown fields, wrong content type and body-size boundaries;
-- repeated requests, concurrent duplicate requests and provider rate/quota behavior;
-- grant expiry, one-use replay, revocation failure, audit-outbox recovery and grant state after pre-fetch failures;
-- GitHub redirects, token permission drift, repository mismatch, malformed Contents API responses and content-scan false negatives;
-- no-content guarantee for every exception after the remote request but before successful audit/revocation;
-- HTTP composition under concurrent Owner-session revocation and database contention.
+**Existing test evidence (authored, not executed):**
+- tests/test_whetzy_gateway.py has 30 test methods covering Owner-only grant creation, exact repository/ref/purpose/environment scope, data-class/resource restrictions, mutable refs, replay, quota, expiry, revocation, audit-outbox recovery, ledger/database integrity, approval digest/event tampering, direct FGT authorization and rejection of agent grants on the Owner path. The direct FGT path test verifies one-use replay denial.
+- tests/test_whetzy_github_reader.py has 17 test methods covering path traversal, immutable refs, secret/PII quarantine, blob integrity, size limits, mandatory audit, redirect denial, permission drift, credential expiry, repository binding and direct Owner read provenance.
+- tests/test_mission_control.py has 130 test methods on PR #51's branch, including Owner source-read success with a fake client, missing-reader 503, non-FGT denial, path traversal before grant creation and Whetzy namespace no-side-effect behavior.
 
-**Disposition:** KEEP as a candidate, but do not activate or connect. First record the Owner-direct design decision and close the above negative tests using synthetic clients only. PR #49 is a pre-implementation audit and should be tagged PARTIALLY_SUPERSEDED if #51 is later accepted; its threat/test requirements remain useful.
+**Remaining acceptance gaps (not a claim that the underlying unit behavior is absent):**
+- HTTP composition tests for missing/invalid Content-Length, malformed JSON, unknown fields, wrong content type and request-size boundaries;
+- concurrent duplicate Owner reads, concurrent session revocation and database contention at the full HTTP→gateway→reader boundary;
+- direct-Owner-specific expiry/revocation/audit-outbox recovery tests, including grant cleanup when fetch or final audit fails;
+- malformed Contents API response variants and an explicit no-content assertion for each failure after remote fetch but before successful audit/revocation;
+- document scanner limitations and false-negative risk; regex scanning cannot certify absence of all secrets/PII;
+- verify the finally/revocation path and outbox recovery preserve a disabled grant if revocation audit append fails.
+
+All referenced tests are AUTHORED / NOT EXECUTED. General gateway/reader unit coverage must not be confused with full HTTP composition or live GitHub App verification.
+
+**Disposition:** KEEP as a candidate, but do not activate or connect. First record the Owner-direct design decision and close the remaining composition/negative tests using synthetic clients only. PR #49 is a pre-implementation audit and should be tagged PARTIALLY_SUPERSEDED if #51 is later accepted; its threat/test requirements remain useful.
 
 ### PHX-W2-09 — Mission proposal creation is not idempotent on current main
 
