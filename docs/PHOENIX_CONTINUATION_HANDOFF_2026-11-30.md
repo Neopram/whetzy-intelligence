@@ -146,3 +146,8 @@ Severity labels are priority gates, not claims of exploitability. PR proposals a
 ### PR #58 replay-state UI and latest CI — 2026-11-30 11:12 Europe/Athens
 - Dispatch replay UI now displays the current mission status and per-task status counts returned by the verified server response; it no longer implies every task is still QUEUED after replay.
 - Current PR #58 HEAD `c32514ddd135c106562609979aef793562e8efcf`; auto-run `46388051141` had both jobs with runner_id=0, empty steps and BlobNotFound logs. No tests/build steps ran.
+
+
+### Local verification sequence published — 2026-11-30 11:16 Europe/Athens
+- `docs/LOCAL_VERIFICATION.md` now gives the exact sequential local procedure for PR #47 then PR #58, with separate evidence reports (`pr47.json`, `pr58.json`), exact live-head comparisons and a mandatory re-verification if #47 is merged before #58.
+- Current PR #58 HEAD `b4657c1d9f90433ff2862a8dd7b21568c7dd0bca`; auto-run `46388738946` again had runner_id=0, empty steps and BlobNotFound logs. No tests/build steps ran.
