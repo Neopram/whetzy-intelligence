@@ -212,7 +212,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.server.public_web_research.owner_sessions = self.server.owner_sessions
         self.server.public_web_research.owner_id = "owner"
         self.memory_owner_sessions = OwnerSessionAuthority(
-            b"mission-control-fgt-owner-session-secret-32bytes", self.database,
+            b"mission-control-owner-session-secret-32bytes", self.database,
             owner_id="FGT", ttl_seconds=300)
         self.server.memory_owner_sessions = self.memory_owner_sessions
         self.memory_owner_token = self.memory_owner_sessions.issue()
