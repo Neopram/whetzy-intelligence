@@ -1764,8 +1764,10 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("owner-auth-status").classList.add("connected");
   $("owner-send-message").disabled=false;
   $("owner-process-message").disabled=$("owner-agent-select").value==="JARVIS";
-  $("jarvis-plan-propose").disabled=false;
-  $("jarvis-plan-dispatch").disabled=true;
+  const jarvisPlanPending=jarvisMissionPlan?.status==="PLAN_AWAITING_OWNER_APPROVAL"&&jarvisMissionPlan.mission_persisted===true;
+  $("jarvis-plan-propose").disabled=jarvisPlanPending;
+  $("jarvis-plan-dispatch").disabled=!jarvisPlanPending;
+  ["jarvis-founder-request-id","jarvis-contract-json","jarvis-tasks-json"].forEach(id=>$(id).readOnly=jarvisPlanPending);
   $("runtime-recovery-refresh").disabled=false;
   $("runtime-action-reconcile").disabled=false;
   $("runtime-budget-reconcile").disabled=false;
@@ -1799,14 +1801,12 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("owner-process-message").disabled=true;
   $("jarvis-plan-propose").disabled=true;
   $("jarvis-plan-dispatch").disabled=true;
-  jarvisMissionPlan=null;
   $("owner-supervisor-tick").disabled=true;
   ["owner-runtime-start","owner-runtime-stop","owner-workers-start","owner-workers-stop",
    "owner-operations-start","owner-operations-stop","owner-mailbox-start","owner-mailbox-stop"].forEach(id=>{const control=$(id);if(control)control.disabled=true;});
   $("owner-inbox-refresh").disabled=true;
   $("jarvis-plan-propose").disabled=true;
   $("jarvis-plan-dispatch").disabled=true;
-  jarvisMissionPlan=null;
   $("owner-exec-refresh").disabled=true;
   $("owner-exec-generate-briefing").disabled=true;
   $("owner-memory-refresh").disabled=true;
@@ -1830,14 +1830,14 @@ $("owner-connect")?.addEventListener("click",async()=>{
 });
 $("owner-inbox-refresh")?.addEventListener("click",async()=>{
  try{await refreshOwnerExecutive();await refreshJarvisExecutive();await refreshAcademy();$("owner-auth-status").textContent="Executive view refreshed";}
- catch(error){ownerToken="";jarvisMissionPlan=null;$("owner-auth-status").textContent="Session expired or unavailable · "+error.message;$("owner-send-message").disabled=true;$("owner-inbox-refresh").disabled=true;$("jarvis-plan-propose").disabled=true;$("jarvis-plan-dispatch").disabled=true;}
+ catch(error){ownerToken="";$("owner-auth-status").textContent="Session expired or unavailable · "+error.message;$("owner-send-message").disabled=true;$("owner-inbox-refresh").disabled=true;$("jarvis-plan-propose").disabled=true;$("jarvis-plan-dispatch").disabled=true;}
 });
 $("owner-agent-select")?.addEventListener("change",()=>{
  ownerThreadId="";
  $("owner-thread-state").textContent="New conversation";
  $("owner-thread").textContent="Write a message to start a new conversation.";
  $("owner-process-message").disabled=!ownerToken||$("owner-agent-select").value==="JARVIS";
- if($("owner-agent-select").value!=="JARVIS"){
+ if($("owner-agent-select").value!=="JARVIS"&&!(jarvisMissionPlan?.status==="PLAN_AWAITING_OWNER_APPROVAL"&&jarvisMissionPlan.mission_persisted===true)){
   $("jarvis-founder-request-id").value="";
   jarvisMissionPlan=null;
   $("jarvis-plan-dispatch").disabled=true;
@@ -1846,13 +1846,23 @@ $("owner-agent-select")?.addEventListener("change",()=>{
 });
 $("owner-send-message")?.addEventListener("click",async()=>{
  const recipient=$("owner-agent-select").value,subject=$("owner-message-subject").value.trim(),body=$("owner-message-body").value.trim();
+ if(recipient==="JARVIS"&&jarvisMissionPlan?.status==="PLAN_AWAITING_OWNER_APPROVAL"&&jarvisMissionPlan.mission_persisted===true){
+  $("owner-thread-state").textContent="A persisted plan is still awaiting FGT approval. Dispatch or resolve it before creating another Founder request.";
+  return;
+ }
  if(!recipient||!subject||!body){$("owner-thread-state").textContent="Select an agent and complete the subject and message.";return;}
  const button=$("owner-send-message");button.disabled=true;
  try{
   const sent=await ownerRequest("/api/owner/coordination/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({recipient_id:recipient,subject,body,priority:$("owner-message-priority").value})});
   ownerThreadId=sent.correlation_id;
-  if(recipient==="JARVIS")$("jarvis-founder-request-id").value=sent.message_id;
-  else $("jarvis-founder-request-id").value="";
+  if(recipient==="JARVIS"){
+   $("jarvis-founder-request-id").value=sent.message_id;
+   jarvisMissionPlan=null;
+   $("jarvis-plan-reset").disabled=true;
+   $("jarvis-plan-result").textContent="Founder request recorded · create a structured MissionContract proposal below.";
+  }else if(!(jarvisMissionPlan?.status==="PLAN_AWAITING_OWNER_APPROVAL"&&jarvisMissionPlan.mission_persisted===true)){
+   $("jarvis-founder-request-id").value="";
+  }
   $("owner-message-body").value="";
   $("owner-thread-state").textContent="Stored · ready for an explicitly requested response if runtime host is attached";
   $("owner-process-message").disabled=recipient==="JARVIS";
@@ -1885,7 +1895,9 @@ $("jarvis-plan-propose")?.addEventListener("click",async()=>{
   jarvisMissionPlan=result;
   $("jarvis-plan-result").textContent=JSON.stringify(result,null,2);
   if(result.status==="PLAN_AWAITING_OWNER_APPROVAL"&&result.mission_persisted===true&&result.dispatch_permitted===false&&result.execution_started===false){
-   $("jarvis-plan-status").textContent="Inert plan persisted · review the exact contract, tasks and digest below. Nothing is queued or running.";
+   $("jarvis-plan-status").textContent="Inert plan persisted · review the exact contract, tasks and digest below. Nothing is queued or running. Inputs are locked to this exact plan.";
+   ["jarvis-founder-request-id","jarvis-contract-json","jarvis-tasks-json"].forEach(id=>$(id).readOnly=true);
+   button.disabled=true;
    dispatch.disabled=false;
   }else if(result.status==="HOLD_FOR_CLARIFICATION"){
    $("jarvis-plan-status").textContent="HOLD FOR CLARIFICATION · no mission or task was persisted. Resolve the open questions and submit a revised proposal.";
@@ -1894,8 +1906,11 @@ $("jarvis-plan-propose")?.addEventListener("click",async()=>{
   }
  }catch(error){
   $("jarvis-plan-result").textContent="No accepted plan response.\n"+error.message;
-  $("jarvis-plan-status").textContent="Plan proposal rejected or unavailable · "+error.message;
- }finally{button.disabled=!ownerToken;}
+  $("jarvis-plan-status").textContent="Proposal outcome uncertain or rejected · "+error.message+". Do not blindly retry; inspect the canonical mission state before resubmitting.";
+  button.disabled=true;
+ }finally{
+  if(jarvisMissionPlan?.status!=="PLAN_AWAITING_OWNER_APPROVAL")button.disabled=!ownerToken;
+ }
 });
 $("jarvis-plan-dispatch")?.addEventListener("click",async()=>{
  const result=jarvisMissionPlan;
@@ -1915,9 +1930,26 @@ $("jarvis-plan-dispatch")?.addEventListener("click",async()=>{
    ?"FGT approval recorded · tasks queued. Workers/runtime were not started; execution is still a separate operational step."
    :"Dispatch returned an unrecognized state. Verify the persisted mission before retrying.";
   jarvisMissionPlan=null;
+  ["jarvis-founder-request-id","jarvis-contract-json","jarvis-tasks-json"].forEach(id=>$(id).readOnly=false);
+  $("jarvis-plan-propose").disabled=!ownerToken;
+  $("jarvis-plan-reset").disabled=false;
  }catch(error){
   $("jarvis-plan-status").textContent="Dispatch rejected or outcome uncertain · "+error.message+". Do not blindly retry; inspect the canonical mission state first.";
  }finally{button.disabled=true;}
+});
+$("jarvis-plan-reset")?.addEventListener("click",()=>{
+ if(jarvisMissionPlan?.status==="PLAN_AWAITING_OWNER_APPROVAL"&&jarvisMissionPlan.mission_persisted===true){
+  $("jarvis-plan-status").textContent="This persisted plan still awaits FGT approval. It cannot be cleared from the browser.";
+  return;
+ }
+ jarvisMissionPlan=null;
+ $("jarvis-founder-request-id").value="";
+ ["jarvis-founder-request-id","jarvis-contract-json","jarvis-tasks-json"].forEach(id=>$(id).readOnly=false);
+ $("jarvis-plan-result").textContent="No MissionContract or plan has been prepared.";
+ $("jarvis-plan-status").textContent="Ready for a new Founder request.";
+ $("jarvis-plan-propose").disabled=!ownerToken;
+ $("jarvis-plan-dispatch").disabled=true;
+ $("jarvis-plan-reset").disabled=true;
 });
 
 $("owner-process-message")?.addEventListener("click",async()=>{
