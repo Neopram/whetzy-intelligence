@@ -1924,7 +1924,7 @@ $("jarvis-saved-plan-load")?.addEventListener("click",async()=>{
    mission_persisted:true,dispatch_permitted:false,execution_started:false,
    mission_id:saved.mission_id,contract:{mission_id:saved.mission_id},
    plan_digest:saved.plan_digest,approval_ref:saved.approval_ref||null,
-   plan:saved.plan,restored_from_server:true
+   plan:saved.plan,lifecycle:saved.lifecycle||null,restored_from_server:true
   };
   const founderId=saved.plan?.contract_snapshot?.founder_request?.request_id;
   if(typeof founderId==="string")$("jarvis-founder-request-id").value=founderId;
@@ -1934,8 +1934,9 @@ $("jarvis-saved-plan-load")?.addEventListener("click",async()=>{
   $("jarvis-plan-dispatch").disabled=false;
   $("jarvis-plan-dispatch").textContent=dispatched?"Reconcile queued plan":"FGT · Approve & queue plan";
   $("jarvis-plan-reset").disabled=true;
+  const lifecycle=saved.lifecycle||{};
   $("jarvis-plan-status").textContent=dispatched
-   ?"Saved plan is DISPATCHED · mission "+saved.mission_status+" · task states "+JSON.stringify(saved.task_status_counts||{})+". The same approval reference is loaded for idempotent queue reconciliation."
+   ?"Saved plan is DISPATCHED · task lifecycle "+(lifecycle.state||"UNAVAILABLE")+" · parent sync "+(lifecycle.parent_status_sync||"UNAVAILABLE")+" · task states "+JSON.stringify(saved.task_status_counts||{})+". The same approval reference is loaded for idempotent queue reconciliation."
    :"Saved plan integrity verified · mission "+saved.mission_status+" · awaiting explicit FGT approval. No tasks are queued.";
  }catch(error){
   $("jarvis-plan-status").textContent="Could not restore saved plan · "+error.message;
