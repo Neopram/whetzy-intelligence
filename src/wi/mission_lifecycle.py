@@ -24,17 +24,12 @@ _TASK_STATUSES = {
 
 
 def _valid_evidence_refs(value: Any) -> bool:
+    # Mirror the scheduler's acceptance contract; do not reject historical
+    # references merely because they exceed a projection-only size limit.
     return (
         isinstance(value, list)
         and bool(value)
-        and len(value) <= 64
-        and all(
-            isinstance(ref, str)
-            and bool(ref.strip())
-            and len(ref) <= 1024
-            and not any(ord(char) < 32 for char in ref)
-            for ref in value
-        )
+        and all(isinstance(ref, str) and bool(ref.strip()) for ref in value)
     )
 
 
@@ -159,7 +154,12 @@ def project_mission_lifecycle(
     A COMPLETED task is counted as accepted only when a corresponding independent
     acceptance event (and, for submission review, its accepted submission row) exists.
     """
-    if not isinstance(plan_doc, dict) or not isinstance(mission_id, str) or not mission_id.strip():
+    if (
+        not isinstance(plan_doc, dict)
+        or not isinstance(mission_id, str)
+        or not mission_id.strip()
+        or plan_doc.get("mission_id") != mission_id
+    ):
         raise MissionLifecycleIntegrityError("Mission identity or stored plan is invalid")
     plan_tasks = plan_doc.get("tasks")
     if not isinstance(plan_tasks, list) or not 1 <= len(plan_tasks) <= 100:
