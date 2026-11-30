@@ -283,16 +283,24 @@ Public/free/reachable does not mean licensed for retention, commercial use, redi
 
 ## 10. Financial intelligence and quantitative research
 
-The approved planning portfolio includes:
-- Financial Intelligence and market research.
-- Paper portfolios and simulated positions.
-- Backtesting and walk-forward/holdout evaluation.
-- Risk engine, stress testing and scenario analysis.
-- Signal observatories and forecasting.
-- Capital allocation research, not capital movement.
-- Financial decision/digital-twin projections.
-- Treasury ledger, reconciliation, reserves and receipts.
-- Owner-only read-only wallet watch and reward/research records.
+The approved planning portfolio retains these 15 capability areas:
+1. Financial Intelligence.
+2. Market Research.
+3. Paper Portfolios.
+4. Backtesting.
+5. Holdout Evaluation.
+6. Risk Engine.
+7. Stress Testing.
+8. Scenario Analysis.
+9. Signal Observatories.
+10. Capital Allocation Research (research only, not capital movement).
+11. Financial Digital Twin.
+12. Forecasting.
+13. Out-of-sample validation.
+14. Portfolio research.
+15. Position analysis and financial reconciliation.
+
+Supporting operations include a Treasury ledger, reserves, receipts and an Owner-only read-only Wallet Watch. These are separately governed records/surfaces, not a live execution system.
 
 Three specialized quantitative programmes remain distinct:
 - **Apex Quantitative Intelligence Lab (AQIL):** preregistered experiments, locked holdouts, multiple-testing controls, independent validation and reproducibility.
