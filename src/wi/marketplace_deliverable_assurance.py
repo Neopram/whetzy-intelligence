@@ -14,7 +14,11 @@ def _ref(v,label,limit=500):
 class MarketplaceDeliverableAssurance:
  def __init__(self,database:str|Path,*,owner_sessions:Any,runtime_sessions:Any,owner_id:str="FGT"):
   if owner_sessions is None or runtime_sessions is None or owner_id!="FGT": raise ValueError("FGT Owner and runtime authorities required")
-  self.database=str(database);self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions;self.owner_id=owner_id
+  self.database=str(Path(database).resolve());self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions;self.owner_id=owner_id
+  for authority in (owner_sessions,runtime_sessions):
+   authority_database=getattr(authority,"database",None)
+   if authority_database is not None and Path(authority_database).resolve()!=Path(self.database).resolve():
+    raise ValueError("Marketplace assurance authorities must share one canonical database")
   Path(self.database).parent.mkdir(parents=True,exist_ok=True)
   with sqlite3.connect(self.database) as db:
    db.executescript("""BEGIN IMMEDIATE;
