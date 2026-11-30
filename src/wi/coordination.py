@@ -72,7 +72,7 @@ class CoordinationFabric:
         if recipient_id=="JARVIS":
             # JARVIS is a virtual Founder Direct Line endpoint, not an agent profile
             # or worker. Only the configured constitutional Owner may create its
-            # immutable source request; no agent inbox or runtime session is implied.
+            # digest-bound source request; no agent inbox or runtime session is implied.
             if p.get("role")!="OWNER" or sender!=self.owner_id:
                 raise CoordinationDenied("Only the configured constitutional Owner may address JARVIS")
         else:
