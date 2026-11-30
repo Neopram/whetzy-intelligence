@@ -257,7 +257,7 @@ class ResearchIntelligence:
                 db, actor_id=reviewer_id, actor_version="reviewer-session", domain="knowledge-source",
                 event_type="research.evidence.reviewed", aggregate_id=evidence_id,
                 correlation_id=row[0],
-                payload={"review_status": status, "authorization": "transaction-bound-research-reviewer"},
+                payload={"review_status": status},
             )
         return {"id": evidence_id, "claim_id": row[0], "review_status": status,
                 "reviewer_id": reviewer_id}
@@ -370,8 +370,7 @@ class ResearchIntelligence:
             self.ledger.append_in_transaction(
                 db, actor_id=owner_id, actor_version="owner-session", domain="knowledge-source",
                 event_type="research.claim.promoted", aggregate_id=claim_id, correlation_id=claim_id,
-                payload={"knowledge_ref":knowledge_ref.strip(),"independent_reviewer_id":reviewer_id,
-                         "authorization":"transaction-bound-owner-and-reviewer"})
+                payload={"knowledge_ref":knowledge_ref.strip(),"independent_reviewer_id":reviewer_id})
         return {"claim_id":claim_id,"status":"PROMOTED_WITH_OWNER_APPROVAL",
                 "knowledge_ref":knowledge_ref.strip(),"independent_reviewer_id":reviewer_id}
 
