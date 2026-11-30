@@ -94,8 +94,9 @@ class AgentMailboxTests(unittest.TestCase):
                 idempotency_key="cross-department",
             )
         message = self.send()
-        with self.assertRaises(RuntimeDenied):
-            self.mailbox.claim_next(recipient_token=self.tokens["finance"])
+        # Claiming from another agent's inbox returns no item without revealing
+        # whether a message exists for a different recipient.
+        self.assertIsNone(self.mailbox.claim_next(recipient_token=self.tokens["finance"]))
         with self.assertRaises(RuntimeDenied):
             self.mailbox.acknowledge_read(
                 recipient_token=self.tokens["finance"], message_id=message["message_id"])
