@@ -116,6 +116,46 @@ class MissionPlanDispatcherTests(unittest.TestCase):
             plan_digest=proposal["plan_digest"], approval_ref="approval-1", owner_sessions=self.owner_sessions, owner_session=self.owner_token)
         self.assertTrue(replay["idempotent_replay"])
 
+    def test_dispatched_replay_rejects_missing_queue_task_without_side_effects(self):
+        proposal = self.dispatcher.propose(mission_id="mission-replay-missing-task",
+            objective="Build feature", department="whetzy", tasks=self.tasks, actor_id="owner")
+        self.dispatcher.approve_and_dispatch(mission_id="mission-replay-missing-task",
+            plan_digest=proposal["plan_digest"], approval_ref="approval-replay-missing-task",
+            owner_sessions=self.owner_sessions, owner_session=self.owner_token)
+        with sqlite3.connect(self.db) as db:
+            db.execute("DELETE FROM task_queue WHERE mission_id=? AND task_id=?",
+                ("mission-replay-missing-task", "task-a"))
+        with self.assertRaisesRegex(PermissionError, "task queue"):
+            self.dispatcher.approve_and_dispatch(mission_id="mission-replay-missing-task",
+                plan_digest=proposal["plan_digest"], approval_ref="approval-replay-missing-task",
+                owner_sessions=self.owner_sessions, owner_session=self.owner_token)
+        with sqlite3.connect(self.db) as db:
+            approvals = db.execute("SELECT COUNT(*) FROM mission_approvals WHERE mission_id=?",
+                ("mission-replay-missing-task",)).fetchone()[0]
+            dispatches = db.execute("""SELECT COUNT(*) FROM ledger_events
+                WHERE aggregate_id=? AND event_type='mission.plan.dispatched'""",
+                ("mission-replay-missing-task",)).fetchone()[0]
+            queued_events = db.execute("""SELECT COUNT(*) FROM ledger_events
+                WHERE correlation_id=? AND event_type='task.queued'""",
+                ("mission-replay-missing-task",)).fetchone()[0]
+        self.assertEqual((approvals, dispatches, queued_events), (1, 1, 2))
+
+    def test_dispatched_replay_returns_current_mission_and_task_state(self):
+        proposal = self.dispatcher.propose(mission_id="mission-replay-current-state",
+            objective="Build feature", department="whetzy", tasks=self.tasks, actor_id="owner")
+        self.dispatcher.approve_and_dispatch(mission_id="mission-replay-current-state",
+            plan_digest=proposal["plan_digest"], approval_ref="approval-replay-current-state",
+            owner_sessions=self.owner_sessions, owner_session=self.owner_token)
+        claimed = self.scheduler.claim_next(agent_id="agent-a", runtime_version="runtime-v1")
+        self.assertEqual(claimed["task_id"], "task-a")
+        replay = self.dispatcher.approve_and_dispatch(mission_id="mission-replay-current-state",
+            plan_digest=proposal["plan_digest"], approval_ref="approval-replay-current-state",
+            owner_sessions=self.owner_sessions, owner_session=self.owner_token)
+        self.assertTrue(replay["idempotent_replay"])
+        self.assertEqual(replay["mission_status"], "RUNNING")
+        self.assertEqual(replay["task_status_counts"], {"RUNNING": 1, "QUEUED": 1})
+        self.assertTrue(replay["execution_started"])
+
     def test_dispatch_requires_clearance_for_task_risk(self):
         high_risk = [dict(task) for task in self.tasks]
         high_risk[0]["risk_level"] = "R3"
