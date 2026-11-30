@@ -1332,6 +1332,14 @@ class MissionControlHttpTests(unittest.TestCase):
              "scope_ref":"Run its tests","deliverable_refs":["module"],
              "acceptance_criteria":["Tests pass"]}
         ]
+        with self.request_json("/api/owner/jarvis/mission-contract/propose",{
+            "founder_request_id":founder["message_id"],"proposal":proposal
+        },token=self.memory_owner_token) as response:
+            prepared=json.loads(response.read())
+        self.assertEqual("PROPOSAL_PREPARED",prepared["status"])
+        self.assertFalse(prepared["mission_persisted"])
+        self.assertFalse(prepared["dispatch_permitted"])
+        self.assertTrue(prepared["contract"]["founder_request"]["source_verified"])
         payload={"founder_request_id":founder["message_id"],"proposal":proposal,"tasks":tasks}
         with self.request_json("/api/owner/jarvis/mission-plan/propose",payload,
                                token=self.memory_owner_token) as response:
@@ -1373,6 +1381,13 @@ class MissionControlHttpTests(unittest.TestCase):
         with self.assertRaises(HTTPError) as non_fgt:
             self.request_json("/api/owner/jarvis/mission-plan/propose",payload,token=self.owner_session)
         self.assertEqual(403,non_fgt.exception.code)
+        dispatch_payload={"mission_id":"missing-mission","plan_digest":"a"*64,"approval_ref":"test-missing-plan"}
+        with self.assertRaises(HTTPError) as missing_dispatch:
+            self.request_json("/api/owner/missions/plan/dispatch",dispatch_payload,token=self.memory_owner_token)
+        self.assertEqual(404,missing_dispatch.exception.code)
+        with self.assertRaises(HTTPError) as non_fgt_dispatch:
+            self.request_json("/api/owner/missions/plan/dispatch",dispatch_payload,token=self.owner_session)
+        self.assertEqual(403,non_fgt_dispatch.exception.code)
         self.server.runtime_host={}
         with self.assertRaises(HTTPError) as unavailable:
             self.request_json("/api/owner/jarvis/mission-plan/propose",payload,token=self.memory_owner_token)
