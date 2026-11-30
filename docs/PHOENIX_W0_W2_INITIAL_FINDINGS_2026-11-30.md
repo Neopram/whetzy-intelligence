@@ -1,0 +1,154 @@
+# PHOENIX — Initial W0/W1/W2 Findings (Read-only tranche)
+
+Repository: Neopram/whetzy-intelligence  
+Inspected ref: main@d9b7c076606086d26bfb819629fb058b9ece387a  
+Programme branch: program/phoenix-adaptive-audit-2026-11-30  
+Mode: remote source/document inspection only  
+Tests/runtime: NOT EXECUTED / NOT STARTED  
+Disposition: provisional until exact-SHA local verification and independent review.
+
+## 1. Executive conclusion
+
+W0's exact-main baseline is captured. WI already contains substantial specialized audit work and implementation. Phoenix must reconcile and verify that work, not restart the programme or create a competing architecture.
+
+The current main is newer than some audit documents embedded in it. The exact-main W0 reconciliation document still opens with the older fd4426... / 802-path snapshot, while main is d9b7c076... / 810 tree entries. PR #48 proposes a refresh; PR #52 separately proposes the scorecard rebase. Neither is merged. This is a documentation governance and sequencing issue, not permission to merge either PR.
+
+## 2. Confirmed baseline facts
+
+| Item | Exact observation |
+|---|---|
+| Main SHA | d9b7c076606086d26bfb819629fb058b9ece387a |
+| Recursive tree | 810 entries; 785 blobs; response not truncated |
+| Tracked files | 334 Python, 174 Python test files, 5 JS/TS/TSX, 79 JSON, 347 Markdown, 9 PowerShell, 2 YAML, 1 TOML |
+| Mission Control | src/wi/mission_control.py, 4,833 lines |
+| Main UI | ui/index.html, 139,427 characters; 141 button tags, 135 unique button IDs |
+| UI application | ui/app.js, 191,684 characters; 142 addEventListener occurrences and 61 named functions |
+| Mission Control tests | tests/test_mission_control.py, 2,917 lines and 121 test methods |
+| Runtime principals | config/runtime_principals.json: empty principal list; activation disabled by default |
+| Whetzy GitHub App | config/whetzy_github_app.json: enabled=false, NOT_CONFIGURED; one-repository read-only permission contract |
+| Model catalogue | Empty-by-default policy; candidate entries disabled, not terms/quota verified |
+| Research provider | Tavily declared DISABLED_UNTIL_OWNER_SETUP |
+| Deployment | config/deployment_profile.json: PREPARED_NOT_PROVISIONED, loopback-only by default |
+| README status | Executable core in development, not production-verified; host PREPARED_NOT_STARTED; workers/providers dormant |
+
+Counts are inventory, not capability acceptance, test execution, runtime operation or production readiness.
+
+## 3. W0 — baseline and PR reconciliation
+
+The following open Draft PRs were observed against main:
+
+| PR | Topic | Head | State |
+|---|---|---|---|
+| #47 | Mission proposal idempotency | d7d12d5... | OPEN / DRAFT |
+| #48 | W0 and verification-document refresh | b590e94... | OPEN / DRAFT |
+| #49 | Whetzy Mission Control read-boundary audit | a9e41ab... | OPEN / DRAFT |
+| #50 | Mission Control Whetzy POST namespace guard | a3d43a4... | OPEN / DRAFT |
+| #51 | FGT-invoked single-file Whetzy read route | 55ff4af... | OPEN / DRAFT |
+| #52 | Horas/scorecard adversarial rebase | 52f24dc... | OPEN / DRAFT |
+| #53 | Model competence benchmark protocol | a26b3e5... | OPEN / DRAFT |
+| #54 | Model reconnaissance/defensive doctrine | d5aebc4... | OPEN / DRAFT |
+
+All are separate proposals. No merge or PR state change was performed. PR #48 and #52 both touch Horas/trabajo.md and docs/INDEX.md; review their combined diff and merge sequence before proposing integration. PR #52 says the historical 40-row percentages are not a valid current completion metric; its 214-control and 18-CAP counts are dated baselines, not exact-SHA acceptance.
+
+The branch audit/wi-live-main-reconciliation-2026-11-30 is 12 commits ahead of main and contains a W0 refresh; PR #48 points to that branch. The branch audit/wi-code-reality-and-closure-plan is heavily diverged (297 ahead, 26 behind) and must not be used as a release base or blindly merged. The W0 wave branch is also diverged (10 ahead, 4 behind). Branch existence is not acceptance.
+
+W0 disposition:
+- Exact main and tree baseline: CAPTURED.
+- PR inventory and draft state: CAPTURED.
+- Historical registry/scorecard limitations: CAPTURED from main and PR #52.
+- W0 documentation in main: STALE in at least the opening snapshot; PR #48 contains a proposed correction.
+- Test execution and Windows/runtime evidence: NOT ESTABLISHED.
+- W0 phase: PARTIALLY CLOSED FOR REMOTE INVENTORY; NOT ACCEPTED.
+
+## 4. W1 — documentation reality
+
+The repository has 347 Markdown files. docs/INDEX.md already defines an authority hierarchy: current operational guidance first, followed by architecture/domain specifications and historical snapshots. It warns that the index is navigation, not an authority override.
+
+Existing audit corpus to reuse:
+- Batches 01–05: code, documentation, tests/CI, config/schema and core doc/code reconciliation.
+- Batch 18: later code reality and security/runtime findings.
+- W0 batches 36–41: repository snapshots, docs inventory, capability crosswalk and test-method traceability.
+- Mission Control route inventory/matrix and route review batches 52–60.
+- E2E/loop audit, scheduler call-graph/recovery audit, license/dependency audit.
+- Domain-specific JARVIS, memory, Academy, governance, finance/AQIL, Headquarters, Whetzy and Agent Operating System audits.
+
+These are not all current. Several pin historical branch SHAs and some findings are later superseded. Phoenix will maintain a report-to-current-source supersession map. Preserve each historical finding, then add a current-SHA disposition and evidence reference.
+
+Confirmed contradiction: docs/WI_W0_LIVE_MAIN_RECONCILIATION_2026-11-30.md at main currently opens with fd4426... and 802 paths. Actual main is d9b7c076... and the recursive tree has 810 entries. A later addendum in PR #48 contains the 810-path snapshot. The main-branch document needs an additive current-head correction, but Phoenix will not duplicate or overwrite PR #48 before comparing it.
+
+W1 decision: create a document authority/supersession ledger, not another narrative roadmap. For each existing audit record source SHA, inspected paths, scope, status, later superseding commits/PRs, current applicability and open verification.
+
+## 5. W2 — source reality and first adversarial observations
+
+### 5.1 Mission Control route inventory is stale
+
+The existing route inventory and 198-route matrix are pinned to historical implementation branches/SHA. The current main handler is 4,833 lines. A static scan of current source found 301 distinct string literals beginning /api/ across the handler. This is NOT a normalized route count: it includes prefixes, nested branch checks, duplicates across handlers and string references. The historical 198 method/path matrix cannot be assumed current.
+
+The current handler contains 138 GET-side path-condition lines and 151 POST-side path-condition lines in the initial static scan. These are condition counts, not endpoint counts. A proper source-aware extractor must normalize exact paths, prefixes, method, branch reachability, guard and terminal handler before a new route count is published.
+
+NÉMESIS question: can a route be added to the handler without appearing in the matrix, test crosswalk, UI consumer map and permission contract?
+
+Decision: regenerate the route matrix from exact main before making coverage claims. Do not copy the historical 198 as the current count.
+
+### 5.2 UI control-to-handler crosswalk is not established
+
+Current HTML contains 141 button tags, 135 with unique IDs. ui/app.js contains 142 event-listener registrations and 61 named functions. These counts do not establish that each button is wired correctly or that each handler reaches a valid endpoint. Static literal scan found 176 unique /api/ strings in the app file; 198 unique API path literals appear in the Mission Control test file. String overlap is only a trace candidate, not behavioral proof.
+
+NÉMESIS question: for each control, does the visible promise match the actual request method, endpoint, payload, authorization, persisted state change, error state and resulting UI refresh?
+
+Decision: build a per-control ledger: HTML element/ID → JS event handler → API method/path → handler branch → service method → persistence/event → authorization → test → rendered state. Dynamic selectors and delegated listeners must be resolved rather than marked missing from a simple regex.
+
+### 5.3 Positive security/architecture controls observed
+
+- GET has a common Owner gate for Whetzy, institution, operations, research, runtime and knowledge namespaces plus explicit protected routes; the source includes /api/coordination/summary in the protected set. Do not repeat the older unauthenticated-summary finding without checking the current guard.
+- POST rejects disallowed Host and missing/foreign Origin before route dispatch/body parsing.
+- POST /api/knowledge and descendants fail closed with HTTP 405 before generic message/route fallback.
+- MissionPlanDispatcher requires the configured Owner identity for proposal creation; dispatch requires a live Owner session against the same database, exact plan digest, stored plan digest recalculation, valid EventLedger chain, and a matching Owner proposal event. It has idempotent replay behavior when the same approval reference is repeated.
+- RuntimeHost lifecycle, worker supervisor, scheduler, agent runtime, EventLedger and provider adapters are present as source components.
+
+These are source-level controls, not exact-SHA test results or proof of production behavior.
+
+### 5.4 Operational gaps remain explicit
+
+- Runtime principal registry is empty and disabled by default.
+- README says host is prepared but not started; workers and operations polling are dormant.
+- Model catalogue candidates are disabled; no verified provider eligibility is established.
+- Whetzy GitHub App provider implementation exists, but configuration is disabled/not configured. The Whetzy read route is proposed in PR #51, not present as an activated end-to-end source read in main.
+- Deployment profile is prepared, not provisioned. No Windows bootstrap, runtime, backup/restore or Cloudflare Access operation was executed in this tranche.
+
+## 6. Initial NÉMESIS register
+
+| ID | Severity | Finding | Evidence state | Decision |
+|---|---|---|---|---|
+| PHX-W0-01 | P1 | Current W0 document snapshot in main is stale versus exact main | SOURCE-CONFIRMED | Reconcile with PR #48; preserve history |
+| PHX-W2-01 | P1 | Historical 198-route matrix is not a current-main inventory | SOURCE-CONFIRMED | Regenerate exact method/path matrix |
+| PHX-W2-02 | P1 | UI button → handler → API → service → evidence mapping is not demonstrated by current static counts | TRACEABILITY-GAP | Build full control crosswalk |
+| PHX-OPS-01 | P0 gate | Runtime principal registry empty; host/provider defaults dormant | CONFIG-CONFIRMED | Preserve disabled state until Owner setup and acceptance |
+| PHX-WHETZY-01 | P1 gate | Whetzy read path/provider remains unconfigured; read route proposed separately | CONFIG/PR-CONFIRMED | Keep opt-in and read-only; review PR #49–#51 as one security boundary |
+| PHX-TEST-01 | P0 gate | Exact-SHA tests and browser E2E not established by this tranche | NOT EXECUTED | Local verifier on Owner Windows host; no hosted run without approval |
+
+Severity describes priority/gating, not proof of exploitability. No vulnerability is declared solely from a stale matrix or an unverified route.
+
+## 7. Next adaptive work batch
+
+1. W1-A: construct the document authority/supersession ledger from docs/INDEX.md and existing audit batches. Prioritize documents whose source SHAs predate major merged PRs.
+2. W2-A: regenerate exact main GET/POST route patterns using a source-aware extractor; compare all route branches to test methods and UI path consumers.
+3. W2-B: trace high-risk owner routes for runtime start/stop, mission contract/plan/dispatch, approvals, reconciliation, financial operations, token paper operations and Whetzy read.
+4. W2-C: map each HTML button ID to event handler, method/path, backend service, auth and expected state transition. Start with runtime, mission/JARVIS, Whetzy and finance controls.
+5. W3-A: trace the full mission lifecycle across MissionContract, dispatcher, scheduler, worker supervisor, AgentRuntime, independent reviewer, ArtifactVault and EventLedger.
+6. W3-B: verify dormant/activation gates and default-deny across runtime principals, model providers, research provider, Whetzy App, deployment and external side effects.
+7. Only after these source traces are reconciled, decide whether any bounded code remediation is justified. No code change is included in this report.
+
+## 8. Verification and non-claims
+
+- Repository reads were pinned to main@d9b7c076...
+- The recursive tree response was complete and not truncated.
+- Static counts and source snippets were inspected remotely.
+- No local Python tests, verifier, browser E2E or mutation tests were run.
+- No Mission Control server, RuntimeHost, worker, provider, connector or deployment was started.
+- No secrets, credentials or Whetzy repository content were accessed.
+- No source/config/test file in main was changed.
+- No PR was merged, closed, retargeted or force-pushed.
+- Phoenix programme documents were added only on program/phoenix-adaptive-audit-2026-11-30.
+
+Current status: W0 remote baseline captured but not accepted; W1/W2 underway; no product-code change authorized or made.
