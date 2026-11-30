@@ -3560,6 +3560,12 @@ class Handler(BaseHTTPRequestHandler):
             "/api/owner/economy/policies/approve","/api/owner/economy/policies/suspend",
             "/api/owner/economy/reward-simulation/policy",
             "/api/owner/token-readiness/proposals","/api/owner/token-readiness/decisions",
+            "/api/owner/token-readiness/disclosures/reviews",
+            "/api/owner/runtime/reconcile-key-rotation",
+            "/api/owner/academy/artifact-review-grants",
+            "/api/owner/academy/artifact-review-grants/revoke",
+            "/api/owner/resource-budgets/reconcile",
+            "/api/owner/resource-budgets/alert-policy",
             "/api/owner/token-readiness/legal-dossiers","/api/owner/token-readiness/issuer-dossiers",
             "/api/owner/token-readiness/tokenomics-scenarios","/api/owner/token-readiness/contract-specs",
             "/api/owner/token-readiness/paper-markets"}:
