@@ -12,7 +12,9 @@
   "programme_branch": {
     "name": "program/phoenix-adaptive-audit-2026-11-30",
     "base_sha": "d9b7c076606086d26bfb819629fb058b9ece387a",
-    "programme_plan_commit": "a72a358215bd598960636011fa70bdd44b52d978"
+    "programme_plan_commit": "a72a358215bd598960636011fa70bdd44b52d978",
+    "initial_findings_commit": "50831a09bca347de98ed61609eea745d83c8bce0",
+    "index_update_commit": "1bc0869b79d9fc973c80d9fe8a66ed113d4d2a63"
   },
   "tree": {
     "recursive_tree_complete": true,
@@ -48,7 +50,8 @@
     "docs/WI_E2E_COVERAGE_AND_LOOP_AUDIT_2026-11-28.md": "4f3bb328ad812e636acd080e1241b849f7b3c1a8",
     "docs/WI_LICENSE_AND_DEPENDENCY_AUDIT_2026-11-29.md": "0a5c34ba14d449d49ffbb78b50a7eb9e94452ef5",
     "docs/WI_MISSION_PLAN_DISPATCHER_AUTHORIZATION_AUDIT_2026-11-29.md": "4a09238451ccd53409f5c76db7081486ce6c5c04",
-    "docs/WI_AGENT_OPERATING_SYSTEM_MASTER_RECONCILIATION_2026-11-29.md": "5818511d51567a32dacd85e392bc9c1480c51e65"
+    "docs/WI_AGENT_OPERATING_SYSTEM_MASTER_RECONCILIATION_2026-11-29.md": "5818511d51567a32dacd85e392bc9c1480c51e65",
+    "docs/PHOENIX_W0_W2_INITIAL_FINDINGS_2026-11-30.md": "0d7bdaf8802428aa2ff3dea5db9306dc9dc7e785"
   },
   "historical_acceptance": {
     "master_controls": {
