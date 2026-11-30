@@ -4,7 +4,8 @@
 **Version:** 1.0 · **Date:** 2026-11-29  
 **Owner:** Founder / Owner (FGT)  
 **Repository:** \`Neopram/whetzy-intelligence\`  
-**Canonical release line:** PR #25  
+**Historical planning release line:** PR #25  
+**Current canonical release integration (2026-11-30):** PR #62  
 **Mission:** maximize useful global data coverage using free-first, legal, traceable, replaceable sources, without duplicating WI foundations or weakening institutional controls.
 
 ## 1. Constitutional design decision
@@ -260,3 +261,12 @@ Before GDI-01, add service-level transaction-bound Owner authorization to the re
 ### GDI service-level Owner read facades
 
 GDI-00B now adds authenticated read facades to KnowledgeStore, ResearchIntelligence and PublicWebResearch and routes Owner-facing Mission Control projections through them. PublicWebResearch search verifies Owner during quota reservation and again before persisting returned results. The persistent OwnerSessionAuthority path is the preferred configuration; bootstrap bearer fallback is retained for compatibility but cannot provide per-session revocation.
+
+
+## 15. Approved register and work-package count reconciliation — 2026-11-30
+
+GDI is included in the approved WI expansion planning baseline. See [WI Approved Expansion Register and Master Crosswalk](WI_EXPANSION_PROPOSAL_REGISTER_AND_MASTER_CROSSWALK_2026-11-30.md) for the full WI-AOS, WI 3.0 and canonical roadmap mapping.
+
+**Count correction:** section 11 enumerates GDI-00, GDI-01, GDI-02, GDI-03, GDI-04, GDI-05, GDI-06, GDI-07, GDI-08, GDI-09 and GDI-10: **11 work packages**, not 10. The existing GDI table already includes all eleven; only the prose/count label is corrected. These work packages remain subordinate to the existing WI phases and programmes.
+
+The planning approval does not grant data rights or authorize source acquisition, account creation, paid API usage, credentials, retention, provider activation, model training, external redistribution or production distribution. Current source rights and dataset entitlements remain individually unverified unless separately evidenced.
