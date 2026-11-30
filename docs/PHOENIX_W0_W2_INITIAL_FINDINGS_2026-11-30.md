@@ -92,11 +92,13 @@ Decision: regenerate the route matrix from exact main before making coverage cla
 
 ### 5.2 UI control-to-handler crosswalk is not established
 
-Current HTML contains 141 button tags, 135 with unique IDs. ui/app.js contains 142 event-listener registrations and 61 named functions. These counts do not establish that each button is wired correctly or that each handler reaches a valid endpoint. Static literal scan found 176 unique /api/ strings in the app file; 198 unique API path literals appear in the Mission Control test file. String overlap is only a trace candidate, not behavioral proof.
+Current HTML contains 141 button tags: 135 have unique IDs and six navigation buttons use data-floor/class selectors without IDs. The UI scripts are loaded in order: office-3d.js, app.js, wealth-capital.js. Static binding inspection found 120 button IDs bound directly in app.js; wealth-capital.js directly binds six more and binds nine additional AQIL controls through bindJsonAction, accounting for all 135 identified button IDs. The six no-ID navigation buttons are covered by the [data-floor] and .floor-button,.division-link delegated/class selectors. This is positive source-wiring evidence, not proof that each button's endpoint, payload, permission, persistence and UI result work end-to-end.
+
+ui/app.js contains 142 event-listener registrations and 61 named functions; wealth-capital.js adds eight registrations. Static literal scan found 176 unique base /api/ paths in app.js; 198 unique base API paths appear in the Mission Control test file. All 162 UI API base paths appeared in the current handler's literal inventory. Ten test path strings not found as handler literals are dynamic/fixture/invalid-path candidates and require review, not automatic defect classification.
 
 NÉMESIS question: for each control, does the visible promise match the actual request method, endpoint, payload, authorization, persisted state change, error state and resulting UI refresh?
 
-Decision: build a per-control ledger: HTML element/ID → JS event handler → API method/path → handler branch → service method → persistence/event → authorization → test → rendered state. Dynamic selectors and delegated listeners must be resolved rather than marked missing from a simple regex.
+Decision: build a per-control ledger: HTML element/ID → JS event handler → API method/path → handler branch → service method → persistence/event → authorization → test → rendered state. The first static binding pass closes the question of whether the 135 ID buttons have a source-level listener, but not their behavioral contracts. Dynamic selectors and delegated listeners must be traced explicitly.
 
 ### 5.3 Positive security/architecture controls observed
 
