@@ -92,3 +92,51 @@ This branch is the single integration lane. The final target is one release PR t
 - Keep this PR Draft until source integration, conflict reconciliation, exact-SHA verification, independent review and deployment readiness are complete.
 - Do not close source PRs until their unique content has been accounted for in this candidate and the final source-to-release mapping is recorded.
 - Do not activate external providers, connect Whetzy credentials, start agents/workers, enable wallet/financial/payment execution, publish externally or deploy as part of code consolidation.
+
+
+## Integration checkpoint — 2026-11-30 16:12 Europe/Athens
+
+**Current release branch HEAD at checkpoint:** `0bfa4eca415aea32c1cdb1e143a0bcdae36099cf`  
+**Main remains:** `d9b7c076606086d26bfb819629fb058b9ece387a` (unchanged)  
+**Canonical release PR:** #62 — OPEN / DRAFT / NOT READY TO MERGE.
+
+### Source content now represented in this branch
+
+| Source PR | Disposition in release branch |
+|---|---|
+| #47 | Mission proposal/dispatch idempotency code, bridge docs, tests and Hours record manually imported |
+| #48 | Exact-main snapshot, README, W0 corrections, CI trigger semantics, Hours record and runbook reconciliation included; local runbook already matched #58 |
+| #49 | Historical Whetzy source-read boundary report, index entry and Hours record included; marked as superseded by #51 route implementation |
+| #51 | FGT-only single-file source-read route, Whetzy gateway/reader, RuntimeHost opt-in, DPAPI, Windows scripts, config, docs and gateway/reader/DPAPI/HTTP tests reconciled into the #58/#59 code |
+| #52 | Adversarial Horas scorecard report, JSON snapshot, index and Hours record included; no global completion percentage adopted |
+| #53 | Model competence benchmark config, protocol, test and Hours record included |
+| #54 | Model threat register, provider reconnaissance/defense docs, test and Hours record included |
+| #55 | PHOENIX baseline/config, adaptive programme, W0–W4 findings, handoff and document authority ledger included |
+| #56 | NÉMESIS charter, Headquarters control audit and machine-readable inventory included |
+| #58 | Successfully merged into release branch; FGT Direct Line and structured Mission Workbench |
+| #59 | Successfully merged into release branch after #58; read-only mission lifecycle projection |
+| #60 | Successfully merged into release branch; reviewer self-assessment guard |
+| #61 | Coordination digest/EventLedger integrity changes and tamper tests manually reconciled with #58 JARVIS coordination implementation |
+
+PR #10 remains deliberately excluded pending separate ancestry and unique-change review. Closed/superseded #50 and #57 remain provenance only.
+
+### Manual conflict reconciliations performed
+
+- `Horas/trabajo.md` is an append-preserving combination of the main baseline and the dated #60, #47, #61, #51, #49, #48, #52, #53 and #54 entries.
+- `src/wi/coordination.py` combines #58's virtual FGT-only JARVIS recipient with #61's digest and send-event verification for inbox/thread/idempotent replay.
+- `src/wi/mission_control.py` combines #58/#59 saved-plan routes and lifecycle projection with #51's exact FGT-only Whetzy source-read route and explicit RuntimeHost/App opt-in.
+- `tests/test_coordination.py` preserves JARVIS tests and adds the #61 tamper regressions.
+- `tests/test_mission_control.py` preserves #58/#59 integration coverage and adds #51's bootstrap and Owner source-read tests.
+- `docs/WI_W0_LIVE_MAIN_RECONCILIATION_2026-11-30.md` combines #48's exact-main correction with #51's FGT source-read implementation boundary.
+- `docs/WI_WHETZY_BOUNDARY_CONNECTOR_AUDIT_BATCH_08.md` preserves the earlier findings and records the later source-level Whetzy route implementation.
+
+### Remaining release blockers
+
+1. Run syntax, configuration, migration, unit/integration and concurrency verification against one clean exact candidate SHA; retain report, environment and exit code.
+2. Implement and execute browser E2E; source listeners and test authorship are not behavioral proof.
+3. Independently review the full authorization surface, especially FGT/Owner distinctions, coordination evidence, JARVIS dispatch, Whetzy source-read scope and failure/revocation paths.
+4. Execute Windows bootstrap or provision an explicitly approved private host; configure Owner secrets and private ingress.
+5. Exercise backup/restore, EventLedger verification, startup/shutdown and post-deployment smoke/rollback.
+6. Keep RuntimeHost, workers, principals, model providers, Whetzy external credentials, wallets, finance execution, payments and publication disabled until separate gates are approved.
+
+**Truth boundary:** tests remain AUTHORED / NOT EXECUTED. No exact-SHA PASS, browser E2E, migration/recovery PASS, real Whetzy connection/read, runtime activation or deployment is claimed.
