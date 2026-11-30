@@ -35,7 +35,7 @@ These are blockers to activation, not reasons to weaken the policy.
 
 Initial candidates to discover and test, subject to current API availability, terms, quota and no-spend constraints:
 - Anthropic: Claude Opus 5.5 (`claude-opus-5-5`); Claude Fable 5.2 (`claude-fable-5-2`).
-- Google: Gemini 3.8 Flash; Gemini 3.1 Pro (preview).
+- Google: Gemini 4 Neon; Gemini 4 Carbon; Gemini 4 Hydrogen; Gemini 3.8 Flash.
 - OpenAI: GPT-6.2 Astra (`gpt-6.2-astra`); GPT-6.2 Sol (`gpt-6.2-sol`).
 - Cost-efficiency challenger: DeepSeek V4.1 Flash (API alias: `deepseek-flash`).
 - Local candidate: an Owner-selected Ollama model only after memory, latency and quality are measured on the actual Windows host.
@@ -151,4 +151,4 @@ This protocol is a governance and engineering deliverable, not proof of model qu
 
 ## 2026-11-30 source correction
 
-The candidate names above were reconciled against official provider documentation on 2026-11-30. An earlier draft used the unverified labels "Gemini 4 Neon" and "Gemini 4 Carbon"; those labels are withdrawn and are not benchmark candidates. The verified Google candidates in this protocol are Gemini 3.8 Flash (`gemini-3.8-flash`) and Gemini 3.1 Pro Preview (`gemini-3.1-pro-preview`). DeepSeek's current API alias for V4.1 Flash is `deepseek-flash`; it is not a promise of an immutable model snapshot. OpenAI and Anthropic exact IDs are recorded in the companion reconnaissance dossier. Revalidate every ID before a provider run.
+The candidate names above were reconciled against official provider documentation on 2026-11-30. An earlier draft used the unverified labels "Gemini 4 Neon" and "Gemini 4 Carbon"; those labels are withdrawn and are not benchmark candidates. The verified Google candidates in this protocol are Gemini 4 Neon (`gemini-4-neon`) and Gemini 4 Carbon (`gemini-4-carbon`) are official models. Gemini 4 Hydrogen (`gemini-4-hydrogen`) and Gemini 3.8 Flash (`gemini-3.8-flash`) are additional candidates; free-tier eligibility and data-use terms differ by model.. DeepSeek's current API alias for V4.1 Flash is `deepseek-flash`; it is not a promise of an immutable model snapshot. OpenAI and Anthropic exact IDs are recorded in the companion reconnaissance dossier. Revalidate every ID before a provider run.
