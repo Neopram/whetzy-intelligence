@@ -174,6 +174,7 @@ PR reconciliation:
 
 | ID | Severity | Finding | Evidence state | Decision |
 |---|---|---|---|---|
+| PHX-GOV-01 | P1 | GitHub main branch protection is disabled; programme policy is not server-enforced | SOURCE-CONFIRMED | Owner-approved ruleset; do not mutate settings in this tranche |
 | PHX-W0-01 | P1 | Current W0 document snapshot in main is stale versus exact main | SOURCE-CONFIRMED | Reconcile with PR #48; preserve history |
 | PHX-W2-01 | P1 | Historical 198-route matrix is not a current-main inventory | SOURCE-CONFIRMED | Regenerate exact method/path matrix |
 | PHX-W2-02 | P1 | UI button → handler → API → service → evidence mapping is not demonstrated by current static counts | TRACEABILITY-GAP | Build full control crosswalk |
