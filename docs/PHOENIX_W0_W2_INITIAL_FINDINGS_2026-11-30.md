@@ -110,7 +110,25 @@ Decision: build a per-control ledger: HTML element/ID → JS event handler → A
 
 These are source-level controls, not exact-SHA test results or proof of production behavior.
 
-### 5.4 Operational gaps remain explicit
+### 5.4 JARVIS mission lifecycle — strong foundations, missing interpretation/UI bridge
+
+The current source implements a meaningful, safety-conscious backend chain:
+- JarvisMissionContractService authenticates FGT, verifies the Founder Direct Line source row and its digest against the append-only CoordinationFabric/EventLedger record, and builds a structured MissionContract.
+- The pure MissionContract builder explicitly states that it does not parse natural language, authenticate a person, query policy, create missions, approve spend, dispatch tasks or call a model.
+- The service accepts a separate structured proposal object. It verifies the source message exists and is authentic, but the code does not derive or semantically compare that proposal to the natural-language body. Therefore source provenance is verified, not the semantic correctness of an interpretation.
+- JarvisMissionPlanBridge validates explicit task-to-scope and task-to-deliverable mappings, risk/data ceilings, all acceptance criteria and maximum DAG concurrency, then creates an inert plan.
+- MissionPlanDispatcher requires an authenticated Owner session, exact stored digest, valid EventLedger chain and matching proposal event before atomic approval/queueing.
+- TaskScheduler and AgentRuntime implement durable leases, qualification/clearance rechecks, budgets, cancellation, review and uncertain-side-effect handling. Tests are authored for many of these controls.
+
+The shipped UI assets (index.html, app.js, wealth-capital.js and office-3d.js) contain no static references to the MissionContract proposal, MissionPlan proposal or plan-dispatch endpoints. The API exists, but no current Headquarters client path to those endpoints was found in the shipped UI assets. The exact browser route remains to be verified.
+
+Relevant test modules contain 14 MissionContract tests, 9 bridge tests and 20 dispatcher tests. They are source-authored regression tests, NOT executed in this tranche.
+
+**NÉMESIS challenge:** if the Founder sends an ordinary-language instruction, what component converts it into the structured proposal and task DAG, how are assumptions/questions exposed, and how does the Founder review the exact digest before dispatch? Current source establishes the validation/dispatch backend, not the complete intent-understanding and UI workflow.
+
+**Decision:** classify JARVIS as a strong structured-contract/dispatch foundation with an unclosed natural-language interpretation and Mission Control integration gap. Do not claim that JARVIS currently understands arbitrary Founder instructions end-to-end. Close the gap with a separately evaluated intent adapter, provenance-bound interpretation artifact, explicit clarification state, plan preview and FGT ratification UI; preserve the existing canonical dispatcher as the sole dispatch authority.
+
+### 5.5 Operational gaps remain explicit
 
 - Runtime principal registry is empty and disabled by default.
 - README says host is prepared but not started; workers and operations polling are dormant.
