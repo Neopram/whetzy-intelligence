@@ -35,9 +35,9 @@ Counts are inventory, not capability acceptance, test execution, runtime operati
 
 ## 3. W0 — baseline and PR reconciliation
 
-### PHX-GOV-01 — GitHub does not enforce main-branch protection (P1 governance gate)
+### PHX-GOV-01 — Server-side main-branch protection is unverified (P1 governance gate)
 
-The live GitHub branch metadata for main reports protected=false at the exact baseline SHA. Phoenix has not changed repository settings. Our no-direct-main-write rule is currently a programme policy, not a server-enforced repository control. A credential with sufficient write permission could still push directly unless other external controls exist.
+The live GitHub branch metadata for main reports protected=false at the exact baseline SHA. However, the branch-protection endpoint returned 403 (integration permission unavailable) and the repository-rulesets endpoint returned 403 (GitHub plan/access restriction). Therefore server-side protection is UNVERIFIED; the metadata flag alone is not enough to conclude that no applicable ruleset exists. Phoenix has not changed repository settings. Our no-direct-main-write rule is a programme policy regardless of the external setting.
 
 **NÉMESIS question:** can a rushed contributor or automation bypass review and mutate main despite the documented policy?
 
@@ -174,7 +174,7 @@ PR reconciliation:
 
 | ID | Severity | Finding | Evidence state | Decision |
 |---|---|---|---|---|
-| PHX-GOV-01 | P1 | GitHub main branch protection is disabled; programme policy is not server-enforced | SOURCE-CONFIRMED | Owner-approved ruleset; do not mutate settings in this tranche |
+| PHX-GOV-01 | P1 | Main metadata says protected=false; protection/ruleset settings could not be inspected | UNVERIFIED (403 on settings endpoints) | FGT verifies settings; no repository settings changed |
 | PHX-W0-01 | P1 | Current W0 document snapshot in main is stale versus exact main | SOURCE-CONFIRMED | Reconcile with PR #48; preserve history |
 | PHX-W2-01 | P1 | Historical 198-route matrix is not a current-main inventory | SOURCE-CONFIRMED | Regenerate exact method/path matrix |
 | PHX-W2-02 | P1 | UI button → handler → API → service → evidence mapping is not demonstrated by current static counts | TRACEABILITY-GAP | Build full control crosswalk |
