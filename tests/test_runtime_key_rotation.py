@@ -90,7 +90,15 @@ class RuntimeKeyRotationTests(unittest.TestCase):
         with sqlite3.connect(self.db) as db:
             events=db.execute("SELECT payload_json FROM ledger_events WHERE event_type LIKE 'runtime.key_rotation.%'").fetchall()
         self.assertTrue(events)
-        self.assertTrue(all("secret_material" not in row[0] for row in events))
+        payloads=[json.loads(row[0]) for row in events]
+        # The boolean audit field is metadata, not key material. Inspect JSON keys
+        # rather than rejecting its harmless "secret_material_logged" name.
+        self.assertTrue(all(
+            payload.get("secret_material_logged") is False
+            for payload in payloads if "secret_material_logged" in payload
+        ))
+        forbidden={"secret","private_key","secret_material","key_material"}
+        self.assertTrue(all(not (forbidden & set(payload)) for payload in payloads))
 
     def test_pending_restart_can_be_retried_without_rotating_key_again(self):
         secret_manager = FakeSecretManager()
