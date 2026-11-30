@@ -385,6 +385,13 @@ def collect_diagnostics(
     health = _local_health(port)
     database = _database_status(paths.database)
     secret_status = CurrentUserDPAPIStore(paths.secrets).status()
+    legacy_secret_files = (
+        (paths.home / "secrets" / "owner-bootstrap.dpapi").is_file()
+        and (paths.home / "secrets" / "owner-session.dpapi").is_file()
+    )
+    existing_database_without_desktop_secrets = (
+        paths.database.is_file() and secret_status["status"] == "NOT_INITIALIZED"
+    )
     port_free = _port_available(port)
     cloudflared = _find_cloudflared()
     bundle_ready = bool(root and (root / "ui" / "index.html").is_file()
@@ -395,8 +402,11 @@ def collect_diagnostics(
         {"id": "bundle_resources", "status": "PASS" if bundle_ready else "WARN",
          "detail": "UI and config assets present" if bundle_ready else "Bundle root or assets not found"},
         {"id": "owner_secrets", "status": "PASS" if secret_status["status"] == "READY"
-         else ("PENDING" if secret_status["status"] == "NOT_INITIALIZED" else "FAIL"),
-         "detail": secret_status["status"]},
+         else ("PENDING" if secret_status["status"] == "NOT_INITIALIZED" and not existing_database_without_desktop_secrets
+               else "FAIL"),
+         "detail": ("LEGACY_MIGRATION_AVAILABLE" if existing_database_without_desktop_secrets and legacy_secret_files
+                   else ("EXISTING_DATABASE_KEYS_MISSING" if existing_database_without_desktop_secrets
+                         else secret_status["status"]))},
         {"id": "database", "status": "PASS" if database["status"] in {"NOT_CREATED", "INTEGRITY_OK"}
          else "FAIL", "detail": database["status"]},
         {"id": "mission_control", "status": "PASS" if health["status"] == "HEALTHY"
@@ -410,6 +420,7 @@ def collect_diagnostics(
         overall = "RUNNING_HEALTHY"
     elif (os.name == "nt" and database["status"] in {"NOT_CREATED", "INTEGRITY_OK"}
           and secret_status["status"] in {"NOT_INITIALIZED", "READY"}
+          and not existing_database_without_desktop_secrets
           and (port_free or health["status"] == "HEALTHY")):
         overall = "READY_TO_START"
     else:
@@ -429,11 +440,13 @@ def collect_diagnostics(
         "secrets": secret_status,
         "cloudflared": {"installed": bool(cloudflared)},
         "legacy_secret_migration": {
-            "available": (paths.home / "secrets" / "owner-bootstrap.dpapi").is_file() and (paths.home / "secrets" / "owner-session.dpapi").is_file(),
+            "available": legacy_secret_files,
+            "required": existing_database_without_desktop_secrets,
             "destination_status": secret_status["status"],
         },
         "checks": checks,
-        "next_actions": _next_actions(overall, health, database, secret_status, port_free),
+        "next_actions": _next_actions(overall, health, database, secret_status, port_free,
+                                      legacy_secret_files, existing_database_without_desktop_secrets),
         "privacy": {
             "contains_owner_secret": False, "contains_session_secret": False,
             "contains_database_rows": False, "contains_cloudflare_credentials": False,
@@ -443,10 +456,16 @@ def collect_diagnostics(
 
 
 def _next_actions(overall: str, health: dict[str, Any], database: dict[str, Any],
-                  secret_status: dict[str, Any], port_free: bool) -> list[str]:
+                  secret_status: dict[str, Any], port_free: bool,
+                  legacy_secret_files: bool = False,
+                  existing_database_without_desktop_secrets: bool = False) -> list[str]:
     actions: list[str] = []
     if not port_free and health["status"] != "HEALTHY":
         actions.append("Port 8765 is occupied by a process that did not identify itself as WI; inspect it before starting.")
+    if existing_database_without_desktop_secrets and legacy_secret_files:
+        actions.append("Import the existing PowerShell DPAPI secrets with scripts/migrate_wi_desktop_secrets.ps1 under the original Windows user profile; the legacy files will be preserved.")
+    elif existing_database_without_desktop_secrets:
+        actions.append("The WI database exists but Owner DPAPI keys are missing. Recover both original keys from the same Windows profile; do not generate replacements.")
     if secret_status["status"] == "INCOMPLETE":
         actions.append("Restore the missing DPAPI secret from the original Windows user profile backup; do not generate replacements.")
     elif secret_status["status"] == "UNREADABLE":

@@ -90,6 +90,20 @@ class WindowsDesktopCoreTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "Startup is blocked"):
             load_or_create_owner_credentials(self.paths)
 
+    def test_existing_database_with_legacy_secret_files_requires_migration(self):
+        self.paths.data.mkdir(parents=True)
+        self.paths.database.touch()
+        legacy = self.paths.home / "secrets"
+        legacy.mkdir(parents=True)
+        (legacy / "owner-bootstrap.dpapi").write_text("legacy-owner", encoding="utf-8")
+        (legacy / "owner-session.dpapi").write_text("legacy-session", encoding="utf-8")
+        report = collect_diagnostics(self.paths, app_root=self.root, port=49175)
+        self.assertTrue(report["legacy_secret_migration"]["available"])
+        self.assertTrue(report["legacy_secret_migration"]["required"])
+        self.assertEqual(report["result"], "NEEDS_ATTENTION")
+        self.assertTrue(any("migrate_wi_desktop_secrets.ps1" in action
+                            for action in report["next_actions"]))
+
     @unittest.skipUnless(os.name == "nt", "Windows DPAPI integration test")
     def test_dpapi_round_trip_for_current_windows_user(self):
         store = CurrentUserDPAPIStore(self.paths.secrets)
