@@ -1,7 +1,9 @@
 [CmdletBinding()]
 param(
     [string]$Executable = (Join-Path $env:LOCALAPPDATA "Programs\WI\WI-ImportSecrets\WI-ImportSecrets.exe"),
-    [string]$LegacyDirectory = (Join-Path $env:LOCALAPPDATA "WI\secrets")
+    [string]$LegacyDirectory = (Join-Path $env:LOCALAPPDATA "WI\secrets"),
+    [ValidateRange(5, 300)]
+    [int]$TimeoutSeconds = 60
 )
 
 $ErrorActionPreference = "Stop"
@@ -50,24 +52,27 @@ try {
     $start.UseShellExecute = $false
     $start.CreateNoWindow = $true
     $start.RedirectStandardInput = $true
-    $start.RedirectStandardOutput = $true
-    $start.RedirectStandardError = $true
+    # Do not redirect output streams: synchronous ReadToEnd on one stream can
+    # deadlock if the child fills the other. The helper emits no secrets.
+    $start.RedirectStandardOutput = $false
+    $start.RedirectStandardError = $false
 
     $process = New-Object System.Diagnostics.Process
     $process.StartInfo = $start
     if (-not $process.Start()) {
-        throw "Could not start WI.exe secret migration mode."
+        throw "Could not start WI secret migration helper."
     }
     $process.StandardInput.Write($json)
     $process.StandardInput.Close()
-    $stdout = $process.StandardOutput.ReadToEnd()
-    $stderr = $process.StandardError.ReadToEnd()
-    $process.WaitForExit()
-    if ($process.ExitCode -ne 0) {
-        throw "WI secret import failed (exit $($process.ExitCode)). No legacy file was deleted. $stderr"
+
+    if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
+        try { $process.Kill() } catch { }
+        throw "WI secret import timed out after $TimeoutSeconds seconds. No legacy file was deleted; inspect the native store before retrying."
     }
-    Write-Host $stdout.Trim()
-    Write-Host "Migration completed. The original DPAPI files remain untouched at $LegacyDirectory."
+    if ($process.ExitCode -ne 0) {
+        throw "WI secret import failed (exit $($process.ExitCode)). No legacy file was deleted."
+    }
+    Write-Host "LEGACY_OWNER_SECRETS_IMPORTED; source files were not changed or deleted."
     Write-Host "Run WI.exe and confirm the Owner login before archiving anything."
 } finally {
     $ownerSecret = $null
