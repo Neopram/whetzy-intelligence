@@ -57,6 +57,16 @@ class ScheduleRegistry:
 
 
 
+    def _authorize_owner(self, db: sqlite3.Connection, owner_id: str,
+                         owner_sessions: Any, owner_session: str) -> Any:
+        """Verify the configured Owner against the poll transaction, not a preflight read."""
+        if owner_id != self.owner_id or owner_sessions is None:
+            raise PermissionError("Authenticated schedule Owner authority is required")
+        identity = owner_sessions.verify(owner_session, _connection=db)
+        if getattr(identity, "owner_id", None) != self.owner_id:
+            raise PermissionError("Authenticated session is not the configured schedule Owner")
+        return identity
+
     def set_recovery_policy_authenticated(self, *, owner_sessions: Any, owner_session: str,
             max_lookback_days: int, reason_code: str, approval_ref: str) -> dict:
         return self.set_recovery_policy(owner_id=self.owner_id,
