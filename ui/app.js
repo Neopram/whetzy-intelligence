@@ -1904,13 +1904,17 @@ $("jarvis-plan-propose")?.addEventListener("click",async()=>{
    ["jarvis-founder-request-id","jarvis-contract-json","jarvis-tasks-json"].forEach(id=>$(id).readOnly=true);
    button.disabled=true;
    dispatch.disabled=false;
-  }else if(result.status==="HOLD_FOR_CLARIFICATION"){
+  }else if(result.status==="HOLD_FOR_CLARIFICATION"&&result.mission_persisted===false&&result.dispatch_permitted===false){
    $("jarvis-plan-status").textContent="HOLD FOR CLARIFICATION · no mission or task was persisted. Resolve the open questions and submit a revised proposal.";
   }else{
-   $("jarvis-plan-status").textContent="Unexpected JARVIS response state · dispatch remains disabled.";
+   jarvisMissionPlan={status:"OUTCOME_UNCERTAIN",raw_result:result};
+   ["jarvis-founder-request-id","jarvis-contract-json","jarvis-tasks-json"].forEach(id=>$(id).readOnly=true);
+   $("jarvis-plan-status").textContent="Unexpected JARVIS response state · proposal may have persisted. Inspect the canonical mission state before retrying.";
+   button.disabled=true;
   }
  }catch(error){
   jarvisMissionPlan={status:"OUTCOME_UNCERTAIN"};
+  ["jarvis-founder-request-id","jarvis-contract-json","jarvis-tasks-json"].forEach(id=>$(id).readOnly=true);
   $("jarvis-plan-result").textContent="No accepted plan response.\n"+error.message;
   $("jarvis-plan-status").textContent="Proposal outcome uncertain or rejected · "+error.message+". Inspect the canonical mission state before resubmitting; the workbench is locked to prevent duplicate creation.";
   button.disabled=true;
@@ -1933,13 +1937,18 @@ $("jarvis-plan-dispatch")?.addEventListener("click",async()=>{
    body:JSON.stringify({mission_id:result.contract.mission_id,plan_digest:result.plan_digest,approval_ref:approvalRef})
   });
   $("jarvis-plan-result").textContent=JSON.stringify({proposal:result,dispatch:dispatched},null,2);
-  $("jarvis-plan-status").textContent=dispatched.dispatched===true&&dispatched.status==="QUEUED"
-   ?"FGT approval recorded · tasks queued. Workers/runtime were not started; execution is still a separate operational step."
-   :"Dispatch returned an unrecognized state. Verify the persisted mission before retrying.";
-  jarvisMissionPlan=null;
-  ["jarvis-founder-request-id","jarvis-contract-json","jarvis-tasks-json"].forEach(id=>$(id).readOnly=false);
-  $("jarvis-plan-propose").disabled=true;
-  $("jarvis-plan-reset").disabled=false;
+  if(dispatched.dispatched===true&&dispatched.status==="QUEUED"){
+   $("jarvis-plan-status").textContent="FGT approval recorded · tasks queued. Workers/runtime were not started; execution is still a separate operational step.";
+   jarvisMissionPlan=null;
+   ["jarvis-founder-request-id","jarvis-contract-json","jarvis-tasks-json"].forEach(id=>$(id).readOnly=false);
+   $("jarvis-plan-propose").disabled=true;
+   $("jarvis-plan-reset").disabled=false;
+  }else{
+   jarvisMissionPlan=result;
+   $("jarvis-plan-status").textContent="Dispatch returned an unrecognized state. Exact approval reference retained; inspect canonical mission state before retrying.";
+   ["jarvis-founder-request-id","jarvis-contract-json","jarvis-tasks-json"].forEach(id=>$(id).readOnly=true);
+   $("jarvis-plan-propose").disabled=true;
+  }
  }catch(error){
   $("jarvis-plan-status").textContent="Dispatch rejected or outcome uncertain · "+error.message+". The exact approval reference is retained for an idempotent retry; inspect canonical mission state before deciding.";
  }finally{button.disabled=true;}
