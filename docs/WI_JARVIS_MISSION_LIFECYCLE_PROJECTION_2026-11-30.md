@@ -1,7 +1,7 @@
 # JARVIS Mission Lifecycle Read Projection
 
 **Status:** additive implementation candidate on an isolated child branch of PR #58.  
-**Base:** `feat/jarvis-owner-mission-workbench-2026-11-30@3af5ebb652a6ce35a8320e2f4f3fc94cd8f3ef10`.  
+**Base:** `feat/jarvis-owner-mission-workbench-2026-11-30@9086b206bb54987703e0dd4e535f4e06a02c0bcb` (live PR #58 head at rebase).  
 **Verification:** tests authored; NOT EXECUTED.  
 **Authority:** FGT-only saved-plan read route; no state mutation.
 
