@@ -25,6 +25,7 @@ Complete WI scope; adaptive evidence-led execution; preserve-first; initial audi
 10. Added PHOENIX_W2_MISSION_CONTROL_ROUTE_INVENTORY_2026-11-30.md: exact-main raw literal counts (139 GET, 191 POST, 301 union), handler auth order, Whetzy/JARVIS route slices, UI/test string cross-check and normalization limitations. Ten test-only strings were classified as seven dynamic-prefix examples and three intentional KnowledgeStore negative tests; no missing route inferred.
 11. Added PHOENIX_W3_JARVIS_MISSION_LIFECYCLE_REVIEW_2026-11-30.md. It distinguishes conversational Direct Line from structured MissionContract, confirms no JARVIS principal in the 39-entry agents.json, identifies missing UI intent/plan/ratification wiring and parent mission finalization, and finds PR #47's replay proof omits approval/dispatch ledger residue checks.
 12. Added PHOENIX_W4_NEMESIS_ADVERSARIAL_CAMPAIGN_2026-11-30.md: 48 synthetic test cases across HTTP, Whetzy source-read, proposal idempotency, FGT dispatch, runtime, artifact review, mission closure and JARVIS authority. TEST DESIGN ONLY; none executed.
+13. Inspected latest PR #55 auto-run 46358470441: both jobs have runner_id=0, blank runner names, empty steps; step endpoint empty and job logs return BlobNotFound. No runner was assigned and no job step ran. Root cause remains unobservable. We did not manually rerun workflows.
 7. Confirmed all 135 ID-bearing HTML buttons have source-level bindings across app.js and wealth-capital.js; six navigation buttons use delegated/class listeners. This is wiring evidence, not E2E proof.
 8. Identified the JARVIS gap: structured MissionContract validation/dispatch exists, but the pure builder explicitly does not parse natural language or call a model; no shipped UI script references the contract/plan/dispatch endpoints.
 9. Identified main's deterministic proposal retry collision; PR #47 proposes exact, digest-checked idempotent replay.
@@ -42,7 +43,7 @@ Complete WI scope; adaptive evidence-led execution; preserve-first; initial audi
 - PHX-JARVIS-01: no free-text intent interpretation or shipped UI route for MissionContract/plan/dispatch found.
 - PHX-OPS-01: no active runtime principals; runtime remains prepared/dormant.
 - PHX-WHETZY-01: connector is not configured or connected.
-- PHX-TEST-01: no exact-SHA local verification or browser E2E evidence.
+- PHX-TEST-01: no exact-SHA local verification or browser E2E evidence. Latest PR #55 run 46358470441 has both jobs failed with runner_id=0, blank runner names, empty steps and BlobNotFound job logs; no step executed, but root cause remains unobservable.
 
 Severity labels are priority gates, not claims of exploitability. PR proposals are not accepted fixes until reviewed and tests executed.
 
