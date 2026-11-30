@@ -19,23 +19,26 @@ No source changes on main were made. PRs #47 and #49–#51 remain separate, open
 
 ## 2. Findings
 
-### PHX-W2-07 — Whetzy POST namespace can fall through to generic message dispatch
+### PHX-W2-07 — Whetzy POST namespace lacks an explicit early guard; fallthrough claim withdrawn
 
-**Severity:** P1 security boundary  
-**Evidence:** main@d9b7c076..., src/wi/mission_control.py::do_POST; remediation proposal PR #50 and combined route proposal PR #51.
+**Severity:** defense-in-depth / maintainability review; no demonstrated vulnerability  
+**Evidence:** main@d9b7c076..., `src/wi/mission_control.py::Handler.do_POST`, especially lines 2193–2203 and 3152–3177 (line numbers at inspected baseline).
 
-The current main handler has an early 405 guard for /api/knowledge, but no equivalent Whetzy guard. After explicit POST branches, the handler's generic fallback interprets recipient_id, subject and body as a coordination message. Consequently, an unsupported POST /api/whetzy/... carrying a message-shaped body can reach the generic dispatch path rather than being rejected.
+The first PHOENIX draft incorrectly inferred that an unsupported `POST /api/whetzy/...` could reach the generic coordination-message fallback. A complete control-flow review disproves that claim:
 
-This is source-confirmed routing behavior, not evidence that it has been exploited or that a message was persisted.
+1. `do_POST()` rejects KnowledgeStore POSTs early (around line 2201).
+2. The preceding explicit Agent routes each either handle the request and return or continue.
+3. Before Owner token parsing and the generic fallback, the handler checks `request_path not in { ... }` against a positive allowlist of Owner mutation routes (around line 3152). A path absent from that set receives `405 Mutation is not exposed` and returns.
+4. `/api/whetzy` and all `/api/whetzy/*` paths are absent from that allowlist on current main.
+5. The generic `recipient_id` / `subject` / `body` fallback is therefore reachable only for an allowlisted route that has no earlier dedicated branch; the intended route is `/api/owner/coordination/messages`.
 
-**Proposed remediation evidence:**
-- PR #50 adds a Whetzy namespace 405 guard and constrains generic fallback to exactly /api/owner/coordination/messages.
-- PR #51 independently contains the same default-deny Whetzy namespace behavior, exempts only exact /api/whetzy/source-read, and includes the exact generic-message route allowlist.
-- PR #51's HTTP regression submits message-shaped bodies to namespace root, known GET path, unknown nested path and unrelated unsupported path, then compares EventLedger/message counts.
+**Corrected finding:** current main already denies unsupported Whetzy POST paths through the general positive allowlist. No source evidence supports the earlier claim that an unknown Whetzy path can be interpreted as a coordination message. The earlier PHX-W2-07 vulnerability wording and any implied exploitability are withdrawn.
 
-**Disposition:** retain the invariant; treat #50 as functionally subsumed by #51 if the latter is selected. Do not merge both unchanged: they edit the same dispatcher region and would create redundant/conflicting guard logic. Review the final combined diff as one HTTP boundary.
+**Why an explicit namespace guard may still be useful:** a dedicated early `/api/whetzy` 405 guard would make the read-only contract locally obvious, protect against future broadening or reordering of the generic allowlist, and provide a clear regression boundary. That is defense-in-depth and code clarity, not a fix for a demonstrated current-main fallthrough.
 
-**Acceptance:** exact method/path matrix; every unsupported Whetzy POST returns 405; every unrelated unknown POST returns 404; only the documented message route reaches CoordinationFabric; no rejected request changes messages, ledger, tasks or other stores.
+**PR disposition:** PR #50's explicit guard should be reviewed as defense-in-depth, not as remediation of a confirmed current-main exploit path. PR #51 needs its exact source-read exception reviewed against the current positive allowlist. #50 and #51 overlap in the dispatcher and must not be merged unchanged together. Any accepted change should preserve: unsupported Whetzy POST → 405; unrelated unsupported POST → 405 under current main's positive allowlist (do not claim 404 unless the selected patch intentionally changes that contract); only exact documented routes reach side effects.
+
+**Acceptance:** add regression cases for namespace root, existing GET-only paths, unknown nested paths, and message-shaped bodies; assert 405 and unchanged coordination/EventLedger/task state. Also assert that only the exact Owner coordination route reaches CoordinationFabric. Tests are authored evidence only until executed on the exact candidate SHA.
 
 ### PHX-W2-08 — Owner-invoked source-read route changes the trust model from the original audit proposal
 
