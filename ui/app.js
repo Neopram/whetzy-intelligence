@@ -1934,8 +1934,8 @@ $("jarvis-saved-plan-load")?.addEventListener("click",async()=>{
   $("jarvis-plan-dispatch").textContent=dispatched?"Reconcile queued plan":"FGT · Approve & queue plan";
   $("jarvis-plan-reset").disabled=true;
   $("jarvis-plan-status").textContent=dispatched
-   ?"Saved plan is already DISPATCHED. The same approval reference is loaded for an idempotent queue reconciliation."
-   :"Saved plan integrity verified · awaiting explicit FGT approval. No tasks are running.";
+   ?"Saved plan is DISPATCHED · mission "+saved.mission_status+" · task states "+JSON.stringify(saved.task_status_counts||{})+". The same approval reference is loaded for idempotent queue reconciliation."
+   :"Saved plan integrity verified · mission "+saved.mission_status+" · awaiting explicit FGT approval. No tasks are queued.";
  }catch(error){
   $("jarvis-plan-status").textContent="Could not restore saved plan · "+error.message;
  }finally{button.disabled=!ownerToken;}
