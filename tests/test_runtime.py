@@ -1,6 +1,5 @@
 """Tests for authenticated task execution and independent review."""
 import hashlib,json,sqlite3,tempfile,unittest,time
-import time
 from datetime import datetime, timezone
 from pathlib import Path
 from wi.ledger import EventLedger
@@ -47,8 +46,8 @@ class RuntimeTests(unittest.TestCase):
             "capabilities":["reasoning"],"benchmark_version":"test:1",
             "benchmarks":{"research":{"quality":.9,"reliability":.9,"latency_score":.9},
                 "general":{"quality":.9,"reliability":.9,"latency_score":.9}}}]}))
-        self.sessions=SessionAuthority(b"x"*32,[AgentPrincipal("researcher","test:1",("research",),("research",),True,"C2",("RESEARCH",)),
-            AgentPrincipal("auditor","audit:1",("research",),("audit","independent-review"),True,"C2",("RESEARCH",))],database=self.db)
+        self.sessions=SessionAuthority(b"x"*32,[AgentPrincipal("researcher","test:1",("research",),("research",),True,"C2",("RESEARCH","PUBLIC")),
+            AgentPrincipal("auditor","audit:1",("research",),("audit","independent-review"),True,"C2",("RESEARCH","PUBLIC"))],database=self.db)
         with sqlite3.connect(self.db) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS skill_assessments(
                 assessment_id TEXT PRIMARY KEY, learner_id TEXT NOT NULL, skill_id TEXT NOT NULL,
