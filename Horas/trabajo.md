@@ -778,3 +778,26 @@ Actions run `46322420282` for `main@fb911f8` completed with both jobs failing be
 - Threat JSON parsed and six structural regression tests authored.
 - Tests are AUTHORED / NOT EXECUTED; CI and runtime enforcement are NOT VERIFIED.
 - All 14 threats remain NOT_ASSESSED; no new control is marked enforced or passed.
+
+
+## 35. Dated model-provider reconnaissance — 2026-11-30
+
+**Branch:** `security/model-reconnaissance-and-defense-doctrine-2026-11-30`  
+**Status:** public-source research only; no provider invocation or account access.
+
+### Deliverable
+- `docs/WI_MODEL_PROVIDER_RECONNAISSANCE_DOSSIERS_2026-11-30.md`: exact candidate IDs, published context/output limits where verified, current list prices, free-tier availability/data-use caveats, provider-specific role hypotheses, unknowns and EUR 0 no-spend disposition.
+
+### Key findings
+- OpenAI GPT-6.2 Astra/Sol: 1.05M context, 128K output; published Standard API list prices $8/$40 and $2/$10 per million input/output tokens.
+- Anthropic Opus 5.5/Fable 5.2: 1M context, 128K output; published prices $4/$20 and $8/$40.
+- Google Gemini 4 Carbon and Neon are confirmed official IDs; both are paid-only. Carbon's Standard rate changes from $2/$10 to $4/$20 per million tokens on 2026-12-01; Neon lists $3/$15.
+- Google Gemini 4 Hydrogen and Gemini 3.8 Flash have free tiers, but Google says free-tier content may be used to improve its products. Public/synthetic data only.
+- DeepSeek V4.1 Flash uses current API alias `deepseek-flash`, maps to V4.1-Flash-1017, and is billed from topped-up/granted balance; it is not assumed free.
+- No exact account quota, retention, region, DPA or per-account terms have been verified.
+
+### Correction
+The previous working note that withdrew Gemini 4 Neon/Carbon was incorrect. Current official Google AI Studio/pricing pages confirm both model IDs. The dossier and model reconnaissance doctrine now record the correction.
+
+### Disposition
+Premium API candidates remain blocked under EUR 0. Free Google tiers remain public/synthetic only pending exact terms/quota verification. Ollama remains pending a local host benchmark. No provider enabled, no credentials used, no benchmark run, no private data sent.
