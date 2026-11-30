@@ -1378,6 +1378,8 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertFalse(saved_plan["dispatch_verified"])
         self.assertEqual(result["plan_digest"],saved_plan["plan_digest"])
         self.assertEqual("AWAITING_APPROVAL",saved_plan["status"])
+        self.assertEqual("AWAITING_APPROVAL",saved_plan["mission_status"])
+        self.assertEqual({},saved_plan["task_status_counts"])
         self.assertEqual(result["contract"]["mission_id"],saved_plan["plan"]["mission_id"])
         with self.assertRaises(HTTPError) as non_fgt_read:
             self.request("/api/owner/missions/plans",headers={"Authorization":"Bearer "+self.owner_session})
@@ -1415,6 +1417,9 @@ class MissionControlHttpTests(unittest.TestCase):
             dispatched_plan=json.loads(response.read())
         self.assertEqual("DISPATCHED",dispatched_plan["status"])
         self.assertTrue(dispatched_plan["dispatch_verified"])
+        self.assertEqual("QUEUED",dispatched_plan["mission_status"])
+        self.assertEqual({"QUEUED":2},dispatched_plan["task_status_counts"])
+        self.assertEqual(2,dispatched_plan["task_count"])
         self.assertEqual("fgt-http-dispatch-1",dispatched_plan["approval_ref"])
         with sqlite3.connect(self.database) as db:
             db.execute("DROP TRIGGER wi_mission_plans_content_immutable")
