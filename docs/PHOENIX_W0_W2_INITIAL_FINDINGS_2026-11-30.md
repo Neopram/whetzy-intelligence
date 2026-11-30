@@ -35,6 +35,16 @@ Counts are inventory, not capability acceptance, test execution, runtime operati
 
 ## 3. W0 — baseline and PR reconciliation
 
+### PHX-GOV-01 — GitHub does not enforce main-branch protection (P1 governance gate)
+
+The live GitHub branch metadata for main reports protected=false at the exact baseline SHA. Phoenix has not changed repository settings. Our no-direct-main-write rule is currently a programme policy, not a server-enforced repository control. A credential with sufficient write permission could still push directly unless other external controls exist.
+
+**NÉMESIS question:** can a rushed contributor or automation bypass review and mutate main despite the documented policy?
+
+**Decision:** keep all Phoenix writes on the isolated programme branch and never write main. Recommend Owner-approved repository rules requiring PR-based changes, blocking force-push and deletion, and requiring appropriate review. Do not change GitHub settings in this read-only tranche. Because current CI runs fail before steps, do not configure required status checks until the runner/verification path is understood; otherwise the repository may become unmergeable without useful checks.
+
+
+
 The following open Draft PRs were observed against main:
 
 | PR | Topic | Head | State |
