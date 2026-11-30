@@ -770,4 +770,6 @@ The institution must not depend on one model or assume the current assistant is 
 - No provider/model was enabled, no credentials/accounts/quota were configured, and no benchmark or runtime was executed.
 
 ### Verification
-JSON structure and document contents were authored. No test suite, benchmark run, provider invocation, or exact-SHA acceptance is claimed. No main changes and no external model provider was contacted. Draft PR only.
+- JSON contract was parsed and statically checked: 8 candidates, 7 workloads, 35 tasks, weights sum to 100.
+- Added `tests/test_model_benchmark_suite.py` with five deterministic contract regressions covering disabled execution, unverified candidates, PUBLIC/SYNTHETIC-only data, workload shape and promotion gates. Tests are AUTHORED / NOT EXECUTED.
+- No model benchmark run, provider invocation, or exact-SHA acceptance is claimed. No main changes and no external model provider was contacted. Draft PR only.
