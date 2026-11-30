@@ -118,3 +118,7 @@ Severity labels are priority gates, not claims of exploitability. PR proposals a
 4. Complete runtime/worker crash-recovery, artifact review, parent mission finalization and final Founder delivery tests.
 
 **No main changes, merges, provider activation, Whetzy connection, deployment or hosted workflow rerun occurred.**
+
+### PR #47 exact-head correction — 2026-11-30 10:55 Europe/Athens
+- Final PR #47 HEAD is now `3c1bc598823c2a365af0b60202bf561c2bf887f6` (an additional replay payload-to-compartment binding check was added after the earlier handoff snapshot).
+- Latest auto-run `46385686523` also had both jobs with `runner_id=0`, blank runner names, empty steps and `BlobNotFound` logs. No tests or build steps ran; root cause remains unobservable.
