@@ -1422,6 +1422,16 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(2,dispatched_plan["task_count"])
         self.assertEqual("fgt-http-dispatch-1",dispatched_plan["approval_ref"])
         with sqlite3.connect(self.database) as db:
+            original_source_body=db.execute("SELECT body FROM coordination_messages WHERE message_id=?",
+                (founder["message_id"],)).fetchone()[0]
+            db.execute("UPDATE coordination_messages SET body=? WHERE message_id=?",
+                ("Altered Founder request after dispatch",founder["message_id"]))
+        with self.assertRaises(HTTPError) as altered_source:
+            self.request("/api/owner/missions/plans/"+result["contract"]["mission_id"],headers=auth)
+        self.assertEqual(409,altered_source.exception.code)
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE coordination_messages SET body=? WHERE message_id=?",
+                (original_source_body,founder["message_id"]))
             original_payload=db.execute("SELECT payload_json FROM task_queue WHERE mission_id=? LIMIT 1",
                 (result["contract"]["mission_id"],)).fetchone()[0]
             altered_payload=json.loads(original_payload)
