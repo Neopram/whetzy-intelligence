@@ -46,6 +46,17 @@ _OWNER_AUTH_FAILURES={}
 _OWNER_AUTH_LOCK=threading.Lock()
 
 ASSETS={"index.html":"text/html; charset=utf-8","app.js":"text/javascript; charset=utf-8","office-3d.js":"text/javascript; charset=utf-8","wealth-capital.js":"text/javascript; charset=utf-8","style.css":"text/css; charset=utf-8","quant-lab.html":"text/html; charset=utf-8","quant-lab.js":"text/javascript; charset=utf-8","quant-lab.css":"text/css; charset=utf-8"}
+ASSET_ROUTES={
+    "/":"index.html",
+    "/index.html":"index.html",
+    "/style.css":"style.css",
+    "/office-3d.js":"office-3d.js",
+    "/app.js":"app.js",
+    "/wealth-capital.js":"wealth-capital.js",
+    "/quant-lab.html":"quant-lab.html",
+    "/quant-lab.js":"quant-lab.js",
+    "/quant-lab.css":"quant-lab.css",
+}
 
 
 def resolve_deployment_network_policy(bind_host: str, environ=None, port: int = 8765) -> dict:
@@ -2410,8 +2421,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json([{"id":r[0],"title":r[1],"department":r[2],"status":r[3],
                 "acceptance":json.loads(r[4]),"approval_required":bool(r[5]),"approval_ref":r[6]} for r in rows])
             return
-        asset="index.html" if path=="/" else path.lstrip("/")
-        if asset not in ASSETS:
+        asset=ASSET_ROUTES.get(path)
+        if asset is None or asset not in ASSETS:
             self._send(404,"Not found","text/plain; charset=utf-8"); return
         try: content=(UI_ROOT/asset).read_bytes()
         except OSError:
