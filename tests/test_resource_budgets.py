@@ -571,7 +571,12 @@ class ResourceBudgetTests(unittest.TestCase):
         self.assertEqual(result["status"],"SETTLED")
         self.assertTrue(result["accounted_units_are_estimated"])
         self.assertEqual(result["accounted_units"],37)
-        self.assertEqual(self.budgets.list_outstanding(owner_id="FGT")["count"],0)
+        # Settling at the estimate does not close the evidence gap: keep it in
+        # the Owner reconciliation queue until actual usage is independently recorded.
+        outstanding=self.budgets.list_outstanding(owner_id="FGT")
+        self.assertEqual(outstanding["count"],1)
+        self.assertEqual(outstanding["reservations"][0]["status"],"SETTLED")
+        self.assertEqual(outstanding["reservations"][0]["actual_is_estimate"],1)
         with sqlite3.connect(self.db) as db:
             row=db.execute("SELECT status,actual_units,actual_is_estimate FROM resource_budget_reservations WHERE request_id=?",
                 ("interrupted-primary",)).fetchone()
