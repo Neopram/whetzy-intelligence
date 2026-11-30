@@ -267,13 +267,29 @@ class MissionPlanDispatcher:
                         or stored_json != raw or stored_digest != digest
                         or hashlib.sha256(stored_json.encode("utf-8")).hexdigest() != stored_digest):
                     raise ValueError("Mission ID already exists with different or altered proposal content")
-                queue_table_exists = db.execute(
-                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='task_queue'").fetchone()
-                queued_count = (db.execute(
+                present_tables = {item[0] for item in db.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'")}
+                required_tables = {"task_queue", "mission_approvals", "ledger_events"}
+                if not required_tables.issubset(present_tables):
+                    raise PermissionError("Inert proposal replay evidence schema is incomplete")
+                queued_count = db.execute(
                     "SELECT COUNT(*) FROM task_queue WHERE mission_id=?", (mission_id,)).fetchone()[0]
-                    if queue_table_exists else 0)
-                if queued_count:
-                    raise PermissionError("Inert proposal replay found unexpected queued tasks")
+                approval_count = db.execute(
+                    "SELECT COUNT(*) FROM mission_approvals WHERE mission_id=?", (mission_id,)).fetchone()[0]
+                dispatch_event_count = db.execute(
+                    """SELECT COUNT(*) FROM ledger_events
+                       WHERE aggregate_id=? AND event_type='mission.plan.dispatched'""",
+                    (mission_id,)).fetchone()[0]
+                task_event_count = db.execute(
+                    """SELECT COUNT(*) FROM ledger_events
+                       WHERE correlation_id=? AND event_type LIKE 'task.%'""",
+                    (mission_id,)).fetchone()[0]
+                approval_event_count = db.execute(
+                    """SELECT COUNT(*) FROM ledger_events
+                       WHERE aggregate_id=? AND event_type IN ('mission.owner_approved','mission.status_changed')""",
+                    (mission_id,)).fetchone()[0]
+                if queued_count or approval_count or dispatch_event_count or task_event_count or approval_event_count:
+                    raise PermissionError("Inert proposal replay found approval, dispatch or task lifecycle evidence")
                 chain_valid, first_bad_event_id = self.ledger.verify_chain_in_transaction(db)
                 if not chain_valid:
                     raise PermissionError(
