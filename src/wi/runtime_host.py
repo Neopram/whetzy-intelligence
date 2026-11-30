@@ -504,6 +504,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  manifest=json.loads((root/"config"/"runtime_principals.json").read_text(encoding="utf-8"))
  entries=manifest.get("principals",[])
  if not isinstance(entries,list):raise RuntimeHostUnavailable("Runtime principals manifest must contain a list")
+ if not entries:raise RuntimeHostUnavailable("Runtime host requires explicitly configured principals")
  department_catalog=json.loads((root/"config"/"departments.json").read_text(encoding="utf-8"))
  department_entries=department_catalog.get("departments",[])
  known_departments={item["id"] for item in department_entries}
