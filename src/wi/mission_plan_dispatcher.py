@@ -491,6 +491,7 @@ class MissionPlanDispatcher:
                     or not isinstance(payload, dict)
                     or payload.get("objective") != task["objective"]
                     or payload.get("acceptance_criteria") != task["acceptance_criteria"]
+                    or payload.get("compartment") != plan_doc.get("compartment")
                     or payload.get("data_class") != task["data_class"]
                     or payload.get("risk_level") != task["risk_level"]
                     or payload.get("plan_digest") != plan_row["plan_digest"]
