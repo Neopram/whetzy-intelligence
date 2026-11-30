@@ -23,6 +23,7 @@ from .research_intelligence import ResearchIntelligence
 from .coordination import CoordinationFabric
 from .owner_coordination_bridge import OwnerCoordinationBridge, OwnerCoordinationBridgeError
 from .jarvis_mission_contracts import JarvisMissionContractService, JarvisMissionContractError
+from .mission_lifecycle import MissionLifecycleIntegrityError, project_mission_lifecycle
 from .mission_plan_contract_bridge import JarvisMissionPlanBridge
 from .owner_auth import verify_mission_control_principal, configured_owner_id, OwnerSessionAuthority, OwnerAuthenticationError
 from .provider_readiness import provider_readiness, research_provider_readiness
@@ -438,6 +439,7 @@ class Handler(BaseHTTPRequestHandler):
                                 or source_event.get("evidence_count")!=len(evidence_refs)):
                             self._send(409,"Founder Direct Line source digest or ledger evidence is inconsistent","text/plain; charset=utf-8"); return
                     dispatch_verified=False
+                    lifecycle_projection=None
                     task_status_counts={}
                     if row["status"]=="AWAITING_APPROVAL":
                         mission=db.execute("SELECT status,approval_ref FROM missions WHERE mission_id=?",
@@ -534,6 +536,12 @@ class Handler(BaseHTTPRequestHandler):
                                 or queued_count!=len(expected_tasks) or not task_evidence_valid):
                             self._send(409,"Dispatched mission state or queue evidence is inconsistent","text/plain; charset=utf-8"); return
                         dispatch_verified=True
+                        try:
+                            lifecycle_projection=project_mission_lifecycle(
+                                db, mission_id=mission_id, plan_doc=plan_doc,
+                                parent_status=mission["status"])
+                        except MissionLifecycleIntegrityError as exc:
+                            self._send(409,str(exc),"text/plain; charset=utf-8"); return
                     else:
                         self._send(409,"Mission plan is not in a recoverable approval/dispatch state","text/plain; charset=utf-8"); return
                     result={"mission_id":row["mission_id"],"plan":plan_doc,
@@ -542,6 +550,7 @@ class Handler(BaseHTTPRequestHandler):
                         "created_at":row["created_at"],"updated_at":row["updated_at"],
                         "mission_status":mission["status"],"task_status_counts":task_status_counts,
                         "task_count":len(plan_doc.get("tasks",[])),
+                        "lifecycle":lifecycle_projection,
                         "ledger_verified":True,"dispatch_verified":dispatch_verified}
             except sqlite3.OperationalError:
                 self._send(503,"Mission plan registry is not provisioned","text/plain; charset=utf-8"); return
