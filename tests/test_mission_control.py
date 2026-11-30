@@ -1276,6 +1276,185 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(thread[0]["recipient_id"],"test-agent")
         self.assertEqual(thread[0]["body"],"Please prepare an evidence review")
 
+    def test_jarvis_mission_plan_http_route_is_fgt_only_and_persists_inert_plan(self) -> None:
+        class TestExecutiveAuthority:
+            owner_id="FGT"
+            database=str(self.database)
+            def authorize(self,**kwargs):
+                return {"allowed":True,"execution_performed":False,"authority_granted":False}
+        self.server.coordination=CoordinationFabric(
+            self.database,self.ledger,verify_token=self.server.verify_principal,
+            agent_directory=lambda:{"test-agent":{"compartments":["WHETZY"]}},owner_id="FGT"
+        )
+        mission_agent=AgentPrincipal(
+            "mission-agent","runtime-v1",("whetzy",),("python","testing"),
+            clearance_level="C2",compartments=("WHETZY",)
+        )
+        for skill in ("python","testing"):
+            self.knowledge_registry.record_assessment(
+                assessment_id="assessment-"+skill,learner_id="mission-agent",
+                skill_id=skill,evaluator_id="academy-assessor",rubric_version="test-rubric-v1",
+                score=0.95,sample_size=10,evidence_ref="test:independent-skill:"+skill,
+                runtime_version="runtime-v1",actor_id="FGT"
+            )
+        dispatcher=MissionPlanDispatcher(
+            database=str(self.database),ledger=self.ledger,owner_id="FGT",
+            principals=[mission_agent],department_compartments={"whetzy":"WHETZY"},
+            knowledge_registry=self.knowledge_registry
+        )
+        self.server.runtime_host.update({
+            "owner_id":"FGT",
+            "executive_authority":TestExecutiveAuthority(),
+            "plan_dispatcher":dispatcher,
+        })
+        with self.request_json("/api/owner/coordination/messages",{
+            "recipient_id":"JARVIS","subject":"Prepare a bounded module task",
+            "body":"Prepare a structured plan for a small tested module.","priority":"HIGH"
+        },token=self.memory_owner_token) as response:
+            founder=json.loads(response.read())
+        proposal={
+            "title":"Build a bounded software module",
+            "objective":"Implement a small module and verify it with tests.",
+            "department":"whetzy",
+            "compartment":"WHETZY",
+            "scope_in":["Implement the module","Run its tests"],
+            "scope_out":["Production deployment","External communication"],
+            "deliverables":[{
+                "deliverable_id":"module","artifact_type":"code",
+                "description":"A small tested module",
+                "acceptance_criteria":["Module exists","Tests pass"]
+            }],
+            "acceptance_tests":["Module exists","Tests pass"],
+            "data_classification":"INTERNAL",
+            "risk_level":"R1",
+            "autonomy_tier":"T1",
+            "allowed_tools":[],
+            "prohibited_actions":["No production deployment"],
+            "resource_limits":{"max_parallel_tasks":1},
+            "created_at":"2026-11-30T00:00:00Z"
+        }
+        tasks=[
+            {"task_id":"task-implement","objective":"Implement the module",
+             "required_skill":"python","data_class":"INTERNAL","risk_level":"R1",
+             "scope_ref":"Implement the module","deliverable_refs":["module"],
+             "acceptance_criteria":["Module exists"]},
+            {"task_id":"task-test","objective":"Run tests","required_skill":"testing",
+             "data_class":"INTERNAL","risk_level":"R1","depends_on":["task-implement"],
+             "scope_ref":"Run its tests","deliverable_refs":["module"],
+             "acceptance_criteria":["Tests pass"]}
+        ]
+        with self.request_json("/api/owner/jarvis/mission-contract/propose",{
+            "founder_request_id":founder["message_id"],"proposal":proposal
+        },token=self.memory_owner_token) as response:
+            prepared=json.loads(response.read())
+        self.assertEqual("PROPOSAL_PREPARED",prepared["status"])
+        self.assertFalse(prepared["mission_persisted"])
+        self.assertFalse(prepared["dispatch_permitted"])
+        self.assertTrue(prepared["contract"]["founder_request"]["source_verified"])
+        payload={"founder_request_id":founder["message_id"],"proposal":proposal,"tasks":tasks}
+        with self.request_json("/api/owner/jarvis/mission-plan/propose",payload,
+                               token=self.memory_owner_token) as response:
+            result=json.loads(response.read())
+        self.assertEqual("PLAN_AWAITING_OWNER_APPROVAL",result["status"])
+        self.assertTrue(result["mission_persisted"])
+        self.assertFalse(result["dispatch_permitted"])
+        self.assertFalse(result["execution_started"])
+        self.assertEqual(2,result["task_count"])
+        self.assertRegex(result["plan_digest"],r"^[a-f0-9]{64}$")
+        with sqlite3.connect(self.database) as db:
+            mission=db.execute("SELECT status FROM missions WHERE mission_id=?",
+                (result["contract"]["mission_id"],)).fetchone()
+            queued=db.execute("SELECT COUNT(*) FROM task_queue WHERE mission_id=?",
+                (result["contract"]["mission_id"],)).fetchone()[0]
+        self.assertEqual("AWAITING_APPROVAL",mission[0])
+        self.assertEqual(0,queued)
+        auth={"Authorization":"Bearer "+self.memory_owner_token}
+        with self.request("/api/owner/missions/plans",headers=auth) as response:
+            saved_plans=json.loads(response.read())
+        self.assertTrue(any(item["mission_id"]==result["contract"]["mission_id"] for item in saved_plans))
+        with self.request("/api/owner/missions/plans/"+result["contract"]["mission_id"],headers=auth) as response:
+            saved_plan=json.loads(response.read())
+        self.assertTrue(saved_plan["ledger_verified"])
+        self.assertFalse(saved_plan["dispatch_verified"])
+        self.assertEqual(result["plan_digest"],saved_plan["plan_digest"])
+        self.assertEqual("AWAITING_APPROVAL",saved_plan["status"])
+        self.assertEqual("AWAITING_APPROVAL",saved_plan["mission_status"])
+        self.assertEqual({},saved_plan["task_status_counts"])
+        self.assertEqual(result["contract"]["mission_id"],saved_plan["plan"]["mission_id"])
+        with self.assertRaises(HTTPError) as non_fgt_read:
+            self.request("/api/owner/missions/plans",headers={"Authorization":"Bearer "+self.owner_session})
+        self.assertEqual(403,non_fgt_read.exception.code)
+        with self.assertRaises(HTTPError) as non_fgt:
+            self.request_json("/api/owner/jarvis/mission-plan/propose",payload,token=self.owner_session)
+        self.assertEqual(403,non_fgt.exception.code)
+        dispatch_payload={"mission_id":"missing-mission","plan_digest":"a"*64,"approval_ref":"test-missing-plan"}
+        with self.assertRaises(HTTPError) as missing_dispatch:
+            self.request_json("/api/owner/missions/plan/dispatch",dispatch_payload,token=self.memory_owner_token)
+        self.assertEqual(404,missing_dispatch.exception.code)
+        with self.assertRaises(HTTPError) as non_fgt_dispatch:
+            self.request_json("/api/owner/missions/plan/dispatch",dispatch_payload,token=self.owner_session)
+        self.assertEqual(403,non_fgt_dispatch.exception.code)
+        approval_payload={"mission_id":result["contract"]["mission_id"],
+            "plan_digest":result["plan_digest"],"approval_ref":"fgt-http-dispatch-1"}
+        with self.request_json("/api/owner/missions/plan/dispatch",approval_payload,
+                               token=self.memory_owner_token) as response:
+            dispatched=json.loads(response.read())
+        self.assertTrue(dispatched["dispatched"])
+        self.assertFalse(dispatched["idempotent_replay"])
+        self.assertEqual("QUEUED",dispatched["status"])
+        self.assertFalse(dispatched["execution_started"])
+        self.assertEqual(2,dispatched["task_count"])
+        with self.request_json("/api/owner/missions/plan/dispatch",approval_payload,
+                               token=self.memory_owner_token) as response:
+            replay=json.loads(response.read())
+        self.assertTrue(replay["dispatched"])
+        self.assertTrue(replay["idempotent_replay"])
+        self.assertEqual(2,replay["task_count"])
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(2,db.execute("SELECT COUNT(*) FROM task_queue WHERE mission_id=?",
+                (result["contract"]["mission_id"],)).fetchone()[0])
+        with self.request("/api/owner/missions/plans/"+result["contract"]["mission_id"],headers=auth) as response:
+            dispatched_plan=json.loads(response.read())
+        self.assertEqual("DISPATCHED",dispatched_plan["status"])
+        self.assertTrue(dispatched_plan["dispatch_verified"])
+        self.assertEqual("QUEUED",dispatched_plan["mission_status"])
+        self.assertEqual({"QUEUED":2},dispatched_plan["task_status_counts"])
+        self.assertEqual(2,dispatched_plan["task_count"])
+        self.assertEqual("fgt-http-dispatch-1",dispatched_plan["approval_ref"])
+        with sqlite3.connect(self.database) as db:
+            original_source_body=db.execute("SELECT body FROM coordination_messages WHERE message_id=?",
+                (founder["message_id"],)).fetchone()[0]
+            db.execute("UPDATE coordination_messages SET body=? WHERE message_id=?",
+                ("Altered Founder request after dispatch",founder["message_id"]))
+        with self.assertRaises(HTTPError) as altered_source:
+            self.request("/api/owner/missions/plans/"+result["contract"]["mission_id"],headers=auth)
+        self.assertEqual(409,altered_source.exception.code)
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE coordination_messages SET body=? WHERE message_id=?",
+                (original_source_body,founder["message_id"]))
+            original_payload=db.execute("SELECT payload_json FROM task_queue WHERE mission_id=? LIMIT 1",
+                (result["contract"]["mission_id"],)).fetchone()[0]
+            altered_payload=json.loads(original_payload)
+            altered_payload["plan_digest"]="0"*64
+            db.execute("UPDATE task_queue SET payload_json=? WHERE mission_id=? AND task_id=?",
+                (json.dumps(altered_payload),result["contract"]["mission_id"],"task-implement"))
+        with self.assertRaises(HTTPError) as altered_queue:
+            self.request("/api/owner/missions/plans/"+result["contract"]["mission_id"],headers=auth)
+        self.assertEqual(409,altered_queue.exception.code)
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE task_queue SET payload_json=? WHERE mission_id=? AND task_id=?",
+                (original_payload,result["contract"]["mission_id"],"task-implement"))
+            db.execute("DROP TRIGGER wi_mission_plans_content_immutable")
+            db.execute("UPDATE mission_plans SET plan_json='{}' WHERE mission_id=?",
+                (result["contract"]["mission_id"],))
+        with self.assertRaises(HTTPError) as tampered:
+            self.request("/api/owner/missions/plans/"+result["contract"]["mission_id"],headers=auth)
+        self.assertEqual(409,tampered.exception.code)
+        self.server.runtime_host={}
+        with self.assertRaises(HTTPError) as unavailable:
+            self.request_json("/api/owner/jarvis/mission-plan/propose",payload,token=self.memory_owner_token)
+        self.assertEqual(503,unavailable.exception.code)
+
     def test_owner_message_api_rejects_missing_authentication(self) -> None:
         body=json.dumps({"recipient_id":"test-agent","subject":"x","body":"y"}).encode()
         request=Request(self.base+"/api/owner/coordination/messages",data=body,method="POST",

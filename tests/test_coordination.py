@@ -1,5 +1,5 @@
 """Authenticated coordination fabric tests."""
-import tempfile,unittest
+import sqlite3,tempfile,unittest
 from pathlib import Path
 from wi.ledger import EventLedger
 from wi.coordination import CoordinationFabric,CoordinationDenied
@@ -73,6 +73,62 @@ class CoordinationTests(unittest.TestCase):
    priority="NORMAL",subject="Private",body="Participant-only",correlation_id="thread-private")
   self.assertEqual(len(self.fabric.thread(token="a",correlation_id="thread-private")),1)
   self.assertEqual(self.fabric.thread(token="c",correlation_id="thread-private"),[])
+ def test_fgt_owner_can_create_virtual_jarvis_founder_request(self):
+  def verify(token):
+   if token=="fgt":return {"actor_id":"FGT","role":"OWNER"}
+   if token=="other-owner":return {"actor_id":"other-owner","role":"OWNER"}
+   if token=="agent":return {"actor_id":"a","role":"AGENT","compartments":["core"],"cross_department_messaging":True}
+   raise ValueError()
+  db=Path(self.tmp.name)/"jarvis.db"
+  ledger=EventLedger(db)
+  fabric=CoordinationFabric(db,ledger,verify_token=verify,agent_directory=lambda:{},owner_id="FGT")
+  sent=fabric.send(token="fgt",message_id="founder-request-1",recipient_id="JARVIS",
+   message_type="MESSAGE",priority="HIGH",subject="Bounded task",
+   body="Prepare a structured mission proposal",correlation_id="founder-request-1")
+  self.assertEqual(sent["recipient_id"],"JARVIS")
+  self.assertEqual(sent["sender_id"],"FGT")
+  self.assertFalse(sent["replayed"])
+  thread=fabric.thread(token="fgt",correlation_id="founder-request-1")
+  self.assertEqual(len(thread),1)
+  self.assertEqual(thread[0]["message_id"],"founder-request-1")
+  events=ledger.list_events(limit=10,latest=True)
+  self.assertEqual(sum(e.event_type=="coordination.message_sent" for e in events),1)
+  self.assertTrue(ledger.verify_chain()[0])
+
+ def test_virtual_jarvis_rejects_non_message_types_and_cross_thread_correlation(self):
+  def verify(token):
+   if token=="fgt":return {"actor_id":"FGT","role":"OWNER"}
+   raise ValueError()
+  db=Path(self.tmp.name)/"jarvis-shape.db"
+  fabric=CoordinationFabric(db,EventLedger(db),verify_token=verify,
+   agent_directory=lambda:{},owner_id="FGT")
+  with self.assertRaises(ValueError):
+   fabric.send(token="fgt",message_id="wrong-type",recipient_id="JARVIS",
+    message_type="TASK_REQUEST",priority="NORMAL",subject="No",body="Not a direct line message")
+  with self.assertRaises(ValueError):
+   fabric.send(token="fgt",message_id="wrong-thread",recipient_id="JARVIS",
+    message_type="MESSAGE",priority="NORMAL",subject="No",body="Not an isolated request",
+    correlation_id="shared-thread")
+  with sqlite3.connect(db) as conn:
+   self.assertEqual(conn.execute("SELECT COUNT(*) FROM coordination_messages").fetchone()[0],0)
+
+ def test_only_configured_fgt_owner_can_address_virtual_jarvis(self):
+  def verify(token):
+   if token=="fgt":return {"actor_id":"FGT","role":"OWNER"}
+   if token=="other-owner":return {"actor_id":"other-owner","role":"OWNER"}
+   if token=="agent":return {"actor_id":"a","role":"AGENT","compartments":["core"],"cross_department_messaging":True}
+   raise ValueError()
+  db=Path(self.tmp.name)/"jarvis-deny.db"
+  fabric=CoordinationFabric(db,EventLedger(db),verify_token=verify,
+   agent_directory=lambda:{},owner_id="FGT")
+  for token in ("other-owner","agent"):
+   with self.subTest(token=token):
+    with self.assertRaises(CoordinationDenied):
+     fabric.send(token=token,message_id="denied-"+token,recipient_id="JARVIS",
+      message_type="MESSAGE",priority="NORMAL",subject="No",body="Must be denied")
+  with sqlite3.connect(db) as conn:
+   self.assertEqual(conn.execute("SELECT COUNT(*) FROM coordination_messages").fetchone()[0],0)
+
  def test_metadata_only_ledger_and_body_size_limit(self):
   self.fabric.send(token="a",message_id="m-6",recipient_id="a",message_type="MESSAGE",priority="NORMAL",subject="Hi",body="secret body")
   event=self.ledger.list_events(limit=1)[0]

@@ -48,7 +48,7 @@ python scripts/verify_local.py
 
 All entry points now delegate to the same implementation. No entry point installs dependencies or downloads browser binaries automatically.
 
-## Exact branch procedure — do not overwrite local work
+## Exact branch procedure — current JARVIS candidate PR #58 (2026-11-30)
 
 Inspect the existing checkout before changing branches or pulling:
 
@@ -61,28 +61,44 @@ git fetch origin
 
 If the working tree is dirty, stop and inspect your modifications before switching branches or pulling. Do not reset, clean, stash or overwrite local work automatically.
 
-When the tree is clean:
+When the tree is clean, fetch the PR head into a dedicated remote-tracking ref and detach at that exact candidate:
 
 ```powershell
-git switch wi/engineering-engine-bootstrap-2026-11-26
-git pull --ff-only
+git fetch origin pull/58/head:refs/remotes/origin/pr-58
+git switch --detach refs/remotes/origin/pr-58
 git rev-parse HEAD
+git status --short --branch
 .\scripts\verify_wi.ps1
 Get-Content .wi-verification\latest.json
 ```
 
-If the local branch does not exist, create a tracking branch only after confirming the tree is clean:
+Immediately before verification, compare `git rev-parse HEAD` with the live PR #58 head SHA shown by GitHub. The report must contain that exact SHA and a clean working tree. Any commit after verification invalidates the result for the newer SHA.
+
+The verifier's normal exit code 0 may still report `CORE_PASS_BROWSER_E2E_GAP`. To make missing browser E2E a hard gate, run `.\scripts\verify_wi.ps1 --require-browser-e2e`; on the current candidate this is expected to return exit code 3 until a Playwright dependency, config and browser test files are added and pass. Do not describe a core PASS as full E2E acceptance.
+
+## Candidate verification sequence — PR #47 then PR #58
+
+These two candidate branches are intentionally separate. PR #47 owns the canonical dispatcher idempotency/provenance changes; PR #58 owns the Mission Control/UI workbench and saved-plan recovery. Verify each exact live head independently before considering merge, in this order:
 
 ```powershell
-git switch --track origin/wi/engineering-engine-bootstrap-2026-11-26
+# Start only after `git status --short --branch` confirms a clean tree.
+git fetch origin pull/47/head:refs/remotes/origin/pr-47
+git switch --detach refs/remotes/origin/pr-47
 git rev-parse HEAD
+.\scripts\verify_wi.ps1 --report .wi-verification\pr47.json
+
+# Switch only after recording the PR #47 report and confirming the checkout is clean.
+git fetch origin pull/58/head:refs/remotes/origin/pr-58
+git switch --detach refs/remotes/origin/pr-58
+git rev-parse HEAD
+.\scripts\verify_wi.ps1 --report .wi-verification\pr58.json
 ```
 
-The report SHA must match the exact live PR #25 head being evaluated. PR #25 is the sole canonical WI release candidate; refresh its live head SHA immediately before running. A new commit after the run invalidates the run as evidence for that newer SHA.
+Compare each printed SHA with the live head SHA on its GitHub PR page immediately before running. A PR #47 PASS does not certify PR #58; each report must identify its own exact SHA. Keep both reports. Do not merge either PR based only on static review or authored tests. If #47 is merged first, refresh/rebase #58 onto the new main and repeat its exact-SHA verification before acceptance.
 
 ## Browser E2E status
 
-The current PR #25 candidate still has no browser E2E harness configured: no Playwright dependency, config or `tests/e2e/` suite is present. The newly added governance, Academy transactional, artifact-review-grant and Mission Control HTTP tests are discovered by unittest, but remain unexecuted until the final local run. The verifier therefore distinguishes:
+The current PR #58 candidate has no browser E2E harness configured: no Playwright dependency, config or `tests/e2e/` suite is present. The newly added governance, Academy transactional, artifact-review-grant and Mission Control HTTP tests are discovered by unittest, but remain unexecuted until the final local run. The verifier therefore distinguishes:
 
 - `CORE_PASS_BROWSER_E2E_GAP`: core local stages passed on a clean exact SHA, but browser E2E is not configured.
 - `FULL_LOCAL_E2E_PASS`: core stages and the detected Playwright browser suite passed on a clean exact SHA.
@@ -116,9 +132,9 @@ Until browser E2E is implemented and run, do not report the application as fully
 
 ## GitHub Actions
 
-`.github/workflows/ci.yml` calls the same `scripts/verify_wi.py` entry point after provisioning Python 3.12 and Node 20. It is intentionally `workflow_dispatch`-only: pushes and PR updates do not automatically allocate hosted runners. Trigger it manually only when the Owner chooses to use hosted minutes. This prevents automatic usage and keeps the local script as the default path. It does not repair GitHub runner allocation or logs infrastructure. The observed PR #24 runs failed without usable step summaries or logs; that is not evidence that test assertions passed or failed.
+`.github/workflows/ci.yml` calls the same `scripts/verify_wi.py` entry point after provisioning Python 3.12 and Node 20. The current workflow declares `pull_request` (targeting `main`), `push` (to `main`) and `workflow_dispatch` triggers. PR updates therefore can trigger hosted jobs automatically. The local verifier remains the zero-hosted-runner-minutes path. If a job reports `runner_id=0`, no runner name and an empty step list, no test/build step ran; the underlying allocation cause remains unobservable. Do not infer a test assertion result from that condition.
 
-Keep PR #25 Draft and unmerged until exact-SHA execution evidence, browser E2E, remaining recovery/concurrency tests and independent review are complete.
+Keep PR #58 Draft and unmerged until exact-SHA execution evidence, browser E2E, remaining recovery/concurrency tests and independent review are complete.
 
 
 The unified verifier also checks `ui/office-3d.js` syntax and runs `tests/test_office_renderer.js` to validate isometric projection, room labels, agent selection markup and camera yaw. The GitHub Actions workflow invokes the same verifier; do not duplicate this test as a separate workflow step.

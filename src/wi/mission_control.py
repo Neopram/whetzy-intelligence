@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import sqlite3
 import secrets
 import threading
@@ -12,7 +13,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
-from .ledger import EventLedger
+from .ledger import EventLedger, canonical_json
 from .continuity import inspect_history
 from .knowledge import KnowledgeStore
 from .context_registry import ContextAccessDenied
@@ -317,10 +318,11 @@ class Handler(BaseHTTPRequestHandler):
             "/api/learning/summary","/api/coordination/summary",
             "/api/runtime/resources","/api/runtime/status","/api/runtime/runs",
             "/api/office-layout","/api/presence","/api/events","/api/agents",
-            "/api/tasks","/api/missions",
+            "/api/tasks","/api/missions","/api/owner/missions/plans",
         }
         owner_only=(path.startswith(("/api/whetzy/","/api/institution/",
-                "/api/operations/","/api/research/","/api/runtime/","/api/knowledge/"))
+                "/api/operations/","/api/research/","/api/runtime/","/api/knowledge/",
+                "/api/owner/missions/plans/"))
             or path in owner_only_paths
             or (path.startswith("/api/agents/") and path.endswith("/events")))
         if owner_only:
@@ -332,6 +334,220 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(principal,dict) or principal.get("role")!="OWNER":
                 self._send(403,"Owner principal required","text/plain; charset=utf-8")
                 return
+        if path=="/api/owner/missions/plans":
+            if principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner required","text/plain; charset=utf-8"); return
+            try:
+                with sqlite3.connect(self.server.database) as db:
+                    rows=db.execute("""SELECT mission_id,department,status,plan_digest,
+                        approval_ref,created_at,updated_at FROM mission_plans
+                        WHERE created_by='FGT' AND status IN ('AWAITING_APPROVAL','DISPATCHED')
+                        ORDER BY updated_at DESC LIMIT 100""").fetchall()
+            except sqlite3.OperationalError:
+                self._send(503,"Mission plan registry is not provisioned","text/plain; charset=utf-8"); return
+            self._json([{"mission_id":r[0],"department":r[1],"status":r[2],
+                "plan_digest":r[3],"approval_ref":r[4],"created_at":r[5],"updated_at":r[6]}
+                for r in rows])
+            return
+        if path.startswith("/api/owner/missions/plans/"):
+            if principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner required","text/plain; charset=utf-8"); return
+            mission_id=unquote(path[len("/api/owner/missions/plans/"):])
+            if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}",mission_id):
+                self._send(400,"Invalid mission ID","text/plain; charset=utf-8"); return
+            try:
+                with sqlite3.connect(self.server.database) as db:
+                    db.row_factory=sqlite3.Row
+                    db.execute("BEGIN")
+                    row=db.execute("""SELECT mission_id,plan_json,plan_digest,department,
+                        status,created_by,approval_ref,created_at,updated_at
+                        FROM mission_plans WHERE mission_id=? AND created_by='FGT'""",
+                        (mission_id,)).fetchone()
+                    if row is None:
+                        self._send(404,"Mission plan not found","text/plain; charset=utf-8"); return
+                    try:
+                        plan_doc=json.loads(row["plan_json"])
+                    except (TypeError,ValueError,json.JSONDecodeError):
+                        self._send(409,"Stored mission plan JSON is invalid","text/plain; charset=utf-8"); return
+                    computed=hashlib.sha256(canonical_json(plan_doc).encode("utf-8")).hexdigest()
+                    if computed!=row["plan_digest"]:
+                        self._send(409,"Stored mission plan digest verification failed","text/plain; charset=utf-8"); return
+                    chain_valid,bad_event=self.server.ledger.verify_chain_in_transaction(db)
+                    if not chain_valid:
+                        self._send(409,"EventLedger integrity verification failed at event "+str(bad_event),"text/plain; charset=utf-8"); return
+                    events=db.execute("""SELECT actor_id,domain,correlation_id,payload_json
+                        FROM ledger_events WHERE aggregate_id=? AND event_type='mission.plan.proposed'
+                        ORDER BY event_id""",(mission_id,)).fetchall()
+                    if (len(events)!=1 or events[0]["actor_id"]!="FGT"
+                            or events[0]["domain"]!=row["department"]
+                            or events[0]["correlation_id"]!=mission_id):
+                        self._send(409,"Mission plan proposal ledger evidence is inconsistent","text/plain; charset=utf-8"); return
+                    try:
+                        event_payload=json.loads(events[0]["payload_json"])
+                    except (TypeError,ValueError,json.JSONDecodeError):
+                        self._send(409,"Mission plan proposal ledger payload is invalid","text/plain; charset=utf-8"); return
+                    if not isinstance(event_payload,dict) or event_payload.get("plan_digest")!=row["plan_digest"]:
+                        self._send(409,"Mission plan proposal ledger digest mismatch","text/plain; charset=utf-8"); return
+                    contract_snapshot=plan_doc.get("contract_snapshot")
+                    if contract_snapshot is not None:
+                        source=contract_snapshot.get("founder_request") if isinstance(contract_snapshot,dict) else None
+                        if (not isinstance(source,dict) or source.get("requester")!="FGT"
+                                or source.get("channel")!="FOUNDER_DIRECT_LINE"
+                                or source.get("source_verified") is not True
+                                or source.get("source_verification")!="OWNER_SESSION_COORDINATION_ROW_AND_EVENTLEDGER_HASH_CHAIN"):
+                            self._send(409,"MissionContract Founder provenance is malformed","text/plain; charset=utf-8"); return
+                        source_id=source.get("request_id")
+                        source_row=db.execute("""SELECT message_id,correlation_id,sender_id,recipient_id,
+                            message_type,priority,subject,body,evidence_json,payload_digest
+                            FROM coordination_messages WHERE message_id=?""",(source_id,)).fetchone()
+                        source_events=db.execute("""SELECT actor_id,actor_version,domain,correlation_id,payload_json
+                            FROM ledger_events WHERE aggregate_id=? AND event_type='coordination.message_sent'
+                            ORDER BY event_id""",(source_id,)).fetchall()
+                        try:
+                            evidence_refs=json.loads(source_row["evidence_json"]) if source_row is not None else None
+                            source_event=json.loads(source_events[0]["payload_json"]) if len(source_events)==1 else None
+                        except (TypeError,ValueError,KeyError):
+                            evidence_refs=None; source_event=None
+                        if (source_row is None or source_row["message_id"]!=source_id
+                                or source_row["correlation_id"]!=source_id
+                                or source_row["sender_id"]!="FGT" or source.get("requester")!="FGT"
+                                or source_row["recipient_id"]!="JARVIS" or source_row["message_type"]!="MESSAGE"
+                                or not isinstance(evidence_refs,list) or len(evidence_refs)>30
+                                or any(not isinstance(item,str) or not item.strip() or len(item)>500 for item in evidence_refs)
+                                or not isinstance(source_row["subject"],str) or not source_row["subject"].strip()
+                                or not isinstance(source_row["body"],str) or not source_row["body"].strip()):
+                            self._send(409,"Founder Direct Line source row is missing or malformed","text/plain; charset=utf-8"); return
+                        source_payload={"correlation_id":source_row["correlation_id"],
+                            "sender_id":source_row["sender_id"],"recipient_id":source_row["recipient_id"],
+                            "message_type":source_row["message_type"],"priority":source_row["priority"],
+                            "subject":source_row["subject"],"body":source_row["body"],
+                            "evidence_refs":evidence_refs}
+                        source_digest=hashlib.sha256(canonical_json(source_payload).encode("utf-8")).hexdigest()
+                        if (source_row["payload_digest"]!=source_digest
+                                or source.get("request_sha256")!=source_digest
+                                or not isinstance(source_event,dict)
+                                or source_events[0]["actor_id"]!="FGT"
+                                or source_events[0]["actor_version"]!="coordination-v1"
+                                or source_events[0]["domain"]!="coordination"
+                                or source_events[0]["correlation_id"]!=source_row["correlation_id"]
+                                or source_event.get("payload_digest")!=source_digest
+                                or source_event.get("recipient_id")!="JARVIS"
+                                or source_event.get("message_type")!="MESSAGE"
+                                or source_event.get("priority")!=source_row["priority"]
+                                or source_event.get("subject")!=source_row["subject"]
+                                or source_event.get("evidence_count")!=len(evidence_refs)):
+                            self._send(409,"Founder Direct Line source digest or ledger evidence is inconsistent","text/plain; charset=utf-8"); return
+                    dispatch_verified=False
+                    task_status_counts={}
+                    if row["status"]=="AWAITING_APPROVAL":
+                        mission=db.execute("SELECT status,approval_ref FROM missions WHERE mission_id=?",
+                            (mission_id,)).fetchone()
+                        approvals=db.execute("SELECT COUNT(*) FROM mission_approvals WHERE mission_id=?",
+                            (mission_id,)).fetchone()[0]
+                        dispatch_events=db.execute("""SELECT COUNT(*) FROM ledger_events
+                            WHERE aggregate_id=? AND event_type='mission.plan.dispatched'""",
+                            (mission_id,)).fetchone()[0]
+                        if (mission is None or mission["status"]!="AWAITING_APPROVAL"
+                                or mission["approval_ref"] is not None or row["approval_ref"] is not None
+                                or approvals!=0 or dispatch_events!=0):
+                            self._send(409,"Awaiting-approval mission state is inconsistent","text/plain; charset=utf-8"); return
+                    elif row["status"]=="DISPATCHED":
+                        mission=db.execute("SELECT status,approval_ref FROM missions WHERE mission_id=?",
+                            (mission_id,)).fetchone()
+                        approval=db.execute("""SELECT mission_id,approved_by,action_digest
+                            FROM mission_approvals WHERE approval_ref=?""",
+                            (row["approval_ref"],)).fetchone()
+                        dispatch_events=db.execute("""SELECT actor_id,domain,correlation_id,payload_json
+                            FROM ledger_events WHERE aggregate_id=? AND event_type='mission.plan.dispatched'
+                            ORDER BY event_id""",(mission_id,)).fetchall()
+                        try:
+                            dispatch_payload=json.loads(dispatch_events[0]["payload_json"]) if len(dispatch_events)==1 else None
+                        except (TypeError,ValueError,json.JSONDecodeError):
+                            dispatch_payload=None
+                        task_status_counts={r[0]:r[1] for r in db.execute(
+                            "SELECT status,COUNT(*) FROM task_queue WHERE mission_id=? GROUP BY status",
+                            (mission_id,)).fetchall()}
+                        queued_count=sum(task_status_counts.values())
+                        expected_tasks={task["task_id"]:task for task in plan_doc.get("tasks",[])}
+                        queue_rows=db.execute("""SELECT task_id,mission_id,title,department,assigned_agent_id,
+                            required_skill,payload_json,depends_on_json FROM task_queue WHERE mission_id=?""",
+                            (mission_id,)).fetchall()
+                        task_events=db.execute("""SELECT actor_id,domain,aggregate_id,correlation_id,payload_json
+                            FROM ledger_events WHERE event_type='task.queued' AND correlation_id=?
+                            ORDER BY event_id""",(mission_id,)).fetchall()
+                        approval_count=db.execute("SELECT COUNT(*) FROM mission_approvals WHERE mission_id=?",
+                            (mission_id,)).fetchone()[0]
+                        task_evidence_valid=(len(queue_rows)==len(expected_tasks)
+                            and {item["task_id"] for item in queue_rows}==set(expected_tasks)
+                            and len(task_events)==len(expected_tasks)
+                            and {item["aggregate_id"] for item in task_events}==set(expected_tasks))
+                        if task_evidence_valid:
+                            event_by_task={item["aggregate_id"]:item for item in task_events}
+                            for queued in queue_rows:
+                                task=expected_tasks[queued["task_id"]]
+                                event=event_by_task[queued["task_id"]]
+                                try:
+                                    task_payload=json.loads(queued["payload_json"])
+                                    event_payload=json.loads(event["payload_json"])
+                                    dependencies=json.loads(queued["depends_on_json"])
+                                except (TypeError,ValueError,KeyError):
+                                    task_evidence_valid=False; break
+                                if (queued["mission_id"]!=mission_id
+                                        or queued["title"]!=task["objective"]
+                                        or queued["department"]!=row["department"]
+                                        or queued["required_skill"]!=task["required_skill"]
+                                        or dependencies!=task.get("depends_on",[])
+                                        or not isinstance(task_payload,dict)
+                                        or task_payload.get("objective")!=task["objective"]
+                                        or task_payload.get("acceptance_criteria")!=task["acceptance_criteria"]
+                                        or task_payload.get("compartment")!=plan_doc.get("compartment")
+                                        or task_payload.get("data_class")!=task["data_class"]
+                                        or task_payload.get("risk_level")!=task["risk_level"]
+                                        or task_payload.get("plan_digest")!=row["plan_digest"]
+                                        or event["actor_id"]!="FGT" or event["domain"]!=row["department"]
+                                        or event["correlation_id"]!=mission_id
+                                        or not isinstance(event_payload,dict)
+                                        or event_payload.get("mission_id")!=mission_id
+                                        or event_payload.get("plan_digest")!=row["plan_digest"]
+                                        or event_payload.get("assigned_agent_id")!=queued["assigned_agent_id"]
+                                        or event_payload.get("required_skill")!=task["required_skill"]
+                                        or event_payload.get("depends_on")!=task.get("depends_on",[])):
+                                    task_evidence_valid=False; break
+                                for evidence_key in ("skill_assessment_id","skill_score","skill_sample_size",
+                                        "skill_evidence_ref","skill_rubric_version","skill_runtime_version"):
+                                    if (evidence_key not in task_payload or evidence_key not in event_payload
+                                            or task_payload[evidence_key]!=event_payload[evidence_key]):
+                                        task_evidence_valid=False; break
+                                if not task_evidence_valid: break
+                        if (mission is None or mission["status"] not in {"QUEUED","RUNNING","AWAITING_REVIEW","COMPLETED","PENDING","FAILED","BLOCKED","BLOCKED_RECONCILIATION","CANCELLED","RESERVED"}
+                                or mission["approval_ref"]!=row["approval_ref"]
+                                or approval is None or approval["mission_id"]!=mission_id
+                                or approval["approved_by"]!="FGT" or approval["action_digest"]!=row["plan_digest"]
+                                or approval_count!=1
+                                or len(dispatch_events)!=1 or dispatch_events[0]["actor_id"]!="FGT"
+                                or dispatch_events[0]["domain"]!=row["department"]
+                                or dispatch_events[0]["correlation_id"]!=mission_id
+                                or not isinstance(dispatch_payload,dict)
+                                or dispatch_payload.get("plan_digest")!=row["plan_digest"]
+                                or dispatch_payload.get("approval_ref")!=row["approval_ref"]
+                                or dispatch_payload.get("task_count")!=len(expected_tasks)
+                                or dispatch_payload.get("execution_started") is not False
+                                or queued_count!=len(expected_tasks) or not task_evidence_valid):
+                            self._send(409,"Dispatched mission state or queue evidence is inconsistent","text/plain; charset=utf-8"); return
+                        dispatch_verified=True
+                    else:
+                        self._send(409,"Mission plan is not in a recoverable approval/dispatch state","text/plain; charset=utf-8"); return
+                    result={"mission_id":row["mission_id"],"plan":plan_doc,
+                        "plan_digest":row["plan_digest"],"department":row["department"],
+                        "status":row["status"],"approval_ref":row["approval_ref"],
+                        "created_at":row["created_at"],"updated_at":row["updated_at"],
+                        "mission_status":mission["status"],"task_status_counts":task_status_counts,
+                        "task_count":len(plan_doc.get("tasks",[])),
+                        "ledger_verified":True,"dispatch_verified":dispatch_verified}
+            except sqlite3.OperationalError:
+                self._send(503,"Mission plan registry is not provisioned","text/plain; charset=utf-8"); return
+            self._json(result)
+            return
         if path=="/api/health":
             report=inspect_history(self.server.ledger)
             self._json({"service":"wi-mission-control","status":"controlled_local","owner_mutations":"authenticated_only","history_chain_valid":report.chain_valid,
