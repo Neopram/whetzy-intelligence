@@ -7,10 +7,10 @@
 - **Target:** Owner Windows 10/11 x64 computer; local Python runtime; one SQLite writer.
 - **Public hostname:** `wi-console.whetzy.com`.
 - **Origin:** `http://127.0.0.1:8765` only. Do not bind Mission Control to LAN or `0.0.0.0`.
-- **Remote gateway:** Cloudflare Tunnel `wi-render-private`, UUID `2b9d3b79-ce02-4515-90a8-aed987c5fc99`.
+- **Remote gateway:** Cloudflare Tunnel `wi-owner-windows`, UUID `2b9d3b79-ce02-4515-90a8-aed987c5fc99`.
 - **Cloudflare Access team:** `crimson-grass-964b`.
 - **Access application:** `WI Mission Control — Owner only`; app ID `e49dc2bc-9e31-4a1b-be11-d993a1321561`; audience `550c59b56a33f18c0287e2ffff3f17e3177a6d215d9347fa88f1c9cce244eadb`.
-- **Access policy:** Allow only `fgalindezt@gmail.com`; 8-hour session. A negative test using a non-owner identity is still required.
+- **Access policy:** configured Allow identity is `fgalindezt@gmail.com` (inferred from the connected account, not explicitly confirmed by the Owner); confirm this is the intended login email, then test Owner login and denial of a non-Owner identity. Session duration: 8 hours.
 - **Data:** local SQLite under `%LOCALAPPDATA%/WI/data`; daily local backup prepared at 03:00. Configure an independent encrypted/off-device backup separately.
 - **Cost target:** €0/month infrastructure. Existing domain registration is outside this hosting cost. No paid fallback or automatic upgrade.
 - **Availability:** the Owner PC must be powered on, signed in as needed for scheduled tasks, and connected to the Internet. This is not 24/7 cloud hosting.
