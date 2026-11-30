@@ -10,8 +10,8 @@
 The current repository does not define a runtime agent profile named `JARVIS`. The MissionContract service nevertheless requires a source message addressed to the exact recipient `JARVIS`.
 
 The coordination fabric now treats `JARVIS` as a special virtual Founder Direct Line recipient:
-- Only the configured Owner principal can send to it.
-- An agent, deputy or non-configured Owner cannot use this exception.
+- Only the constitutional FGT Owner principal can send to it; the code requires both `owner_id == FGT` and authenticated `actor_id == FGT` with role `OWNER`.
+- Agents, deputies and other Owner identities cannot use this exception, even if they have cross-department messaging.
 - The request is persisted in the existing coordination message table with the normal payload digest and append-only `coordination.message_sent` event.
 - It does not create an agent profile, inbox worker, runtime principal, model session or background task.
 - The request remains readable by its authenticated sender through the existing thread API.
