@@ -158,6 +158,48 @@ class MissionPlanDispatcherTests(unittest.TestCase):
         self.assertEqual(replay["task_status_counts"], {"RUNNING": 1, "QUEUED": 1})
         self.assertTrue(replay["execution_started"])
 
+    def test_proposal_replay_fails_closed_when_task_queue_table_is_missing(self):
+        self.dispatcher.propose(mission_id="mission-replay-no-task-table",
+            objective="Build feature", department="whetzy", tasks=self.tasks, actor_id="owner")
+        with sqlite3.connect(self.db) as db:
+            db.execute("DROP TABLE task_queue")
+        with self.assertRaisesRegex(PermissionError, "schema is incomplete"):
+            self.dispatcher.propose(mission_id="mission-replay-no-task-table",
+                objective="Build feature", department="whetzy", tasks=self.tasks, actor_id="owner")
+
+    def test_proposal_replay_fails_closed_when_approval_table_is_missing(self):
+        self.dispatcher.propose(mission_id="mission-replay-no-approval-table",
+            objective="Build feature", department="whetzy", tasks=self.tasks, actor_id="owner")
+        with sqlite3.connect(self.db) as db:
+            db.execute("DROP TABLE mission_approvals")
+        with self.assertRaisesRegex(PermissionError, "schema is incomplete"):
+            self.dispatcher.propose(mission_id="mission-replay-no-approval-table",
+                objective="Build feature", department="whetzy", tasks=self.tasks, actor_id="owner")
+
+    def test_proposal_replay_fails_closed_on_stale_approval_row(self):
+        proposal = self.dispatcher.propose(mission_id="mission-replay-stale-approval",
+            objective="Build feature", department="whetzy", tasks=self.tasks, actor_id="owner")
+        with sqlite3.connect(self.db) as db:
+            db.execute("""INSERT INTO mission_approvals
+                (approval_ref,mission_id,approved_by,action_digest,approved_at)
+                VALUES(?,?,?,?,?)""",
+                ("stale-approval", "mission-replay-stale-approval", "owner",
+                 proposal["plan_digest"], "synthetic-time"))
+        with self.assertRaisesRegex(PermissionError, "approval, dispatch or task lifecycle"):
+            self.dispatcher.propose(mission_id="mission-replay-stale-approval",
+                objective="Build feature", department="whetzy", tasks=self.tasks, actor_id="owner")
+
+    def test_proposal_replay_fails_closed_on_orphan_task_queued_event(self):
+        self.dispatcher.propose(mission_id="mission-replay-orphan-event",
+            objective="Build feature", department="whetzy", tasks=self.tasks, actor_id="owner")
+        self.ledger.append(actor_id="owner", actor_version="synthetic",
+            domain="whetzy", event_type="task.queued", aggregate_id="orphan-task",
+            correlation_id="mission-replay-orphan-event",
+            payload={"mission_id": "mission-replay-orphan-event", "plan_digest": "0"*64})
+        with self.assertRaisesRegex(PermissionError, "approval, dispatch or task lifecycle"):
+            self.dispatcher.propose(mission_id="mission-replay-orphan-event",
+                objective="Build feature", department="whetzy", tasks=self.tasks, actor_id="owner")
+
     def test_contract_dispatch_revalidates_founder_source_after_plan_proposal(self):
         coordination = CoordinationFabric(
             self.db, self.ledger,
