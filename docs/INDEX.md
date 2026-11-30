@@ -169,6 +169,8 @@ Before declaring any branch complete:
 
 - [Technology scorecard — 2026-11-29](WI_TECHNOLOGY_SCORECARD_2026-11-29.json) — evidence-gated scoring; unknown dimensions remain null.
 - [WI model competence and selection protocol — 2026-11-30](WI_MODEL_COMPETENCE_AND_SELECTION_PROTOCOL_2026-11-30.md) — task-specific benchmark suite, held-out evaluation and acceptance criteria; does not activate providers.
+- [WI model reconnaissance and defense doctrine — 2026-11-30](WI_MODEL_RECONNAISSANCE_AND_DEFENSE_DOCTRINE_2026-11-30.md) — model/provider threat register, reconnaissance dossiers and fail-closed selection policy; no provider activation.
+- [Model provider reconnaissance dossiers](WI_MODEL_PROVIDER_RECONNAISSANCE_DOSSIERS_2026-11-30.md) — evidence and identity limits for candidate providers.
 - [Global capability matrix — 2026-11-29](WI_GLOBAL_CAPABILITY_MATRIX_2026-11-29.json) — existing WI capability states and genuine gaps.
 - [Research evidence ledger — 2026-11-29](WI_RESEARCH_EVIDENCE_LEDGER_2026-11-29.json) — primary-source observations and limitations.
 - [Reverse-engineering report — 2026-11-29](WI_REVERSE_ENGINEERING_REPORT_2026-11-29.md) — scoped static architecture lessons from the first shortlist.
