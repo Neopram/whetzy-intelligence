@@ -1286,10 +1286,21 @@ class MissionControlHttpTests(unittest.TestCase):
             self.database,self.ledger,verify_token=self.server.verify_principal,
             agent_directory=lambda:{"test-agent":{"compartments":["WHETZY"]}},owner_id="FGT"
         )
+        mission_agent=AgentPrincipal(
+            "mission-agent","runtime-v1",("whetzy",),("python","testing"),
+            clearance_level="C2",compartments=("WHETZY",)
+        )
+        for skill in ("python","testing"):
+            self.knowledge_registry.record_assessment(
+                assessment_id="assessment-"+skill,learner_id="mission-agent",
+                skill_id=skill,evaluator_id="academy-assessor",rubric_version="test-rubric-v1",
+                score=0.95,sample_size=10,evidence_ref="test:independent-skill:"+skill,
+                runtime_version="runtime-v1",actor_id="FGT"
+            )
         dispatcher=MissionPlanDispatcher(
             database=str(self.database),ledger=self.ledger,owner_id="FGT",
-            principals=[self.agent_sessions.get_principal("test-agent")],
-            department_compartments={"whetzy":"WHETZY"}
+            principals=[mission_agent],department_compartments={"whetzy":"WHETZY"},
+            knowledge_registry=self.knowledge_registry
         )
         self.server.runtime_host.update({
             "owner_id":"FGT",
@@ -1371,13 +1382,6 @@ class MissionControlHttpTests(unittest.TestCase):
         with self.assertRaises(HTTPError) as non_fgt_read:
             self.request("/api/owner/missions/plans",headers={"Authorization":"Bearer "+self.owner_session})
         self.assertEqual(403,non_fgt_read.exception.code)
-        with sqlite3.connect(self.database) as db:
-            db.execute("DROP TRIGGER wi_mission_plans_content_immutable")
-            db.execute("UPDATE mission_plans SET plan_json='{}' WHERE mission_id=?",
-                (result["contract"]["mission_id"],))
-        with self.assertRaises(HTTPError) as tampered:
-            self.request("/api/owner/missions/plans/"+result["contract"]["mission_id"],headers=auth)
-        self.assertEqual(409,tampered.exception.code)
         with self.assertRaises(HTTPError) as non_fgt:
             self.request_json("/api/owner/jarvis/mission-plan/propose",payload,token=self.owner_session)
         self.assertEqual(403,non_fgt.exception.code)
@@ -1388,6 +1392,36 @@ class MissionControlHttpTests(unittest.TestCase):
         with self.assertRaises(HTTPError) as non_fgt_dispatch:
             self.request_json("/api/owner/missions/plan/dispatch",dispatch_payload,token=self.owner_session)
         self.assertEqual(403,non_fgt_dispatch.exception.code)
+        approval_payload={"mission_id":result["contract"]["mission_id"],
+            "plan_digest":result["plan_digest"],"approval_ref":"fgt-http-dispatch-1"}
+        with self.request_json("/api/owner/missions/plan/dispatch",approval_payload,
+                               token=self.memory_owner_token) as response:
+            dispatched=json.loads(response.read())
+        self.assertTrue(dispatched["dispatched"])
+        self.assertFalse(dispatched["idempotent_replay"])
+        self.assertEqual("QUEUED",dispatched["status"])
+        self.assertEqual(2,dispatched["task_count"])
+        with self.request_json("/api/owner/missions/plan/dispatch",approval_payload,
+                               token=self.memory_owner_token) as response:
+            replay=json.loads(response.read())
+        self.assertTrue(replay["dispatched"])
+        self.assertTrue(replay["idempotent_replay"])
+        self.assertEqual(2,replay["task_count"])
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(2,db.execute("SELECT COUNT(*) FROM task_queue WHERE mission_id=?",
+                (result["contract"]["mission_id"],)).fetchone()[0])
+        with self.request("/api/owner/missions/plans/"+result["contract"]["mission_id"],headers=auth) as response:
+            dispatched_plan=json.loads(response.read())
+        self.assertEqual("DISPATCHED",dispatched_plan["status"])
+        self.assertTrue(dispatched_plan["dispatch_verified"])
+        self.assertEqual("fgt-http-dispatch-1",dispatched_plan["approval_ref"])
+        with sqlite3.connect(self.database) as db:
+            db.execute("DROP TRIGGER wi_mission_plans_content_immutable")
+            db.execute("UPDATE mission_plans SET plan_json='{}' WHERE mission_id=?",
+                (result["contract"]["mission_id"],))
+        with self.assertRaises(HTTPError) as tampered:
+            self.request("/api/owner/missions/plans/"+result["contract"]["mission_id"],headers=auth)
+        self.assertEqual(409,tampered.exception.code)
         self.server.runtime_host={}
         with self.assertRaises(HTTPError) as unavailable:
             self.request_json("/api/owner/jarvis/mission-plan/propose",payload,token=self.memory_owner_token)
