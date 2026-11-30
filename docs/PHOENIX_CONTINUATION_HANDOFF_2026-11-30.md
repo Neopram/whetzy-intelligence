@@ -122,3 +122,9 @@ Severity labels are priority gates, not claims of exploitability. PR proposals a
 ### PR #47 exact-head correction — 2026-11-30 10:55 Europe/Athens
 - Final PR #47 HEAD is now `3c1bc598823c2a365af0b60202bf561c2bf887f6` (an additional replay payload-to-compartment binding check was added after the earlier handoff snapshot).
 - Latest auto-run `46385686523` also had both jobs with `runner_id=0`, blank runner names, empty steps and `BlobNotFound` logs. No tests or build steps ran; root cause remains unobservable.
+
+
+### PR #47 fixture correction and latest CI — 2026-11-30 11:00 Europe/Athens
+- Corrected the synthetic FGT source-tamper test to reuse the existing database Owner signing-key fingerprint when issuing a separate FGT Owner session; the previous fixture used a different key against the same singleton key-state row.
+- Current PR #47 HEAD: `da7f95d751c0edfdda0da095db34380d1e111083`.
+- Auto-run `46386318929` again had two jobs with `runner_id=0`, blank runner names, empty steps and `BlobNotFound` logs. No tests/build steps ran; root cause remains unobservable.
