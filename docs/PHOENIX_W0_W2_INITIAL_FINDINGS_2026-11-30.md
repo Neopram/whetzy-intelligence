@@ -167,8 +167,11 @@ PR reconciliation:
 | PHX-W0-01 | P1 | Current W0 document snapshot in main is stale versus exact main | SOURCE-CONFIRMED | Reconcile with PR #48; preserve history |
 | PHX-W2-01 | P1 | Historical 198-route matrix is not a current-main inventory | SOURCE-CONFIRMED | Regenerate exact method/path matrix |
 | PHX-W2-02 | P1 | UI button → handler → API → service → evidence mapping is not demonstrated by current static counts | TRACEABILITY-GAP | Build full control crosswalk |
+| PHX-SEC-01 | P1 | Unsupported Whetzy POST can reach generic Owner coordination-message fallback | SOURCE-CONFIRMED; PR #50/#51 remediation authored, not tested | Review #51 as unified boundary; preserve namespace deny-by-default |
+| PHX-MISSION-01 | P1 | Identical JARVIS proposal retry collides after successful persistence | SOURCE-CONFIRMED; PR #47 remediation authored, not tested | Verify exact replay invariants and test before integration |
+| PHX-JARVIS-01 | P1 | Structured MissionContract/plan API is not connected to free-text interpretation or shipped UI | SOURCE-CONFIRMED | Add explicit intent adapter, provenance, clarification and FGT preview/ratification |
 | PHX-OPS-01 | P0 gate | Runtime principal registry empty; host/provider defaults dormant | CONFIG-CONFIRMED | Preserve disabled state until Owner setup and acceptance |
-| PHX-WHETZY-01 | P1 gate | Whetzy read path/provider remains unconfigured; read route proposed separately | CONFIG/PR-CONFIRMED | Keep opt-in and read-only; review PR #49–#51 as one security boundary |
+| PHX-WHETZY-01 | P1 gate | Whetzy read path/provider remains unconfigured; route proposed in PR #51 | CONFIG/PR-CONFIRMED | Keep opt-in and read-only; review PR #49–#51 as one security boundary |
 | PHX-TEST-01 | P0 gate | Exact-SHA tests and browser E2E not established by this tranche | NOT EXECUTED | Local verifier on Owner Windows host; no hosted run without approval |
 
 Severity describes priority/gating, not proof of exploitability. No vulnerability is declared solely from a stale matrix or an unverified route.
