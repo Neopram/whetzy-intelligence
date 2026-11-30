@@ -46,6 +46,9 @@ class AgentMailbox:
         if self.database == ":memory:":
             raise ValueError("Mailbox requires a file-backed database")
         self.sessions = sessions
+        authority_database = getattr(sessions, "database", None)
+        if authority_database is not None and Path(authority_database).resolve() != Path(self.database).resolve():
+            raise ValueError("Mailbox and runtime session authority must share one canonical database")
         self.owner_id = owner_id
         self.encryption_provider = encryption_provider
         if isinstance(per_minute_limit, bool) or not isinstance(per_minute_limit, int) or not 1 <= per_minute_limit <= 1000:
@@ -244,8 +247,8 @@ class AgentMailbox:
         db.execute("INSERT INTO agent_mailbox_rate_events VALUES (?,?,?)",
                    (str(uuid.uuid4()), sender_id, _iso(now)))
 
-    def _principal(self, token: str):
-        _, principal = self.sessions.verify(token)
+    def _principal(self, token: str, *, _connection: sqlite3.Connection | None = None):
+        _, principal = self.sessions.verify(token, _connection=_connection)
         return principal
 
     @staticmethod
@@ -312,6 +315,14 @@ class AgentMailbox:
         message_id = str(uuid.uuid4())
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            # Revalidate the live sender session on the same connection/transaction
+            # that commits the message, so revocation cannot race the send.
+            sender = self._principal(sender_token, _connection=db)
+            recipient = self.sessions._principals.get(recipient_id)
+            if recipient is None or not recipient.enabled or recipient_id == sender.agent_id:
+                raise RuntimeDenied("Recipient or sender principal is no longer authorized")
+            if not self._can_contact(sender, recipient):
+                raise RuntimeDenied("Mailbox routing requires a shared department grant")
             if task_id is not None:
                 # Revalidate under the same write transaction as message insertion;
                 # a task cannot close or change scope between validation and enqueue.
@@ -381,6 +392,7 @@ class AgentMailbox:
         lease_until = _iso(now + timedelta(seconds=lease_seconds))
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            recipient = self._principal(recipient_token, _connection=db)
             expired_rows = db.execute(
                 """SELECT message_id FROM agent_messages
                    WHERE recipient_id=? AND status IN ('QUEUED','CLAIMED') AND expires_at<=?""",
@@ -422,6 +434,7 @@ class AgentMailbox:
         now = _utc_now()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            recipient = self._principal(recipient_token, _connection=db)
             row = db.execute("""SELECT recipient_id,status,claim_count,expires_at
                 FROM agent_messages WHERE message_id=?""", (message_id,)).fetchone()
             if row is None or row["recipient_id"] != recipient.agent_id:
@@ -464,6 +477,7 @@ class AgentMailbox:
         recipient = self._principal(recipient_token)
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            recipient = self._principal(recipient_token, _connection=db)
             row = db.execute(
                 "SELECT recipient_id,status,expires_at FROM agent_messages WHERE message_id=?",
                 (message_id,),
@@ -488,6 +502,7 @@ class AgentMailbox:
         recipient = self._principal(recipient_token)
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            recipient = self._principal(recipient_token, _connection=db)
             original = db.execute(
                 "SELECT * FROM agent_messages WHERE message_id=?",
                 (message_id,),
@@ -559,6 +574,8 @@ class AgentMailbox:
             raise MailboxError("Inbox limit must be between 1 and 100")
         now = _iso(_utc_now())
         with self._connect() as db:
+            db.execute("BEGIN")
+            recipient = self._principal(recipient_token, _connection=db)
             rows = db.execute(
                 """SELECT message_id,sender_id,recipient_id,subject,body,correlation_id,
                    status,created_at,expires_at,lease_until,claim_count,response_to
@@ -575,6 +592,8 @@ class AgentMailbox:
             raise MailboxError("Outbox limit must be between 1 and 100")
         now = _iso(_utc_now())
         with self._connect() as db:
+            db.execute("BEGIN")
+            sender = self._principal(sender_token, _connection=db)
             rows = db.execute("""SELECT message_id FROM agent_messages
                 WHERE sender_id=? AND status!='EXPIRED' AND expires_at>?
                 ORDER BY created_at DESC LIMIT ?""", (sender.agent_id, now, limit)).fetchall()
