@@ -20,7 +20,7 @@ This avoids inventing a fictional online agent or weakening general recipient al
 
 ## 2. Founder request provenance
 
-The Headquarters chat selector exposes the virtual JARVIS endpoint separately from registered agents. When FGT sends a message to JARVIS, the UI captures the returned immutable `message_id` as the MissionContract source reference.
+The Headquarters chat selector exposes the virtual JARVIS endpoint separately from registered agents. When FGT sends a message to JARVIS, the UI captures the returned `message_id` as the MissionContract source reference. The source row is digest-bound and tampering is detected by recomputing its payload digest and verifying the matching EventLedger event and hash chain; this is tamper evidence, not immutable storage.
 
 The existing `JarvisMissionContractService` verifies:
 - authenticated FGT Owner identity;
