@@ -79,7 +79,7 @@ class WhetzyGitHubReadAdapterTests(unittest.TestCase):
 
     def test_valid_file_returns_verified_untrusted_content(self):
         result = self._read()
-        self.assertEqual("print('safe')\n", result["content"])
+        self.assertEqual("print('safe')\n",result["content"])
         self.assertEqual("content_scans_passed", result["safety_status"])
         self.assertEqual("not_assessed", result["license_status"])
         self.assertEqual("not_assessed", result["prompt_injection_status"])
