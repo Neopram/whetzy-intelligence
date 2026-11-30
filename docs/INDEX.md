@@ -9,6 +9,7 @@ This index separates live operational guidance from architecture, domain specifi
 - [PHOENIX initial W0–W2 findings](PHOENIX_W0_W2_INITIAL_FINDINGS_2026-11-30.md) — exact-main baseline, PR reconciliation, first documentation/source findings and adaptive next batch.
 - [PHOENIX continuation handoff](PHOENIX_CONTINUATION_HANDOFF_2026-11-30.md) — durable next-session state, completed work, active findings, safety limits and next bounded batch.
 - [PHOENIX W2 route and mission lifecycle review](PHOENIX_W2_ROUTE_AND_MISSION_LIFECYCLE_REVIEW_2026-11-30.md) — adversarial review of POST routing, Whetzy read-only boundary, PR #47 idempotency and the JARVIS intent-to-dispatch gap.
+- [PHOENIX W2 Mission Control route inventory](PHOENIX_W2_MISSION_CONTROL_ROUTE_INVENTORY_2026-11-30.md) — current-main GET/POST path-literal baseline, authentication order, Whetzy/JARVIS route slices, UI/test cross-check and explicit normalization limits.
 - [PHOENIX W1 document authority and supersession ledger](PHOENIX_W1_DOCUMENT_AUTHORITY_AND_SUPERSESSION_LEDGER_2026-11-30.md) — current-main authority rules, stale/historical report dispositions, PR dependencies and explicit W1 coverage limits.
 - [GDI-00B Runtime reviewer composition and authenticated evidence review](WI_GDI_00B_RUNTIME_REVIEWER_COMPOSITION_AND_EVIDENCE_REVIEW_2026-11-29.md)
 ## Current operational authority
