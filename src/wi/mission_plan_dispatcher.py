@@ -448,7 +448,8 @@ class MissionPlanDispatcher:
                 raise PermissionError("Dispatched task row or task.queued evidence does not match the plan")
             for key in ("skill_assessment_id", "skill_score", "skill_sample_size",
                         "skill_evidence_ref", "skill_rubric_version", "skill_runtime_version"):
-                if not payload.get(key) or payload.get(key) != event_payload.get(key):
+                if (key not in payload or key not in event_payload
+                        or payload.get(key) != event_payload.get(key)):
                     raise PermissionError("Dispatched task skill evidence does not match its ledger event")
             status_counts[queued["status"]] = status_counts.get(queued["status"], 0) + 1
 
