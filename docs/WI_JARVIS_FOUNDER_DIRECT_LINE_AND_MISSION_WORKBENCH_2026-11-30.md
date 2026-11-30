@@ -61,6 +61,8 @@ The separate dispatch button:
 
 A successful result means tasks are **QUEUED**. It does not mean workers have started or tasks have completed. RuntimeHost and worker lifecycle remain separate Owner-controlled operations.
 
+FGT can recover after a browser reload through `GET /api/owner/missions/plans` and `GET /api/owner/missions/plans/{mission_id}`. The detail route verifies the stored plan digest, proposal EventLedger evidence and chain; for DISPATCHED plans it also verifies the approval row, dispatch event, mission approval reference and queued task count. The UI can restore AWAITING_APPROVAL plans or reconcile a DISPATCHED plan using its stored approval reference, which lets the dispatcher return its idempotent replay instead of creating duplicate tasks.
+
 The UI disables dispatch for `HOLD_FOR_CLARIFICATION`, unexpected response states, expired Owner sessions and after a dispatch attempt. If the HTTP outcome is uncertain, it warns against blind retry and requires canonical state inspection.
 
 ## 5. Runtime prerequisite and disabled-by-default posture
@@ -74,6 +76,7 @@ No model provider, external research provider, Whetzy connector, wallet, payment
 - Coordination unit tests: configured FGT Owner can create a virtual JARVIS source message; non-FGT Owner and agent principals are denied, including an agent with cross-department messaging; non-`MESSAGE` types and cross-thread correlation are rejected.
 - Mission Control HTTP test: authenticated Owner can create and read back a JARVIS source message through the existing coordination route.
 - Mission Control HTTP integration: the JARVIS MissionPlan proposal route verifies FGT identity, persists an inert plan with no queued tasks, rejects a non-FGT Owner, and returns 503 when prepared services are absent. The test uses a test-double ExecutiveAuthority for route composition and the real MissionPlanDispatcher; it does not certify production RuntimeHost attachment or live ExecutiveAuthority behavior.
+- FGT-only saved-plan list/detail reads verify the pending plan digest and proposal ledger evidence; a deliberate stored-plan tamper is rejected with HTTP 409.
 - Existing MissionContract and MissionPlan bridge tests continue to define the structured proposal and inert-plan behavior.
 
 Tests are authored, NOT EXECUTED. No browser E2E or exact-SHA execution is claimed.
@@ -84,7 +87,7 @@ Tests are authored, NOT EXECUTED. No browser E2E or exact-SHA execution is claim
 2. Execute browser E2E for selecting JARVIS, sending a Founder request, proposal validation, clarification hold, plan preview, explicit dispatch and session expiry.
 3. Prove a prepared RuntimeHost without active workers returns a truthful 503 or queues work without starting execution.
 4. Verify dispatch qualification failure leaves no approval/queue side effects.
-5. Verify UI/API state after lost response and reload; current in-memory preview state is not a durable recovery UI.
+5. Browser-test saved-plan recovery after reload and lost dispatch response, including the DISPATCHED idempotent-reconciliation path; backend read routes now provide digest/ledger-verified recovery data.
 6. Add direct HTTP coverage for the standalone MissionContract proposal route and the explicit dispatch route; the combined MissionPlan proposal route now has an HTTP integration test.
 7. Do not label JARVIS as natural-language capable until a model/interpretation adapter, ambiguity workflow and independent held-out evaluation exist.
 
