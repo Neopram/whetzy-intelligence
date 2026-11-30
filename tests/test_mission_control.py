@@ -526,7 +526,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(agent_denied.exception.code,403)
 
     def test_governance_lifecycle_is_session_bound_and_fgt_ratified_over_http(self):
-        body_id=self.institutional_governance.list_bodies()[0]["body_id"]
+        body_id=self.institutional_governance.list_bodies(owner_token=self.memory_owner_token)[0]["body_id"]
 
         appointments=[
             ("http-gov-author","mission-orchestrator","member"),
