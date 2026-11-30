@@ -1297,6 +1297,89 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(sent["message_id"],thread[0]["message_id"])
         self.assertEqual("JARVIS",thread[0]["recipient_id"])
 
+    def test_jarvis_mission_plan_http_route_is_fgt_only_and_persists_inert_plan(self) -> None:
+        class TestExecutiveAuthority:
+            owner_id="FGT"
+            database=str(self.database)
+            def authorize(self,**kwargs):
+                return {"allowed":True,"execution_performed":False,"authority_granted":False}
+        self.server.coordination=CoordinationFabric(
+            self.database,self.ledger,verify_token=self.server.verify_principal,
+            agent_directory=lambda:{"test-agent":{"compartments":["WHETZY"]}},owner_id="FGT"
+        )
+        dispatcher=MissionPlanDispatcher(
+            database=str(self.database),ledger=self.ledger,owner_id="FGT",
+            principals=[self.agent_sessions.get_principal("test-agent")],
+            department_compartments={"whetzy":"WHETZY"}
+        )
+        self.server.runtime_host.update({
+            "owner_id":"FGT",
+            "executive_authority":TestExecutiveAuthority(),
+            "plan_dispatcher":dispatcher,
+        })
+        founder=self.server.coordination.send(
+            token=self.memory_owner_token,message_id="jarvis-http-founder-1",
+            recipient_id="JARVIS",message_type="MESSAGE",priority="HIGH",
+            subject="Prepare a bounded module task",
+            body="Prepare a structured plan for a small tested module.",
+            correlation_id="jarvis-http-founder-1"
+        )
+        proposal={
+            "title":"Build a bounded software module",
+            "objective":"Implement a small module and verify it with tests.",
+            "department":"whetzy",
+            "compartment":"WHETZY",
+            "scope_in":["Implement the module","Run its tests"],
+            "scope_out":["Production deployment","External communication"],
+            "deliverables":[{
+                "deliverable_id":"module","artifact_type":"code",
+                "description":"A small tested module",
+                "acceptance_criteria":["Module exists","Tests pass"]
+            }],
+            "acceptance_tests":["Module exists","Tests pass"],
+            "data_classification":"INTERNAL",
+            "risk_level":"R1",
+            "autonomy_tier":"T1",
+            "allowed_tools":[],
+            "prohibited_actions":["No production deployment"],
+            "resource_limits":{"max_parallel_tasks":1},
+            "created_at":"2026-11-30T00:00:00Z"
+        }
+        tasks=[
+            {"task_id":"task-implement","objective":"Implement the module",
+             "required_skill":"python","data_class":"INTERNAL","risk_level":"R1",
+             "scope_ref":"Implement the module","deliverable_refs":["module"],
+             "acceptance_criteria":["Module exists"]},
+            {"task_id":"task-test","objective":"Run tests","required_skill":"testing",
+             "data_class":"INTERNAL","risk_level":"R1","depends_on":["task-implement"],
+             "scope_ref":"Run its tests","deliverable_refs":["module"],
+             "acceptance_criteria":["Tests pass"]}
+        ]
+        payload={"founder_request_id":founder["message_id"],"proposal":proposal,"tasks":tasks}
+        with self.request_json("/api/owner/jarvis/mission-plan/propose",payload,
+                               token=self.memory_owner_token) as response:
+            result=json.loads(response.read())
+        self.assertEqual("PLAN_AWAITING_OWNER_APPROVAL",result["status"])
+        self.assertTrue(result["mission_persisted"])
+        self.assertFalse(result["dispatch_permitted"])
+        self.assertFalse(result["execution_started"])
+        self.assertEqual(2,result["task_count"])
+        self.assertRegex(result["plan_digest"],r"^[a-f0-9]{64}$")
+        with sqlite3.connect(self.database) as db:
+            mission=db.execute("SELECT status FROM missions WHERE mission_id=?",
+                (result["contract"]["mission_id"],)).fetchone()
+            queued=db.execute("SELECT COUNT(*) FROM task_queue WHERE mission_id=?",
+                (result["contract"]["mission_id"],)).fetchone()[0]
+        self.assertEqual("AWAITING_APPROVAL",mission[0])
+        self.assertEqual(0,queued)
+        with self.assertRaises(HTTPError) as non_fgt:
+            self.request_json("/api/owner/jarvis/mission-plan/propose",payload,token=self.owner_session)
+        self.assertEqual(403,non_fgt.exception.code)
+        self.server.runtime_host={}
+        with self.assertRaises(HTTPError) as unavailable:
+            self.request_json("/api/owner/jarvis/mission-plan/propose",payload,token=self.memory_owner_token)
+        self.assertEqual(503,unavailable.exception.code)
+
     def test_owner_message_api_rejects_missing_authentication(self) -> None:
         body=json.dumps({"recipient_id":"test-agent","subject":"x","body":"y"}).encode()
         request=Request(self.base+"/api/owner/coordination/messages",data=body,method="POST",
