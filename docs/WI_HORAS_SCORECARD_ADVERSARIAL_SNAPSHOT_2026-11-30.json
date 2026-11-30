@@ -1,0 +1,225 @@
+{
+  "schema_version": "1.0.0",
+  "snapshot_date": "2026-11-30",
+  "repository": "Neopram/whetzy-intelligence",
+  "main_sha": "d9b7c076606086d26bfb819629fb058b9ece387a",
+  "purpose": "Adversarial rebase of the historical Horas/trabajo functional scorecard and related acceptance/technology scorecards. This is an evidence snapshot, not an overall completion percentage.",
+  "repository_inventory": {
+    "tracked_paths": 810,
+    "python_files": 334,
+    "python_test_files": 174,
+    "javascript_typescript_tsx_files": 5,
+    "json_files": 79,
+    "markdown_files": 347,
+    "limitation": "File counts are inventory only; they do not measure feature completeness, test success, active agents or operational capability."
+  },
+  "historical_horas_scorecard": {
+    "file": "Horas/trabajo.md",
+    "blob_sha": "b44c25b7b15416b50fab204db3c3c8c1411f2699",
+    "section": 4,
+    "rows": 40,
+    "estimated_percentage_min": 15,
+    "estimated_percentage_max": 90,
+    "arithmetic_mean_if_naively_averaged": 50.13,
+    "median_if_naively_aggregated": 55,
+    "disposition": "RETIRED_AS_CURRENT_METRIC",
+    "reasons": [
+      "No per-row denominator or count of satisfied requirements is specified.",
+      "No reproducible scoring rubric maps source implementation, integration, tests, verification and production to the percentage.",
+      "Rows mix unlike capability scopes and maturity dimensions.",
+      "Values are explicitly described as estimates, not acceptance or production evidence.",
+      "The 2026-11-29/30 appendices advance repository state without recalculating the 40 values."
+    ],
+    "interpretation": "The 50.13 arithmetic mean is a diagnostic of the old numbers only. It must not be reported as WI completion."
+  },
+  "legacy_acceptance_registry": {
+    "file": "config/master_continuation_acceptance.json",
+    "blob_sha": "7bee3d2f02afa3d89f6d3b8abdb9e04a08ff9a82",
+    "baseline_date": "2026-11-24",
+    "declared_branch": "feature/master-continuation-execution-program",
+    "items": 214,
+    "statuses": {
+      "PASS": 4,
+      "IN_PROGRESS": 141,
+      "NOT_STARTED": 67,
+      "BLOCKED": 2
+    },
+    "historical_pass_rate_percent": 1.87,
+    "current_main_revalidated": false,
+    "interpretation": "The 4 PASS labels are historical registry labels, not exact-main acceptance evidence at d9b7c076."
+  },
+  "wi20_acceptance_registry": {
+    "file": "config/wi_2_0_transformation_acceptance.json",
+    "blob_sha": "66e3d5b51fbe5c620f0ac7b58ab0a7862413823e",
+    "baseline_commit": "3390553a993cfed5b0e81482a9c477b0021bdc23",
+    "baseline_date": "2026-11-24",
+    "accepted_capabilities": 0,
+    "total_capabilities": 18,
+    "capability_statuses": {
+      "IN_PROGRESS": 16,
+      "NOT_STARTED": 1,
+      "BLOCKED": 1
+    },
+    "wave_statuses": {
+      "IN_PROGRESS": 11,
+      "BLOCKED": 1
+    },
+    "exact_main_revalidated": false
+  },
+  "legacy_to_cap_crosswalk": {
+    "file": "config/legacy_control_to_capability_crosswalk.json",
+    "blob_sha": "SOURCE_BLOB_SHA_NOT_CAPTURED_IN_THIS_SUMMARY",
+    "declared_source_branch": "feature/master-continuation-execution-program",
+    "declared_source_file": "config/master_continuation_acceptance.json",
+    "declared_source_items": 205,
+    "declared_source_unique_ids": 204,
+    "duplicate_id": "G6-16",
+    "status": "PROPOSED_CROSSWALK_NOT_ACCEPTED",
+    "current_main_registry_items": 214,
+    "current_main_unique_ids": 214,
+    "current_main_ids_not_in_crosswalk": [
+      "G1-11",
+      "G1-12",
+      "G1-13",
+      "G1-14",
+      "G1-15",
+      "G1-16",
+      "G1-17",
+      "G1-18",
+      "G6-20",
+      "GOV-13"
+    ],
+    "unique_id_coverage_percent": 95.33,
+    "interpretation": "The crosswalk matches its declared 205-row source branch. It does not cover the current main registry: ten current-main IDs are absent. Identifier coverage is not semantic mapping acceptance."
+  },
+  "current_capability_matrix": {
+    "file": "docs/WI_GLOBAL_CAPABILITY_MATRIX_2026-11-29.json",
+    "blob_sha": "4aaf473abc39b8b4b476f832c61db368e48a6b63",
+    "reviewed_at": "2026-11-29",
+    "capabilities": 25,
+    "states": {
+      "INTEGRATED": 15,
+      "IMPLEMENTED": 4,
+      "DOCUMENTED_ONLY": 5,
+      "BLOCKED": 1
+    },
+    "tested": 0,
+    "operational": 0,
+    "resilient": 0,
+    "limitation": "Source/wiring snapshot one day before this audit; no tests were executed in this session to promote any entry."
+  },
+  "technology_adoption_scorecard": {
+    "file": "docs/WI_TECHNOLOGY_SCORECARD_2026-11-29.json",
+    "blob_sha": "992c22f850d8ea0cde63f6d902009856c6a55c47",
+    "reviewed_at": "2026-11-29",
+    "candidates": 25,
+    "statuses": {
+      "INSUFFICIENT_EVIDENCE_FOR_NUMERIC_SCORE": 24,
+      "IDENTITY_UNVERIFIED": 1
+    },
+    "numeric_weighted_scores": 0,
+    "interpretation": "This scores external technology candidates, not WI product completion. Null scores are correct and should remain null until pinned source, security/SBOM, license and benchmark evidence exists."
+  },
+  "operational_truth": {
+    "source": "config/ten_leap_status.json",
+    "as_of": "2026-11-28",
+    "production_ready": false,
+    "agents_active": false,
+    "model_provider_enabled": false,
+    "public_search_enabled": false,
+    "wallet_connected": false,
+    "live_trading_enabled": false,
+    "runtime_host_default": "PREPARED_NOT_STARTED",
+    "runtime_principals_manifest": "empty; default_enabled=false",
+    "whetzy_github_app": "enabled=false; NOT_CONFIGURED",
+    "whetzy_effective_autonomy_level": 1,
+    "whetzy_mission_control_source_read_route": "missing",
+    "limitations": "Operational status has not been exercised on the Founder Windows host; these are repository configuration/status declarations, not live monitoring results."
+  },
+  "open_review_prs": {
+    "base_sha": "d9b7c076606086d26bfb819629fb058b9ece387a",
+    "pull_requests": [
+      {
+        "number": 47,
+        "title": "fix(dispatch): make identical mission proposals idempotent",
+        "state": "OPEN",
+        "draft": true,
+        "merged": false
+      },
+      {
+        "number": 48,
+        "title": "docs(audit): reconcile W0 and verification guidance to exact main",
+        "state": "OPEN",
+        "draft": true,
+        "merged": false
+      },
+      {
+        "number": 49,
+        "title": "audit(whetzy): map Mission Control read-only source boundary",
+        "state": "OPEN",
+        "draft": true,
+        "merged": false
+      },
+      {
+        "number": 50,
+        "title": "security(mission-control): block Whetzy POST namespace fallthrough",
+        "state": "OPEN",
+        "draft": true,
+        "merged": false
+      }
+    ],
+    "note": "All four are review branches, not main. PR #10 is a separate historical 62-commit stale-base Draft and is not a release candidate."
+  },
+  "remaining_effort_baseline": {
+    "source": "Horas/trabajo.md section 5, captured from the pre-rebase planning estimate",
+    "professional_equivalent_hours_min": 145,
+    "professional_equivalent_hours_max": 237,
+    "disposition": "NOT_REESTIMATED",
+    "caveat": "The estimate predates later merges and has overlapping work packages. It is the last documented envelope for the original operational-core scope, not a measured remaining-hours counter and not an estimate for the entire open-ended institutional vision.",
+    "workstreams": [
+      {
+        "name": "Runtime, session security and policy enforcement",
+        "min_hours": 30,
+        "max_hours": 45
+      },
+      {
+        "name": "Mission Control, JARVIS and Founder Direct Line",
+        "min_hours": 20,
+        "max_hours": 35
+      },
+      {
+        "name": "Scheduler, workers, recovery and observability",
+        "min_hours": 25,
+        "max_hours": 40
+      },
+      {
+        "name": "Knowledge, evidence, memory and connectors",
+        "min_hours": 20,
+        "max_hours": 35
+      },
+      {
+        "name": "Model routing, budget and providers",
+        "min_hours": 15,
+        "max_hours": 25
+      },
+      {
+        "name": "Whetzy boundary and integration tests",
+        "min_hours": 10,
+        "max_hours": 20
+      },
+      {
+        "name": "CI, E2E, security, backup/restore and release",
+        "min_hours": 25,
+        "max_hours": 37
+      }
+    ]
+  },
+  "evidence_policy": {
+    "no_global_completion_percentage": true,
+    "do_not_average_unlike_denominators": true,
+    "do_not_promote_authored_tests_to_pass": true,
+    "do_not_promote_source_integration_to_operational": true,
+    "exact_sha_verification_required": true,
+    "external_credentials_and_owner_host_actions_are_separate_gates": true
+  }
+}
