@@ -1,5 +1,5 @@
 """Authenticated coordination fabric tests."""
-import tempfile,unittest
+import sqlite3,tempfile,unittest
 from pathlib import Path
 from wi.ledger import EventLedger
 from wi.coordination import CoordinationFabric,CoordinationDenied
