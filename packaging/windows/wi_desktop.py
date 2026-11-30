@@ -22,6 +22,12 @@ DEFAULT_PORT = 8765
 HOST = "127.0.0.1"
 
 
+def _console_print(*values, **kwargs) -> None:
+    """Windowed PyInstaller builds have no console streams; diagnostics still write files."""
+    if sys.stdout is not None:
+        print(*values, **kwargs)
+
+
 def app_root() -> Path:
     if getattr(sys, "frozen", False):
         return Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent)).resolve()
@@ -146,7 +152,7 @@ def _import_legacy_secrets() -> int:
     store.write("owner_session_secret", value["owner_session_secret"])
     if store.status()["status"] != "READY":
         raise RuntimeError("Imported DPAPI store failed its decryptability check")
-    print("LEGACY_OWNER_SECRETS_IMPORTED; source files were not changed or deleted.")
+    _console_print("LEGACY_OWNER_SECRETS_IMPORTED; source files were not changed or deleted.")
     return 0
 
 
@@ -444,7 +450,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--report", default=None, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     if args.version:
-        print(APP_VERSION)
+        _console_print(APP_VERSION)
         return 0
     if args.server:
         _server_entry()
@@ -456,15 +462,15 @@ def main(argv: list[str] | None = None) -> int:
         paths = support["AppPaths"].resolve()
         report = support["collect_diagnostics"](paths, app_root=app_root())
         target = support["write_diagnostic_report"](paths, report)
-        print(json.dumps(report, indent=2, ensure_ascii=False))
+        _console_print(json.dumps(report, indent=2, ensure_ascii=False))
         if args.support_bundle:
-            print(f"Support bundle: {support['export_support_bundle'](paths, report)}")
+            _console_print(f"Support bundle: {support['export_support_bundle'](paths, report)}")
         if args.report:
             destination = Path(args.report).expanduser().resolve()
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-            print(f"Report copy: {destination}")
-        print(f"Diagnostic report: {target}")
+            _console_print(f"Report copy: {destination}")
+        _console_print(f"Diagnostic report: {target}")
         return 0
     root = Tk()
     WIDesktop(root, autostart=args.autostart)
