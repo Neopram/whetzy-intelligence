@@ -29,13 +29,13 @@ class OpportunityRegistryTests(unittest.TestCase):
             runtime_sessions=self.sessions, owner_id="FGT",
         )
 
-    def create(self, opportunity_id="opp-001", category="GRANT", expires_at="2099-01-01T00:00:00Z"):
+    def create(self, opportunity_id="opp-001", category="GRANT", expires_at="2099-01-01T00:00:00Z", discovered_at=None):
         return self.registry.create(
             agent_token=self.agent_token, opportunity_id=opportunity_id,
             category=category, title="Evidence-backed grant opportunity",
             jurisdiction="EU", source_ref="source:official-program",
             source_sha256="a" * 64, evidence_refs=["source:official-program"],
-            expires_at=expires_at,
+            expires_at=expires_at, discovered_at=discovered_at,
         )
 
     def test_discovery_is_session_bound_and_private_to_creator(self):
@@ -97,7 +97,7 @@ class OpportunityRegistryTests(unittest.TestCase):
         self.assertFalse(result["eligibility"]["active_testing_enabled"])
 
     def test_expired_opportunity_cannot_be_eligible(self):
-        self.create(expires_at="2000-01-01T00:00:00Z")
+        self.create(expires_at="2000-01-01T00:00:00Z",discovered_at="1999-01-01T00:00:00Z")
         result = self.registry.assess_eligibility(
             owner_token=self.owner_token, opportunity_id="opp-001",
             matrix={
@@ -122,7 +122,7 @@ class OpportunityRegistryTests(unittest.TestCase):
             )
 
     def test_expiry_takes_precedence_over_missing_bounty_authorization(self):
-        self.create(category="BOUNTY", expires_at="2000-01-01T00:00:00Z")
+        self.create(category="BOUNTY", expires_at="2000-01-01T00:00:00Z",discovered_at="1999-01-01T00:00:00Z")
         result = self.registry.assess_eligibility(
             owner_token=self.owner_token, opportunity_id="opp-001",
             matrix={}, decision_ref="owner-review:expired-bounty",
