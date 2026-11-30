@@ -10,6 +10,7 @@ import sqlite3
 import secrets
 import threading
 import time
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
@@ -18,6 +19,8 @@ from .continuity import inspect_history
 from .knowledge import KnowledgeStore
 from .context_registry import ContextAccessDenied
 from .whetzy_stewardship import WhetzyStewardship
+from .whetzy_gateway import WhetzyAccessDenied
+from .whetzy_github_reader import WhetzySourceReadDenied
 from .operations import OperationsStore
 from .research_intelligence import ResearchIntelligence
 from .coordination import CoordinationFabric
@@ -2421,11 +2424,135 @@ class Handler(BaseHTTPRequestHandler):
         if not self._origin_allowed():
             self._send(403,"Cross-origin request denied","text/plain; charset=utf-8"); return
         request_path=urlsplit(self.path).path
-        # KnowledgeStore is a read-only Owner observatory at the HTTP boundary.
-        # Fail closed before any generic POST/message fallback can interpret its body.
+        # Read-only observability namespaces must fail closed before generic
+        # coordination-message dispatch. The sole explicitly implemented Whetzy
+        # POST is the FGT-invoked, one-file source-read route below.
         if request_path == "/api/knowledge" or request_path.startswith("/api/knowledge/"):
             self._send(405,"Knowledge endpoints are read-only","text/plain; charset=utf-8")
             return
+        if (request_path == "/api/whetzy" or request_path.startswith("/api/whetzy/")
+                ) and request_path != "/api/whetzy/source-read":
+            self._send(405,"Whetzy endpoints are read-only","text/plain; charset=utf-8")
+            return
+        if request_path=="/api/whetzy/source-read":
+            try:
+                owner_token=self._owner_token()
+                principal=self.server.verify_principal(owner_token)
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            if not isinstance(principal,dict) or principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            gateway=host.get("whetzy_governance_gateway") if isinstance(host,dict) else None
+            reader=host.get("whetzy_github_reader") if isinstance(host,dict) else None
+            if gateway is None or reader is None:
+                self._send(503,"Whetzy read-only connector is not configured","text/plain; charset=utf-8"); return
+            if (
+                getattr(reader,"gateway",None) is not gateway
+                or getattr(reader,"REPOSITORY",None)!="Neopram/whetzy"
+                or getattr(gateway,"TARGET_REPOSITORY",None)!="Neopram/whetzy"
+            ):
+                self._send(503,"Whetzy reader/gateway binding is not valid","text/plain; charset=utf-8"); return
+            try:
+                content_type=self.headers.get("Content-Type","").split(";",1)[0].strip().lower()
+                if content_type!="application/json":
+                    self._send(415,"application/json is required","text/plain; charset=utf-8"); return
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=4000:
+                    raise ValueError("Source-read request body must be between 1 and 4000 bytes")
+                def reject_duplicate_fields(pairs):
+                    parsed={}
+                    for key,value in pairs:
+                        if key in parsed:
+                            raise ValueError("Duplicate JSON field: "+str(key))
+                        parsed[key]=value
+                    return parsed
+                payload=json.loads(self.rfile.read(length),object_pairs_hook=reject_duplicate_fields)
+                expected={"path","commit_sha","reason"}
+                if not isinstance(payload,dict) or set(payload)!=expected:
+                    raise ValueError("Source-read request requires exactly path, commit_sha and reason")
+                safe_path=reader._validate_path(payload["path"])
+                reader._validate_commit(payload["commit_sha"])
+                reason=payload["reason"]
+                if (
+                    not isinstance(reason,str) or not reason.strip() or len(reason)>120
+                    or any(ord(ch)<32 for ch in reason)
+                ):
+                    raise ValueError("A plain-text purpose of at most 120 characters is required")
+                reason=reason.strip()
+                path_digest=hashlib.sha256(safe_path.encode("utf-8")).hexdigest()
+                purpose=f"owner_source_read:{reason}:path_sha256:{path_digest}"
+                if len(purpose)>240:
+                    raise ValueError("Canonical read purpose exceeds the grant limit")
+            except WhetzySourceReadDenied:
+                self._send(400,"Source path or immutable commit reference is outside the read allowlist","text/plain; charset=utf-8"); return
+            except (ValueError,TypeError,json.JSONDecodeError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+
+            grant_id=secrets.token_hex(16)
+            request_id=secrets.token_hex(16)
+            expires_at=(datetime.now(timezone.utc)+timedelta(minutes=5)).isoformat()
+            grant_created=False
+            try:
+                gateway.create_read_grant(
+                    owner_token=owner_token,
+                    grant_id=grant_id,
+                    agent_id="FGT",
+                    resource="github.repository.source",
+                    target_repository="Neopram/whetzy",
+                    target_ref=payload["commit_sha"],
+                    environment="github_read_only",
+                    purpose=purpose,
+                    data_class="internal",
+                    expires_at=expires_at,
+                    max_calls=1,
+                    reason_ref=f"mission-control-owner-read:{request_id}",
+                )
+                grant_created=True
+                result=reader.read_source_file_for_owner(
+                    owner_token=owner_token,
+                    grant_id=grant_id,
+                    request_id=request_id,
+                    path=safe_path,
+                    commit_sha=payload["commit_sha"],
+                    purpose=purpose,
+                )
+                gateway.revoke_read_grant(
+                    owner_token=owner_token,
+                    grant_id=grant_id,
+                    reason_ref=f"mission-control-owner-read-complete:{request_id}",
+                )
+                grant_created=False
+                self._json({
+                    "status":"READ_COMPLETED",
+                    "request_id":request_id,
+                    "grant_id":grant_id,
+                    "owner_invoked":True,
+                    **result,
+                }); return
+            except WhetzyAccessDenied:
+                self._send(403,"Whetzy read grant was denied or revoked","text/plain; charset=utf-8"); return
+            except WhetzySourceReadDenied:
+                self._send(502,"Whetzy source retrieval or audit failed; content withheld","text/plain; charset=utf-8"); return
+            except PermissionError:
+                self._send(403,"FGT Owner authorization was denied","text/plain; charset=utf-8"); return
+            except (ValueError,TypeError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+            except (RuntimeError,OSError,sqlite3.Error):
+                self._send(502,"Whetzy read failed safely; no content returned","text/plain; charset=utf-8"); return
+            finally:
+                if grant_created:
+                    try:
+                        gateway.revoke_read_grant(
+                            owner_token=owner_token,
+                            grant_id=grant_id,
+                            reason_ref=f"mission-control-owner-read-failed:{request_id}",
+                        )
+                    except Exception:
+                        # The grant is one-use and short-lived. If revoke auditing
+                        # is unavailable, the gateway's fail-closed outbox remains
+                        # the recovery path; never return source content here.
+                        pass
         if request_path=="/api/agent/presence":
             header=self.headers.get("Authorization","")
             if not header.startswith("Bearer "):
@@ -4948,6 +5075,8 @@ class Handler(BaseHTTPRequestHandler):
                 adapter=TavilySearchAdapter.from_environment(daily_request_limit=30)
                 result=self.server.public_web_research.search(query=query,actor_id=self.server.verify_principal(token)["actor_id"],adapter=adapter,owner_session=token)
                 self._json(result);return
+            if request_path != "/api/owner/coordination/messages":
+                self._send(404,"Unknown Mission Control operation","text/plain; charset=utf-8"); return
             recipient=payload.get("recipient_id"); subject=payload.get("subject"); body=payload.get("body")
             priority=payload.get("priority","NORMAL")
             if not isinstance(recipient,str) or not isinstance(subject,str) or not isinstance(body,str):
@@ -4974,6 +5103,25 @@ class Handler(BaseHTTPRequestHandler):
     def _json(self,value):
         self._send(200,json.dumps(value,ensure_ascii=False,separators=(",",":")),"application/json; charset=utf-8")
 
+def resolve_runtime_host_bootstrap_flags(environ=None) -> dict[str, bool]:
+    """Resolve dormant RuntimeHost preparation and the separate Whetzy App opt-in."""
+    env=os.environ if environ is None else environ
+    def read_flag(name: str) -> bool:
+        raw=str(env.get(name,"")).strip().lower()
+        if raw in {"","false","0","no","off"}:
+            return False
+        if raw in {"true","1","yes","on"}:
+            return True
+        raise ValueError(f"{name} must be an explicit true/false value")
+    prepare=read_flag("WI_PREPARE_RUNTIME_HOST")
+    enable_whetzy=read_flag("WI_ENABLE_WHETZY_GITHUB_APP")
+    if enable_whetzy and not prepare:
+        raise ValueError("WI_ENABLE_WHETZY_GITHUB_APP requires WI_PREPARE_RUNTIME_HOST=true")
+    return {
+        "prepare_runtime_host": prepare,
+        "whetzy_github_app_opt_in": enable_whetzy,
+    }
+
 def main():
     parser=argparse.ArgumentParser(prog="wi-mission-control")
     parser.add_argument("--data-dir",default=".wi-data")
@@ -4982,6 +5130,7 @@ def main():
     args=parser.parse_args()
     try:
         network_policy=resolve_deployment_network_policy(args.host, port=args.port)
+        runtime_bootstrap=resolve_runtime_host_bootstrap_flags()
     except ValueError as exc:
         parser.error(str(exc))
     root=Path(args.data_dir); root.mkdir(parents=True,exist_ok=True)
@@ -5028,9 +5177,16 @@ def main():
     httpd.database=str(database)
     httpd.data_dir=str(root)
     # Explicit opt-in prepares a dormant host; it never starts workers or a polling loop.
-    if os.environ.get("WI_PREPARE_RUNTIME_HOST","").lower()=="true":
+    # The GitHub App is a separate opt-in and still performs no token request until a
+    # FGT Owner invokes the dedicated one-file source-read route.
+    if runtime_bootstrap["prepare_runtime_host"]:
         from .runtime_host import build_runtime_host
-        prepared=build_runtime_host(root=ROOT,database=database,owner_sessions=httpd.owner_sessions)
+        prepared=build_runtime_host(
+            root=ROOT,
+            database=database,
+            owner_sessions=httpd.owner_sessions,
+            whetzy_github_app_opt_in=runtime_bootstrap["whetzy_github_app_opt_in"],
+        )
         attachment=attach_runtime_host(httpd,prepared)
         print("WI runtime host prepared (dormant): "+json.dumps(attachment,sort_keys=True))
     network_label={
