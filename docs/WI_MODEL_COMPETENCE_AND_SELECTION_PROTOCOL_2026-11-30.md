@@ -65,7 +65,7 @@ Each model receives the same versioned, held-out task set and the same tool perm
 | Incident and recovery reasoning | Handle partial failure, uncertain provider outcome, backup/restore and rollback | Scenario rubric; no live side effects |
 | Bilingual executive communication | Preserve technical accuracy in neutral Spanish and English | Human rubric for factual fidelity and clarity |
 
-Initial workload: 5 held-out tasks per category (35 total), 3 independent runs per model where quota permits. A smaller pilot may validate the harness but cannot declare a winner.
+**Staged to avoid wasting scarce free quota:** (1) static gate with zero provider calls; (2) pilot of one public/synthetic task in each of seven categories, one run per eligible candidate (maximum eight candidates); (3) full held-out suite only for up to three finalists, with 35 tasks × 3 repetitions = 105 runs per finalist; (4) independent review and Owner acceptance. If quota is insufficient, stop or defer—never pay or silently switch provider. The pilot can eliminate candidates but cannot declare a role-qualified winner.
 
 ## Scoring and acceptance
 
