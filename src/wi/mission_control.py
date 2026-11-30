@@ -389,6 +389,7 @@ class Handler(BaseHTTPRequestHandler):
                     if not isinstance(event_payload,dict) or event_payload.get("plan_digest")!=row["plan_digest"]:
                         self._send(409,"Mission plan proposal ledger digest mismatch","text/plain; charset=utf-8"); return
                     dispatch_verified=False
+                    task_status_counts={}
                     if row["status"]=="AWAITING_APPROVAL":
                         mission=db.execute("SELECT status,approval_ref FROM missions WHERE mission_id=?",
                             (mission_id,)).fetchone()
@@ -414,8 +415,10 @@ class Handler(BaseHTTPRequestHandler):
                             dispatch_payload=json.loads(dispatch_events[0]["payload_json"]) if len(dispatch_events)==1 else None
                         except (TypeError,ValueError,json.JSONDecodeError):
                             dispatch_payload=None
-                        queued_count=db.execute("SELECT COUNT(*) FROM task_queue WHERE mission_id=?",
-                            (mission_id,)).fetchone()[0]
+                        task_status_counts={r[0]:r[1] for r in db.execute(
+                            "SELECT status,COUNT(*) FROM task_queue WHERE mission_id=? GROUP BY status",
+                            (mission_id,)).fetchall()}
+                        queued_count=sum(task_status_counts.values())
                         if (mission is None or mission["status"] not in {"QUEUED","RUNNING","AWAITING_REVIEW","COMPLETED","PENDING","FAILED","BLOCKED","BLOCKED_RECONCILIATION","CANCELLED","RESERVED"}
                                 or mission["approval_ref"]!=row["approval_ref"]
                                 or approval is None or approval["mission_id"]!=mission_id
@@ -437,6 +440,8 @@ class Handler(BaseHTTPRequestHandler):
                         "plan_digest":row["plan_digest"],"department":row["department"],
                         "status":row["status"],"approval_ref":row["approval_ref"],
                         "created_at":row["created_at"],"updated_at":row["updated_at"],
+                        "mission_status":mission["status"],"task_status_counts":task_status_counts,
+                        "task_count":len(plan_doc.get("tasks",[])),
                         "ledger_verified":True,"dispatch_verified":dispatch_verified}
             except sqlite3.OperationalError:
                 self._send(503,"Mission plan registry is not provisioned","text/plain; charset=utf-8"); return
