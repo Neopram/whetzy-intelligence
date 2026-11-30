@@ -1356,6 +1356,7 @@ class MissionControlHttpTests(unittest.TestCase):
         with self.request("/api/owner/missions/plans/"+result["contract"]["mission_id"],headers=auth) as response:
             saved_plan=json.loads(response.read())
         self.assertTrue(saved_plan["ledger_verified"])
+        self.assertFalse(saved_plan["dispatch_verified"])
         self.assertEqual(result["plan_digest"],saved_plan["plan_digest"])
         self.assertEqual("AWAITING_APPROVAL",saved_plan["status"])
         self.assertEqual(result["contract"]["mission_id"],saved_plan["plan"]["mission_id"])
