@@ -7,6 +7,7 @@ This index separates live operational guidance from architecture, domain specifi
 
 - [PHOENIX adaptive audit and safe evolution programme](PHOENIX_ADAPTIVE_AUDIT_AND_EVOLUTION_PROGRAM_2026-11-30.md) — binding scope, preservation rules, adversarial roles, evidence model, phase gates and continuity protocol.
 - [PHOENIX initial W0–W2 findings](PHOENIX_W0_W2_INITIAL_FINDINGS_2026-11-30.md) — exact-main baseline, PR reconciliation, first documentation/source findings and adaptive next batch.
+- [PHOENIX continuation handoff](PHOENIX_CONTINUATION_HANDOFF_2026-11-30.md) — durable next-session state, completed work, active findings, safety limits and next bounded batch.
 - [PHOENIX W2 route and mission lifecycle review](PHOENIX_W2_ROUTE_AND_MISSION_LIFECYCLE_REVIEW_2026-11-30.md) — Whetzy POST namespace fallthrough, FGT source-read boundary, mission proposal idempotency, JARVIS intent/UI gap and PR overlap.
 - [GDI-00B Runtime reviewer composition and authenticated evidence review](WI_GDI_00B_RUNTIME_REVIEWER_COMPOSITION_AND_EVIDENCE_REVIEW_2026-11-29.md)
 ## Current operational authority
