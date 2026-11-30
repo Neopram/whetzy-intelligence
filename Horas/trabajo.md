@@ -773,3 +773,7 @@ The institution must not depend on one model or assume the current assistant is 
 - JSON contract was parsed and statically checked: 8 candidates, 7 workloads, 35 tasks, weights sum to 100.
 - Added `tests/test_model_benchmark_suite.py` with six deterministic contract regressions covering disabled execution, unverified candidates, PUBLIC/SYNTHETIC-only data, workload shape, staged free-quota execution and promotion gates. Tests are AUTHORED / NOT EXECUTED. The execution plan uses a 7-task pilot and reserves the 105-run full suite for at most three finalists.
 - No model benchmark run, provider invocation, or exact-SHA acceptance is claimed. No main changes and no external model provider was contacted. Draft PR only.
+
+
+### Candidate catalogue correction — 2026-11-30
+An earlier draft candidate list used unverified Gemini labels "Gemini 4 Neon" and "Gemini 4 Carbon". These have been withdrawn. The benchmark contract now records official catalogue identifiers for GPT-6.2 Astra/Sol, Claude Opus 5.5/Fable 5.2, Gemini 3.8 Flash/Gemini 3.1 Pro Preview, and DeepSeek V4.1 Flash's current API alias `deepseek-flash`. All remain discovery-only, access-unverified, disabled and unbenchmarked. Official provider documentation was checked; model aliases/availability must be revalidated at execution time.
