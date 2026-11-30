@@ -493,7 +493,7 @@ class MissionControlHttpTests(unittest.TestCase):
                 review_case_id="assessment-http-01")
 
     def test_owner_governance_docket_api_is_fgt_only_and_reads_real_records(self):
-        body_id=self.institutional_governance.list_bodies()[0]["body_id"]
+        body_id=self.institutional_governance.list_bodies(owner_token=self.memory_owner_token)[0]["body_id"]
         self.institutional_governance.appoint_seat(
             owner_token=self.memory_owner_token,seat_id="http-governance-chair",
             body_id=body_id,agent_id="mission-orchestrator",seat_type="chair",
@@ -1320,7 +1320,10 @@ class MissionControlHttpTests(unittest.TestCase):
             self.request_json("/api/whetzy/source-read",payload,token=self.memory_owner_token)
         self.assertEqual(503,unavailable.exception.code)
         with sqlite3.connect(self.database) as db:
-            self.assertEqual(0,db.execute("SELECT COUNT(*) FROM whetzy_access_grants").fetchone()[0])
+            grant_table = db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='whetzy_access_grants'"
+            ).fetchone()
+            self.assertIsNone(grant_table, "A denied/no-reader request must not initialize a source-read grant table")
 
     def test_non_fgt_owner_cannot_use_whetzy_source_read_route(self):
         self.server.runtime_host={"whetzy_governance_gateway":object(),"whetzy_github_reader":object()}
@@ -1329,7 +1332,10 @@ class MissionControlHttpTests(unittest.TestCase):
             self.request_json("/api/whetzy/source-read",payload,token=self.owner_session)
         self.assertEqual(403,denied.exception.code)
         with sqlite3.connect(self.database) as db:
-            self.assertEqual(0,db.execute("SELECT COUNT(*) FROM whetzy_access_grants").fetchone()[0])
+            grant_table = db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='whetzy_access_grants'"
+            ).fetchone()
+            self.assertIsNone(grant_table, "A non-FGT denial must not initialize a source-read grant table")
 
     def test_whetzy_owner_source_read_rejects_path_traversal_before_grant_creation(self):
         gateway=WhetzyGovernanceGateway(
@@ -2145,7 +2151,7 @@ class MissionControlHttpTests(unittest.TestCase):
                 "display_label":"Candidate","legal_entity_ref":"legal:1","accountable_person_ref":"person:1",
                 "jurisdiction_code":"GR","legal_status_ref":"legal:2","tax_status_ref":"tax:1",
                 "terms_acceptance_ref":"terms:1","privacy_review_ref":"privacy:1","data_processing_role":"NONE"
-            })
+            },token="")
         self.assertEqual(unauthenticated.exception.code,401)
         with self.request_json("/api/owner/business-studio/providers",{
             "display_label":"Candidate","legal_entity_ref":"legal:1","accountable_person_ref":"person:1",
