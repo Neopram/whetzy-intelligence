@@ -222,3 +222,32 @@ The final suite must exercise the added tests for:
 - Owner-only Mission Control grant/revoke endpoints and Agent denial.
 
 The local verifier's core unittest suite is not a browser E2E suite. Browser E2E remains a separate release blocker; do not use CORE_PASS_BROWSER_E2E_GAP as a full release pass. The full runtime-result → Owner grant → assessor evidence → Academy assessment → certificate lifecycle must be exercised end-to-end before W4 is accepted.
+
+
+## Superseding procedure — consolidated WI release PR #62 (2026-11-30)
+
+This section supersedes older candidate references above (PR #58, #25 and prior release branches). The sole integration candidate is:
+
+- PR: https://github.com/Neopram/whetzy-intelligence/pull/62
+- Branch: `release/wi-single-release-2026-11-30`
+- Base: `main`
+- Baseline: `d9b7c076606086d26bfb819629fb058b9ece387a`
+
+From a clean Windows checkout, inspect before changing refs; do not reset, clean, stash or overwrite local work:
+
+```powershell
+git status --short --branch
+git fetch origin
+git fetch origin pull/62/head:refs/remotes/origin/pr-62
+git switch --detach refs/remotes/origin/pr-62
+git rev-parse HEAD
+git status --short --branch
+.\scripts\verify_wi.ps1 --require-browser-e2e
+Get-Content .wi-verification\latest.json
+```
+
+Record the exact SHA printed by `git rev-parse HEAD`, the clean-tree result, Python/Node versions, every verifier stage, test count, stdout/stderr and exit code. The candidate must be frozen during the run. Any subsequent commit invalidates that evidence and requires a complete rerun.
+
+The verifier's `--require-browser-e2e` gate is expected to remain blocked until a Playwright dependency, configuration and real browser suite are present and passing. A core-suite pass without browser E2E is not full release acceptance. Do not convert a missing runner, missing suite, empty Actions step list or unexecuted test into PASS.
+
+The consolidated branch contains reconciled JARVIS/mission dispatch, coordination integrity, Whetzy read-only boundary, scorecard/audit, benchmark and threat-register changes. Tests added by those imports are authored, not proven executed, until the exact #62 SHA report records their execution and exit code. Keep PR #62 Draft; do not merge to `main`, deploy, or enable workers/providers/credentials/finance while any release gate remains open.
