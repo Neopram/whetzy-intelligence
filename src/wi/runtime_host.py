@@ -174,17 +174,22 @@ class RuntimeHostLifecycle:
    return True
  def _open_process_session(self):
   """Atomically detect abandoned host sessions and register this process; never replay work."""
-  with sqlite3.connect(self.database,timeout=10) as db:
-   db.execute("BEGIN IMMEDIATE")
-   db.execute("""CREATE TABLE IF NOT EXISTS runtime_host_sessions(
+  # Persist the schema independently of process registration. If the startup audit
+  # fails, the session INSERT rolls back but the table remains queryable for recovery.
+  with sqlite3.connect(self.database,timeout=10) as schema_db:
+   schema_db.execute("PRAGMA busy_timeout = 10000")
+   schema_db.execute("""CREATE TABLE IF NOT EXISTS runtime_host_sessions(
     session_id TEXT PRIMARY KEY,status TEXT NOT NULL,started_at TEXT NOT NULL,
     stopped_at TEXT,interrupted_by TEXT,process_id INTEGER)""")
-   columns={row[1] for row in db.execute("PRAGMA table_info(runtime_host_sessions)")}
-   if "process_id" not in columns:db.execute("ALTER TABLE runtime_host_sessions ADD COLUMN process_id INTEGER")
+   columns={row[1] for row in schema_db.execute("PRAGMA table_info(runtime_host_sessions)")}
+   if "process_id" not in columns:schema_db.execute("ALTER TABLE runtime_host_sessions ADD COLUMN process_id INTEGER")
    required={"session_id","status","started_at","stopped_at","interrupted_by","process_id"}
-   actual={row[1] for row in db.execute("PRAGMA table_info(runtime_host_sessions)")}
+   actual={row[1] for row in schema_db.execute("PRAGMA table_info(runtime_host_sessions)")}
    missing=required-actual
    if missing:raise RuntimeError("Legacy runtime_host_sessions schema is missing required columns: "+", ".join(sorted(missing)))
+  with sqlite3.connect(self.database,timeout=10) as db:
+   db.execute("PRAGMA busy_timeout = 10000")
+   db.execute("BEGIN IMMEDIATE")
    rows=db.execute("SELECT session_id,process_id FROM runtime_host_sessions WHERE status='RUNNING' ORDER BY started_at").fetchall()
    active=[row[0] for row in rows if row[1] is not None and self._process_is_alive(row[1])]
    if active:
