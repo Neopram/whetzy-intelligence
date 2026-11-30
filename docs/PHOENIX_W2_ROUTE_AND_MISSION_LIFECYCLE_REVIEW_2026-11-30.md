@@ -115,7 +115,7 @@ For main run 46322649688, GitHub returned two failed jobs:
 - Build private control-plane image
 - Unified WI verification
 
-The jobs response exposed steps=null and logs_url=null. The available connector response did not expose a runner ID or a usable job log. Classification: WORKFLOW_FAILURE_CAUSE_UNOBSERVABLE. Do not claim test assertions failed, that no runner was allocated, or that verification passed without the underlying job metadata/logs.
+Latest PR #55 run at this baseline: run 46358470441 for head 53bcffafeebc7bda5e3dc6e5a98d1f1bdaa35439. Both jobs completed with failure, `runner_id=0`, blank `runner_name`, and empty step arrays; the step endpoint also returned an empty list. The job-log endpoint returned `BlobNotFound`. This confirms no job step ran and no runner was assigned to those jobs. Root cause remains unobservable: do not infer a runner-pool outage, workflow syntax issue or test assertion failure. Classification: `WORKFLOW_FAILED_BEFORE_STEP_EXECUTION / ROOT_CAUSE_UNOBSERVABLE`. No workflow was manually rerun.
 
 GitHub documents job details and logs as the evidence needed to diagnose failed steps: https://docs.github.com/en/rest/actions/workflow-jobs and https://docs.github.com/en/actions/how-tos/monitor-workflows/use-workflow-run-logs.
 
