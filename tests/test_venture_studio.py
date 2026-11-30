@@ -11,8 +11,9 @@ from wi.venture_studio import VentureStudioDenied, VentureStudioService
 
 
 class FakeGovernance:
-    def __init__(self, owner_token):
+    def __init__(self, owner_token, database):
         self.owner_token=owner_token
+        self.database=str(database)
 
     def require_owner_ratified_resolution(self, *, owner_token, docket_id, required_evidence_refs=None, _connection=None):
         if owner_token != self.owner_token or docket_id not in {
@@ -40,13 +41,13 @@ class VentureStudioTests(unittest.TestCase):
         self.sessions = OwnerSessionAuthority(b"v" * 32, self.database, owner_id="FGT")
         self.token = self.sessions.issue()
         self.foundry = VentureFoundry(self.database, self.ledger, owner_id="FGT",
-            owner_sessions=self.sessions, governance=FakeGovernance(self.token))
+            owner_sessions=self.sessions, governance=FakeGovernance(self.token,self.database))
         self.registry = AssetRegistry(self.database, owner_id="FGT")
         self.intake = VentureAssetIntake(
             foundry=self.foundry, registry=self.registry,
             owner_sessions=self.sessions, owner_id="FGT",
         )
-        self.governance = FakeGovernance(self.token)
+        self.governance = FakeGovernance(self.token,self.database)
         self.service = VentureStudioService(
             foundry=self.foundry, asset_intake=self.intake,
             owner_sessions=self.sessions, governance=self.governance, owner_id="FGT",

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import sqlite3
 import threading
-import time
+import time as monotonic_clock
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -56,6 +56,16 @@ class ScheduleRegistry:
                 reason_code TEXT NOT NULL, approval_ref TEXT NOT NULL, updated_at TEXT NOT NULL)""")
 
 
+
+    def _authorize_owner(self, db: sqlite3.Connection, owner_id: str,
+                         owner_sessions: Any, owner_session: str) -> Any:
+        """Verify the configured Owner against the poll transaction, not a preflight read."""
+        if owner_id != self.owner_id or owner_sessions is None:
+            raise PermissionError("Authenticated schedule Owner authority is required")
+        identity = owner_sessions.verify(owner_session, _connection=db)
+        if getattr(identity, "owner_id", None) != self.owner_id:
+            raise PermissionError("Authenticated session is not the configured schedule Owner")
+        return identity
 
     def set_recovery_policy_authenticated(self, *, owner_sessions: Any, owner_session: str,
             max_lookback_days: int, reason_code: str, approval_ref: str) -> dict:
@@ -477,7 +487,7 @@ class SchedulePoller:
     def poll_once(self, *, now: datetime | None = None,
                   _owner_sessions: Any = None,
                   _owner_session: str | None = None) -> dict:
-        started = time.monotonic()
+        started = monotonic_clock.monotonic()
         moment = now or datetime.now(timezone.utc)
         if moment.tzinfo is None:
             raise ValueError("Schedule poll time must be timezone-aware")
@@ -515,7 +525,7 @@ class SchedulePoller:
             created = self.registry.materialize_due(now=moment,
                 max_lookback_days=effective_lookback)
         except Exception as exc:
-            duration_ms = max(0, int((time.monotonic() - started) * 1000))
+            duration_ms = max(0, int((monotonic_clock.monotonic() - started) * 1000))
             error_code = type(exc).__name__[:64]
             with self.registry._connect() as db:
                 db.execute("BEGIN IMMEDIATE")
@@ -533,7 +543,7 @@ class SchedulePoller:
             raise
         with self.registry._connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            duration_ms = max(0, int((time.monotonic() - started) * 1000))
+            duration_ms = max(0, int((monotonic_clock.monotonic() - started) * 1000))
             db.execute("""UPDATE schedule_poller_state SET last_poll_at=?,
                 last_status='POLLED',last_materialized_count=?,
                 poll_count=poll_count+1,total_materialized_count=total_materialized_count+?,

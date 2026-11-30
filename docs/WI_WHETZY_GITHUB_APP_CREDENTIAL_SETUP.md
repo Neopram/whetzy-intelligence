@@ -101,9 +101,33 @@ That is intentional. It must not be changed in the default branch by this prepar
 
 The provider is not auto-created at startup. RuntimeHost loading requires the explicit `whetzy_github_app_opt_in=True` argument, an enabled `READY_TO_CONNECT` profile and a Windows DPAPI vault. Constructing the provider does not call GitHub or issue a token.
 
-The provider can issue an installation token only when an application caller explicitly invokes `get_read_only_credential(repository="Neopram/whetzy")`. The current Mission Control Whetzy routes do not call the source reader, so this preparation does not create a user-facing repository browser or source-ingestion route.
+The provider can issue an installation token only when an application caller explicitly invokes `get_read_only_credential(repository="Neopram/whetzy")`. The repository now includes one dedicated FGT-only `POST /api/whetzy/source-read` endpoint; it is not a general-purpose repository browser, agent capability or source-ingestion route. It accepts exactly one allowlisted file at an immutable commit SHA, creates a path-bound one-use grant with a five-minute expiry, verifies the FGT approval event, reads through the quarantining source adapter and revokes the grant. It returns 503 while the App/reader is not configured. A synthetic HTTP test exercises the route, but no real App installation or staging Whetzy read has occurred; real connectivity must still be proven before marking Whetzy CONNECTED.
 
-A later connector tranche must still add a dedicated Owner-invoked read endpoint, bind grant purpose/scope server-side, quarantine untrusted repository content, and prove a synthetic/staging read with an actual App installation before marking Whetzy CONNECTED.
+
+### One-file Owner observation request
+
+The endpoint accepts exactly three JSON fields. Use only a commit SHA already reviewed by the Owner:
+
+```powershell
+$Body = @{
+  path = "backend/app/main.py"
+  commit_sha = "<FULL_40_CHARACTER_COMMIT_SHA>"
+  reason = "Review the backend entrypoint"
+} | ConvertTo-Json
+
+$Headers = @{ Authorization = "Bearer $env:WI_OWNER_TOKEN" }
+
+Invoke-RestMethod `
+  -Method Post `
+  -Uri "http://127.0.0.1:8765/api/whetzy/source-read" `
+  -ContentType "application/json" `
+  -Headers $Headers `
+  -Body $Body
+```
+
+The example assumes that the Owner token has already been supplied to the current PowerShell process through a protected local mechanism. Do not paste it into a command literal, shell history, chat or source file. Do not export the response to a model or memory automatically; source is external, untrusted data and the API response marks `model_ingestion_allowed=false`.
+
+The route creates a FGT-owned one-use grant bound to the exact normalized path hash, commit SHA, purpose and five-minute expiry. It revokes the grant after use. The route returns HTTP 503 before grant creation when the configured RuntimeHost reader/gateway is unavailable.
 
 ## 6. Stop, rotation and revocation
 
@@ -121,5 +145,5 @@ The provider caches the token in memory only until near expiry. The explicit `cl
 - No PEM, App client ID, installation ID or token has been supplied or stored.
 - No token was issued and no Whetzy API request was made.
 - The provider and vault tests are authored, not executed.
-- No Mission Control source-read route or synthetic staging connection exists.
+- The Owner-invoked source-read route exists in source and is covered by authored synthetic tests; no real App installation or synthetic staging connection to Whetzy has occurred.
 - Whetzy remains level 1 observer-only. Manifest writes, production, financial access and model ingestion remain disabled.

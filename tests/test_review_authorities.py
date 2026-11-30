@@ -5,6 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from wi.review_authorities import OwnerGrantedReviewerAuthority, RuntimeArtifactAuthorshipAuthority
+from wi.asset_review import AssetReviewUnavailable
 from wi.owner_auth import OwnerSessionAuthority
 from wi.runtime import AgentPrincipal, SessionAuthority
 
@@ -139,7 +140,7 @@ class TransactionBoundResearchReviewerTests(unittest.TestCase):
             with self.assertRaises(PermissionError):
                 self.auth.verify_reviewer_in_transaction(
                     self.reviewer_token, category="SECURITY", scope="claim:claim-9", _connection=db)
-            with self.assertRaises(Exception):
+            with self.assertRaises(AssetReviewUnavailable):
                 self.auth.verify_reviewer_in_transaction(
                     self.reviewer_token, category="RESEARCH", scope="claim:other", _connection=db)
 

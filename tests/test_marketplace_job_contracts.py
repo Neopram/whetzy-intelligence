@@ -6,8 +6,10 @@ from wi.external_provider_registry import ExternalProviderRegistry
 from wi.marketplace_job_contracts import MarketplaceJobContracts,MarketplaceJobError
 
 class Owner:
- def verify(self,t):
+ def verify(self,t,*,_connection=None):
   if t!="owner": raise PermissionError()
+  if _connection is None or not _connection.in_transaction:
+   raise PermissionError("Owner verification must be bound to the write transaction")
   return SimpleNamespace(owner_id="FGT")
 class Runtime:
  def verify(self,t):

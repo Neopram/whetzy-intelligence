@@ -20,8 +20,8 @@ class ReleaseContractAuditTests(unittest.TestCase):
         report = MODULE.audit(ROOT)
         self.assertEqual(report["errors"], [], report["errors"])
         self.assertGreaterEqual(report["summary"]["config_json_files"], 60)
-        self.assertEqual(report["summary"]["acceptance_items"], 213)
-        self.assertEqual(report["summary"]["unique_acceptance_ids"], 213)
+        self.assertEqual(report["summary"]["acceptance_items"], 214)
+        self.assertEqual(report["summary"]["unique_acceptance_ids"], 214)
 
     def test_duplicate_acceptance_ids_are_rejected(self):
         errors = []

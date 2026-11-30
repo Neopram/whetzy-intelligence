@@ -269,50 +269,61 @@ class EncryptedArtifactVault:
         digest = artifact_ref[7:]
         if len(digest) != 64 or any(ch not in "0123456789abcdef" for ch in digest):
             raise ArtifactAccessDenied("Invalid artifact reference")
-        with sqlite3.connect(self.database) as db:
+
+        # Keep artifact ACL, temporary review-grant state, ciphertext read and
+        # audit append under one SQLite write transaction. A concurrent Owner
+        # revocation therefore linearizes either before this read (deny) or after
+        # its audited completion; it cannot race between grant-check and plaintext.
+        audit_error = None
+        plaintext = None
+        with sqlite3.connect(self.database, timeout=10) as db:
             db.row_factory = sqlite3.Row
+            db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT * FROM protected_artifacts WHERE digest=? AND enabled=1",
                              (digest,)).fetchone()
-        if row is None or row["expires_at"] <= utc_now():
-            raise ArtifactAccessDenied("Artifact is unavailable or expired")
-        owner_access = owner_id == self.owner_id and agent_id == self.owner_id
-        review_access=False
-        if review_grant_id is not None:
-            with sqlite3.connect(self.database) as db:
-                grant=db.execute("""SELECT digest,learner_id,assessor_id,department,review_case_id,
+            if row is None or row["expires_at"] <= utc_now():
+                raise ArtifactAccessDenied("Artifact is unavailable or expired")
+
+            owner_access = owner_id == self.owner_id and agent_id == self.owner_id
+            review_access = False
+            if review_grant_id is not None:
+                grant = db.execute("""SELECT digest,learner_id,assessor_id,department,review_case_id,
                     data_class,expires_at FROM artifact_review_grants WHERE grant_id=?""",
                     (review_grant_id,)).fetchone()
-                latest=db.execute("""SELECT event_type FROM artifact_review_grant_events
-                    WHERE grant_id=? ORDER BY event_id DESC LIMIT 1""",(review_grant_id,)).fetchone()
-            review_access=bool(grant and latest and latest[0]=="GRANTED"
-                and grant[0]==digest and grant[1]==learner_id and grant[2]==agent_id
-                and grant[3]==department and grant[4]==review_case_id
-                and grant[5]==row["data_class"] and grant[6]>utc_now())
-        if (row["department"] != department or
-                (not owner_access and agent_id not in json.loads(row["allowed_agents_json"]) and not review_access)
-                or _CLASSES[row["data_class"]] > _CLASSES[max_data_class]):
-            raise ArtifactAccessDenied("Artifact ACL or data-class policy denied access")
-        ciphertext = (self.root / row["relative_path"]).read_bytes()
-        plaintext = self.encryption_provider.decrypt(ciphertext)
-        if not isinstance(plaintext, bytes) or not hashlib.sha256(plaintext).hexdigest() == digest:
-            raise RuntimeError("Artifact integrity verification failed")
-        payload={"data_class":row["data_class"],"byte_length":row["byte_length"],
-            "review_grant_id":review_grant_id,"review_case_id":review_case_id}
-        audit_error=None
-        with sqlite3.connect(self.database,timeout=10) as db:
-            db.execute("BEGIN IMMEDIATE")
+                latest = db.execute("""SELECT event_type FROM artifact_review_grant_events
+                    WHERE grant_id=? ORDER BY event_id DESC LIMIT 1""",
+                    (review_grant_id,)).fetchone()
+                review_access = bool(grant and latest and latest[0] == "GRANTED"
+                    and grant[0] == digest and grant[1] == learner_id and grant[2] == agent_id
+                    and grant[3] == department and grant[4] == review_case_id
+                    and grant[5] == row["data_class"] and grant[6] > utc_now())
+
+            if (row["department"] != department or
+                    (not owner_access and agent_id not in json.loads(row["allowed_agents_json"]) and not review_access)
+                    or _CLASSES[row["data_class"]] > _CLASSES[max_data_class]):
+                raise ArtifactAccessDenied("Artifact ACL or data-class policy denied access")
+
+            source = _artifact_file_path(self.root, row["relative_path"], digest)
+            ciphertext = source.read_bytes()
+            plaintext = self.encryption_provider.decrypt(ciphertext)
+            if not isinstance(plaintext, bytes) or hashlib.sha256(plaintext).hexdigest() != digest:
+                raise RuntimeError("Artifact integrity verification failed")
+
+            payload = {"data_class": row["data_class"], "byte_length": row["byte_length"],
+                "review_grant_id": review_grant_id, "review_case_id": review_case_id}
             try:
-                self.ledger.append_in_transaction(db,actor_id=agent_id,actor_version="artifact-vault",
-                    domain=department,event_type="artifact.encrypted.read",aggregate_id=digest,
-                    correlation_id=digest,payload=payload)
+                self.ledger.append_in_transaction(db, actor_id=agent_id, actor_version="artifact-vault",
+                    domain=department, event_type="artifact.encrypted.read", aggregate_id=digest,
+                    correlation_id=digest, payload=payload)
             except Exception as exc:
                 db.execute("""INSERT INTO artifact_audit_outbox
                     (outbox_id,actor_id,actor_version,domain,event_type,aggregate_id,
                      correlation_id,payload_json,status,created_at,reconciled_at,last_error)
                     VALUES(?,?,? ,?,'artifact.encrypted.read',?,?,?,'PENDING',?,NULL,?)""",
-                    (uuid.uuid4().hex,agent_id,"artifact-vault",department,digest,digest,
-                     canonical_json(payload),utc_now(),str(exc)[:500]))
-                audit_error=exc
+                    (uuid.uuid4().hex, agent_id, "artifact-vault", department, digest, digest,
+                     canonical_json(payload), utc_now(), str(exc)[:500]))
+                audit_error = exc
+
         # A read is fail-closed when its audit append fails: retain a durable outbox
         # record, but do not return plaintext until an Owner reconciles the event.
         if audit_error is not None:
@@ -451,8 +462,9 @@ class EncryptedArtifactVault:
                 identity = self.owner_sessions.verify(owner_token, _connection=db)
                 if getattr(identity, "owner_id", None) != self.owner_id:
                     raise ArtifactAccessDenied("Constitutional Owner session required")
-                if db.execute("SELECT 1 FROM protected_artifacts WHERE relative_path=?",
-                              (relative,)).fetchone():
+                if db.execute("""SELECT 1 FROM protected_artifacts
+                    WHERE relative_path=? AND (enabled=1 OR legal_hold=1)""",
+                    (relative,)).fetchone():
                     continue
                 current = db.execute("""SELECT status,observed_size,observed_mtime_ns
                     FROM artifact_file_recovery WHERE recovery_id=?""",
@@ -487,9 +499,6 @@ class EncryptedArtifactVault:
         """Grant one assessor temporary access to one learner artifact for one review case."""
         if self.owner_sessions is None or self.runtime_sessions is None:
             raise ArtifactAccessDenied("Trusted Owner and runtime session authorities are required")
-        identity = self.owner_sessions.verify(owner_token)
-        if getattr(identity, "owner_id", None) != self.owner_id:
-            raise ArtifactAccessDenied("Constitutional Owner session required")
         for value, field, limit in ((learner_id,"learner_id",128),(assessor_id,"assessor_id",128),
                                     (department,"department",128),(review_case_id,"review_case_id",128),
                                     (reason_ref,"reason_ref",512)):
@@ -508,6 +517,9 @@ class EncryptedArtifactVault:
         grant_id="arg-"+secrets.token_hex(16)
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            identity = self.owner_sessions.verify(owner_token, _connection=db)
+            if getattr(identity, "owner_id", None) != self.owner_id:
+                raise ArtifactAccessDenied("Constitutional Owner session required")
             row=db.execute("""SELECT department,data_class,allowed_agents_json,expires_at,enabled,encryption_state
                 FROM protected_artifacts WHERE digest=?""",(digest,)).fetchone()
             if (row is None or row[0]!=department or row[4]!=1 or row[5]!="ENCRYPTED"
@@ -549,9 +561,6 @@ class EncryptedArtifactVault:
     def revoke_review_access(self, *, owner_token: str, grant_id: str, reason_ref: str) -> dict[str, Any]:
         if self.owner_sessions is None:
             raise ArtifactAccessDenied("Trusted Owner session authority is required")
-        identity=self.owner_sessions.verify(owner_token)
-        if getattr(identity,"owner_id",None)!=self.owner_id:
-            raise ArtifactAccessDenied("Constitutional Owner session required")
         if not isinstance(grant_id,str) or not grant_id.startswith("arg-") or len(grant_id)>64:
             raise ValueError("Invalid review grant identifier")
         if not isinstance(reason_ref,str) or not reason_ref.strip() or len(reason_ref)>512:
@@ -559,6 +568,9 @@ class EncryptedArtifactVault:
         now=utc_now()
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            identity=self.owner_sessions.verify(owner_token,_connection=db)
+            if getattr(identity,"owner_id",None)!=self.owner_id:
+                raise ArtifactAccessDenied("Constitutional Owner session required")
             row=db.execute("SELECT digest,department FROM artifact_review_grants WHERE grant_id=?",
                 (grant_id,)).fetchone()
             if row is None:raise KeyError(grant_id)

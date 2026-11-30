@@ -64,14 +64,22 @@ class ArtifactVaultTests(unittest.TestCase):
         owner_token=owner.issue()
         runtime=SessionAuthority(b"artifact-review-runtime-secret-32-bytes",
             [AgentPrincipal("reviewer","runtime-1",("research",),("academy-assessor",))],self.db)
+        owner_transaction_checks=[]
+        original_verify=owner.verify
+        def verify_in_transaction(token,*,_connection=None):
+            owner_transaction_checks.append(
+                _connection is not None and _connection.in_transaction
+            )
+            return original_verify(token,_connection=_connection)
         vault=EncryptedArtifactVault(self.db,self.root/"review-vault",self.ledger,
             owner_id="FGT",encryption_provider=TestCipher(),
             owner_sessions=owner,runtime_sessions=runtime)
         item=vault.put({"answer":"learner work"},actor_id="learner",department="research",
             allowed_agents=["learner"],data_class="INTERNAL",retention_days=30)
-        grant=vault.grant_review_access(owner_token=owner_token,
-            artifact_ref=item["artifact_ref"],learner_id="learner",assessor_id="reviewer",
-            department="research",review_case_id="assessment-01",reason_ref="owner-review:case-01")
+        with patch.object(owner,"verify",side_effect=verify_in_transaction):
+            grant=vault.grant_review_access(owner_token=owner_token,
+                artifact_ref=item["artifact_ref"],learner_id="learner",assessor_id="reviewer",
+                department="research",review_case_id="assessment-01",reason_ref="owner-review:case-01")
         self.assertEqual(grant["status"],"GRANTED")
         with self.assertRaises(ArtifactAccessDenied):
             vault.grant_review_access(owner_token=owner_token,
@@ -83,8 +91,11 @@ class ArtifactVaultTests(unittest.TestCase):
         with self.assertRaises(ArtifactAccessDenied):
             vault.get_for_review(artifact_ref=item["artifact_ref"],assessor_id="reviewer",
                 department="research",learner_id="learner",review_case_id="assessment-02")
-        revoked=vault.revoke_review_access(owner_token=owner_token,grant_id=grant["grant_id"],
-            reason_ref="owner-review:revoke-01")
+        with patch.object(owner,"verify",side_effect=verify_in_transaction):
+            revoked=vault.revoke_review_access(owner_token=owner_token,grant_id=grant["grant_id"],
+                reason_ref="owner-review:revoke-01")
+        self.assertTrue(owner_transaction_checks)
+        self.assertTrue(all(owner_transaction_checks))
         self.assertEqual(revoked["status"],"REVOKED")
         with self.assertRaises(ArtifactAccessDenied):
             vault.get_for_review(artifact_ref=item["artifact_ref"],assessor_id="reviewer",
@@ -246,6 +257,11 @@ class ArtifactVaultTests(unittest.TestCase):
             owner_sessions=owner)
         live = vault.put({"live": True}, actor_id="agent-a",
             department="research", allowed_agents=["agent-a"])
+        held = vault.put({"legal_hold": True}, actor_id="agent-a",
+            department="research", allowed_agents=["agent-a"])
+        vault.set_legal_hold(owner_id="FGT",artifact_ref=held["artifact_ref"],
+            held=True,reason_code="retention_hold")
+        held_path = vault.root / held["artifact_ref"][7:][:2] / (held["artifact_ref"][7:][2:] + ".enc")
         live_path = vault.root / live["artifact_ref"][7:][:2] / (live["artifact_ref"][7:][2:] + ".enc")
         orphan_digest = "ab" + ("c" * 62)
         orphan = vault.root / orphan_digest[:2] / (orphan_digest[2:] + ".enc")
@@ -260,6 +276,7 @@ class ArtifactVaultTests(unittest.TestCase):
         with sqlite3.connect(self.db) as db:
             db.execute("UPDATE protected_artifacts SET enabled=0 WHERE digest=?", (retired_digest,))
         os.utime(retired_path, (old, old))
+        os.utime(held_path, (old, old))
         fresh_digest = "de" + ("f" * 62)
         fresh = vault.root / fresh_digest[:2] / (fresh_digest[2:] + ".enc")
         fresh.parent.mkdir(parents=True, exist_ok=True)
@@ -272,6 +289,7 @@ class ArtifactVaultTests(unittest.TestCase):
         self.assertFalse(retired_path.exists())
         self.assertTrue(fresh.exists())
         self.assertTrue(live_path.exists())
+        self.assertTrue(held_path.exists(), "legal-hold ciphertext must never be treated as an orphan")
         with sqlite3.connect(self.db) as db:
             status = db.execute("SELECT status FROM artifact_file_recovery").fetchone()[0]
         self.assertEqual(status, "DELETED")

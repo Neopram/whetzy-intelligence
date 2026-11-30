@@ -108,9 +108,13 @@ class PrototypeDossierTests(unittest.TestCase):
             self.service.record_dossier(**args, owner_token=self.owner_token)
 
     def test_dossier_requires_sandbox_prototype_stage(self):
-        self.foundry.transition("venture-prototype-1", "PARKED", actor_id="FGT")
-        with self.assertRaises(PrototypeDossierError):
-            self.service.record_dossier(**self.manifest_args(), owner_token=self.owner_token)
+        self.foundry.propose(venture_id="venture-not-sandbox", title="Not ready",
+            problem_statement="This venture has not reached the sandbox stage",
+            evidence_refs=["evidence:not-ready"], cost_ceiling_eur=0, created_by="FGT")
+        args = self.manifest_args()
+        args["venture_id"] = "venture-not-sandbox"
+        with self.assertRaisesRegex(PrototypeDossierError, "SANDBOX_PROTOTYPE"):
+            self.service.record_dossier(**args, owner_token=self.owner_token)
 
 
 if __name__ == "__main__":

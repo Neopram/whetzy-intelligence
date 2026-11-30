@@ -1,3 +1,4 @@
+import hashlib
 import sqlite3
 import tempfile
 import unittest
@@ -5,7 +6,8 @@ from unittest.mock import patch
 from pathlib import Path
 from types import SimpleNamespace
 
-from wi.ledger import EventLedger
+from wi.ledger import EventLedger, canonical_json
+from wi.coordination import CoordinationFabric
 from wi.owner_auth import OwnerSessionAuthority
 from wi.missions import MissionStore
 from wi.scheduler import TaskScheduler
@@ -115,6 +117,155 @@ class MissionPlanDispatcherTests(unittest.TestCase):
         replay = self.dispatcher.approve_and_dispatch(mission_id="mission-1",
             plan_digest=proposal["plan_digest"], approval_ref="approval-1", owner_sessions=self.owner_sessions, owner_session=self.owner_token)
         self.assertTrue(replay["idempotent_replay"])
+
+    def test_dispatched_replay_rejects_missing_queue_task_without_side_effects(self):
+        proposal = self.dispatcher.propose(mission_id="mission-replay-missing-task",
+            objective="Build feature", department="whetzy", tasks=self.tasks, actor_id="owner")
+        self.dispatcher.approve_and_dispatch(mission_id="mission-replay-missing-task",
+            plan_digest=proposal["plan_digest"], approval_ref="approval-replay-missing-task",
+            owner_sessions=self.owner_sessions, owner_session=self.owner_token)
+        with sqlite3.connect(self.db) as db:
+            db.execute("DELETE FROM task_queue WHERE mission_id=? AND task_id=?",
+                ("mission-replay-missing-task", "task-a"))
+        with self.assertRaisesRegex(PermissionError, "task queue"):
+            self.dispatcher.approve_and_dispatch(mission_id="mission-replay-missing-task",
+                plan_digest=proposal["plan_digest"], approval_ref="approval-replay-missing-task",
+                owner_sessions=self.owner_sessions, owner_session=self.owner_token)
+        with sqlite3.connect(self.db) as db:
+            approvals = db.execute("SELECT COUNT(*) FROM mission_approvals WHERE mission_id=?",
+                ("mission-replay-missing-task",)).fetchone()[0]
+            dispatches = db.execute("""SELECT COUNT(*) FROM ledger_events
+                WHERE aggregate_id=? AND event_type='mission.plan.dispatched'""",
+                ("mission-replay-missing-task",)).fetchone()[0]
+            queued_events = db.execute("""SELECT COUNT(*) FROM ledger_events
+                WHERE correlation_id=? AND event_type='task.queued'""",
+                ("mission-replay-missing-task",)).fetchone()[0]
+        self.assertEqual((approvals, dispatches, queued_events), (1, 1, 2))
+
+    def test_dispatched_replay_returns_current_mission_and_task_state(self):
+        proposal = self.dispatcher.propose(mission_id="mission-replay-current-state",
+            objective="Build feature", department="whetzy", tasks=self.tasks, actor_id="owner")
+        self.dispatcher.approve_and_dispatch(mission_id="mission-replay-current-state",
+            plan_digest=proposal["plan_digest"], approval_ref="approval-replay-current-state",
+            owner_sessions=self.owner_sessions, owner_session=self.owner_token)
+        claimed = self.scheduler.claim_next(agent_id="agent-a", runtime_version="runtime-v1")
+        self.assertEqual(claimed["task_id"], "task-a")
+        replay = self.dispatcher.approve_and_dispatch(mission_id="mission-replay-current-state",
+            plan_digest=proposal["plan_digest"], approval_ref="approval-replay-current-state",
+            owner_sessions=self.owner_sessions, owner_session=self.owner_token)
+        self.assertTrue(replay["idempotent_replay"])
+        self.assertEqual(replay["mission_status"], "QUEUED")
+        self.assertEqual(replay["task_status_counts"], {"RUNNING": 1, "QUEUED": 1})
+        self.assertTrue(replay["execution_started"])
+
+    def test_proposal_replay_fails_closed_when_task_queue_table_is_missing(self):
+        self.dispatcher.propose(mission_id="mission-replay-no-task-table",
+            objective="Build feature", department="whetzy", tasks=self.tasks, actor_id="owner")
+        with sqlite3.connect(self.db) as db:
+            db.execute("DROP TABLE task_queue")
+        with self.assertRaisesRegex(PermissionError, "schema is incomplete"):
+            self.dispatcher.propose(mission_id="mission-replay-no-task-table",
+                objective="Build feature", department="whetzy", tasks=self.tasks, actor_id="owner")
+
+    def test_proposal_replay_fails_closed_when_approval_table_is_missing(self):
+        self.dispatcher.propose(mission_id="mission-replay-no-approval-table",
+            objective="Build feature", department="whetzy", tasks=self.tasks, actor_id="owner")
+        with sqlite3.connect(self.db) as db:
+            db.execute("DROP TABLE mission_approvals")
+        with self.assertRaisesRegex(PermissionError, "schema is incomplete"):
+            self.dispatcher.propose(mission_id="mission-replay-no-approval-table",
+                objective="Build feature", department="whetzy", tasks=self.tasks, actor_id="owner")
+
+    def test_proposal_replay_fails_closed_on_stale_approval_row(self):
+        proposal = self.dispatcher.propose(mission_id="mission-replay-stale-approval",
+            objective="Build feature", department="whetzy", tasks=self.tasks, actor_id="owner")
+        with sqlite3.connect(self.db) as db:
+            db.execute("""INSERT INTO mission_approvals
+                (approval_ref,mission_id,approved_by,action_digest,approved_at)
+                VALUES(?,?,?,?,?)""",
+                ("stale-approval", "mission-replay-stale-approval", "owner",
+                 proposal["plan_digest"], "synthetic-time"))
+        with self.assertRaisesRegex(PermissionError, "approval, dispatch or task lifecycle"):
+            self.dispatcher.propose(mission_id="mission-replay-stale-approval",
+                objective="Build feature", department="whetzy", tasks=self.tasks, actor_id="owner")
+
+    def test_proposal_replay_fails_closed_on_orphan_task_queued_event(self):
+        self.dispatcher.propose(mission_id="mission-replay-orphan-event",
+            objective="Build feature", department="whetzy", tasks=self.tasks, actor_id="owner")
+        self.ledger.append(actor_id="owner", actor_version="synthetic",
+            domain="whetzy", event_type="task.queued", aggregate_id="orphan-task",
+            correlation_id="mission-replay-orphan-event",
+            payload={"mission_id": "mission-replay-orphan-event", "plan_digest": "0"*64})
+        with self.assertRaisesRegex(PermissionError, "approval, dispatch or task lifecycle"):
+            self.dispatcher.propose(mission_id="mission-replay-orphan-event",
+                objective="Build feature", department="whetzy", tasks=self.tasks, actor_id="owner")
+
+    def test_contract_dispatch_revalidates_founder_source_after_plan_proposal(self):
+        coordination = CoordinationFabric(
+            self.db, self.ledger,
+            verify_token=lambda token: {"actor_id": "FGT", "role": "OWNER"},
+            agent_directory=lambda: {}, owner_id="FGT")
+        request_id = "founder-source-recheck"
+        subject = "Prepare a bounded module"
+        body = "Implement a small module and verify it."
+        coordination.send(token="synthetic-fgt-token", message_id=request_id,
+            recipient_id="JARVIS", message_type="MESSAGE", priority="NORMAL",
+            subject=subject, body=body)
+        source_payload = {
+            "correlation_id": request_id, "sender_id": "FGT", "recipient_id": "JARVIS",
+            "message_type": "MESSAGE", "priority": "NORMAL", "subject": subject,
+            "body": body, "evidence_refs": [],
+        }
+        source_digest = hashlib.sha256(
+            canonical_json(source_payload).encode("utf-8")).hexdigest()
+        mission_id = "mission-founder-source-recheck"
+        contract = {
+            "schema_version": "1.0.0", "mission_id": mission_id,
+            "founder_request": {
+                "request_id": request_id, "request_sha256": source_digest,
+                "channel": "FOUNDER_DIRECT_LINE", "requester": "FGT",
+                "source_verified": True,
+                "source_verification": "OWNER_SESSION_COORDINATION_ROW_AND_EVENTLEDGER_HASH_CHAIN",
+            },
+            "title": "Build a bounded module", "objective": "Build a bounded module",
+            "department": "whetzy", "compartment": "WHETZY",
+            "scope_in": ["Implement module"], "scope_out": ["Production deployment"],
+            "deliverables": [{"deliverable_id": "module",
+                "acceptance_criteria": ["module exists"]}],
+            "status": "READY_FOR_OWNER_REVIEW", "owner_approval_required": True,
+            "dispatch_permitted": False, "authorization_effect": "NONE", "hold_reasons": [],
+        }
+        contract["contract_digest"] = hashlib.sha256(
+            canonical_json(contract).encode("utf-8")).hexdigest()
+        fgt_sessions = OwnerSessionAuthority(
+            b"mission-plan-owner-session-secret-32bytes",
+            self.db, owner_id="FGT", ttl_seconds=300)
+        fgt_token = fgt_sessions.issue()
+        fgt_dispatcher = MissionPlanDispatcher(database=str(self.db), ledger=self.ledger,
+            owner_id="FGT", principals=list(self.dispatcher.principals.values()),
+            department_compartments={"whetzy": "WHETZY"},
+            knowledge_registry=self.knowledge_registry)
+        tasks = [{"task_id": "task-source-recheck", "objective": "Implement module",
+            "required_skill": "python", "data_class": "INTERNAL", "risk_level": "R1",
+            "acceptance_criteria": ["module exists"]}]
+        proposal = fgt_dispatcher.propose(mission_id=mission_id,
+            objective="Build a bounded module", department="whetzy", tasks=tasks,
+            actor_id="FGT", contract_snapshot=contract,
+            task_contract_bindings={"task-source-recheck": {
+                "scope_ref": "Implement module", "deliverable_refs": ["module"]}})
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE coordination_messages SET body=? WHERE message_id=?",
+                ("Altered after the plan was proposed", request_id))
+        with self.assertRaisesRegex(PermissionError, "source message digest"):
+            fgt_dispatcher.approve_and_dispatch(mission_id=mission_id,
+                plan_digest=proposal["plan_digest"], approval_ref="approval-source-recheck",
+                owner_sessions=fgt_sessions, owner_session=fgt_token)
+        with sqlite3.connect(self.db) as db:
+            approvals = db.execute("SELECT COUNT(*) FROM mission_approvals WHERE mission_id=?",
+                (mission_id,)).fetchone()[0]
+            queued = db.execute("SELECT COUNT(*) FROM task_queue WHERE mission_id=?",
+                (mission_id,)).fetchone()[0]
+        self.assertEqual((approvals, queued), (0, 0))
 
     def test_dispatch_requires_clearance_for_task_risk(self):
         high_risk = [dict(task) for task in self.tasks]
@@ -381,7 +532,7 @@ class MissionPlanDispatcherTests(unittest.TestCase):
                 ("approval-owner-revoked",)).fetchone())
 
     def test_dispatch_rejects_split_owner_session_database(self):
-        other=self.root/"other-owner.sqlite3"
+        other=Path(self.temp.name)/"other-owner.sqlite3"
         sessions=OwnerSessionAuthority(b"mission-plan-other-owner-session-secret-32bytes",
             other,owner_id="owner",ttl_seconds=300)
         proposal=self.dispatcher.propose(mission_id="mission-owner-split",

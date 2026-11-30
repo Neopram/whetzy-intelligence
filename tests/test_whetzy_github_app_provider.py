@@ -99,10 +99,10 @@ class GitHubAppInstallationTokenProviderTests(unittest.TestCase):
         second = self.provider.get_read_only_credential(repository="Neopram/whetzy")
         self.assertEqual(first, second)
         self.assertEqual(1, len(self.seen))
-        self.assertEqual(
-            ["whetzy-github-app-private-key"],
-            self.secret_manager.reads,
-        )
+        # _create_app_jwt is intentionally stubbed in setUp, so the vault is
+        # not read by this cache-focused test. The one-request assertion above
+        # verifies token caching without coupling it to JWT signing.
+        self.assertEqual([], self.secret_manager.reads)
 
     def test_explicit_cache_clear_discards_token_and_forces_new_request(self):
         first = self.provider.get_read_only_credential(repository="Neopram/whetzy")

@@ -4,6 +4,7 @@
  */
 let ownerToken = "";
 let ownerThreadId = "";
+let jarvisMissionPlan = null;
 const state={floor:"whetzy",agents:[],missions:[],tasks:[],events:[],health:null,knowledge:null,knowledgeSources:[],knowledgeDocuments:[],knowledgeClaims:[],whetzySummary:null,whetzyProposals:[],runtimeStatus:null,runtimeRuns:[],selected:null,zoom:1,perspective:false,viewMode:"3d",cameraYaw:0,lastSync:null,layout:null,presence:{},previousPresence:{},connectionStale:false};
 let floors={
  whetzy:{title:"WHETZY HEADQUARTERS",subtitle:"PRODUCT · ENGINEERING · LEARNING · GROWTH",caption:"FLOOR 02 · WHETZY DIVISION",departments:["whetzy","product","engineering","learning-science","creative-media","growth","enterprise-operations","core"]},
@@ -266,11 +267,22 @@ async function ownerRequest(path,options={}){
  if(!response.ok)throw new Error((await response.text())||("HTTP "+response.status));
  return response.json();
 }
+async function refreshJarvisSavedPlans(){
+ if(!ownerToken)throw new Error("Connect the FGT Owner session first");
+ const plans=await ownerRequest("/api/owner/missions/plans");
+ const select=$("jarvis-saved-plans-select");
+ select.innerHTML=plans.length
+  ?'<option value="">Choose a saved plan…</option>'+plans.map(p=>'<option value="'+esc(p.mission_id)+'">'+esc(p.mission_id)+' · '+esc(p.status)+' · '+esc((p.plan_digest||"").slice(0,12))+'</option>').join("")
+  :'<option value="">No pending or dispatched plans</option>';
+ select.disabled=!plans.length;
+ $("jarvis-saved-plan-load").disabled=!plans.length;
+ return plans;
+}
 function renderOwnerAgents(){
  const select=$("owner-agent-select");
  const current=select.value;
- select.innerHTML='<option value="">Choose an agent…</option>'+state.agents.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+' · '+esc(a.department)+'</option>').join("");
- if(state.agents.some(a=>a.id===current))select.value=current;
+ select.innerHTML='<option value="">Choose an agent…</option><option value="JARVIS">JARVIS · Founder Direct Line</option>'+state.agents.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+' · '+esc(a.department)+'</option>').join("");
+ if(current==="JARVIS"||state.agents.some(a=>a.id===current))select.value=current;
 }
 function renderOwnerThread(messages){
  const root=$("owner-thread");
@@ -1762,7 +1774,18 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("owner-auth-status").textContent="Authenticated · short-lived Owner session";
   $("owner-auth-status").classList.add("connected");
   $("owner-send-message").disabled=false;
-  $("owner-process-message").disabled=false;
+  $("owner-process-message").disabled=$("owner-agent-select").value==="JARVIS";
+  const jarvisPlanPending=(jarvisMissionPlan?.status==="PLAN_AWAITING_OWNER_APPROVAL"||jarvisMissionPlan?.status==="PLAN_DISPATCHED_RECOVERY")&&jarvisMissionPlan.mission_persisted===true;
+  const jarvisOutcomeUncertain=jarvisMissionPlan?.status==="OUTCOME_UNCERTAIN";
+  $("jarvis-plan-propose").disabled=jarvisPlanPending||jarvisOutcomeUncertain;
+  $("jarvis-plan-dispatch").disabled=!jarvisPlanPending;
+  if(jarvisMissionPlan?.status==="PLAN_DISPATCHED_RECOVERY")$("jarvis-plan-dispatch").textContent="Reconcile queued plan";
+  else $("jarvis-plan-dispatch").textContent="FGT · Approve & queue plan";
+  ["jarvis-founder-request-id","jarvis-contract-json","jarvis-tasks-json"].forEach(id=>$(id).readOnly=jarvisPlanPending||jarvisOutcomeUncertain);
+  $("jarvis-saved-plans-refresh").disabled=false;
+  $("jarvis-saved-plans-select").disabled=false;
+  $("jarvis-saved-plan-load").disabled=true;
+  try{await refreshJarvisSavedPlans();}catch(error){$("jarvis-plan-status").textContent="Saved plan recovery unavailable · "+error.message;}
   $("runtime-recovery-refresh").disabled=false;
   $("runtime-action-reconcile").disabled=false;
   $("runtime-budget-reconcile").disabled=false;
@@ -1794,10 +1817,17 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("owner-auth-status").classList.remove("connected");
   $("owner-send-message").disabled=true;
   $("owner-process-message").disabled=true;
+  $("jarvis-plan-propose").disabled=true;
+  $("jarvis-plan-dispatch").disabled=true;
+  $("jarvis-saved-plans-refresh").disabled=true;
+  $("jarvis-saved-plans-select").disabled=true;
+  $("jarvis-saved-plan-load").disabled=true;
   $("owner-supervisor-tick").disabled=true;
   ["owner-runtime-start","owner-runtime-stop","owner-workers-start","owner-workers-stop",
    "owner-operations-start","owner-operations-stop","owner-mailbox-start","owner-mailbox-stop"].forEach(id=>{const control=$(id);if(control)control.disabled=true;});
   $("owner-inbox-refresh").disabled=true;
+  $("jarvis-plan-propose").disabled=true;
+  $("jarvis-plan-dispatch").disabled=true;
   $("owner-exec-refresh").disabled=true;
   $("owner-exec-generate-briefing").disabled=true;
   $("owner-memory-refresh").disabled=true;
@@ -1821,30 +1851,210 @@ $("owner-connect")?.addEventListener("click",async()=>{
 });
 $("owner-inbox-refresh")?.addEventListener("click",async()=>{
  try{await refreshOwnerExecutive();await refreshJarvisExecutive();await refreshAcademy();$("owner-auth-status").textContent="Executive view refreshed";}
- catch(error){ownerToken="";$("owner-auth-status").textContent="Session expired or unavailable · "+error.message;$("owner-send-message").disabled=true;$("owner-inbox-refresh").disabled=true;}
+ catch(error){ownerToken="";$("owner-auth-status").textContent="Session expired or unavailable · "+error.message;$("owner-send-message").disabled=true;$("owner-inbox-refresh").disabled=true;$("jarvis-plan-propose").disabled=true;$("jarvis-plan-dispatch").disabled=true;$("jarvis-saved-plans-refresh").disabled=true;$("jarvis-saved-plans-select").disabled=true;$("jarvis-saved-plan-load").disabled=true;}
 });
 $("owner-agent-select")?.addEventListener("change",()=>{
  ownerThreadId="";
  $("owner-thread-state").textContent="New conversation";
  $("owner-thread").textContent="Write a message to start a new conversation.";
+ $("owner-process-message").disabled=!ownerToken||$("owner-agent-select").value==="JARVIS";
+ if($("owner-agent-select").value!=="JARVIS"&&!((jarvisMissionPlan?.status==="PLAN_AWAITING_OWNER_APPROVAL"||jarvisMissionPlan?.status==="PLAN_DISPATCHED_RECOVERY")&&jarvisMissionPlan.mission_persisted===true)&&jarvisMissionPlan?.status!=="OUTCOME_UNCERTAIN"){
+  $("jarvis-founder-request-id").value="";
+  jarvisMissionPlan=null;
+  $("jarvis-plan-dispatch").disabled=true;
+  $("jarvis-plan-result").textContent="Select JARVIS and send a Founder request to create a new provenance anchor.";
+ }
 });
 $("owner-send-message")?.addEventListener("click",async()=>{
  const recipient=$("owner-agent-select").value,subject=$("owner-message-subject").value.trim(),body=$("owner-message-body").value.trim();
+ if(recipient==="JARVIS"&&(jarvisMissionPlan?.status==="PLAN_AWAITING_OWNER_APPROVAL"||jarvisMissionPlan?.status==="PLAN_DISPATCHED_RECOVERY")&&jarvisMissionPlan.mission_persisted===true){
+  $("owner-thread-state").textContent="A persisted plan is still awaiting FGT approval. Dispatch or resolve it before creating another Founder request.";
+  return;
+ }
+ if(recipient==="JARVIS"&&jarvisMissionPlan?.status==="OUTCOME_UNCERTAIN"){
+  $("owner-thread-state").textContent="The previous JARVIS proposal outcome is uncertain. Inspect the canonical mission state before creating another request.";
+  return;
+ }
  if(!recipient||!subject||!body){$("owner-thread-state").textContent="Select an agent and complete the subject and message.";return;}
  const button=$("owner-send-message");button.disabled=true;
  try{
   const sent=await ownerRequest("/api/owner/coordination/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({recipient_id:recipient,subject,body,priority:$("owner-message-priority").value})});
   ownerThreadId=sent.correlation_id;
+  if(recipient==="JARVIS"){
+   $("jarvis-founder-request-id").value=sent.message_id;
+   jarvisMissionPlan=null;
+   $("jarvis-plan-reset").disabled=true;
+   $("jarvis-plan-propose").disabled=!ownerToken;
+   $("jarvis-plan-result").textContent="Founder request recorded · create a structured MissionContract proposal below.";
+  }else if(!((jarvisMissionPlan?.status==="PLAN_AWAITING_OWNER_APPROVAL"||jarvisMissionPlan?.status==="PLAN_DISPATCHED_RECOVERY")&&jarvisMissionPlan.mission_persisted===true)&&jarvisMissionPlan?.status!=="OUTCOME_UNCERTAIN"){
+   $("jarvis-founder-request-id").value="";
+  }
   $("owner-message-body").value="";
   $("owner-thread-state").textContent="Stored · ready for an explicitly requested response if runtime host is attached";
-  $("owner-process-message").disabled=false;
+  $("owner-process-message").disabled=recipient==="JARVIS";
+  if(recipient==="JARVIS"){
+   $("owner-thread-state").textContent="Founder request stored · JARVIS is a virtual proposal endpoint, not an active agent worker. Use the structured Mission Workbench; no response or execution is implied.";
+  }
   await refreshOwnerThread();
  }catch(error){$("owner-thread-state").textContent="Could not send · "+error.message;}
  finally{button.disabled=false;}
 });
 
 
+$("jarvis-saved-plans-refresh")?.addEventListener("click",async()=>{
+ const button=$("jarvis-saved-plans-refresh");button.disabled=true;
+ try{
+  const plans=await refreshJarvisSavedPlans();
+  $("jarvis-plan-status").textContent=plans.length+" saved pending/dispatched plans verified for FGT recovery.";
+ }catch(error){$("jarvis-plan-status").textContent="Could not load saved plans · "+error.message;}
+ finally{button.disabled=!ownerToken;}
+});
+$("jarvis-saved-plan-load")?.addEventListener("click",async()=>{
+ const missionId=$("jarvis-saved-plans-select").value;
+ if(!missionId){$("jarvis-plan-status").textContent="Select a saved plan first.";return;}
+ const button=$("jarvis-saved-plan-load");button.disabled=true;
+ try{
+  const saved=await ownerRequest("/api/owner/missions/plans/"+encodeURIComponent(missionId));
+  if(saved.ledger_verified!==true||!/^[a-f0-9]{64}$/.test(saved.plan_digest||""))throw new Error("Saved plan integrity evidence is missing.");
+  const awaiting=saved.status==="AWAITING_APPROVAL"&&saved.dispatch_verified===false;
+  const dispatched=saved.status==="DISPATCHED"&&saved.dispatch_verified===true&&typeof saved.approval_ref==="string"&&saved.approval_ref.length>0;
+  if(!awaiting&&!dispatched)throw new Error("Saved plan is not in a recoverable approval/dispatch state.");
+  jarvisMissionPlan={
+   status:awaiting?"PLAN_AWAITING_OWNER_APPROVAL":"PLAN_DISPATCHED_RECOVERY",
+   mission_persisted:true,dispatch_permitted:false,execution_started:false,
+   mission_id:saved.mission_id,contract:{mission_id:saved.mission_id},
+   plan_digest:saved.plan_digest,approval_ref:saved.approval_ref||null,
+   plan:saved.plan,lifecycle:saved.lifecycle||null,restored_from_server:true
+  };
+  const founderId=saved.plan?.contract_snapshot?.founder_request?.request_id;
+  if(typeof founderId==="string")$("jarvis-founder-request-id").value=founderId;
+  $("jarvis-plan-result").textContent=JSON.stringify(saved,null,2);
+  ["jarvis-founder-request-id","jarvis-contract-json","jarvis-tasks-json"].forEach(id=>$(id).readOnly=true);
+  $("jarvis-plan-propose").disabled=true;
+  $("jarvis-plan-dispatch").disabled=false;
+  $("jarvis-plan-dispatch").textContent=dispatched?"Reconcile queued plan":"FGT · Approve & queue plan";
+  $("jarvis-plan-reset").disabled=true;
+  const lifecycle=saved.lifecycle||{};
+  $("jarvis-plan-status").textContent=dispatched
+   ?"Saved plan is DISPATCHED · task lifecycle "+(lifecycle.state||"UNAVAILABLE")+" · parent sync "+(lifecycle.parent_status_sync||"UNAVAILABLE")+" · task states "+JSON.stringify(saved.task_status_counts||{})+". The same approval reference is loaded for idempotent queue reconciliation."
+   :"Saved plan integrity verified · mission "+saved.mission_status+" · awaiting explicit FGT approval. No tasks are queued.";
+ }catch(error){
+  $("jarvis-plan-status").textContent="Could not restore saved plan · "+error.message;
+ }finally{button.disabled=!ownerToken;}
+});
+
+$("jarvis-plan-propose")?.addEventListener("click",async()=>{
+ const founderRequestId=$("jarvis-founder-request-id").value.trim();
+ if(!founderRequestId){$("jarvis-plan-status").textContent="Founder request ID is required. Send a message to JARVIS first.";return;}
+ let proposal,tasks;
+ try{
+  proposal=JSON.parse($("jarvis-contract-json").value);
+  tasks=JSON.parse($("jarvis-tasks-json").value);
+  if(!proposal||typeof proposal!=="object"||Array.isArray(proposal)||!Array.isArray(tasks))throw new Error("Contract must be a JSON object and tasks must be a JSON array.");
+ }catch(error){$("jarvis-plan-status").textContent="Invalid proposal JSON · "+error.message;return;}
+ const button=$("jarvis-plan-propose"),dispatch=$("jarvis-plan-dispatch");
+ button.disabled=true;dispatch.disabled=true;jarvisMissionPlan=null;
+ $("jarvis-plan-status").textContent="Validating Founder provenance, contract scope, task bindings and resource limits…";
+ try{
+  const result=await ownerRequest("/api/owner/jarvis/mission-plan/propose",{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({founder_request_id:founderRequestId,proposal,tasks})
+  });
+  jarvisMissionPlan=result;
+  $("jarvis-plan-result").textContent=JSON.stringify(result,null,2);
+  if(result.status==="PLAN_AWAITING_OWNER_APPROVAL"&&result.mission_persisted===true&&result.dispatch_permitted===false&&result.execution_started===false){
+   $("jarvis-plan-status").textContent="Inert plan persisted · review the exact contract, tasks and digest below. Nothing is queued or running. Inputs are locked to this exact plan.";
+   ["jarvis-founder-request-id","jarvis-contract-json","jarvis-tasks-json"].forEach(id=>$(id).readOnly=true);
+   button.disabled=true;
+   dispatch.disabled=false;
+   try{await refreshJarvisSavedPlans();}catch(error){}
+  }else if(result.status==="HOLD_FOR_CLARIFICATION"&&result.mission_persisted===false&&result.dispatch_permitted===false){
+   $("jarvis-plan-status").textContent="HOLD FOR CLARIFICATION · no mission or task was persisted. Resolve the open questions and submit a revised proposal.";
+  }else{
+   jarvisMissionPlan={status:"OUTCOME_UNCERTAIN",raw_result:result};
+   ["jarvis-founder-request-id","jarvis-contract-json","jarvis-tasks-json"].forEach(id=>$(id).readOnly=true);
+   $("jarvis-plan-status").textContent="Unexpected JARVIS response state · proposal may have persisted. Inspect the canonical mission state before retrying.";
+   button.disabled=true;
+  }
+ }catch(error){
+  jarvisMissionPlan={status:"OUTCOME_UNCERTAIN"};
+  ["jarvis-founder-request-id","jarvis-contract-json","jarvis-tasks-json"].forEach(id=>$(id).readOnly=true);
+  $("jarvis-plan-result").textContent="No accepted plan response.\n"+error.message;
+  $("jarvis-plan-status").textContent="Proposal outcome uncertain or rejected · "+error.message+". Inspect the canonical mission state before resubmitting; the workbench is locked to prevent duplicate creation.";
+  button.disabled=true;
+ }finally{
+  if(jarvisMissionPlan?.status==="OUTCOME_UNCERTAIN"||jarvisMissionPlan?.status==="PLAN_AWAITING_OWNER_APPROVAL")button.disabled=true;
+  else button.disabled=!ownerToken;
+ }
+});
+$("jarvis-plan-dispatch")?.addEventListener("click",async()=>{
+ const result=jarvisMissionPlan;
+ const isPending=result?.status==="PLAN_AWAITING_OWNER_APPROVAL";
+ const isRecovery=result?.status==="PLAN_DISPATCHED_RECOVERY";
+ if(!ownerToken||!result||(!isPending&&!isRecovery)||result.dispatch_permitted!==false||result.execution_started!==false){
+  $("jarvis-plan-status").textContent="No recoverable inert plan is eligible for explicit FGT approval.";return;
+ }
+ if(isRecovery&&!result.approval_ref){
+  $("jarvis-plan-status").textContent="The dispatched plan has no stored approval reference; automatic reconciliation is blocked.";return;
+ }
+ const confirmation=isRecovery
+  ?"This plan is already marked DISPATCHED. Repeat its exact approval reference to confirm the same queue result idempotently; no new task should be created. Continue?"
+  :"FGT approval required. Queue this exact plan digest? This does not start RuntimeHost or workers.";
+ if(!window.confirm(confirmation))return;
+ const button=$("jarvis-plan-dispatch");button.disabled=true;
+ try{
+  const approvalRef=result.approval_ref||(result.approval_ref="FGT-JARVIS-WORKBENCH:"+crypto.randomUUID());
+  const missionId=result.mission_id||result.contract?.mission_id;
+  if(!missionId)throw new Error("Restored plan is missing its canonical mission ID.");
+  const dispatched=await ownerRequest("/api/owner/missions/plan/dispatch",{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({mission_id:missionId,plan_digest:result.plan_digest,approval_ref:approvalRef})
+  });
+  $("jarvis-plan-result").textContent=JSON.stringify({proposal:result,dispatch:dispatched},null,2);
+  if(dispatched.dispatched===true&&dispatched.status==="QUEUED"){
+   const currentMissionState=dispatched.mission_status
+    ?" Current mission: "+dispatched.mission_status+". Task states: "+Object.entries(dispatched.task_status_counts||{}).map(([status,count])=>status+"="+count).join(", ")+"."
+    :"";
+   $("jarvis-plan-status").textContent=(dispatched.idempotent_replay===true||isRecovery)
+    ?"Canonical dispatch record confirmed · existing queue evidence reconciled idempotently. Workers/runtime were not started by this action."+currentMissionState
+    :"FGT approval recorded · tasks queued. Workers/runtime were not started; execution is still a separate operational step."+currentMissionState;
+   jarvisMissionPlan=null;
+   ["jarvis-founder-request-id","jarvis-contract-json","jarvis-tasks-json"].forEach(id=>$(id).readOnly=false);
+   $("jarvis-plan-propose").disabled=true;
+   $("jarvis-plan-reset").disabled=false;
+   $("jarvis-plan-dispatch").textContent="FGT · Approve & queue plan";
+   try{await refreshJarvisSavedPlans();}catch(error){}
+  }else{
+   jarvisMissionPlan=result;
+   $("jarvis-plan-status").textContent="Dispatch returned an unrecognized state. Exact approval reference retained; inspect canonical mission state before retrying.";
+   ["jarvis-founder-request-id","jarvis-contract-json","jarvis-tasks-json"].forEach(id=>$(id).readOnly=true);
+   $("jarvis-plan-propose").disabled=true;
+  }
+ }catch(error){
+  $("jarvis-plan-status").textContent="Dispatch rejected or outcome uncertain · "+error.message+". The exact approval reference is retained for an idempotent retry; inspect canonical mission state before deciding.";
+ }finally{button.disabled=true;}
+});
+$("jarvis-plan-reset")?.addEventListener("click",()=>{
+ if((jarvisMissionPlan?.status==="PLAN_AWAITING_OWNER_APPROVAL"||jarvisMissionPlan?.status==="PLAN_DISPATCHED_RECOVERY")&&jarvisMissionPlan.mission_persisted===true){
+  $("jarvis-plan-status").textContent="This persisted plan still awaits FGT approval. It cannot be cleared from the browser.";
+  return;
+ }
+ if(jarvisMissionPlan?.status==="OUTCOME_UNCERTAIN"){
+  $("jarvis-plan-status").textContent="Proposal outcome is uncertain. Inspect the canonical mission state before clearing or resubmitting.";
+  return;
+ }
+ jarvisMissionPlan=null;
+ $("jarvis-founder-request-id").value="";
+ ["jarvis-founder-request-id","jarvis-contract-json","jarvis-tasks-json"].forEach(id=>$(id).readOnly=false);
+ $("jarvis-plan-result").textContent="No MissionContract or plan has been prepared.";
+ $("jarvis-plan-status").textContent="Ready for a new Founder request.";
+ $("jarvis-plan-propose").disabled=!ownerToken;
+ $("jarvis-plan-dispatch").disabled=true;
+ $("jarvis-plan-reset").disabled=true;
+});
+
 $("owner-process-message")?.addEventListener("click",async()=>{
+ if($("owner-agent-select").value==="JARVIS"){$("owner-thread-state").textContent="JARVIS is a virtual Founder Direct Line endpoint, not a worker mailbox. Use the structured Mission Workbench.";return;}
  if(!ownerToken||!ownerThreadId){$("owner-thread-state").textContent="Authenticate and select a conversation first.";return;}
  const messages=await ownerRequest("/api/owner/coordination/thread/"+encodeURIComponent(ownerThreadId));
  const original=messages.find(m=>m.recipient_id===$("owner-agent-select").value);
