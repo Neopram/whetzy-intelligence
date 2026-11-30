@@ -129,6 +129,32 @@ class CoordinationTests(unittest.TestCase):
   with sqlite3.connect(db) as conn:
    self.assertEqual(conn.execute("SELECT COUNT(*) FROM coordination_messages").fetchone()[0],0)
 
+ def test_inbox_rejects_message_body_tampering(self):
+  self.fabric.send(token="a",message_id="m-tamper-inbox",recipient_id="b",message_type="MESSAGE",
+   priority="NORMAL",subject="Integrity",body="Original body")
+  with sqlite3.connect(self.fabric.database) as db:
+   db.execute("UPDATE coordination_messages SET body='Altered body' WHERE message_id='m-tamper-inbox'")
+  with self.assertRaisesRegex(CoordinationDenied,"integrity verification"):
+   self.fabric.inbox(token="b")
+
+ def test_identical_send_retry_rejects_tampered_persisted_message(self):
+  args=dict(token="a",message_id="m-tamper-replay",recipient_id="a",message_type="MESSAGE",
+   priority="NORMAL",subject="Integrity",body="Original body")
+  self.fabric.send(**args)
+  with sqlite3.connect(self.fabric.database) as db:
+   db.execute("UPDATE coordination_messages SET body='Altered body' WHERE message_id='m-tamper-replay'")
+  with self.assertRaisesRegex(CoordinationDenied,"integrity verification"):
+   self.fabric.send(**args)
+
+ def test_thread_rejects_evidence_reference_tampering(self):
+  self.fabric.send(token="a",message_id="m-tamper-thread",recipient_id="a",message_type="MESSAGE",
+   priority="NORMAL",subject="Integrity",body="Original body",evidence_refs=["evidence:original"],
+   correlation_id="thread-tamper")
+  with sqlite3.connect(self.fabric.database) as db:
+   db.execute("UPDATE coordination_messages SET evidence_json='[\\"evidence:forged\\"]' WHERE message_id='m-tamper-thread'")
+  with self.assertRaisesRegex(CoordinationDenied,"integrity verification"):
+   self.fabric.thread(token="a",correlation_id="thread-tamper")
+
  def test_metadata_only_ledger_and_body_size_limit(self):
   self.fabric.send(token="a",message_id="m-6",recipient_id="a",message_type="MESSAGE",priority="NORMAL",subject="Hi",body="secret body")
   event=self.ledger.list_events(limit=1)[0]
