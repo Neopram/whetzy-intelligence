@@ -48,7 +48,7 @@ class AcademyTests(unittest.TestCase):
         for i in range(count):
             mission=f"{prefix}-m-{i}";task=f"{prefix}-t-{i}";run=f"{prefix}-r-{i}"
             artifact=self.vault.put({"agent_id":learner,"task_id":task,"result":f"{prefix}-{i}"},
-                actor_id=learner,department=department,allowed_agents=[learner,assessor],data_class="INTERNAL")
+                actor_id=learner,department=department,allowed_agents=list(dict.fromkeys([learner,assessor])),data_class="INTERNAL")
             with sqlite3.connect(self.db) as db:
                 db.execute("INSERT INTO missions VALUES(?,?)",(mission,department))
                 db.execute("INSERT INTO task_queue VALUES(?,?,?,?,?)",(task,mission,department,learner,"COMPLETED"))
