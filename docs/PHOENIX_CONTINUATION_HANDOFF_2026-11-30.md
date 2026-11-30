@@ -128,3 +128,9 @@ Severity labels are priority gates, not claims of exploitability. PR proposals a
 - Corrected the synthetic FGT source-tamper test to reuse the existing database Owner signing-key fingerprint when issuing a separate FGT Owner session; the previous fixture used a different key against the same singleton key-state row.
 - Current PR #47 HEAD: `da7f95d751c0edfdda0da095db34380d1e111083`.
 - Auto-run `46386318929` again had two jobs with `runner_id=0`, blank runner names, empty steps and `BlobNotFound` logs. No tests/build steps ran; root cause remains unobservable.
+
+
+### PR #58 recovery binding and CI — 2026-11-30 11:02 Europe/Athens
+- Saved-plan detail recovery now also checks that each task payload's compartment equals the canonical plan compartment.
+- Current PR #58 HEAD: `dc656814f309dbc6f9f6c3fdf99cd4a950d5285f`.
+- Auto-run `46386694534` had both jobs with `runner_id=0`, blank runner names, empty steps and `BlobNotFound` logs. No tests/build steps ran; root cause remains unobservable.
