@@ -1,3 +1,53 @@
+# WI deployment and operations runbook — zero-cost-first decision (2026-11-30)
+
+> **Current authority / supersession notice:** This addendum supersedes the earlier Railway and Render cloud-hosting proposal in the historical sections below. The selected deployment target is the Owner's Windows computer, with Mission Control bound only to `127.0.0.1:8765`, a named Cloudflare Tunnel, and Cloudflare Access. No Render service, Railway WI service, Oracle VM, cloud database or paid infrastructure is part of the current deployment. Do not execute historical Railway/Render instructions unless a new explicit Owner decision replaces this baseline.
+
+## Current decision
+
+- **Target:** Owner Windows 10/11 x64 computer; local Python runtime; one SQLite writer.
+- **Public hostname:** `wi-console.whetzy.com`.
+- **Origin:** `http://127.0.0.1:8765` only. Do not bind Mission Control to LAN or `0.0.0.0`.
+- **Remote gateway:** Cloudflare Tunnel `wi-owner-windows`, UUID `2b9d3b79-ce02-4515-90a8-aed987c5fc99`.
+- **Cloudflare Access team:** `crimson-grass-964b`.
+- **Access application:** `WI Mission Control — Owner only`; app ID `e49dc2bc-9e31-4a1b-be11-d993a1321561`; audience `550c59b56a33f18c0287e2ffff3f17e3177a6d215d9347fa88f1c9cce244eadb`.
+- **Access policy:** configured Allow identity is `fgalindezt@gmail.com` (inferred from the connected account, not explicitly confirmed by the Owner); confirm this is the intended login email, then test Owner login and denial of a non-Owner identity. Session duration: 8 hours.
+- **Data:** local SQLite under `%LOCALAPPDATA%/WI/data`; daily local backup prepared at 03:00. Configure an independent encrypted/off-device backup separately.
+- **Cost target:** €0/month infrastructure. Existing domain registration is outside this hosting cost. No paid fallback or automatic upgrade.
+- **Availability:** the Owner PC must be powered on, signed in as needed for scheduled tasks, and connected to the Internet. This is not 24/7 cloud hosting.
+- **Activation:** RuntimeHost, workers, agents, model providers, research providers, wallets, live financial actions, payments and external publication remain disabled.
+
+## Actual external configuration checkpoint
+
+Cloudflare account inspection confirmed the `whetzy.com` zone is active. The Access application and Owner-only Allow policy were created, and the named tunnel was created. The tunnel ingress config was set to the loopback origin with origin-side Access JWT validation. The tunnel currently reports **inactive** because no local cloudflared connector has been installed/configured and started. No DNS record has been published yet. Do not report the hostname as live.
+
+The Render workspace was inspected and found empty. A Render Blueprint was drafted on a separate deployment branch but planning failed with `need_payment_info`; it created no services or charges. Render is not the selected target. The Blueprint is not approved and must not be applied. No Oracle Cloud resources were created.
+
+## Owner-side activation sequence
+
+1. Clone the approved WI repository revision to the Owner Windows PC and inspect the exact SHA. Do not use the unmerged PR/deployment branch as production code without passing the release gates.
+2. Run the existing Windows bootstrap:
+   ```powershell
+   .\scripts\setup_wi_windows.ps1 -InstallCloudflared
+   .\scripts\setup_wi_windows.ps1 -Start -PrivateTunnelOrigin "https://wi-console.whetzy.com"
+   ```
+   The first command installs the SHA-pinned cloudflared client; the second starts Mission Control in exact-origin local tunnel mode. Preserve the bootstrap Owner token in a password manager.
+3. Authenticate cloudflared to the Owner Cloudflare account and create/import the named tunnel credentials. Keep credentials under the current Windows user's protected profile; never commit them or paste tokens into chat.
+4. Generate the local tunnel config using `scripts/prepare_cloudflare_tunnel.ps1`, the tunnel UUID above, hostname, credential path, team name and exact Access AUD. The script enforces current-user ACLs, loopback origin, Host override and origin-side Access JWT validation.
+5. In Cloudflare, verify the self-hosted Access app domain and policy. Test Owner login succeeds and a different identity is denied. Confirm the Access app is enabled and no broader policy grants access.
+6. Only after local app and Access policy checks, create the DNS route for the tunnel. The DNS record must be a proxied CNAME to `<TUNNEL_UUID>.cfargotunnel.com`; do not create an A/AAAA record pointing at the Owner's residential IP.
+7. Start the tunnel with `scripts/run_cloudflare_tunnel.ps1` and the exact team/AUD, including `-AccessAppAndOwnerPolicyVerified` only after completing the checks. Verify remote HTTPS access, Owner-only enforcement, origin-side JWT validation and that the local origin is not reachable from another LAN device.
+8. Verify backup restore, SQLite integrity, event-ledger chain, startup/shutdown, restart recovery, exact-SHA tests and browser E2E before calling the system production-ready.
+
+## Stop conditions
+
+- If the Owner PC is offline, remote access is unavailable; do not describe the service as always-on.
+- If Cloudflare Access cannot authenticate or the non-owner negative test fails, do not publish DNS or run the tunnel.
+- If the local origin is not loopback-only, stop and correct it before exposing the hostname.
+- Never put Cloudflare tunnel credentials, Access secrets, Owner bootstrap token or session secret in Git, PR comments, logs or chat.
+- No Render/Oracle/Railway infrastructure provisioning without a new explicit decision and cost review.
+
+---
+
 # WI deployment and operations runbook — 2026-11-29
 
 **Purpose:** prepare a reproducible, private-first deployment for WI without activating autonomous workers, external providers, wallets, live financial execution or payment services.  
