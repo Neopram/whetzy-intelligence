@@ -462,15 +462,18 @@ def main(argv: list[str] | None = None) -> int:
             support = _load_support()
             paths = support["AppPaths"].resolve()
             report = support["collect_diagnostics"](paths, app_root=app_root())
-            target = support["write_diagnostic_report"](paths, report)
+            if args.report:
+                # A build smoke test must not mutate the user's %LOCALAPPDATA% profile.
+                # Write directly to the explicit destination; only interactive diagnostics
+                # persist reports under the WI profile.
+                target = Path(args.report).expanduser().resolve()
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+            else:
+                target = support["write_diagnostic_report"](paths, report)
             _console_print(json.dumps(report, indent=2, ensure_ascii=False))
             if args.support_bundle:
                 _console_print(f"Support bundle: {support['export_support_bundle'](paths, report)}")
-            if args.report:
-                destination = Path(args.report).expanduser().resolve()
-                destination.parent.mkdir(parents=True, exist_ok=True)
-                destination.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
-                _console_print(f"Report copy: {destination}")
             _console_print(f"Diagnostic report: {target}")
             return 0
         except Exception:
