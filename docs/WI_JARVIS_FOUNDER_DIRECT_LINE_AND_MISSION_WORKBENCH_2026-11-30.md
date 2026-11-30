@@ -76,7 +76,7 @@ No model provider, external research provider, Whetzy connector, wallet, payment
 - Coordination unit tests: configured FGT Owner can create a virtual JARVIS source message; non-FGT Owner and agent principals are denied, including an agent with cross-department messaging; non-`MESSAGE` types and cross-thread correlation are rejected.
 - Mission Control HTTP test: authenticated Owner can create and read back a JARVIS source message through the existing coordination route.
 - Mission Control HTTP integration: the standalone MissionContract route returns a source-verified but non-persisted proposal; the MissionPlan route verifies FGT identity and persists an inert plan with no queued tasks; non-FGT Owners are rejected; missing prepared services return 503. The test uses a test-double ExecutiveAuthority for route composition and the real MissionPlanDispatcher; it does not certify production RuntimeHost attachment or live ExecutiveAuthority behavior.
-- Explicit dispatch HTTP negative paths: non-FGT Owner is rejected and an unknown mission returns 404 without dispatch side effects. A positive dispatch with current independent skill evidence remains unexecuted.
+- Explicit dispatch HTTP coverage: non-FGT Owner is rejected and an unknown mission returns 404; a positive route integration uses synthetic KnowledgeRegistry skill evidence, queues two tasks, proves execution did not start, and verifies same-approval idempotent replay. Synthetic test evidence is not production qualification evidence.
 - FGT-only saved-plan list/detail reads verify the pending plan digest and proposal ledger evidence; a deliberate stored-plan tamper is rejected with HTTP 409.
 - Existing MissionContract and MissionPlan bridge tests continue to define the structured proposal and inert-plan behavior.
 
@@ -89,7 +89,7 @@ Tests are authored, NOT EXECUTED. No browser E2E or exact-SHA execution is claim
 3. Prove a prepared RuntimeHost without active workers returns a truthful 503 or queues work without starting execution.
 4. Verify dispatch qualification failure leaves no approval/queue side effects.
 5. Browser-test saved-plan recovery after reload and lost dispatch response, including the DISPATCHED idempotent-reconciliation path; backend read routes now provide digest/ledger-verified recovery data.
-6. Add a positive dispatch integration test using current independent skill evidence and verify browser E2E; standalone MissionContract, MissionPlan proposal, dispatch denial/unknown-plan, and saved-plan recovery HTTP paths now have test source.
+6. Replace synthetic qualification evidence with independently assessed, current skill evidence in an authorized environment and verify browser E2E for dispatch/recovery; standalone MissionContract, MissionPlan proposal, positive synthetic dispatch/idempotent replay, denial/unknown-plan, and saved-plan recovery HTTP paths now have test source.
 7. Do not label JARVIS as natural-language capable until a model/interpretation adapter, ambiguity workflow and independent held-out evaluation exist.
 
 **Disposition:** the workbench is a structured, human-authored proposal and approval interface. It closes part of the Founder provenance and UI gap, but does not close natural-language executive intelligence or end-to-end worker execution.
