@@ -1284,9 +1284,10 @@ class MissionControlHttpTests(unittest.TestCase):
             def __init__(self):self.calls=[]
             def fetch_file(self,*,repository,path,ref):
                 import hashlib
-                content="print('owner-observation')\\n"
+                content="print('owner-observation')\n"
                 encoded=content.encode("utf-8")
-                blob=hashlib.sha1(b"blob "+str(len(encoded)).encode("ascii")+b"\\0"+encoded).hexdigest()
+                # Git's blob header terminates with a single NUL byte.
+                blob=hashlib.sha1(b"blob "+str(len(encoded)).encode("ascii")+b"\0"+encoded).hexdigest()
                 self.calls.append((repository,path,ref))
                 return {"path":path,"content":content,"sha":blob}
         client=FakeGitHubClient()
