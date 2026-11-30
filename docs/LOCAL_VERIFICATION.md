@@ -76,6 +76,26 @@ Immediately before verification, compare `git rev-parse HEAD` with the live PR #
 
 The verifier's normal exit code 0 may still report `CORE_PASS_BROWSER_E2E_GAP`. To make missing browser E2E a hard gate, run `.\scripts\verify_wi.ps1 --require-browser-e2e`; on the current candidate this is expected to return exit code 3 until a Playwright dependency, config and browser test files are added and pass. Do not describe a core PASS as full E2E acceptance.
 
+## Candidate verification sequence — PR #47 then PR #58
+
+These two candidate branches are intentionally separate. PR #47 owns the canonical dispatcher idempotency/provenance changes; PR #58 owns the Mission Control/UI workbench and saved-plan recovery. Verify each exact live head independently before considering merge, in this order:
+
+```powershell
+# Start only after `git status --short --branch` confirms a clean tree.
+git fetch origin pull/47/head:refs/remotes/origin/pr-47
+git switch --detach refs/remotes/origin/pr-47
+git rev-parse HEAD
+.\scripts\verify_wi.ps1 --report .wi-verification\pr47.json
+
+# Switch only after recording the PR #47 report and confirming the checkout is clean.
+git fetch origin pull/58/head:refs/remotes/origin/pr-58
+git switch --detach refs/remotes/origin/pr-58
+git rev-parse HEAD
+.\scripts\verify_wi.ps1 --report .wi-verification\pr58.json
+```
+
+Compare each printed SHA with the live head SHA on its GitHub PR page immediately before running. A PR #47 PASS does not certify PR #58; each report must identify its own exact SHA. Keep both reports. Do not merge either PR based only on static review or authored tests. If #47 is merged first, refresh/rebase #58 onto the new main and repeat its exact-SHA verification before acceptance.
+
 ## Browser E2E status
 
 The current PR #58 candidate has no browser E2E harness configured: no Playwright dependency, config or `tests/e2e/` suite is present. The newly added governance, Academy transactional, artifact-review-grant and Mission Control HTTP tests are discovered by unittest, but remain unexecuted until the final local run. The verifier therefore distinguishes:
