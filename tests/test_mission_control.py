@@ -45,7 +45,9 @@ from wi.continuity import inspect_history
 from wi.ledger import EventLedger
 from wi.knowledge import KnowledgeStore
 from wi.whetzy_stewardship import WhetzyStewardship
-from wi.mission_control import Handler, attach_runtime_host
+from wi.whetzy_gateway import WhetzyGovernanceGateway
+from wi.whetzy_github_reader import WhetzyGitHubReadAdapter
+from wi.mission_control import Handler, attach_runtime_host, resolve_runtime_host_bootstrap_flags
 from wi.presence import PresenceService
 from wi.owner_auth import OwnerSessionAuthority, OwnerAuthenticationError
 from wi.profiles import ProfileStore
@@ -121,6 +123,30 @@ class HttpMailboxCipher:
             raise ValueError('invalid test ciphertext')
         return value[len(b'http-test:'):][::-1]
 
+
+class RuntimeHostBootstrapFlagTests(unittest.TestCase):
+    def test_runtime_host_and_whetzy_app_are_disabled_by_default(self):
+        result=resolve_runtime_host_bootstrap_flags({})
+        self.assertEqual(
+            {"prepare_runtime_host":False,"whetzy_github_app_opt_in":False},
+            result,
+        )
+
+    def test_whetzy_app_opt_in_requires_explicit_runtime_host_preparation(self):
+        with self.assertRaisesRegex(ValueError,"requires WI_PREPARE_RUNTIME_HOST=true"):
+            resolve_runtime_host_bootstrap_flags({"WI_ENABLE_WHETZY_GITHUB_APP":"true"})
+
+    def test_explicit_dormant_whetzy_app_opt_in_is_separate_from_default(self):
+        result=resolve_runtime_host_bootstrap_flags({
+            "WI_PREPARE_RUNTIME_HOST":"true",
+            "WI_ENABLE_WHETZY_GITHUB_APP":"true",
+        })
+        self.assertTrue(result["prepare_runtime_host"])
+        self.assertTrue(result["whetzy_github_app_opt_in"])
+
+    def test_invalid_runtime_host_environment_flag_fails_closed(self):
+        with self.assertRaisesRegex(ValueError,"explicit true/false"):
+            resolve_runtime_host_bootstrap_flags({"WI_PREPARE_RUNTIME_HOST":"sometimes"})
 
 class MissionControlHttpTests(unittest.TestCase):
     """Exercise the browser-facing API without requiring a browser or external service."""
@@ -1245,6 +1271,180 @@ class MissionControlHttpTests(unittest.TestCase):
             tasks = json.loads(response.read())
         self.assertEqual(tasks, [])
 
+
+    def test_fgt_owner_source_read_is_one_file_one_use_audited_and_not_ingested(self):
+        gateway=WhetzyGovernanceGateway(
+            self.database,owner_sessions=self.memory_owner_sessions,
+            runtime_sessions=self.agent_sessions,ledger=self.ledger,owner_id="FGT"
+        )
+        class FakeGitHubClient:
+            def __init__(self):self.calls=[]
+            def fetch_file(self,*,repository,path,ref):
+                import hashlib
+                content="print('owner-observation')\\n"
+                encoded=content.encode("utf-8")
+                blob=hashlib.sha1(b"blob "+str(len(encoded)).encode("ascii")+b"\\0"+encoded).hexdigest()
+                self.calls.append((repository,path,ref))
+                return {"path":path,"content":content,"sha":blob}
+        client=FakeGitHubClient()
+        reader=WhetzyGitHubReadAdapter(gateway=gateway,client=client)
+        self.server.runtime_host={"whetzy_governance_gateway":gateway,"whetzy_github_reader":reader}
+        payload={
+            "path":"backend/app/main.py",
+            "commit_sha":"ea3e11b59f472bb0e8842dd56ab1f740af5a4855",
+            "reason":"Review one backend entrypoint",
+        }
+        with self.request_json("/api/whetzy/source-read",payload,token=self.memory_owner_token) as response:
+            result=json.loads(response.read())
+        self.assertEqual("READ_COMPLETED",result["status"])
+        self.assertEqual("FGT",result["authorization"]["principal_id"])
+        self.assertEqual("owner_invoked",result["authorization"]["authorization_mode"])
+        self.assertFalse(result["model_ingestion_allowed"])
+        self.assertEqual([( "Neopram/whetzy","backend/app/main.py",payload["commit_sha"])],client.calls)
+        with sqlite3.connect(self.database) as db:
+            grant=db.execute("SELECT enabled,calls_used,max_calls,agent_id FROM whetzy_access_grants WHERE grant_id=?",
+                (result["grant_id"],)).fetchone()
+        self.assertEqual((0,1,1,"FGT"),grant)
+        events=self.ledger.list_events(limit=100,latest=True)
+        completed=next(e for e in events if e.event_type=="whetzy.source_read_completed" and e.correlation_id==result["request_id"])
+        self.assertEqual("FGT",completed.actor_id)
+        self.assertEqual("owner-session",completed.actor_version)
+
+    def test_fgt_owner_source_read_is_not_available_without_reader(self):
+        self.server.runtime_host={"whetzy_governance_gateway":object(),"whetzy_github_reader":None}
+        payload={"path":"backend/app/main.py","commit_sha":"ea3e11b59f472bb0e8842dd56ab1f740af5a4855","reason":"Review"}
+        with self.assertRaises(HTTPError) as unavailable:
+            self.request_json("/api/whetzy/source-read",payload,token=self.memory_owner_token)
+        self.assertEqual(503,unavailable.exception.code)
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(0,db.execute("SELECT COUNT(*) FROM whetzy_access_grants").fetchone()[0])
+
+    def test_non_fgt_owner_cannot_use_whetzy_source_read_route(self):
+        self.server.runtime_host={"whetzy_governance_gateway":object(),"whetzy_github_reader":object()}
+        payload={"path":"backend/app/main.py","commit_sha":"ea3e11b59f472bb0e8842dd56ab1f740af5a4855","reason":"Review"}
+        with self.assertRaises(HTTPError) as denied:
+            self.request_json("/api/whetzy/source-read",payload,token=self.owner_session)
+        self.assertEqual(403,denied.exception.code)
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(0,db.execute("SELECT COUNT(*) FROM whetzy_access_grants").fetchone()[0])
+
+    def test_whetzy_owner_source_read_rejects_path_traversal_before_grant_creation(self):
+        gateway=WhetzyGovernanceGateway(
+            self.database,owner_sessions=self.memory_owner_sessions,
+            runtime_sessions=self.agent_sessions,ledger=self.ledger,owner_id="FGT"
+        )
+        class NeverFetch:
+            def fetch_file(self,**kwargs):raise AssertionError("GitHub must not be called for a denied path")
+        reader=WhetzyGitHubReadAdapter(gateway=gateway,client=NeverFetch())
+        self.server.runtime_host={"whetzy_governance_gateway":gateway,"whetzy_github_reader":reader}
+        payload={"path":"../.env","commit_sha":"ea3e11b59f472bb0e8842dd56ab1f740af5a4855","reason":"Review"}
+        with self.assertRaises(HTTPError) as denied:
+            self.request_json("/api/whetzy/source-read",payload,token=self.memory_owner_token)
+        self.assertEqual(400,denied.exception.code)
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(0,db.execute("SELECT COUNT(*) FROM whetzy_access_grants").fetchone()[0])
+
+    def test_whetzy_source_read_failure_revokes_grant_and_withholds_content(self):
+        gateway=WhetzyGovernanceGateway(
+            self.database,owner_sessions=self.memory_owner_sessions,
+            runtime_sessions=self.agent_sessions,ledger=self.ledger,owner_id="FGT"
+        )
+        class FailingGitHubClient:
+            def __init__(self):self.calls=0
+            def fetch_file(self,**kwargs):
+                self.calls+=1
+                raise RuntimeError("synthetic upstream failure")
+        client=FailingGitHubClient()
+        reader=WhetzyGitHubReadAdapter(gateway=gateway,client=client)
+        self.server.runtime_host={"whetzy_governance_gateway":gateway,"whetzy_github_reader":reader}
+        payload={
+            "path":"backend/app/main.py",
+            "commit_sha":"ea3e11b59f472bb0e8842dd56ab1f740af5a4855",
+            "reason":"Verify safe failure handling",
+        }
+        with self.assertRaises(HTTPError) as failed:
+            self.request_json("/api/whetzy/source-read",payload,token=self.memory_owner_token)
+        self.assertEqual(502,failed.exception.code)
+        self.assertEqual(1,client.calls)
+        with sqlite3.connect(self.database) as db:
+            grant=db.execute(
+                "SELECT enabled,calls_used,max_calls,agent_id,revoked_at FROM whetzy_access_grants"
+            ).fetchone()
+        self.assertEqual((0,1,1,"FGT"),grant[:4])
+        self.assertTrue(grant[4])
+        events=self.ledger.list_events(limit=100,latest=True)
+        self.assertTrue(any(e.event_type=="whetzy.source_read_rejected" for e in events))
+        self.assertFalse(any(e.event_type=="whetzy.source_read_completed" for e in events))
+
+    def test_whetzy_source_read_rejects_malformed_and_ambiguous_http_payloads(self):
+        gateway=WhetzyGovernanceGateway(
+            self.database,owner_sessions=self.memory_owner_sessions,
+            runtime_sessions=self.agent_sessions,ledger=self.ledger,owner_id="FGT"
+        )
+        class NeverFetch:
+            def fetch_file(self,**kwargs):
+                raise AssertionError("Rejected HTTP payload must not reach GitHub")
+        reader=WhetzyGitHubReadAdapter(gateway=gateway,client=NeverFetch())
+        self.server.runtime_host={"whetzy_governance_gateway":gateway,"whetzy_github_reader":reader}
+        valid={
+            "path":"backend/app/main.py",
+            "commit_sha":"ea3e11b59f472bb0e8842dd56ab1f740af5a4855",
+            "reason":"Review one backend entrypoint",
+        }
+        valid_json=json.dumps(valid,separators=(",",":")).encode("utf-8")
+        cases=[
+            (b'{"path":', "application/json", 400, "malformed JSON"),
+            (b'{"path":"backend/app/main.py","path":"backend/app/other.py","commit_sha":"ea3e11b59f472bb0e8842dd56ab1f740af5a4855","reason":"Review"}', "application/json", 400, "duplicate key"),
+            (json.dumps({**valid,"unexpected":"field"}).encode("utf-8"), "application/json", 400, "unknown field"),
+            (valid_json, "text/plain", 415, "wrong content type"),
+            (b"x"*4001, "application/json", 400, "oversized body"),
+        ]
+        with sqlite3.connect(self.database) as db:
+            before_grants=db.execute("SELECT COUNT(*) FROM whetzy_access_grants").fetchone()[0]
+        for body,content_type,expected_status,label in cases:
+            with self.subTest(case=label):
+                request=Request(
+                    self.base+"/api/whetzy/source-read",data=body,method="POST",
+                    headers={"Authorization":"Bearer "+self.memory_owner_token,
+                             "Content-Type":content_type,"Origin":self.base}
+                )
+                with self.assertRaises(HTTPError) as rejected:
+                    urlopen(request,timeout=3)
+                self.assertEqual(expected_status,rejected.exception.code)
+        with sqlite3.connect(self.database) as db:
+            after_grants=db.execute("SELECT COUNT(*) FROM whetzy_access_grants").fetchone()[0]
+        self.assertEqual(before_grants,after_grants)
+
+    def test_whetzy_http_namespace_rejects_posts_before_generic_message_dispatch(self) -> None:
+        payload = {
+            "recipient_id": "test-agent",
+            "subject": "must not fall through from Whetzy namespace",
+            "body": "Whetzy namespace POST attempt",
+        }
+        with sqlite3.connect(self.database) as db:
+            before = {
+                "events": db.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0],
+                "messages": db.execute("SELECT COUNT(*) FROM coordination_messages").fetchone()[0],
+            }
+
+        expected_statuses = {
+            "/api/whetzy": 405,
+            "/api/whetzy/summary": 405,
+            "/api/whetzy/not-a-route": 405,
+            "/api/unsupported/route": 405,
+        }
+        for endpoint, expected_status in expected_statuses.items():
+            with self.subTest(endpoint=endpoint):
+                with self.assertRaises(HTTPError) as raised:
+                    self.request_json(endpoint, payload, token=self.owner_session)
+                self.assertEqual(expected_status, raised.exception.code)
+
+        with sqlite3.connect(self.database) as db:
+            after = {
+                "events": db.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0],
+                "messages": db.execute("SELECT COUNT(*) FROM coordination_messages").fetchone()[0],
+            }
+        self.assertEqual(before, after)
 
     def test_whetzy_stewardship_endpoints_are_read_only_and_empty_by_default(self) -> None:
         with self.request("/api/whetzy/summary",headers={"Authorization":"Bearer "+self.owner_session}) as response:
