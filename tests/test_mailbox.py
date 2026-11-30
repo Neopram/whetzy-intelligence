@@ -62,6 +62,29 @@ class AgentMailboxTests(unittest.TestCase):
         self.assertEqual(self.mailbox.list_inbox(recipient_token=self.tokens["researcher"])[0]["message_id"],
                          response["message_id"])
 
+    def test_send_revalidates_live_session_inside_commit_transaction(self):
+        original_verify = self.sessions.verify
+        calls = 0
+
+        def revoke_after_preflight(token, *, _connection=None):
+            nonlocal calls
+            result = original_verify(token, _connection=_connection)
+            calls += 1
+            if calls == 1:
+                # Simulate revocation after preflight but before BEGIN IMMEDIATE.
+                self.sessions.revoke_session(token)
+            return result
+
+        with patch.object(self.sessions, "verify", side_effect=revoke_after_preflight):
+            with self.assertRaises(RuntimeDenied):
+                self.send("revocation-race")
+
+        with sqlite3.connect(self.database) as db:
+            persisted = db.execute(
+                "SELECT COUNT(*) FROM agent_messages WHERE idempotency_key='revocation-race'"
+            ).fetchone()[0]
+        self.assertEqual(0, persisted)
+
     def test_send_is_idempotent_across_different_clock_times(self):
         first = self.send("stable-key")
         replay = self.send("stable-key")
