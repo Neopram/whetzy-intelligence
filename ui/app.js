@@ -2011,9 +2011,12 @@ $("jarvis-plan-dispatch")?.addEventListener("click",async()=>{
   });
   $("jarvis-plan-result").textContent=JSON.stringify({proposal:result,dispatch:dispatched},null,2);
   if(dispatched.dispatched===true&&dispatched.status==="QUEUED"){
+   const currentMissionState=dispatched.mission_status
+    ?" Current mission: "+dispatched.mission_status+". Task states: "+Object.entries(dispatched.task_status_counts||{}).map(([status,count])=>status+"="+count).join(", ")+"."
+    :"";
    $("jarvis-plan-status").textContent=(dispatched.idempotent_replay===true||isRecovery)
-    ?"Canonical dispatch confirmed · the existing queue result was reconciled idempotently. Workers/runtime were not started by this action."
-    :"FGT approval recorded · tasks queued. Workers/runtime were not started; execution is still a separate operational step.";
+    ?"Canonical dispatch record confirmed · existing queue evidence reconciled idempotently. Workers/runtime were not started by this action."+currentMissionState
+    :"FGT approval recorded · tasks queued. Workers/runtime were not started; execution is still a separate operational step."+currentMissionState;
    jarvisMissionPlan=null;
    ["jarvis-founder-request-id","jarvis-contract-json","jarvis-tasks-json"].forEach(id=>$(id).readOnly=false);
    $("jarvis-plan-propose").disabled=true;
