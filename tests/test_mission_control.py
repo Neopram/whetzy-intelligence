@@ -1,6 +1,7 @@
 """HTTP contract tests for the read-only, loopback WI Headquarters prototype."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sqlite3
