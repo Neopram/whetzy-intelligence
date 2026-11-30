@@ -46,13 +46,16 @@ class MarketplaceDeliverableAssurance:
    CREATE TRIGGER IF NOT EXISTS marketplace_disputes_no_delete
    BEFORE DELETE ON marketplace_disputes BEGIN SELECT RAISE(ABORT,'disputes immutable'); END;
    """)
- def _owner(self,token):
-  ident=self.owner_sessions.verify(token)
+ def _owner(self,token,*,_connection):
+  if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
+   raise PermissionError("An active caller-owned Owner transaction is required")
+  ident=self.owner_sessions.verify(token,_connection=_connection)
   if getattr(ident,"owner_id",None)!=self.owner_id: raise PermissionError("FGT Owner authorization required")
  def list_assurance(self,*,owner_session,limit=50):
-  self._owner(owner_session)
   if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200: raise MarketplaceAssuranceError("limit must be 1..200")
   with sqlite3.connect(self.database) as db:
+   db.execute("BEGIN")
+   self._owner(owner_session,_connection=db)
    db.row_factory=sqlite3.Row
    submissions=db.execute("SELECT submission_id,job_id,provider_id,capability_id,submission_ref,artifact_sha256,evidence_refs_json,status,recorded_by,recorded_at FROM marketplace_submissions ORDER BY recorded_at DESC LIMIT ?",(limit,)).fetchall()
    result=[]
@@ -63,7 +66,7 @@ class MarketplaceDeliverableAssurance:
     result.append(item)
   return {"submissions":result,"acceptance":"NOT_GRANTED_BY_REVIEW_ALONE","payments":"DISABLED"}
  def record_submission(self,*,owner_session,job_id,submission_ref,artifact_sha256,evidence_refs):
-  self._owner(owner_session);submission_ref=_ref(submission_ref,"Submission evidence reference")
+  submission_ref=_ref(submission_ref,"Submission evidence reference")
   if not isinstance(artifact_sha256,str) or len(artifact_sha256)!=64 or any(c not in "0123456789abcdef" for c in artifact_sha256):
    raise MarketplaceAssuranceError("Artifact digest must be lowercase SHA-256")
   if not isinstance(evidence_refs,list) or not 1<=len(evidence_refs)<=20: raise MarketplaceAssuranceError("1..20 submission evidence references required")
@@ -71,6 +74,7 @@ class MarketplaceDeliverableAssurance:
   sid="sub-"+uuid.uuid4().hex;now=_now()
   with sqlite3.connect(self.database) as db:
    db.execute("BEGIN IMMEDIATE")
+   self._owner(owner_session,_connection=db)
    job=db.execute("SELECT provider_id,capability_id,status FROM marketplace_job_contracts WHERE job_id=?",(job_id,)).fetchone()
    if not job: raise MarketplaceAssuranceError("Unknown marketplace job")
    if job[2]!="ACTIVE": raise MarketplaceAssuranceError("Submission blocked: marketplace job is not ACTIVE; no provider work has been authorized")
@@ -109,11 +113,12 @@ class MarketplaceDeliverableAssurance:
   return {"submission_id":submission_id,"reviewer_agent_id":reviewer,"decision":decision,
    "acceptance":"NOT_GRANTED","payment":"DISABLED"}
  def open_dispute(self,*,owner_session,submission_id,category,reason,evidence_ref):
-  self._owner(owner_session)
   if not isinstance(category,str) or category not in {"QUALITY","SCOPE","IP_RIGHTS","PRIVACY","INTEGRITY","DEADLINE","OTHER"}:
    raise MarketplaceAssuranceError("Unsupported dispute category")
   reason=_ref(reason,"Dispute reason");evidence=_ref(evidence_ref,"Dispute evidence");did="dis-"+uuid.uuid4().hex;now=_now()
   with sqlite3.connect(self.database) as db:
+   db.execute("BEGIN IMMEDIATE")
+   self._owner(owner_session,_connection=db)
    row=db.execute("SELECT status FROM marketplace_submissions WHERE submission_id=?",(submission_id,)).fetchone()
    if not row: raise MarketplaceAssuranceError("Unknown submission")
    db.execute("INSERT INTO marketplace_disputes VALUES(?,?,?,?,?,'OPEN',NULL,NULL,NULL,?,NULL)",
@@ -122,12 +127,12 @@ class MarketplaceDeliverableAssurance:
     (str(uuid.uuid4()),did,self.owner_id,"DISPUTE_OPENED",evidence,json.dumps({"submission_id":submission_id,"category":category},sort_keys=True),now))
   return {"dispute_id":did,"status":"OPEN","resolution":"PENDING_FGT_DECISION"}
  def resolve_dispute(self,*,owner_session,dispute_id,resolution,evidence_ref,rationale):
-  self._owner(owner_session)
   if not isinstance(resolution,str) or resolution not in {"UPHOLD","REJECT","REQUIRE_REWORK","CLOSE_NO_FINDING"}:
    raise MarketplaceAssuranceError("Unsupported dispute resolution")
   evidence=_ref(evidence_ref,"Resolution evidence");rationale=_ref(rationale,"Resolution rationale");now=_now()
   with sqlite3.connect(self.database) as db:
    db.execute("BEGIN IMMEDIATE")
+   self._owner(owner_session,_connection=db)
    row=db.execute("SELECT status FROM marketplace_disputes WHERE dispute_id=?",(dispute_id,)).fetchone()
    if not row or row[0]!="OPEN": raise MarketplaceAssuranceError("Dispute is unknown or already resolved")
    db.execute("UPDATE marketplace_disputes SET status='RESOLVED',resolution=?,resolution_evidence_ref=?,resolved_by=?,resolved_at=? WHERE dispute_id=?",
