@@ -411,7 +411,8 @@ def collect_diagnostics(
          else "FAIL", "detail": database["status"]},
         {"id": "mission_control", "status": "PASS" if health["status"] == "HEALTHY"
          else "PENDING", "detail": health["status"]},
-        {"id": "loopback_port", "status": "PASS", "detail": "WI responding" if health["status"] == "HEALTHY"
+        {"id": "loopback_port", "status": "PASS" if (port_free or health["status"] == "HEALTHY") else "FAIL",
+         "detail": "WI responding" if health["status"] == "HEALTHY"
          else ("FREE" if port_free else "BUSY; identify listener before starting WI")},
         {"id": "cloudflared", "status": "PASS" if cloudflared else "OPTIONAL",
          "detail": "Installed" if cloudflared else "Not installed (remote access is optional)"},

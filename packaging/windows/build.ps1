@@ -69,8 +69,17 @@ try {
 
     if (-not $SkipInstaller) {
         $ISCC = Get-Command ISCC.exe -ErrorAction SilentlyContinue
-        if ($ISCC) {
-            & $ISCC.Source (Join-Path $PSScriptRoot "installer\WI.iss")
+        if (-not $ISCC) {
+            $ISCCCandidates = @(
+                (Join-Path $env:ProgramFiles "Inno Setup 6\ISCC.exe"),
+                (Join-Path ([Environment]::GetEnvironmentVariable("ProgramFiles(x86)")) "Inno Setup 6\ISCC.exe")
+            )
+            $ISCCPath = $ISCCCandidates | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) } | Select-Object -First 1
+        } else {
+            $ISCCPath = $ISCC.Source
+        }
+        if ($ISCCPath) {
+            & $ISCCPath (Join-Path $PSScriptRoot "installer\WI.iss")
             if ($LASTEXITCODE -ne 0) { throw "Inno Setup could not generate WI-Setup.exe." }
         } elseif ($RequireInstaller) {
             throw "Inno Setup Compiler (ISCC.exe) is required but was not found."
