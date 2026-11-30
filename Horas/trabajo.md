@@ -760,3 +760,28 @@ Actions run `46322420282` for `main@fb911f8` completed with both jobs failing be
 **Regression authored:** self-assessment by the authenticated reviewer must leave the task in `AWAITING_REVIEW`, keep the submission `PENDING`, append no acceptance event and preserve a valid ledger chain.
 
 **Verification:** tests authored, NOT EXECUTED. No acceptance percentage, security certification or production status is promoted. Main is unchanged; candidate remains an unmerged review branch.
+
+## 30. Mission proposal idempotency — 2026-11-30
+
+**Base:** `main@d9b7c076606086d26bfb819629fb058b9ece387a`  
+**Branch:** `fix/wi-mission-proposal-idempotency-2026-11-30`  
+**Scope:** WI internal mission proposal lifecycle only. No Whetzy repository changes, external source access, runtime activation, worker/provider enablement or deployment.
+
+### Finding
+
+The JARVIS contract bridge derives a deterministic mission ID from the Founder request ID and proposal digest. However, the canonical `MissionPlanDispatcher.propose()` rejected every existing mission ID, including an exact retry after a successful proposal whose response may have been lost. The documented idempotency requirement was therefore not implemented at the persistence boundary.
+
+### Implemented on review branch
+
+- Exact retries of an unchanged `AWAITING_APPROVAL` mission plan return the existing proposal with `idempotent_replay=true`.
+- Replay requires both mission and plan rows, same Owner/department, unchanged mission title/acceptance projection, canonical plan JSON and SHA-256, no approval/dispatch advancement, no queued tasks, one exact Owner proposal event, matching task count/order and contract/Founder provenance, and a valid full EventLedger chain.
+- Partial records, changed content, altered mission projections, unexpected queued work, duplicate/mismatched proposal events and invalid ledger evidence fail closed.
+- Added regression tests for exact retry, changed-content mission-ID collision and duplicate proposal-event evidence.
+- Updated the JARVIS bridge contract documentation.
+
+### Verification truth
+
+- Source and tests are committed on the review branch; static inspection only.
+- Tests are AUTHORED / NOT EXECUTED. GitHub-hosted CI is not evidence unless jobs actually start; main run `46322649688` and this PR run `46323079027` both failed before steps with `runner_id=0`, blank runner names and empty step arrays.
+- No acceptance control, functional coverage percentage or production status is promoted.
+- PR remains Draft/unmerged pending exact-SHA execution and review.
