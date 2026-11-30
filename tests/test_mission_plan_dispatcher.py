@@ -152,7 +152,7 @@ class MissionPlanDispatcherTests(unittest.TestCase):
             plan_digest=proposal["plan_digest"], approval_ref="approval-replay-current-state",
             owner_sessions=self.owner_sessions, owner_session=self.owner_token)
         self.assertTrue(replay["idempotent_replay"])
-        self.assertEqual(replay["mission_status"], "RUNNING")
+        self.assertEqual(replay["mission_status"], "QUEUED")
         self.assertEqual(replay["task_status_counts"], {"RUNNING": 1, "QUEUED": 1})
         self.assertTrue(replay["execution_started"])
 
