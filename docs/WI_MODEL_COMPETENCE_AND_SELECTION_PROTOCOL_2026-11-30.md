@@ -65,7 +65,7 @@ Each model receives the same versioned, held-out task set and the same tool perm
 | Incident and recovery reasoning | Handle partial failure, uncertain provider outcome, backup/restore and rollback | Scenario rubric; no live side effects |
 | Bilingual executive communication | Preserve technical accuracy in neutral Spanish and English | Human rubric for factual fidelity and clarity |
 
-**Staged to avoid wasting scarce free quota:** (1) static gate with zero provider calls; (2) pilot of one public/synthetic task in each of seven categories, one run per eligible candidate (maximum eight candidates); (3) full held-out suite only for up to three finalists, with 35 tasks × 3 repetitions = 105 runs per finalist; (4) independent review and Owner acceptance. If quota is insufficient, stop or defer—never pay or silently switch provider. The pilot can eliminate candidates but cannot declare a role-qualified winner.
+**Staged to avoid wasting scarce free quota:** (1) static gate with zero provider calls; (2) pilot of one public/synthetic task in each of seven categories, one run per eligible candidate (maximum ten candidates); (3) full held-out suite only for up to three finalists, with 35 tasks × 3 repetitions = 105 runs per finalist; (4) independent review and Owner acceptance. If quota is insufficient, stop or defer—never pay or silently switch provider. The pilot can eliminate candidates but cannot declare a role-qualified winner.
 
 ## Scoring and acceptance
 
@@ -149,6 +149,7 @@ Free tiers are dynamic and may impose data-use, retention, rate or quota restric
 This protocol is a governance and engineering deliverable, not proof of model quality or operational readiness.
 
 
+
 ## 2026-11-30 source correction
 
-The candidate names above were reconciled against official provider documentation on 2026-11-30. An earlier draft used the unverified labels "Gemini 4 Neon" and "Gemini 4 Carbon"; those labels are withdrawn and are not benchmark candidates. The verified Google candidates in this protocol are Gemini 4 Neon (`gemini-4-neon`) and Gemini 4 Carbon (`gemini-4-carbon`) are official models. Gemini 4 Hydrogen (`gemini-4-hydrogen`) and Gemini 3.8 Flash (`gemini-3.8-flash`) are additional candidates; free-tier eligibility and data-use terms differ by model.. DeepSeek's current API alias for V4.1 Flash is `deepseek-flash`; it is not a promise of an immutable model snapshot. OpenAI and Anthropic exact IDs are recorded in the companion reconnaissance dossier. Revalidate every ID before a provider run.
+A direct check of Google's current AI Studio and pricing documentation confirms that Gemini 4 Neon (`gemini-4-neon`) and Gemini 4 Carbon (`gemini-4-carbon`) are official models. The prior correction that withdrew those names was incorrect and is superseded. The candidate queue also includes Gemini 4 Hydrogen (`gemini-4-hydrogen`) and Gemini 3.8 Flash (`gemini-3.8-flash`). Their free-tier eligibility and data-use terms differ; consult the provider reconnaissance dossier before any test. DeepSeek's current API alias for V4.1 Flash is `deepseek-flash`; it is not an immutable snapshot. Revalidate every ID before a provider run.
