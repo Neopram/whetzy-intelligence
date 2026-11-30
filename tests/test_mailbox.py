@@ -185,7 +185,7 @@ class AgentMailboxTests(unittest.TestCase):
                        (message['message_id'],))
         future = datetime.now(timezone.utc) + timedelta(days=8)
         self.assertEqual(self.mailbox.retention_sweep_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token,now=future), 1)
-        self.assertEqual(self.mailbox.retention_sweep(now=future), 0)
+        self.assertEqual(self.mailbox.retention_sweep_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token,now=future), 0)
         with sqlite3.connect(self.database) as db:
             subject, body, erased = db.execute(
                 'SELECT subject,body,payload_erased_at FROM agent_messages WHERE message_id=?',
@@ -256,13 +256,15 @@ class AgentMailboxTests(unittest.TestCase):
 
 
     def test_owner_retention_preview_is_read_only_and_bounded(self):
-        sent=self.send("retention-preview")
+        sent=self.mailbox.send(sender_token=self.tokens["researcher"],recipient_id="reviewer",
+            subject="Retention preview",body="Payload remains encrypted until expiry.",
+            idempotency_key="retention-preview",ttl_seconds=60)
         with sqlite3.connect(self.database) as db:
-            db.execute("UPDATE agent_messages SET status='EXPIRED',expires_at='2020-01-01T00:00:00Z' WHERE message_id=?",
+            db.execute("UPDATE agent_messages SET status='EXPIRED' WHERE message_id=?",
                        (sent["message_id"],))
-        from datetime import datetime, timezone
+        from datetime import datetime, timezone, timedelta
         preview=self.mailbox.retention_preview_authenticated(owner_sessions=self.owner_sessions,
-            owner_session=self.owner_token,now=datetime(2026,11,25,tzinfo=timezone.utc),limit=1)
+            owner_session=self.owner_token,now=datetime.now(timezone.utc)+timedelta(hours=1),limit=1)
         self.assertEqual(preview["payloads_eligible"],1)
         self.assertEqual(preview["payloads_in_next_batch"],1)
         self.assertTrue(preview["read_only"])
@@ -303,11 +305,11 @@ class AgentMailboxTests(unittest.TestCase):
         self.assertEqual(response["correlation_id"],"wi-task:task-1")
 
     def test_task_linked_message_rejects_unknown_task_and_unqualified_recipient(self):
+        self._create_task("task-2")
         with self.assertRaises(MailboxError):
             self.mailbox.send(sender_token=self.tokens["researcher"],recipient_id="reviewer",
                 subject="Unknown task",body="No task record.",idempotency_key="unknown-task",
                 task_id="missing-task")
-        self._create_task("task-2")
         with self.assertRaises(RuntimeDenied):
             self.mailbox.send(sender_token=self.tokens["researcher"],recipient_id="finance",
                 subject="Out of scope",body="No finance task grant.",idempotency_key="wrong-recipient",
