@@ -1346,6 +1346,38 @@ class MissionControlHttpTests(unittest.TestCase):
         with sqlite3.connect(self.database) as db:
             self.assertEqual(0,db.execute("SELECT COUNT(*) FROM whetzy_access_grants").fetchone()[0])
 
+    def test_whetzy_source_read_failure_revokes_grant_and_withholds_content(self):
+        gateway=WhetzyGovernanceGateway(
+            self.database,owner_sessions=self.memory_owner_sessions,
+            runtime_sessions=self.agent_sessions,ledger=self.ledger,owner_id="FGT"
+        )
+        class FailingGitHubClient:
+            def __init__(self):self.calls=0
+            def fetch_file(self,**kwargs):
+                self.calls+=1
+                raise RuntimeError("synthetic upstream failure")
+        client=FailingGitHubClient()
+        reader=WhetzyGitHubReadAdapter(gateway=gateway,client=client)
+        self.server.runtime_host={"whetzy_governance_gateway":gateway,"whetzy_github_reader":reader}
+        payload={
+            "path":"backend/app/main.py",
+            "commit_sha":"ea3e11b59f472bb0e8842dd56ab1f740af5a4855",
+            "reason":"Verify safe failure handling",
+        }
+        with self.assertRaises(HTTPError) as failed:
+            self.request_json("/api/whetzy/source-read",payload,token=self.memory_owner_token)
+        self.assertEqual(502,failed.exception.code)
+        self.assertEqual(1,client.calls)
+        with sqlite3.connect(self.database) as db:
+            grant=db.execute(
+                "SELECT enabled,calls_used,max_calls,agent_id,revoked_at FROM whetzy_access_grants"
+            ).fetchone()
+        self.assertEqual((0,1,1,"FGT"),grant[:4])
+        self.assertTrue(grant[4])
+        events=self.ledger.list_events(limit=100,latest=True)
+        self.assertTrue(any(e.event_type=="whetzy.source_read_rejected" for e in events))
+        self.assertFalse(any(e.event_type=="whetzy.source_read_completed" for e in events))
+
     def test_whetzy_source_read_rejects_malformed_and_ambiguous_http_payloads(self):
         gateway=WhetzyGovernanceGateway(
             self.database,owner_sessions=self.memory_owner_sessions,
