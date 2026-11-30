@@ -782,7 +782,11 @@ class TaskScheduler:
                 payload={"decision":decision,"evidence_refs":evidence_refs,
                          "uncertain_side_effects_disposition":uncertain_side_effects_disposition,
                          "automatic_replay":False,"automatic_execution":False})
-        return self.get(task_id) | {"event_id": event.event_id}
+        return self.get(task_id) | {
+            "event_id": event.event_id,
+            "automatic_replay": False,
+            "automatic_execution": False,
+        }
 
     def _get(self, task_id: str, *, include_lease_token: bool = False) -> dict[str, Any]:
         with sqlite3.connect(self.database) as db:
