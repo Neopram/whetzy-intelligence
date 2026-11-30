@@ -21,43 +21,43 @@
   "candidates": [
     {
       "lab": "Anthropic",
-      "model": "Claude Opus 5.5",
+      "model": "Claude Opus 5.5 (claude-opus-5-5)",
       "status": "DISCOVERY_ONLY",
       "provider_access_verified": false
     },
     {
       "lab": "Anthropic",
-      "model": "Claude Fable 5.2",
+      "model": "Claude Fable 5.2 (claude-fable-5-2)",
       "status": "DISCOVERY_ONLY",
       "provider_access_verified": false
     },
     {
       "lab": "Google",
-      "model": "Gemini 4 Neon",
+      "model": "Gemini 3.8 Flash (gemini-3.8-flash)",
       "status": "DISCOVERY_ONLY",
       "provider_access_verified": false
     },
     {
       "lab": "Google",
-      "model": "Gemini 4 Carbon",
+      "model": "Gemini 3.1 Pro Preview (gemini-3.1-pro-preview)",
       "status": "DISCOVERY_ONLY",
       "provider_access_verified": false
     },
     {
       "lab": "OpenAI",
-      "model": "GPT-6.2 Astra",
+      "model": "GPT-6.2 Astra (gpt-6.2-astra)",
       "status": "DISCOVERY_ONLY",
       "provider_access_verified": false
     },
     {
       "lab": "OpenAI",
-      "model": "GPT-6.2 Sol",
+      "model": "GPT-6.2 Sol (gpt-6.2-sol)",
       "status": "DISCOVERY_ONLY",
       "provider_access_verified": false
     },
     {
       "lab": "DeepSeek",
-      "model": "DeepSeek V4.1 Flash",
+      "model": "DeepSeek V4.1 Flash (deepseek-flash)",
       "status": "DISCOVERY_ONLY",
       "provider_access_verified": false
     },
