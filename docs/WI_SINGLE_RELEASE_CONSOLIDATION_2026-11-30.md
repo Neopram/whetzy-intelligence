@@ -140,3 +140,19 @@ PR #10 remains deliberately excluded pending separate ancestry and unique-change
 6. Keep RuntimeHost, workers, principals, model providers, Whetzy external credentials, wallets, finance execution, payments and publication disabled until separate gates are approved.
 
 **Truth boundary:** tests remain AUTHORED / NOT EXECUTED. No exact-SHA PASS, browser E2E, migration/recovery PASS, real Whetzy connection/read, runtime activation or deployment is claimed.
+
+
+### Historical PR #10 review — excluded as a stale implementation stack
+
+PR #10 (`feature/agent-runtime-execution-kernel`) was reviewed rather than imported wholesale:
+
+- It contains 62 commits, is 26 commits behind current `main`, and its recorded base is the older `bb51d49097b9f0c00734f32b4b05570a9b5349ec`.
+- Its current comparison lists 26 changed paths. Every listed path already exists in current `main`; no unique new path was identified.
+- The seven primary source files inspected (`runtime.py`, `owner_auth.py`, `providers.py`, `reconciliation.py`, `scheduler.py`, `missions.py`, `policy.py`) all contain the PR #10 function names in the current-main implementation, except the old private `PolicyEngine._record` helper, which no longer exists as a method in the newer transactional policy implementation. Current-main versions are materially larger and have additional APIs/guards.
+- Test-name comparison: all PR #10 tests from runtime, scheduler, providers, reconciliation and missions are present by name in current main. Three older test names do not have a direct name match in the current suites:
+  - `test_r3_requires_exact_action_approval`
+  - `test_tampered_unknown_and_wrong_audience_tokens_are_rejected`
+  - `test_health_reports_read_only_runtime_state`
+- These three legacy assertions remain a **coverage review backlog**. They were not copied blindly because the PR #10 fixtures and implementation predate the later Owner/runtime/policy contracts. Their intent must be mapped to current test contracts before adding new regressions.
+
+**Disposition:** PR #10 is superseded as an implementation branch and is not included in the release candidate. This is not a claim that every historical test intent has been independently re-proven. Its source history remains available in the closed PR; no old source file was copied over current main or the release branch.
