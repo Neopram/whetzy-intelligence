@@ -48,13 +48,25 @@ try {
         throw "Packaged diagnostic smoke test failed."
     }
 
+    $SourceCommit = $env:WI_SOURCE_COMMIT
+    if (-not $SourceCommit) {
+        $Git = Get-Command git -ErrorAction SilentlyContinue
+        if ($Git) {
+            $DetectedCommit = & $Git.Source rev-parse HEAD 2>$null
+            if ($LASTEXITCODE -eq 0 -and $DetectedCommit) {
+                $SourceCommit = $DetectedCommit.Trim()
+            }
+        }
+    }
+    if (-not $SourceCommit) { $SourceCommit = "UNAVAILABLE_SOURCE_ARCHIVE" }
+
     $Manifest = [ordered]@{
         product = "Whetzy Intelligence Desktop"
         version = "0.1.0-alpha.1"
         target = "Windows x64"
         packaging = "PyInstaller one-folder"
         executable = "WI/WI.exe"
-        source_commit = (& git rev-parse HEAD 2>$null)
+        source_commit = $SourceCommit
         executable_sha256 = (Get-FileHash $Exe -Algorithm SHA256).Hash.ToLowerInvariant()
         built_at_utc = (Get-Date).ToUniversalTime().ToString("o")
         windows_installer = "PENDING_UNLESS_ISCC_AVAILABLE"
