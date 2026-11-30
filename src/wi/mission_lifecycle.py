@@ -50,7 +50,7 @@ def _completed_task_acceptance(
 ) -> dict[str, Any]:
     """Require an independently-attributed acceptance event for every completed task."""
     events = db.execute(
-        """SELECT actor_id,event_type,payload_json FROM ledger_events
+        """SELECT actor_id,actor_version,event_type,payload_json FROM ledger_events
            WHERE aggregate_id=? AND correlation_id=?
              AND event_type IN ('task.accepted','task.independent_review.accept')
            ORDER BY event_id DESC""",
@@ -65,6 +65,21 @@ def _completed_task_acceptance(
         if not isinstance(payload, dict) or not _valid_evidence_refs(payload.get("evidence_refs")):
             continue
         if event["actor_id"] == assigned_agent_id:
+            continue
+
+        qualification_key = (
+            "evaluator_qualification"
+            if event["event_type"] == "task.accepted"
+            else "reviewer_qualification"
+        )
+        qualification = payload.get(qualification_key)
+        # evaluator_id identifies who assessed the reviewer, not the reviewer
+        # who authored this event. It must be independent of both reviewer and task author.
+        if (
+            not _valid_qualification(qualification)
+            or qualification.get("evaluator_id") in {event["actor_id"], assigned_agent_id}
+            or qualification.get("runtime_version") != event["actor_version"]
+        ):
             continue
 
         if event["event_type"] == "task.accepted":
