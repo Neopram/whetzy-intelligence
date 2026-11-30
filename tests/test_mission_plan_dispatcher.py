@@ -1,3 +1,4 @@
+import hashlib
 import sqlite3
 import tempfile
 import unittest
@@ -5,7 +6,8 @@ from unittest.mock import patch
 from pathlib import Path
 from types import SimpleNamespace
 
-from wi.ledger import EventLedger
+from wi.ledger import EventLedger, canonical_json
+from wi.coordination import CoordinationFabric
 from wi.owner_auth import OwnerSessionAuthority
 from wi.missions import MissionStore
 from wi.scheduler import TaskScheduler
@@ -155,6 +157,73 @@ class MissionPlanDispatcherTests(unittest.TestCase):
         self.assertEqual(replay["mission_status"], "QUEUED")
         self.assertEqual(replay["task_status_counts"], {"RUNNING": 1, "QUEUED": 1})
         self.assertTrue(replay["execution_started"])
+
+    def test_contract_dispatch_revalidates_founder_source_after_plan_proposal(self):
+        coordination = CoordinationFabric(
+            self.db, self.ledger,
+            verify_token=lambda token: {"actor_id": "FGT", "role": "OWNER"},
+            agent_directory=lambda: {}, owner_id="FGT")
+        request_id = "founder-source-recheck"
+        subject = "Prepare a bounded module"
+        body = "Implement a small module and verify it."
+        coordination.send(token="synthetic-fgt-token", message_id=request_id,
+            recipient_id="JARVIS", message_type="MESSAGE", priority="NORMAL",
+            subject=subject, body=body)
+        source_payload = {
+            "correlation_id": request_id, "sender_id": "FGT", "recipient_id": "JARVIS",
+            "message_type": "MESSAGE", "priority": "NORMAL", "subject": subject,
+            "body": body, "evidence_refs": [],
+        }
+        source_digest = hashlib.sha256(
+            canonical_json(source_payload).encode("utf-8")).hexdigest()
+        mission_id = "mission-founder-source-recheck"
+        contract = {
+            "schema_version": "1.0.0", "mission_id": mission_id,
+            "founder_request": {
+                "request_id": request_id, "request_sha256": source_digest,
+                "channel": "FOUNDER_DIRECT_LINE", "requester": "FGT",
+                "source_verified": True,
+                "source_verification": "OWNER_SESSION_COORDINATION_ROW_AND_EVENTLEDGER_HASH_CHAIN",
+            },
+            "title": "Build a bounded module", "objective": "Build a bounded module",
+            "department": "whetzy", "compartment": "WHETZY",
+            "scope_in": ["Implement module"], "scope_out": ["Production deployment"],
+            "deliverables": [{"deliverable_id": "module",
+                "acceptance_criteria": ["module exists"]}],
+            "status": "READY_FOR_OWNER_REVIEW", "owner_approval_required": True,
+            "dispatch_permitted": False, "authorization_effect": "NONE", "hold_reasons": [],
+        }
+        contract["contract_digest"] = hashlib.sha256(
+            canonical_json(contract).encode("utf-8")).hexdigest()
+        fgt_sessions = OwnerSessionAuthority(
+            b"mission-plan-fgt-source-recheck-secret-32bytes",
+            self.db, owner_id="FGT", ttl_seconds=300)
+        fgt_token = fgt_sessions.issue()
+        fgt_dispatcher = MissionPlanDispatcher(database=str(self.db), ledger=self.ledger,
+            owner_id="FGT", principals=list(self.dispatcher.principals.values()),
+            department_compartments={"whetzy": "WHETZY"},
+            knowledge_registry=self.knowledge_registry)
+        tasks = [{"task_id": "task-source-recheck", "objective": "Implement module",
+            "required_skill": "python", "data_class": "INTERNAL", "risk_level": "R1",
+            "acceptance_criteria": ["module exists"]}]
+        proposal = fgt_dispatcher.propose(mission_id=mission_id,
+            objective="Build a bounded module", department="whetzy", tasks=tasks,
+            actor_id="FGT", contract_snapshot=contract,
+            task_contract_bindings={"task-source-recheck": {
+                "scope_ref": "Implement module", "deliverable_refs": ["module"]}})
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE coordination_messages SET body=? WHERE message_id=?",
+                ("Altered after the plan was proposed", request_id))
+        with self.assertRaisesRegex(PermissionError, "source message digest"):
+            fgt_dispatcher.approve_and_dispatch(mission_id=mission_id,
+                plan_digest=proposal["plan_digest"], approval_ref="approval-source-recheck",
+                owner_sessions=fgt_sessions, owner_session=fgt_token)
+        with sqlite3.connect(self.db) as db:
+            approvals = db.execute("SELECT COUNT(*) FROM mission_approvals WHERE mission_id=?",
+                (mission_id,)).fetchone()[0]
+            queued = db.execute("SELECT COUNT(*) FROM task_queue WHERE mission_id=?",
+                (mission_id,)).fetchone()[0]
+        self.assertEqual((approvals, queued), (0, 0))
 
     def test_dispatch_requires_clearance_for_task_risk(self):
         high_risk = [dict(task) for task in self.tasks]
