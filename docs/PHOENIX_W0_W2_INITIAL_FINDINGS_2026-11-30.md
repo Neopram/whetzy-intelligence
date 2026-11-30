@@ -128,7 +128,31 @@ Relevant test modules contain 14 MissionContract tests, 9 bridge tests and 20 di
 
 **Decision:** classify JARVIS as a strong structured-contract/dispatch foundation with an unclosed natural-language interpretation and Mission Control integration gap. Do not claim that JARVIS currently understands arbitrary Founder instructions end-to-end. Close the gap with a separately evaluated intent adapter, provenance-bound interpretation artifact, explicit clarification state, plan preview and FGT ratification UI; preserve the existing canonical dispatcher as the sole dispatch authority.
 
-### 5.5 Operational gaps remain explicit
+### 5.5 Pending PRs reveal two concrete closure items and one security boundary
+
+**PHX-SEC-01 — Whetzy POST namespace fallthrough (P1, source-confirmed).** Main has an early fail-closed POST guard for /api/knowledge, but no equivalent Whetzy namespace guard. After the explicit route handlers, an Owner-authenticated message-shaped request to an unsupported POST path can reach the generic CoordinationFabric fallback. This is not an unauthenticated bypass: the request passes the Owner-authentication branch. It is an unintended routing/side-effect boundary violation. No request was sent and no exploitation is claimed.
+
+- PR #50 proposes the Whetzy 405 namespace guard, restricts the generic message fallback to the exact /api/owner/coordination/messages path, and adds a no-side-effect regression.
+- PR #51 includes the same namespace/fallback protection while adding a dedicated FGT-only /api/whetzy/source-read route. It uses a distinct owner_invoked grant authorization path, exact repository/ref/path scope, a one-use five-minute grant, strict payload shape, a separately opted-in DPAPI-backed GitHub App provider, bounded source retrieval, secret/PII scans, blob-integrity verification and no model ingestion. Its tests include source-read success with a fake client, non-FGT denial, path traversal denial and namespace no-side-effect checks.
+- PR #51's direct Owner read path is not the same as agent runtime access; the gateway verifies the Owner-created grant and does not issue an agent capability.
+- Main still has no source-read route and the App config remains disabled/NOT_CONFIGURED. PR tests are authored, NOT EXECUTED.
+
+**Decision:** treat #50 and #51 as one Whetzy HTTP trust-boundary review. PR #51 appears to subsume the namespace guard/fallback restriction from #50 while adding the narrowly scoped route. Do not merge both blindly or enable the App. Review the combined route, vault bootstrap, gateway, reader, failure/revocation/audit semantics and all HTTP tests; keep the connector disabled until the Owner's separate local setup and synthetic test gate.
+
+**PHX-MISSION-01 — exact proposal retry is not idempotent in main (P1, source-confirmed).** JarvisMissionContractService derives a deterministic mission ID from Founder request ID plus proposal digest. MissionPlanDispatcher.propose currently rejects any existing mission ID. If the first proposal committed but the HTTP response was lost, retrying the identical request returns a collision instead of the original inert proposal. PR #47 proposes a careful idempotent replay that verifies both rows, same Owner/department, unchanged canonical plan JSON and digest, no approval/dispatch advancement, no queued tasks, one matching Owner proposal event, contract/Founder provenance and a valid ledger chain before returning the existing proposal. Changed content or partial/advanced state fails closed. The branch adds regression cases, but tests are NOT EXECUTED.
+
+**Decision:** preserve the existing no-overwrite invariant and review PR #47 as a targeted reliability correction. Do not substitute generic upsert behavior; accept only exact, fully verified inert replays.
+
+PR reconciliation:
+- #47: targeted dispatcher idempotency candidate.
+- #48: current-main documentation/baseline correction.
+- #49: Whetzy Mission Control boundary audit; use as design/review input for #51.
+- #50: namespace/fallback guard candidate, partly subsumed by #51.
+- #51: complete proposed FGT-only Whetzy source-read route plus the same namespace protection; requires a unified trust-boundary review.
+- #52: historical scorecard adversarial rebase; preserve as history, no automatic percentage.
+- #53/#54: model benchmark/reconnaissance protocols; discovery and doctrine only, not provider validation or model capability evidence.
+
+### 5.6 Operational gaps remain explicit
 
 - Runtime principal registry is empty and disabled by default.
 - README says host is prepared but not started; workers and operations polling are dormant.
