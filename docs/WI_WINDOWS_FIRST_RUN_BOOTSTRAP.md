@@ -47,7 +47,7 @@ The scheduled backup task runs at 03:00 local time while the current Windows use
 
 This is a Windows-hosted service with an authenticated remote entry point, not a cloud-hosted or always-on WI deployment. The Owner PC must remain powered on and connected.
 
-Use wi-console.whetzy.com only when whetzy.com is confirmed as an active DNS zone in the Owner's Cloudflare account. Otherwise use a hostname in an active Owner-controlled zone.
+Use wi-console.whetzy.com. The active whetzy.com zone and the Owner-only Cloudflare Access application have already been verified and created. The named tunnel exists but is currently inactive; DNS is intentionally pending local bootstrap.
 
 1. Install the client:
 
@@ -55,13 +55,13 @@ Use wi-console.whetzy.com only when whetzy.com is confirmed as an active DNS zon
    .\scripts\setup_wi_windows.ps1 -InstallCloudflared
    ```
 
-2. In Cloudflare Zero Trust, create a Self-hosted Access application for the exact hostname and configure a deny-by-default policy with an Allow rule for the Owner identity only. Confirm the selected identity provider and test that a non-Owner identity is denied. Do this before creating/publishing the DNS route.
+2. Verify the existing Cloudflare Zero Trust self-hosted application `WI Mission Control — Owner only` for `wi-console.whetzy.com` and its Allow policy for `fgalindezt@gmail.com`. Test that a non-Owner identity is denied before publishing DNS. Do not create a duplicate application.
 
 3. Authenticate the local machine and create a named Tunnel:
 
    ```powershell
    cloudflared tunnel login
-   cloudflared tunnel create wi-owner-machine
+   cloudflared tunnel create wi-render-private
    ```
 
    Record the returned Tunnel UUID. The credentials JSON is normally created under %USERPROFILE%\.cloudflared\<UUID>.json.
