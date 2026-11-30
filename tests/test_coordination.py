@@ -135,7 +135,7 @@ class CoordinationTests(unittest.TestCase):
   with sqlite3.connect(self.fabric.database) as db:
    db.execute("UPDATE coordination_messages SET body='Altered body' WHERE message_id='m-tamper-inbox'")
   with self.assertRaisesRegex(CoordinationDenied,"integrity verification"):
-   self.fabric.inbox(token="b")
+   self.fabric.inbox(token="c")
 
  def test_identical_send_retry_rejects_tampered_persisted_message(self):
   args=dict(token="a",message_id="m-tamper-replay",recipient_id="a",message_type="MESSAGE",
