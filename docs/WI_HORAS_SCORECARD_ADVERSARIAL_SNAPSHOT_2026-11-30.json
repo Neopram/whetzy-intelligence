@@ -223,21 +223,47 @@
     "external_credentials_and_owner_host_actions_are_separate_gates": true
   },
   "ci_observation": {
-    "run_id": 46326451187,
-    "event": "pull_request",
-    "head_sha": "48a3f79db4115eb23d93853dfcc3998a274b041f",
-    "conclusion": "failure",
-    "jobs": [
+    "runs": [
       {
-        "name": "Build private control-plane image",
-        "steps": null
+        "run_id": 46326451187,
+        "head_sha": "48a3f79db4115eb23d93853dfcc3998a274b041f",
+        "event": "pull_request",
+        "conclusion": "failure",
+        "jobs": [
+          {
+            "name": "Build private control-plane image",
+            "steps": null,
+            "logs": null
+          },
+          {
+            "name": "Unified WI verification",
+            "steps": null,
+            "logs": null
+          }
+        ]
       },
       {
-        "name": "Unified WI verification",
-        "steps": null
+        "run_id": 46326513022,
+        "head_sha": "5d8e0b76a8ca2eeff500b3551e98517e7772f3e5",
+        "event": "pull_request",
+        "conclusion": "failure",
+        "jobs": [
+          {
+            "name": "Unified WI verification",
+            "steps": null,
+            "logs": null
+          },
+          {
+            "name": "Build private control-plane image",
+            "steps": null,
+            "logs": null
+          }
+        ]
       }
     ],
+    "latest_pr_head": "53572f4414f46df0c27d74a711ce35d47560b6ea",
+    "latest_pr_head_run_observed": false,
     "classification": "WORKFLOW_FAILURE_CAUSE_UNOBSERVABLE",
-    "note": "Run completed in approximately three seconds. The accessible jobs payload has null step details and no logs. Do not claim verifier/test assertions passed or failed; do not infer runner allocation failure without runner metadata."
+    "note": "Both visible workflow runs completed rapidly; accessible job payloads have steps=null and logs_url=null. No test assertion result can be inferred. No runner metadata was available to attribute the failure to runner allocation. No Actions run was observed for the latest Hours-only head."
   }
 }
