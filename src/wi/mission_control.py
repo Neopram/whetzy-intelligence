@@ -388,6 +388,55 @@ class Handler(BaseHTTPRequestHandler):
                         self._send(409,"Mission plan proposal ledger payload is invalid","text/plain; charset=utf-8"); return
                     if not isinstance(event_payload,dict) or event_payload.get("plan_digest")!=row["plan_digest"]:
                         self._send(409,"Mission plan proposal ledger digest mismatch","text/plain; charset=utf-8"); return
+                    contract_snapshot=plan_doc.get("contract_snapshot")
+                    if contract_snapshot is not None:
+                        source=contract_snapshot.get("founder_request") if isinstance(contract_snapshot,dict) else None
+                        if (not isinstance(source,dict) or source.get("requester")!="FGT"
+                                or source.get("channel")!="FOUNDER_DIRECT_LINE"
+                                or source.get("source_verified") is not True
+                                or source.get("source_verification")!="OWNER_SESSION_COORDINATION_ROW_AND_EVENTLEDGER_HASH_CHAIN"):
+                            self._send(409,"MissionContract Founder provenance is malformed","text/plain; charset=utf-8"); return
+                        source_id=source.get("request_id")
+                        source_row=db.execute("""SELECT message_id,correlation_id,sender_id,recipient_id,
+                            message_type,priority,subject,body,evidence_json,payload_digest
+                            FROM coordination_messages WHERE message_id=?""",(source_id,)).fetchone()
+                        source_events=db.execute("""SELECT actor_id,actor_version,domain,correlation_id,payload_json
+                            FROM ledger_events WHERE aggregate_id=? AND event_type='coordination.message_sent'
+                            ORDER BY event_id""",(source_id,)).fetchall()
+                        try:
+                            evidence_refs=json.loads(source_row["evidence_json"]) if source_row is not None else None
+                            source_event=json.loads(source_events[0]["payload_json"]) if len(source_events)==1 else None
+                        except (TypeError,ValueError,KeyError):
+                            evidence_refs=None; source_event=None
+                        if (source_row is None or source_row["message_id"]!=source_id
+                                or source_row["correlation_id"]!=source_id
+                                or source_row["sender_id"]!="FGT" or source.get("requester")!="FGT"
+                                or source_row["recipient_id"]!="JARVIS" or source_row["message_type"]!="MESSAGE"
+                                or not isinstance(evidence_refs,list) or len(evidence_refs)>30
+                                or any(not isinstance(item,str) or not item.strip() or len(item)>500 for item in evidence_refs)
+                                or not isinstance(source_row["subject"],str) or not source_row["subject"].strip()
+                                or not isinstance(source_row["body"],str) or not source_row["body"].strip()):
+                            self._send(409,"Founder Direct Line source row is missing or malformed","text/plain; charset=utf-8"); return
+                        source_payload={"correlation_id":source_row["correlation_id"],
+                            "sender_id":source_row["sender_id"],"recipient_id":source_row["recipient_id"],
+                            "message_type":source_row["message_type"],"priority":source_row["priority"],
+                            "subject":source_row["subject"],"body":source_row["body"],
+                            "evidence_refs":evidence_refs}
+                        source_digest=hashlib.sha256(canonical_json(source_payload).encode("utf-8")).hexdigest()
+                        if (source_row["payload_digest"]!=source_digest
+                                or source.get("request_sha256")!=source_digest
+                                or not isinstance(source_event,dict)
+                                or source_events[0]["actor_id"]!="FGT"
+                                or source_events[0]["actor_version"]!="coordination-v1"
+                                or source_events[0]["domain"]!="coordination"
+                                or source_events[0]["correlation_id"]!=source_row["correlation_id"]
+                                or source_event.get("payload_digest")!=source_digest
+                                or source_event.get("recipient_id")!="JARVIS"
+                                or source_event.get("message_type")!="MESSAGE"
+                                or source_event.get("priority")!=source_row["priority"]
+                                or source_event.get("subject")!=source_row["subject"]
+                                or source_event.get("evidence_count")!=len(evidence_refs)):
+                            self._send(409,"Founder Direct Line source digest or ledger evidence is inconsistent","text/plain; charset=utf-8"); return
                     dispatch_verified=False
                     task_status_counts={}
                     if row["status"]=="AWAITING_APPROVAL":
