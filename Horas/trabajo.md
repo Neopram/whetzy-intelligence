@@ -747,3 +747,27 @@ No account, app, installation, private key or token was configured. No Whetzy re
 Actions run `46322420282` for `main@fb911f8` completed with both jobs failing before any workflow step: `runner_id=0`, blank runner name and empty step arrays. No verifier or Docker build step ran. This is a hosted-runner allocation failure, not a test assertion result and not a PASS.
 
 **Verification:** provider/vault/runtime tests are authored, NOT EXECUTED. No exact-SHA test status or Windows DPAPI/PowerShell execution is claimed.
+
+
+## 33. WI model competence and selection protocol — 2026-11-30
+
+**Branch:** `research/model-competence-benchmark-2026-11-30`  
+**Base:** `main@d9b7c076606086d26bfb819629fb058b9ece387a`  
+**Status:** protocol and machine-readable benchmark contract authored; review required.
+
+### Why
+The institution must not depend on one model or assume the current assistant is sufficient. Public rankings are candidate-discovery evidence, not proof on WI. The previous subjective global maturity percentage is not a defensible substitute for workload-specific evaluation.
+
+### Deliverables
+- `docs/WI_MODEL_COMPETENCE_AND_SELECTION_PROTOCOL_2026-11-30.md`: model-agnostic role portfolio, candidate set, seven WI workload categories, evidence-based scoring, non-compensable safety gates, promotion thresholds, routing policy and hardware/no-spend constraints.
+- `config/model_benchmark_suite.json`: versioned machine-readable benchmark contract with eight unverified candidates, 35 held-out tasks, three repetitions, weighted dimensions and promotion gates.
+- Documentation index updated.
+
+### Repository facts incorporated
+- Current `config/model_catalog.json` candidates remain disabled and have no verified terms/quota/benchmark evidence.
+- `src/wi/providers.py` currently supports fixed OpenAI-compatible endpoints for GroqCloud, OpenRouter, Gemini and loopback Ollama.
+- Current model adapters declare PUBLIC-only data handling, including local Ollama; internal/private data is not approved.
+- No provider/model was enabled, no credentials/accounts/quota were configured, and no benchmark or runtime was executed.
+
+### Verification
+JSON structure and document contents were authored. No test suite, benchmark run, provider invocation, or exact-SHA acceptance is claimed. No main changes and no external model provider was contacted. Draft PR only.
