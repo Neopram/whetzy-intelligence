@@ -126,7 +126,7 @@
     "ci_execution": "RUN_4008_DOCKER_PASS_UNIFIED_VERIFICATION_QUEUED",
     "ci_last_run_sha": "ea0bea6973cb0d7c76fec0a093371f768b501948",
     "ci_last_run_id": 46467837573,
-    "cloudflare_owner_identity": "CONFIGURED_EMAIL_REQUIRES_OWNER_CONFIRMATION_AND_NON_OWNER_NEGATIVE_TEST"
+    "cloudflare_owner_identity": "OWNER_CONFIRMED_fgalindezt@gmail.com"
   },
   "local_access_gateway": {
     "provider": "Cloudflare Tunnel + Cloudflare Access",
@@ -145,7 +145,7 @@
     "access_policy": "DENY_BY_DEFAULT_ALLOW_OWNER_IDENTITY_ONLY",
     "cloudflare_credentials_path": "%LOCALAPPDATA%/WI/cloudflared",
     "powerShell_launcher": "scripts/run_cloudflare_tunnel.ps1",
-    "notes": "Selected zero-cost-first topology: Owner Windows PC hosts Mission Control on 127.0.0.1:8765; named Cloudflare Tunnel connects outbound; Cloudflare Access restricts the hostname to the Owner email. The PC must remain powered on and online. Access app and tunnel exist, but local cloudflared connector, DNS route, browser login/negative tests and local execution are pending. No Render or Oracle resources are provisioned. The configured Allow identity is fgalindezt@gmail.com, inferred from the connected account; Owner must confirm it is the intended sign-in address before relying on the policy.",
+    "notes": "Selected zero-cost-first topology: Owner Windows PC hosts Mission Control on 127.0.0.1:8765; named Cloudflare Tunnel connects outbound; Cloudflare Access restricts the hostname to the Owner email. The PC must remain powered on and online. Access app and tunnel exist, but local cloudflared connector, DNS route, browser login/negative tests and local execution are pending. No Render or Oracle resources are provisioned. The Owner explicitly confirmed fgalindezt@gmail.com as the intended sign-in identity. A non-Owner denial test remains pending.",
     "install_script": "scripts/install_cloudflared.ps1",
     "prepare_config_script": "scripts/prepare_cloudflare_tunnel.ps1",
     "run_script": "scripts/run_cloudflare_tunnel.ps1",
