@@ -78,7 +78,7 @@ Rules:
 | NEM-C08 | `task_queue` or `mission_approvals` table missing | Fail closed / schema unavailable | Absence is not silently interpreted as proof of zero side effects |
 | NEM-C09 | Corrupt ledger chain, duplicate/mismatched proposal event, tampered projection or contract provenance | Fail closed | No row/event mutation |
 
-**PR #47 specific update:** the initial replay gap is now addressed in the candidate with a transaction-local verifier for approval projection, dispatch event, exact queued task IDs/payloads, per-task `task.queued` evidence and current mission/task state. It also revalidates the Founder Direct Line source row and digest at approval time. Regression tests are authored but NOT EXECUTED; the original cases below remain required acceptance tests.
+**PR #47 specific update:** the candidate now fails closed if `task_queue` or `mission_approvals` is missing, if stale approval rows or mission approval/status events exist, or if any orphan `task.*` ledger event exists. It also has a transaction-local verifier for dispatch replay (approval projection, dispatch event, exact queued task IDs/payloads, per-task `task.queued` evidence and current task state) and revalidates the Founder Direct Line source row/digest at approval. Regression tests are authored but NOT EXECUTED; all cases below remain required acceptance tests.
 
 ### D. FGT approval and dispatch
 
