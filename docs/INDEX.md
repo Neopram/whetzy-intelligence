@@ -6,6 +6,11 @@ This index separates live operational guidance from architecture, domain specifi
 - [W0 live main reconciliation](WI_W0_LIVE_MAIN_RECONCILIATION_2026-11-30.md) — exact `main` SHA, PR/CI state, distinct roadmap crosswalks, acceptance-registry limitations, Whetzy read-only boundary, and ordered continuation backlog. This is the current repository snapshot; historical scorecards are not retroactively recalculated.
 
 - [GDI-00B Runtime reviewer composition and authenticated evidence review](WI_GDI_00B_RUNTIME_REVIEWER_COMPOSITION_AND_EVIDENCE_REVIEW_2026-11-29.md)
+
+
+## Windows desktop distribution — 2026-11-30
+- [WI native Windows desktop distribution](WI_WINDOWS_NATIVE_DESKTOP_DISTRIBUTION_2026-11-30.md) — ten implementation tandas, existing-engine packaging, per-user DPAPI secrets, legacy secret migration, diagnostics, support bundle, Windows build workflow and explicit release gates. Candidate only until Windows CI and install/upgrade/restore drills complete.
+
 ## Current operational authority
 
 - [Current continuation handoff — 2026-11-29](WI_CURRENT_CONTINUATION_HANDOFF_2026-11-29.md) — latest WI branch snapshot, GDI-00B progress, transaction-bound AQIL/provider authorization and next work.
