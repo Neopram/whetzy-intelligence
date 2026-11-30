@@ -68,7 +68,7 @@
   },
   "legacy_to_cap_crosswalk": {
     "file": "config/legacy_control_to_capability_crosswalk.json",
-    "blob_sha": "SOURCE_BLOB_SHA_NOT_CAPTURED_IN_THIS_SUMMARY",
+    "blob_sha": "d2cd8ee81800fb3874fb3c73867a68e2b9a1346a",
     "declared_source_branch": "feature/master-continuation-execution-program",
     "declared_source_file": "config/master_continuation_acceptance.json",
     "declared_source_items": 205,
