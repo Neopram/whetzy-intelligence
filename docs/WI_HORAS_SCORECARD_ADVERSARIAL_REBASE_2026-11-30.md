@@ -3,7 +3,7 @@
 **Repositorio:** `Neopram/whetzy-intelligence`  
 **SHA exacto de `main`:** `d9b7c076606086d26bfb819629fb058b9ece387a`  
 **Modo:** inspección read-only de `main`; entregables documentales en rama de revisión.  
-**No se ejecutaron tests localmente ni se inició RuntimeHost. El workflow exact-head PR run 46326451187 terminó en failure; ambos jobs devolvieron steps=null y no hay logs accesibles, por lo que la causa no puede clasificarse.**
+**No se ejecutaron tests localmente ni se inició RuntimeHost. Los workflows PR runs 46326451187 y 46326513022 terminaron en failure; ambos jobs de cada run devolvieron steps=null y no hay logs accesibles, por lo que la causa no puede clasificarse. No se observó un run para el último SHA de esta rama.**
 
 ## 1. Dictamen ejecutivo
 
@@ -183,6 +183,6 @@ No son defectos que deban “activarse” indiscriminadamente:
 ## 7. Entregables y límites de esta auditoría
 
 - `docs/WI_HORAS_SCORECARD_ADVERSARIAL_SNAPSHOT_2026-11-30.json`: snapshot machine-readable con hashes, conteos, estados y limitaciones.
-- `Horas/trabajo.md`: se añadirá esta reconciliación como sección 32, preservando los cortes históricos.
+- `Horas/trabajo.md`: reconciliación añadida como sección 32 y notas 32A/32B de CI, preservando los cortes históricos.
 - Esta rama no cambia `main`, no fusiona PRs, no toca `Neopram/whetzy` y no configura cuentas ni secretos.
 - No se ejecutaron tests localmente, no se levantó Mission Control, no se inició RuntimeHost y no se probó ningún servicio en Windows. El Actions run 46326451187 falló sin pasos/logs accesibles; no es evidencia de test PASS ni FAIL.
