@@ -458,20 +458,43 @@ def main(argv: list[str] | None = None) -> int:
     if args.import_legacy_secrets:
         return _import_legacy_secrets()
     if args.diagnose or args.support_bundle:
-        support = _load_support()
-        paths = support["AppPaths"].resolve()
-        report = support["collect_diagnostics"](paths, app_root=app_root())
-        target = support["write_diagnostic_report"](paths, report)
-        _console_print(json.dumps(report, indent=2, ensure_ascii=False))
-        if args.support_bundle:
-            _console_print(f"Support bundle: {support['export_support_bundle'](paths, report)}")
-        if args.report:
-            destination = Path(args.report).expanduser().resolve()
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            destination.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-            _console_print(f"Report copy: {destination}")
-        _console_print(f"Diagnostic report: {target}")
-        return 0
+        try:
+            support = _load_support()
+            paths = support["AppPaths"].resolve()
+            report = support["collect_diagnostics"](paths, app_root=app_root())
+            target = support["write_diagnostic_report"](paths, report)
+            _console_print(json.dumps(report, indent=2, ensure_ascii=False))
+            if args.support_bundle:
+                _console_print(f"Support bundle: {support['export_support_bundle'](paths, report)}")
+            if args.report:
+                destination = Path(args.report).expanduser().resolve()
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+                _console_print(f"Report copy: {destination}")
+            _console_print(f"Diagnostic report: {target}")
+            return 0
+        except Exception:
+            import tempfile
+            import traceback
+            error_text = traceback.format_exc()
+            candidates = []
+            if args.report:
+                candidates.append(Path(args.report).expanduser().resolve().with_suffix(".error.txt"))
+            candidates.append(Path(tempfile.gettempdir()) / "WI-desktop-diagnostic-error.txt")
+            saved = False
+            for error_path in candidates:
+                try:
+                    error_path.parent.mkdir(parents=True, exist_ok=True)
+                    error_path.write_text(error_text, encoding="utf-8")
+                    _console_print(f"Diagnostic failure details: {error_path}")
+                    saved = True
+                    break
+                except OSError:
+                    continue
+            if not saved:
+                _console_print("Diagnostic failed; error details could not be written.")
+            _console_print(error_text)
+            return 1
     root = Tk()
     WIDesktop(root, autostart=args.autostart)
     root.mainloop()

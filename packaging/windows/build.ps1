@@ -45,7 +45,12 @@ try {
     $SmokeReport = Join-Path $Root "dist\wi-build-diagnostic.json"
     & $Exe --diagnose --report $SmokeReport
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $SmokeReport)) {
-        throw "Packaged diagnostic smoke test failed."
+        $ErrorReport = [System.IO.Path]::ChangeExtension($SmokeReport, ".error.txt")
+        if (Test-Path -LiteralPath $ErrorReport) {
+            Write-Host "Packaged diagnostic error details:"
+            Get-Content -LiteralPath $ErrorReport
+        }
+        throw "Packaged diagnostic smoke test failed (exit $LASTEXITCODE)."
     }
 
     $SourceCommit = $env:WI_SOURCE_COMMIT
