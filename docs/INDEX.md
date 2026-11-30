@@ -264,3 +264,5 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 
 - [WI Model Reconnaissance and Defensive Doctrine — 2026-11-30](WI_MODEL_RECONNAISSANCE_AND_DEFENSE_DOCTRINE_2026-11-30.md) — lawful model capability reconnaissance, CSI dossiers, defensive architecture, constitutional governance and H0–H6 hardening roadmap.
 - [WI Model Threat Register](../config/model_threat_register.json) — 14 threat families; all controls remain NOT_ASSESSED pending enforcement tests.
+
+- [WI Model Provider Reconnaissance Dossiers — 2026-11-30](WI_MODEL_PROVIDER_RECONNAISSANCE_DOSSIERS_2026-11-30.md) — dated public-source profiles, exact IDs, prices, free-tier data-use restrictions, unknowns and zero-spend disposition for OpenAI, Anthropic, Google, DeepSeek and Ollama.
