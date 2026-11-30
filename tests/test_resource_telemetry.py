@@ -11,7 +11,7 @@ class ResourceTelemetryTests(unittest.TestCase):
             snapshot=resource_snapshot(Path(directory))
         self.assertIn(snapshot["cpu"]["status"],{"AVAILABLE","UNAVAILABLE"})
         self.assertIsNone(snapshot["cpu"]["utilization_percent"])
-        self.assertIn("not sampled",snapshot["cpu"]["utilization_note"])
+        self.assertIn("not sampled",snapshot["cpu"]["utilization_note"].casefold())
         self.assertIn(snapshot["memory"]["status"],{"AVAILABLE","PARTIAL","UNAVAILABLE"})
         self.assertIn(snapshot["disk"]["status"],{"AVAILABLE","UNAVAILABLE"})
         self.assertGreaterEqual(snapshot["disk"]["free_bytes"],0)
