@@ -421,7 +421,7 @@ class TaskScheduler:
                     _connection,learner_id=reviewer_id,skill_id=review_skill,
                     runtime_version=reviewer_version)
                 if (assessment is not None
-                        and assessment.get("evaluator_id") != task_author_id):
+                        and assessment.get("evaluator_id") not in {task_author_id, reviewer_id}):
                     qualified_reviews.append((review_skill,assessment))
             if not qualified_reviews:
                 raise PermissionError(
