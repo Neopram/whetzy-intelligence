@@ -75,6 +75,7 @@ These are research/security artifacts, not provider activation. Benchmark candid
 5. **UI coverage:** event binding is not end-to-end behavior; a button can be wired but unusable, unauthorized, non-persistent or misleading.
 6. **CI diagnosis:** recent failures with missing step/log data are UNOBSERVABLE; they are neither passing tests nor confirmed assertion failures nor a verified runner-allocation failure unless job metadata explicitly proves that.
 7. **Operational state:** configuration declarations and runbooks do not prove local host execution, active providers, workers, agents or live Whetzy reads.
+8. **Whetzy POST finding correction:** the first PHOENIX draft alleged unsupported Whetzy POST fallthrough. Full current-main control-flow tracing shows the positive Owner mutation allowlist returns 405 before the generic fallback; the vulnerability claim is withdrawn. Explicit namespace guards in PR #50/#51 are defense-in-depth, while #51's exact source-read exception is a proposed new route.
 
 ## 6. W1 status and next work
 
