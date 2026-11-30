@@ -17,7 +17,8 @@
     "index_update_commit": "1bc0869b79d9fc973c80d9fe8a66ed113d4d2a63",
     "draft_pr_number": 55,
     "draft_pr_url": "https://github.com/Neopram/whetzy-intelligence/pull/55",
-    "latest_findings_commit": "c314d65b81790d9c1e378b8a8836a17284ae35c3"
+    "latest_findings_commit": "c314d65b81790d9c1e378b8a8836a17284ae35c3",
+    "handoff_commit": "87ee4d70642918b5f56d0b459029b0347aa2b445"
   },
   "tree": {
     "recursive_tree_complete": true,
@@ -60,7 +61,8 @@
     "ui/wealth-capital.js": "efbd1d0888b1e1bc21886a180633f07174cac8cb",
     "tests/test_mission_control.py": "3d18963e067e3d6d957eb68eb2ad1113b9e9007f",
     "src/wi/mission_control.py": "e285766974d9aafac596cf89d570d75d6f9fadfa",
-    "src/wi/mission_plan_dispatcher.py": "f1ab69202061b0ff55560e8bb6ed3cac81aae828"
+    "src/wi/mission_plan_dispatcher.py": "f1ab69202061b0ff55560e8bb6ed3cac81aae828",
+    "docs/PHOENIX_CONTINUATION_HANDOFF_2026-11-30.md": "fe72b3c1eb9aff4ca78c2db1166b2ab111d5f1ab"
   },
   "historical_acceptance": {
     "master_controls": {
