@@ -5,6 +5,7 @@ deploys, spends, or asserts legal title. Owner session verification is mandatory
 """
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 from .asset_registry import AssetRegistry
@@ -63,22 +64,22 @@ class VentureAssetIntake:
             ))
             return self.registry.register(
                 _connection=db,
-            actor_id=identity.owner_id,
-            asset_id=asset_id,
-            asset_type="PRODUCT",
-            name=name,
-            owner_id=self.owner_id,
-            purpose=(purpose.strip() + " | Founder-owned intent; legal title and chain of rights "
-                     "must be independently verified before release."),
-            license=license_status,
-            cost_model="EUR 0 approved initial budget; no external spend authorized",
-            quota={"external_operations": 0},
-            data_class="INTERNAL",
-            permissions={"network": False, "publication": False, "payments": False,
-                         "deployment": False},
-            dependencies=[f"venture:{venture_id}"],
-            sla={"status": "PROPOSED_ONLY", "external_availability": "NOT_APPLICABLE"},
-            risk_level="R1",
-            evidence_refs=refs,
-            rollback_plan="Keep unpublished; disable or retire the proposed asset record with an audit event.",
-        )
+                actor_id=identity.owner_id,
+                asset_id=asset_id,
+                asset_type="PRODUCT",
+                name=name,
+                owner_id=self.owner_id,
+                purpose=(purpose.strip() + " | Founder-owned intent; legal title and chain of rights "
+                         "must be independently verified before release."),
+                license=license_status,
+                cost_model="EUR 0 approved initial budget; no external spend authorized",
+                quota={"external_operations": 0},
+                data_class="INTERNAL",
+                permissions={"network": False, "publication": False, "payments": False,
+                             "deployment": False},
+                dependencies=[f"venture:{venture_id}"],
+                sla={"status": "PROPOSED_ONLY", "external_availability": "NOT_APPLICABLE"},
+                risk_level="R1",
+                evidence_refs=refs,
+                rollback_plan="Keep unpublished; disable or retire the proposed asset record with an audit event.",
+            )
