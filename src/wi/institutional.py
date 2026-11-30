@@ -424,8 +424,7 @@ class DecisionJournal:
                          "evidence_count": len(normalized["evidence"]),
                          "opinion_count": len(normalized["opinions"]),
                          "objection_count": len(normalized["objections"]),
-                         "execution_authorized": False,
-                         "authorization": "transaction-bound-runtime-session"})
+                         "execution_authorized": False})
         # Avoid raw get(): the projection contains forecasts from every agent.
         return {
             "decision_id": decision_id,
