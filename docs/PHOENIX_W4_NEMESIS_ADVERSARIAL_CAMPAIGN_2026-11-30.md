@@ -122,7 +122,6 @@ Rules:
 | NEM-F05 | Reviewer rejects artifact at max attempts | Task FAILED | No false mission completion |
 | NEM-F06 | All tasks accepted but one required deliverable/acceptance criterion lacks evidence | Mission remains nonterminal / blocked | No COMPLETED parent mission |
 | NEM-F07 | All required deliverables accepted by independent reviewers | Mission finalization exactly once | Parent mission status/event and Founder delivery reference bind request, contract, plan and artifacts |
-
 | NEM-F08 | Reviewer has assessed their own audit/independent-review skill | Deny | Task remains AWAITING_REVIEW; submission remains PENDING; no acceptance event |
 | NEM-F09 | Reviewer qualification was assessed by the task author | Deny | Same no-acceptance snapshot; assessor must differ from reviewer and task author |
 | NEM-F10 | Qualification runtime version differs from the authenticated reviewer's ledger actor version | Deny | Stale qualification cannot certify the current runtime principal |
