@@ -673,6 +673,13 @@
       <div class="owner-chat-controls">
         <label for="jarvis-founder-request-id">Founder Direct Line message ID</label>
         <input id="jarvis-founder-request-id" maxlength="128" placeholder="Auto-filled when a message is sent to JARVIS">
+        <div class="owner-actions">
+          <button id="jarvis-saved-plans-refresh" type="button" disabled>Refresh saved plans</button>
+          <select id="jarvis-saved-plans-select" disabled aria-label="Saved JARVIS plans">
+            <option value="">No saved plans loaded</option>
+          </select>
+          <button id="jarvis-saved-plan-load" type="button" disabled>Load selected plan</button>
+        </div>
         <label for="jarvis-contract-json">MissionContract proposal · JSON</label>
         <textarea id="jarvis-contract-json" rows="16" spellcheck="false">{
   "title": "Build a bounded software module",
