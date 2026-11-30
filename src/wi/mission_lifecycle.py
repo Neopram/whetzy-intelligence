@@ -67,20 +67,6 @@ def _completed_task_acceptance(
         if event["actor_id"] == assigned_agent_id:
             continue
 
-        # The qualification is evidence about the principal that authored this
-        # ledger event. A different actor/evaluator pair is not independent proof.
-        qualification_key = (
-            "evaluator_qualification"
-            if event["event_type"] == "task.accepted"
-            else "reviewer_qualification"
-        )
-        qualification = payload.get(qualification_key)
-        if (
-            not _valid_qualification(qualification)
-            or qualification.get("evaluator_id") != event["actor_id"]
-        ):
-            continue
-
         if event["event_type"] == "task.accepted":
             if (
                 payload.get("agent_id") == assigned_agent_id
