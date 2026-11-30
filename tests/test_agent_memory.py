@@ -24,6 +24,10 @@ class AgentMemoryIndexTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.database = Path(self.tmp.name) / "wi.db"
+        with sqlite3.connect(self.database) as db:
+            db.execute("""CREATE TABLE task_queue(
+                task_id TEXT PRIMARY KEY,mission_id TEXT,department TEXT,
+                assigned_agent_id TEXT,status TEXT)""")
         self.ledger = EventLedger(self.database)
         self.owner_sessions = OwnerSessionAuthority(b"o" * 32, self.database, owner_id="FGT")
         principals = [
@@ -207,6 +211,7 @@ class AgentMemoryIndexTests(unittest.TestCase):
                 run_id TEXT PRIMARY KEY,task_id TEXT,agent_id TEXT,provider TEXT,model_id TEXT,
                 status TEXT,artifact_ref TEXT,artifact_hash TEXT,created_at TEXT)""")
             db.execute("INSERT INTO missions VALUES('mission-a','research')")
+            db.execute("INSERT INTO task_queue VALUES('task-a','mission-a','research','agent-a','AWAITING_REVIEW')")
             db.execute("INSERT INTO runtime_runs VALUES('run-a','task-a','agent-a','local','test-model','AWAITING_REVIEW','artifact:run-a',?,'2026-11-25T00:00:00Z')",(digest,))
         event=self.ledger.append(actor_id="agent-a",actor_version="runtime-a",domain="research",
             event_type="runtime.result.persisted",aggregate_id="task-a",correlation_id="mission-a",
@@ -231,6 +236,7 @@ class AgentMemoryIndexTests(unittest.TestCase):
                 run_id TEXT PRIMARY KEY,task_id TEXT,agent_id TEXT,provider TEXT,model_id TEXT,
                 status TEXT,artifact_ref TEXT,artifact_hash TEXT,created_at TEXT)""")
             db.execute("INSERT INTO missions VALUES('mission-b','research')")
+            db.execute("INSERT INTO task_queue VALUES('task-a','mission-b','research','agent-a','AWAITING_REVIEW')")
         event=self.ledger.append(actor_id="agent-a",actor_version="runtime-a",domain="research",
             event_type="runtime.result.persisted",aggregate_id="task-a",correlation_id="mission-b",
             payload={"agent_id":"agent-a","run_id":"missing-run","artifact_hash":digest})
