@@ -242,3 +242,19 @@ The FGT-invoked `POST /api/whetzy/source-read` route is the only explicitly perm
 A regression test submits message-shaped bodies to the Whetzy namespace root, a known GET endpoint, an unknown nested Whetzy endpoint and an unrelated unsupported route. It snapshots EventLedger and coordination-message counts and requires no changes after all rejected requests.
 
 **Verification:** source and regression authored; tests NOT EXECUTED. No Mission Control server started and no Whetzy credential, App, token, repository API or source content accessed. The source-read route remains disabled unless an explicitly prepared RuntimeHost exposes the exact gateway/reader pair; no deployment or autonomy change occurred.
+
+
+## 16. Exact-main status after PRs #43–#46 — reconciled with consolidated PR #51 — 2026-11-30
+
+The historical findings in sections 2–14 are retained as audit history, but the current disposition is:
+
+| Finding | Current disposition at main `d9b7c07` | Remaining evidence |
+|---|---|---|
+| WHT-01 — Owner approval reference | Source-remediated and integrated by PR #44; exact-scope Owner EventLedger event ID + digest | Exact-SHA tests and independent security review not executed |
+| WHT-02 — gateway/audit transaction consistency | Source-remediated and integrated by PR #44 using shared transactions and revocation audit outbox | Failure-injection tests and independent review not executed |
+| WHT-03 — concrete token provider | Source implementation integrated by PR #45; one-repository, read-only GitHub App provider + Windows DPAPI vault | App/installation/PEM/token not configured; no external connectivity proof |
+| WHT-04 — Mission Control read route | IMPLEMENTED_IN_SOURCE_NOT_CONNECTED | FGT-only one-file POST route with exact path/ref, short-lived one-use grant, audit and revocation | Tests authored/not executed; no real App installation, credential or staging read |
+| WHT-05 — manifest scope mismatch | Source-remediated by PR #43 | Exact-SHA tests not executed |
+| WHT-06 — local stewardship actor binding | OPEN for any future API wrapper | Current service remains a local proposal primitive; wrapper must derive actor from authenticated session |
+
+No Whetzy repository or customer data was accessed in these changes. The source-read route is implemented in this release candidate but remains unavailable until an Owner explicitly configures the GitHub App/provider and dormant RuntimeHost; the connector remains disabled/disconnected at autonomy level 1. No source write, deployment, provider invocation, staging read, wallet or financial action is authorized by this audit.
