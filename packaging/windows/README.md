@@ -9,7 +9,7 @@ Open PowerShell at the repository root:
     $env:PYTHONPATH = "src"
     .\packaging\windows\build.ps1
 
-Use -RequireInstaller to require Inno Setup 6. The build creates dist/WI/WI.exe, a portable ZIP, a SHA-256 manifest and a diagnostic smoke report. It creates dist/WI-Setup.exe when ISCC.exe is installed.
+Use -RequireInstaller to require Inno Setup 6. The build creates dist/WI/WI.exe, dist/WI-ImportSecrets/WI-ImportSecrets.exe, a portable ZIP, a SHA-256 manifest and a diagnostic smoke report. It creates dist/WI-Setup.exe when ISCC.exe is installed.
 
 ## Run tests
 
@@ -20,7 +20,7 @@ The DPAPI integration test runs only on Windows; it is skipped on other platform
 
 ## Legacy installation migration
 
-The previous PowerShell bootstrap stored DPAPI strings under %LOCALAPPDATA%/WI/secrets. The desktop app uses a new versioned subdirectory so it cannot overwrite or misinterpret those files. When an existing WI database is present without desktop secrets, startup fails closed. From the repository root, run scripts/migrate_wi_desktop_secrets.ps1 with the original Windows user profile. This imports both secrets into the new purpose-bound DPAPI format and leaves the original files untouched.
+The previous PowerShell bootstrap stored DPAPI strings under %LOCALAPPDATA%/WI/secrets. The native package includes a separate console-only WI-ImportSecrets.exe because the graphical WI.exe intentionally has no stdin/stdout. The desktop app uses a new versioned subdirectory so it cannot overwrite or misinterpret those files. When an existing WI database is present without desktop secrets, startup fails closed. From the repository root, run scripts/migrate_wi_desktop_secrets.ps1 with the original Windows user profile. This imports both secrets into the new purpose-bound DPAPI format and leaves the original files untouched.
 
 ## Data and safety
 

@@ -9,6 +9,7 @@
 WI is an application platform that runs above Windows, not a replacement kernel or a separate operating system. The first distribution is a PyInstaller one-folder build: WI.exe plus its private runtime and the existing UI/config assets. A one-file executable is deliberately deferred because unpacking, native modules and supportability are better controlled in a one-folder distribution.
 
 - Desktop manager: start/stop, health display, dashboard shortcut and optional current-user logon startup.
+- Legacy key migration: separate console-only WI-ImportSecrets.exe; the windowed GUI executable does not depend on stdin/stdout.
 - Engine: existing src/wi package and wi.mission_control.main(); no engine rewrite.
 - Persistent state: %LOCALAPPDATA%/WI/data/wi.sqlite3; backup directory under Documents.
 - New desktop secrets: %LOCALAPPDATA%/WI/desktop-secrets-v1, encrypted with Windows DPAPI current-user scope and a WI-specific entropy domain.
@@ -66,7 +67,8 @@ To require an installer and fail if Inno Setup is missing:
 
 Expected output:
 - dist/WI/WI.exe — desktop manager (requires the sibling runtime and bundled resources in the folder).
-- dist/WI-Desktop-Portable.zip — portable folder distribution.
+- dist/WI-ImportSecrets/WI-ImportSecrets.exe — console-only legacy DPAPI migration helper.
+- dist/WI-Desktop-Portable.zip — portable folder distribution containing both executables.
 - dist/WI-Setup.exe — per-user installer, when Inno Setup is installed.
 - dist/wi-build-manifest.json — source SHA and executable SHA-256.
 - dist/wi-build-diagnostic.json — packaged diagnostic smoke report.
@@ -92,7 +94,7 @@ When WI/data/wi.sqlite3 already exists but the desktop secret store does not, th
 
     .\scripts\migrate_wi_desktop_secrets.ps1
 
-The helper decrypts the two legacy DPAPI strings in memory and transfers them to WI.exe over standard input. It never places secrets in command-line arguments, does not delete the old files, and does not log the secret values. Confirm Owner login before archiving anything. DPAPI material is tied to the same Windows identity/profile.
+The helper decrypts the two legacy DPAPI strings in memory and transfers them to WI-ImportSecrets.exe over standard input. The migration helper is a separate console executable, while WI.exe remains a windowed application without console streams. It never places secrets in command-line arguments, does not delete the old files, and does not log the secret values. Confirm Owner login before archiving anything. DPAPI material is tied to the same Windows identity/profile.
 
 ## Diagnostics and support ZIP
 

@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$Executable = (Join-Path $env:LOCALAPPDATA "Programs\WI\WI.exe"),
+    [string]$Executable = (Join-Path $env:LOCALAPPDATA "Programs\WI\WI-ImportSecrets\WI-ImportSecrets.exe"),
     [string]$LegacyDirectory = (Join-Path $env:LOCALAPPDATA "WI\secrets")
 )
 
@@ -13,7 +13,7 @@ foreach ($path in @($OwnerFile, $SessionFile)) {
     }
 }
 if (-not (Test-Path -LiteralPath $Executable -PathType Leaf)) {
-    throw "WI.exe was not found at $Executable. Install WI or pass -Executable with its full path."
+    throw "WI-ImportSecrets.exe was not found at $Executable. Install WI or pass -Executable with its full path."
 }
 
 function Convert-LegacyDpapiFile([string]$Path) {

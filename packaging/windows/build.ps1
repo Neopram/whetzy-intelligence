@@ -42,6 +42,11 @@ try {
     & $Exe --version
     if ($LASTEXITCODE -ne 0) { throw "Generated WI.exe did not start." }
 
+    $ImportHelper = Join-Path $Root "dist\WI-ImportSecrets\WI-ImportSecrets.exe"
+    if (-not (Test-Path $ImportHelper)) { throw "Expected WI-ImportSecrets.exe was not generated: $ImportHelper" }
+    & $ImportHelper --version
+    if ($LASTEXITCODE -ne 0) { throw "WI-ImportSecrets.exe did not start." }
+
     $SmokeReport = Join-Path $Root "dist\wi-build-diagnostic.json"
     & $Exe --diagnose --report $SmokeReport
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $SmokeReport)) {
@@ -73,6 +78,7 @@ try {
         executable = "WI/WI.exe"
         source_commit = $SourceCommit
         executable_sha256 = (Get-FileHash $Exe -Algorithm SHA256).Hash.ToLowerInvariant()
+        import_helper_sha256 = (Get-FileHash $ImportHelper -Algorithm SHA256).Hash.ToLowerInvariant()
         built_at_utc = (Get-Date).ToUniversalTime().ToString("o")
         windows_installer = "PENDING_UNLESS_ISCC_AVAILABLE"
         tests = "Only packaged --version and --diagnose smoke checks are performed by this script."
@@ -81,8 +87,13 @@ try {
     $Manifest | ConvertTo-Json -Depth 6 | Set-Content -Encoding UTF8 $ManifestPath
 
     $PortableZip = Join-Path $Root "dist\WI-Desktop-Portable.zip"
+    $PortableRoot = Join-Path $Root "dist\WI-Desktop-Portable"
     if (Test-Path $PortableZip) { Remove-Item $PortableZip -Force }
-    Compress-Archive -Path (Join-Path $Root "dist\WI\*") -DestinationPath $PortableZip -CompressionLevel Optimal
+    if (Test-Path $PortableRoot) { Remove-Item $PortableRoot -Recurse -Force }
+    New-Item -ItemType Directory -Force -Path $PortableRoot | Out-Null
+    Copy-Item -Path (Join-Path $Root "dist\WI") -Destination $PortableRoot -Recurse
+    Copy-Item -Path (Join-Path $Root "dist\WI-ImportSecrets") -Destination $PortableRoot -Recurse
+    Compress-Archive -Path (Join-Path $PortableRoot "*") -DestinationPath $PortableZip -CompressionLevel Optimal
 
     if (-not $SkipInstaller) {
         $ISCC = Get-Command ISCC.exe -ErrorAction SilentlyContinue

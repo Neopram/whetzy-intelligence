@@ -34,7 +34,7 @@
     "diagnostics_json": true,
     "redacted_support_bundle": true,
     "cloudflare_tunnel_auto_start": false,
-    "legacy_secret_import": "explicit_stdin_transfer_to_new_dpapi_store; old_files_preserved"
+    "legacy_secret_import": "WI-ImportSecrets.exe console helper; explicit stdin transfer to new DPAPI store; old files preserved"
   },
   "installer": {
     "technology": "Inno Setup",
