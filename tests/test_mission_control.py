@@ -1421,6 +1421,24 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual({"QUEUED":2},dispatched_plan["task_status_counts"])
         self.assertEqual(2,dispatched_plan["task_count"])
         self.assertEqual("fgt-http-dispatch-1",dispatched_plan["approval_ref"])
+        lifecycle=dispatched_plan["lifecycle"]
+        self.assertEqual("READ_ONLY",lifecycle["projection"])
+        self.assertEqual("QUEUED",lifecycle["state"])
+        self.assertEqual("IN_SYNC",lifecycle["parent_status_sync"])
+        self.assertEqual(2,lifecycle["expected_task_count"])
+        self.assertEqual(2,lifecycle["observed_task_count"])
+        self.assertEqual(0,lifecycle["accepted_task_count"])
+        self.assertFalse(lifecycle["finalization_performed"])
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE task_queue SET status='RUNNING',attempt_count=1 WHERE task_id='task-implement'")
+        with self.request("/api/owner/missions/plans/"+result["contract"]["mission_id"],headers=auth) as response:
+            running_projection=json.loads(response.read())["lifecycle"]
+        self.assertEqual("RUNNING",running_projection["state"])
+        self.assertEqual("STALE",running_projection["parent_status_sync"])
+        self.assertTrue(running_projection["execution_started"])
+        self.assertFalse(running_projection["finalization_performed"])
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE task_queue SET status='QUEUED',attempt_count=0 WHERE task_id='task-implement'")
         with sqlite3.connect(self.database) as db:
             original_payload=db.execute("SELECT payload_json FROM task_queue WHERE mission_id=? LIMIT 1",
                 (result["contract"]["mission_id"],)).fetchone()[0]
