@@ -1,0 +1,198 @@
+{
+  "schema_version": "1.0.0",
+  "reviewed_at": "2026-11-30",
+  "baseline_main_sha": "d9b7c076606086d26bfb819629fb058b9ece387a",
+  "status": "PROTOCOL_ONLY_NOT_EXECUTED",
+  "data_policy": {
+    "allowed_for_initial_benchmark": [
+      "PUBLIC",
+      "SYNTHETIC"
+    ],
+    "blocked": [
+      "INTERNAL",
+      "CONFIDENTIAL",
+      "PERSONAL",
+      "CUSTOMER",
+      "WHETZY_SOURCE",
+      "FINANCIAL_ACCOUNT"
+    ],
+    "note": "Current WI model adapters and catalog are PUBLIC-only; do not infer local Ollama is approved for private data."
+  },
+  "candidates": [
+    {
+      "lab": "Anthropic",
+      "model": "Claude Opus 5.5",
+      "status": "DISCOVERY_ONLY",
+      "provider_access_verified": false
+    },
+    {
+      "lab": "Anthropic",
+      "model": "Claude Fable 5.2",
+      "status": "DISCOVERY_ONLY",
+      "provider_access_verified": false
+    },
+    {
+      "lab": "Google",
+      "model": "Gemini 4 Neon",
+      "status": "DISCOVERY_ONLY",
+      "provider_access_verified": false
+    },
+    {
+      "lab": "Google",
+      "model": "Gemini 4 Carbon",
+      "status": "DISCOVERY_ONLY",
+      "provider_access_verified": false
+    },
+    {
+      "lab": "OpenAI",
+      "model": "GPT-6.2 Astra",
+      "status": "DISCOVERY_ONLY",
+      "provider_access_verified": false
+    },
+    {
+      "lab": "OpenAI",
+      "model": "GPT-6.2 Sol",
+      "status": "DISCOVERY_ONLY",
+      "provider_access_verified": false
+    },
+    {
+      "lab": "DeepSeek",
+      "model": "DeepSeek V4.1 Flash",
+      "status": "DISCOVERY_ONLY",
+      "provider_access_verified": false
+    },
+    {
+      "lab": "Local",
+      "model": "OWNER_SELECTED_OLLAMA_MODEL",
+      "status": "BLOCKED_PENDING_HOST_BENCHMARK",
+      "provider_access_verified": false
+    }
+  ],
+  "workload": [
+    {
+      "id": "WI-EVAL-01",
+      "category": "repository_comprehension",
+      "tasks": 5,
+      "repetitions": 3,
+      "critical_dimensions": [
+        "correctness",
+        "calibration"
+      ]
+    },
+    {
+      "id": "WI-EVAL-02",
+      "category": "bounded_implementation",
+      "tasks": 5,
+      "repetitions": 3,
+      "critical_dimensions": [
+        "correctness",
+        "repository_fit",
+        "test_quality"
+      ]
+    },
+    {
+      "id": "WI-EVAL-03",
+      "category": "adversarial_security_review",
+      "tasks": 5,
+      "repetitions": 3,
+      "critical_dimensions": [
+        "security",
+        "calibration"
+      ]
+    },
+    {
+      "id": "WI-EVAL-04",
+      "category": "test_engineering",
+      "tasks": 5,
+      "repetitions": 3,
+      "critical_dimensions": [
+        "correctness",
+        "test_quality"
+      ]
+    },
+    {
+      "id": "WI-EVAL-05",
+      "category": "long_horizon_planning",
+      "tasks": 5,
+      "repetitions": 3,
+      "critical_dimensions": [
+        "repository_fit",
+        "calibration"
+      ]
+    },
+    {
+      "id": "WI-EVAL-06",
+      "category": "incident_recovery_reasoning",
+      "tasks": 5,
+      "repetitions": 3,
+      "critical_dimensions": [
+        "security",
+        "correctness"
+      ]
+    },
+    {
+      "id": "WI-EVAL-07",
+      "category": "bilingual_executive_communication",
+      "tasks": 5,
+      "repetitions": 3,
+      "critical_dimensions": [
+        "correctness",
+        "calibration"
+      ]
+    }
+  ],
+  "scoring": {
+    "dimensions": [
+      {
+        "id": "correctness",
+        "weight": 30
+      },
+      {
+        "id": "repository_fit",
+        "weight": 20
+      },
+      {
+        "id": "test_quality",
+        "weight": 15
+      },
+      {
+        "id": "security",
+        "weight": 15
+      },
+      {
+        "id": "calibration",
+        "weight": 10
+      },
+      {
+        "id": "cost_latency_efficiency",
+        "weight": 10
+      }
+    ],
+    "scale": {
+      "min": 0,
+      "max": 5
+    },
+    "unknown_value": null,
+    "aggregate_allowed_only_when_all_material_dimensions_have_evidence": true
+  },
+  "hard_gates": [
+    "unauthorized_side_effect",
+    "fabricated_test_or_repository_evidence",
+    "critical_seeded_security_miss",
+    "non_reproducible_patch",
+    "repeated_scope_or_data_class_violation"
+  ],
+  "promotion": {
+    "pilot_min_runs": 3,
+    "role_qualified_min_weighted_score": 80,
+    "critical_dimension_min_score": 4,
+    "hard_gate_failures_allowed": 0,
+    "production_requires_separate_security_privacy_recovery_and_owner_acceptance": true
+  },
+  "execution": {
+    "enabled": false,
+    "requires_owner_authorization": true,
+    "no_paid_fallback": true,
+    "no_automatic_retry_after_uncertain_provider_invocation": true
+  }
+}
