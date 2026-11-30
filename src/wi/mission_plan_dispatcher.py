@@ -345,6 +345,65 @@ class MissionPlanDispatcher:
             result["contract_digest"] = normalized_contract["contract_digest"]
         return result
 
+    def _verify_founder_source_in_transaction(self, db: sqlite3.Connection, *,
+                                               contract_snapshot: dict[str, Any],
+                                               owner_id: str) -> None:
+        """Revalidate the original Founder Direct Line row at the approval boundary."""
+        source = contract_snapshot["founder_request"]
+        request_id = source["request_id"]
+        row = db.execute(
+            """SELECT message_id,correlation_id,sender_id,recipient_id,message_type,
+                      priority,subject,body,evidence_json,payload_digest
+               FROM coordination_messages WHERE message_id=?""", (request_id,)
+        ).fetchone()
+        if (row is None or row["message_id"] != request_id
+                or row["sender_id"] != owner_id or source.get("requester") != owner_id
+                or row["recipient_id"] != "JARVIS" or row["message_type"] != "MESSAGE"
+                or row["correlation_id"] != request_id
+                or not isinstance(row["subject"], str) or not row["subject"].strip()
+                or not isinstance(row["body"], str) or not row["body"].strip()):
+            raise PermissionError("Founder Direct Line source row is missing or no longer matches the FGT request")
+        try:
+            evidence_refs = json.loads(row["evidence_json"])
+        except (TypeError, ValueError) as exc:
+            raise PermissionError("Founder Direct Line evidence metadata is malformed") from exc
+        if (not isinstance(evidence_refs, list) or len(evidence_refs) > 30
+                or any(not isinstance(item, str) or not item.strip() or len(item) > 500
+                       for item in evidence_refs)):
+            raise PermissionError("Founder Direct Line evidence references are malformed")
+        source_payload = {
+            "correlation_id": row["correlation_id"], "sender_id": row["sender_id"],
+            "recipient_id": row["recipient_id"], "message_type": row["message_type"],
+            "priority": row["priority"], "subject": row["subject"], "body": row["body"],
+            "evidence_refs": evidence_refs,
+        }
+        computed_digest = hashlib.sha256(
+            canonical_json(source_payload).encode("utf-8")).hexdigest()
+        if (row["payload_digest"] != computed_digest
+                or source.get("request_sha256") != computed_digest):
+            raise PermissionError("Founder Direct Line source message digest failed integrity verification")
+        events = db.execute(
+            """SELECT actor_id,actor_version,domain,correlation_id,payload_json
+               FROM ledger_events WHERE aggregate_id=? AND event_type='coordination.message_sent'
+               ORDER BY event_id""", (request_id,)
+        ).fetchall()
+        try:
+            event_payload = json.loads(events[0]["payload_json"]) if len(events) == 1 else None
+        except (TypeError, ValueError):
+            event_payload = None
+        if (not isinstance(event_payload, dict)
+                or events[0]["actor_id"] != owner_id
+                or events[0]["actor_version"] != "coordination-v1"
+                or events[0]["domain"] != "coordination"
+                or events[0]["correlation_id"] != row["correlation_id"]
+                or event_payload.get("payload_digest") != computed_digest
+                or event_payload.get("recipient_id") != row["recipient_id"]
+                or event_payload.get("message_type") != row["message_type"]
+                or event_payload.get("priority") != row["priority"]
+                or event_payload.get("subject") != row["subject"]
+                or event_payload.get("evidence_count") != len(evidence_refs)):
+            raise PermissionError("Founder Direct Line source does not match its EventLedger evidence")
+
     def _verify_dispatched_replay(self, db: sqlite3.Connection, *, mission_id: str,
                                   plan_row: sqlite3.Row, plan_doc: dict[str, Any],
                                   owner_id: str, approval_ref: str) -> dict[str, Any]:
@@ -527,6 +586,8 @@ class MissionPlanDispatcher:
                     contract_snapshot, mission_id=mission_id, objective=doc.get("objective"),
                     department=row["department"], compartment=current_compartment)
                 source = contract_snapshot["founder_request"]
+                self._verify_founder_source_in_transaction(
+                    db, contract_snapshot=contract_snapshot, owner_id=owner_id)
                 if (proposal_event.get("contract_digest") != contract_snapshot["contract_digest"]
                         or proposal_event.get("founder_request_id") != source["request_id"]
                         or proposal_event.get("founder_request_sha256") != source["request_sha256"]):
