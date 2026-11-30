@@ -17,8 +17,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: wi-windows-desktop-\${{ github.ref }}
-  cancel-in-progress: true
+  group: wi-windows-desktop-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   windows-package:
@@ -54,7 +54,7 @@ jobs:
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
         with:
-          name: WI-Windows-x64-\${{ github.sha }}
+          name: WI-Windows-x64-${{ github.sha }}
           path: |
             dist/WI-Setup.exe
             dist/WI-Desktop-Portable.zip
