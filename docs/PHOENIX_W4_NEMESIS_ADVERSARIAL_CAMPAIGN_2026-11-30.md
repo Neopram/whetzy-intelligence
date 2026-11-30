@@ -26,11 +26,11 @@ Rules:
 | A. Mission Control HTTP boundary | 7 | Unsupported route reaches side-effect handler | Exact path/method allowlist; rejected calls leave all stores unchanged |
 | B. Whetzy read-only/source-read | 7 | Cross-boundary access, overbroad grant, data leakage | FGT-only, exact repository/ref/path, one-use grant, no content on failure, no model ingestion |
 | C. Mission proposal idempotency | 9 | Duplicate or falsely replayed mission proposal | Replay only when all durable state proves an inert exact proposal |
-| D. FGT approval and dispatch | 6 | Unauthorized or stale digest dispatch | Live FGT session + exact plan digest + atomic queue/event commit |
+| D. FGT approval and dispatch | 8 | Unauthorized, stale provenance or false dispatch replay | Live FGT session + exact plan/source digest + complete approval/queue/event proof |
 | E. Runtime execution and tool policy | 7 | Stale identity/skill, secret exposure, paid/unsafe action | Fail closed before provider/tool side effect; uncertain outcomes never auto-replayed |
 | F. Artifact review and mission closure | 7 | Self-review, weak evidence, stale mission status | Independent qualified review and evidence-bound parent mission finalization |
 | G. JARVIS intent/UI boundary | 5 | Natural language mistaken for authority or hidden dispatch | Interpretation is non-authorizing; explicit FGT ratification remains mandatory |
-| **Total** | **48** | | |
+| **Total** | **50** | | |
 
 ## 3. Case catalogue
 
@@ -78,7 +78,7 @@ Rules:
 | NEM-C08 | `task_queue` or `mission_approvals` table missing | Fail closed / schema unavailable | Absence is not silently interpreted as proof of zero side effects |
 | NEM-C09 | Corrupt ledger chain, duplicate/mismatched proposal event, tampered projection or contract provenance | Fail closed | No row/event mutation |
 
-**PR #47 specific acceptance gap:** current candidate replay logic checks no task rows only when the `task_queue` table exists. It does not check `mission_approvals` rows, `mission.plan.dispatched` events or `task.queued` events. These cases are mandatory before PR #47 acceptance.
+**PR #47 specific update:** the initial replay gap is now addressed in the candidate with a transaction-local verifier for approval projection, dispatch event, exact queued task IDs/payloads, per-task `task.queued` evidence and current mission/task state. It also revalidates the Founder Direct Line source row and digest at approval time. Regression tests are authored but NOT EXECUTED; the original cases below remain required acceptance tests.
 
 ### D. FGT approval and dispatch
 
@@ -92,6 +92,8 @@ Rules:
 | NEM-D04 | Concurrent dispatch of same exact plan | One dispatch; other request returns deterministic conflict/replay behavior | Exactly one approval, task set and dispatch event |
 | NEM-D05 | Inject failure after approval insert, after mission update, between task inserts, before final ledger append | Transaction rollback | No partial approval/mission/task/event state |
 | NEM-D06 | Qualification, clearance, department mapping or contract binding changes before dispatch | Deny | No tasks queued |
+| NEM-D07 | Founder Direct Line body/evidence row is altered after proposal but before FGT approval | Deny | Source digest mismatch; zero approval, mission transition, task or dispatch event |
+| NEM-D08 | Same approval reference is replayed after queue rows, approval row, dispatch event or task.queued evidence is removed/tampered | Deny / integrity conflict | No success response and no additional writes; exact task IDs/payloads and all ledger evidence must match |
 
 ### E. Runtime execution and tool policy
 
@@ -182,4 +184,4 @@ A test is not PASS if it only asserts an HTTP code without asserting side-effect
 
 ## 7. Disposition
 
-**NÉMESIS campaign designed: 48 cases.** No case executed. No pass percentage, security certification or production-readiness claim is made. The next valid promotion is from TEST DESIGN to TEST IMPLEMENTED, then exact-SHA TEST EXECUTED, then independently reviewed ACCEPTED. These are distinct gates.
+**NÉMESIS campaign designed: 50 cases.** No case executed. No pass percentage, security certification or production-readiness claim is made. The next valid promotion is from TEST DESIGN to TEST IMPLEMENTED, then exact-SHA TEST EXECUTED, then independently reviewed ACCEPTED. These are distinct gates.
