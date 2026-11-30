@@ -777,3 +777,7 @@ The institution must not depend on one model or assume the current assistant is 
 
 ### Candidate catalogue correction — 2026-11-30
 An earlier draft candidate list used unverified Gemini labels "Gemini 4 Neon" and "Gemini 4 Carbon". These have been withdrawn. The benchmark contract now records official catalogue identifiers for GPT-6.2 Astra/Sol, Claude Opus 5.5/Fable 5.2, Gemini 3.8 Flash/Gemini 3.1 Pro Preview, and DeepSeek V4.1 Flash's current API alias `deepseek-flash`. All remain discovery-only, access-unverified, disabled and unbenchmarked. Official provider documentation was checked; model aliases/availability must be revalidated at execution time.
+
+
+### Correction to Gemini candidate correction — 2026-11-30
+A subsequent direct check of Google's current AI Studio and pricing documentation confirmed that Gemini 4 Neon (`gemini-4-neon`) and Gemini 4 Carbon (`gemini-4-carbon`) are official models. The prior correction that withdrew these names was incorrect and is superseded. The candidate suite now includes Gemini 4 Neon, Gemini 4 Carbon, Gemini 4 Hydrogen and Gemini 3.8 Flash. Google free-tier eligibility differs by model; the companion dossier records no-spend/privacy restrictions. No provider access or model run has been verified.
