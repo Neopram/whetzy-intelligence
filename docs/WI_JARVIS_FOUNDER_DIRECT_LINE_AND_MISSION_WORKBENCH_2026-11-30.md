@@ -1,0 +1,90 @@
+# JARVIS Founder Direct Line and Mission Workbench
+
+**Status:** implementation candidate on an isolated review branch.  
+**Baseline:** `main@d9b7c076606086d26bfb819629fb058b9ece387a`.  
+**Scope:** WI internal Founder request provenance, structured MissionContract preparation, inert plan preview and explicit FGT dispatch.  
+**Verification:** tests authored; NOT EXECUTED.
+
+## 1. JARVIS is a virtual service endpoint, not an agent profile
+
+The current repository does not define a runtime agent profile named `JARVIS`. The MissionContract service nevertheless requires a source message addressed to the exact recipient `JARVIS`.
+
+The coordination fabric now treats `JARVIS` as a special virtual Founder Direct Line recipient:
+- Only the configured Owner principal can send to it.
+- An agent, deputy or non-configured Owner cannot use this exception.
+- The request is persisted in the existing coordination message table with the normal payload digest and append-only `coordination.message_sent` event.
+- It does not create an agent profile, inbox worker, runtime principal, model session or background task.
+- The request remains readable by its authenticated sender through the existing thread API.
+
+This avoids inventing a fictional online agent or weakening general recipient allowlists.
+
+## 2. Founder request provenance
+
+The Headquarters chat selector exposes the virtual JARVIS endpoint separately from registered agents. When FGT sends a message to JARVIS, the UI captures the returned immutable `message_id` as the MissionContract source reference.
+
+The existing `JarvisMissionContractService` verifies:
+- authenticated FGT Owner identity;
+- source row exists and was authored by FGT;
+- exact recipient is JARVIS;
+- message body and evidence metadata are valid;
+- canonical payload digest matches the stored row;
+- exactly one matching `coordination.message_sent` event exists;
+- EventLedger hash chain is valid.
+
+The JARVIS message is a provenance anchor. It is not proof that a model interpreted the message or that an agent replied.
+
+## 3. Structured mission workbench
+
+The new Headquarters panel accepts a human-authored structured MissionContract proposal and task DAG. It submits to `POST /api/owner/jarvis/mission-plan/propose`.
+
+The backend validates:
+- Founder source provenance;
+- MissionContract schema and authority;
+- scope-in/scope-out;
+- deliverable and acceptance-criteria coverage;
+- department/compartment alignment;
+- task risk and data classification ceilings;
+- exact maximum antichain width against the parallelism limit.
+
+If clarification is required, the result is `HOLD_FOR_CLARIFICATION` and no mission or task is persisted. A valid plan is persisted as `AWAITING_APPROVAL`, with digests, but no tasks are queued and no execution is started.
+
+**Important:** this is not yet a natural-language interpretation layer. No model is called by the workbench. A human must supply the structured contract and task plan.
+
+## 4. Explicit FGT dispatch
+
+The separate dispatch button:
+- displays the plan returned by the backend;
+- requires a browser confirmation;
+- sends the exact mission ID and plan digest;
+- uses the authenticated Owner session and canonical dispatcher transaction;
+- records the approval reference and queues tasks only after digest, provenance, ledger, compartment and qualification checks.
+
+A successful result means tasks are **QUEUED**. It does not mean workers have started or tasks have completed. RuntimeHost and worker lifecycle remain separate Owner-controlled operations.
+
+The UI disables dispatch for `HOLD_FOR_CLARIFICATION`, unexpected response states, expired Owner sessions and after a dispatch attempt. If the HTTP outcome is uncertain, it warns against blind retry and requires canonical state inspection.
+
+## 5. Runtime prerequisite and disabled-by-default posture
+
+The proposal endpoint returns 503 unless a prepared RuntimeHost exposes the required ExecutiveAuthority and MissionPlanDispatcher services. The workbench does not start RuntimeHost or workers.
+
+No model provider, external research provider, Whetzy connector, wallet, payment, deployment or background polling is activated by these changes.
+
+## 6. Tests added
+
+- Coordination unit tests: configured FGT Owner can create a virtual JARVIS source message; non-FGT Owner and agent principals are denied, including an agent with cross-department messaging.
+- Mission Control HTTP test: authenticated Owner can create and read back a JARVIS source message through the existing coordination route.
+- Existing MissionContract and MissionPlan bridge tests continue to define the structured proposal and inert-plan behavior.
+
+Tests are authored, NOT EXECUTED. No browser E2E or exact-SHA execution is claimed.
+
+## 7. Acceptance still required
+
+1. Execute coordination and Mission Control tests on the exact PR head.
+2. Execute browser E2E for selecting JARVIS, sending a Founder request, proposal validation, clarification hold, plan preview, explicit dispatch and session expiry.
+3. Prove a prepared RuntimeHost without active workers returns a truthful 503 or queues work without starting execution.
+4. Verify dispatch qualification failure leaves no approval/queue side effects.
+5. Verify UI/API state after lost response and reload; current in-memory preview state is not a durable recovery UI.
+6. Add a dedicated route/API test for the JARVIS MissionContract and MissionPlan proposal endpoints.
+7. Do not label JARVIS as natural-language capable until a model/interpretation adapter, ambiguity workflow and independent held-out evaluation exist.
+
+**Disposition:** the workbench is a structured, human-authored proposal and approval interface. It closes part of the Founder provenance and UI gap, but does not close natural-language executive intelligence or end-to-end worker execution.
