@@ -82,6 +82,14 @@ class RuntimeTests(unittest.TestCase):
             resource_budgets=self.budgets)
         self.worker=self.sessions.issue("researcher"); self.auditor=self.sessions.issue("auditor")
     def tearDown(self): self.tmp.cleanup()
+    def _remove_budget_limit(self, dimension, scope_id):
+        period=time.strftime("%Y-%m-%d",time.gmtime())
+        with sqlite3.connect(self.db) as db:
+            db.execute(
+                "DELETE FROM resource_budget_limits WHERE dimension=? AND scope_id=? AND period=?",
+                (dimension,scope_id,period),
+            )
+
     def _runtime_with_context(self,context_ref):
         class TestCipher:
             def encrypt(self,value): return bytes(item ^ 0x35 for item in value)
@@ -803,6 +811,7 @@ class RuntimeTests(unittest.TestCase):
                 return {"text":"should not run","citations":[]}
         from wi.resource_budgets import ResourceBudgetLedger
         model=CountingModel()
+        self._remove_budget_limit("provider","fake")
         budgets=ResourceBudgetLedger(self.db,self.ledger,owner_id="owner")
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=self.policy,gateway=ModelGateway(self.catalog),
@@ -841,6 +850,7 @@ class RuntimeTests(unittest.TestCase):
             def __init__(self): self.calls=0
             def execute(self,*,input): self.calls+=1; return {"ok":True}
         tool=CountingTool()
+        self._remove_budget_limit("tool","echo")
         budgets=ResourceBudgetLedger(self.db,self.ledger,owner_id="owner")
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=self.policy,gateway=self.runtime.gateway,
@@ -874,6 +884,7 @@ class RuntimeTests(unittest.TestCase):
         class CountingTool:
             def __init__(self): self.calls=0
             def execute(self,*,input): self.calls+=1; return {"ok":True}
+        self._remove_budget_limit("tool","echo")
         budgets=ResourceBudgetLedger(self.db,self.ledger,owner_id="owner")
         policy=PolicySpy()
         tool=CountingTool()
