@@ -527,7 +527,7 @@ class OpportunityRegistryTests(unittest.TestCase):
         self.assertIsNone(self.journal.get("d-revoked")["outcome"])
 
     def test_opportunity_approval_verifies_owner_inside_write_transaction(self):
-            self.registry.assess_eligibility(owner_token=self.owner_token, opportunity_id="o1",
+        self.registry.assess_eligibility(owner_token=self.owner_token, opportunity_id="o1",
                 matrix={"country_eligibility":"ELIGIBLE","entity_eligibility":"ELIGIBLE",
                     "terms_status":"REVIEWED_ACCEPTABLE","ip_license_status":"CLEAR",
                     "tax_status":"REVIEWED","deadline_status":"OPEN","activity_scope":"IN_SCOPE"},
