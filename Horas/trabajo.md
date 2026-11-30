@@ -747,3 +747,53 @@ No account, app, installation, private key or token was configured. No Whetzy re
 Actions run `46322420282` for `main@fb911f8` completed with both jobs failing before any workflow step: `runner_id=0`, blank runner name and empty step arrays. No verifier or Docker build step ran. This is a hosted-runner allocation failure, not a test assertion result and not a PASS.
 
 **Verification:** provider/vault/runtime tests are authored, NOT EXECUTED. No exact-SHA test status or Windows DPAPI/PowerShell execution is claimed.
+
+
+## 32. Auditoría adversarial y rebase de scorecards — 2026-11-30
+
+**Base de revisión:** `main@d9b7c076606086d26bfb819629fb058b9ece387a`  
+**Informe:** [WI_HORAS_SCORECARD_ADVERSARIAL_REBASE_2026-11-30.md](../docs/WI_HORAS_SCORECARD_ADVERSARIAL_REBASE_2026-11-30.md)  
+**Snapshot machine-readable:** [WI_HORAS_SCORECARD_ADVERSARIAL_SNAPSHOT_2026-11-30.json](../docs/WI_HORAS_SCORECARD_ADVERSARIAL_SNAPSHOT_2026-11-30.json)  
+**Estado:** auditoría documental en rama de revisión; no fusionada.
+
+### Dictamen sobre la scorecard histórica
+
+- La sección 4 conserva 40 porcentajes estimados entre 15% y 90%.
+- Media aritmética ciega: 50,13%; mediana: 55%. Ninguna cifra es un porcentaje válido de completitud global.
+- Las filas no tienen denominadores ni rúbrica reproducible para convertir implementación/integración/tests/producción en un porcentaje único.
+- Se conserva la tabla original como histórico, pero queda **RETIRADA COMO MÉTRICA ACTUAL** hasta que cada dominio tenga requisitos, numeradores, evidencia y regla de aceptación.
+
+### Rebase contra main exacto
+
+- Main: `d9b7c076606086d26bfb819629fb058b9ece387a`; 810 rutas versionadas (334 Python, 174 Python test files, 5 JS/TS/TSX, 79 JSON, 347 Markdown).
+- Master registry: 214 controles; 4 PASS históricos, 141 IN_PROGRESS, 67 NOT_STARTED, 2 BLOCKED. Baseline 2026-11-24; los PASS no se revalidaron en este SHA.
+- WI 2.0: 0/18 capacidades aceptadas; 16 IN_PROGRESS, 1 NOT_STARTED, 1 BLOCKED. Waves W0–W11: 11 IN_PROGRESS y W11 BLOCKED.
+- Global Capability Matrix (2026-11-29): 15 INTEGRATED, 4 IMPLEMENTED, 5 DOCUMENTED_ONLY, 1 BLOCKED. Ninguna entrada está en TESTED, OPERATIONAL o RESILIENT.
+- Technology Scorecard (2026-11-29): 24/25 candidatos sin evidencia suficiente para puntuación numérica; 1 identidad no verificada. No es una métrica de progreso de WI.
+- Operación declarada: production_ready=false, agents_active=false, providers apagados y Whetzy sin conexión operativa.
+
+### Hallazgo nuevo de crosswalk
+
+El crosswalk de 205 filas está construido para su rama fuente declarada y tiene 204 IDs únicos por la colisión `G6-16`. La registry de main ahora tiene 214 IDs únicos. Faltan 10 IDs actuales: `G1-11` a `G1-18`, `G6-20` y `GOV-13`. La representación por ID es 204/214 = 95,33%; no es aceptación semántica. El crosswalk sigue PROPOSED_NOT_ACCEPTED.
+
+### Contradicciones documentales reconciliadas
+
+- PR #44 fusionada ya liga el grant a la aprobación FGT exacta y a un digest; `reason_ref` no es prueba de aprobación.
+- PR #45 fusionada ya aporta proveedor GitHub App y vault DPAPI; permanecen no configurados y no existe ruta Mission Control que invoque el lector.
+- El W0 report todavía apunta a `fd4426...`/802 paths y `LOCAL_VERIFICATION.md` aún describe CI como manual-only, pese a que `.github/workflows/ci.yml` declara pull_request, push a main y workflow_dispatch. El refresh documental correspondiente continúa en PR #48 Draft.
+- La scorecard tecnológica queda separada de la scorecard de avance del producto.
+
+### Estimación restante
+
+Se conserva como **último baseline histórico no reestimado** el rango 145–237 horas profesionales equivalentes para el alcance original de núcleo operacional. Sus filas se solapan y preceden a las integraciones #41–#46. No se reduce por número de commits ni se presenta como horas exactas faltantes. La visión institucional completa excede ese alcance y todavía no tiene una estimación consolidada fiable.
+
+### Próximas puertas
+
+1. Reconciliar los 10 IDs y la colisión del crosswalk con revisión Owner.
+2. Ejecutar `scripts/verify_wi.py` en checkout Windows limpio del SHA exacto y guardar el reporte.
+3. Probar bootstrap, runtime, backup/restore y shutdown.
+4. Cerrar el ciclo JARVIS end-to-end.
+5. Completar la ruta Whetzy read-only solo tras configurar principal/credencial de alcance mínimo y probar una lectura sintética.
+6. Recalcular estados de scorecard solo con evidencia ejecutada y aceptación independiente.
+
+**Verificación:** inspección de fuentes y diffs GitHub. No se ejecutaron tests ni runtime, no se desplegó, no se tocó el repositorio Whetzy y no se cambió `main`.
