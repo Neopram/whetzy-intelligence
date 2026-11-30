@@ -4,6 +4,7 @@ This index separates live operational guidance from architecture, domain specifi
 
 ## Live repository reconciliation — 2026-11-30
 - [JARVIS Founder Direct Line and Mission Workbench](WI_JARVIS_FOUNDER_DIRECT_LINE_AND_MISSION_WORKBENCH_2026-11-30.md) — virtual FGT-only source endpoint, structured MissionContract/plan preview, explicit dispatch boundary and remaining acceptance gaps.
+- [JARVIS Mission Lifecycle Read Projection](WI_JARVIS_MISSION_LIFECYCLE_PROJECTION_2026-11-30.md) — FGT-only, read-only task progress projection with independent acceptance evidence and explicit stale-parent reporting.
 - [W0 live main reconciliation](WI_W0_LIVE_MAIN_RECONCILIATION_2026-11-30.md) — exact `main` SHA, PR/CI state, distinct roadmap crosswalks, acceptance-registry limitations, Whetzy read-only boundary, and ordered continuation backlog. This is the current repository snapshot; historical scorecards are not retroactively recalculated.
 
 - [GDI-00B Runtime reviewer composition and authenticated evidence review](WI_GDI_00B_RUNTIME_REVIEWER_COMPOSITION_AND_EVIDENCE_REVIEW_2026-11-29.md)
