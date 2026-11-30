@@ -57,8 +57,10 @@ class CommercialEvidenceServiceTests(unittest.TestCase):
         self.assertEqual(buyer["buyer_ref"], "buyer:anon-001")
         with sqlite3.connect(self.database) as db:
             row = db.execute(
-                "SELECT recorded_by FROM commercial_buyers WHERE buyer_ref=?",
-                ("buyer:anon-001",),
+                """SELECT actor_id FROM commercial_events
+                   WHERE experiment_id=? AND event_type='BUYER_REGISTERED'
+                   ORDER BY occurred_at DESC LIMIT 1""",
+                ("exp-001",),
             ).fetchone()
         self.assertEqual(row[0], "researcher")
         with self.assertRaises(TypeError):
