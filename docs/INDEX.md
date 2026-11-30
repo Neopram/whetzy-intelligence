@@ -261,3 +261,6 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [Install Cloudflare Tunnel client](../scripts/install_cloudflared.ps1) and [prepare protected Tunnel config](../scripts/prepare_cloudflare_tunnel.ps1) — pinned Cloudflare 2026.11.2 MSI with SHA-256 verification and conditional Authenticode validation, user-restricted credentials/config, no DNS or Access mutations.
 - The generated ingress requires `originRequest.access.required: true`, exact `teamName` and the Access application AUD; `cloudflared` validates the Access JWT before proxying to WI.
 - [WI deployment and operations runbook](WI_DEPLOYMENT_AND_OPERATIONS_RUNBOOK_2026-11-29.md) — private-first topology, exact Host/Origin policy, Railway service plan, persistent SQLite, backups and staged future activation.
+
+- [WI Model Reconnaissance and Defensive Doctrine — 2026-11-30](WI_MODEL_RECONNAISSANCE_AND_DEFENSE_DOCTRINE_2026-11-30.md) — lawful model capability reconnaissance, CSI dossiers, defensive architecture, constitutional governance and H0–H6 hardening roadmap.
+- [WI Model Threat Register](../config/model_threat_register.json) — 14 threat families; all controls remain NOT_ASSESSED pending enforcement tests.
