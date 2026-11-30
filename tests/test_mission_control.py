@@ -293,14 +293,14 @@ class MissionControlHttpTests(unittest.TestCase):
             self.ledger,owner_id='FGT',encryption_provider=HttpMailboxCipher(),
             owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions)
         self.financial_recovery = FinancialRecoveryControlPlane(self.database,
+            owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,
+            artifact_vault=self.artifact_vault,
+            principals=[self.agent_sessions.get_principal(x) for x in self.agent_tokens],owner_id='FGT')
         self.token_readiness = TokenReadinessRegistry(self.database,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
         self.tokenomics_scenarios = TokenomicsScenarioEngine(self.database,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
         self.token_contract_specs = TokenContractSpecRegistry(self.database,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
         self.token_readiness_reviews = TokenReadinessReviewRegistry(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,owner_id='FGT')
         self.token_participation = TokenParticipationRegistry(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,owner_id='FGT')
-            owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,
-            artifact_vault=self.artifact_vault,
-            principals=[self.agent_sessions.get_principal(x) for x in self.agent_tokens],owner_id='FGT')
         self.agent_memory = AgentMemoryIndex(self.database,context_registry=self.contexts,
             owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,
             ledger=self.ledger,artifact_vault=self.artifact_vault)
