@@ -28,9 +28,9 @@ Rules:
 | C. Mission proposal idempotency | 9 | Duplicate or falsely replayed mission proposal | Replay only when all durable state proves an inert exact proposal |
 | D. FGT approval and dispatch | 8 | Unauthorized, stale provenance or false dispatch replay | Live FGT session + exact plan/source digest + complete approval/queue/event proof |
 | E. Runtime execution and tool policy | 7 | Stale identity/skill, secret exposure, paid/unsafe action | Fail closed before provider/tool side effect; uncertain outcomes never auto-replayed |
-| F. Artifact review and mission closure | 7 | Self-review, weak evidence, stale mission status | Independent qualified review and evidence-bound parent mission finalization |
+| F. Artifact review and mission closure | 10 | Self-review, self-assessed reviewer, weak evidence, stale mission status | Reviewer and assessor are distinct from author; current runtime-bound qualification; evidence-bound parent mission finalization |
 | G. JARVIS intent/UI boundary | 5 | Natural language mistaken for authority or hidden dispatch | Interpretation is non-authorizing; explicit FGT ratification remains mandatory |
-| **Total** | **50** | | |
+| **Total** | **53** | | |
 
 ## 3. Case catalogue
 
@@ -123,6 +123,10 @@ Rules:
 | NEM-F06 | All tasks accepted but one required deliverable/acceptance criterion lacks evidence | Mission remains nonterminal / blocked | No COMPLETED parent mission |
 | NEM-F07 | All required deliverables accepted by independent reviewers | Mission finalization exactly once | Parent mission status/event and Founder delivery reference bind request, contract, plan and artifacts |
 
+| NEM-F08 | Reviewer has assessed their own audit/independent-review skill | Deny | Task remains AWAITING_REVIEW; submission remains PENDING; no acceptance event |
+| NEM-F09 | Reviewer qualification was assessed by the task author | Deny | Same no-acceptance snapshot; assessor must differ from reviewer and task author |
+| NEM-F10 | Qualification runtime version differs from the authenticated reviewer's ledger actor version | Deny | Stale qualification cannot certify the current runtime principal |
+
 ### G. JARVIS intent and UI authority boundary
 
 **Targets:** MissionContract/plan API, Owner Direct Line, JARVIS executive dashboard, configured agent catalog.
@@ -184,4 +188,4 @@ A test is not PASS if it only asserts an HTTP code without asserting side-effect
 
 ## 7. Disposition
 
-**NÉMESIS campaign designed: 50 cases.** No case executed. No pass percentage, security certification or production-readiness claim is made. The next valid promotion is from TEST DESIGN to TEST IMPLEMENTED, then exact-SHA TEST EXECUTED, then independently reviewed ACCEPTED. These are distinct gates.
+**NÉMESIS campaign designed: 53 cases.** No case executed. No pass percentage, security certification or production-readiness claim is made. The next valid promotion is from TEST DESIGN to TEST IMPLEMENTED, then exact-SHA TEST EXECUTED, then independently reviewed ACCEPTED. These are distinct gates.
