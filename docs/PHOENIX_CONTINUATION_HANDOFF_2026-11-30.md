@@ -141,3 +141,8 @@ Severity labels are priority gates, not claims of exploitability. PR proposals a
 - Proposal replay now rejects stale mission approval rows, `mission.plan.dispatched`, `task.*` lifecycle ledger events, and mission approval/status transition events even if the mission/plan status fields were reset to AWAITING_APPROVAL.
 - Added four synthetic regressions: missing task_queue table, missing mission_approvals table, stale approval row, orphan `task.queued` event.
 - Current PR #47 HEAD `d58c890d9dcdcefac8630c77be53143dd4bab09b`; latest auto-run `46387380801` again had runner_id=0, empty steps and BlobNotFound logs. No tests/build steps ran.
+
+
+### PR #58 replay-state UI and latest CI — 2026-11-30 11:12 Europe/Athens
+- Dispatch replay UI now displays the current mission status and per-task status counts returned by the verified server response; it no longer implies every task is still QUEUED after replay.
+- Current PR #58 HEAD `c32514ddd135c106562609979aef793562e8efcf`; auto-run `46388051141` had both jobs with runner_id=0, empty steps and BlobNotFound logs. No tests/build steps ran.
