@@ -348,9 +348,10 @@ def _port_available(port: int) -> bool:
 def _database_status(path: Path) -> dict[str, Any]:
     if not path.is_file():
         return {"status": "NOT_CREATED", "integrity": None, "size_bytes": 0}
+    connection = None
     try:
-        with sqlite3.connect(str(path), timeout=1.0) as connection:
-            row = connection.execute("PRAGMA quick_check").fetchone()
+        connection = sqlite3.connect(str(path), timeout=1.0)
+        row = connection.execute("PRAGMA quick_check").fetchone()
         okay = bool(row and row[0] == "ok")
         return {
             "status": "INTEGRITY_OK" if okay else "INTEGRITY_FAILED",
@@ -360,6 +361,9 @@ def _database_status(path: Path) -> dict[str, Any]:
     except Exception as exc:
         return {"status": "UNREADABLE", "integrity": type(exc).__name__,
                 "size_bytes": path.stat().st_size}
+    finally:
+        if connection is not None:
+            connection.close()
 
 
 def _find_cloudflared() -> str | None:
