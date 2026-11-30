@@ -151,7 +151,7 @@ class CoordinationTests(unittest.TestCase):
    priority="NORMAL",subject="Integrity",body="Original body",evidence_refs=["evidence:original"],
    correlation_id="thread-tamper")
   with sqlite3.connect(self.fabric.database) as db:
-   db.execute("UPDATE coordination_messages SET evidence_json='[\\"evidence:forged\\"]' WHERE message_id='m-tamper-thread'")
+   db.execute("UPDATE coordination_messages SET evidence_json=? WHERE message_id=?", ('[\"evidence:forged\"]', 'm-tamper-thread'))
   with self.assertRaisesRegex(CoordinationDenied,"integrity verification"):
    self.fabric.thread(token="a",correlation_id="thread-tamper")
 
