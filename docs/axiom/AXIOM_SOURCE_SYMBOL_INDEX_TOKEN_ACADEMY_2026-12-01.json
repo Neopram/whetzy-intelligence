@@ -1,0 +1,352 @@
+{
+  "manifest_id": "AXIOM-SOURCE-SYMBOL-INDEX-TOKEN-ACADEMY-2026-12-01",
+  "source_commit": "d9b7c076606086d26bfb819629fb058b9ece387a",
+  "method": "Static declaration/import scan; not a full Python AST or behavioral proof.",
+  "modules": [
+    {
+      "path": "src/wi/token_contract_specs.py",
+      "blob_sha": "e03584c425cbcde1f0dfc940dfc1cf6617956d05",
+      "size_bytes": 9675,
+      "lines": 150,
+      "class_count": 2,
+      "classes": [
+        "TokenContractSpecError",
+        "TokenContractSpecRegistry"
+      ],
+      "function_count": 7,
+      "functions": [
+        "_bounded",
+        "_sha",
+        "_items",
+        "__init__",
+        "_owner",
+        "record_spec",
+        "list_specs"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "re",
+        "sqlite3",
+        "uuid",
+        "datetime",
+        "pathlib",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/token_disclosures.py",
+      "blob_sha": "4ba46a6a40722d7364ae2756e0199232b116df85",
+      "size_bytes": 11853,
+      "lines": 203,
+      "class_count": 2,
+      "classes": [
+        "TokenDisclosureError",
+        "TokenDisclosureRegistry"
+      ],
+      "function_count": 9,
+      "functions": [
+        "_text",
+        "_digest",
+        "_list",
+        "_connect",
+        "__init__",
+        "_owner",
+        "create_draft",
+        "review",
+        "list_drafts"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "re",
+        "sqlite3",
+        "uuid",
+        "datetime",
+        "pathlib",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/token_launch_agent.py",
+      "blob_sha": "cd35c440c876d7d33b405c36360aaa70aab806de",
+      "size_bytes": 13854,
+      "lines": 296,
+      "class_count": 2,
+      "classes": [
+        "TokenAgentError",
+        "TokenLaunchAgent"
+      ],
+      "function_count": 14,
+      "functions": [
+        "_now",
+        "_bounded",
+        "_positive_decimal",
+        "_sha",
+        "__init__",
+        "_connect",
+        "_initialize",
+        "_event",
+        "create_proposal",
+        "record_gate_evidence",
+        "launch_readiness",
+        "set_agent_interest",
+        "submit_paper_order",
+        "summary"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "sqlite3",
+        "uuid",
+        "decimal",
+        "datetime",
+        "pathlib"
+      ]
+    },
+    {
+      "path": "src/wi/token_paper_market.py",
+      "blob_sha": "46b32b093860407ac5a9abb0932058077a8fb555",
+      "size_bytes": 16081,
+      "lines": 244,
+      "class_count": 2,
+      "classes": [
+        "TokenPaperMarketError",
+        "TokenPaperMarketEngine"
+      ],
+      "function_count": 11,
+      "functions": [
+        "_d",
+        "_sha",
+        "_connect",
+        "__init__",
+        "_owner",
+        "create_market",
+        "_portfolio",
+        "submit_order",
+        "list_markets",
+        "portfolio",
+        "_text"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "re",
+        "sqlite3",
+        "uuid",
+        "datetime",
+        "decimal",
+        "pathlib",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/token_participation.py",
+      "blob_sha": "4bb747dec23911c68b3845569ef0a85383dcdcaf",
+      "size_bytes": 6762,
+      "lines": 107,
+      "class_count": 2,
+      "classes": [
+        "TokenParticipationError",
+        "TokenParticipationRegistry"
+      ],
+      "function_count": 5,
+      "functions": [
+        "_ref",
+        "__init__",
+        "_owner",
+        "declare",
+        "list_declarations"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "re",
+        "sqlite3",
+        "uuid",
+        "datetime",
+        "pathlib",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/token_readiness_reviews.py",
+      "blob_sha": "c28af55d5fd40bc37a0e96c2e91237a2b9ee2475",
+      "size_bytes": 8369,
+      "lines": 140,
+      "class_count": 2,
+      "classes": [
+        "TokenReadinessReviewError",
+        "TokenReadinessReviewRegistry"
+      ],
+      "function_count": 7,
+      "functions": [
+        "_text",
+        "__init__",
+        "_owner",
+        "_agent",
+        "_artifact_digest",
+        "review",
+        "list_reviews"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "sqlite3",
+        "uuid",
+        "datetime",
+        "pathlib",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/tokenomics_scenarios.py",
+      "blob_sha": "7cc53a41aafd4d58ba7f5f203b28b46275f4aa69",
+      "size_bytes": 12017,
+      "lines": 185,
+      "class_count": 2,
+      "classes": [
+        "TokenomicsScenarioError",
+        "TokenomicsScenarioEngine"
+      ],
+      "function_count": 6,
+      "functions": [
+        "_decimal_string",
+        "_connect",
+        "__init__",
+        "_owner",
+        "create_scenario",
+        "list_scenarios"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "re",
+        "sqlite3",
+        "uuid",
+        "decimal",
+        "datetime",
+        "pathlib",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/academy.py",
+      "blob_sha": "2b65519737bd1e0a3d6e8a88336a6900f75f0de0",
+      "size_bytes": 63103,
+      "lines": 816,
+      "class_count": 3,
+      "classes": [
+        "AcademyDenied",
+        "AcademyEvidenceDenied",
+        "AcademyService"
+      ],
+      "function_count": 37,
+      "functions": [
+        "__init__",
+        "_init_schema",
+        "_owner",
+        "_agent",
+        "_validate_course",
+        "_seed_curricula",
+        "grant_assessor_artifact_access",
+        "revoke_assessor_artifact_access",
+        "publish_curriculum",
+        "_course",
+        "list_curricula",
+        "enroll",
+        "_verify_evidence",
+        "record_assessment",
+        "issue_certificate",
+        "_expired",
+        "_active_certifications",
+        "revoke_certificate",
+        "list_certifications",
+        "assign_mentor",
+        "propose_promotion",
+        "review_promotion",
+        "create_succession_role",
+        "add_succession_candidate",
+        "assess_succession",
+        "appoint_successor",
+        "_succession_event",
+        "assess_merit",
+        "_active_certifications",
+        "list_certifications",
+        "my_progress",
+        "list_enrollments",
+        "list_assessments",
+        "list_promotions",
+        "list_mentorships",
+        "list_succession_roles",
+        "summary"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib,json,re,sqlite3",
+        "datetime",
+        "pathlib",
+        "typing",
+        ".career",
+        ".ledger"
+      ]
+    },
+    {
+      "path": "src/wi/training.py",
+      "blob_sha": "12878041208faee74a119015643fa47003223b3f",
+      "size_bytes": 21622,
+      "lines": 336,
+      "class_count": 1,
+      "classes": [
+        "KnowledgeRegistry"
+      ],
+      "function_count": 11,
+      "functions": [
+        "_required",
+        "_public_http_url",
+        "__init__",
+        "latest_assessment_in_transaction",
+        "register_source",
+        "review_source",
+        "get_source",
+        "assign_mentor_in_transaction",
+        "assign_mentor",
+        "record_assessment_in_transaction",
+        "record_assessment"
+      ],
+      "imports": [
+        "__future__",
+        "ipaddress",
+        "json",
+        "sqlite3",
+        "pathlib",
+        "urllib.parse",
+        ".ledger"
+      ]
+    },
+    {
+      "path": "src/wi/competency_audit.py",
+      "blob_sha": "158329b747e8d040908cea94a4d4b147c08c9ea4",
+      "size_bytes": 2681,
+      "lines": 46,
+      "class_count": 0,
+      "classes": [],
+      "function_count": 1,
+      "functions": [
+        "audit_agent_competencies"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "pathlib",
+        "typing"
+      ]
+    }
+  ]
+}
