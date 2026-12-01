@@ -172,24 +172,29 @@ Plantilla obligatoria:
 
 ## 4. Programa inicial y cálculo de sesiones
 
-La primera previsión es de **12 sesiones de auditoría**, con **44–56 horas efectivas**. Las cifras se revisarán después de cada sesión usando el volumen real y las dependencias descubiertas.
+La estimación se recalibró después del inventario de 785 archivos, del hallazgo de 191 documentos Markdown fuera del índice y de la discrepancia entre los registros de aceptación. El audit ahora contiene **13 sesiones planificadas** y un presupuesto inicial de **48–62 horas efectivas**.
 
 | Sesión | Alcance principal | Horas |
 |---:|---|---:|
 | 001 | Ley AXIOM, baseline, inventario inicial y control de trabajo | 2–3 |
-| 002 | Autoridad documental, requisitos, contradicciones y supersession | 4–5 |
-| 003 | Inventario íntegro de archivos, módulos, símbolos y artefactos | 4–5 |
-| 004 | Arquitectura Python, límites de paquetes, imports y dependencias | 4–5 |
-| 005 | Rutas/API/UI, eventos de interacción y trazado frontend-backend | 4–5 |
-| 006 | Persistencia, modelos, eventos, migraciones, exportación y recovery | 3–4 |
-| 007 | Configuración, variables, defaults, schemas y sincronización | 3–4 |
-| 008 | Agentes, coordinación, misiones, scheduling y ciclo JARVIS | 4–5 |
-| 009 | Seguridad, identidad, permisos, privacidad y frontera Whetzy | 4–5 |
-| 010 | Proveedores, integraciones, finanzas, ventures, licencias y dependencias externas | 4–5 |
-| 011 | Tests, CI, E2E, packaging, builds, despliegue y observabilidad | 4–5 |
-| 012 | Gap ledger completo, código esperado, orden de dependencias y plan de reorganización | 4–5 |
+| 002 | Corpus documental, autoridad, contradicciones y supersession | 4–5 |
+| 003 | Integridad de acceptance registries, IDs, CAPs, waves y taxonomías | 4–6 |
+| 004 | Inventario íntegro de archivos, hashes, símbolos y artefactos | 4–5 |
+| 005 | Arquitectura Python, paquetes, imports y dependencias | 4–5 |
+| 006 | Rutas/API/UI, eventos de interacción y trazado frontend-backend | 4–5 |
+| 007 | Persistencia, modelos, eventos, migraciones, exportación y recovery | 4–5 |
+| 008 | Configuración, variables, defaults, schemas y sincronización | 3–4 |
+| 009 | Agentes, coordinación, misiones, scheduling y ciclo JARVIS | 3–4 |
+| 010 | Seguridad, identidad, permisos, privacidad y frontera Whetzy | 4–5 |
+| 011 | Proveedores, integraciones, finanzas, ventures, licencias y dependencias externas | 4–5 |
+| 012 | Tests, CI, E2E, packaging, builds, despliegue y observabilidad | 4–5 |
+| 013 | Gap ledger completo, código esperado, orden de dependencias y plan de reorganización | 4–5 |
 
-**Después de la auditoría:** previsión separada de 15–30 sesiones (60–120 horas) para implementación y reorganización justificada, más 4–6 sesiones (16–24 horas) para verificación y endurecimiento. El total inicial redondeado es de **31–48 sesiones y 120–200 horas**. No es una promesa de finalización: es un presupuesto de ingeniería sujeto a revisión.
+**Después de la auditoría:** previsión separada de 15–30 sesiones (60–120 horas) para implementación y reorganización justificada, más 4–6 sesiones (16–24 horas) para verificación y endurecimiento.
+
+**Total recalibrado:** **32–49 sesiones y 124–206 horas efectivas**. Las cifras son un presupuesto de ingeniería, no una promesa de fecha de entrega. Se recalculan después de cada sesión según el volumen y la complejidad real.
+
+La sesión se cierra por criterios de aceptación y evidencia, no porque se haya agotado el tiempo presupuestado. Una sesión puede prolongarse, dividirse o abrir una nueva sesión documentada si descubre un alcance adicional.
 
 ## 5. Criterio para calcular qué código falta
 
