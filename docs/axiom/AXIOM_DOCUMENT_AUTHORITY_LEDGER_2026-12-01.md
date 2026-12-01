@@ -243,3 +243,44 @@ The current observed registers contain at least these distinct sets:
 Other overlays such as canonical phases 00–20, AOS-0–11, WI 3.0 stages, WI OS-00–12 and its 40 capability families remain additional separate taxonomies. They must not be summed or averaged into a cosmetic global percentage.
 
 **Session 003 is now required** for registry integrity, provenance and requirement-ID reconciliation before any attempt to generate a canonical completion percentage or a full missing-code list.
+
+
+## 13. Looping, E2E, configuration and route-audit documents
+
+Additional source documents reviewed:
+
+| Document | Pinned blob SHA | Baseline / status | AXIOM disposition |
+|---|---|---|---|
+| `WI_E2E_COVERAGE_AND_LOOP_AUDIT_2026-11-28.md` | `4f3bb328ad812e636acd080e1241b849f7b3c1a8` | PR #24 Draft branch `wi/engineering-engine-bootstrap-2026-11-26`, source SHA `6f72ddea...`; no test execution in that audit. | HISTORICAL_RUNTIME_ANALYSIS; its distinction between specified institutional loop, controlled evolution workflow and dormant implemented runtime loops is useful, but it must be revalidated against current main. |
+| `WI_AUTONOMOUS_GPT_PROMPT_LOOP_PROTOCOL.md` | `dda6965f36cc5ef543afea68daf9ec852af2b6e1` | Defines a bounded engineering prompt workflow, with max three repair iterations and stop conditions. It explicitly says the 36-phase protocol does not prove a durable prompt registry, prompt queue, manifest validator, stateful loop controller, budget enforcement, automatic child orchestration or cross-session evidence store. | DOCUMENTED_PROCESS; it is a useful operating method, not an operational autonomous coding controller. |
+| `WI_AUTONOMOUS_PROMPT_MANIFEST_AND_LOOP_SCHEMA.md` | `c3229a46a4f6ba17cd68a263902e4e99ff9c1f73` | Explicitly a proposed engineering contract / documentation only. Says a manifest is not an authorization token and the system is not operational until controller, validator, durable queue and evidence store exist in code. | PROPOSED_LOOP_CONTRACT; no self-authorizing execution. AXIOM uses its bounded loop principles but does not claim the prompt platform exists. |
+| `WI_CONFIG_AND_SCHEMA_REALITY_AUDIT_BATCH_04.md` | `50ae82b8a9fa8876e01c9da959a7c634d31eb0d7` | PR #14 old source SHA `045544...`; static audit of 51 config JSON files. Identified department-control registry mismatch (22 departments vs 15 controls), 8 missing controls and orphan `aqil`; JSON syntax was checked, not schema/referential validation. | HISTORICAL_CONFIG_FINDING; re-check the current 73 config JSON files, not assume the old mismatch persists. |
+| `WI_INSTITUTE_CONFIGURATION_AND_SCHEMA_AUDIT_BATCH_21.md` | `654d87b46084d9dedeee86c6fff039d0d280f052` | PR #14 branch, static review, no validation/test execution. Notes disabled Institutional Pulse, 39 unassigned runtime versions, presentation-only office layout, schema coverage gaps and incomplete config-consumer/default/env/secret matrix. | HISTORICAL_CONFIG_FINDING; preserve as hypotheses/checklist for Session 008, not current facts. |
+| `WI_COMMUNICATION_AND_SYNCHRONIZATION.md` | `7b0d16fe34b4c35d7f9a2a8194709ad7aacba870` | Defines EventLedger as historical source of truth; projections are views, messages carry provenance/idempotency metadata, synchronization uses offsets/versions/timestamps, and delivery is at-least-once with idempotent consumers. | CONTRACT_REFERENCE; must map each rule to current event producers, consumers and tests before claiming synchronization is implemented. |
+| `WI_TEST_AND_CI_REALITY_AUDIT_BATCH_03.md` | `70b1bc614e6eadb8d8fc2d46c2a780fac60fc865` | PR #14 old source SHA `045544...`; 142 test files / 1,015 method names statically inventoried, none executed in that audit; identified browser E2E and environment limitations. | HISTORICAL_TEST_BASELINE; replace all counts with current-main inventory and exact-SHA runs. |
+| `WI_INSTITUTE_MISSION_CONTROL_ROUTE_CROSSWALK_BATCH_22.md` | `518bfc922e355dcc01fa940ebcd459092da2d5da` | PR #14 old baseline; 198 method/path pairs (113 GET/85 POST), 154 UI endpoint literals, 83 route patterns without matching literal path in old tests. It says literal overlap does not prove behavior and tests were not run. | HISTORICAL_ROUTE_SNAPSHOT; Session 006 must regenerate route inventory from current source, not inherit 198. |
+| `WI_MISSION_CONTROL_AUTHORIZATION_AUDIT_ERRATA_2026-11-26.md` | `777ad682e1e1e5e59b60f5be55ae55d344f02e00` | Corrects Batch 17 unauthenticated-GET claims for a specific older PR #14 SHA; implementation was present, tests authored but not executed. | FINDING_LEVEL_SUPERSESSION; preserve original false-positive finding but do not repeat it for any later SHA without fresh proof. |
+| `WI_MISSION_CONTROL_AUTHORIZATION_ERROR_MAPPING_BATCH_34.md` | `704b2693fe3e030228d3a21ecbfa03b84c2a41bc` | PR #14 implementation snapshot; source claims 56 combined permission/validation handlers split, but tests were not executed. | HISTORICAL_IMPLEMENTATION_CLAIM; revalidate current exact code and error semantics. |
+| `WI_MISSION_CONTROL_READ_API_AUTHORIZATION_HARDENING_BATCH_28.md` | `86b152f659ee512f32248637658bba2eda5b3ee9` | PR #14 implementation SHA `5b860ce...`; Owner-only GET gate and browser client changes with authored tests, explicitly not executed. | HISTORICAL_SECURITY_INCREMENT; current source gate and UI behavior still need direct tests. |
+| `WI_MISSION_CONTROL_INTERNAL_ERROR_SANITIZATION_BATCH_35.md` | `a54cdf0d5f1958dcd7fde115e7bbb52d027189d5` | PR #14 head `7fcddc1...`; sanitized seven RuntimeError responses and added one regression, not executed. | HISTORICAL_SECURITY_INCREMENT; inspect present exceptions and response schemas. |
+
+### 13.1 What the existing looping documents actually establish
+
+The old E2E/loop audit differentiates:
+
+- an **11-stage institutional business/learning loop**, which is specified but not demonstrated end-to-end;
+- a **capability-evolution governance process**, which is specified and not unrestricted self-modification;
+- bounded runtime service loops such as operations, mailbox and worker supervisors, described as implemented in source but dormant by default; and
+- a bounded Owner-invoked runtime tick, which is not an always-running loop.
+
+The autonomous GPT prompt documents similarly specify a safe workflow: one scoped package, exact SHA, preflight, limited iterations, stop conditions, tests, independent review and handoff. Their own text explicitly denies that the 36 phases are proof of an operational prompt controller.
+
+**AXIOM decision:** use bounded looping as the engineering method; do not claim that WI already has a fully persistent autonomous software-engineering loop or that an AI can safely complete the entire institution in one hour. The actual work controller remains the present tool/session workflow until source evidence establishes a durable controller and validator.
+
+### 13.2 Stale security assertions
+
+The Mission Control history contains deliberate corrections to earlier unauthenticated-GET findings for specific source SHAs. This is a textbook case for AXIOM's finding-level supersession law: the old assertion is not silently deleted, but only the exact finding and SHA it rechecked is superseded. Current authorization behavior still needs re-verification against `main@d9b7c076...`.
+
+### 13.3 Configuration and synchronization remain open
+
+The old configuration audits are useful discovery guides but cannot be treated as current configuration truth. The generic communication/synchronization document is a target contract. Session 008 must trace every config writer, reader, schema, environment override, runtime builder and UI surface; Session 007/009 must map event offset, version, idempotency, outbox/inbox and projection reconciliation into real producers/consumers and tests.
