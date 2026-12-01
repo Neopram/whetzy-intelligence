@@ -1,0 +1,308 @@
+{
+  "manifest_id": "AXIOM-SOURCE-SYMBOL-INDEX-COORDINATION-EXECUTIVE-2026-12-01",
+  "source_commit": "d9b7c076606086d26bfb819629fb058b9ece387a",
+  "method": "Static declaration/import scan; not a full Python AST or behavioral proof.",
+  "modules": [
+    {
+      "path": "src/wi/contribution_integrity.py",
+      "blob_sha": "695d9b4c2aa6628e9d164ba0b19db9c57a8f1c13",
+      "size_bytes": 4004,
+      "lines": 63,
+      "class_count": 2,
+      "classes": [
+        "ContributionIntegrityDenied",
+        "ContributionIntegrityAnalyzer"
+      ],
+      "function_count": 3,
+      "functions": [
+        "__init__",
+        "_owner",
+        "analyze"
+      ],
+      "imports": [
+        "__future__",
+        "collections",
+        "typing",
+        ".ledger"
+      ]
+    },
+    {
+      "path": "src/wi/coordination.py",
+      "blob_sha": "299a12165c5f1031e953e4754c46fc0148d78d0e",
+      "size_bytes": 13035,
+      "lines": 181,
+      "class_count": 2,
+      "classes": [
+        "CoordinationDenied",
+        "CoordinationFabric"
+      ],
+      "function_count": 8,
+      "functions": [
+        "__init__",
+        "_principal",
+        "_can_reach",
+        "send",
+        "inbox",
+        "thread",
+        "acknowledge",
+        "summary"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib,json,re,sqlite3",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ]
+    },
+    {
+      "path": "src/wi/customer_success.py",
+      "blob_sha": "c1ab5ee2f956e855f0b28a8035edd6b225899a75",
+      "size_bytes": 16109,
+      "lines": 274,
+      "class_count": 2,
+      "classes": [
+        "CustomerSuccessError",
+        "CustomerSuccessService"
+      ],
+      "function_count": 15,
+      "functions": [
+        "_now",
+        "_stamp",
+        "_connect",
+        "__init__",
+        "_ensure_column",
+        "_owner",
+        "_validate_ref",
+        "_validate_summary",
+        "open_case",
+        "list_cases",
+        "update_case",
+        "set_legal_hold",
+        "redact_case",
+        "retention_preview",
+        "redact_expired"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "re",
+        "secrets",
+        "sqlite3",
+        "uuid",
+        "datetime",
+        "pathlib",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/digital_twin.py",
+      "blob_sha": "c90fcabcb24e88ac676697ae3c6989559372c18c",
+      "size_bytes": 5447,
+      "lines": 112,
+      "class_count": 1,
+      "classes": [
+        "SubscriptionInputs"
+      ],
+      "function_count": 4,
+      "functions": [
+        "_non_negative",
+        "_rate",
+        "subscription_economics",
+        "capacity_scenario"
+      ],
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/executive_alerts.py",
+      "blob_sha": "0b3f83f24853171f15d100fbc4b41d8bfde6937b",
+      "size_bytes": 16418,
+      "lines": 230,
+      "class_count": 1,
+      "classes": [
+        "ExecutiveAlertQueue"
+      ],
+      "function_count": 12,
+      "functions": [
+        "_time",
+        "_stamp",
+        "__init__",
+        "_owner",
+        "_history",
+        "publish",
+        "list",
+        "acknowledge",
+        "assign",
+        "resolve",
+        "evaluate_lifecycle",
+        "summary"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "re",
+        "secrets",
+        "sqlite3",
+        "datetime",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ]
+    },
+    {
+      "path": "src/wi/executive_telemetry.py",
+      "blob_sha": "cdc45c1ab6d86936e9f75fd9cc1146d03001740e",
+      "size_bytes": 8432,
+      "lines": 146,
+      "class_count": 1,
+      "classes": [
+        "ExecutiveTelemetry"
+      ],
+      "function_count": 6,
+      "functions": [
+        "__init__",
+        "_owner",
+        "_stamp",
+        "_value",
+        "_unavailable",
+        "snapshot"
+      ],
+      "imports": [
+        "__future__",
+        "sqlite3",
+        "datetime",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ]
+    },
+    {
+      "path": "src/wi/experiment_governance.py",
+      "blob_sha": "6e2ca2adb339e22d2671c59e98e98f32b29ae904",
+      "size_bytes": 24622,
+      "lines": 371,
+      "class_count": 2,
+      "classes": [
+        "ExperimentGovernanceDenied",
+        "ExperimentGovernanceService"
+      ],
+      "function_count": 10,
+      "functions": [
+        "__init__",
+        "_owner",
+        "_actor",
+        "_bounded_int",
+        "_timestamp",
+        "define_plan",
+        "require_plan",
+        "record_measurement",
+        "evaluate",
+        "record_outcome"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "re",
+        "sqlite3",
+        "datetime",
+        "typing",
+        ".commercial_evidence"
+      ]
+    },
+    {
+      "path": "src/wi/external_notifications.py",
+      "blob_sha": "cddfbed9f505518d00108faa070f32bb0b16481f",
+      "size_bytes": 6129,
+      "lines": 93,
+      "class_count": 1,
+      "classes": [
+        "ExternalNotificationPolicy"
+      ],
+      "function_count": 4,
+      "functions": [
+        "__init__",
+        "_owner",
+        "snapshot",
+        "evaluate_attempt"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "secrets",
+        "sqlite3",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ]
+    },
+    {
+      "path": "src/wi/founder_portfolio_risk.py",
+      "blob_sha": "64242985bbb3bc05855895f050cc354c73defa05",
+      "size_bytes": 7096,
+      "lines": 118,
+      "class_count": 2,
+      "classes": [
+        "FounderPortfolioRiskError",
+        "FounderPortfolioRiskAnalytics"
+      ],
+      "function_count": 5,
+      "functions": [
+        "_d",
+        "_fmt",
+        "__init__",
+        "_owner",
+        "analyze"
+      ],
+      "imports": [
+        "__future__",
+        "collections",
+        "decimal",
+        "hashlib, json, re",
+        "datetime",
+        "typing",
+        ".founder_portfolio_reconciliation"
+      ]
+    },
+    {
+      "path": "src/wi/founder_portfolio_snapshots.py",
+      "blob_sha": "f07e7fecb6264e70e4dd273bcc445b14d3169f3b",
+      "size_bytes": 11026,
+      "lines": 198,
+      "class_count": 2,
+      "classes": [
+        "FounderPortfolioIntakeError",
+        "FounderPortfolioSnapshotRegistry"
+      ],
+      "function_count": 8,
+      "functions": [
+        "_canonical",
+        "_timestamp",
+        "_connect",
+        "__init__",
+        "_owner",
+        "create_snapshot",
+        "list_snapshots",
+        "read_snapshot"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "re",
+        "sqlite3",
+        "uuid",
+        "datetime",
+        "pathlib",
+        "typing"
+      ]
+    }
+  ]
+}
