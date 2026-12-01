@@ -1,0 +1,235 @@
+{
+  "manifest_id": "AXIOM-SOURCE-SYMBOL-INDEX-REMAINDER-2026-12-01",
+  "source_commit": "d9b7c076606086d26bfb819629fb058b9ece387a",
+  "method": "Static declaration/import scan; not a full Python AST or behavioral proof.",
+  "modules": [
+    {
+      "path": "src/wi/schedule_registry.py",
+      "blob_sha": "08685ec3c92a5021dd57ec4270dc2e445840ef45",
+      "size_bytes": 33136,
+      "lines": 554,
+      "class_count": 2,
+      "classes": [
+        "ScheduleRegistry",
+        "SchedulePoller"
+      ],
+      "function_count": 22,
+      "functions": [
+        "_connect",
+        "__init__",
+        "set_recovery_policy_authenticated",
+        "set_recovery_policy",
+        "get_recovery_policy",
+        "register_daily_authenticated",
+        "register_daily",
+        "get",
+        "dispatch_occurrence_authenticated",
+        "dispatch_occurrence",
+        "_resolve_local",
+        "materialize_due",
+        "metrics_authenticated",
+        "metrics",
+        "__init__",
+        "status",
+        "start",
+        "_run",
+        "stop",
+        "wait_stopped",
+        "poll_once_authenticated",
+        "poll_once"
+      ],
+      "imports": [
+        "__future__",
+        "sqlite3",
+        "threading",
+        "time",
+        "datetime",
+        "pathlib",
+        "zoneinfo",
+        "typing",
+        ".ledger",
+        "re"
+      ]
+    },
+    {
+      "path": "src/wi/signals.py",
+      "blob_sha": "154e0045ef91b80bab1a0aaaeda5e575bd268118",
+      "size_bytes": 17547,
+      "lines": 270,
+      "class_count": 1,
+      "classes": [
+        "ResearchSignalService"
+      ],
+      "function_count": 11,
+      "functions": [
+        "__init__",
+        "create",
+        "submit_for_review",
+        "register_reviewer",
+        "review",
+        "register_chamber_member",
+        "vote_chamber",
+        "present_to_owner",
+        "review_status",
+        "chamber_status",
+        "get"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "sqlite3",
+        "datetime",
+        "pathlib",
+        ".ledger"
+      ]
+    },
+    {
+      "path": "src/wi/subscription_operations.py",
+      "blob_sha": "2223be437fdfffce761683d8c6dc82acd5db9d3b",
+      "size_bytes": 9107,
+      "lines": 112,
+      "class_count": 4,
+      "classes": [
+        "SubscriptionError",
+        "SubscriptionUnavailable",
+        "SubscriptionEventVerifier",
+        "SubscriptionOperations"
+      ],
+      "function_count": 9,
+      "functions": [
+        "verify",
+        "_now",
+        "_json",
+        "_connect",
+        "__init__",
+        "_owner",
+        "register_from_settled_order",
+        "receive_event",
+        "request_cancellation"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib, json, sqlite3, uuid",
+        "datetime",
+        "pathlib",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/token_readiness_overview.py",
+      "blob_sha": "dd579d99ef64b27ed6fe0f66e6c0a77f40204d97",
+      "size_bytes": 4526,
+      "lines": 100,
+      "class_count": 1,
+      "classes": [
+        "TokenReadinessOverview"
+      ],
+      "function_count": 2,
+      "functions": [
+        "__init__",
+        "snapshot"
+      ],
+      "imports": [
+        "__future__",
+        "sqlite3",
+        "datetime",
+        "pathlib",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/web_ingestion.py",
+      "blob_sha": "dbfaeeecb1ec9106815ce3018b0851ca515a2ed6",
+      "size_bytes": 5593,
+      "lines": 121,
+      "class_count": 3,
+      "classes": [
+        "FetchedWebPage",
+        "_PinnedConnection",
+        "SafeWebFetcher"
+      ],
+      "function_count": 5,
+      "functions": [
+        "__init__",
+        "connect",
+        "__init__",
+        "_target",
+        "fetch"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "http.client",
+        "ipaddress",
+        "socket",
+        "ssl",
+        "dataclasses",
+        "datetime",
+        "typing",
+        "urllib.parse"
+      ]
+    },
+    {
+      "path": "src/wi/whetzy_stewardship.py",
+      "blob_sha": "ac2313fd42a93aecbacfa0a7e321525a73591d60",
+      "size_bytes": 19229,
+      "lines": 305,
+      "class_count": 1,
+      "classes": [
+        "WhetzyStewardship"
+      ],
+      "function_count": 16,
+      "functions": [
+        "_required",
+        "_refs",
+        "__init__",
+        "_connect",
+        "create",
+        "get",
+        "list",
+        "transition",
+        "summary",
+        "attach_design",
+        "attach_sandbox_evidence",
+        "record_independent_review",
+        "owner_decide",
+        "attach_implementation",
+        "record_release_review",
+        "approve_release"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "sqlite3",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ]
+    },
+    {
+      "path": "src/wi/__init__.py",
+      "blob_sha": "e91e4412f6e6e0e81112df2cd27a43205cd214ea",
+      "size_bytes": 62,
+      "lines": 3,
+      "class_count": 0,
+      "classes": [],
+      "function_count": 0,
+      "functions": [],
+      "imports": []
+    },
+    {
+      "path": "src/wi/__main__.py",
+      "blob_sha": "13be635566e79adccc98892cc67a44e636908b35",
+      "size_bytes": 47,
+      "lines": 3,
+      "class_count": 0,
+      "classes": [],
+      "function_count": 0,
+      "functions": [],
+      "imports": [
+        ".cli"
+      ]
+    }
+  ]
+}
