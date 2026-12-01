@@ -1,0 +1,343 @@
+{
+  "manifest_id": "AXIOM-SOURCE-SYMBOL-INDEX-VENTURES-COMMERCIAL-2026-12-01",
+  "source_commit": "d9b7c076606086d26bfb819629fb058b9ece387a",
+  "method": "Static declaration/import scan; not a full Python AST or behavioral proof.",
+  "modules": [
+    {
+      "path": "src/wi/venture.py",
+      "blob_sha": "c98e9c6443cc450dccf44d47b87ca93ca176f2ce",
+      "size_bytes": 16488,
+      "lines": 258,
+      "class_count": 1,
+      "classes": [
+        "VentureFoundry"
+      ],
+      "function_count": 7,
+      "functions": [
+        "_connect",
+        "__init__",
+        "propose",
+        "attach_validation",
+        "attach_prototype",
+        "transition",
+        "get"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "sqlite3",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ]
+    },
+    {
+      "path": "src/wi/venture_studio.py",
+      "blob_sha": "a5d3ee870d88589c6cf1cf64978c2ccb46449c0e",
+      "size_bytes": 9424,
+      "lines": 171,
+      "class_count": 2,
+      "classes": [
+        "VentureStudioDenied",
+        "VentureStudioService"
+      ],
+      "function_count": 6,
+      "functions": [
+        "__init__",
+        "_owner",
+        "_identifier",
+        "_text",
+        "_refs",
+        "execute"
+      ],
+      "imports": [
+        "__future__",
+        "re",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/venture_asset_intake.py",
+      "blob_sha": "12c12d8d28eda4505f447b55288f5c1b06f8ca7c",
+      "size_bytes": 3506,
+      "lines": 72,
+      "class_count": 2,
+      "classes": [
+        "VentureAssetIntakeError",
+        "VentureAssetIntake"
+      ],
+      "function_count": 2,
+      "functions": [
+        "__init__",
+        "register_approved_venture"
+      ],
+      "imports": [
+        "__future__",
+        "typing",
+        ".asset_registry",
+        ".venture"
+      ]
+    },
+    {
+      "path": "src/wi/asset_registry.py",
+      "blob_sha": "623949d022b81cd40d87140aeb4972f625f5cb2d",
+      "size_bytes": 17294,
+      "lines": 352,
+      "class_count": 2,
+      "classes": [
+        "AssetRegistryError",
+        "AssetRegistry"
+      ],
+      "function_count": 16,
+      "functions": [
+        "_now",
+        "_json",
+        "_hash",
+        "__init__",
+        "_connect",
+        "_connection",
+        "_refs",
+        "_record_event",
+        "register",
+        "_get",
+        "get",
+        "transition",
+        "record_health_check",
+        "list_assets",
+        "events",
+        "verify"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "sqlite3",
+        "uuid",
+        "contextlib",
+        "datetime",
+        "pathlib",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/asset_lifecycle.py",
+      "blob_sha": "3c064de14db2e7f7f2056ba3e6733ae2bb294a43",
+      "size_bytes": 13709,
+      "lines": 260,
+      "class_count": 2,
+      "classes": [
+        "ProductLifecycleError",
+        "ProductLifecycle"
+      ],
+      "function_count": 12,
+      "functions": [
+        "_now",
+        "_canonical",
+        "__init__",
+        "_connect",
+        "_connection",
+        "_owner",
+        "_text",
+        "_refs",
+        "record_version",
+        "get_version",
+        "list_versions",
+        "verify"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "re",
+        "sqlite3",
+        "uuid",
+        "contextlib",
+        "datetime",
+        "pathlib",
+        "typing",
+        ".asset_development",
+        ".asset_registry"
+      ]
+    },
+    {
+      "path": "src/wi/opportunity_registry.py",
+      "blob_sha": "611fe6ca860d4bf4dea30a0ab26bde968a0c939b",
+      "size_bytes": 17508,
+      "lines": 307,
+      "class_count": 3,
+      "classes": [
+        "OpportunityDenied",
+        "OpportunityValidationError",
+        "OpportunityRegistry"
+      ],
+      "function_count": 9,
+      "functions": [
+        "_connect",
+        "__init__",
+        "_owner",
+        "_actor",
+        "_timestamp",
+        "create",
+        "assess_eligibility",
+        "get",
+        "list"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "re",
+        "sqlite3",
+        "datetime",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ]
+    },
+    {
+      "path": "src/wi/business_studio.py",
+      "blob_sha": "c43f9f870ef3c5100789d2f015d0148ae33c9b2a",
+      "size_bytes": 15443,
+      "lines": 246,
+      "class_count": 2,
+      "classes": [
+        "BusinessStudioDenied",
+        "BusinessStudioWorkspace"
+      ],
+      "function_count": 4,
+      "functions": [
+        "__init__",
+        "_owner",
+        "_tables",
+        "snapshot"
+      ],
+      "imports": [
+        "__future__",
+        "sqlite3",
+        "datetime",
+        "pathlib",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/commercial_service.py",
+      "blob_sha": "9fa4370b8c2f7782edc62ced426c82b1e8079ea0",
+      "size_bytes": 9316,
+      "lines": 176,
+      "class_count": 2,
+      "classes": [
+        "CommercialServiceDenied",
+        "CommercialEvidenceService"
+      ],
+      "function_count": 17,
+      "functions": [
+        "__init__",
+        "_owner",
+        "_agent",
+        "_actor",
+        "create_experiment",
+        "define_experiment_plan",
+        "approve_experiment",
+        "activate_experiment",
+        "stop_experiment",
+        "record_experiment_measurement",
+        "evaluate_experiment",
+        "record_experiment_outcome",
+        "register_buyer",
+        "transition_buyer",
+        "record_evidence",
+        "review_evidence",
+        "metrics"
+      ],
+      "imports": [
+        "__future__",
+        "typing",
+        ".commercial_evidence",
+        ".experiment_governance"
+      ]
+    },
+    {
+      "path": "src/wi/commercial_orders.py",
+      "blob_sha": "3744cf7d1498c1ef2284f53d28af9775983bdd62",
+      "size_bytes": 27608,
+      "lines": 417,
+      "class_count": 4,
+      "classes": [
+        "OrderServiceUnavailable",
+        "OrderIntegrityError",
+        "PaymentEventVerifier",
+        "CommercialOrderService"
+      ],
+      "function_count": 16,
+      "functions": [
+        "verify",
+        "_now",
+        "_canonical",
+        "_connect",
+        "__init__",
+        "_owner",
+        "_timestamp",
+        "list_orders",
+        "list_quotes",
+        "create_quote",
+        "approve_quote_not_sent",
+        "get_quote",
+        "create_order",
+        "receive_payment_event",
+        "reconcile_settlement",
+        "prepare_fulfillment_intent"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "re",
+        "sqlite3",
+        "uuid",
+        "datetime",
+        "pathlib",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/commercial_reconciliation.py",
+      "blob_sha": "2bee1cca6b6b298f5481e6af33afca114ac121a2",
+      "size_bytes": 28916,
+      "lines": 439,
+      "class_count": 3,
+      "classes": [
+        "CommercialReconciliationError",
+        "CommercialReconciliationDenied",
+        "CommercialSettlementReconciliation"
+      ],
+      "function_count": 14,
+      "functions": [
+        "__init__",
+        "_connect",
+        "_connection",
+        "_owner",
+        "_reviewer",
+        "_text",
+        "_timestamp",
+        "record_statement_line",
+        "get_statement_line_for_review",
+        "review_statement_line",
+        "approve_match",
+        "prepare_accounting_draft",
+        "post_accounting_draft",
+        "get_reconciliation"
+      ],
+      "imports": [
+        "__future__",
+        "re",
+        "sqlite3",
+        "uuid",
+        "contextlib",
+        "datetime",
+        "pathlib",
+        "typing",
+        ".accounting"
+      ]
+    }
+  ]
+}
