@@ -7502,5 +7502,12 @@
       "payload_key_sets": [],
       "body_lines": 9
     }
-  ]
+  ],
+  "authority_note": {
+    "status": "SUPERSEDED_FOR_PATH_LEVEL_AUTHORIZATION_SUMMARIES",
+    "reason": "The indentation-based inherited_auth_signals aggregation can pull signals from nested route branches into parent/family blocks. Do not use the inherited FGT/Owner signal counts as counts of independently protected routes.",
+    "replacement": "AXIOM_ROUTE_AUTHORIZATION_CLASSIFICATION_2026-12-01.json",
+    "retained_use": "Raw guard-line evidence, direct local signal scan and service-key candidate extraction may be used as navigation leads only after manual inspection.",
+    "explicit_correction": "No exact FGT-only route total is asserted from this file."
+  }
 }
