@@ -1,0 +1,6157 @@
+{
+  "method": "Static line/indent extraction; paths are guard-condition strings, not necessarily independently routable handlers.",
+  "global_access": {
+    "GET": {
+      "host_header": "_host_allowed() except platform health probe",
+      "owner_gate": "owner_only_paths + /api/whetzy/, /api/institution/, /api/operations/, /api/research/, /api/runtime/, /api/knowledge/; Owner principal, role OWNER; dynamic /api/agents/{id}/events also owner-only"
+    },
+    "POST": {
+      "host_header": "_host_allowed()",
+      "origin": "_origin_allowed()",
+      "knowledge": "/api/knowledge and descendants explicitly return 405; route-specific bearer/role checks then apply"
+    }
+  },
+  "totals": {
+    "guards": 285,
+    "GET": 134,
+    "POST": 151,
+    "serviceKeyRefs": 186,
+    "directAuthSignals": 171
+  },
+  "records": [
+    {
+      "method": "GET",
+      "line": 335,
+      "indent": 8,
+      "condition": "if path==\"/api/health\":",
+      "paths": [
+        "/api/health"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 335,
+      "body_end_line": 339,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 4
+    },
+    {
+      "method": "GET",
+      "line": 340,
+      "indent": 8,
+      "condition": "if path.startswith(\"/api/knowledge/\"):",
+      "paths": [
+        "/api/knowledge/"
+      ],
+      "operator": "PREFIX",
+      "condition_end_line": 340,
+      "body_end_line": 347,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 7
+    },
+    {
+      "method": "GET",
+      "line": 342,
+      "indent": 12,
+      "condition": "if path==\"/api/knowledge/summary\": self._json(knowledge.summary_authenticated(owner_token=owner_token)); return",
+      "paths": [
+        "/api/knowledge/summary"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 342,
+      "body_end_line": 342,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 0
+    },
+    {
+      "method": "GET",
+      "line": 343,
+      "indent": 12,
+      "condition": "if path==\"/api/knowledge/sources\": self._json(knowledge.list_sources_authenticated(owner_token=owner_token)); return",
+      "paths": [
+        "/api/knowledge/sources"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 343,
+      "body_end_line": 343,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 0
+    },
+    {
+      "method": "GET",
+      "line": 344,
+      "indent": 12,
+      "condition": "if path==\"/api/knowledge/documents\": self._json(knowledge.list_documents_authenticated(owner_token=owner_token,limit=100)); return",
+      "paths": [
+        "/api/knowledge/documents"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 344,
+      "body_end_line": 344,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 0
+    },
+    {
+      "method": "GET",
+      "line": 345,
+      "indent": 12,
+      "condition": "if path==\"/api/knowledge/claims\": self._json(knowledge.list_claims_authenticated(owner_token=owner_token,limit=100)); return",
+      "paths": [
+        "/api/knowledge/claims"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 345,
+      "body_end_line": 345,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 0
+    },
+    {
+      "method": "GET",
+      "line": 348,
+      "indent": 8,
+      "condition": "if path.startswith(\"/api/whetzy/\"):",
+      "paths": [
+        "/api/whetzy/"
+      ],
+      "operator": "PREFIX",
+      "condition_end_line": 348,
+      "body_end_line": 358,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 10
+    },
+    {
+      "method": "GET",
+      "line": 349,
+      "indent": 12,
+      "condition": "if path == \"/api/whetzy/integration-status\":",
+      "paths": [
+        "/api/whetzy/integration-status"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 349,
+      "body_end_line": 351,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 2
+    },
+    {
+      "method": "GET",
+      "line": 353,
+      "indent": 12,
+      "condition": "if path == \"/api/whetzy/summary\":",
+      "paths": [
+        "/api/whetzy/summary"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 353,
+      "body_end_line": 354,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 1
+    },
+    {
+      "method": "GET",
+      "line": 355,
+      "indent": 12,
+      "condition": "if path == \"/api/whetzy/proposals\":",
+      "paths": [
+        "/api/whetzy/proposals"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 355,
+      "body_end_line": 356,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 1
+    },
+    {
+      "method": "GET",
+      "line": 359,
+      "indent": 8,
+      "condition": "if path==\"/api/institution/roadmap\":",
+      "paths": [
+        "/api/institution/roadmap"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 359,
+      "body_end_line": 362,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 3
+    },
+    {
+      "method": "GET",
+      "line": 363,
+      "indent": 8,
+      "condition": "if path==\"/api/institution/departments\":",
+      "paths": [
+        "/api/institution/departments"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 363,
+      "body_end_line": 364,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 1
+    },
+    {
+      "method": "GET",
+      "line": 365,
+      "indent": 8,
+      "condition": "if path==\"/api/operations/plans\":",
+      "paths": [
+        "/api/operations/plans"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 365,
+      "body_end_line": 366,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 1
+    },
+    {
+      "method": "GET",
+      "line": 367,
+      "indent": 8,
+      "condition": "if path==\"/api/ventures\":",
+      "paths": [
+        "/api/ventures"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 367,
+      "body_end_line": 368,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 1
+    },
+    {
+      "method": "GET",
+      "line": 369,
+      "indent": 8,
+      "condition": "if path==\"/api/research/summary\":",
+      "paths": [
+        "/api/research/summary"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 369,
+      "body_end_line": 370,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 1
+    },
+    {
+      "method": "GET",
+      "line": 371,
+      "indent": 8,
+      "condition": "if path==\"/api/research/providers/status\":",
+      "paths": [
+        "/api/research/providers/status"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 371,
+      "body_end_line": 372,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 1
+    },
+    {
+      "method": "GET",
+      "line": 373,
+      "indent": 8,
+      "condition": "if path==\"/api/providers/status\":",
+      "paths": [
+        "/api/providers/status"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 373,
+      "body_end_line": 374,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 1
+    },
+    {
+      "method": "GET",
+      "line": 375,
+      "indent": 8,
+      "condition": "if path==\"/api/academy/competency-audit\":",
+      "paths": [
+        "/api/academy/competency-audit"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 375,
+      "body_end_line": 376,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 1
+    },
+    {
+      "method": "GET",
+      "line": 377,
+      "indent": 8,
+      "condition": "if path==\"/api/wallet/readiness\":",
+      "paths": [
+        "/api/wallet/readiness"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 377,
+      "body_end_line": 380,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 3
+    },
+    {
+      "method": "GET",
+      "line": 381,
+      "indent": 8,
+      "condition": "if path==\"/api/learning/summary\":",
+      "paths": [
+        "/api/learning/summary"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 381,
+      "body_end_line": 382,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 1
+    },
+    {
+      "method": "GET",
+      "line": 383,
+      "indent": 8,
+      "condition": "if path in {\"/api/agent/academy/curricula\",\"/api/agent/academy/certifications\",\"/api/agent/academy/progress\"}:",
+      "paths": [
+        "/api/agent/academy/curricula",
+        "/api/agent/academy/certifications",
+        "/api/agent/academy/progress"
+      ],
+      "operator": "SET/IN",
+      "condition_end_line": 383,
+      "body_end_line": 401,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_agent",
+        "bearer",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "academy"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 18
+    },
+    {
+      "method": "GET",
+      "line": 394,
+      "indent": 16,
+      "condition": "if path==\"/api/agent/academy/curricula\":result=service.list_curricula(agent_token=token)",
+      "paths": [
+        "/api/agent/academy/curricula"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 394,
+      "body_end_line": 394,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 0
+    },
+    {
+      "method": "GET",
+      "line": 395,
+      "indent": 16,
+      "condition": "elif path==\"/api/agent/academy/certifications\":result=service.list_certifications(agent_token=token)",
+      "paths": [
+        "/api/agent/academy/certifications"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 395,
+      "body_end_line": 395,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 0
+    },
+    {
+      "method": "GET",
+      "line": 402,
+      "indent": 8,
+      "condition": "if (path in {\"/api/agent/governance/seats\",\"/api/agent/governance/dockets\"} or path.startswith(\"/api/agent/governance/dockets/\")):",
+      "paths": [
+        "/api/agent/governance/seats",
+        "/api/agent/governance/dockets",
+        "/api/agent/governance/dockets/"
+      ],
+      "operator": "PREFIX",
+      "condition_end_line": 403,
+      "body_end_line": 436,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_agent",
+        "bearer",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "institutional_governance"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 33
+    },
+    {
+      "method": "GET",
+      "line": 419,
+      "indent": 16,
+      "condition": "if path==\"/api/agent/governance/seats\":",
+      "paths": [
+        "/api/agent/governance/seats"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 419,
+      "body_end_line": 420,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 1
+    },
+    {
+      "method": "GET",
+      "line": 421,
+      "indent": 16,
+      "condition": "if path.startswith(\"/api/agent/governance/dockets/\"):",
+      "paths": [
+        "/api/agent/governance/dockets/"
+      ],
+      "operator": "PREFIX",
+      "condition_end_line": 421,
+      "body_end_line": 423,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 2
+    },
+    {
+      "method": "GET",
+      "line": 437,
+      "indent": 8,
+      "condition": "if path==\"/api/agent/memory\":",
+      "paths": [
+        "/api/agent/memory"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 437,
+      "body_end_line": 466,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_agent",
+        "bearer",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "agent_memory"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 29
+    },
+    {
+      "method": "GET",
+      "line": 467,
+      "indent": 8,
+      "condition": "if path in {\"/api/owner/memory/summary\",\"/api/owner/memory/review-queue\",\"/api/owner/memory/records\", \"/api/owner/profiles\",\"/api/owner/skill-candidates\", \"/api/owner/reflections\",\"/api/owner/evolution/evaluator\", \"/api/owner/evolution/evaluations\",\"/api/owner/academy/summary\", \"/api/owner/academy/curricula\",\"/api/owner/academy/enrollments\", \"/api/owner/academy/assessments\",\"/api/owner/academy/certifications\", \"/api/owner/academy/mentorships\",\"/api/owner/academy/promotions\", \"/api/owner/academy/succession-roles\"} or path.startswith(( \"/api/owner/memory/records/\",\"/api/owner/skill-candidates/\", \"/api/owner/reflections/\")):",
+      "paths": [
+        "/api/owner/memory/summary",
+        "/api/owner/memory/review-queue",
+        "/api/owner/memory/records",
+        "/api/owner/profiles",
+        "/api/owner/skill-candidates",
+        "/api/owner/reflections",
+        "/api/owner/evolution/evaluator",
+        "/api/owner/evolution/evaluations",
+        "/api/owner/academy/summary",
+        "/api/owner/academy/curricula",
+        "/api/owner/academy/enrollments",
+        "/api/owner/academy/assessments",
+        "/api/owner/academy/certifications",
+        "/api/owner/academy/mentorships",
+        "/api/owner/academy/promotions",
+        "/api/owner/academy/succession-roles",
+        "/api/owner/memory/records/",
+        "/api/owner/skill-candidates/",
+        "/api/owner/reflections/"
+      ],
+      "operator": "PREFIX",
+      "condition_end_line": 476,
+      "body_end_line": 562,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "agent_memory",
+        "profile_store",
+        "skill_candidates",
+        "academy",
+        "evolution_evaluator",
+        "reflections"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 86
+    },
+    {
+      "method": "GET",
+      "line": 487,
+      "indent": 16,
+      "condition": "if path==\"/api/owner/memory/summary\":",
+      "paths": [
+        "/api/owner/memory/summary"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 487,
+      "body_end_line": 490,
+      "direct_auth_signals": [],
+      "service_keys": [
+        "agent_memory"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 3
+    },
+    {
+      "method": "GET",
+      "line": 491,
+      "indent": 16,
+      "condition": "if path==\"/api/owner/memory/records\":",
+      "paths": [
+        "/api/owner/memory/records"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 491,
+      "body_end_line": 494,
+      "direct_auth_signals": [],
+      "service_keys": [
+        "agent_memory"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 3
+    },
+    {
+      "method": "GET",
+      "line": 495,
+      "indent": 16,
+      "condition": "if path==\"/api/owner/memory/review-queue\":",
+      "paths": [
+        "/api/owner/memory/review-queue"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 495,
+      "body_end_line": 498,
+      "direct_auth_signals": [],
+      "service_keys": [
+        "agent_memory"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 3
+    },
+    {
+      "method": "GET",
+      "line": 499,
+      "indent": 16,
+      "condition": "if path.startswith(\"/api/owner/memory/records/\") and path.endswith(\"/export\"):",
+      "paths": [
+        "/api/owner/memory/records/"
+      ],
+      "operator": "PREFIX",
+      "condition_end_line": 499,
+      "body_end_line": 504,
+      "direct_auth_signals": [],
+      "service_keys": [
+        "agent_memory"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 5
+    },
+    {
+      "method": "GET",
+      "line": 505,
+      "indent": 16,
+      "condition": "if path.startswith(\"/api/owner/memory/records/\"):",
+      "paths": [
+        "/api/owner/memory/records/"
+      ],
+      "operator": "PREFIX",
+      "condition_end_line": 505,
+      "body_end_line": 510,
+      "direct_auth_signals": [],
+      "service_keys": [
+        "agent_memory"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 5
+    },
+    {
+      "method": "GET",
+      "line": 511,
+      "indent": 16,
+      "condition": "if path==\"/api/owner/profiles\":",
+      "paths": [
+        "/api/owner/profiles"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 511,
+      "body_end_line": 515,
+      "direct_auth_signals": [],
+      "service_keys": [
+        "profile_store"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 4
+    },
+    {
+      "method": "GET",
+      "line": 516,
+      "indent": 16,
+      "condition": "if path==\"/api/owner/skill-candidates\":",
+      "paths": [
+        "/api/owner/skill-candidates"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 516,
+      "body_end_line": 519,
+      "direct_auth_signals": [],
+      "service_keys": [
+        "skill_candidates"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 3
+    },
+    {
+      "method": "GET",
+      "line": 520,
+      "indent": 16,
+      "condition": "if path.startswith(\"/api/owner/skill-candidates/\"):",
+      "paths": [
+        "/api/owner/skill-candidates/"
+      ],
+      "operator": "PREFIX",
+      "condition_end_line": 520,
+      "body_end_line": 525,
+      "direct_auth_signals": [],
+      "service_keys": [
+        "skill_candidates"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 5
+    },
+    {
+      "method": "GET",
+      "line": 526,
+      "indent": 16,
+      "condition": "if path.startswith(\"/api/owner/academy/\"):",
+      "paths": [
+        "/api/owner/academy/"
+      ],
+      "operator": "PREFIX",
+      "condition_end_line": 526,
+      "body_end_line": 538,
+      "direct_auth_signals": [],
+      "service_keys": [
+        "academy"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 12
+    },
+    {
+      "method": "GET",
+      "line": 529,
+      "indent": 20,
+      "condition": "if path==\"/api/owner/academy/summary\":result=service.summary(owner_token=token)",
+      "paths": [
+        "/api/owner/academy/summary"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 529,
+      "body_end_line": 529,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 0
+    },
+    {
+      "method": "GET",
+      "line": 530,
+      "indent": 20,
+      "condition": "elif path==\"/api/owner/academy/curricula\":result=service.list_curricula(owner_token=token)",
+      "paths": [
+        "/api/owner/academy/curricula"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 530,
+      "body_end_line": 530,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 0
+    },
+    {
+      "method": "GET",
+      "line": 531,
+      "indent": 20,
+      "condition": "elif path==\"/api/owner/academy/enrollments\":result=service.list_enrollments(owner_token=token)",
+      "paths": [
+        "/api/owner/academy/enrollments"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 531,
+      "body_end_line": 531,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 0
+    },
+    {
+      "method": "GET",
+      "line": 532,
+      "indent": 20,
+      "condition": "elif path==\"/api/owner/academy/assessments\":result=service.list_assessments(owner_token=token)",
+      "paths": [
+        "/api/owner/academy/assessments"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 532,
+      "body_end_line": 532,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 0
+    },
+    {
+      "method": "GET",
+      "line": 533,
+      "indent": 20,
+      "condition": "elif path==\"/api/owner/academy/certifications\":result=service.list_certifications(owner_token=token)",
+      "paths": [
+        "/api/owner/academy/certifications"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 533,
+      "body_end_line": 533,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 0
+    },
+    {
+      "method": "GET",
+      "line": 534,
+      "indent": 20,
+      "condition": "elif path==\"/api/owner/academy/mentorships\":result=service.list_mentorships(owner_token=token)",
+      "paths": [
+        "/api/owner/academy/mentorships"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 534,
+      "body_end_line": 534,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 0
+    },
+    {
+      "method": "GET",
+      "line": 535,
+      "indent": 20,
+      "condition": "elif path==\"/api/owner/academy/promotions\":result=service.list_promotions(owner_token=token)",
+      "paths": [
+        "/api/owner/academy/promotions"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 535,
+      "body_end_line": 535,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 0
+    },
+    {
+      "method": "GET",
+      "line": 536,
+      "indent": 20,
+      "condition": "elif path==\"/api/owner/academy/succession-roles\":result=service.list_succession_roles(owner_token=token)",
+      "paths": [
+        "/api/owner/academy/succession-roles"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 536,
+      "body_end_line": 536,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 0
+    },
+    {
+      "method": "GET",
+      "line": 539,
+      "indent": 16,
+      "condition": "if path==\"/api/owner/evolution/evaluator\":",
+      "paths": [
+        "/api/owner/evolution/evaluator"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 539,
+      "body_end_line": 542,
+      "direct_auth_signals": [],
+      "service_keys": [
+        "evolution_evaluator"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 3
+    },
+    {
+      "method": "GET",
+      "line": 543,
+      "indent": 16,
+      "condition": "if path==\"/api/owner/evolution/evaluations\":",
+      "paths": [
+        "/api/owner/evolution/evaluations"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 543,
+      "body_end_line": 546,
+      "direct_auth_signals": [],
+      "service_keys": [
+        "evolution_evaluator"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 3
+    },
+    {
+      "method": "GET",
+      "line": 547,
+      "indent": 16,
+      "condition": "if path==\"/api/owner/reflections\":",
+      "paths": [
+        "/api/owner/reflections"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 547,
+      "body_end_line": 550,
+      "direct_auth_signals": [],
+      "service_keys": [
+        "reflections"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 3
+    },
+    {
+      "method": "GET",
+      "line": 551,
+      "indent": 16,
+      "condition": "if path.startswith(\"/api/owner/reflections/\"):",
+      "paths": [
+        "/api/owner/reflections/"
+      ],
+      "operator": "PREFIX",
+      "condition_end_line": 551,
+      "body_end_line": 556,
+      "direct_auth_signals": [],
+      "service_keys": [
+        "reflections"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 5
+    },
+    {
+      "method": "GET",
+      "line": 563,
+      "indent": 8,
+      "condition": "if path==\"/api/coordination/summary\":",
+      "paths": [
+        "/api/coordination/summary"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 563,
+      "body_end_line": 564,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 1
+    },
+    {
+      "method": "GET",
+      "line": 565,
+      "indent": 8,
+      "condition": "if path==\"/api/owner/research/searches\":",
+      "paths": [
+        "/api/owner/research/searches"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 565,
+      "body_end_line": 569,
+      "direct_auth_signals": [
+        "owner_token",
+        "permission_denied"
+      ],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 4
+    },
+    {
+      "method": "GET",
+      "line": 570,
+      "indent": 8,
+      "condition": "if path.startswith(\"/api/owner/research/searches/\"):",
+      "paths": [
+        "/api/owner/research/searches/"
+      ],
+      "operator": "PREFIX",
+      "condition_end_line": 570,
+      "body_end_line": 575,
+      "direct_auth_signals": [
+        "owner_token",
+        "permission_denied"
+      ],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 5
+    },
+    {
+      "method": "GET",
+      "line": 576,
+      "indent": 8,
+      "condition": "if path.startswith(\"/api/owner/models/evidence/\"):",
+      "paths": [
+        "/api/owner/models/evidence/"
+      ],
+      "operator": "PREFIX",
+      "condition_end_line": 576,
+      "body_end_line": 588,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "model_evidence_archive"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 12
+    },
+    {
+      "method": "GET",
+      "line": 589,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/runtime/retention-preview\":",
+      "paths": [
+        "/api/owner/runtime/retention-preview"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 589,
+      "body_end_line": 610,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "operations"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 21
+    },
+    {
+      "method": "GET",
+      "line": 611,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/runtime/service-status\":",
+      "paths": [
+        "/api/owner/runtime/service-status"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 611,
+      "body_end_line": 628,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "process_manager"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 17
+    },
+    {
+      "method": "GET",
+      "line": 629,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/runtime/clearance\":",
+      "paths": [
+        "/api/owner/runtime/clearance"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 629,
+      "body_end_line": 660,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "owner_id"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 31
+    },
+    {
+      "method": "GET",
+      "line": 661,
+      "indent": 8,
+      "condition": "if path in {\"/api/owner/business-studio/orders\",\"/api/owner/business-studio/quotes\"}:",
+      "paths": [
+        "/api/owner/business-studio/orders",
+        "/api/owner/business-studio/quotes"
+      ],
+      "operator": "SET/IN",
+      "condition_end_line": 661,
+      "body_end_line": 684,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "commercial_orders"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 23
+    },
+    {
+      "method": "GET",
+      "line": 685,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/business-studio/channels\":",
+      "paths": [
+        "/api/owner/business-studio/channels"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 685,
+      "body_end_line": 706,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "channel_governance"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 21
+    },
+    {
+      "method": "GET",
+      "line": 707,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/business-studio/offers\":",
+      "paths": [
+        "/api/owner/business-studio/offers"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 707,
+      "body_end_line": 728,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "commercial_catalog"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 21
+    },
+    {
+      "method": "GET",
+      "line": 729,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/business-studio/assurance\":",
+      "paths": [
+        "/api/owner/business-studio/assurance"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 729,
+      "body_end_line": 749,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "marketplace_deliverable_assurance"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 20
+    },
+    {
+      "method": "GET",
+      "line": 750,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/business-studio/jobs\":",
+      "paths": [
+        "/api/owner/business-studio/jobs"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 750,
+      "body_end_line": 771,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "marketplace_job_contracts"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 21
+    },
+    {
+      "method": "GET",
+      "line": 772,
+      "indent": 8,
+      "condition": "if path in {\"/api/owner/business-studio/providers\",\"/api/owner/business-studio/providers/capabilities\"}:",
+      "paths": [
+        "/api/owner/business-studio/providers",
+        "/api/owner/business-studio/providers/capabilities"
+      ],
+      "operator": "SET/IN",
+      "condition_end_line": 772,
+      "body_end_line": 795,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "external_provider_registry"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 23
+    },
+    {
+      "method": "GET",
+      "line": 796,
+      "indent": 8,
+      "condition": "if path in {\"/api/owner/business-studio/support/cases\",\"/api/owner/business-studio/support/retention\"}:",
+      "paths": [
+        "/api/owner/business-studio/support/cases",
+        "/api/owner/business-studio/support/retention"
+      ],
+      "operator": "SET/IN",
+      "condition_end_line": 796,
+      "body_end_line": 819,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "customer_success"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 23
+    },
+    {
+      "method": "GET",
+      "line": 820,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/finance/recovery\":",
+      "paths": [
+        "/api/owner/finance/recovery"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 820,
+      "body_end_line": 836,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "financial_recovery"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 16
+    },
+    {
+      "method": "GET",
+      "line": 837,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/finance/recovery/retention-preview\":",
+      "paths": [
+        "/api/owner/finance/recovery/retention-preview"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 837,
+      "body_end_line": 853,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "financial_recovery"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 16
+    },
+    {
+      "method": "GET",
+      "line": 854,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/finance/period-close\":",
+      "paths": [
+        "/api/owner/finance/period-close"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 854,
+      "body_end_line": 872,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "accounting_period_close"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 18
+    },
+    {
+      "method": "GET",
+      "line": 873,
+      "indent": 8,
+      "condition": "if path.startswith(\"/api/owner/finance/period-close/\"):",
+      "paths": [
+        "/api/owner/finance/period-close/"
+      ],
+      "operator": "PREFIX",
+      "condition_end_line": 873,
+      "body_end_line": 888,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "accounting_period_close"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 15
+    },
+    {
+      "method": "GET",
+      "line": 889,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/finance/tax-obligations\":",
+      "paths": [
+        "/api/owner/finance/tax-obligations"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 889,
+      "body_end_line": 910,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "tax_obligations"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 21
+    },
+    {
+      "method": "GET",
+      "line": 911,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/finance/treasury-compartments\":",
+      "paths": [
+        "/api/owner/finance/treasury-compartments"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 911,
+      "body_end_line": 932,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "treasury_compartments"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 21
+    },
+    {
+      "method": "GET",
+      "line": 933,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/finance/operations\":",
+      "paths": [
+        "/api/owner/finance/operations"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 933,
+      "body_end_line": 953,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "financial_operations_workspace"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 20
+    },
+    {
+      "method": "GET",
+      "line": 954,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/finance/documents\":",
+      "paths": [
+        "/api/owner/finance/documents"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 954,
+      "body_end_line": 971,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "accounting_documents"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 17
+    },
+    {
+      "method": "GET",
+      "line": 972,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/finance/accounting-controls\":",
+      "paths": [
+        "/api/owner/finance/accounting-controls"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 972,
+      "body_end_line": 992,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "accounting_controls",
+        "accounting_book"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 20
+    },
+    {
+      "method": "GET",
+      "line": 993,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/finance/chart-templates\":",
+      "paths": [
+        "/api/owner/finance/chart-templates"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 993,
+      "body_end_line": 1010,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "accounting_chart_templates"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 17
+    },
+    {
+      "method": "GET",
+      "line": 1011,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/finance/accounting-policies\":",
+      "paths": [
+        "/api/owner/finance/accounting-policies"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1011,
+      "body_end_line": 1028,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "accounting_policy_registry"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 17
+    },
+    {
+      "method": "GET",
+      "line": 1029,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/economy/policies\":",
+      "paths": [
+        "/api/owner/economy/policies"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1029,
+      "body_end_line": 1050,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "agent_economy_policy_registry"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 21
+    },
+    {
+      "method": "GET",
+      "line": 1051,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/economy/governance\":",
+      "paths": [
+        "/api/owner/economy/governance"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1051,
+      "body_end_line": 1070,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "institutional_governance"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 19
+    },
+    {
+      "method": "GET",
+      "line": 1071,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/governance/dockets\":",
+      "paths": [
+        "/api/owner/governance/dockets"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1071,
+      "body_end_line": 1091,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "institutional_governance"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 20
+    },
+    {
+      "method": "GET",
+      "line": 1092,
+      "indent": 8,
+      "condition": "if path.startswith(\"/api/owner/governance/dockets/\"):",
+      "paths": [
+        "/api/owner/governance/dockets/"
+      ],
+      "operator": "PREFIX",
+      "condition_end_line": 1092,
+      "body_end_line": 1113,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "institutional_governance"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 21
+    },
+    {
+      "method": "GET",
+      "line": 1114,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/economy/integrity\":",
+      "paths": [
+        "/api/owner/economy/integrity"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1114,
+      "body_end_line": 1134,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "contribution_integrity"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 20
+    },
+    {
+      "method": "GET",
+      "line": 1135,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/economy/contributions\":",
+      "paths": [
+        "/api/owner/economy/contributions"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1135,
+      "body_end_line": 1157,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "agent_contribution_projection"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 22
+    },
+    {
+      "method": "GET",
+      "line": 1158,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/token-readiness/paper-markets\":",
+      "paths": [
+        "/api/owner/token-readiness/paper-markets"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1158,
+      "body_end_line": 1183,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "token_paper_market"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 25
+    },
+    {
+      "method": "GET",
+      "line": 1184,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/token-readiness/participation\":",
+      "paths": [
+        "/api/owner/token-readiness/participation"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1184,
+      "body_end_line": 1207,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "token_participation"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 23
+    },
+    {
+      "method": "GET",
+      "line": 1208,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/token-readiness/reviews\":",
+      "paths": [
+        "/api/owner/token-readiness/reviews"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1208,
+      "body_end_line": 1232,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "token_readiness_reviews"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 24
+    },
+    {
+      "method": "GET",
+      "line": 1233,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/aqil/risk-governance\":",
+      "paths": [
+        "/api/owner/aqil/risk-governance"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1233,
+      "body_end_line": 1253,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "aqil_risk_governance"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 20
+    },
+    {
+      "method": "GET",
+      "line": 1254,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/aqil/paper-portfolios\":",
+      "paths": [
+        "/api/owner/aqil/paper-portfolios"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1254,
+      "body_end_line": 1274,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "aqil_paper_portfolio"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 20
+    },
+    {
+      "method": "GET",
+      "line": 1275,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/aqil/research-runs\":",
+      "paths": [
+        "/api/owner/aqil/research-runs"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1275,
+      "body_end_line": 1295,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "aqil_research_pipeline"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 20
+    },
+    {
+      "method": "GET",
+      "line": 1296,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/aqil/experiments\":",
+      "paths": [
+        "/api/owner/aqil/experiments"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1296,
+      "body_end_line": 1316,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "aqil_experiments"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 20
+    },
+    {
+      "method": "GET",
+      "line": 1317,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/aqil/market-data/catalog\":",
+      "paths": [
+        "/api/owner/aqil/market-data/catalog"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1317,
+      "body_end_line": 1337,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "aqil_market_data"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 20
+    },
+    {
+      "method": "GET",
+      "line": 1338,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/wealth/boundary\":",
+      "paths": [
+        "/api/owner/wealth/boundary"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1338,
+      "body_end_line": 1354,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "founder_wealth_boundary"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 16
+    },
+    {
+      "method": "GET",
+      "line": 1355,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/wealth/snapshots\":",
+      "paths": [
+        "/api/owner/wealth/snapshots"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1355,
+      "body_end_line": 1375,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "founder_portfolio_snapshots"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 20
+    },
+    {
+      "method": "GET",
+      "line": 1376,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/wealth/reconciliations\":",
+      "paths": [
+        "/api/owner/wealth/reconciliations"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1376,
+      "body_end_line": 1396,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "founder_portfolio_reconciliation"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 20
+    },
+    {
+      "method": "GET",
+      "line": 1397,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/token-readiness/overview\":",
+      "paths": [
+        "/api/owner/token-readiness/overview"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1397,
+      "body_end_line": 1413,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "token_readiness_overview"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 16
+    },
+    {
+      "method": "GET",
+      "line": 1414,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/token-readiness/disclosures\":",
+      "paths": [
+        "/api/owner/token-readiness/disclosures"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1414,
+      "body_end_line": 1435,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "token_disclosures"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 21
+    },
+    {
+      "method": "GET",
+      "line": 1436,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/token-readiness/contract-specs\":",
+      "paths": [
+        "/api/owner/token-readiness/contract-specs"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1436,
+      "body_end_line": 1459,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "token_contract_specs"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 23
+    },
+    {
+      "method": "GET",
+      "line": 1460,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/token-readiness/tokenomics-scenarios\":",
+      "paths": [
+        "/api/owner/token-readiness/tokenomics-scenarios"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1460,
+      "body_end_line": 1484,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "tokenomics_scenarios"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 24
+    },
+    {
+      "method": "GET",
+      "line": 1485,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/token-readiness/issuer-dossiers\":",
+      "paths": [
+        "/api/owner/token-readiness/issuer-dossiers"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1485,
+      "body_end_line": 1510,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "token_readiness"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 25
+    },
+    {
+      "method": "GET",
+      "line": 1511,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/token-readiness/legal-dossiers\":",
+      "paths": [
+        "/api/owner/token-readiness/legal-dossiers"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1511,
+      "body_end_line": 1534,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "token_readiness"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 23
+    },
+    {
+      "method": "GET",
+      "line": 1535,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/token-readiness/proposals\":",
+      "paths": [
+        "/api/owner/token-readiness/proposals"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1535,
+      "body_end_line": 1556,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "token_readiness"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 21
+    },
+    {
+      "method": "GET",
+      "line": 1557,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/business-ventures/division\":",
+      "paths": [
+        "/api/owner/business-ventures/division"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1557,
+      "body_end_line": 1618,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 61
+    },
+    {
+      "method": "GET",
+      "line": 1619,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/business-studio/workspace\":",
+      "paths": [
+        "/api/owner/business-studio/workspace"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1619,
+      "body_end_line": 1639,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "business_studio_workspace"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 20
+    },
+    {
+      "method": "GET",
+      "line": 1640,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/commercial/workspace\":",
+      "paths": [
+        "/api/owner/commercial/workspace"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1640,
+      "body_end_line": 1660,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "commercial_workspace"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 20
+    },
+    {
+      "method": "GET",
+      "line": 1661,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/pilots\":",
+      "paths": [
+        "/api/owner/pilots"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1661,
+      "body_end_line": 1681,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "read_only_pilot"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 20
+    },
+    {
+      "method": "GET",
+      "line": 1682,
+      "indent": 8,
+      "condition": "if path.startswith(\"/api/owner/pilots/\"):",
+      "paths": [
+        "/api/owner/pilots/"
+      ],
+      "operator": "PREFIX",
+      "condition_end_line": 1682,
+      "body_end_line": 1703,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "read_only_pilot"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 21
+    },
+    {
+      "method": "GET",
+      "line": 1704,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/models/policy-evidence\":",
+      "paths": [
+        "/api/owner/models/policy-evidence"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1704,
+      "body_end_line": 1724,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "model_evidence_archive"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 20
+    },
+    {
+      "method": "GET",
+      "line": 1725,
+      "indent": 8,
+      "condition": "if path.startswith(\"/api/owner/models/policy-evidence/\"):",
+      "paths": [
+        "/api/owner/models/policy-evidence/"
+      ],
+      "operator": "PREFIX",
+      "condition_end_line": 1725,
+      "body_end_line": 1737,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "model_evidence_archive"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 12
+    },
+    {
+      "method": "GET",
+      "line": 1738,
+      "indent": 8,
+      "condition": "if path in {\"/api/agent/mailbox/inbox\",\"/api/agent/mailbox/outbox\"}:",
+      "paths": [
+        "/api/agent/mailbox/inbox",
+        "/api/agent/mailbox/outbox"
+      ],
+      "operator": "SET/IN",
+      "condition_end_line": 1738,
+      "body_end_line": 1755,
+      "direct_auth_signals": [
+        "bearer",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "mailbox"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 17
+    },
+    {
+      "method": "GET",
+      "line": 1748,
+      "indent": 16,
+      "condition": "if path==\"/api/agent/mailbox/inbox\":",
+      "paths": [
+        "/api/agent/mailbox/inbox"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1748,
+      "body_end_line": 1749,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 1
+    },
+    {
+      "method": "GET",
+      "line": 1756,
+      "indent": 8,
+      "condition": "if path==\"/api/owner/runtime/actions/unresolved\":",
+      "paths": [
+        "/api/owner/runtime/actions/unresolved"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1756,
+      "body_end_line": 1778,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "action_reconciler"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 22
+    },
+    {
+      "method": "GET",
+      "line": 1779,
+      "indent": 8,
+      "condition": "if path==\"/api/owner/runtime/actions/history\":",
+      "paths": [
+        "/api/owner/runtime/actions/history"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1779,
+      "body_end_line": 1802,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "action_reconciler"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 23
+    },
+    {
+      "method": "GET",
+      "line": 1803,
+      "indent": 8,
+      "condition": "if path==\"/api/owner/resource-budgets/outstanding\":",
+      "paths": [
+        "/api/owner/resource-budgets/outstanding"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1803,
+      "body_end_line": 1822,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "resource_budgets"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 19
+    },
+    {
+      "method": "GET",
+      "line": 1823,
+      "indent": 8,
+      "condition": "if path==\"/api/owner/resource-budgets/alerts\":",
+      "paths": [
+        "/api/owner/resource-budgets/alerts"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1823,
+      "body_end_line": 1841,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "resource_budgets"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 18
+    },
+    {
+      "method": "GET",
+      "line": 1842,
+      "indent": 8,
+      "condition": "if path==\"/api/owner/resource-budgets/summary\":",
+      "paths": [
+        "/api/owner/resource-budgets/summary"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1842,
+      "body_end_line": 1854,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "resource_budgets"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 12
+    },
+    {
+      "method": "GET",
+      "line": 1855,
+      "indent": 8,
+      "condition": "if path==\"/api/owner/models/evidence\":",
+      "paths": [
+        "/api/owner/models/evidence"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1855,
+      "body_end_line": 1866,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "model_evidence_archive"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 11
+    },
+    {
+      "method": "GET",
+      "line": 1867,
+      "indent": 8,
+      "condition": "if path==\"/api/owner/mailbox/outbox\":",
+      "paths": [
+        "/api/owner/mailbox/outbox"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1867,
+      "body_end_line": 1884,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "mailbox"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 17
+    },
+    {
+      "method": "GET",
+      "line": 1885,
+      "indent": 8,
+      "condition": "if path==\"/api/owner/coordination/inbox\":",
+      "paths": [
+        "/api/owner/coordination/inbox"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1885,
+      "body_end_line": 1889,
+      "direct_auth_signals": [
+        "owner_token",
+        "permission_denied"
+      ],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 4
+    },
+    {
+      "method": "GET",
+      "line": 1890,
+      "indent": 8,
+      "condition": "if path.startswith(\"/api/owner/coordination/thread/\"):",
+      "paths": [
+        "/api/owner/coordination/thread/"
+      ],
+      "operator": "PREFIX",
+      "condition_end_line": 1890,
+      "body_end_line": 1895,
+      "direct_auth_signals": [
+        "owner_token",
+        "permission_denied"
+      ],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 5
+    },
+    {
+      "method": "GET",
+      "line": 1896,
+      "indent": 8,
+      "condition": "if path==\"/api/owner/runtime/supervisor/runs\":",
+      "paths": [
+        "/api/owner/runtime/supervisor/runs"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1896,
+      "body_end_line": 1904,
+      "direct_auth_signals": [
+        "owner_token",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "supervisor"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 8
+    },
+    {
+      "method": "GET",
+      "line": 1905,
+      "indent": 8,
+      "condition": "if path.startswith(\"/api/owner/governance/decisions/\") and path.endswith(\"/journal\"):",
+      "paths": [
+        "/api/owner/governance/decisions/"
+      ],
+      "operator": "PREFIX",
+      "condition_end_line": 1905,
+      "body_end_line": 1921,
+      "direct_auth_signals": [
+        "owner_token",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "institutional_governance"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 16
+    },
+    {
+      "method": "GET",
+      "line": 1922,
+      "indent": 8,
+      "condition": "if path==\"/api/owner/executive/notifications/policy\":",
+      "paths": [
+        "/api/owner/executive/notifications/policy"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1922,
+      "body_end_line": 1933,
+      "direct_auth_signals": [
+        "owner_token",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "external_notifications"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 11
+    },
+    {
+      "method": "GET",
+      "line": 1934,
+      "indent": 8,
+      "condition": "if path==\"/api/owner/executive/briefing\":",
+      "paths": [
+        "/api/owner/executive/briefing"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1934,
+      "body_end_line": 1950,
+      "direct_auth_signals": [
+        "owner_token",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "executive_briefing"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 16
+    },
+    {
+      "method": "GET",
+      "line": 1951,
+      "indent": 8,
+      "condition": "if path==\"/api/owner/executive/alerts\":",
+      "paths": [
+        "/api/owner/executive/alerts"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1951,
+      "body_end_line": 1970,
+      "direct_auth_signals": [
+        "owner_token",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "executive_alerts"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 19
+    },
+    {
+      "method": "GET",
+      "line": 1971,
+      "indent": 8,
+      "condition": "if path==\"/api/owner/executive/telemetry\":",
+      "paths": [
+        "/api/owner/executive/telemetry"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1971,
+      "body_end_line": 1982,
+      "direct_auth_signals": [
+        "owner_token",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "executive_telemetry"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 11
+    },
+    {
+      "method": "GET",
+      "line": 1983,
+      "indent": 8,
+      "condition": "if path==\"/api/owner/jarvis/authority\":",
+      "paths": [
+        "/api/owner/jarvis/authority"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1983,
+      "body_end_line": 1994,
+      "direct_auth_signals": [
+        "owner_token",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "executive_authority"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 11
+    },
+    {
+      "method": "GET",
+      "line": 1995,
+      "indent": 8,
+      "condition": "if path==\"/api/executive/summary\":",
+      "paths": [
+        "/api/executive/summary"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 1995,
+      "body_end_line": 2017,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "permission_denied"
+      ],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 22
+    },
+    {
+      "method": "GET",
+      "line": 2018,
+      "indent": 8,
+      "condition": "if path==\"/api/runtime/resources\":",
+      "paths": [
+        "/api/runtime/resources"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2018,
+      "body_end_line": 2020,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 2
+    },
+    {
+      "method": "GET",
+      "line": 2021,
+      "indent": 8,
+      "condition": "if path==\"/api/runtime/status\":",
+      "paths": [
+        "/api/runtime/status"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2021,
+      "body_end_line": 2068,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 47
+    },
+    {
+      "method": "GET",
+      "line": 2069,
+      "indent": 8,
+      "condition": "if path==\"/api/runtime/runs\":",
+      "paths": [
+        "/api/runtime/runs"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2069,
+      "body_end_line": 2076,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 7
+    },
+    {
+      "method": "GET",
+      "line": 2077,
+      "indent": 8,
+      "condition": "if path==\"/api/office-layout\":",
+      "paths": [
+        "/api/office-layout"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2077,
+      "body_end_line": 2083,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 6
+    },
+    {
+      "method": "GET",
+      "line": 2084,
+      "indent": 8,
+      "condition": "if path.startswith(\"/api/agents/\") and path.endswith(\"/events\"):",
+      "paths": [
+        "/api/agents/"
+      ],
+      "operator": "PREFIX",
+      "condition_end_line": 2084,
+      "body_end_line": 2093,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 9
+    },
+    {
+      "method": "GET",
+      "line": 2094,
+      "indent": 8,
+      "condition": "if path==\"/api/presence\":",
+      "paths": [
+        "/api/presence"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2094,
+      "body_end_line": 2132,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 38
+    },
+    {
+      "method": "GET",
+      "line": 2133,
+      "indent": 8,
+      "condition": "if path==\"/api/events\":",
+      "paths": [
+        "/api/events"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2133,
+      "body_end_line": 2138,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 5
+    },
+    {
+      "method": "GET",
+      "line": 2139,
+      "indent": 8,
+      "condition": "if path==\"/api/agents\":",
+      "paths": [
+        "/api/agents"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2139,
+      "body_end_line": 2160,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 21
+    },
+    {
+      "method": "GET",
+      "line": 2161,
+      "indent": 8,
+      "condition": "if path==\"/api/tasks\":",
+      "paths": [
+        "/api/tasks"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2161,
+      "body_end_line": 2176,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 15
+    },
+    {
+      "method": "GET",
+      "line": 2177,
+      "indent": 8,
+      "condition": "if path==\"/api/missions\":",
+      "paths": [
+        "/api/missions"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2177,
+      "body_end_line": 2184,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 7
+    },
+    {
+      "method": "POST",
+      "line": 2201,
+      "indent": 8,
+      "condition": "if request_path == \"/api/knowledge\" or request_path.startswith(\"/api/knowledge/\"):",
+      "paths": [
+        "/api/knowledge",
+        "/api/knowledge/"
+      ],
+      "operator": "PREFIX",
+      "condition_end_line": 2201,
+      "body_end_line": 2203,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 2
+    },
+    {
+      "method": "POST",
+      "line": 2204,
+      "indent": 8,
+      "condition": "if request_path==\"/api/agent/presence\":",
+      "paths": [
+        "/api/agent/presence"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2204,
+      "body_end_line": 2246,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_agent",
+        "bearer",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "presence_service"
+      ],
+      "payload_key_sets": [
+        "\"floor_id\",\"location_id\",\"status\""
+      ],
+      "body_lines": 42
+    },
+    {
+      "method": "POST",
+      "line": 2247,
+      "indent": 8,
+      "condition": "if request_path.startswith(\"/api/agent/governance/\"):",
+      "paths": [
+        "/api/agent/governance/"
+      ],
+      "operator": "PREFIX",
+      "condition_end_line": 2247,
+      "body_end_line": 2326,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_agent",
+        "bearer",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "institutional_governance"
+      ],
+      "payload_key_sets": [
+        "\"docket_id\",\"body_id\",\"title\",\"question\",\"evidence_refs\"",
+        "\"docket_id\",\"motion_id\",\"amendment_id\",\"text\",\"evidence_refs\"",
+        "\"docket_id\",\"motion_id\",\"text\",\"evidence_refs\"",
+        "\"docket_id\",\"motion_id\",\"choice\",\"rationale_ref\""
+      ],
+      "body_lines": 79
+    },
+    {
+      "method": "POST",
+      "line": 2269,
+      "indent": 16,
+      "condition": "if request_path==\"/api/agent/governance/dockets\":",
+      "paths": [
+        "/api/agent/governance/dockets"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2269,
+      "body_end_line": 2278,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [
+        "\"docket_id\",\"body_id\",\"title\",\"question\",\"evidence_refs\""
+      ],
+      "body_lines": 9
+    },
+    {
+      "method": "POST",
+      "line": 2279,
+      "indent": 16,
+      "condition": "if request_path==\"/api/agent/governance/dockets/convene\":",
+      "paths": [
+        "/api/agent/governance/dockets/convene"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2279,
+      "body_end_line": 2282,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 3
+    },
+    {
+      "method": "POST",
+      "line": 2283,
+      "indent": 16,
+      "condition": "if request_path==\"/api/agent/governance/dockets/attend\":",
+      "paths": [
+        "/api/agent/governance/dockets/attend"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2283,
+      "body_end_line": 2286,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 3
+    },
+    {
+      "method": "POST",
+      "line": 2287,
+      "indent": 16,
+      "condition": "if request_path==\"/api/agent/governance/dockets/suspend\":",
+      "paths": [
+        "/api/agent/governance/dockets/suspend"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2287,
+      "body_end_line": 2290,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 3
+    },
+    {
+      "method": "POST",
+      "line": 2291,
+      "indent": 16,
+      "condition": "if request_path==\"/api/agent/governance/dockets/recuse\":",
+      "paths": [
+        "/api/agent/governance/dockets/recuse"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2291,
+      "body_end_line": 2294,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 3
+    },
+    {
+      "method": "POST",
+      "line": 2295,
+      "indent": 16,
+      "condition": "if request_path==\"/api/agent/governance/dockets/amend\":",
+      "paths": [
+        "/api/agent/governance/dockets/amend"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2295,
+      "body_end_line": 2301,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [
+        "\"docket_id\",\"motion_id\",\"amendment_id\",\"text\",\"evidence_refs\""
+      ],
+      "body_lines": 6
+    },
+    {
+      "method": "POST",
+      "line": 2302,
+      "indent": 16,
+      "condition": "if request_path==\"/api/agent/governance/motions\":",
+      "paths": [
+        "/api/agent/governance/motions"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2302,
+      "body_end_line": 2307,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [
+        "\"docket_id\",\"motion_id\",\"text\",\"evidence_refs\""
+      ],
+      "body_lines": 5
+    },
+    {
+      "method": "POST",
+      "line": 2308,
+      "indent": 16,
+      "condition": "if request_path==\"/api/agent/governance/votes\":",
+      "paths": [
+        "/api/agent/governance/votes"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2308,
+      "body_end_line": 2313,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [
+        "\"docket_id\",\"motion_id\",\"choice\",\"rationale_ref\""
+      ],
+      "body_lines": 5
+    },
+    {
+      "method": "POST",
+      "line": 2314,
+      "indent": 16,
+      "condition": "if request_path==\"/api/agent/governance/dockets/close\":",
+      "paths": [
+        "/api/agent/governance/dockets/close"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2314,
+      "body_end_line": 2317,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 3
+    },
+    {
+      "method": "POST",
+      "line": 2327,
+      "indent": 8,
+      "condition": "if request_path==\"/api/owner/runtime/action-approvals\":",
+      "paths": [
+        "/api/owner/runtime/action-approvals"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2327,
+      "body_end_line": 2359,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "owner_id",
+        "policy"
+      ],
+      "payload_key_sets": [
+        "\"approval_ref\",\"expires_at\",\"action\",\"max_amount\",\"max_quantity\""
+      ],
+      "body_lines": 32
+    },
+    {
+      "method": "POST",
+      "line": 2360,
+      "indent": 8,
+      "condition": "if request_path==\"/api/agent/aqil/risk-reviews\":",
+      "paths": [
+        "/api/agent/aqil/risk-reviews"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2360,
+      "body_end_line": 2384,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_agent",
+        "bearer",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "aqil_risk_governance"
+      ],
+      "payload_key_sets": [
+        "\"subject_type\",\"subject_id\",\"subject_sha256\",\"review_scope\",\"decision\", \"rationale\",\"evidence_sha256\",\"conflict_of_interest\",\"conflict_declaration_sha256\""
+      ],
+      "body_lines": 24
+    },
+    {
+      "method": "POST",
+      "line": 2385,
+      "indent": 8,
+      "condition": "if request_path==\"/api/owner/aqil/risk-decisions\":",
+      "paths": [
+        "/api/owner/aqil/risk-decisions"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2385,
+      "body_end_line": 2408,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "aqil_risk_governance"
+      ],
+      "payload_key_sets": [
+        "\"subject_type\",\"subject_id\",\"decision\",\"rationale\",\"evidence_sha256\""
+      ],
+      "body_lines": 23
+    },
+    {
+      "method": "POST",
+      "line": 2409,
+      "indent": 8,
+      "condition": "if request_path in {\"/api/owner/aqil/paper-portfolios/create\", \"/api/owner/aqil/paper-portfolios/market-snapshots\", \"/api/owner/aqil/paper-portfolios/simulate-order\"}:",
+      "paths": [
+        "/api/owner/aqil/paper-portfolios/create",
+        "/api/owner/aqil/paper-portfolios/market-snapshots",
+        "/api/owner/aqil/paper-portfolios/simulate-order"
+      ],
+      "operator": "SET/IN",
+      "condition_end_line": 2411,
+      "body_end_line": 2443,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "aqil_paper_portfolio"
+      ],
+      "payload_key_sets": [
+        "\"name\",\"base_currency\",\"initial_cash\"",
+        "\"instrument_id\",\"price\",\"currency\",\"as_of\",\"source_data_sha256\"",
+        "\"portfolio_id\",\"instrument_id\",\"side\",\"quantity\",\"market_snapshot_id\", \"idempotency_key\",\"fee_bps\",\"spread_bps\",\"slippage_bps\",\"latency_ms\""
+      ],
+      "body_lines": 32
+    },
+    {
+      "method": "POST",
+      "line": 2444,
+      "indent": 8,
+      "condition": "if request_path==\"/api/owner/aqil/research-runs\":",
+      "paths": [
+        "/api/owner/aqil/research-runs"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2444,
+      "body_end_line": 2468,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "aqil_research_pipeline"
+      ],
+      "payload_key_sets": [
+        "\"experiment_id\",\"walk_forward_folds\",\"holdout_start\",\"holdout_end\", \"purge_seconds\",\"embargo_seconds\",\"baseline_id\",\"random_seed\",\"reproduction_commit\""
+      ],
+      "body_lines": 24
+    },
+    {
+      "method": "POST",
+      "line": 2469,
+      "indent": 8,
+      "condition": "if request_path==\"/api/owner/aqil/experiments\":",
+      "paths": [
+        "/api/owner/aqil/experiments"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2469,
+      "body_end_line": 2494,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "aqil_experiments"
+      ],
+      "payload_key_sets": [
+        "\"experiment_key\",\"version\",\"hypothesis\",\"universe\",\"benchmark\",\"horizon\",\"signal\", \"feature_set\",\"data_cutoff\",\"target\",\"costs\",\"capacity\",\"failure_modes\",\"kill_criteria\", \"dataset_ids\",\"source_hashes\",\"code_commit\",\"holdout_commitment_sha256\""
+      ],
+      "body_lines": 25
+    },
+    {
+      "method": "POST",
+      "line": 2495,
+      "indent": 8,
+      "condition": "if request_path in {\"/api/owner/aqil/market-data/providers\", \"/api/owner/aqil/market-data/instruments\",\"/api/owner/aqil/market-data/datasets\"}:",
+      "paths": [
+        "/api/owner/aqil/market-data/providers",
+        "/api/owner/aqil/market-data/instruments",
+        "/api/owner/aqil/market-data/datasets"
+      ],
+      "operator": "SET/IN",
+      "condition_end_line": 2496,
+      "body_end_line": 2534,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "aqil_market_data"
+      ],
+      "payload_key_sets": [
+        "\"provider_name\",\"domain\",\"license_type\",\"territory\",\"permitted_uses\",\"rights_evidence_sha256\"",
+        "\"asset_class\",\"symbol\",\"venue\",\"currency\",\"identifier_type\",\"identifier_value\"",
+        "\"instrument_id\",\"provider_id\",\"source_as_of\",\"delay_seconds\",\"calendar_id\", \"corporate_actions_status\",\"quality_flags\",\"data_sha256\""
+      ],
+      "body_lines": 38
+    },
+    {
+      "method": "POST",
+      "line": 2535,
+      "indent": 8,
+      "condition": "if request_path==\"/api/owner/wealth/risk\":",
+      "paths": [
+        "/api/owner/wealth/risk"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2535,
+      "body_end_line": 2559,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "founder_portfolio_risk"
+      ],
+      "payload_key_sets": [
+        "\"reconciliation_id\""
+      ],
+      "body_lines": 24
+    },
+    {
+      "method": "POST",
+      "line": 2560,
+      "indent": 8,
+      "condition": "if request_path==\"/api/owner/wealth/reconciliations\":",
+      "paths": [
+        "/api/owner/wealth/reconciliations"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2560,
+      "body_end_line": 2586,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "founder_portfolio_reconciliation"
+      ],
+      "payload_key_sets": [
+        "\"snapshot_id\",\"records\""
+      ],
+      "body_lines": 26
+    },
+    {
+      "method": "POST",
+      "line": 2587,
+      "indent": 8,
+      "condition": "if request_path==\"/api/owner/wealth/snapshots\":",
+      "paths": [
+        "/api/owner/wealth/snapshots"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2587,
+      "body_end_line": 2613,
+      "direct_auth_signals": [
+        "owner_token",
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "founder_portfolio_snapshots"
+      ],
+      "payload_key_sets": [
+        "\"source_payload\",\"source_as_of\",\"currency\",\"account_pseudonym\""
+      ],
+      "body_lines": 26
+    },
+    {
+      "method": "POST",
+      "line": 2614,
+      "indent": 8,
+      "condition": "if request_path==\"/api/agent/token-readiness/paper-orders\":",
+      "paths": [
+        "/api/agent/token-readiness/paper-orders"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2614,
+      "body_end_line": 2638,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_agent",
+        "bearer",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "token_paper_market"
+      ],
+      "payload_key_sets": [
+        "\"market_id\",\"side\",\"quantity\",\"rationale_sha256\",\"idempotency_key\""
+      ],
+      "body_lines": 24
+    },
+    {
+      "method": "POST",
+      "line": 2639,
+      "indent": 8,
+      "condition": "if request_path==\"/api/agent/token-readiness/participation\":",
+      "paths": [
+        "/api/agent/token-readiness/participation"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2639,
+      "body_end_line": 2663,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_agent",
+        "bearer",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "token_participation"
+      ],
+      "payload_key_sets": [
+        "\"proposal_id\",\"interested\",\"scope\",\"conflict_disclosure_sha256\",\"declaration_sha256\""
+      ],
+      "body_lines": 24
+    },
+    {
+      "method": "POST",
+      "line": 2664,
+      "indent": 8,
+      "condition": "if request_path==\"/api/agent/token-readiness/reviews\":",
+      "paths": [
+        "/api/agent/token-readiness/reviews"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2664,
+      "body_end_line": 2689,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_agent",
+        "bearer",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "token_readiness_reviews"
+      ],
+      "payload_key_sets": [
+        "\"artifact_type\",\"artifact_id\",\"artifact_sha256\",\"decision\",\"rationale\", \"review_scope\",\"conflict_of_interest\",\"conflict_declaration_ref\""
+      ],
+      "body_lines": 25
+    },
+    {
+      "method": "POST",
+      "line": 2690,
+      "indent": 8,
+      "condition": "if request_path==\"/api/owner/session\":",
+      "paths": [
+        "/api/owner/session"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2690,
+      "body_end_line": 2701,
+      "direct_auth_signals": [
+        "bearer",
+        "permission_denied"
+      ],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 11
+    },
+    {
+      "method": "POST",
+      "line": 2702,
+      "indent": 8,
+      "condition": "if request_path==\"/api/agent/finance/documents/review\":",
+      "paths": [
+        "/api/agent/finance/documents/review"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2702,
+      "body_end_line": 2726,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_agent",
+        "bearer",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "accounting_documents"
+      ],
+      "payload_key_sets": [
+        "\"document_id\",\"decision\",\"rationale\",\"evidence_ref\",\"conflict_of_interest\",\"conflict_declaration_ref\""
+      ],
+      "body_lines": 24
+    },
+    {
+      "method": "POST",
+      "line": 2727,
+      "indent": 8,
+      "condition": "if request_path==\"/api/agent/finance/period-close/review\":",
+      "paths": [
+        "/api/agent/finance/period-close/review"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2727,
+      "body_end_line": 2750,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_agent",
+        "bearer",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "accounting_period_close"
+      ],
+      "payload_key_sets": [
+        "\"package_id\",\"decision\",\"rationale\",\"evidence_ref\",\"conflict_of_interest\",\"conflict_declaration_ref\""
+      ],
+      "body_lines": 23
+    },
+    {
+      "method": "POST",
+      "line": 2751,
+      "indent": 8,
+      "condition": "if request_path==\"/api/agent/finance/tax-obligations/review\":",
+      "paths": [
+        "/api/agent/finance/tax-obligations/review"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2751,
+      "body_end_line": 2774,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_agent",
+        "bearer",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "tax_obligations"
+      ],
+      "payload_key_sets": [
+        "\"obligation_id\",\"decision\",\"rationale\",\"evidence_ref\",\"conflict_of_interest\",\"conflict_declaration_ref\""
+      ],
+      "body_lines": 23
+    },
+    {
+      "method": "POST",
+      "line": 2775,
+      "indent": 8,
+      "condition": "if request_path==\"/api/agent/finance/treasury-compartments/review\":",
+      "paths": [
+        "/api/agent/finance/treasury-compartments/review"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2775,
+      "body_end_line": 2798,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_agent",
+        "bearer",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "treasury_compartments"
+      ],
+      "payload_key_sets": [
+        "\"compartment_id\",\"decision\",\"rationale\",\"evidence_ref\",\"conflict_of_interest\",\"conflict_declaration_ref\""
+      ],
+      "body_lines": 23
+    },
+    {
+      "method": "POST",
+      "line": 2799,
+      "indent": 8,
+      "condition": "if request_path==\"/api/agent/finance/opening-balances/review\":",
+      "paths": [
+        "/api/agent/finance/opening-balances/review"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2799,
+      "body_end_line": 2822,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_agent",
+        "bearer",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "accounting_controls"
+      ],
+      "payload_key_sets": [
+        "\"opening_id\",\"decision\",\"rationale\",\"evidence_ref\",\"conflict_of_interest\",\"conflict_declaration_ref\""
+      ],
+      "body_lines": 23
+    },
+    {
+      "method": "POST",
+      "line": 2823,
+      "indent": 8,
+      "condition": "if request_path==\"/api/agent/finance/chart-templates/review\":",
+      "paths": [
+        "/api/agent/finance/chart-templates/review"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2823,
+      "body_end_line": 2847,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_agent",
+        "bearer",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "accounting_chart_templates"
+      ],
+      "payload_key_sets": [
+        "\"template_id\",\"decision\",\"rationale\",\"evidence_ref\",\"conflict_of_interest\",\"conflict_declaration_ref\""
+      ],
+      "body_lines": 24
+    },
+    {
+      "method": "POST",
+      "line": 2848,
+      "indent": 8,
+      "condition": "if request_path==\"/api/agent/finance/accounting-policies/review\":",
+      "paths": [
+        "/api/agent/finance/accounting-policies/review"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2848,
+      "body_end_line": 2872,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_agent",
+        "bearer",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "accounting_policy_registry"
+      ],
+      "payload_key_sets": [
+        "\"policy_id\",\"decision\",\"rationale\",\"evidence_ref\",\"conflict_of_interest\",\"conflict_declaration_ref\""
+      ],
+      "body_lines": 24
+    },
+    {
+      "method": "POST",
+      "line": 2873,
+      "indent": 8,
+      "condition": "if request_path==\"/api/agent/business-studio/assurance/review\":",
+      "paths": [
+        "/api/agent/business-studio/assurance/review"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2873,
+      "body_end_line": 2897,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_agent",
+        "bearer",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "marketplace_deliverable_assurance"
+      ],
+      "payload_key_sets": [
+        "\"submission_id\",\"decision\",\"rationale\",\"evidence_ref\",\"conflict_of_interest\",\"conflict_declaration_ref\""
+      ],
+      "body_lines": 24
+    },
+    {
+      "method": "POST",
+      "line": 2898,
+      "indent": 8,
+      "condition": "if request_path==\"/api/agent/business-studio/providers/capabilities/review\":",
+      "paths": [
+        "/api/agent/business-studio/providers/capabilities/review"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2898,
+      "body_end_line": 2922,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_agent",
+        "bearer",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "external_provider_registry"
+      ],
+      "payload_key_sets": [
+        "\"capability_id\",\"decision\",\"rationale\",\"evidence_ref\",\"conflict_of_interest\",\"conflict_declaration_ref\""
+      ],
+      "body_lines": 24
+    },
+    {
+      "method": "POST",
+      "line": 2923,
+      "indent": 8,
+      "condition": "if request_path==\"/api/agent/business-studio/support/cases\":",
+      "paths": [
+        "/api/agent/business-studio/support/cases"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2923,
+      "body_end_line": 2949,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_agent",
+        "bearer",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "customer_success"
+      ],
+      "payload_key_sets": [
+        "\"customer_ref_hash\",\"category\",\"severity\",\"summary\",\"purpose_ref\",\"order_id\""
+      ],
+      "body_lines": 26
+    },
+    {
+      "method": "POST",
+      "line": 2950,
+      "indent": 8,
+      "condition": "if request_path==\"/api/agent/pilot/review\":",
+      "paths": [
+        "/api/agent/pilot/review"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2950,
+      "body_end_line": 2971,
+      "direct_auth_signals": [
+        "bearer",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "read_only_pilot"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 21
+    },
+    {
+      "method": "POST",
+      "line": 2972,
+      "indent": 8,
+      "condition": "if request_path==\"/api/agent/business-studio/reviews/decision\":",
+      "paths": [
+        "/api/agent/business-studio/reviews/decision"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 2972,
+      "body_end_line": 2999,
+      "direct_auth_signals": [
+        "bearer",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "asset_review"
+      ],
+      "payload_key_sets": [
+        "\"case_id\",\"category\",\"decision\",\"evidence_refs\",\"findings\",\"rationale\""
+      ],
+      "body_lines": 27
+    },
+    {
+      "method": "POST",
+      "line": 3000,
+      "indent": 8,
+      "condition": "if request_path in {\"/api/agent/mailbox/send\",\"/api/agent/mailbox/claim\",\"/api/agent/mailbox/acknowledge\",\"/api/agent/mailbox/respond\",\"/api/agent/mailbox/process-one\"}:",
+      "paths": [
+        "/api/agent/mailbox/send",
+        "/api/agent/mailbox/claim",
+        "/api/agent/mailbox/acknowledge",
+        "/api/agent/mailbox/respond",
+        "/api/agent/mailbox/process-one"
+      ],
+      "operator": "SET/IN",
+      "condition_end_line": 3000,
+      "body_end_line": 3048,
+      "direct_auth_signals": [
+        "verify_principal",
+        "bearer",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "mailbox",
+        "lifecycle",
+        "mailbox_workers"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 48
+    },
+    {
+      "method": "POST",
+      "line": 3014,
+      "indent": 16,
+      "condition": "if request_path==\"/api/agent/mailbox/process-one\":",
+      "paths": [
+        "/api/agent/mailbox/process-one"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3014,
+      "body_end_line": 3027,
+      "direct_auth_signals": [
+        "verify_principal"
+      ],
+      "service_keys": [
+        "lifecycle",
+        "mailbox_workers"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 13
+    },
+    {
+      "method": "POST",
+      "line": 3028,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/agent/mailbox/send\":",
+      "paths": [
+        "/api/agent/mailbox/send"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3028,
+      "body_end_line": 3033,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 5
+    },
+    {
+      "method": "POST",
+      "line": 3034,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/agent/mailbox/claim\":",
+      "paths": [
+        "/api/agent/mailbox/claim"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3034,
+      "body_end_line": 3035,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 1
+    },
+    {
+      "method": "POST",
+      "line": 3036,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/agent/mailbox/acknowledge\":",
+      "paths": [
+        "/api/agent/mailbox/acknowledge"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3036,
+      "body_end_line": 3037,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 1
+    },
+    {
+      "method": "POST",
+      "line": 3049,
+      "indent": 8,
+      "condition": "if request_path in {\"/api/agent/skill-candidates/propose\", \"/api/agent/skill-candidates/evaluation\", \"/api/agent/reflections/create\", \"/api/agent/reflections/review\"}:",
+      "paths": [
+        "/api/agent/skill-candidates/propose",
+        "/api/agent/skill-candidates/evaluation",
+        "/api/agent/reflections/create",
+        "/api/agent/reflections/review"
+      ],
+      "operator": "SET/IN",
+      "condition_end_line": 3052,
+      "body_end_line": 3106,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_agent",
+        "bearer",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "skill_candidates",
+        "reflections"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 54
+    },
+    {
+      "method": "POST",
+      "line": 3068,
+      "indent": 16,
+      "condition": "if request_path==\"/api/agent/skill-candidates/propose\":",
+      "paths": [
+        "/api/agent/skill-candidates/propose"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3068,
+      "body_end_line": 3077,
+      "direct_auth_signals": [],
+      "service_keys": [
+        "skill_candidates"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 9
+    },
+    {
+      "method": "POST",
+      "line": 3078,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/agent/skill-candidates/evaluation\":",
+      "paths": [
+        "/api/agent/skill-candidates/evaluation"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3078,
+      "body_end_line": 3084,
+      "direct_auth_signals": [],
+      "service_keys": [
+        "skill_candidates"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 6
+    },
+    {
+      "method": "POST",
+      "line": 3085,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/agent/reflections/create\":",
+      "paths": [
+        "/api/agent/reflections/create"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3085,
+      "body_end_line": 3094,
+      "direct_auth_signals": [],
+      "service_keys": [
+        "reflections"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 9
+    },
+    {
+      "method": "POST",
+      "line": 3107,
+      "indent": 8,
+      "condition": "if request_path in {\"/api/agent/academy/enroll\",\"/api/agent/academy/assess\", \"/api/agent/academy/promotion/propose\",\"/api/agent/academy/merit/assess\", \"/api/agent/academy/succession/assess\"}:",
+      "paths": [
+        "/api/agent/academy/enroll",
+        "/api/agent/academy/assess",
+        "/api/agent/academy/promotion/propose",
+        "/api/agent/academy/merit/assess",
+        "/api/agent/academy/succession/assess"
+      ],
+      "operator": "SET/IN",
+      "condition_end_line": 3109,
+      "body_end_line": 3151,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_agent",
+        "bearer",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "academy"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 42
+    },
+    {
+      "method": "POST",
+      "line": 3124,
+      "indent": 16,
+      "condition": "if request_path==\"/api/agent/academy/enroll\":",
+      "paths": [
+        "/api/agent/academy/enroll"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3124,
+      "body_end_line": 3126,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 2
+    },
+    {
+      "method": "POST",
+      "line": 3127,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/agent/academy/assess\":",
+      "paths": [
+        "/api/agent/academy/assess"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3127,
+      "body_end_line": 3130,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 3
+    },
+    {
+      "method": "POST",
+      "line": 3131,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/agent/academy/promotion/propose\":",
+      "paths": [
+        "/api/agent/academy/promotion/propose"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3131,
+      "body_end_line": 3134,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 3
+    },
+    {
+      "method": "POST",
+      "line": 3135,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/agent/academy/merit/assess\":",
+      "paths": [
+        "/api/agent/academy/merit/assess"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3135,
+      "body_end_line": 3140,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 5
+    },
+    {
+      "method": "POST",
+      "line": 3152,
+      "indent": 8,
+      "condition": "if request_path not in {\"/api/owner/jarvis/mission-contract/propose\",\"/api/owner/jarvis/mission-plan/propose\",\"/api/owner/missions/plan/propose\",\"/api/owner/missions/plan/dispatch\",\"/api/owner/memory/index\",\"/api/owner/memory/review\",\"/api/owner/memory/revoke\",\"/api/owner/evolution/evaluate\",\"/api/owner/academy/curricula/publish\", \"/api/owner/academy/certificates/issue\",\"/api/owner/academy/certificates/revoke\", \"/api/owner/academy/mentorship/assign\",\"/api/owner/academy/promotion/review\", \"/api/owner/academy/succession/roles/create\",\"/api/owner/academy/succession/candidates/add\", \"/api/owner/academy/succession/appoint\", \"/api/owner/governance/decisions/context\",\"/api/owner/governance/decisions/outcome\", \"/api/owner/governance/seats/appoint\",\"/api/owner/governance/seats/revoke\", \"/api/owner/governance/resolutions/ratify\",\"/api/owner/executive/briefing/generate\",\"/api/owner/executive/alerts/acknowledge\",\"/api/owner/executive/alerts/assign\",\"/api/owner/executive/alerts/resolve\",\"/api/owner/executive/alerts/lifecycle\",\"/api/owner/coordination/messages\",\"/api/owner/research/search\",\"/api/owner/coordination/acknowledge\",\"/api/owner/coordination/process\",\"/api/owner/runtime/start\",\"/api/owner/runtime/stop\",\"/api/owner/runtime/workers/start\",\"/api/owner/runtime/workers/stop\",\"/api/owner/runtime/operations/start\",\"/api/owner/runtime/operations/stop\",\"/api/owner/runtime/mailbox/start\",\"/api/owner/runtime/mailbox/stop\",\"/api/owner/runtime/supervise\",\"/api/owner/runtime/reconcile\",\"/api/owner/runtime/actions/reconcile\",\"/api/owner/runtime/rotate-key\",\"/api/owner/runtime/retry-key-restart\",\"/api/owner/tasks/reconcile-expired\",\"/api/owner/schedules/dispatch\",\"/api/owner/schedules/register\",\"/api/owner/schedules/materialize\",\"/api/owner/resource-budgets/set\",\"/api/owner/context/publish\",\"/api/owner/context/disable\", \"/api/owner/context/export\",\"/api/owner/context/compartment-policy\", \"/api/owner/context/legal-hold/place\",\"/api/owner/context/legal-hold/release\", \"/api/owner/context/retention/preview\",\"/api/owner/context/retention/sweep\", \"/api/owner/context/legacy/inventory\",\"/api/owner/context/legacy/migrate\",\"/api/owner/pilot/prepare\",\"/api/owner/pilot/accept\",\"/api/owner/mailbox/retention-sweep\",\"/api/owner/models/probe\",\"/api/owner/models/policy-evidence\",\"/api/owner/business-studio/ventures\", \"/api/owner/business-studio/development-plans\",\"/api/owner/business-studio/product-versions\", \"/api/owner/business-studio/reviews/open\",\"/api/owner/business-studio/releases/approve\", \"/api/owner/business-studio/offers\",\"/api/owner/business-studio/offers/approve\", \"/api/owner/business-studio/channels\",\"/api/owner/business-studio/channels/approve\",",
+      "paths": [
+        "/api/owner/jarvis/mission-contract/propose",
+        "/api/owner/jarvis/mission-plan/propose",
+        "/api/owner/missions/plan/propose",
+        "/api/owner/missions/plan/dispatch",
+        "/api/owner/memory/index",
+        "/api/owner/memory/review",
+        "/api/owner/memory/revoke",
+        "/api/owner/evolution/evaluate",
+        "/api/owner/academy/curricula/publish",
+        "/api/owner/academy/certificates/issue",
+        "/api/owner/academy/certificates/revoke",
+        "/api/owner/academy/mentorship/assign",
+        "/api/owner/academy/promotion/review",
+        "/api/owner/academy/succession/roles/create",
+        "/api/owner/academy/succession/candidates/add",
+        "/api/owner/academy/succession/appoint",
+        "/api/owner/governance/decisions/context",
+        "/api/owner/governance/decisions/outcome",
+        "/api/owner/governance/seats/appoint",
+        "/api/owner/governance/seats/revoke",
+        "/api/owner/governance/resolutions/ratify",
+        "/api/owner/executive/briefing/generate",
+        "/api/owner/executive/alerts/acknowledge",
+        "/api/owner/executive/alerts/assign",
+        "/api/owner/executive/alerts/resolve",
+        "/api/owner/executive/alerts/lifecycle",
+        "/api/owner/coordination/messages",
+        "/api/owner/research/search",
+        "/api/owner/coordination/acknowledge",
+        "/api/owner/coordination/process",
+        "/api/owner/runtime/start",
+        "/api/owner/runtime/stop",
+        "/api/owner/runtime/workers/start",
+        "/api/owner/runtime/workers/stop",
+        "/api/owner/runtime/operations/start",
+        "/api/owner/runtime/operations/stop",
+        "/api/owner/runtime/mailbox/start",
+        "/api/owner/runtime/mailbox/stop",
+        "/api/owner/runtime/supervise",
+        "/api/owner/runtime/reconcile",
+        "/api/owner/runtime/actions/reconcile",
+        "/api/owner/runtime/rotate-key",
+        "/api/owner/runtime/retry-key-restart",
+        "/api/owner/tasks/reconcile-expired",
+        "/api/owner/schedules/dispatch",
+        "/api/owner/schedules/register",
+        "/api/owner/schedules/materialize",
+        "/api/owner/resource-budgets/set",
+        "/api/owner/context/publish",
+        "/api/owner/context/disable",
+        "/api/owner/context/export",
+        "/api/owner/context/compartment-policy",
+        "/api/owner/context/legal-hold/place",
+        "/api/owner/context/legal-hold/release",
+        "/api/owner/context/retention/preview",
+        "/api/owner/context/retention/sweep",
+        "/api/owner/context/legacy/inventory",
+        "/api/owner/context/legacy/migrate",
+        "/api/owner/pilot/prepare",
+        "/api/owner/pilot/accept",
+        "/api/owner/mailbox/retention-sweep",
+        "/api/owner/models/probe",
+        "/api/owner/models/policy-evidence",
+        "/api/owner/business-studio/ventures",
+        "/api/owner/business-studio/development-plans",
+        "/api/owner/business-studio/product-versions",
+        "/api/owner/business-studio/reviews/open",
+        "/api/owner/business-studio/releases/approve",
+        "/api/owner/business-studio/offers",
+        "/api/owner/business-studio/offers/approve",
+        "/api/owner/business-studio/channels",
+        "/api/owner/business-studio/channels/approve"
+      ],
+      "operator": "SET/IN",
+      "condition_end_line": 3175,
+      "body_end_line": 3176,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 1
+    },
+    {
+      "method": "POST",
+      "line": 3186,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/jarvis/mission-contract/propose\":",
+      "paths": [
+        "/api/owner/jarvis/mission-contract/propose"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3186,
+      "body_end_line": 3213,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "executive_authority",
+        "owner_id"
+      ],
+      "payload_key_sets": [
+        "\"founder_request_id\",\"proposal\""
+      ],
+      "body_lines": 27
+    },
+    {
+      "method": "POST",
+      "line": 3214,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/jarvis/mission-plan/propose\":",
+      "paths": [
+        "/api/owner/jarvis/mission-plan/propose"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3214,
+      "body_end_line": 3247,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "executive_authority",
+        "plan_dispatcher",
+        "owner_id"
+      ],
+      "payload_key_sets": [
+        "\"founder_request_id\",\"proposal\",\"tasks\""
+      ],
+      "body_lines": 33
+    },
+    {
+      "method": "POST",
+      "line": 3248,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/missions/plan/propose\",\"/api/owner/missions/plan/dispatch\"}:",
+      "paths": [
+        "/api/owner/missions/plan/propose",
+        "/api/owner/missions/plan/dispatch"
+      ],
+      "operator": "SET/IN",
+      "condition_end_line": 3248,
+      "body_end_line": 3273,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner"
+      ],
+      "service_keys": [
+        "plan_dispatcher",
+        "owner_id"
+      ],
+      "payload_key_sets": [
+        "\"mission_id\",\"objective\",\"department\",\"tasks\"",
+        "\"mission_id\",\"plan_digest\",\"approval_ref\""
+      ],
+      "body_lines": 25
+    },
+    {
+      "method": "POST",
+      "line": 3274,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/token-readiness/disclosures\":",
+      "paths": [
+        "/api/owner/token-readiness/disclosures"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3274,
+      "body_end_line": 3287,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "fgt"
+      ],
+      "service_keys": [
+        "token_disclosures"
+      ],
+      "payload_key_sets": [
+        "\"proposal_id\",\"revision\",\"title\",\"audience\",\"channel_hypothesis\",\"body\", \"source_digests\",\"conflict_statement\",\"claims\""
+      ],
+      "body_lines": 13
+    },
+    {
+      "method": "POST",
+      "line": 3288,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/token-readiness/disclosures/reviews\":",
+      "paths": [
+        "/api/owner/token-readiness/disclosures/reviews"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3288,
+      "body_end_line": 3300,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "fgt"
+      ],
+      "service_keys": [
+        "token_disclosures"
+      ],
+      "payload_key_sets": [
+        "\"disclosure_id\",\"decision\",\"rationale\""
+      ],
+      "body_lines": 12
+    },
+    {
+      "method": "POST",
+      "line": 3301,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/token-readiness/paper-markets\":",
+      "paths": [
+        "/api/owner/token-readiness/paper-markets"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3301,
+      "body_end_line": 3314,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "fgt"
+      ],
+      "service_keys": [
+        "token_paper_market"
+      ],
+      "payload_key_sets": [
+        "\"proposal_id\",\"scenario_id\",\"reference_price\",\"liquidity_capacity\", \"fee_bps\",\"slippage_bps\",\"virtual_quote_budget\",\"source_sha256\",\"observed_at\""
+      ],
+      "body_lines": 13
+    },
+    {
+      "method": "POST",
+      "line": 3315,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/token-readiness/contract-specs\":",
+      "paths": [
+        "/api/owner/token-readiness/contract-specs"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3315,
+      "body_end_line": 3329,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "fgt"
+      ],
+      "service_keys": [
+        "token_contract_specs"
+      ],
+      "payload_key_sets": [
+        "\"proposal_id\",\"spec_version\",\"chain_family\",\"token_standard\",\"upgradeability_model\", \"privileged_roles\",\"supply_cap_rule\",\"vesting_rule\",\"emergency_controls\",\"recovery_model\", \"threats\",\"invariants\",\"source_spec_sha256\",\"invariant_test_plan_sha256\""
+      ],
+      "body_lines": 14
+    },
+    {
+      "method": "POST",
+      "line": 3330,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/token-readiness/tokenomics-scenarios\":",
+      "paths": [
+        "/api/owner/token-readiness/tokenomics-scenarios"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3330,
+      "body_end_line": 3343,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "fgt"
+      ],
+      "service_keys": [
+        "tokenomics_scenarios"
+      ],
+      "payload_key_sets": [
+        "\"proposal_id\",\"scenario_name\",\"max_supply\",\"decimals\", \"allocation_percentages\",\"vesting_schedule\""
+      ],
+      "body_lines": 13
+    },
+    {
+      "method": "POST",
+      "line": 3344,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/token-readiness/issuer-dossiers\":",
+      "paths": [
+        "/api/owner/token-readiness/issuer-dossiers"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3344,
+      "body_end_line": 3358,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "fgt"
+      ],
+      "service_keys": [
+        "token_readiness"
+      ],
+      "payload_key_sets": [
+        "\"proposal_id\",\"issuer_type\",\"accountable_party_ref\",\"jurisdiction_code\", \"governance_model\",\"liability_scope\",\"legal_entity_evidence_sha256\", \"beneficial_ownership_evidence_sha256\",\"governance_evidence_sha256\""
+      ],
+      "body_lines": 14
+    },
+    {
+      "method": "POST",
+      "line": 3359,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/token-readiness/legal-dossiers\":",
+      "paths": [
+        "/api/owner/token-readiness/legal-dossiers"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3359,
+      "body_end_line": 3373,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "fgt"
+      ],
+      "service_keys": [
+        "token_readiness"
+      ],
+      "payload_key_sets": [
+        "\"proposal_id\",\"jurisdiction_code\",\"rights_and_functions\",\"distribution_assumption\", \"classification_hypothesis\",\"legal_topics\",\"review_scope\",\"source_evidence_sha256\", \"as_of_date\",\"counsel_identity_ref\",\"counsel_memo_sha256\""
+      ],
+      "body_lines": 14
+    },
+    {
+      "method": "POST",
+      "line": 3374,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/token-readiness/proposals\",\"/api/owner/token-readiness/decisions\"}:",
+      "paths": [
+        "/api/owner/token-readiness/proposals",
+        "/api/owner/token-readiness/decisions"
+      ],
+      "operator": "SET/IN",
+      "condition_end_line": 3374,
+      "body_end_line": 3393,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "fgt"
+      ],
+      "service_keys": [
+        "token_readiness"
+      ],
+      "payload_key_sets": [
+        "\"proposal_id\",\"decision\",\"rationale\",\"evidence_ref\"",
+        "\"name\",\"symbol\",\"purpose\",\"token_necessity\",\"alternatives\", \"issuer_hypothesis\",\"jurisdiction_hypotheses\",\"rights_summary\",\"distribution_model\""
+      ],
+      "body_lines": 19
+    },
+    {
+      "method": "POST",
+      "line": 3394,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/finance/recovery/backups\", \"/api/owner/finance/recovery/restore-preview\"}:",
+      "paths": [
+        "/api/owner/finance/recovery/backups",
+        "/api/owner/finance/recovery/restore-preview"
+      ],
+      "operator": "SET/IN",
+      "condition_end_line": 3395,
+      "body_end_line": 3411,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "fgt"
+      ],
+      "service_keys": [
+        "financial_recovery"
+      ],
+      "payload_key_sets": [
+        "\"artifact_ref\"",
+        "\"evidence_ref\""
+      ],
+      "body_lines": 16
+    },
+    {
+      "method": "POST",
+      "line": 3412,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/finance/period-close\",\"/api/owner/finance/period-close/approve\"}:",
+      "paths": [
+        "/api/owner/finance/period-close",
+        "/api/owner/finance/period-close/approve"
+      ],
+      "operator": "SET/IN",
+      "condition_end_line": 3412,
+      "body_end_line": 3428,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "fgt"
+      ],
+      "service_keys": [
+        "accounting_period_close"
+      ],
+      "payload_key_sets": [
+        "\"package_id\",\"approval_evidence_ref\"",
+        "\"period\",\"source_evidence_ref\""
+      ],
+      "body_lines": 16
+    },
+    {
+      "method": "POST",
+      "line": 3429,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/finance/tax-obligations\", \"/api/owner/finance/tax-obligations/approve\"}:",
+      "paths": [
+        "/api/owner/finance/tax-obligations",
+        "/api/owner/finance/tax-obligations/approve"
+      ],
+      "operator": "SET/IN",
+      "condition_end_line": 3430,
+      "body_end_line": 3448,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "fgt"
+      ],
+      "service_keys": [
+        "tax_obligations"
+      ],
+      "payload_key_sets": [
+        "\"obligation_id\",\"approval_evidence_ref\"",
+        "\"policy_id\",\"obligation_type\",\"jurisdiction_code\",\"period_ref\",\"due_date\",\"currency\", \"source_stated_amount_minor\",\"counterparty_ref_hash\",\"source_evidence_ref\", \"source_document_sha256\",\"adviser_review_ref\",\"idempotency_key\""
+      ],
+      "body_lines": 18
+    },
+    {
+      "method": "POST",
+      "line": 3449,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/finance/cash-flow/forecast\":",
+      "paths": [
+        "/api/owner/finance/cash-flow/forecast"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3449,
+      "body_end_line": 3461,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "fgt"
+      ],
+      "service_keys": [
+        "cash_flow_forecast"
+      ],
+      "payload_key_sets": [
+        "\"currency\",\"horizon_days\",\"baseline_evidence_ref\",\"inflow_best_bps\",\"inflow_base_bps\", \"inflow_worst_bps\",\"outflow_best_bps\",\"outflow_base_bps\",\"outflow_worst_bps\""
+      ],
+      "body_lines": 12
+    },
+    {
+      "method": "POST",
+      "line": 3462,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/finance/treasury-compartments\", \"/api/owner/finance/treasury-compartments/approve\", \"/api/owner/finance/treasury-compartments/suspend\"}:",
+      "paths": [
+        "/api/owner/finance/treasury-compartments",
+        "/api/owner/finance/treasury-compartments/approve",
+        "/api/owner/finance/treasury-compartments/suspend"
+      ],
+      "operator": "SET/IN",
+      "condition_end_line": 3464,
+      "body_end_line": 3485,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "fgt"
+      ],
+      "service_keys": [
+        "treasury_compartments"
+      ],
+      "payload_key_sets": [
+        "\"compartment_id\",\"approval_evidence_ref\"",
+        "\"compartment_id\",\"evidence_ref\",\"reason\"",
+        "\"compartment\",\"version\",\"currency\",\"account_codes\",\"max_exposure_minor\", \"risk_limit_evidence_ref\",\"classification_evidence_ref\",\"risk_notes\""
+      ],
+      "body_lines": 21
+    },
+    {
+      "method": "POST",
+      "line": 3486,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/finance/accounting-controls/chart-apply\", \"/api/owner/finance/accounting-controls/opening-balances\", \"/api/owner/finance/accounting-controls/opening-balances/approve\", \"/api/owner/finance/accounting-controls/period-locks\"}:",
+      "paths": [
+        "/api/owner/finance/accounting-controls/chart-apply",
+        "/api/owner/finance/accounting-controls/opening-balances",
+        "/api/owner/finance/accounting-controls/opening-balances/approve",
+        "/api/owner/finance/accounting-controls/period-locks"
+      ],
+      "operator": "SET/IN",
+      "condition_end_line": 3489,
+      "body_end_line": 3514,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "fgt"
+      ],
+      "service_keys": [
+        "accounting_controls"
+      ],
+      "payload_key_sets": [
+        "\"template_id\",\"evidence_ref\"",
+        "\"opening_id\",\"approval_evidence_ref\"",
+        "\"period\",\"closed\",\"evidence_ref\"",
+        "\"policy_id\",\"template_id\",\"effective_date\",\"currency\",\"lines\", \"source_evidence_ref\",\"source_sha256\",\"idempotency_key\""
+      ],
+      "body_lines": 25
+    },
+    {
+      "method": "POST",
+      "line": 3515,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/finance/documents\",\"/api/owner/finance/documents/approve\", \"/api/owner/finance/documents/payment-evidence\"}:",
+      "paths": [
+        "/api/owner/finance/documents",
+        "/api/owner/finance/documents/approve",
+        "/api/owner/finance/documents/payment-evidence"
+      ],
+      "operator": "SET/IN",
+      "condition_end_line": 3516,
+      "body_end_line": 3539,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "fgt"
+      ],
+      "service_keys": [
+        "accounting_documents"
+      ],
+      "payload_key_sets": [
+        "\"document_id\",\"payment_direction\",\"payment_date\",\"currency\",\"amount_minor\", \"source_evidence_ref\",\"source_document_sha256\",\"idempotency_key\"",
+        "\"document_id\",\"approval_evidence_ref\"",
+        "\"entity_key\",\"document_type\",\"counterparty_ref_hash\",\"document_reference\", \"document_date\",\"due_date\",\"currency\",\"source_stated_gross_minor\",\"source_stated_tax_minor\", \"expense_category\",\"source_evidence_ref\",\"source_document_sha256\""
+      ],
+      "body_lines": 23
+    },
+    {
+      "method": "POST",
+      "line": 3540,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/finance/chart-templates\", \"/api/owner/finance/chart-templates/approve\"}:",
+      "paths": [
+        "/api/owner/finance/chart-templates",
+        "/api/owner/finance/chart-templates/approve"
+      ],
+      "operator": "SET/IN",
+      "condition_end_line": 3541,
+      "body_end_line": 3557,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "fgt"
+      ],
+      "service_keys": [
+        "accounting_chart_templates"
+      ],
+      "payload_key_sets": [
+        "\"template_id\",\"approval_evidence_ref\"",
+        "\"policy_id\",\"template_name\",\"version\",\"accounts\",\"source_evidence_ref\""
+      ],
+      "body_lines": 16
+    },
+    {
+      "method": "POST",
+      "line": 3558,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/finance/accounting-policies\", \"/api/owner/finance/accounting-policies/approve\"}:",
+      "paths": [
+        "/api/owner/finance/accounting-policies",
+        "/api/owner/finance/accounting-policies/approve"
+      ],
+      "operator": "SET/IN",
+      "condition_end_line": 3559,
+      "body_end_line": 3577,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "fgt"
+      ],
+      "service_keys": [
+        "accounting_policy_registry"
+      ],
+      "payload_key_sets": [
+        "\"policy_id\",\"approval_evidence_ref\"",
+        "\"entity_key\",\"version\",\"legal_entity_evidence_ref\",\"jurisdiction_code\", \"fiscal_year_start\",\"accounting_basis\",\"functional_currency\",\"reporting_currency\", \"accountant_review_ref\",\"tax_adviser_review_ref\""
+      ],
+      "body_lines": 18
+    },
+    {
+      "method": "POST",
+      "line": 3578,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/business-studio/economy/policies\", \"/api/owner/economy/policies\",\"/api/owner/economy/policies/approve\", \"/api/owner/economy/policies/suspend\",\"/api/owner/economy/reward-simulation/policy\", \"/api/owner/finance/accounting-policies\",\"/api/owner/finance/accounting-policies/approve\", \"/api/owner/finance/chart-templates\",\"/api/owner/finance/chart-templates/approve\", \"/api/owner/finance/accounting-controls/chart-apply\",\"/api/owner/finance/accounting-controls/opening-balances\", \"/api/owner/finance/accounting-controls/opening-balances/approve\",\"/api/owner/finance/accounting-controls/period-locks\", \"/api/owner/finance/treasury-compartments\",\"/api/owner/finance/treasury-compartments/approve\", \"/api/owner/finance/treasury-compartments/suspend\", \"/api/owner/finance/tax-obligations\",\"/api/owner/finance/tax-obligations/approve\", \"/api/owner/finance/period-close\",\"/api/owner/finance/period-close/approve\", \"/api/owner/finance/recovery/backups\",\"/api/owner/finance/recovery/restore-preview\", \"/api/owner/finance/cash-flow/forecast\", \"/api/owner/finance/documents\",\"/api/owner/finance/documents/approve\", \"/api/owner/finance/documents/payment-evidence\"}:",
+      "paths": [
+        "/api/owner/business-studio/economy/policies",
+        "/api/owner/economy/policies",
+        "/api/owner/economy/policies/approve",
+        "/api/owner/economy/policies/suspend",
+        "/api/owner/economy/reward-simulation/policy",
+        "/api/owner/finance/accounting-policies",
+        "/api/owner/finance/accounting-policies/approve",
+        "/api/owner/finance/chart-templates",
+        "/api/owner/finance/chart-templates/approve",
+        "/api/owner/finance/accounting-controls/chart-apply",
+        "/api/owner/finance/accounting-controls/opening-balances",
+        "/api/owner/finance/accounting-controls/opening-balances/approve",
+        "/api/owner/finance/accounting-controls/period-locks",
+        "/api/owner/finance/treasury-compartments",
+        "/api/owner/finance/treasury-compartments/approve",
+        "/api/owner/finance/treasury-compartments/suspend",
+        "/api/owner/finance/tax-obligations",
+        "/api/owner/finance/tax-obligations/approve",
+        "/api/owner/finance/period-close",
+        "/api/owner/finance/period-close/approve",
+        "/api/owner/finance/recovery/backups",
+        "/api/owner/finance/recovery/restore-preview",
+        "/api/owner/finance/cash-flow/forecast",
+        "/api/owner/finance/documents",
+        "/api/owner/finance/documents/approve",
+        "/api/owner/finance/documents/payment-evidence"
+      ],
+      "operator": "SET/IN",
+      "condition_end_line": 3592,
+      "body_end_line": 3619,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "fgt"
+      ],
+      "service_keys": [
+        "agent_economy_policy_registry",
+        "agent_reward_simulator"
+      ],
+      "payload_key_sets": [
+        "\"policy_id\",\"approval_evidence_ref\"",
+        "\"policy_id\",\"evidence_ref\",\"reason\"",
+        "\"policy_id\",\"recognition_slots\"",
+        "\"policy_name\",\"version\",\"max_agent_share_percent\",\"min_assessments\", \"minimum_sample_size\",\"policy_evidence_ref\",\"supersedes_policy_id\""
+      ],
+      "body_lines": 27
+    },
+    {
+      "method": "POST",
+      "line": 3620,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/economy/reward-simulation\":",
+      "paths": [
+        "/api/owner/economy/reward-simulation"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3620,
+      "body_end_line": 3632,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "fgt"
+      ],
+      "service_keys": [
+        "agent_reward_simulator"
+      ],
+      "payload_key_sets": [
+        "\"recognition_slots\",\"max_agent_share_percent\""
+      ],
+      "body_lines": 12
+    },
+    {
+      "method": "POST",
+      "line": 3633,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/business-studio/assurance/submissions\", \"/api/owner/business-studio/assurance/disputes\", \"/api/owner/business-studio/assurance/disputes/resolve\"}:",
+      "paths": [
+        "/api/owner/business-studio/assurance/submissions",
+        "/api/owner/business-studio/assurance/disputes",
+        "/api/owner/business-studio/assurance/disputes/resolve"
+      ],
+      "operator": "SET/IN",
+      "condition_end_line": 3635,
+      "body_end_line": 3655,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "fgt"
+      ],
+      "service_keys": [
+        "marketplace_deliverable_assurance"
+      ],
+      "payload_key_sets": [
+        "\"dispute_id\",\"resolution\",\"evidence_ref\",\"rationale\"",
+        "\"submission_id\",\"category\",\"reason\",\"evidence_ref\"",
+        "\"job_id\",\"submission_ref\",\"artifact_sha256\",\"evidence_refs\""
+      ],
+      "body_lines": 20
+    },
+    {
+      "method": "POST",
+      "line": 3656,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/business-studio/jobs\", \"/api/owner/business-studio/jobs/approve\",\"/api/owner/business-studio/jobs/cancel\"}:",
+      "paths": [
+        "/api/owner/business-studio/jobs",
+        "/api/owner/business-studio/jobs/approve",
+        "/api/owner/business-studio/jobs/cancel"
+      ],
+      "operator": "SET/IN",
+      "condition_end_line": 3657,
+      "body_end_line": 3679,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "fgt"
+      ],
+      "service_keys": [
+        "marketplace_job_contracts"
+      ],
+      "payload_key_sets": [
+        "\"job_id\",\"approval_evidence_ref\"",
+        "\"job_id\",\"evidence_ref\",\"reason\"",
+        "\"provider_id\",\"capability_id\",\"title\",\"task_scope\",\"deliverable_types\", \"acceptance_criteria\",\"deadline\",\"budget_minor\",\"currency\",\"confidentiality_ref\", \"ip_license_ref\",\"cancellation_ref\""
+      ],
+      "body_lines": 22
+    },
+    {
+      "method": "POST",
+      "line": 3680,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/business-studio/providers\", \"/api/owner/business-studio/providers/capabilities\", \"/api/owner/business-studio/providers/capabilities/approve\", \"/api/owner/business-studio/providers/revoke\"}:",
+      "paths": [
+        "/api/owner/business-studio/providers",
+        "/api/owner/business-studio/providers/capabilities",
+        "/api/owner/business-studio/providers/capabilities/approve",
+        "/api/owner/business-studio/providers/revoke"
+      ],
+      "operator": "SET/IN",
+      "condition_end_line": 3683,
+      "body_end_line": 3708,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "fgt"
+      ],
+      "service_keys": [
+        "external_provider_registry"
+      ],
+      "payload_key_sets": [
+        "\"capability_id\",\"approval_evidence_ref\"",
+        "\"provider_id\",\"evidence_ref\",\"reason\"",
+        "\"provider_id\",\"capability_name\",\"version\",\"scope\",\"evidence_refs\",\"expires_at\"",
+        "\"display_label\",\"legal_entity_ref\",\"accountable_person_ref\",\"jurisdiction_code\", \"legal_status_ref\",\"tax_status_ref\",\"terms_acceptance_ref\",\"privacy_review_ref\",\"data_processing_role\""
+      ],
+      "body_lines": 25
+    },
+    {
+      "method": "POST",
+      "line": 3709,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/business-studio/support/cases/status\", \"/api/owner/business-studio/support/cases/legal-hold\", \"/api/owner/business-studio/support/cases/redact\", \"/api/owner/business-studio/support/retention/redact\", \"/api/owner/business-studio/providers\",\"/api/owner/business-studio/providers/capabilities\", \"/api/owner/business-studio/providers/capabilities/approve\",\"/api/owner/business-studio/providers/revoke\", \"/api/owner/business-studio/jobs\",\"/api/owner/business-studio/jobs/approve\", \"/api/owner/business-studio/jobs/cancel\",\"/api/owner/business-studio/assurance/submissions\", \"/api/owner/business-studio/assurance/disputes\",\"/api/owner/business-studio/assurance/disputes/resolve\", \"/api/owner/economy/reward-simulation\",\"/api/owner/economy/policies\", \"/api/owner/economy/policies/approve\",\"/api/owner/economy/policies/suspend\", \"/api/owner/economy/reward-simulation/policy\"}:",
+      "paths": [
+        "/api/owner/business-studio/support/cases/status",
+        "/api/owner/business-studio/support/cases/legal-hold",
+        "/api/owner/business-studio/support/cases/redact",
+        "/api/owner/business-studio/support/retention/redact",
+        "/api/owner/business-studio/providers",
+        "/api/owner/business-studio/providers/capabilities",
+        "/api/owner/business-studio/providers/capabilities/approve",
+        "/api/owner/business-studio/providers/revoke",
+        "/api/owner/business-studio/jobs",
+        "/api/owner/business-studio/jobs/approve",
+        "/api/owner/business-studio/jobs/cancel",
+        "/api/owner/business-studio/assurance/submissions",
+        "/api/owner/business-studio/assurance/disputes",
+        "/api/owner/business-studio/assurance/disputes/resolve",
+        "/api/owner/economy/reward-simulation",
+        "/api/owner/economy/policies",
+        "/api/owner/economy/policies/approve",
+        "/api/owner/economy/policies/suspend",
+        "/api/owner/economy/reward-simulation/policy"
+      ],
+      "operator": "SET/IN",
+      "condition_end_line": 3720,
+      "body_end_line": 3744,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "fgt"
+      ],
+      "service_keys": [
+        "customer_success"
+      ],
+      "payload_key_sets": [
+        "\"case_id\",\"status\",\"evidence_ref\",\"decision_note\"",
+        "\"case_id\",\"enabled\",\"evidence_ref\"",
+        "\"case_id\",\"evidence_ref\",\"reason\"",
+        "\"evidence_ref\",\"limit\""
+      ],
+      "body_lines": 24
+    },
+    {
+      "method": "POST",
+      "line": 3745,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/business-studio/quotes\", \"/api/owner/business-studio/quotes/approve\",\"/api/owner/business-studio/orders\"}:",
+      "paths": [
+        "/api/owner/business-studio/quotes",
+        "/api/owner/business-studio/quotes/approve",
+        "/api/owner/business-studio/orders"
+      ],
+      "operator": "SET/IN",
+      "condition_end_line": 3746,
+      "body_end_line": 3770,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "fgt"
+      ],
+      "service_keys": [
+        "commercial_orders"
+      ],
+      "payload_key_sets": [
+        "\"quote_id\",\"approval_evidence_ref\"",
+        "\"offer_id\",\"buyer_ref_hash\",\"source_evidence_ref\",\"source_sha256\",\"expires_at\"",
+        "\"offer_id\",\"provider\",\"provider_order_ref\",\"buyer_ref_hash\",\"quote_id\""
+      ],
+      "body_lines": 24
+    },
+    {
+      "method": "POST",
+      "line": 3771,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/business-studio/channels\", \"/api/owner/business-studio/channels/approve\",\"/api/owner/business-studio/listings/prepare\"}:",
+      "paths": [
+        "/api/owner/business-studio/channels",
+        "/api/owner/business-studio/channels/approve",
+        "/api/owner/business-studio/listings/prepare"
+      ],
+      "operator": "SET/IN",
+      "condition_end_line": 3772,
+      "body_end_line": 3798,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "fgt"
+      ],
+      "service_keys": [
+        "channel_governance"
+      ],
+      "payload_key_sets": [
+        "\"channel_id\",\"owner_decision_ref\"",
+        "\"channel_id\",\"offer_id\"",
+        "\"channel_type\",\"provider_name\",\"legal_entity_ref\",\"jurisdiction\", \"currency\",\"evidence_refs\""
+      ],
+      "body_lines": 26
+    },
+    {
+      "method": "POST",
+      "line": 3799,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/business-studio/offers\",\"/api/owner/business-studio/offers/approve\"}:",
+      "paths": [
+        "/api/owner/business-studio/offers",
+        "/api/owner/business-studio/offers/approve"
+      ],
+      "operator": "SET/IN",
+      "condition_end_line": 3799,
+      "body_end_line": 3820,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "fgt"
+      ],
+      "service_keys": [
+        "commercial_catalog"
+      ],
+      "payload_key_sets": [
+        "\"offer_id\",\"approval_evidence_ref\"",
+        "\"version_id\",\"product_type\",\"title\",\"description\",\"currency\",\"amount_minor\", \"billing_interval\",\"fulfillment_type\",\"fulfillment_ref\",\"terms_ref\",\"support_policy_ref\", \"pricing_model\",\"pricing_details\",\"territory_codes\",\"entitlement_ref\",\"previous_offer_id\""
+      ],
+      "body_lines": 21
+    },
+    {
+      "method": "POST",
+      "line": 3821,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/business-studio/ventures\":",
+      "paths": [
+        "/api/owner/business-studio/ventures"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3821,
+      "body_end_line": 3832,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "fgt"
+      ],
+      "service_keys": [
+        "venture_studio"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 11
+    },
+    {
+      "method": "POST",
+      "line": 3833,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/business-studio/development-plans\", \"/api/owner/business-studio/product-versions\"}:",
+      "paths": [
+        "/api/owner/business-studio/development-plans",
+        "/api/owner/business-studio/product-versions"
+      ],
+      "operator": "SET/IN",
+      "condition_end_line": 3834,
+      "body_end_line": 3864,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "fgt"
+      ],
+      "service_keys": [
+        "asset_development",
+        "product_lifecycle"
+      ],
+      "payload_key_sets": [
+        "\"asset_id\",\"objective\",\"scope\",\"acceptance_criteria\",\"evidence_refs\"",
+        "\"asset_id\",\"product_version\",\"development_plan_id\",\"artifact_ref\", \"artifact_sha256\",\"changelog\",\"dependency_refs\",\"license_status\", \"license_evidence_refs\",\"provenance_refs\",\"rollback_ref\""
+      ],
+      "body_lines": 30
+    },
+    {
+      "method": "POST",
+      "line": 3865,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/business-studio/reviews/open\":",
+      "paths": [
+        "/api/owner/business-studio/reviews/open"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3865,
+      "body_end_line": 3877,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "fgt"
+      ],
+      "service_keys": [
+        "asset_review"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 12
+    },
+    {
+      "method": "POST",
+      "line": 3878,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/business-studio/releases/approve\":",
+      "paths": [
+        "/api/owner/business-studio/releases/approve"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3878,
+      "body_end_line": 3892,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "fgt"
+      ],
+      "service_keys": [
+        "release_readiness"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 14
+    },
+    {
+      "method": "POST",
+      "line": 3893,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/governance/seats/appoint\", \"/api/owner/governance/seats/revoke\", \"/api/owner/governance/resolutions/ratify\"}:",
+      "paths": [
+        "/api/owner/governance/seats/appoint",
+        "/api/owner/governance/seats/revoke",
+        "/api/owner/governance/resolutions/ratify"
+      ],
+      "operator": "SET/IN",
+      "condition_end_line": 3895,
+      "body_end_line": 3934,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "fgt",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "institutional_governance"
+      ],
+      "payload_key_sets": [
+        "\"seat_id\",\"body_id\",\"agent_id\",\"seat_type\",\"voting\",\"appointment_ref\""
+      ],
+      "body_lines": 39
+    },
+    {
+      "method": "POST",
+      "line": 3904,
+      "indent": 20,
+      "condition": "if request_path==\"/api/owner/governance/seats/appoint\":",
+      "paths": [
+        "/api/owner/governance/seats/appoint"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3904,
+      "body_end_line": 3914,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [
+        "\"seat_id\",\"body_id\",\"agent_id\",\"seat_type\",\"voting\",\"appointment_ref\""
+      ],
+      "body_lines": 10
+    },
+    {
+      "method": "POST",
+      "line": 3915,
+      "indent": 20,
+      "condition": "if request_path==\"/api/owner/governance/seats/revoke\":",
+      "paths": [
+        "/api/owner/governance/seats/revoke"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3915,
+      "body_end_line": 3920,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 5
+    },
+    {
+      "method": "POST",
+      "line": 3935,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/governance/decisions/context\":",
+      "paths": [
+        "/api/owner/governance/decisions/context"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3935,
+      "body_end_line": 3945,
+      "direct_auth_signals": [],
+      "service_keys": [
+        "institutional_governance"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 10
+    },
+    {
+      "method": "POST",
+      "line": 3946,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/governance/decisions/outcome\":",
+      "paths": [
+        "/api/owner/governance/decisions/outcome"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3946,
+      "body_end_line": 3954,
+      "direct_auth_signals": [],
+      "service_keys": [
+        "institutional_governance"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 8
+    },
+    {
+      "method": "POST",
+      "line": 3955,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/executive/briefing/generate\":",
+      "paths": [
+        "/api/owner/executive/briefing/generate"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3955,
+      "body_end_line": 3961,
+      "direct_auth_signals": [],
+      "service_keys": [
+        "executive_briefing"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 6
+    },
+    {
+      "method": "POST",
+      "line": 3962,
+      "indent": 12,
+      "condition": "if request_path.startswith(\"/api/owner/executive/alerts/\"):",
+      "paths": [
+        "/api/owner/executive/alerts/"
+      ],
+      "operator": "PREFIX",
+      "condition_end_line": 3962,
+      "body_end_line": 3977,
+      "direct_auth_signals": [],
+      "service_keys": [
+        "executive_alerts"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 15
+    },
+    {
+      "method": "POST",
+      "line": 3967,
+      "indent": 16,
+      "condition": "if request_path==\"/api/owner/executive/alerts/acknowledge\":",
+      "paths": [
+        "/api/owner/executive/alerts/acknowledge"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3967,
+      "body_end_line": 3968,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 1
+    },
+    {
+      "method": "POST",
+      "line": 3969,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/owner/executive/alerts/assign\":",
+      "paths": [
+        "/api/owner/executive/alerts/assign"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3969,
+      "body_end_line": 3970,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 1
+    },
+    {
+      "method": "POST",
+      "line": 3971,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/owner/executive/alerts/resolve\":",
+      "paths": [
+        "/api/owner/executive/alerts/resolve"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3971,
+      "body_end_line": 3972,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 1
+    },
+    {
+      "method": "POST",
+      "line": 3973,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/owner/executive/alerts/lifecycle\":",
+      "paths": [
+        "/api/owner/executive/alerts/lifecycle"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3973,
+      "body_end_line": 3974,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 1
+    },
+    {
+      "method": "POST",
+      "line": 3978,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/coordination/acknowledge\":",
+      "paths": [
+        "/api/owner/coordination/acknowledge"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3978,
+      "body_end_line": 3983,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 5
+    },
+    {
+      "method": "POST",
+      "line": 3984,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/coordination/process\":",
+      "paths": [
+        "/api/owner/coordination/process"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 3984,
+      "body_end_line": 3992,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 8
+    },
+    {
+      "method": "POST",
+      "line": 3993,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/runtime/start\",\"/api/owner/runtime/stop\"}:",
+      "paths": [
+        "/api/owner/runtime/start",
+        "/api/owner/runtime/stop"
+      ],
+      "operator": "SET/IN",
+      "condition_end_line": 3993,
+      "body_end_line": 4016,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner"
+      ],
+      "service_keys": [
+        "lifecycle",
+        "owner_id"
+      ],
+      "payload_key_sets": [
+        "\"timeout_seconds\""
+      ],
+      "body_lines": 23
+    },
+    {
+      "method": "POST",
+      "line": 4002,
+      "indent": 16,
+      "condition": "if request_path==\"/api/owner/runtime/start\":",
+      "paths": [
+        "/api/owner/runtime/start"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4002,
+      "body_end_line": 4007,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 5
+    },
+    {
+      "method": "POST",
+      "line": 4017,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/runtime/workers/start\",\"/api/owner/runtime/workers/stop\", \"/api/owner/runtime/operations/start\",\"/api/owner/runtime/operations/stop\", \"/api/owner/runtime/mailbox/start\",\"/api/owner/runtime/mailbox/stop\"}:",
+      "paths": [
+        "/api/owner/runtime/workers/start",
+        "/api/owner/runtime/workers/stop",
+        "/api/owner/runtime/operations/start",
+        "/api/owner/runtime/operations/stop",
+        "/api/owner/runtime/mailbox/start",
+        "/api/owner/runtime/mailbox/stop"
+      ],
+      "operator": "SET/IN",
+      "condition_end_line": 4019,
+      "body_end_line": 4107,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner"
+      ],
+      "service_keys": [
+        "owner_id",
+        "lifecycle",
+        "worker_supervisor",
+        "mailbox_processing",
+        "operations"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 88
+    },
+    {
+      "method": "POST",
+      "line": 4030,
+      "indent": 16,
+      "condition": "if request_path==\"/api/owner/runtime/workers/start\":",
+      "paths": [
+        "/api/owner/runtime/workers/start"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4030,
+      "body_end_line": 4041,
+      "direct_auth_signals": [],
+      "service_keys": [
+        "worker_supervisor"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 11
+    },
+    {
+      "method": "POST",
+      "line": 4042,
+      "indent": 16,
+      "condition": "if request_path==\"/api/owner/runtime/workers/stop\":",
+      "paths": [
+        "/api/owner/runtime/workers/stop"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4042,
+      "body_end_line": 4057,
+      "direct_auth_signals": [],
+      "service_keys": [
+        "worker_supervisor"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 15
+    },
+    {
+      "method": "POST",
+      "line": 4059,
+      "indent": 16,
+      "condition": "if request_path==\"/api/owner/runtime/mailbox/start\":",
+      "paths": [
+        "/api/owner/runtime/mailbox/start"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4059,
+      "body_end_line": 4069,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 10
+    },
+    {
+      "method": "POST",
+      "line": 4070,
+      "indent": 16,
+      "condition": "if request_path==\"/api/owner/runtime/mailbox/stop\":",
+      "paths": [
+        "/api/owner/runtime/mailbox/stop"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4070,
+      "body_end_line": 4085,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 15
+    },
+    {
+      "method": "POST",
+      "line": 4089,
+      "indent": 16,
+      "condition": "if request_path==\"/api/owner/runtime/operations/start\":",
+      "paths": [
+        "/api/owner/runtime/operations/start"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4089,
+      "body_end_line": 4095,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 6
+    },
+    {
+      "method": "POST",
+      "line": 4108,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/runtime/supervise\":",
+      "paths": [
+        "/api/owner/runtime/supervise"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4108,
+      "body_end_line": 4123,
+      "direct_auth_signals": [
+        "verify_principal"
+      ],
+      "service_keys": [
+        "lifecycle",
+        "supervisor"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 15
+    },
+    {
+      "method": "POST",
+      "line": 4124,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/runtime/reconcile-key-rotation\":",
+      "paths": [
+        "/api/owner/runtime/reconcile-key-rotation"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4124,
+      "body_end_line": 4160,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "key_rotation"
+      ],
+      "payload_key_sets": [
+        "\"operation_id\",\"phase\",\"observed_outcome\",\"evidence_refs\""
+      ],
+      "body_lines": 36
+    },
+    {
+      "method": "POST",
+      "line": 4161,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/runtime/retry-key-restart\":",
+      "paths": [
+        "/api/owner/runtime/retry-key-restart"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4161,
+      "body_end_line": 4178,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "key_rotation"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 17
+    },
+    {
+      "method": "POST",
+      "line": 4179,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/runtime/rotate-key\":",
+      "paths": [
+        "/api/owner/runtime/rotate-key"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4179,
+      "body_end_line": 4196,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "key_rotation"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 17
+    },
+    {
+      "method": "POST",
+      "line": 4197,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/runtime/actions/reconcile\":",
+      "paths": [
+        "/api/owner/runtime/actions/reconcile"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4197,
+      "body_end_line": 4221,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "action_reconciler"
+      ],
+      "payload_key_sets": [
+        "\"agent_id\",\"idempotency_key\",\"decision\",\"evidence_ref\""
+      ],
+      "body_lines": 24
+    },
+    {
+      "method": "POST",
+      "line": 4222,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/runtime/reconcile\":",
+      "paths": [
+        "/api/owner/runtime/reconcile"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4222,
+      "body_end_line": 4245,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "supervisor"
+      ],
+      "payload_key_sets": [
+        "\"request_id\",\"decision\",\"evidence_refs\",\"uncertain_side_effects_disposition\""
+      ],
+      "body_lines": 23
+    },
+    {
+      "method": "POST",
+      "line": 4246,
+      "indent": 12,
+      "condition": "if request_path.startswith(\"/api/owner/academy/\"):",
+      "paths": [
+        "/api/owner/academy/"
+      ],
+      "operator": "PREFIX",
+      "condition_end_line": 4246,
+      "body_end_line": 4292,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner"
+      ],
+      "service_keys": [
+        "academy"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 46
+    },
+    {
+      "method": "POST",
+      "line": 4253,
+      "indent": 16,
+      "condition": "if request_path==\"/api/owner/academy/artifact-review-grants\":",
+      "paths": [
+        "/api/owner/academy/artifact-review-grants"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4253,
+      "body_end_line": 4259,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 6
+    },
+    {
+      "method": "POST",
+      "line": 4260,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/owner/academy/artifact-review-grants/revoke\":",
+      "paths": [
+        "/api/owner/academy/artifact-review-grants/revoke"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4260,
+      "body_end_line": 4264,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 4
+    },
+    {
+      "method": "POST",
+      "line": 4265,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/owner/academy/curricula/publish\":",
+      "paths": [
+        "/api/owner/academy/curricula/publish"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4265,
+      "body_end_line": 4266,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 1
+    },
+    {
+      "method": "POST",
+      "line": 4267,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/owner/academy/certificates/issue\":",
+      "paths": [
+        "/api/owner/academy/certificates/issue"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4267,
+      "body_end_line": 4270,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 3
+    },
+    {
+      "method": "POST",
+      "line": 4271,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/owner/academy/certificates/revoke\":",
+      "paths": [
+        "/api/owner/academy/certificates/revoke"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4271,
+      "body_end_line": 4273,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 2
+    },
+    {
+      "method": "POST",
+      "line": 4274,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/owner/academy/mentorship/assign\":",
+      "paths": [
+        "/api/owner/academy/mentorship/assign"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4274,
+      "body_end_line": 4278,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 4
+    },
+    {
+      "method": "POST",
+      "line": 4279,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/owner/academy/promotion/review\":",
+      "paths": [
+        "/api/owner/academy/promotion/review"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4279,
+      "body_end_line": 4281,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 2
+    },
+    {
+      "method": "POST",
+      "line": 4282,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/owner/academy/succession/roles/create\":",
+      "paths": [
+        "/api/owner/academy/succession/roles/create"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4282,
+      "body_end_line": 4285,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 3
+    },
+    {
+      "method": "POST",
+      "line": 4286,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/owner/academy/succession/candidates/add\":",
+      "paths": [
+        "/api/owner/academy/succession/candidates/add"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4286,
+      "body_end_line": 4288,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 2
+    },
+    {
+      "method": "POST",
+      "line": 4293,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/evolution/evaluate\":",
+      "paths": [
+        "/api/owner/evolution/evaluate"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4293,
+      "body_end_line": 4302,
+      "direct_auth_signals": [],
+      "service_keys": [
+        "evolution_evaluator"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 9
+    },
+    {
+      "method": "POST",
+      "line": 4303,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/memory/index\":",
+      "paths": [
+        "/api/owner/memory/index"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4303,
+      "body_end_line": 4317,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner"
+      ],
+      "service_keys": [
+        "agent_memory"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 14
+    },
+    {
+      "method": "POST",
+      "line": 4318,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/memory/revoke\":",
+      "paths": [
+        "/api/owner/memory/revoke"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4318,
+      "body_end_line": 4328,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner"
+      ],
+      "service_keys": [
+        "agent_memory"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 10
+    },
+    {
+      "method": "POST",
+      "line": 4329,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/memory/review\":",
+      "paths": [
+        "/api/owner/memory/review"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4329,
+      "body_end_line": 4339,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner"
+      ],
+      "service_keys": [
+        "agent_memory"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 10
+    },
+    {
+      "method": "POST",
+      "line": 4340,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/context/publish\":",
+      "paths": [
+        "/api/owner/context/publish"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4340,
+      "body_end_line": 4372,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "context_registry"
+      ],
+      "payload_key_sets": [
+        "\"context_ref\",\"department\",\"compartment\",\"data_class\",\"allowed_agents\", \"source_ref\",\"source_hash\",\"provenance\",\"content\""
+      ],
+      "body_lines": 32
+    },
+    {
+      "method": "POST",
+      "line": 4373,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/context/disable\":",
+      "paths": [
+        "/api/owner/context/disable"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4373,
+      "body_end_line": 4398,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "context_registry"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 25
+    },
+    {
+      "method": "POST",
+      "line": 4399,
+      "indent": 12,
+      "condition": "if request_path.startswith(\"/api/owner/context/\") and request_path not in { \"/api/owner/context/publish\",\"/api/owner/context/disable\"}:",
+      "paths": [
+        "/api/owner/context/",
+        "/api/owner/context/publish",
+        "/api/owner/context/disable"
+      ],
+      "operator": "PREFIX",
+      "condition_end_line": 4400,
+      "body_end_line": 4470,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "context_registry"
+      ],
+      "payload_key_sets": [
+        "\"department\",\"compartment\",\"allowed_agents\",\"allowed_data_classes\""
+      ],
+      "body_lines": 70
+    },
+    {
+      "method": "POST",
+      "line": 4417,
+      "indent": 20,
+      "condition": "if request_path==\"/api/owner/context/export\":",
+      "paths": [
+        "/api/owner/context/export"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4417,
+      "body_end_line": 4420,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 3
+    },
+    {
+      "method": "POST",
+      "line": 4421,
+      "indent": 20,
+      "condition": "elif request_path==\"/api/owner/context/compartment-policy\":",
+      "paths": [
+        "/api/owner/context/compartment-policy"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4421,
+      "body_end_line": 4430,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [
+        "\"department\",\"compartment\",\"allowed_agents\",\"allowed_data_classes\""
+      ],
+      "body_lines": 9
+    },
+    {
+      "method": "POST",
+      "line": 4431,
+      "indent": 20,
+      "condition": "elif request_path==\"/api/owner/context/legal-hold/place\":",
+      "paths": [
+        "/api/owner/context/legal-hold/place"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4431,
+      "body_end_line": 4437,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 6
+    },
+    {
+      "method": "POST",
+      "line": 4438,
+      "indent": 20,
+      "condition": "elif request_path==\"/api/owner/context/legal-hold/release\":",
+      "paths": [
+        "/api/owner/context/legal-hold/release"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4438,
+      "body_end_line": 4444,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 6
+    },
+    {
+      "method": "POST",
+      "line": 4445,
+      "indent": 20,
+      "condition": "elif request_path==\"/api/owner/context/retention/preview\":",
+      "paths": [
+        "/api/owner/context/retention/preview"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4445,
+      "body_end_line": 4449,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 4
+    },
+    {
+      "method": "POST",
+      "line": 4450,
+      "indent": 20,
+      "condition": "elif request_path==\"/api/owner/context/retention/sweep\":",
+      "paths": [
+        "/api/owner/context/retention/sweep"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4450,
+      "body_end_line": 4454,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 4
+    },
+    {
+      "method": "POST",
+      "line": 4455,
+      "indent": 20,
+      "condition": "elif request_path==\"/api/owner/context/legacy/inventory\":",
+      "paths": [
+        "/api/owner/context/legacy/inventory"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4455,
+      "body_end_line": 4459,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 4
+    },
+    {
+      "method": "POST",
+      "line": 4460,
+      "indent": 20,
+      "condition": "elif request_path==\"/api/owner/context/legacy/migrate\":",
+      "paths": [
+        "/api/owner/context/legacy/migrate"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4460,
+      "body_end_line": 4465,
+      "direct_auth_signals": [],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 5
+    },
+    {
+      "method": "POST",
+      "line": 4471,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/pilot/prepare\":",
+      "paths": [
+        "/api/owner/pilot/prepare"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4471,
+      "body_end_line": 4483,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner"
+      ],
+      "service_keys": [
+        "read_only_pilot"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 12
+    },
+    {
+      "method": "POST",
+      "line": 4484,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/pilot/accept\":",
+      "paths": [
+        "/api/owner/pilot/accept"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4484,
+      "body_end_line": 4495,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner"
+      ],
+      "service_keys": [
+        "read_only_pilot"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 11
+    },
+    {
+      "method": "POST",
+      "line": 4496,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/models/probe\":",
+      "paths": [
+        "/api/owner/models/probe"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4496,
+      "body_end_line": 4516,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner"
+      ],
+      "service_keys": [
+        "model_probes",
+        "model_evidence_archive"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 20
+    },
+    {
+      "method": "POST",
+      "line": 4517,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/models/policy-evidence\":",
+      "paths": [
+        "/api/owner/models/policy-evidence"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4517,
+      "body_end_line": 4532,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner"
+      ],
+      "service_keys": [
+        "model_evidence_archive"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 15
+    },
+    {
+      "method": "POST",
+      "line": 4533,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/mailbox/retention-sweep\":",
+      "paths": [
+        "/api/owner/mailbox/retention-sweep"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4533,
+      "body_end_line": 4553,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "mailbox"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 20
+    },
+    {
+      "method": "POST",
+      "line": 4554,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/resource-budgets/reconcile\":",
+      "paths": [
+        "/api/owner/resource-budgets/reconcile"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4554,
+      "body_end_line": 4576,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner"
+      ],
+      "service_keys": [
+        "resource_budgets"
+      ],
+      "payload_key_sets": [
+        "\"reservation_type\",\"request_id\",\"disposition\",\"evidence_ref\",\"accounted_units\""
+      ],
+      "body_lines": 22
+    },
+    {
+      "method": "POST",
+      "line": 4577,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/resource-budgets/alert-policy\":",
+      "paths": [
+        "/api/owner/resource-budgets/alert-policy"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4577,
+      "body_end_line": 4599,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "resource_budgets"
+      ],
+      "payload_key_sets": [
+        "\"dimension\",\"scope_id\",\"period\",\"warning_percent\",\"critical_percent\""
+      ],
+      "body_lines": 22
+    },
+    {
+      "method": "POST",
+      "line": 4600,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/resource-budgets/set\":",
+      "paths": [
+        "/api/owner/resource-budgets/set"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4600,
+      "body_end_line": 4621,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "resource_budgets"
+      ],
+      "payload_key_sets": [
+        "\"dimension\",\"scope_id\",\"period\",\"max_units\""
+      ],
+      "body_lines": 21
+    },
+    {
+      "method": "POST",
+      "line": 4622,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/schedules/register\":",
+      "paths": [
+        "/api/owner/schedules/register"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4622,
+      "body_end_line": 4645,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "schedule_registry"
+      ],
+      "payload_key_sets": [
+        "\"schedule_id\",\"department\",\"local_time\",\"timezone_name\",\"misfire_policy\""
+      ],
+      "body_lines": 23
+    },
+    {
+      "method": "POST",
+      "line": 4646,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/schedules/materialize\":",
+      "paths": [
+        "/api/owner/schedules/materialize"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4646,
+      "body_end_line": 4666,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "schedule_poller"
+      ],
+      "payload_key_sets": [],
+      "body_lines": 20
+    },
+    {
+      "method": "POST",
+      "line": 4667,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/schedules/dispatch\":",
+      "paths": [
+        "/api/owner/schedules/dispatch"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4667,
+      "body_end_line": 4692,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "schedule_registry"
+      ],
+      "payload_key_sets": [
+        "\"occurrence_id\",\"mission_id\",\"title\",\"assigned_agent_id\",\"required_skill\",\"task_payload\""
+      ],
+      "body_lines": 25
+    },
+    {
+      "method": "POST",
+      "line": 4693,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/tasks/reconcile-expired\":",
+      "paths": [
+        "/api/owner/tasks/reconcile-expired"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4693,
+      "body_end_line": 4716,
+      "direct_auth_signals": [
+        "verify_principal",
+        "role_owner",
+        "permission_denied"
+      ],
+      "service_keys": [
+        "scheduler"
+      ],
+      "payload_key_sets": [
+        "\"task_id\",\"decision\",\"evidence_refs\",\"uncertain_side_effects_disposition\""
+      ],
+      "body_lines": 23
+    },
+    {
+      "method": "POST",
+      "line": 4717,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/research/search\":",
+      "paths": [
+        "/api/owner/research/search"
+      ],
+      "operator": "EXACT",
+      "condition_end_line": 4717,
+      "body_end_line": 4725,
+      "direct_auth_signals": [
+        "verify_principal"
+      ],
+      "service_keys": [],
+      "payload_key_sets": [],
+      "body_lines": 8
+    }
+  ]
+}
