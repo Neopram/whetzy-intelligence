@@ -1,0 +1,289 @@
+{
+  "manifest_id": "AXIOM-SOURCE-SYMBOL-INDEX-OPERATIONS-RECOVERY-2026-12-01",
+  "source_commit": "d9b7c076606086d26bfb819629fb058b9ece387a",
+  "method": "Static declaration/import scan; not a full Python AST or behavioral proof.",
+  "modules": [
+    {
+      "path": "src/wi/read_only_pilot.py",
+      "blob_sha": "a31b43cc57fdf6e944d2fded075711f72dfa291e",
+      "size_bytes": 15769,
+      "lines": 246,
+      "class_count": 1,
+      "classes": [
+        "ReadOnlyPilot"
+      ],
+      "function_count": 10,
+      "functions": [
+        "__init__",
+        "_owner",
+        "_reviewer",
+        "prepare",
+        "record_independent_pass",
+        "record_owner_acceptance",
+        "get_pilot_authenticated",
+        "get_pilot",
+        "list_pilots_authenticated",
+        "list_pilots"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "re",
+        "sqlite3",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ]
+    },
+    {
+      "path": "src/wi/reconciliation.py",
+      "blob_sha": "15ac14d4dfba25186d8fd7e0494f2fa59fac4bd1",
+      "size_bytes": 20779,
+      "lines": 319,
+      "class_count": 2,
+      "classes": [
+        "ReconciliationError",
+        "ActionReconciler"
+      ],
+      "function_count": 7,
+      "functions": [
+        "__init__",
+        "list_unresolved",
+        "resolve_authenticated",
+        "history_authenticated",
+        "list_unresolved_authenticated",
+        "resolve",
+        "history"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "re",
+        "sqlite3",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ]
+    },
+    {
+      "path": "src/wi/release_readiness.py",
+      "blob_sha": "f27f7df130ad90a3addfd824ec3cd0c3a03faefe",
+      "size_bytes": 10599,
+      "lines": 163,
+      "class_count": 2,
+      "classes": [
+        "ReleaseReadinessError",
+        "ReleaseReadinessService"
+      ],
+      "function_count": 3,
+      "functions": [
+        "_canonical",
+        "__init__",
+        "approve"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "sqlite3",
+        "uuid",
+        "datetime",
+        "pathlib",
+        "typing",
+        ".asset_lifecycle",
+        ".asset_review",
+        ".runtime"
+      ]
+    },
+    {
+      "path": "src/wi/resource_telemetry.py",
+      "blob_sha": "8efafc5ca065cdce3c23b245bf5d29ba11d5c19a",
+      "size_bytes": 3874,
+      "lines": 77,
+      "class_count": 1,
+      "classes": [
+        "MEMORYSTATUSEX"
+      ],
+      "function_count": 2,
+      "functions": [
+        "_system_memory",
+        "resource_snapshot"
+      ],
+      "imports": [
+        "__future__",
+        "os",
+        "shutil",
+        "sys",
+        "pathlib",
+        "typing",
+        "ctypes"
+      ]
+    },
+    {
+      "path": "src/wi/revenue_assurance.py",
+      "blob_sha": "be24c7385ce0217624387520fe9707d8ff8c6599",
+      "size_bytes": 8104,
+      "lines": 168,
+      "class_count": 2,
+      "classes": [
+        "RevenueAssuranceError",
+        "RevenueAssurance"
+      ],
+      "function_count": 4,
+      "functions": [
+        "__init__",
+        "_minor_units",
+        "_currency",
+        "order_summary"
+      ],
+      "imports": [
+        "__future__",
+        "sqlite3",
+        "pathlib",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/review_authorities.py",
+      "blob_sha": "df59b486bd81bc405ed196df10b1b82b1580c1b5",
+      "size_bytes": 12016,
+      "lines": 193,
+      "class_count": 2,
+      "classes": [
+        "OwnerGrantedReviewerAuthority",
+        "RuntimeArtifactAuthorshipAuthority"
+      ],
+      "function_count": 9,
+      "functions": [
+        "_connect",
+        "__init__",
+        "_owner",
+        "grant",
+        "revoke",
+        "verify_reviewer_in_transaction",
+        "resolve_reviewer",
+        "__init__",
+        "resolve_author"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "sqlite3",
+        "uuid",
+        "pathlib",
+        "typing",
+        ".asset_review"
+      ]
+    },
+    {
+      "path": "src/wi/runtime_administration.py",
+      "blob_sha": "1165be333adce17339afdfc9521c43d7496d08ac",
+      "size_bytes": 7830,
+      "lines": 135,
+      "class_count": 1,
+      "classes": [
+        "RuntimeAdministration"
+      ],
+      "function_count": 6,
+      "functions": [
+        "__init__",
+        "_authorize",
+        "_append_or_queue",
+        "revoke_agent",
+        "revoke_session",
+        "reconcile_audit_outbox"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "sqlite3",
+        "uuid",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ]
+    },
+    {
+      "path": "src/wi/runtime_key_rotation.py",
+      "blob_sha": "efb6b679b13df5972aa3f9ea815944a9bd873604",
+      "size_bytes": 32126,
+      "lines": 490,
+      "class_count": 4,
+      "classes": [
+        "SecretManagerAdapter",
+        "ProcessManagerAdapter",
+        "RuntimeKeyRotationUnavailable",
+        "RuntimeKeyRotationCoordinator"
+      ],
+      "function_count": 11,
+      "functions": [
+        "stage_rotation",
+        "activate_version",
+        "rollback_activation",
+        "request_restart",
+        "__init__",
+        "configured",
+        "rotate",
+        "reconcile_interrupted_activation",
+        "reconcile_interrupted_stage",
+        "reconcile_interrupted_restart",
+        "retry_pending_restart"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "sqlite3",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ]
+    },
+    {
+      "path": "src/wi/runtime_service_runner.py",
+      "blob_sha": "b79ceb3260d5afa171a70ddab747b897d10de0b8",
+      "size_bytes": 4487,
+      "lines": 95,
+      "class_count": 2,
+      "classes": [
+        "RuntimeServiceRunnerError",
+        "RuntimeServiceRunner"
+      ],
+      "function_count": 5,
+      "functions": [
+        "__init__",
+        "status",
+        "start",
+        "wait_for_shutdown",
+        "shutdown"
+      ],
+      "imports": [
+        "__future__",
+        "threading",
+        ".runtime_host"
+      ]
+    },
+    {
+      "path": "src/wi/runtime_watchdog.py",
+      "blob_sha": "edd4192d80e7e28218be6d36114976823d52e0d0",
+      "size_bytes": 5607,
+      "lines": 97,
+      "class_count": 1,
+      "classes": [
+        "RuntimeWatchdog"
+      ],
+      "function_count": 2,
+      "functions": [
+        "__init__",
+        "evaluate"
+      ],
+      "imports": [
+        "__future__",
+        "sqlite3",
+        "datetime",
+        "pathlib",
+        ".ledger"
+      ]
+    }
+  ]
+}
