@@ -284,3 +284,29 @@ The Mission Control history contains deliberate corrections to earlier unauthent
 ### 13.3 Configuration and synchronization remain open
 
 The old configuration audits are useful discovery guides but cannot be treated as current configuration truth. The generic communication/synchronization document is a target contract. Session 008 must trace every config writer, reader, schema, environment override, runtime builder and UI surface; Session 007/009 must map event offset, version, idempotency, outbox/inbox and projection reconciliation into real producers/consumers and tests.
+
+
+## 14. Acceptance policy and historical crosswalk source documents
+
+| Document | Pinned blob SHA | Authority / baseline | AXIOM disposition |
+|---|---|---|---|
+| `WI_ACCEPTANCE.md` | `c22bbec7b5274c7afcc756a4ef1aabc9a5b8e88b` | Root-level concise acceptance/evidence policy: requirement IDs, exact test results, static checks, security review, independent audit and rollback. Statuses are VERIFIED, PARTIALLY_VERIFIED, UNVERIFIED, BLOCKED, FAILED; author cannot be sole auditor. | **ACCEPTANCE_POLICY_REFERENCE**. This policy supports evidence-based closure; detailed current registries still need reconciliation. |
+| `WI_ROADMAP.md` | `454385c736b450de3da2a0327497c0dabead4ef4` | Explicitly superseded on 2026-11-28 by `docs/ROADMAP.md`; retained for backward compatibility. | **SUPERSEDED_POINTER**. Do not use for progress, scope or phase totals. |
+| `docs/MASTER_CONTINUATION_EXECUTION_PROGRAM.md` | `4886b87ed7731b1ec4ff62061b3ecc46cedfa68a` | Header explicitly says baseline 2026-11-24, requirements/roadmap artifact, not live implementation status; tail still reports 213 controls and 12 waves under that older snapshot. | **HISTORICAL_REQUIREMENTS_BASELINE**. Retain requirements and rules selectively; all live counts/statuses are stale. |
+| `docs/WI_LEGACY_CONTROL_TO_CAP_WAVE_RECONCILIATION_BATCH_23.md` | `9c3a83677aa6c19776dd2fd8281796bfab3e9b59` | PR #14 old source and PR #20 target branch. Explicitly states 205 records, 204 unique IDs, duplicate G6-16 with two different requirement texts; all 205 mappings provisional and not independently accepted. | **HISTORICAL_CROSSWALK_METHODOLOGY**. Confirms why the duplicate was preserved. Its 205-row source snapshot is now out of sync with current main's 214 unique controls. |
+| `docs/WI_W0_BRANCH_AND_ACCEPTANCE_RECONCILIATION_2026-11-26.md` | `7f8fb4b942eac90f8e1e3c7b82f2d5b5d9067ca6` | PR #14/#19/#20/#23 branch snapshot; correctly distinguishes candidate branch, historical controls and canonical candidate CAP register, but all SHAs are pre-consolidation. | **HISTORICAL_BRANCH_RECONCILIATION**. Use for lineage/method; re-fetch all current branches and exact SHAs before integration decisions. |
+
+### 14.1 Crosswalk provenance refined
+
+The Git history provides a more exact explanation of the current mismatch:
+
+- Parent of consolidation commit `ffbced1d6db16d7710dcaa1a494373f60f2d2c52` is `9365ade014114d50c90f57c3048faf9779199f9d`.
+- At that parent, `config/master_continuation_acceptance.json` had 118 records / 118 unique IDs (blob `73f8adac228554ba182cc57fb50887c5bfeb6a7b`).
+- At the consolidation commit, that file had 214 records / 214 unique IDs (blob `7bee3d2f02afa3d89f6d3b8abdb9e04a08ff9a82`): a net increase of 96 new IDs relative to the parent.
+- The same consolidation commit added `config/legacy_control_to_capability_crosswalk.json`, with 205 rows / 204 unique IDs and metadata still describing a 205-item source.
+
+All ten exact-ID omissions from the crosswalk are newly present relative to the consolidation parent. Of those ten, the second duplicate `G6-16#2` has the same title and requirement wording as current master control `G6-20`. This is a strong candidate for a stale-ID/migration issue; the other nine (`G1-11`–`G1-18`, `GOV-13`) have no text-matched crosswalk row in the reviewed data.
+
+The crosswalk's own old Batch 23 explanation says the duplicate G6-16 was preserved because two distinct source records shared that identifier and required an Owner-approved migration. AXIOM therefore does not re-key it automatically. The proposed repair must preserve historical `G6-16#2` provenance and use an explicit alias/migration mapping to `G6-20` only after review.
+
+This is not merely an expected difference between two taxonomies. It is an **identity/provenance mismatch between a source registry and a crosswalk that claims to map that source**. The full machine-readable evidence is in [AXIOM_ACCEPTANCE_REGISTRY_RECONCILIATION_2026-12-01.json](AXIOM_ACCEPTANCE_REGISTRY_RECONCILIATION_2026-12-01.json).
