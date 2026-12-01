@@ -1,0 +1,298 @@
+{
+  "manifest_id": "AXIOM-SOURCE-SYMBOL-INDEX-ORCHESTRATION-POLICY-2026-12-01",
+  "source_commit": "d9b7c076606086d26bfb819629fb058b9ece387a",
+  "method": "Static declaration/import scan; not a full Python AST or behavioral proof.",
+  "modules": [
+    {
+      "path": "src/wi/orchestration.py",
+      "blob_sha": "744e27559d37571a8c4b3b82d3716af4e37a2470",
+      "size_bytes": 7027,
+      "lines": 137,
+      "class_count": 2,
+      "classes": [
+        "PlannedTask",
+        "MissionPlan"
+      ],
+      "function_count": 2,
+      "functions": [
+        "build_plan",
+        "select_specialist"
+      ],
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "typing",
+        ".clearance"
+      ]
+    },
+    {
+      "path": "src/wi/owner_channel.py",
+      "blob_sha": "5755fa405593d29740dfe16c44d241ec32aba0c2",
+      "size_bytes": 10009,
+      "lines": 172,
+      "class_count": 1,
+      "classes": [
+        "OwnerChannel"
+      ],
+      "function_count": 7,
+      "functions": [
+        "__init__",
+        "send_to_owner",
+        "send_from_owner",
+        "list_for_agent",
+        "acknowledge_for_agent",
+        "list_for_owner",
+        "acknowledge"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "sqlite3",
+        "pathlib",
+        ".ledger"
+      ]
+    },
+    {
+      "path": "src/wi/owner_coordination_bridge.py",
+      "blob_sha": "0f3dfb4771d8aee8a6d753e78a7fdb739f4c30c0",
+      "size_bytes": 3922,
+      "lines": 66,
+      "class_count": 2,
+      "classes": [
+        "OwnerCoordinationBridgeError",
+        "OwnerCoordinationBridge"
+      ],
+      "function_count": 2,
+      "functions": [
+        "__init__",
+        "process_one"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "sqlite3",
+        "threading",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/pdf_ingestion.py",
+      "blob_sha": "f2d5790f4778247dace44eec58df0a970c3793bb",
+      "size_bytes": 8903,
+      "lines": 190,
+      "class_count": 4,
+      "classes": [
+        "FetchedPdf",
+        "_PinnedHTTPSConnection",
+        "SafePdfFetcher",
+        "DoclingPdfParser"
+      ],
+      "function_count": 6,
+      "functions": [
+        "__init__",
+        "connect",
+        "__init__",
+        "_validate_target",
+        "fetch",
+        "parse"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "http.client",
+        "ipaddress",
+        "socket",
+        "ssl",
+        "dataclasses",
+        "datetime",
+        "pathlib",
+        "typing",
+        "urllib.parse",
+        "docling.document_converter",
+        "os",
+        "tempfile"
+      ]
+    },
+    {
+      "path": "src/wi/policy.py",
+      "blob_sha": "ec59890a6893e26ec189a1f018aeb6197b5970a2",
+      "size_bytes": 19114,
+      "lines": 295,
+      "class_count": 3,
+      "classes": [
+        "Action",
+        "Decision",
+        "PolicyEngine"
+      ],
+      "function_count": 16,
+      "functions": [
+        "digest_payload",
+        "_utc",
+        "_decimal",
+        "_action_document",
+        "digest_action",
+        "_is_reserved",
+        "__init__",
+        "_owner_identity",
+        "grant",
+        "grant_authenticated",
+        "approve_action",
+        "approve_action_authenticated",
+        "revoke",
+        "revoke_authenticated",
+        "authorize",
+        "decide"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "secrets",
+        "sqlite3",
+        "dataclasses",
+        "datetime",
+        "decimal",
+        "pathlib",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/presence.py",
+      "blob_sha": "775630106c9e2e9af54f1464dcbb685518af44d1",
+      "size_bytes": 3537,
+      "lines": 70,
+      "class_count": 1,
+      "classes": [
+        "PresenceService"
+      ],
+      "function_count": 3,
+      "functions": [
+        "__init__",
+        "_layout",
+        "record"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ]
+    },
+    {
+      "path": "src/wi/process_manager.py",
+      "blob_sha": "7b7e78f271146a24d7c16764d3187e886bbd17c4",
+      "size_bytes": 7852,
+      "lines": 137,
+      "class_count": 3,
+      "classes": [
+        "ServiceManagerUnavailable",
+        "SystemdProcessManager",
+        "WindowsServiceProcessManager"
+      ],
+      "function_count": 6,
+      "functions": [
+        "__init__",
+        "status",
+        "request_restart",
+        "__init__",
+        "status",
+        "request_restart"
+      ],
+      "imports": [
+        "__future__",
+        "re",
+        "subprocess",
+        "sys",
+        "time",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/profiles.py",
+      "blob_sha": "784e988e8eb5a86988fc5932f4a17e18b86ac60f",
+      "size_bytes": 17101,
+      "lines": 248,
+      "class_count": 2,
+      "classes": [
+        "AgentProfile",
+        "ProfileStore"
+      ],
+      "function_count": 12,
+      "functions": [
+        "_validate_metadata",
+        "__init__",
+        "_owner",
+        "create",
+        "get",
+        "profile_version_history",
+        "set_metadata",
+        "set_metadata_authenticated",
+        "assign_runtime_version",
+        "assign_runtime_version_authenticated",
+        "add_observation",
+        "add_observation_authenticated"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "sqlite3",
+        "dataclasses",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ]
+    },
+    {
+      "path": "src/wi/provider_readiness.py",
+      "blob_sha": "1332703e88fee1cd721d4d7dfc6fba9e355ab428",
+      "size_bytes": 9422,
+      "lines": 212,
+      "class_count": 0,
+      "classes": [],
+      "function_count": 6,
+      "functions": [
+        "_positive_number",
+        "_fresh_timestamp",
+        "_evidence_present",
+        "_now",
+        "provider_readiness",
+        "research_provider_readiness"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "os",
+        "re",
+        "datetime",
+        "pathlib"
+      ]
+    },
+    {
+      "path": "src/wi/pulse.py",
+      "blob_sha": "bb56e97c30913ed1da39db89e6a59427c30107ee",
+      "size_bytes": 9039,
+      "lines": 152,
+      "class_count": 1,
+      "classes": [
+        "InstitutionalPulse"
+      ],
+      "function_count": 5,
+      "functions": [
+        "__init__",
+        "create_survey",
+        "respond",
+        "close_survey",
+        "summary"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "sqlite3",
+        "datetime",
+        "pathlib",
+        ".ledger"
+      ]
+    }
+  ]
+}
