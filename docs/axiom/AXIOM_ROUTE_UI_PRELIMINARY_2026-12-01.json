@@ -1,0 +1,47 @@
+{
+  "source": "main@d9b7c076606086d26bfb819629fb058b9ece387a",
+  "mission_control": {
+    "blob_sha": "e285766974d9aafac596cf89d570d75d6f9fadfa",
+    "line_count": 4833,
+    "do_GET_unique_literal_paths": 139,
+    "do_POST_unique_literal_paths": 191,
+    "unique_method_path_pairs": 330,
+    "shared_paths_between_methods": 29,
+    "union_unique_paths": 301,
+    "caveat": "Literal static scan only. Path prefixes, computed paths, aliases and runtime dispatch behavior require AST/control-flow normalization."
+  },
+  "ui": {
+    "app_js": {
+      "blob_sha": "b9e12101fa9687238a8f488ce05f208426d96135",
+      "lines": 2091,
+      "listener_count": 142,
+      "listeners": {
+        "click": 139,
+        "keydown": 2,
+        "change": 1
+      },
+      "api_path_literal_occurrences": 184,
+      "unique_api_paths": 176
+    },
+    "wealth_capital_js": {
+      "blob_sha": "efbd1d0888b1e1bc21886a180633f07174cac8cb",
+      "lines": 168,
+      "api_path_literal_occurrences": 19,
+      "unique_api_paths": 15
+    },
+    "index_html": {
+      "blob_sha": "8b12b7c6770bc393ffa72438403c17208affdfcc",
+      "lines": 1226,
+      "button_count": 141,
+      "button_ids": 135,
+      "buttons_without_ids": 6,
+      "unique_button_ids": 135
+    }
+  },
+  "caveats": [
+    "A route literal does not prove a reachable handler or correct method/schema.",
+    "A UI listener does not prove the correct endpoint, authorization, persistence or visible success.",
+    "A button ID does not prove an active binding; delegated listeners and helpers need call-graph tracing.",
+    "No browser E2E run has been evidenced on this SHA."
+  ]
+}
