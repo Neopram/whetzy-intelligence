@@ -1,0 +1,316 @@
+{
+  "manifest_id": "AXIOM-SOURCE-SYMBOL-INDEX-FINANCE-2026-12-01",
+  "source_commit": "d9b7c076606086d26bfb819629fb058b9ece387a",
+  "method": "Static declaration/import scan; not a full Python AST or behavioral proof.",
+  "modules": [
+    {
+      "path": "src/wi/accounting.py",
+      "blob_sha": "9b3100ee2c456c75e488335953250d83f1212f96",
+      "size_bytes": 22023,
+      "lines": 430,
+      "class_count": 3,
+      "classes": [
+        "AccountingError",
+        "IdempotencyConflict",
+        "DoubleEntryBook"
+      ],
+      "function_count": 16,
+      "functions": [
+        "_now",
+        "_canonical",
+        "_currency",
+        "_sha256",
+        "__init__",
+        "_connect",
+        "_connection",
+        "_initialize",
+        "create_account",
+        "set_account_active",
+        "create_journal",
+        "post_journal",
+        "reverse_journal",
+        "get_journal",
+        "trial_balance",
+        "verify"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "re",
+        "sqlite3",
+        "uuid",
+        "datetime",
+        "contextlib",
+        "pathlib",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/accounting_controls.py",
+      "blob_sha": "3d421a96e63ea7fbee0690b424ef12c0be8c3e13",
+      "size_bytes": 22982,
+      "lines": 296,
+      "class_count": 2,
+      "classes": [
+        "AccountingControlError",
+        "AccountingControlService"
+      ],
+      "function_count": 12,
+      "functions": [
+        "_now",
+        "_ref",
+        "_month",
+        "__init__",
+        "_owner",
+        "apply_chart",
+        "create_opening_balance",
+        "review_opening_balance",
+        "approve_and_post_opening_balance",
+        "set_period_lock",
+        "list_openings",
+        "list_periods"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib, json, re, sqlite3, uuid",
+        "datetime",
+        "pathlib",
+        "typing",
+        ".accounting",
+        ".accounting_chart_templates",
+        ".accounting_policy_registry"
+      ]
+    },
+    {
+      "path": "src/wi/accounting_period_close.py",
+      "blob_sha": "afba38294ae25d4a1c810524927dd0572e17986b",
+      "size_bytes": 16944,
+      "lines": 197,
+      "class_count": 2,
+      "classes": [
+        "PeriodCloseError",
+        "AccountingPeriodCloseService"
+      ],
+      "function_count": 13,
+      "functions": [
+        "_now",
+        "_ref",
+        "_period",
+        "__init__",
+        "_owner",
+        "_snapshot",
+        "_exists",
+        "_fingerprint",
+        "prepare_close",
+        "review",
+        "approve_close",
+        "list_packages",
+        "get_package"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib,json,re,sqlite3,uuid",
+        "datetime",
+        "pathlib",
+        "typing",
+        ".accounting",
+        ".accounting_controls"
+      ]
+    },
+    {
+      "path": "src/wi/financial_operations_workspace.py",
+      "blob_sha": "fe62ba61f13daeb63de9b03f4c6c5483780ba9d7",
+      "size_bytes": 8214,
+      "lines": 97,
+      "class_count": 2,
+      "classes": [
+        "FinancialOperationsWorkspaceError",
+        "FinancialOperationsWorkspace"
+      ],
+      "function_count": 4,
+      "functions": [
+        "__init__",
+        "_owner",
+        "_exists",
+        "snapshot"
+      ],
+      "imports": [
+        "__future__",
+        "sqlite3",
+        "pathlib",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/financial_recovery.py",
+      "blob_sha": "d5b65eb8443813b260c62e40b99f5a894a96abe4",
+      "size_bytes": 12390,
+      "lines": 176,
+      "class_count": 2,
+      "classes": [
+        "FinancialRecoveryError",
+        "FinancialRecoveryControlPlane"
+      ],
+      "function_count": 7,
+      "functions": [
+        "_now",
+        "__init__",
+        "_owner",
+        "snapshot",
+        "create_encrypted_backup",
+        "preview_restore",
+        "retention_preview"
+      ],
+      "imports": [
+        "__future__",
+        "base64,hashlib,json,sqlite3,zlib,uuid,os",
+        "datetime",
+        "pathlib",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/cash_flow_forecast.py",
+      "blob_sha": "435c064b73e0d303af6cd0556aa2e10df0ed5c2d",
+      "size_bytes": 8782,
+      "lines": 122,
+      "class_count": 2,
+      "classes": [
+        "CashFlowForecastError",
+        "CashFlowForecastService"
+      ],
+      "function_count": 5,
+      "functions": [
+        "__init__",
+        "_owner",
+        "_bps",
+        "forecast",
+        "calc"
+      ],
+      "imports": [
+        "__future__",
+        "sqlite3",
+        "pathlib",
+        "typing",
+        "datetime"
+      ]
+    },
+    {
+      "path": "src/wi/tax_obligations.py",
+      "blob_sha": "69293639dc47f66f298db8a8e6b80a9812088658",
+      "size_bytes": 12851,
+      "lines": 157,
+      "class_count": 2,
+      "classes": [
+        "TaxObligationError",
+        "TaxObligationRegistry"
+      ],
+      "function_count": 10,
+      "functions": [
+        "_now",
+        "_ref",
+        "_iso",
+        "_digest",
+        "__init__",
+        "_owner",
+        "create_draft",
+        "review",
+        "approve_tracking",
+        "list_obligations"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib, json, re, sqlite3, uuid",
+        "datetime",
+        "pathlib",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/treasury_compartments.py",
+      "blob_sha": "6ef2303b264feb772d75e2baf39ffe246993c548",
+      "size_bytes": 14124,
+      "lines": 167,
+      "class_count": 2,
+      "classes": [
+        "TreasuryCompartmentError",
+        "TreasuryCompartmentRegistry"
+      ],
+      "function_count": 9,
+      "functions": [
+        "_now",
+        "_ref",
+        "__init__",
+        "_owner",
+        "create_draft",
+        "review",
+        "approve",
+        "suspend",
+        "list_compartments"
+      ],
+      "imports": [
+        "__future__",
+        "json, re, sqlite3, uuid",
+        "datetime",
+        "pathlib",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/founder_wealth_boundary.py",
+      "blob_sha": "7677f48b941f969cfb5b0581adf6d31030066253",
+      "size_bytes": 4140,
+      "lines": 78,
+      "class_count": 2,
+      "classes": [
+        "FounderWealthBoundaryError",
+        "FounderWealthBoundary"
+      ],
+      "function_count": 4,
+      "functions": [
+        "__init__",
+        "_owner",
+        "authorize",
+        "snapshot"
+      ],
+      "imports": [
+        "__future__",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/founder_portfolio_reconciliation.py",
+      "blob_sha": "0f0863a18320407d98e68096104c61bb861c453e",
+      "size_bytes": 13453,
+      "lines": 201,
+      "class_count": 2,
+      "classes": [
+        "FounderPortfolioReconciliationError",
+        "FounderPortfolioReconciliationRegistry"
+      ],
+      "function_count": 10,
+      "functions": [
+        "_decimal",
+        "_hash",
+        "_pointer",
+        "_connect",
+        "__init__",
+        "_owner",
+        "_normalize",
+        "create_reconciliation",
+        "list_reconciliations",
+        "read_reconciliation"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib, json, re, sqlite3, uuid",
+        "pathlib",
+        "datetime",
+        "decimal",
+        "typing",
+        ".founder_portfolio_snapshots"
+      ]
+    }
+  ]
+}
