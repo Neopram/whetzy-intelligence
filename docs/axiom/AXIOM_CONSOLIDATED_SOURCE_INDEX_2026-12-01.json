@@ -1,18 +1,48 @@
 {
   "manifest_id": "AXIOM-CONSOLIDATED-SOURCE-INDEX-2026-12-01",
   "source_commit": "d9b7c076606086d26bfb819629fb058b9ece387a",
-  "scanned_modules": 99,
-  "total_source_modules": 147,
-  "remaining_modules": 48,
-  "duplicate_index_entries": 1,
+  "repository_modules": 147,
+  "scanned_unique_modules": 147,
+  "scan_record_count": 148,
+  "duplicate_index_records": 1,
+  "remaining_modules": 0,
+  "missing_paths": [],
+  "unexpected_paths": [],
+  "complete_path_set_match": true,
   "totals": {
-    "lines": 32520,
-    "classes": 229,
-    "functions": 1095,
-    "imports": 829
+    "lines": 42134,
+    "classes": 312,
+    "functions": 1452,
+    "imports": 1144
   },
-  "method": "Static regex scan of top-level class/function declarations and import statements. Not an AST call graph, import resolution, or runtime proof.",
+  "method": "Static regex scan of class/function declarations and imports by exact blob SHA. This is a complete module-path index, not a full AST/call graph, dynamic import scan, runtime DI proof, execution proof or correctness certification.",
   "modules": [
+    {
+      "path": "src/wi/__init__.py",
+      "blob_sha": "e91e4412f6e6e0e81112df2cd27a43205cd214ea",
+      "size_bytes": 62,
+      "lines": 3,
+      "class_count": 0,
+      "classes": [],
+      "function_count": 0,
+      "functions": [],
+      "imports": [],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_REMAINDER_2026-12-01.json"
+    },
+    {
+      "path": "src/wi/__main__.py",
+      "blob_sha": "13be635566e79adccc98892cc67a44e636908b35",
+      "size_bytes": 47,
+      "lines": 3,
+      "class_count": 0,
+      "classes": [],
+      "function_count": 0,
+      "functions": [],
+      "imports": [
+        ".cli"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_REMAINDER_2026-12-01.json"
+    },
     {
       "path": "src/wi/academy.py",
       "blob_sha": "2b65519737bd1e0a3d6e8a88336a6900f75f0de0",
@@ -76,6 +106,38 @@
       "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_TOKEN_ACADEMY_2026-12-01.json"
     },
     {
+      "path": "src/wi/accounting_chart_templates.py",
+      "blob_sha": "c7a25e0cc92aafb388c579264d6bcbb45814855f",
+      "size_bytes": 10891,
+      "lines": 129,
+      "class_count": 2,
+      "classes": [
+        "ChartTemplateError",
+        "AccountingChartTemplateRegistry"
+      ],
+      "function_count": 8,
+      "functions": [
+        "_now",
+        "_ref",
+        "__init__",
+        "_owner",
+        "create_draft",
+        "review",
+        "approve_template",
+        "list_templates"
+      ],
+      "imports": [
+        "__future__",
+        "json,sqlite3,uuid",
+        "pathlib",
+        "typing",
+        ".accounting",
+        ".accounting_policy_registry",
+        "datetime"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_FOUNDATION_COMMERCIAL_2026-12-01.json"
+    },
+    {
       "path": "src/wi/accounting_controls.py",
       "blob_sha": "3d421a96e63ea7fbee0690b424ef12c0be8c3e13",
       "size_bytes": 22982,
@@ -113,6 +175,41 @@
       "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_FINANCE_2026-12-01.json"
     },
     {
+      "path": "src/wi/accounting_document_registry.py",
+      "blob_sha": "c3aa0435cb10a6f86ce662c4703226dd614ad2c5",
+      "size_bytes": 16333,
+      "lines": 200,
+      "class_count": 2,
+      "classes": [
+        "AccountingDocumentError",
+        "AccountingDocumentRegistry"
+      ],
+      "function_count": 13,
+      "functions": [
+        "_now",
+        "_ref",
+        "_date",
+        "_hash",
+        "_amount",
+        "_connect",
+        "__init__",
+        "_owner",
+        "record_document",
+        "review_document",
+        "approve_for_bookkeeping",
+        "record_payment_evidence",
+        "list_documents"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib,json,re,sqlite3,uuid",
+        "datetime",
+        "pathlib",
+        "typing"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_FOUNDATION_COMMERCIAL_2026-12-01.json"
+    },
+    {
       "path": "src/wi/accounting_period_close.py",
       "blob_sha": "afba38294ae25d4a1c810524927dd0572e17986b",
       "size_bytes": 16944,
@@ -148,6 +245,36 @@
         ".accounting_controls"
       ],
       "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_FINANCE_2026-12-01.json"
+    },
+    {
+      "path": "src/wi/accounting_policy_registry.py",
+      "blob_sha": "6c4f995a5789fd32e115b73447a0ecc5064b2705",
+      "size_bytes": 10806,
+      "lines": 125,
+      "class_count": 2,
+      "classes": [
+        "AccountingPolicyError",
+        "AccountingPolicyRegistry"
+      ],
+      "function_count": 8,
+      "functions": [
+        "_now",
+        "_ref",
+        "__init__",
+        "_owner",
+        "create_policy",
+        "review_policy",
+        "approve_internal_bookkeeping",
+        "list_policies"
+      ],
+      "imports": [
+        "__future__",
+        "json,sqlite3,uuid,re",
+        "datetime",
+        "pathlib",
+        "typing"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_FOUNDATION_COMMERCIAL_2026-12-01.json"
     },
     {
       "path": "src/wi/accounting.py",
@@ -507,6 +634,58 @@
       "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_AQIL_2026-12-01.json"
     },
     {
+      "path": "src/wi/artifact_vault.py",
+      "blob_sha": "26de7e757e638bfa61382fb97742bdc7e2858818",
+      "size_bytes": 53539,
+      "lines": 831,
+      "class_count": 3,
+      "classes": [
+        "ArtifactEncryptionProvider",
+        "ArtifactAccessDenied",
+        "EncryptedArtifactVault"
+      ],
+      "function_count": 21,
+      "functions": [
+        "encrypt",
+        "decrypt",
+        "_artifact_file_path",
+        "__init__",
+        "protection_ready",
+        "put",
+        "put_runtime",
+        "get_owner",
+        "_get_authorized",
+        "reconcile_audit_outbox",
+        "reconcile_orphan_files",
+        "grant_review_access",
+        "revoke_review_access",
+        "get_for_review",
+        "get",
+        "retention_preview",
+        "retention_sweep",
+        "set_legal_hold",
+        "backup",
+        "restore_backup",
+        "verify_backup"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "os",
+        "shutil",
+        "sqlite3",
+        "time",
+        "secrets",
+        "uuid",
+        "datetime",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_FOUNDATION_COMMERCIAL_2026-12-01.json"
+    },
+    {
       "path": "src/wi/asset_development.py",
       "blob_sha": "d22e54e5f7611ade903069412b98c181ec04b31b",
       "size_bytes": 8873,
@@ -778,6 +957,157 @@
       "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_FINANCE_2026-12-01.json"
     },
     {
+      "path": "src/wi/channel_governance.py",
+      "blob_sha": "0ba87067f16f249ce8332fa68b329b7903d361d0",
+      "size_bytes": 10791,
+      "lines": 169,
+      "class_count": 2,
+      "classes": [
+        "ChannelGovernanceError",
+        "ChannelGovernanceService"
+      ],
+      "function_count": 9,
+      "functions": [
+        "_now",
+        "_json",
+        "_connect",
+        "__init__",
+        "_owner",
+        "list_channels",
+        "register_channel",
+        "approve_configuration",
+        "prepare_listing"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "sqlite3",
+        "uuid",
+        "datetime",
+        "pathlib",
+        "typing"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_FOUNDATION_COMMERCIAL_2026-12-01.json"
+    },
+    {
+      "path": "src/wi/clearance.py",
+      "blob_sha": "6fd41a1de705280b4296b227280f530a9ed67c12",
+      "size_bytes": 4678,
+      "lines": 103,
+      "class_count": 1,
+      "classes": [
+        "ClearanceDecision"
+      ],
+      "function_count": 2,
+      "functions": [
+        "validate_clearance",
+        "authorize_clearance"
+      ],
+      "imports": [
+        "__future__",
+        "dataclasses"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_FOUNDATION_COMMERCIAL_2026-12-01.json"
+    },
+    {
+      "path": "src/wi/cli.py",
+      "blob_sha": "e960da37ed56f73172f7b9b67d0d922933d4e901",
+      "size_bytes": 1247,
+      "lines": 32,
+      "class_count": 0,
+      "classes": [],
+      "function_count": 1,
+      "functions": [
+        "main"
+      ],
+      "imports": [
+        "__future__",
+        "argparse",
+        "pathlib",
+        ".ledger",
+        ".continuity"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_FOUNDATION_COMMERCIAL_2026-12-01.json"
+    },
+    {
+      "path": "src/wi/commercial_catalog.py",
+      "blob_sha": "b68c51df426375119026871d9654c5b7de377a15",
+      "size_bytes": 17849,
+      "lines": 265,
+      "class_count": 2,
+      "classes": [
+        "CommercialCatalogError",
+        "CommercialCatalogService"
+      ],
+      "function_count": 9,
+      "functions": [
+        "_now",
+        "_json",
+        "_connect",
+        "__init__",
+        "_owner",
+        "create_offer",
+        "approve_for_channel_configuration",
+        "list_offers",
+        "get_offer"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "sqlite3",
+        "uuid",
+        "datetime",
+        "pathlib",
+        "typing"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_FOUNDATION_COMMERCIAL_2026-12-01.json"
+    },
+    {
+      "path": "src/wi/commercial_evidence.py",
+      "blob_sha": "a29584b2fa0896b8dad450c08535b5d3004da969",
+      "size_bytes": 34144,
+      "lines": 588,
+      "class_count": 2,
+      "classes": [
+        "CommercialEvidenceError",
+        "CommercialEvidenceLedger"
+      ],
+      "function_count": 18,
+      "functions": [
+        "_now",
+        "_canonical",
+        "_hash",
+        "_currency",
+        "__init__",
+        "_connect",
+        "_connection",
+        "_event",
+        "create_experiment",
+        "_experiment",
+        "approve_experiment",
+        "activate_experiment",
+        "stop_experiment",
+        "register_buyer",
+        "transition_buyer",
+        "record_evidence",
+        "record_evidence_review",
+        "metrics"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "re",
+        "sqlite3",
+        "uuid",
+        "contextlib",
+        "datetime",
+        "pathlib",
+        "typing"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_FOUNDATION_COMMERCIAL_2026-12-01.json"
+    },
+    {
       "path": "src/wi/commercial_orders.py",
       "blob_sha": "3744cf7d1498c1ef2284f53d28af9775983bdd62",
       "size_bytes": 27608,
@@ -901,6 +1231,34 @@
       "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_VENTURES_2026-12-01.json"
     },
     {
+      "path": "src/wi/commercial_workspace.py",
+      "blob_sha": "7ecf8f592bb9978bef6cca6af54ca2be53c70d77",
+      "size_bytes": 15883,
+      "lines": 256,
+      "class_count": 2,
+      "classes": [
+        "CommercialWorkspaceDenied",
+        "CommercialOpportunityWorkspace"
+      ],
+      "function_count": 4,
+      "functions": [
+        "__init__",
+        "_owner",
+        "_tables",
+        "snapshot"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "sqlite3",
+        "collections",
+        "datetime",
+        "pathlib",
+        "typing"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_FOUNDATION_COMMERCIAL_2026-12-01.json"
+    },
+    {
       "path": "src/wi/competency_audit.py",
       "blob_sha": "158329b747e8d040908cea94a4d4b147c08c9ea4",
       "size_bytes": 2681,
@@ -991,6 +1349,60 @@
       "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_LEARNING_2026-12-01.json"
     },
     {
+      "path": "src/wi/contribution_integrity.py",
+      "blob_sha": "695d9b4c2aa6628e9d164ba0b19db9c57a8f1c13",
+      "size_bytes": 4004,
+      "lines": 63,
+      "class_count": 2,
+      "classes": [
+        "ContributionIntegrityDenied",
+        "ContributionIntegrityAnalyzer"
+      ],
+      "function_count": 3,
+      "functions": [
+        "__init__",
+        "_owner",
+        "analyze"
+      ],
+      "imports": [
+        "__future__",
+        "collections",
+        "typing",
+        ".ledger"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_COORDINATION_EXECUTIVE_2026-12-01.json"
+    },
+    {
+      "path": "src/wi/coordination.py",
+      "blob_sha": "299a12165c5f1031e953e4754c46fc0148d78d0e",
+      "size_bytes": 13035,
+      "lines": 181,
+      "class_count": 2,
+      "classes": [
+        "CoordinationDenied",
+        "CoordinationFabric"
+      ],
+      "function_count": 8,
+      "functions": [
+        "__init__",
+        "_principal",
+        "_can_reach",
+        "send",
+        "inbox",
+        "thread",
+        "acknowledge",
+        "summary"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib,json,re,sqlite3",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_COORDINATION_EXECUTIVE_2026-12-01.json"
+    },
+    {
       "path": "src/wi/crypto_cfd_signals.py",
       "blob_sha": "288c29abe6ebcf693a5c43a75618c644c5dd6dac",
       "size_bytes": 20848,
@@ -1026,6 +1438,48 @@
       "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_AQIL_2026-12-01.json"
     },
     {
+      "path": "src/wi/customer_success.py",
+      "blob_sha": "c1ab5ee2f956e855f0b28a8035edd6b225899a75",
+      "size_bytes": 16109,
+      "lines": 274,
+      "class_count": 2,
+      "classes": [
+        "CustomerSuccessError",
+        "CustomerSuccessService"
+      ],
+      "function_count": 15,
+      "functions": [
+        "_now",
+        "_stamp",
+        "_connect",
+        "__init__",
+        "_ensure_column",
+        "_owner",
+        "_validate_ref",
+        "_validate_summary",
+        "open_case",
+        "list_cases",
+        "update_case",
+        "set_legal_hold",
+        "redact_case",
+        "retention_preview",
+        "redact_expired"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "re",
+        "secrets",
+        "sqlite3",
+        "uuid",
+        "datetime",
+        "pathlib",
+        "typing"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_COORDINATION_EXECUTIVE_2026-12-01.json"
+    },
+    {
       "path": "src/wi/decision_envelope.py",
       "blob_sha": "1e646c92b9c7c235d4d15836d8fcfee4cf054da4",
       "size_bytes": 18895,
@@ -1050,6 +1504,29 @@
         ".ledger"
       ],
       "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_GOVERNANCE_2026-12-01.json"
+    },
+    {
+      "path": "src/wi/digital_twin.py",
+      "blob_sha": "c90fcabcb24e88ac676697ae3c6989559372c18c",
+      "size_bytes": 5447,
+      "lines": 112,
+      "class_count": 1,
+      "classes": [
+        "SubscriptionInputs"
+      ],
+      "function_count": 4,
+      "functions": [
+        "_non_negative",
+        "_rate",
+        "subscription_economics",
+        "capacity_scenario"
+      ],
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "typing"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_COORDINATION_EXECUTIVE_2026-12-01.json"
     },
     {
       "path": "src/wi/evolution_evaluator.py",
@@ -1082,6 +1559,44 @@
         ".ledger"
       ],
       "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_LEARNING_2026-12-01.json"
+    },
+    {
+      "path": "src/wi/executive_alerts.py",
+      "blob_sha": "0b3f83f24853171f15d100fbc4b41d8bfde6937b",
+      "size_bytes": 16418,
+      "lines": 230,
+      "class_count": 1,
+      "classes": [
+        "ExecutiveAlertQueue"
+      ],
+      "function_count": 12,
+      "functions": [
+        "_time",
+        "_stamp",
+        "__init__",
+        "_owner",
+        "_history",
+        "publish",
+        "list",
+        "acknowledge",
+        "assign",
+        "resolve",
+        "evaluate_lifecycle",
+        "summary"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "re",
+        "secrets",
+        "sqlite3",
+        "datetime",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_COORDINATION_EXECUTIVE_2026-12-01.json"
     },
     {
       "path": "src/wi/executive_authority.py",
@@ -1142,6 +1657,97 @@
         ".ledger"
       ],
       "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_GOVERNANCE_2026-12-01.json"
+    },
+    {
+      "path": "src/wi/executive_telemetry.py",
+      "blob_sha": "cdc45c1ab6d86936e9f75fd9cc1146d03001740e",
+      "size_bytes": 8432,
+      "lines": 146,
+      "class_count": 1,
+      "classes": [
+        "ExecutiveTelemetry"
+      ],
+      "function_count": 6,
+      "functions": [
+        "__init__",
+        "_owner",
+        "_stamp",
+        "_value",
+        "_unavailable",
+        "snapshot"
+      ],
+      "imports": [
+        "__future__",
+        "sqlite3",
+        "datetime",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_COORDINATION_EXECUTIVE_2026-12-01.json"
+    },
+    {
+      "path": "src/wi/experiment_governance.py",
+      "blob_sha": "6e2ca2adb339e22d2671c59e98e98f32b29ae904",
+      "size_bytes": 24622,
+      "lines": 371,
+      "class_count": 2,
+      "classes": [
+        "ExperimentGovernanceDenied",
+        "ExperimentGovernanceService"
+      ],
+      "function_count": 10,
+      "functions": [
+        "__init__",
+        "_owner",
+        "_actor",
+        "_bounded_int",
+        "_timestamp",
+        "define_plan",
+        "require_plan",
+        "record_measurement",
+        "evaluate",
+        "record_outcome"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "re",
+        "sqlite3",
+        "datetime",
+        "typing",
+        ".commercial_evidence"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_COORDINATION_EXECUTIVE_2026-12-01.json"
+    },
+    {
+      "path": "src/wi/external_notifications.py",
+      "blob_sha": "cddfbed9f505518d00108faa070f32bb0b16481f",
+      "size_bytes": 6129,
+      "lines": 93,
+      "class_count": 1,
+      "classes": [
+        "ExternalNotificationPolicy"
+      ],
+      "function_count": 4,
+      "functions": [
+        "__init__",
+        "_owner",
+        "snapshot",
+        "evaluate_attempt"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "secrets",
+        "sqlite3",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_COORDINATION_EXECUTIVE_2026-12-01.json"
     },
     {
       "path": "src/wi/external_provider_registry.py",
@@ -1323,6 +1929,69 @@
         ".founder_portfolio_snapshots"
       ],
       "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_FINANCE_2026-12-01.json"
+    },
+    {
+      "path": "src/wi/founder_portfolio_risk.py",
+      "blob_sha": "64242985bbb3bc05855895f050cc354c73defa05",
+      "size_bytes": 7096,
+      "lines": 118,
+      "class_count": 2,
+      "classes": [
+        "FounderPortfolioRiskError",
+        "FounderPortfolioRiskAnalytics"
+      ],
+      "function_count": 5,
+      "functions": [
+        "_d",
+        "_fmt",
+        "__init__",
+        "_owner",
+        "analyze"
+      ],
+      "imports": [
+        "__future__",
+        "collections",
+        "decimal",
+        "hashlib, json, re",
+        "datetime",
+        "typing",
+        ".founder_portfolio_reconciliation"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_COORDINATION_EXECUTIVE_2026-12-01.json"
+    },
+    {
+      "path": "src/wi/founder_portfolio_snapshots.py",
+      "blob_sha": "f07e7fecb6264e70e4dd273bcc445b14d3169f3b",
+      "size_bytes": 11026,
+      "lines": 198,
+      "class_count": 2,
+      "classes": [
+        "FounderPortfolioIntakeError",
+        "FounderPortfolioSnapshotRegistry"
+      ],
+      "function_count": 8,
+      "functions": [
+        "_canonical",
+        "_timestamp",
+        "_connect",
+        "__init__",
+        "_owner",
+        "create_snapshot",
+        "list_snapshots",
+        "read_snapshot"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "re",
+        "sqlite3",
+        "uuid",
+        "datetime",
+        "pathlib",
+        "typing"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_COORDINATION_EXECUTIVE_2026-12-01.json"
     },
     {
       "path": "src/wi/founder_wealth_boundary.py",
@@ -2520,6 +3189,29 @@
       "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_VENTURES_2026-12-01.json"
     },
     {
+      "path": "src/wi/orchestration.py",
+      "blob_sha": "744e27559d37571a8c4b3b82d3716af4e37a2470",
+      "size_bytes": 7027,
+      "lines": 137,
+      "class_count": 2,
+      "classes": [
+        "PlannedTask",
+        "MissionPlan"
+      ],
+      "function_count": 2,
+      "functions": [
+        "build_plan",
+        "select_specialist"
+      ],
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "typing",
+        ".clearance"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_ORCHESTRATION_POLICY_2026-12-01.json"
+    },
+    {
       "path": "src/wi/owner_auth.py",
       "blob_sha": "e7d79a0a3b02cff48094846e760805c245208995",
       "size_bytes": 9551,
@@ -2562,6 +3254,141 @@
       "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_CORE_2026-12-01.json"
     },
     {
+      "path": "src/wi/owner_channel.py",
+      "blob_sha": "5755fa405593d29740dfe16c44d241ec32aba0c2",
+      "size_bytes": 10009,
+      "lines": 172,
+      "class_count": 1,
+      "classes": [
+        "OwnerChannel"
+      ],
+      "function_count": 7,
+      "functions": [
+        "__init__",
+        "send_to_owner",
+        "send_from_owner",
+        "list_for_agent",
+        "acknowledge_for_agent",
+        "list_for_owner",
+        "acknowledge"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "sqlite3",
+        "pathlib",
+        ".ledger"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_ORCHESTRATION_POLICY_2026-12-01.json"
+    },
+    {
+      "path": "src/wi/owner_coordination_bridge.py",
+      "blob_sha": "0f3dfb4771d8aee8a6d753e78a7fdb739f4c30c0",
+      "size_bytes": 3922,
+      "lines": 66,
+      "class_count": 2,
+      "classes": [
+        "OwnerCoordinationBridgeError",
+        "OwnerCoordinationBridge"
+      ],
+      "function_count": 2,
+      "functions": [
+        "__init__",
+        "process_one"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "sqlite3",
+        "threading",
+        "typing"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_ORCHESTRATION_POLICY_2026-12-01.json"
+    },
+    {
+      "path": "src/wi/pdf_ingestion.py",
+      "blob_sha": "f2d5790f4778247dace44eec58df0a970c3793bb",
+      "size_bytes": 8903,
+      "lines": 190,
+      "class_count": 4,
+      "classes": [
+        "FetchedPdf",
+        "_PinnedHTTPSConnection",
+        "SafePdfFetcher",
+        "DoclingPdfParser"
+      ],
+      "function_count": 6,
+      "functions": [
+        "__init__",
+        "connect",
+        "__init__",
+        "_validate_target",
+        "fetch",
+        "parse"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "http.client",
+        "ipaddress",
+        "socket",
+        "ssl",
+        "dataclasses",
+        "datetime",
+        "pathlib",
+        "typing",
+        "urllib.parse",
+        "docling.document_converter",
+        "os",
+        "tempfile"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_ORCHESTRATION_POLICY_2026-12-01.json"
+    },
+    {
+      "path": "src/wi/policy.py",
+      "blob_sha": "ec59890a6893e26ec189a1f018aeb6197b5970a2",
+      "size_bytes": 19114,
+      "lines": 295,
+      "class_count": 3,
+      "classes": [
+        "Action",
+        "Decision",
+        "PolicyEngine"
+      ],
+      "function_count": 16,
+      "functions": [
+        "digest_payload",
+        "_utc",
+        "_decimal",
+        "_action_document",
+        "digest_action",
+        "_is_reserved",
+        "__init__",
+        "_owner_identity",
+        "grant",
+        "grant_authenticated",
+        "approve_action",
+        "approve_action_authenticated",
+        "revoke",
+        "revoke_authenticated",
+        "authorize",
+        "decide"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "secrets",
+        "sqlite3",
+        "dataclasses",
+        "datetime",
+        "decimal",
+        "pathlib",
+        "typing"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_ORCHESTRATION_POLICY_2026-12-01.json"
+    },
+    {
       "path": "src/wi/portfolio_risk.py",
       "blob_sha": "da7bc6d71b9853683730755549cd74e4a77c1247",
       "size_bytes": 2925,
@@ -2578,6 +3405,96 @@
         "typing"
       ],
       "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_AQIL_2026-12-01.json"
+    },
+    {
+      "path": "src/wi/presence.py",
+      "blob_sha": "775630106c9e2e9af54f1464dcbb685518af44d1",
+      "size_bytes": 3537,
+      "lines": 70,
+      "class_count": 1,
+      "classes": [
+        "PresenceService"
+      ],
+      "function_count": 3,
+      "functions": [
+        "__init__",
+        "_layout",
+        "record"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_ORCHESTRATION_POLICY_2026-12-01.json"
+    },
+    {
+      "path": "src/wi/process_manager.py",
+      "blob_sha": "7b7e78f271146a24d7c16764d3187e886bbd17c4",
+      "size_bytes": 7852,
+      "lines": 137,
+      "class_count": 3,
+      "classes": [
+        "ServiceManagerUnavailable",
+        "SystemdProcessManager",
+        "WindowsServiceProcessManager"
+      ],
+      "function_count": 6,
+      "functions": [
+        "__init__",
+        "status",
+        "request_restart",
+        "__init__",
+        "status",
+        "request_restart"
+      ],
+      "imports": [
+        "__future__",
+        "re",
+        "subprocess",
+        "sys",
+        "time",
+        "typing"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_ORCHESTRATION_POLICY_2026-12-01.json"
+    },
+    {
+      "path": "src/wi/profiles.py",
+      "blob_sha": "784e988e8eb5a86988fc5932f4a17e18b86ac60f",
+      "size_bytes": 17101,
+      "lines": 248,
+      "class_count": 2,
+      "classes": [
+        "AgentProfile",
+        "ProfileStore"
+      ],
+      "function_count": 12,
+      "functions": [
+        "_validate_metadata",
+        "__init__",
+        "_owner",
+        "create",
+        "get",
+        "profile_version_history",
+        "set_metadata",
+        "set_metadata_authenticated",
+        "assign_runtime_version",
+        "assign_runtime_version_authenticated",
+        "add_observation",
+        "add_observation_authenticated"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "sqlite3",
+        "dataclasses",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_ORCHESTRATION_POLICY_2026-12-01.json"
     },
     {
       "path": "src/wi/prototype_dossier.py",
@@ -2615,6 +3532,32 @@
         ".ledger"
       ],
       "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_LEARNING_2026-12-01.json"
+    },
+    {
+      "path": "src/wi/provider_readiness.py",
+      "blob_sha": "1332703e88fee1cd721d4d7dfc6fba9e355ab428",
+      "size_bytes": 9422,
+      "lines": 212,
+      "class_count": 0,
+      "classes": [],
+      "function_count": 6,
+      "functions": [
+        "_positive_number",
+        "_fresh_timestamp",
+        "_evidence_present",
+        "_now",
+        "provider_readiness",
+        "research_provider_readiness"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "os",
+        "re",
+        "datetime",
+        "pathlib"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_ORCHESTRATION_POLICY_2026-12-01.json"
     },
     {
       "path": "src/wi/providers.py",
@@ -2686,6 +3629,33 @@
       "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_RESEARCH_2026-12-01.json"
     },
     {
+      "path": "src/wi/pulse.py",
+      "blob_sha": "bb56e97c30913ed1da39db89e6a59427c30107ee",
+      "size_bytes": 9039,
+      "lines": 152,
+      "class_count": 1,
+      "classes": [
+        "InstitutionalPulse"
+      ],
+      "function_count": 5,
+      "functions": [
+        "__init__",
+        "create_survey",
+        "respond",
+        "close_survey",
+        "summary"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "sqlite3",
+        "datetime",
+        "pathlib",
+        ".ledger"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_ORCHESTRATION_POLICY_2026-12-01.json"
+    },
+    {
       "path": "src/wi/quant_statistics.py",
       "blob_sha": "1ba7ebb855eae8d686311b66f765967de4a93dfe",
       "size_bytes": 6279,
@@ -2708,6 +3678,71 @@
         "typing"
       ],
       "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_AQIL_2026-12-01.json"
+    },
+    {
+      "path": "src/wi/read_only_pilot.py",
+      "blob_sha": "a31b43cc57fdf6e944d2fded075711f72dfa291e",
+      "size_bytes": 15769,
+      "lines": 246,
+      "class_count": 1,
+      "classes": [
+        "ReadOnlyPilot"
+      ],
+      "function_count": 10,
+      "functions": [
+        "__init__",
+        "_owner",
+        "_reviewer",
+        "prepare",
+        "record_independent_pass",
+        "record_owner_acceptance",
+        "get_pilot_authenticated",
+        "get_pilot",
+        "list_pilots_authenticated",
+        "list_pilots"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "re",
+        "sqlite3",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_OPERATIONS_RECOVERY_2026-12-01.json"
+    },
+    {
+      "path": "src/wi/reconciliation.py",
+      "blob_sha": "15ac14d4dfba25186d8fd7e0494f2fa59fac4bd1",
+      "size_bytes": 20779,
+      "lines": 319,
+      "class_count": 2,
+      "classes": [
+        "ReconciliationError",
+        "ActionReconciler"
+      ],
+      "function_count": 7,
+      "functions": [
+        "__init__",
+        "list_unresolved",
+        "resolve_authenticated",
+        "history_authenticated",
+        "list_unresolved_authenticated",
+        "resolve",
+        "history"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "re",
+        "sqlite3",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_OPERATIONS_RECOVERY_2026-12-01.json"
     },
     {
       "path": "src/wi/reflections.py",
@@ -2740,6 +3775,37 @@
         ".ledger"
       ],
       "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_LEARNING_2026-12-01.json"
+    },
+    {
+      "path": "src/wi/release_readiness.py",
+      "blob_sha": "f27f7df130ad90a3addfd824ec3cd0c3a03faefe",
+      "size_bytes": 10599,
+      "lines": 163,
+      "class_count": 2,
+      "classes": [
+        "ReleaseReadinessError",
+        "ReleaseReadinessService"
+      ],
+      "function_count": 3,
+      "functions": [
+        "_canonical",
+        "__init__",
+        "approve"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "sqlite3",
+        "uuid",
+        "datetime",
+        "pathlib",
+        "typing",
+        ".asset_lifecycle",
+        ".asset_review",
+        ".runtime"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_OPERATIONS_RECOVERY_2026-12-01.json"
     },
     {
       "path": "src/wi/research_intelligence.py",
@@ -2828,6 +3894,118 @@
       ],
       "api_path_literals": [],
       "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_RUNTIME_2026-12-01.json"
+    },
+    {
+      "path": "src/wi/resource_telemetry.py",
+      "blob_sha": "8efafc5ca065cdce3c23b245bf5d29ba11d5c19a",
+      "size_bytes": 3874,
+      "lines": 77,
+      "class_count": 1,
+      "classes": [
+        "MEMORYSTATUSEX"
+      ],
+      "function_count": 2,
+      "functions": [
+        "_system_memory",
+        "resource_snapshot"
+      ],
+      "imports": [
+        "__future__",
+        "os",
+        "shutil",
+        "sys",
+        "pathlib",
+        "typing",
+        "ctypes"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_OPERATIONS_RECOVERY_2026-12-01.json"
+    },
+    {
+      "path": "src/wi/revenue_assurance.py",
+      "blob_sha": "be24c7385ce0217624387520fe9707d8ff8c6599",
+      "size_bytes": 8104,
+      "lines": 168,
+      "class_count": 2,
+      "classes": [
+        "RevenueAssuranceError",
+        "RevenueAssurance"
+      ],
+      "function_count": 4,
+      "functions": [
+        "__init__",
+        "_minor_units",
+        "_currency",
+        "order_summary"
+      ],
+      "imports": [
+        "__future__",
+        "sqlite3",
+        "pathlib",
+        "typing"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_OPERATIONS_RECOVERY_2026-12-01.json"
+    },
+    {
+      "path": "src/wi/review_authorities.py",
+      "blob_sha": "df59b486bd81bc405ed196df10b1b82b1580c1b5",
+      "size_bytes": 12016,
+      "lines": 193,
+      "class_count": 2,
+      "classes": [
+        "OwnerGrantedReviewerAuthority",
+        "RuntimeArtifactAuthorshipAuthority"
+      ],
+      "function_count": 9,
+      "functions": [
+        "_connect",
+        "__init__",
+        "_owner",
+        "grant",
+        "revoke",
+        "verify_reviewer_in_transaction",
+        "resolve_reviewer",
+        "__init__",
+        "resolve_author"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "sqlite3",
+        "uuid",
+        "pathlib",
+        "typing",
+        ".asset_review"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_OPERATIONS_RECOVERY_2026-12-01.json"
+    },
+    {
+      "path": "src/wi/runtime_administration.py",
+      "blob_sha": "1165be333adce17339afdfc9521c43d7496d08ac",
+      "size_bytes": 7830,
+      "lines": 135,
+      "class_count": 1,
+      "classes": [
+        "RuntimeAdministration"
+      ],
+      "function_count": 6,
+      "functions": [
+        "__init__",
+        "_authorize",
+        "_append_or_queue",
+        "revoke_agent",
+        "revoke_session",
+        "reconcile_audit_outbox"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "sqlite3",
+        "uuid",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_OPERATIONS_RECOVERY_2026-12-01.json"
     },
     {
       "path": "src/wi/runtime_host.py",
@@ -2980,6 +4158,42 @@
       "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_CORE_2026-12-01.json"
     },
     {
+      "path": "src/wi/runtime_key_rotation.py",
+      "blob_sha": "efb6b679b13df5972aa3f9ea815944a9bd873604",
+      "size_bytes": 32126,
+      "lines": 490,
+      "class_count": 4,
+      "classes": [
+        "SecretManagerAdapter",
+        "ProcessManagerAdapter",
+        "RuntimeKeyRotationUnavailable",
+        "RuntimeKeyRotationCoordinator"
+      ],
+      "function_count": 11,
+      "functions": [
+        "stage_rotation",
+        "activate_version",
+        "rollback_activation",
+        "request_restart",
+        "__init__",
+        "configured",
+        "rotate",
+        "reconcile_interrupted_activation",
+        "reconcile_interrupted_stage",
+        "reconcile_interrupted_restart",
+        "retry_pending_restart"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "sqlite3",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_OPERATIONS_RECOVERY_2026-12-01.json"
+    },
+    {
       "path": "src/wi/runtime_operations.py",
       "blob_sha": "ffc9ce7d8b77fe098cf058dae0f1f579b58ae332",
       "size_bytes": 12272,
@@ -3013,6 +4227,31 @@
       "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_RUNTIME_2026-12-01.json"
     },
     {
+      "path": "src/wi/runtime_service_runner.py",
+      "blob_sha": "b79ceb3260d5afa171a70ddab747b897d10de0b8",
+      "size_bytes": 4487,
+      "lines": 95,
+      "class_count": 2,
+      "classes": [
+        "RuntimeServiceRunnerError",
+        "RuntimeServiceRunner"
+      ],
+      "function_count": 5,
+      "functions": [
+        "__init__",
+        "status",
+        "start",
+        "wait_for_shutdown",
+        "shutdown"
+      ],
+      "imports": [
+        "__future__",
+        "threading",
+        ".runtime_host"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_OPERATIONS_RECOVERY_2026-12-01.json"
+    },
+    {
       "path": "src/wi/runtime_supervisor.py",
       "blob_sha": "51c0a5f4a5ea77b665c6bdccde20462c131db471",
       "size_bytes": 18937,
@@ -3043,6 +4282,29 @@
       ],
       "api_path_literals": [],
       "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_RUNTIME_2026-12-01.json"
+    },
+    {
+      "path": "src/wi/runtime_watchdog.py",
+      "blob_sha": "edd4192d80e7e28218be6d36114976823d52e0d0",
+      "size_bytes": 5607,
+      "lines": 97,
+      "class_count": 1,
+      "classes": [
+        "RuntimeWatchdog"
+      ],
+      "function_count": 2,
+      "functions": [
+        "__init__",
+        "evaluate"
+      ],
+      "imports": [
+        "__future__",
+        "sqlite3",
+        "datetime",
+        "pathlib",
+        ".ledger"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_OPERATIONS_RECOVERY_2026-12-01.json"
     },
     {
       "path": "src/wi/runtime.py",
@@ -3113,6 +4375,55 @@
       "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_CORE_2026-12-01.json"
     },
     {
+      "path": "src/wi/schedule_registry.py",
+      "blob_sha": "08685ec3c92a5021dd57ec4270dc2e445840ef45",
+      "size_bytes": 33136,
+      "lines": 554,
+      "class_count": 2,
+      "classes": [
+        "ScheduleRegistry",
+        "SchedulePoller"
+      ],
+      "function_count": 22,
+      "functions": [
+        "_connect",
+        "__init__",
+        "set_recovery_policy_authenticated",
+        "set_recovery_policy",
+        "get_recovery_policy",
+        "register_daily_authenticated",
+        "register_daily",
+        "get",
+        "dispatch_occurrence_authenticated",
+        "dispatch_occurrence",
+        "_resolve_local",
+        "materialize_due",
+        "metrics_authenticated",
+        "metrics",
+        "__init__",
+        "status",
+        "start",
+        "_run",
+        "stop",
+        "wait_stopped",
+        "poll_once_authenticated",
+        "poll_once"
+      ],
+      "imports": [
+        "__future__",
+        "sqlite3",
+        "threading",
+        "time",
+        "datetime",
+        "pathlib",
+        "zoneinfo",
+        "typing",
+        ".ledger",
+        "re"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_REMAINDER_2026-12-01.json"
+    },
+    {
       "path": "src/wi/scheduler.py",
       "blob_sha": "8fcbe6ae2ec5ab21a05d9700b2b2b61a7d773311",
       "size_bytes": 54277,
@@ -3166,6 +4477,39 @@
       "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_CORE_2026-12-01.json"
     },
     {
+      "path": "src/wi/signals.py",
+      "blob_sha": "154e0045ef91b80bab1a0aaaeda5e575bd268118",
+      "size_bytes": 17547,
+      "lines": 270,
+      "class_count": 1,
+      "classes": [
+        "ResearchSignalService"
+      ],
+      "function_count": 11,
+      "functions": [
+        "__init__",
+        "create",
+        "submit_for_review",
+        "register_reviewer",
+        "review",
+        "register_chamber_member",
+        "vote_chamber",
+        "present_to_owner",
+        "review_status",
+        "chamber_status",
+        "get"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "sqlite3",
+        "datetime",
+        "pathlib",
+        ".ledger"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_REMAINDER_2026-12-01.json"
+    },
+    {
       "path": "src/wi/skill_candidates.py",
       "blob_sha": "5230a63cb9c540f5f9ab8fda6cf52d914d88c085",
       "size_bytes": 17023,
@@ -3199,6 +4543,39 @@
         ".ledger"
       ],
       "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_AGENTS_2026-12-01.json"
+    },
+    {
+      "path": "src/wi/subscription_operations.py",
+      "blob_sha": "2223be437fdfffce761683d8c6dc82acd5db9d3b",
+      "size_bytes": 9107,
+      "lines": 112,
+      "class_count": 4,
+      "classes": [
+        "SubscriptionError",
+        "SubscriptionUnavailable",
+        "SubscriptionEventVerifier",
+        "SubscriptionOperations"
+      ],
+      "function_count": 9,
+      "functions": [
+        "verify",
+        "_now",
+        "_json",
+        "_connect",
+        "__init__",
+        "_owner",
+        "register_from_settled_order",
+        "receive_event",
+        "request_cancellation"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib, json, sqlite3, uuid",
+        "datetime",
+        "pathlib",
+        "typing"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_REMAINDER_2026-12-01.json"
     },
     {
       "path": "src/wi/succession.py",
@@ -3441,6 +4818,29 @@
         "typing"
       ],
       "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_TOKEN_ACADEMY_2026-12-01.json"
+    },
+    {
+      "path": "src/wi/token_readiness_overview.py",
+      "blob_sha": "dd579d99ef64b27ed6fe0f66e6c0a77f40204d97",
+      "size_bytes": 4526,
+      "lines": 100,
+      "class_count": 1,
+      "classes": [
+        "TokenReadinessOverview"
+      ],
+      "function_count": 2,
+      "functions": [
+        "__init__",
+        "snapshot"
+      ],
+      "imports": [
+        "__future__",
+        "sqlite3",
+        "datetime",
+        "pathlib",
+        "typing"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_REMAINDER_2026-12-01.json"
     },
     {
       "path": "src/wi/token_readiness_reviews.py",
@@ -3693,6 +5093,39 @@
       "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_VENTURES_2026-12-01.json"
     },
     {
+      "path": "src/wi/web_ingestion.py",
+      "blob_sha": "dbfaeeecb1ec9106815ce3018b0851ca515a2ed6",
+      "size_bytes": 5593,
+      "lines": 121,
+      "class_count": 3,
+      "classes": [
+        "FetchedWebPage",
+        "_PinnedConnection",
+        "SafeWebFetcher"
+      ],
+      "function_count": 5,
+      "functions": [
+        "__init__",
+        "connect",
+        "__init__",
+        "_target",
+        "fetch"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "http.client",
+        "ipaddress",
+        "socket",
+        "ssl",
+        "dataclasses",
+        "datetime",
+        "typing",
+        "urllib.parse"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_REMAINDER_2026-12-01.json"
+    },
+    {
       "path": "src/wi/web_research_fetcher.py",
       "blob_sha": "b07e59bdad94edc6d9c5df72d9f497529936b4da",
       "size_bytes": 5774,
@@ -3833,6 +5266,45 @@
       ],
       "url_literal_count": 0,
       "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_RESEARCH_2026-12-01.json"
+    },
+    {
+      "path": "src/wi/whetzy_stewardship.py",
+      "blob_sha": "ac2313fd42a93aecbacfa0a7e321525a73591d60",
+      "size_bytes": 19229,
+      "lines": 305,
+      "class_count": 1,
+      "classes": [
+        "WhetzyStewardship"
+      ],
+      "function_count": 16,
+      "functions": [
+        "_required",
+        "_refs",
+        "__init__",
+        "_connect",
+        "create",
+        "get",
+        "list",
+        "transition",
+        "summary",
+        "attach_design",
+        "attach_sandbox_evidence",
+        "record_independent_review",
+        "owner_decide",
+        "attach_implementation",
+        "record_release_review",
+        "approve_release"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "sqlite3",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ],
+      "index_file": "docs/axiom/AXIOM_SOURCE_SYMBOL_INDEX_REMAINDER_2026-12-01.json"
     },
     {
       "path": "src/wi/windows_dpapi.py",
