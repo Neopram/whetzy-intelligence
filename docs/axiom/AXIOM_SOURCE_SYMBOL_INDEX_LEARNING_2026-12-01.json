@@ -1,0 +1,320 @@
+{
+  "manifest_id": "AXIOM-SOURCE-SYMBOL-INDEX-LEARNING-ASSETS-2026-12-01",
+  "source_commit": "d9b7c076606086d26bfb819629fb058b9ece387a",
+  "method": "Static declaration/import scan; not a full Python AST or behavioral proof.",
+  "modules": [
+    {
+      "path": "src/wi/reflections.py",
+      "blob_sha": "3c946b21e523e3d259c631cbbfdb387da154b146",
+      "size_bytes": 14821,
+      "lines": 225,
+      "class_count": 2,
+      "classes": [
+        "ReflectionDenied",
+        "ReflectionJournal"
+      ],
+      "function_count": 8,
+      "functions": [
+        "__init__",
+        "_agent",
+        "_owner",
+        "_latest_state",
+        "create",
+        "review",
+        "get",
+        "list"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "sqlite3",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ]
+    },
+    {
+      "path": "src/wi/evolution_evaluator.py",
+      "blob_sha": "9cac4f9c068c2a6a803cab2646415a75933ee8bf",
+      "size_bytes": 10414,
+      "lines": 175,
+      "class_count": 3,
+      "classes": [
+        "EvaluationDenied",
+        "EvaluationSandboxUnavailable",
+        "EvolutionEvaluator"
+      ],
+      "function_count": 7,
+      "functions": [
+        "__init__",
+        "_owner",
+        "_attestation_valid",
+        "_preflight",
+        "status",
+        "evaluate",
+        "list"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "sqlite3",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ]
+    },
+    {
+      "path": "src/wi/learning_memory.py",
+      "blob_sha": "cb9f80fcfc8705535cb06e903f1df90adef92e8e",
+      "size_bytes": 10187,
+      "lines": 128,
+      "class_count": 1,
+      "classes": [
+        "LearningMemory"
+      ],
+      "function_count": 7,
+      "functions": [
+        "__init__",
+        "propose",
+        "get",
+        "review",
+        "promote",
+        "list_memory",
+        "summary"
+      ],
+      "imports": [
+        "__future__",
+        "json,sqlite3,re",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ]
+    },
+    {
+      "path": "src/wi/continuity.py",
+      "blob_sha": "399410e3cf2cbbd3f4de39afa33f710ce9d50165",
+      "size_bytes": 692,
+      "lines": 21,
+      "class_count": 1,
+      "classes": [
+        "ContinuityReport"
+      ],
+      "function_count": 1,
+      "functions": [
+        "inspect_history"
+      ],
+      "imports": [
+        "__future__",
+        "dataclasses",
+        ".ledger"
+      ]
+    },
+    {
+      "path": "src/wi/decision_envelope.py",
+      "blob_sha": "1e646c92b9c7c235d4d15836d8fcfee4cf054da4",
+      "size_bytes": 18895,
+      "lines": 318,
+      "class_count": 0,
+      "classes": [],
+      "function_count": 6,
+      "functions": [
+        "_required",
+        "_timestamp",
+        "_bounded_list",
+        "_reject_secret_keys",
+        "validate_decision_envelope",
+        "decision_envelope_digest"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "re",
+        "datetime",
+        "typing",
+        ".ledger"
+      ]
+    },
+    {
+      "path": "src/wi/asset_development.py",
+      "blob_sha": "d22e54e5f7611ade903069412b98c181ec04b31b",
+      "size_bytes": 8873,
+      "lines": 179,
+      "class_count": 2,
+      "classes": [
+        "AssetDevelopmentError",
+        "AssetDevelopmentEngine"
+      ],
+      "function_count": 10,
+      "functions": [
+        "_now",
+        "_canonical",
+        "__init__",
+        "_connect",
+        "_connection",
+        "_owner",
+        "_bounded_text",
+        "create_plan",
+        "items",
+        "get_plan"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "re",
+        "sqlite3",
+        "uuid",
+        "contextlib",
+        "datetime",
+        "pathlib",
+        "typing",
+        ".asset_registry"
+      ]
+    },
+    {
+      "path": "src/wi/asset_review.py",
+      "blob_sha": "9697682ad4c86ebf3dd7895027637e51af26ec3f",
+      "size_bytes": 18010,
+      "lines": 341,
+      "class_count": 7,
+      "classes": [
+        "AssetReviewUnavailable",
+        "AssetReviewError",
+        "ReviewerIdentity",
+        "ArtifactAuthorIdentity",
+        "ReviewerEligibilityAuthority",
+        "ArtifactAuthorshipAuthority",
+        "AssetReviewService"
+      ],
+      "function_count": 14,
+      "functions": [
+        "resolve_reviewer",
+        "resolve_author",
+        "_now",
+        "_canonical",
+        "_digest",
+        "__init__",
+        "_connect",
+        "_connection",
+        "_owner",
+        "_text",
+        "_refs",
+        "open_case",
+        "submit_decision",
+        "get_case"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "re",
+        "sqlite3",
+        "uuid",
+        "contextlib",
+        "dataclasses",
+        "datetime",
+        "pathlib",
+        "typing",
+        ".asset_lifecycle"
+      ]
+    },
+    {
+      "path": "src/wi/marketplace_deliverable_assurance.py",
+      "blob_sha": "c5ca6fd50343747b05fccf7bea8136e20412427d",
+      "size_bytes": 11970,
+      "lines": 139,
+      "class_count": 2,
+      "classes": [
+        "MarketplaceAssuranceError",
+        "MarketplaceDeliverableAssurance"
+      ],
+      "function_count": 9,
+      "functions": [
+        "_now",
+        "_ref",
+        "__init__",
+        "_owner",
+        "list_assurance",
+        "record_submission",
+        "review_submission",
+        "open_dispute",
+        "resolve_dispute"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib,json,sqlite3,uuid",
+        "datetime",
+        "pathlib",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/marketplace_job_contracts.py",
+      "blob_sha": "f98f13e4cb512e7dce7130f8ad837bff71bcb945",
+      "size_bytes": 10656,
+      "lines": 129,
+      "class_count": 2,
+      "classes": [
+        "MarketplaceJobError",
+        "MarketplaceJobContracts"
+      ],
+      "function_count": 9,
+      "functions": [
+        "_now",
+        "_ref",
+        "_connect",
+        "__init__",
+        "_owner",
+        "create_draft",
+        "approve_draft",
+        "list_jobs",
+        "cancel_draft"
+      ],
+      "imports": [
+        "__future__",
+        "json,re,sqlite3,uuid",
+        "datetime",
+        "pathlib",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/prototype_dossier.py",
+      "blob_sha": "20e41f2aa94f53d8dff0e38c87379348d4c5f78e",
+      "size_bytes": 14824,
+      "lines": 252,
+      "class_count": 3,
+      "classes": [
+        "PrototypeDossierError",
+        "PrototypeDossierDenied",
+        "PrototypeDossierService"
+      ],
+      "function_count": 8,
+      "functions": [
+        "__init__",
+        "_connect",
+        "_connection",
+        "_actor",
+        "_text",
+        "_refs",
+        "record_dossier",
+        "get_dossier"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "re",
+        "sqlite3",
+        "uuid",
+        "contextlib",
+        "datetime",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ]
+    }
+  ]
+}
