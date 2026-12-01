@@ -1,0 +1,250 @@
+{
+  "reconciliation_id": "AXIOM-REGISTRY-2026-12-01",
+  "method": "AXIOM-WI v1.0; read-only source reconciliation",
+  "source_repository": "Neopram/whetzy-intelligence",
+  "source_main_sha": "d9b7c076606086d26bfb819629fb058b9ece387a",
+  "source_commit": "ffbced1d6db16d7710dcaa1a494373f60f2d2c52",
+  "source_commit_parent": "9365ade014114d50c90f57c3048faf9779199f9d",
+  "source_commit_date": "2026-11-29T18:22:36Z",
+  "conclusion": "The acceptance registry and legacy-to-CAP crosswalk are not identity-aligned at the consolidation commit. Do not treat the crosswalk as exhaustive for the current 214-control registry.",
+  "registries": {
+    "master_controls": {
+      "path": "config/master_continuation_acceptance.json",
+      "blob_sha": "7bee3d2f02afa3d89f6d3b8abdb9e04a08ff9a82",
+      "count": 214,
+      "unique_ids": 214,
+      "baseline_date": "2026-11-24",
+      "embedded_branch": "feature/master-continuation-execution-program",
+      "statuses": {
+        "IN_PROGRESS": 141,
+        "PASS": 4,
+        "NOT_STARTED": 67,
+        "BLOCKED": 2
+      },
+      "parent_at_consolidation_commit": {
+        "count": 118,
+        "unique_ids": 118,
+        "blob_sha": "73f8adac228554ba182cc57fb50887c5bfeb6a7b"
+      },
+      "new_ids_in_consolidation_commit": 96,
+      "new_ids_by_prefix": {
+        "ACA": 10,
+        "G1": 8,
+        "G2": 2,
+        "G3": 1,
+        "G5": 1,
+        "G6": 5,
+        "G7": 6,
+        "G11": 1,
+        "MEM": 10,
+        "W3": 10,
+        "W8": 9,
+        "W9": 10,
+        "W10": 10,
+        "WH": 12,
+        "GOV": 1
+      }
+    },
+    "legacy_crosswalk": {
+      "path": "config/legacy_control_to_capability_crosswalk.json",
+      "blob_sha": "d2cd8ee81800fb3874fb3c73867a68e2b9a1346a",
+      "status": "PROPOSED_CROSSWALK_NOT_ACCEPTED",
+      "rows": 205,
+      "unique_control_ids": 204,
+      "source_metadata": {
+        "source_item_count": 205,
+        "source_unique_control_ids": 204,
+        "source_duplicate_ids": [
+          "G6-16"
+        ],
+        "source_baseline_date": "2026-11-24"
+      },
+      "review_state_counts": {
+        "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED": 205
+      },
+      "duplicate_rows": [
+        {
+          "record_key": "G6-16#1",
+          "source_array_index": 110,
+          "control_id": "G6-16",
+          "title": "Venture and product decision governance",
+          "primary_capability": "CAP-06",
+          "primary_wave": "W6",
+          "collision_flag": true,
+          "current_master_match": "G6-16",
+          "interpretation": "Title and requirement match the current G6-16 record."
+        },
+        {
+          "record_key": "G6-16#2",
+          "source_array_index": 167,
+          "control_id": "G6-16",
+          "title": "External Provider Identity and Capability Dossiers",
+          "primary_capability": "CAP-07",
+          "primary_wave": "W6",
+          "collision_flag": true,
+          "current_master_match": "G6-20",
+          "interpretation": "Candidate re-identification: title and requirement text match the current G6-20 item. Do not re-key without source-history review and independent approval."
+        }
+      ]
+    },
+    "wi20_acceptance": {
+      "path": "config/wi_2_0_transformation_acceptance.json",
+      "blob_sha": "66e3d5b51fbe5c620f0ac7b58ab0a7862413823e",
+      "capabilities": 18,
+      "accepted_capabilities": 0,
+      "capability_statuses": {
+        "IN_PROGRESS": 16,
+        "NOT_STARTED": 1,
+        "BLOCKED": 1
+      },
+      "waves": 12,
+      "wave_statuses": {
+        "IN_PROGRESS": 11,
+        "BLOCKED": 1
+      },
+      "embedded_baseline": "3390553a993cfed5b0e81482a9c477b0021bdc23"
+    },
+    "global_capability_matrix": {
+      "path": "docs/WI_GLOBAL_CAPABILITY_MATRIX_2026-11-29.json",
+      "blob_sha": "4aaf473abc39b8b4b476f832c61db368e48a6b63",
+      "reviewed_at": "2026-11-29",
+      "rows": 25,
+      "states": {
+        "INTEGRATED": 15,
+        "IMPLEMENTED": 4,
+        "DOCUMENTED_ONLY": 5,
+        "BLOCKED": 1
+      },
+      "state_field": "state"
+    },
+    "technology_scorecard": {
+      "path": "docs/WI_TECHNOLOGY_SCORECARD_2026-11-29.json",
+      "blob_sha": "992c22f850d8ea0cde63f6d902009856c6a55c47",
+      "candidates": 25,
+      "scored_numeric": 0,
+      "score_status": "INSUFFICIENT_EVIDENCE_FOR_NUMERIC_SCORE"
+    }
+  },
+  "omitted_current_ids": [
+    {
+      "id": "G1-11",
+      "current_status": "IN_PROGRESS",
+      "candidate_reason": "Model orchestration and routing"
+    },
+    {
+      "id": "G1-12",
+      "current_status": "IN_PROGRESS",
+      "candidate_reason": "Multi-provider fallback"
+    },
+    {
+      "id": "G1-13",
+      "current_status": "IN_PROGRESS",
+      "candidate_reason": "Durable quota enforcement"
+    },
+    {
+      "id": "G1-14",
+      "current_status": "IN_PROGRESS",
+      "candidate_reason": "Emergency inference reserve and scheduling"
+    },
+    {
+      "id": "G1-15",
+      "current_status": "IN_PROGRESS",
+      "candidate_reason": "Inference usage ledger"
+    },
+    {
+      "id": "G1-16",
+      "current_status": "BLOCKED",
+      "candidate_reason": "Provider vault, health and Mission Control usage"
+    },
+    {
+      "id": "G1-17",
+      "current_status": "BLOCKED",
+      "candidate_reason": "Provider E2E, restart, concurrency and security validation"
+    },
+    {
+      "id": "G1-18",
+      "current_status": "NOT_STARTED",
+      "candidate_reason": "Browser E2E for provider management"
+    },
+    {
+      "id": "G6-20",
+      "current_status": "IN_PROGRESS",
+      "candidate_reason": "Likely title/requirement match to crosswalk row G6-16#2; candidate re-identification only"
+    },
+    {
+      "id": "GOV-13",
+      "current_status": "IN_PROGRESS",
+      "candidate_reason": "Time-valid and revocable FGT ratification proofs"
+    }
+  ],
+  "reconciliation_math": {
+    "master_unique_ids": 214,
+    "crosswalk_rows": 205,
+    "crosswalk_unique_ids": 204,
+    "master_ids_absent_from_crosswalk": 10,
+    "absent_ids_with_candidate_matching_text_row": 1,
+    "absent_ids_without_visible_matching_crosswalk_row": 9,
+    "new_master_ids_added_at_consolidation_commit": 96,
+    "among_new_ids_with_exact_crosswalk_id": 86,
+    "among_new_ids_absent_by_exact_id": 10
+  },
+  "findings": [
+    {
+      "id": "AXREG-001",
+      "priority": "P1",
+      "type": "CROSSWALK_INCOMPLETE",
+      "status": "CONFIRMED",
+      "statement": "The crosswalk has 205 rows / 204 IDs while the master registry at the same consolidation commit has 214 unique control IDs."
+    },
+    {
+      "id": "AXREG-002",
+      "priority": "P1",
+      "type": "CROSSWALK_SOURCE_MISMATCH",
+      "status": "CONFIRMED",
+      "statement": "The two files were both touched/created in consolidation commit ffbced1..., but the crosswalk metadata still declares 205 source items / 204 unique IDs."
+    },
+    {
+      "id": "AXREG-003",
+      "priority": "P1",
+      "type": "CANDIDATE_ID_REIDENTIFICATION",
+      "status": "CANDIDATE_NOT_APPROVED",
+      "statement": "Crosswalk row G6-16#2 has the same title and requirement as current master control G6-20. Treat as a probable stale identifier until history and authority are reviewed."
+    },
+    {
+      "id": "AXREG-004",
+      "priority": "P1",
+      "type": "REQUIREMENT_OMISSION",
+      "status": "CONFIRMED_BY_ID",
+      "statement": "G1-11 through G1-18 and GOV-13 have no exact-ID rows in the crosswalk; the G6-20 text-matched candidate is separately flagged above."
+    },
+    {
+      "id": "AXREG-005",
+      "priority": "P1",
+      "type": "ACCEPTANCE_AUTHORITY_GAP",
+      "status": "CONFIRMED",
+      "statement": "All 205 crosswalk rows are PROPOSED_NOT_INDEPENDENTLY_ACCEPTED."
+    },
+    {
+      "id": "AXREG-006",
+      "priority": "P2",
+      "type": "DENOMINATOR_COLLISION",
+      "status": "CONFIRMED",
+      "statement": "214 controls, 205 mapping rows, 18 CAPs, 12 waves, 25 technical capabilities and 25 technology candidates are distinct populations and cannot be summed."
+    }
+  ],
+  "prohibited_actions_until_review": [
+    "Do not edit the 214-control master registry.",
+    "Do not change the legacy crosswalk or re-key G6-16#2 yet.",
+    "Do not delete or merge duplicate-row provenance.",
+    "Do not promote PASS or any CAP acceptance state.",
+    "Do not calculate one global percentage from these denominators."
+  ],
+  "recommended_next_steps": [
+    "Trace the consolidation commit and the prior 205-control source snapshot.",
+    "Search all docs, configs, tests and PR histories for G6-16#2, G6-20, G1-11..G1-18 and GOV-13.",
+    "Propose a preserving alias/migration mapping: keep historic G6-16#2 provenance while assigning the current G6-20 identity only if independently confirmed.",
+    "Add crosswalk rows for the nine IDs with no matching text row after semantic review.",
+    "Run structural validation against current main and ensure every one of the 214 controls has one primary mapping.",
+    "Have a distinct reviewer validate each proposed mapping before any canonical registry update."
+  ]
+}
