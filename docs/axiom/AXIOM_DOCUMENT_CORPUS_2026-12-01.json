@@ -1,0 +1,2790 @@
+{
+  "manifest_id": "AXIOM-DOC-CORPUS-2026-12-01",
+  "generated_at": "2026-12-01",
+  "repository": "Neopram/whetzy-intelligence",
+  "source_ref": "main",
+  "source_commit": "d9b7c076606086d26bfb819629fb058b9ece387a",
+  "source_tree_entries": 810,
+  "source_tree_truncated": false,
+  "markdown_file_count": 347,
+  "coverage": "All tracked .md files at the pinned source commit; non-Markdown documents, binary assets, code comments and generated content are outside this manifest.",
+  "rules": "All entries intentionally remain UNCLASSIFIED/PENDING until content review. File name, folder and recency are not authority proof.",
+  "files": [
+    {
+      "path": ".opencode/AGENTS.md",
+      "blob_sha": "e0323731a9fcdceb3f82d794f81fb2a0ba7ff1d5",
+      "size_bytes": 1644,
+      "directory": ".opencode",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "agents/core/evolution-engineer.md",
+      "blob_sha": "1361b7455def73d4cb7f0969d8cd81dba6567954",
+      "size_bytes": 694,
+      "directory": "agents/core",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "agents/core/independent-auditor.md",
+      "blob_sha": "17a0534944067608c1f12c34b771e007bf51478d",
+      "size_bytes": 584,
+      "directory": "agents/core",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "agents/core/orchestrator.md",
+      "blob_sha": "0b4ee9ae839e3cd5135972f021f43f3e337e5324",
+      "size_bytes": 669,
+      "directory": "agents/core",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "agents/core/security-guardian.md",
+      "blob_sha": "62aed366625435290a0cdbef1542e2ac0eef854a",
+      "size_bytes": 693,
+      "directory": "agents/core",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "agents/core/wi-director.md",
+      "blob_sha": "63f8cc9b1d3fa50c74df2beff2b6424a19cf455e",
+      "size_bytes": 793,
+      "directory": "agents/core",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "agents/divisions/financial/crypto-cfd-research-roster.md",
+      "blob_sha": "0334d35afa5b94b9d6f4b2ebf0e469b384923b84",
+      "size_bytes": 2689,
+      "directory": "agents/divisions/financial",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "agents/divisions/financial/roster.md",
+      "blob_sha": "61208d978682d82648ad2f62513e62cdf0a5384b",
+      "size_bytes": 814,
+      "directory": "agents/divisions/financial",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "agents/divisions/whetzy/roster.md",
+      "blob_sha": "a34b93758e5be0af285d7827a10f272d5fad0c50",
+      "size_bytes": 823,
+      "directory": "agents/divisions/whetzy",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/adr/0001-local-first-zero-cost.md",
+      "blob_sha": "6737e10294176bd6bfaa2ab915fff6d26ac6962b",
+      "size_bytes": 741,
+      "directory": "docs/adr",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/adr/0002-division-isolation.md",
+      "blob_sha": "c49ec2c3eb9dd2a41118a72b5b3c0ec0b612c0b4",
+      "size_bytes": 682,
+      "directory": "docs/adr",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/adr/0003-append-only-memory-ledger.md",
+      "blob_sha": "0bae3f10b38291799fb2f3bb3a8af07bd0d9429c",
+      "size_bytes": 716,
+      "directory": "docs/adr",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/adr/0004-wi-director-constitutional-role.md",
+      "blob_sha": "e7633c1929e0c86cf72c3e88ecb32a48422f71ef",
+      "size_bytes": 617,
+      "directory": "docs/adr",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/adr/0005-operational-agent-profiles.md",
+      "blob_sha": "7ae61fa6b1b7e0011d11ed4f7cc73d2103169ab3",
+      "size_bytes": 511,
+      "directory": "docs/adr",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/adr/0006-recreation-room-zero-cost-boundaries.md",
+      "blob_sha": "45311b366bfbb26adc166c2d0d4593e4305ce998",
+      "size_bytes": 444,
+      "directory": "docs/adr",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/adr/0007-event-backed-headquarters.md",
+      "blob_sha": "60de93838e17d9d0f591eced7d4b56b7973b841e",
+      "size_bytes": 1519,
+      "directory": "docs/adr",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/adr/0008-institutional-intelligence-services.md",
+      "blob_sha": "6102a7af3dd35d2812267029e6add158d26d7165",
+      "size_bytes": 1183,
+      "directory": "docs/adr",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/adr/0009-wi-agent-operating-system-evolution.md",
+      "blob_sha": "22e9b94add7edfb9bc183d3d9ceec88e8071b2ab",
+      "size_bytes": 5159,
+      "directory": "docs/adr",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/AGENT_CAPABILITY_ECOSYSTEM.md",
+      "blob_sha": "22da596b9b49ec60180d1dcdd192ef4f11490d64",
+      "size_bytes": 5526,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/AGENT_DIRECTORY.md",
+      "blob_sha": "f06147f025d1338d241acbd247789e1e369c3ca9",
+      "size_bytes": 6803,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/AGENT_LIFETIME_CAREER_AND_CV.md",
+      "blob_sha": "5537912ccf348e1b5c548e11c4ef2d35a8ee2231",
+      "size_bytes": 7546,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/AGENT_MAILBOX.md",
+      "blob_sha": "b40c21c3fcbeb0e0168af28aa432e9a8440f17d9",
+      "size_bytes": 4893,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/AGENT_METRICS_AND_EVALUATION.md",
+      "blob_sha": "02a7f6265d99d491bd08cf832850c47223eaed27",
+      "size_bytes": 2541,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/AGENT_PSYCHOLOGY_AND_TEAM_FIT.md",
+      "blob_sha": "80d6b43130fb646e22fe154ebe2521f9747394f4",
+      "size_bytes": 2961,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/AGENT_RUNTIME_EXECUTION_KERNEL.md",
+      "blob_sha": "d37d5d6a6676dbb2c1f3aedc01f56bfde8a70b34",
+      "size_bytes": 3108,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/AGENT_SOCIETY_GOVERNANCE.md",
+      "blob_sha": "8640c265a3a003de35dd59ec4be35433107aa718",
+      "size_bytes": 3973,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/AQIL_DIGITAL_ASSET_EXECUTION_AND_RISK_CHARTER.md",
+      "blob_sha": "b725b4697bd01a5ecc228539a6054007a7269e7d",
+      "size_bytes": 3212,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/ARCHITECTURE.md",
+      "blob_sha": "79354d473a1e72741a03ef1f03518b11dcf83011",
+      "size_bytes": 1779,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/archive/PR19_WI_2_0_MASTER_TRANSFORMATION.md",
+      "blob_sha": "27f8f65cc83ef3a4efa6e3e0d5bb845bb88cf937",
+      "size_bytes": 22319,
+      "directory": "docs/archive",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/archive/PR3_WHETZY_ADMIN_WI_GAP_AUDIT.md",
+      "blob_sha": "bab6837d65d368df4224c311d8fd2c8408f5837f",
+      "size_bytes": 6517,
+      "directory": "docs/archive",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/archive/PR3_WI_WHETZY_INTEGRATION_BOUNDARY.md",
+      "blob_sha": "1c290336da56c222b817f9039a3b7d8fc2619387",
+      "size_bytes": 3671,
+      "directory": "docs/archive",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/archive/PR4_100_PERCENT_INSTITUTIONAL_COMPLETION.md",
+      "blob_sha": "ea6f4458840b91ea6ef81d7f319282871d66cffc",
+      "size_bytes": 10522,
+      "directory": "docs/archive",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/ASSET_DEVELOPMENT_ENGINE.md",
+      "blob_sha": "cca7d9f8fb2df21d89ee1e0dcf8c454444e0f2bd",
+      "size_bytes": 1788,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/AUTONOMOUS_OPERATIONS_LAYER.md",
+      "blob_sha": "e8cdfcd1c138606c4d718b36f1c7cbe51efe7291",
+      "size_bytes": 4466,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/BUILD_PROTOCOL.md",
+      "blob_sha": "cbe3fe88fa6053414d8c45848b2628506c307182",
+      "size_bytes": 1522,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/CLEARANCE_AND_COMPARTMENTAL_SECURITY.md",
+      "blob_sha": "0eb1a5c9815eaaeb2085850c4107559a283fb994",
+      "size_bytes": 5762,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/COMMERCIAL_CHANNEL_GOVERNANCE.md",
+      "blob_sha": "4ee55fe799a3a91de9034774793460cb440c9e3b",
+      "size_bytes": 1126,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/COMMERCIAL_EVIDENCE_LEDGER.md",
+      "blob_sha": "366547405ec967c77c28b5d7ba0754140352e016",
+      "size_bytes": 4356,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/COMMERCIAL_OFFER_CATALOGUE.md",
+      "blob_sha": "8c49cc0d4e03fe97d1069e481802679057fe3c9c",
+      "size_bytes": 1683,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/COMMERCIAL_ORDERS_PAYMENT_INTEGRITY.md",
+      "blob_sha": "355bf4e65710f5f24e33ae7e38123af50ec945e0",
+      "size_bytes": 3604,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/COMMERCIAL_SUBSCRIPTIONS_CUSTOMER_SUCCESS_REVENUE_ASSURANCE.md",
+      "blob_sha": "075d15b60ee1f63b4682c33861dd9e21cd962643",
+      "size_bytes": 2588,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/CONNECTOR_REGISTRY.md",
+      "blob_sha": "400d745177e31f792ba227988ba672d35d19ca66",
+      "size_bytes": 1773,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/CONTINUOUS_INTELLIGENCE_COORDINATION.md",
+      "blob_sha": "a236ec82b4e62d0e669780d122ce535cb29ae6fa",
+      "size_bytes": 1666,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/CRYPTO_CFD_SIGNAL_SCIENCE.md",
+      "blob_sha": "1f776b9155d25cac352e212e0ddafbc6bd8cc8f1",
+      "size_bytes": 19874,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/ENTERPRISE_OPERATING_MODEL.md",
+      "blob_sha": "5de8c1a60716650e497e5ae788c7d4347da64dda",
+      "size_bytes": 6256,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/ENTERTAINMENT_AND_FREE_REVENUE_LAB.md",
+      "blob_sha": "885a0af71bb99ce5398d9fc6de094843e95a4cfc",
+      "size_bytes": 2711,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/EXPANDABLE_ORG_AND_AGENT_FOUNDRY.md",
+      "blob_sha": "3a5d7f5a1815b5825473d388694742d7b348e872",
+      "size_bytes": 2601,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/EXPANSION_PORTFOLIO_AND_FUTURE_DIVISIONS.md",
+      "blob_sha": "2493288ea97fc67c76f844cc11d2ee42541e8885",
+      "size_bytes": 2366,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/EXTERNAL_AI_COMMUNITIES_AND_SOCIAL_OPERATIONS.md",
+      "blob_sha": "4d99584a810ba1835998b2175b7c2ba7141b4fce",
+      "size_bytes": 2074,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/EXTERNAL_MODEL_ADAPTERS.md",
+      "blob_sha": "30761d1195f0bd1dfdf1f8912cb9ce784e62b92b",
+      "size_bytes": 2836,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/EXTERNAL_MODEL_PROVIDER_RADAR_2026-11-24.md",
+      "blob_sha": "7f49d11a1da725560b6c4a3a9c39c28b7fc50a59",
+      "size_bytes": 4445,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/FGT_EXECUTIVE_DIRECTIVE_WI_3_0_2026-11-29.md",
+      "blob_sha": "032fbf8442bff60af1f233ea716fac5a29185848",
+      "size_bytes": 9018,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/FINANCIAL_INTELLIGENCE_SUPERDESK.md",
+      "blob_sha": "c79c8be80e4e1d57fcef6eca42eadca1413b5963",
+      "size_bytes": 14533,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/FINANCIAL_OPERATIONS_ACCOUNTING_CORE.md",
+      "blob_sha": "8959e2e066b9b65004987e85e4de7e40220b2ca0",
+      "size_bytes": 5415,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/FOUNDER_GATED_RELEASE_READINESS.md",
+      "blob_sha": "e9f5123c4409d000a97dd7b40b6cb8c61845769f",
+      "size_bytes": 2910,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/FOUNDER_OWNED_AUTONOMOUS_WEALTH_ENGINE.md",
+      "blob_sha": "d873835272d2f4246db82103141ff0d4294bbd80",
+      "size_bytes": 17980,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/FOUNDER_WEALTH_AGENT_ECONOMY.md",
+      "blob_sha": "257def7faa3e3d6be3793ec453a8b7ac8c5274f3",
+      "size_bytes": 12055,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/FREE_AND_LOCAL_PROVIDER_SETUP.md",
+      "blob_sha": "563de4ff7bc6ba10b5174811451dfa4f6f2bd1a1",
+      "size_bytes": 2417,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/HISTORICAL_MEMORY_AND_MODEL_CONTINUITY.md",
+      "blob_sha": "402fc86d63e66cd11eef7fb9296d9c4b2ed9c067",
+      "size_bytes": 3717,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/HOST_RESOURCE_TELEMETRY.md",
+      "blob_sha": "f47c771fad5394c57dc222e2b745b44704376141",
+      "size_bytes": 1263,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/IMPLEMENTATION_CONTRACT.md",
+      "blob_sha": "16da707184673f3a4d8e3bc917f85e788a2093df",
+      "size_bytes": 5929,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/INDEPENDENT_REVIEW_QUALITY_ASSURANCE.md",
+      "blob_sha": "4574d4fb21a41b1bb94aca685351caa79a4d214d",
+      "size_bytes": 3590,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/INDEX.md",
+      "blob_sha": "4f9b1a6b6b83daa43d58889980c81cb2fa58c898",
+      "size_bytes": 29970,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/INSTITUTIONAL_ASSET_REGISTRY.md",
+      "blob_sha": "06f502034b6e8fabd24aee779e8982c1cf25f4c9",
+      "size_bytes": 3149,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/JARVIS_EXECUTIVE_RUNTIME.md",
+      "blob_sha": "62ff62f91ea1dda4408545720f6696315f64776a",
+      "size_bytes": 11459,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/KNOWLEDGE_ACADEMY_AND_LIVE_RESEARCH.md",
+      "blob_sha": "fc22c524aaef9f80c4d3aead2f1e35be375f8e7e",
+      "size_bytes": 7179,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/KNOWLEDGE_ENGINE_IMPLEMENTATION.md",
+      "blob_sha": "83b8b69b06ff2597a936244e2157a69c2748a78f",
+      "size_bytes": 1949,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/LEADERSHIP_COMPETITION.md",
+      "blob_sha": "154e5bf7126546f62664e6b4df16e4565ee56bc2",
+      "size_bytes": 4619,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/LOCAL_VERIFICATION.md",
+      "blob_sha": "d63686848311ee79952815bcf05bffa296ad473b",
+      "size_bytes": 12228,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/MASTER_BLUEPRINT.md",
+      "blob_sha": "ad5d214c85f72333492313fb7e41afb77715becd",
+      "size_bytes": 4521,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/MASTER_CONTINUATION_EXECUTION_PROGRAM.md",
+      "blob_sha": "4886b87ed7731b1ec4ff62061b3ecc46cedfa68a",
+      "size_bytes": 128379,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/MENTORSHIP_CROSS_DOMAIN_AND_AVATAR_POLICY.md",
+      "blob_sha": "f8342b8a9a57f0908a1ec663b28f6efabcbbd1bd",
+      "size_bytes": 5066,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/MISSION_CONTROL_AND_PRODUCT_SURFACES.md",
+      "blob_sha": "adb397310b534219a4f271a1cabe0aabd0ac7686",
+      "size_bytes": 3271,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/MODEL_SELECTION_AND_FREE_TIER_POLICY.md",
+      "blob_sha": "3b0944d2e9e1ca3c1d52831eab1a912b3c7d8c15",
+      "size_bytes": 3796,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/MULTICHAIN_WALLET_TRADING_AND_EVENT_TOKEN_INTELLIGENCE.md",
+      "blob_sha": "9a226aef1483f764b901cd39e9bbf54a3def0be4",
+      "size_bytes": 15168,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/OPEN_SOURCE_REFERENCE_REVIEW.md",
+      "blob_sha": "b50c4167f9593ac9fb8bb4156fda452c68a8af0e",
+      "size_bytes": 6913,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/OPEN_SOURCE_VIRTUAL_OFFICE_RESEARCH.md",
+      "blob_sha": "1b9a76e3d27c7fdf0eaf1fa0cb76d7593607dc2a",
+      "size_bytes": 4751,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/OWNER_ACTIVATION_RUNBOOK.md",
+      "blob_sha": "7c0eeea89ff470c8dd28d3cb28b6f73f2d0708cf",
+      "size_bytes": 5351,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/OWNER_DESK_AND_PROVIDER_VAULT.md",
+      "blob_sha": "cb9bab4a294575423145d60e3d8363840fb7bf26",
+      "size_bytes": 3406,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/OWNER_MANUAL_CONFIGURATION_MAP.md",
+      "blob_sha": "2d3cd1e24c57e085323fbdf63efe9cd5d3aed8a8",
+      "size_bytes": 5391,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/PRODUCT_LIFECYCLE_VERSION_CONTROL.md",
+      "blob_sha": "284e0ee8d53eb4bb0b17ef1e6da897c2401d26de",
+      "size_bytes": 2055,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/QUANTITATIVE_INTELLIGENCE_LAB.md",
+      "blob_sha": "b11aa9781cdc7c3cc8d4bcba705874df66ad6dac",
+      "size_bytes": 18635,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/REPOSITORY_ONBOARDING_AND_AUTOSTART.md",
+      "blob_sha": "e895593fc884ae999c8f9690e8a7a24f403e3954",
+      "size_bytes": 2194,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/RESOURCE_AND_BUDGET_GOVERNANCE.md",
+      "blob_sha": "bd165210dc2ed98e5b9b7a2055f3a36cd090b820",
+      "size_bytes": 5117,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/ROADMAP.md",
+      "blob_sha": "f3d532e3247a31906e088f6f81874287da2655ef",
+      "size_bytes": 19074,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/RUNTIME_SUPERVISION.md",
+      "blob_sha": "8356b01b0eb41f330a0d9d0ae834a83f66b87ecf",
+      "size_bytes": 44637,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/SAFE_FEED_MONITORING.md",
+      "blob_sha": "90dc51218c1a27232a4d6b7e09aa14fc69d2a1aa",
+      "size_bytes": 617,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/SAFE_WEB_FETCH_ADAPTER.md",
+      "blob_sha": "8a57a001479e9dbabd4788c7f44fe79efcfe0ccc",
+      "size_bytes": 653,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/SECURITY_MODEL.md",
+      "blob_sha": "861861d1ab6b6d271a467fd02ccdf5577b407302",
+      "size_bytes": 2050,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/TECHNOLOGY_INTELLIGENCE_AND_ADAPTATION.md",
+      "blob_sha": "cca444a8dcdacb7c0df739e68241cf95209091d0",
+      "size_bytes": 15076,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/TEN_LEAP_STATUS.md",
+      "blob_sha": "27fdd2be710fde0b9eb3fc909343c9455ade7382",
+      "size_bytes": 3606,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/TOKEN_LAUNCH_MARKET_AGENT.md",
+      "blob_sha": "632f2b76e4249134c37efa5ba50a2c9f0a399349",
+      "size_bytes": 4761,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/TRUSTED_REVIEWER_AND_AUTHORSHIP_AUTHORITIES.md",
+      "blob_sha": "7929ac29436265f8050fcc762113e482bab8cc74",
+      "size_bytes": 1847,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/UNIVERSAL_MODEL_ORCHESTRATION.md",
+      "blob_sha": "a30d26270bd50df8b025922e440de8f41a813078",
+      "size_bytes": 3190,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/VENTURE_ASSET_INTAKE.md",
+      "blob_sha": "a69bf6b81b290bdd68fd9bb327ccbc76850c0d09",
+      "size_bytes": 2910,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/W1_CONTINUATION_PACKAGES_1_TO_6.md",
+      "blob_sha": "b3ef7c0b03ae63ebe64e693532c81157ab6b2ff6",
+      "size_bytes": 9801,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/W1_IMPLEMENTATION_SCOPE_CLOSURE.md",
+      "blob_sha": "4c6b5dcf0b293b95b3d64e80098916c17997ff68",
+      "size_bytes": 4320,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/W10_FOUNDER_WEALTH_CAPITAL_BASELINE_AUDIT.md",
+      "blob_sha": "ba4e0a1ad7a51c93084c511c4715b7ab9f4b2fe4",
+      "size_bytes": 9133,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md",
+      "blob_sha": "ddcb5fad361df55a4675063abde1cd04e099a544",
+      "size_bytes": 22258,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/W2_IMPLEMENTATION_SCOPE_CLOSURE.md",
+      "blob_sha": "d07050249b78f5b98f02e2aa3f6de6a91b0a858a",
+      "size_bytes": 4864,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/W2_JARVIS_EXECUTIVE_INTELLIGENCE_PLAN.md",
+      "blob_sha": "8dddde27fef9393685c02a88245896fac4566401",
+      "size_bytes": 20628,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/W3_BASELINE_AUDIT.md",
+      "blob_sha": "5eaaffcb4db6f7bd964560250ac51f37061b0513",
+      "size_bytes": 5095,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/W3_IMPLEMENTATION_SCOPE_CLOSURE.md",
+      "blob_sha": "0987b309785d1d596eb697cbddde04a517e1ad4f",
+      "size_bytes": 3749,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/W3_MEMORY_AND_EVOLUTION_PLAN.md",
+      "blob_sha": "68a4cae0f258dfa735a94839521299cc2d7cf88a",
+      "size_bytes": 32016,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/W4_AGENT_ACADEMY_PLAN.md",
+      "blob_sha": "661779d65b28dbe8b56a16da1054e21ff7447b8b",
+      "size_bytes": 10839,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/W4_BASELINE_AUDIT.md",
+      "blob_sha": "b05751b61ed20766c3d10b3e77b5f3fb14f3d20b",
+      "size_bytes": 2412,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/W4_IMPLEMENTATION_SCOPE_CLOSURE.md",
+      "blob_sha": "1172eda6882c1f173166d82695c2dec4b24a1a3c",
+      "size_bytes": 3882,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/W5_8_COMMERCIAL_SETTLEMENT_RECONCILIATION.md",
+      "blob_sha": "bbf6cddd968e3fd8ff8356d5a25eab539a65b70b",
+      "size_bytes": 5295,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/W5_9_DECISION_IMPLEMENTATION_FOLLOWTHROUGH.md",
+      "blob_sha": "3dc1f9c8c3de837008eac941e6b9316a379fca10",
+      "size_bytes": 3512,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/W5_BASELINE_AUDIT.md",
+      "blob_sha": "5effda7d3c12d1e13967e1bea233c1d04a372c97",
+      "size_bytes": 15976,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/W5_IMPLEMENTATION_SCOPE_CLOSURE.md",
+      "blob_sha": "98cf7ac2fa5a97dce4abfd1300d92a53a36446e9",
+      "size_bytes": 4844,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/W5_OPPORTUNITY_REVENUE_INTELLIGENCE_PLAN.md",
+      "blob_sha": "5f73456a3fbad2af0e555682b8e88496c44b6ec1",
+      "size_bytes": 18738,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/W6_BASELINE_AUDIT.md",
+      "blob_sha": "730d684280219613459c32e1f5aadbfac2883a6b",
+      "size_bytes": 7496,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/W6_BUSINESS_STUDIO_MARKETPLACE_PLAN.md",
+      "blob_sha": "7d17532106444a23e6bd6526dacc7a428fb96626",
+      "size_bytes": 28021,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/W6_IMPLEMENTATION_SCOPE_CLOSURE.md",
+      "blob_sha": "968945ad0ba9d35490c9bfc7e84844ca317290e6",
+      "size_bytes": 4497,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/W7_AGENT_DAO_CONTRIBUTION_ECONOMY_PLAN.md",
+      "blob_sha": "faf6efc265fea7d6e59e9596b0acc0b342cdb14a",
+      "size_bytes": 11818,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/W7_IMPLEMENTATION_SCOPE_CLOSURE.md",
+      "blob_sha": "46cf9f0b64be6340dfaac7aaab4f2be238762e67",
+      "size_bytes": 3403,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/W8_BASELINE_AUDIT.md",
+      "blob_sha": "facbeb2c1c76c0d4df5230c7dd392e616bd35c16",
+      "size_bytes": 4727,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/W8_FINANCIAL_OPERATIONS_PLAN.md",
+      "blob_sha": "b17e0662e649710697cc17912364af18a2533a23",
+      "size_bytes": 21708,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/W8_FINANCIAL_OPERATIONS_RUNBOOK.md",
+      "blob_sha": "976bc72653eb0d693b814e9025868c335bc6f74b",
+      "size_bytes": 6866,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/W8_IMPLEMENTATION_SCOPE_CLOSURE.md",
+      "blob_sha": "95e9f0053cf2b10695bb49e90f08cddc97644dfe",
+      "size_bytes": 4051,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/W9_IMPLEMENTATION_SCOPE_CLOSURE.md",
+      "blob_sha": "abebabc1acecdce4160e36cf72935abb697137a0",
+      "size_bytes": 3818,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/W9_TOKEN_READINESS_BASELINE_AUDIT.md",
+      "blob_sha": "27fbff3fb332a9e8b389af391fdcf08685f11dc1",
+      "size_bytes": 6783,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/W9_TOKEN_READINESS_PLAN.md",
+      "blob_sha": "80134cccc7aaab14e75f3600bf74f0759b798325",
+      "size_bytes": 26735,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WALLET_CUSTODY_AND_CRYPTO_REWARDS.md",
+      "blob_sha": "3f29056311314bed26a3ba50a74b73fa87643015",
+      "size_bytes": 2561,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WHETZY_ADMIN_WI_GAP_AUDIT.md",
+      "blob_sha": "87d15c89916047e881eec86995b8a1c244b3d55d",
+      "size_bytes": 4033,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WHETZY_ALIGNMENT_PROGRAM.md",
+      "blob_sha": "f14015e535e9fe7ad33173acc51c4de835164177",
+      "size_bytes": 5085,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WHETZY_AUTONOMY_AND_AGENT_LEARNING.md",
+      "blob_sha": "ded6e93bdb728ae3be71bbe354ab3e698b8dae00",
+      "size_bytes": 2480,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WHETZY_STEWARDSHIP_ENGINE.md",
+      "blob_sha": "cf6d08d742a49c3bdaaad8ccb74bccfec8889357",
+      "size_bytes": 805,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_2_0_MASTER_TRANSFORMATION.md",
+      "blob_sha": "942c8f2228af689b362097f010c8a0c5e62617f2",
+      "size_bytes": 100301,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_2_1_INSTITUTIONAL_WAVE_ASSESSMENT_2026-11-26.md",
+      "blob_sha": "64e07c5a4bf25157ad2677ff73bb20f0a6faa134",
+      "size_bytes": 34584,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_2_1_MASTER_IMPLEMENTATION_DIRECTIVE.md",
+      "blob_sha": "52b7b480baa144e0d9b28b61d4594268b32b2231",
+      "size_bytes": 21707,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_3_0_MASTER_ACTIVATION_AND_EVOLUTION_PLAN_2026-11-29.md",
+      "blob_sha": "79409346e6da306c4fdde6cfca7345a29f957c57",
+      "size_bytes": 38553,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_ACADEMY_ARTIFACT_REVIEW_ACCESS_2026-11-28.md",
+      "blob_sha": "45eb970a79d730743603048f8a2c9c9809312bbf",
+      "size_bytes": 3874,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_AGENT_HQ_GOVERNANCE_DOC_AUDIT_BATCH_06.md",
+      "blob_sha": "2542864e02e559144b8645176a78cff57fbfd5a3",
+      "size_bytes": 7975,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_AGENT_INSTITUTION_AND_ACADEMY_IMPLEMENTATION_2026-11-28.md",
+      "blob_sha": "87a1510614329d6aaa1b4fcf32e82a1e50e3db12",
+      "size_bytes": 10219,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_AGENT_OPERATING_SYSTEM_MASTER_RECONCILIATION_2026-11-29.md",
+      "blob_sha": "5818511d51567a32dacd85e392bc9c1480c51e65",
+      "size_bytes": 52382,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_AGENT_QUALIFICATION_AND_ACTIVATION_RUNBOOK.md",
+      "blob_sha": "20a5ee5333bb54ea2ca4293a58f0ebf53cdd008e",
+      "size_bytes": 11125,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_AGENT_RUNTIME_POLICY_LOOP_AUDIT_BATCH_11.md",
+      "blob_sha": "62c0ca2660b53f39ba17330fce0e247805844bcb",
+      "size_bytes": 12705,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md",
+      "blob_sha": "842793fe5538045d4848f2bbd3f4107190f210f5",
+      "size_bytes": 49512,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_AOS_FREE_GPU_AND_MCP_COMPUTE_ASSESSMENT_2026-11-29.md",
+      "blob_sha": "f92647a903f31de96880abad85ec0d028deb7ee6",
+      "size_bytes": 10042,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_AOS_WAVE_ROADMAP_2026-11-29.md",
+      "blob_sha": "69d0d5e8316fd3d86e71143824a8c598a08b746b",
+      "size_bytes": 31649,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_ATOMIC_MENTORSHIP_WORKFLOW_BATCH_28.md",
+      "blob_sha": "0f51ca40ffb2656de97392bc3a0faa6ff85ef585",
+      "size_bytes": 5592,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_AUDIT_PROGRESS_AND_EVIDENCE_INDEX_2026-11-26.md",
+      "blob_sha": "58b899482ac9163f0a2d60c575c4539f6aaf9b8b",
+      "size_bytes": 121219,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_AUDIT_RECONCILIATION_AND_EVIDENCE_CORRECTION_BATCH_26.md",
+      "blob_sha": "b4a9c468e839a89a5a6bbce4722b1d9ecbf9f0a8",
+      "size_bytes": 10573,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_AUTONOMOUS_BUSINESS_INTELLIGENCE_INSTITUTION.md",
+      "blob_sha": "a16c1eba3dee6fd97a3524f58b840b2b387e3e6d",
+      "size_bytes": 6450,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_AUTONOMOUS_GPT_PROMPT_LOOP_PROTOCOL.md",
+      "blob_sha": "dda6965f36cc5ef543afea68daf9ec852af2b6e1",
+      "size_bytes": 14217,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_AUTONOMOUS_PROMPT_MANIFEST_AND_LOOP_SCHEMA.md",
+      "blob_sha": "c3229a46a4f6ba17cd68a263902e4e99ff9c1f73",
+      "size_bytes": 10908,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_BEHAVIORAL_SCIENCE_ADAPTATION_AUDIT_BATCH_19.md",
+      "blob_sha": "c506e909fbcf68adffc46a1d6951aafa158a2f83",
+      "size_bytes": 13328,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_BOUNDED_REMEDIATION_AND_CALLER_TRACE_BATCH_26.md",
+      "blob_sha": "f2f82ef48e14645b0975acca3d8342326eb014c5",
+      "size_bytes": 8393,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_BUSINESS_VENTURES_MISSION_CONTROL_INTEGRATION_2026-11-28.md",
+      "blob_sha": "a759e1abe5cb45217c650d36cf1677326511a612",
+      "size_bytes": 4284,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_CANONICAL_FGT_DECISION_REFERENCE_CONTRACT_2026-11-26.md",
+      "blob_sha": "a1dece0534240edda59b759b0469241970279514",
+      "size_bytes": 10064,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_CAREER_MEMORY_SUCCESSION_SERVICE_BOUNDARY_AUDIT_BATCH_20.md",
+      "blob_sha": "aed780da5a438f1d7c4d6e0d5571d6dc148f5aeb",
+      "size_bytes": 14448,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_CAREER_MERIT_SUCCESSION_AND_GRAPH_RECONCILIATION_BATCH_29.md",
+      "blob_sha": "afdd2a02a62bc09054fb1c6f7a5b8e2f12ca8e2b",
+      "size_bytes": 9485,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_CIF_1_EVIDENCE_ENVELOPE_IMPLEMENTATION_2026-11-29.md",
+      "blob_sha": "5e71cd503ee0ee08bac9ff92c310fafb674060b9",
+      "size_bytes": 4314,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_CODE_REALITY_DEEP_AUDIT_BATCH_01.md",
+      "blob_sha": "47efb1254bfb0b0ed6fe53f69391b066e78d65c0",
+      "size_bytes": 16548,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_CODE_REALITY_DEEP_AUDIT_BATCH_18.md",
+      "blob_sha": "9433cd0f8c340dc68caba9a836d842d5a1eb5fab",
+      "size_bytes": 12561,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_CODEBASE_AND_DOCUMENTATION_REALITY_INVENTORY_2026-11-26.md",
+      "blob_sha": "a0de5900893a6ebfaed8040ab11089e28883c5cc",
+      "size_bytes": 15056,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_COLLECTIVE_INTELLIGENCE_FABRIC_2026-11-29.md",
+      "blob_sha": "992b3a1c6bbefea69847908ea48bcc1cdd4d8c92",
+      "size_bytes": 14195,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_COMMERCIAL_FINANCIAL_DOC_AUDIT_BATCH_07.md",
+      "blob_sha": "243eaf36b0b9a413d996e7f99c2a4ccfbfb22a04",
+      "size_bytes": 8968,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_COMMUNICATION_AND_SYNCHRONIZATION.md",
+      "blob_sha": "7b0d16fe34b4c35d7f9a2a8194709ad7aacba870",
+      "size_bytes": 2726,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_CONFIG_AND_SCHEMA_REALITY_AUDIT_BATCH_04.md",
+      "blob_sha": "50ae82b8a9fa8876e01c9da959a7c634d31eb0d7",
+      "size_bytes": 9830,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_CONGRESS_AND_INSTITUTIONAL_PULSE.md",
+      "blob_sha": "9edde800115b15476e41b33f97cc9688c30872c4",
+      "size_bytes": 5284,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_CONTINUATION_STATUS_2026-11-27.md",
+      "blob_sha": "7ad4e0fce150959d8c44c1ecbc3d49aefac2d9fd",
+      "size_bytes": 13894,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_CONTINUATION_STATUS_2026-11-28.md",
+      "blob_sha": "15b9b926e5203d9aa90a4b3e109b471c11fa620b",
+      "size_bytes": 55176,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_CORE_DOCUMENTATION_CODE_REALITY_AUDIT_BATCH_05.md",
+      "blob_sha": "611a89e88ac4563aeffd4473be3d5805b2aff4b6",
+      "size_bytes": 9506,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_CURRENT_CONTINUATION_HANDOFF_2026-11-28.md",
+      "blob_sha": "65ccd62cd0959f73b9780d8ae1c24d2a5e109fd3",
+      "size_bytes": 81219,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_CURRENT_CONTINUATION_HANDOFF_2026-11-29.md",
+      "blob_sha": "6c52eabf866d57046a4f5a1480d1edd7d0577099",
+      "size_bytes": 159484,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_CURRENT_IMPLEMENTATION_RECONCILIATION_BATCH_26.md",
+      "blob_sha": "0d2a55a5bb6b19bf47d253be277bc78857710bb9",
+      "size_bytes": 9035,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_CYCLES_04_06_SENSITIVE_DATA_VERIFICATION_CONTRIBUTION_AUDIT_2026-11-26.md",
+      "blob_sha": "73b47048134b5ecd2115d21520990e41a980fdc0",
+      "size_bytes": 15718,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_CYCLES_04_06_TECHNICAL_REVALIDATION_2026-11-26.md",
+      "blob_sha": "a8adab5ce4f88975336c9293a19d0b3d7d0d30c0",
+      "size_bytes": 10994,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_DEEP_RESEARCH_ARCHITECTURE_SECURITY_READINESS_AUDIT_2026-11-26.md",
+      "blob_sha": "d1544aca543dd75e0f7b8c5d33daa9ef65d012ae",
+      "size_bytes": 96958,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_DEPLOYMENT_AND_OPERATIONS_RUNBOOK_2026-11-29.md",
+      "blob_sha": "ebe8d1f845b5174a9301af25b6c534ca5145d196",
+      "size_bytes": 35900,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_DIVISION_PRODUCT_ASSET_CATALOG.md",
+      "blob_sha": "ecb5d7bbb38a7debdb2c3714dfc6d98093ad78c8",
+      "size_bytes": 2371,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_DOCUMENTATION_REALITY_DEEP_AUDIT_BATCH_02.md",
+      "blob_sha": "fd6a35f4b4627d30d072e99912b42dc984aec2fe",
+      "size_bytes": 9737,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_E2E_COVERAGE_AND_LOOP_AUDIT_2026-11-28.md",
+      "blob_sha": "4f3bb328ad812e636acd080e1241b849f7b3c1a8",
+      "size_bytes": 16221,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_ENGINEERING_EXECUTION_TRANCHE_2026-11-27.md",
+      "blob_sha": "1e115be57abd4840dda4e619fefd39f94158fb93",
+      "size_bytes": 38257,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_ENTERPRISE_EVOLUTION_V2.md",
+      "blob_sha": "645f0d68b5784becaebc0dc5cfbc164e81e19eec",
+      "size_bytes": 5462,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_EXECUTIVE_ACTIVATION_ORDER_2026-11-29.md",
+      "blob_sha": "5b155cd5d88c3bb6456dc4d3db9778d4146df84c",
+      "size_bytes": 8441,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_EXECUTIVE_INTELLIGENCE_READ_AUTHORIZATION_AUDIT_2026-11-29.md",
+      "blob_sha": "31a863a802a47c061e1bb42fcca9f50bf391715d",
+      "size_bytes": 6763,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_EXHAUSTIVE_TECHNICAL_CLOSURE_PLAN.md",
+      "blob_sha": "1e47178264ee2f892fc16e402b76fe624330c6e8",
+      "size_bytes": 41426,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_EXTERNAL_INTELLIGENCE_AND_SOURCE_PERSPECTIVES.md",
+      "blob_sha": "6e4ea1a145d68dc52bb3ccb061a82085481b2c35",
+      "size_bytes": 4112,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_FOUNDER_IDENTITY_AUTHORITY_AND_COMPATIBILITY_AUDIT_BATCH_27.md",
+      "blob_sha": "e53d91a56e0bb8b6fdf500206676247655bf2c77",
+      "size_bytes": 6421,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_GDI_00B_CONSUMER_AND_AUTHORIZATION_CONTINUATION_AUDIT_2026-11-29.md",
+      "blob_sha": "22e9432039468ca16a591b7d31e0b2d771fbc57c",
+      "size_bytes": 20652,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_GDI_00B_CROSSWALK_AND_AUTHORIZATION_HARDENING_2026-11-29.md",
+      "blob_sha": "e7349ea8969ff7422e7cb207c33601e8100370cc",
+      "size_bytes": 21286,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_GDI_00B_DECISION_JOURNAL_CANONICAL_RUNTIME_BINDING_2026-11-29.md",
+      "blob_sha": "4dca7d23b0a363e54d3760b1ae76933fc3097410",
+      "size_bytes": 4396,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_GDI_00B_DECISION_JOURNAL_RUNTIME_AUTH_WRITE_FACADES_2026-11-29.md",
+      "blob_sha": "2f60e013f505a78d203e064a320f63ebbe0d8997",
+      "size_bytes": 5514,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_GDI_00B_DOCUMENT_BYTES_CONNECTOR_AND_GRAPH_READ_BOUNDARIES_2026-11-29.md",
+      "blob_sha": "53e8656cb9c27ac901167eae1cc66149aa99a283",
+      "size_bytes": 9806,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_GDI_00B_EVENTLEDGER_ACTOR_INVENTORY_2026-11-29.md",
+      "blob_sha": "42588ffac7caf7fb766a44f4182823b4fda737bc",
+      "size_bytes": 8749,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_GDI_00B_EVENTLEDGER_GRAPH_JOURNAL_RECONCILIATION_2026-11-29.md",
+      "blob_sha": "d4d9ab78f48143b70ef81b63580116910b1941bb",
+      "size_bytes": 9171,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_GDI_00B_GRAPH_JOURNAL_TRUST_BOUNDARY_FOLLOWUP_2026-11-29.md",
+      "blob_sha": "a369e8cc60a1a6acc095b60363995c8d3360c9c7",
+      "size_bytes": 10660,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_GDI_00B_KNOWLEDGE_EVIDENCE_LIVE_RIGHTS_REVALIDATION_2026-11-29.md",
+      "blob_sha": "3b948da17be5fc56e0d96267c53096f9de762735",
+      "size_bytes": 6475,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_GDI_00B_KNOWLEDGE_RESEARCH_CONSUMER_BOUNDARY_MATRIX_2026-11-29.md",
+      "blob_sha": "01d27af72c9d437aa83d0789748c70fcc20e818c",
+      "size_bytes": 13827,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_GDI_00B_KNOWLEDGE_STORE_OWNER_FACADE_REGRESSION_2026-11-29.md",
+      "blob_sha": "740c201c8a145daf0bf3a4bbb6a8a4d7736873d1",
+      "size_bytes": 7003,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_GDI_00B_KNOWLEDGE_STORE_WRITE_CALLER_BOUNDARIES_2026-11-29.md",
+      "blob_sha": "00114a70bc66b87906ac046ff932c25275fd5152",
+      "size_bytes": 12606,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_GDI_00B_MISSION_CONTROL_KNOWLEDGE_READ_ONLY_HTTP_BOUNDARY_2026-11-29.md",
+      "blob_sha": "917bac700351b1213c499f9990ecdcef8b5d4d15",
+      "size_bytes": 5631,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_GDI_00B_REAL_RESEARCH_AUTHORITY_INTEGRATION_2026-11-29.md",
+      "blob_sha": "b7a6df21e8224abc49e2e3990b945a1c3e7265d9",
+      "size_bytes": 7985,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_GDI_00B_REPEATABLE_CONSUMER_INVENTORY_TOOL_2026-11-29.md",
+      "blob_sha": "f07aef274bc58d1149717f129ce23e7b982b10ca",
+      "size_bytes": 11919,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_GDI_00B_RESEARCH_AND_GRAPH_TRUST_BOUNDARY_AUDIT_2026-11-29.md",
+      "blob_sha": "af62fe0064257c742939e0f622e695c41742d7a6",
+      "size_bytes": 8808,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_GDI_00B_RESEARCH_AUTHENTICATED_INTAKE_2026-11-29.md",
+      "blob_sha": "e74775894af23dab043a79a99950ff3ddb336c72",
+      "size_bytes": 3610,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_GDI_00B_RESEARCH_INTELLIGENCE_CALLER_REVIEW_BOUNDARIES_2026-11-29.md",
+      "blob_sha": "9482282f360b6c2d8fe78dc7aaab61ab62628bc2",
+      "size_bytes": 7822,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_GDI_00B_RESEARCH_OWNER_AUTHORITY_CANONICAL_BINDING_2026-11-29.md",
+      "blob_sha": "e2efc77987db3aefe1bf5eaa61b1ad9a3ff74cbf",
+      "size_bytes": 5552,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_GDI_00B_RUNTIME_REVIEWER_COMPOSITION_AND_EVIDENCE_REVIEW_2026-11-29.md",
+      "blob_sha": "9f67178cba436d0211f2251d653f4ba29abac316",
+      "size_bytes": 6816,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_GLOBAL_DATA_INTELLIGENCE_AUDIT_2026-11-29.md",
+      "blob_sha": "015cf225b332bb29f8a2eb34bce20c242ffd0cb5",
+      "size_bytes": 18435,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_GLOBAL_DATA_INTELLIGENCE_MASTER_PLAN_2026-11-29.md",
+      "blob_sha": "2be71b37f1221259881673ea4dc812dc8ff1ab6b",
+      "size_bytes": 23716,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md",
+      "blob_sha": "67682f932bd3024d80371de15a30f8e6f1f3de31",
+      "size_bytes": 6076,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_GLOBAL_OPEN_SOURCE_LANDSCAPE_2026-11-29.md",
+      "blob_sha": "ed4524719e324c6a7acf453ddbeb4db5c5c8b0e1",
+      "size_bytes": 9088,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_GOVERNANCE_CODE_REALITY_AUDIT_BATCH_09.md",
+      "blob_sha": "94a161726ce8b7894363b2957211690f766cbbfa",
+      "size_bytes": 7374,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_GOVERNANCE_DECISION_GATES_VENTURES_RELEASES_2026-11-28.md",
+      "blob_sha": "a8c46473b1adb68159606634ce07c36ca39b4bcf",
+      "size_bytes": 9259,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_GOVERNANCE_DOCKET_MISSION_CONTROL_INTEGRATION_2026-11-28.md",
+      "blob_sha": "cb93ae5f59eb7fb36b95121d0f3d7f13f97dc9df",
+      "size_bytes": 8029,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_GOVERNANCE_RATIFICATION_FRESHNESS_2026-11-28.md",
+      "blob_sha": "6a194723225d51bbc941e4ee85a10dcc10d48b7d",
+      "size_bytes": 5916,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_HEADQUARTERS_GUIDE.md",
+      "blob_sha": "c1f46e3ac885e6fe2cbea643d84a90c5969bb90f",
+      "size_bytes": 10687,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_HEADQUARTERS_IMPLEMENTATION_REALITY_AUDIT_2026-11-26.md",
+      "blob_sha": "6527e73f04745428a7d883ee4992f01d1ae61dfa",
+      "size_bytes": 11112,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_INDEPENDENT_REVIEW_RESERVATION_AND_CONFLICT_CONTROLS_2026-11-29.md",
+      "blob_sha": "2d5741b96830d068e55ddad90f82550d4e48e577",
+      "size_bytes": 16164,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_INSTITUTE_CONFIGURATION_AND_SCHEMA_AUDIT_BATCH_21.md",
+      "blob_sha": "654d87b46084d9dedeee86c6fff039d0d280f052",
+      "size_bytes": 10069,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_INSTITUTE_MISSION_CONTROL_ROUTE_CROSSWALK_BATCH_22.md",
+      "blob_sha": "518bfc922e355dcc01fa940ebcd459092da2d5da",
+      "size_bytes": 9082,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_INSTITUTIONAL_GOVERNANCE_INTEGRATION.md",
+      "blob_sha": "7942af88d5182415ca8d0c6d230c47d37254eb16",
+      "size_bytes": 19237,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_INSTITUTIONAL_GOVERNANCE_READ_AUTHORIZATION_AUDIT_2026-11-29.md",
+      "blob_sha": "90d1df451f95a19faa3d70ef53b1b0ba55ec6046",
+      "size_bytes": 2658,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_INSTITUTIONAL_GRAPH_ATOMIC_PERSISTENCE_BATCH_30.md",
+      "blob_sha": "4732e8908a0b6594cbd8317cc59877dbfc28d422",
+      "size_bytes": 4661,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_INSTITUTIONAL_GRAPH_DECISION_JOURNAL_AUTHORIZATION_AUDIT_2026-11-29.md",
+      "blob_sha": "9fed87f45c2d351ea885618eaa8d90ac2cba8d53",
+      "size_bytes": 3268,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_INSTITUTIONAL_GRAPH_FGT_ACCESS_FACADE_BATCH_31.md",
+      "blob_sha": "b333b5fba776983b6246d1cfe5f8656939f55292",
+      "size_bytes": 4384,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_INSTITUTIONAL_INTELLIGENCE_SERVICES.md",
+      "blob_sha": "1e37f1c82693ef0af1729dbb1272b1350ffe7e6f",
+      "size_bytes": 6012,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_INSTITUTIONAL_STRUCTURE_AND_BUSINESS_VENTURES_REVENUE.md",
+      "blob_sha": "98da1a870dc9f8cddddb0b62c2490f068e9f4aba",
+      "size_bytes": 10577,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_IP_AND_SUPPLY_CHAIN_ASSURANCE_PLAN_2026-11-29.md",
+      "blob_sha": "0216eb90710aecbe20f58cf18cec6979a6800793",
+      "size_bytes": 6855,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_JARVIS_CONTRACT_TO_DISPATCH_BRIDGE_2026-11-29.md",
+      "blob_sha": "2f315d30564d3c7e28d092e14678f38443dec3fc",
+      "size_bytes": 9359,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_JARVIS_EXECUTIVE_MISSION_PIPELINE_INTEGRATION_2026-11-29.md",
+      "blob_sha": "87053edccc941b6dc5eb0b06ef7f743ec5557833",
+      "size_bytes": 9989,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_JARVIS_EXECUTIVE_OPERATING_CONTRACT_2026-11-29.md",
+      "blob_sha": "b208923518fdbb039140f5f46bfe679be59ffdc0",
+      "size_bytes": 13384,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_JARVIS_MISSION_CONTRACT_SCHEMA_2026-11-29.md",
+      "blob_sha": "d3950e607cb3f6a98586a6ebb25cda8518a663cd",
+      "size_bytes": 13354,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_KNOWLEDGE_REGISTRY_PERSISTENCE_AND_TRUST_BOUNDARY_AUDIT_BATCH_25.md",
+      "blob_sha": "3ab5441d043abd2cada7d805f0eae3cef346b5a0",
+      "size_bytes": 8978,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_KNOWLEDGE_SOURCE_TRANSACTION_INTEGRITY_BATCH_27.md",
+      "blob_sha": "66731f5ed006eb0bc9927a08f2f89d7464452369",
+      "size_bytes": 4300,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_LEGACY_CONTROL_TO_CAP_WAVE_RECONCILIATION_BATCH_23.md",
+      "blob_sha": "9c3a83677aa6c19776dd2fd8281796bfab3e9b59",
+      "size_bytes": 6343,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_LICENSE_AND_DEPENDENCY_AUDIT_2026-11-29.md",
+      "blob_sha": "0a5c34ba14d449d49ffbb78b50a7eb9e94452ef5",
+      "size_bytes": 2774,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_MASTER_TRANSFORMATION_EXECUTION_CHAIN_2026-11-28.md",
+      "blob_sha": "9fea3a109f31dd03d4812cea0ff00d0b8ac57f5d",
+      "size_bytes": 24985,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_MISSION_CONTROL_198_ROUTE_CONTRACT_MATRIX_2026-11-26.md",
+      "blob_sha": "c0202e56482aa841475cb9d8e88c3466902db8bf",
+      "size_bytes": 41789,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_MISSION_CONTROL_AUTHORIZATION_AUDIT_ERRATA_2026-11-26.md",
+      "blob_sha": "777ad682e1e1e5e59b60f5be55ae55d344f02e00",
+      "size_bytes": 4598,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_MISSION_CONTROL_AUTHORIZATION_ERROR_MAPPING_BATCH_34.md",
+      "blob_sha": "704b2693fe3e030228d3a21ecbfa03b84c2a41bc",
+      "size_bytes": 3471,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_MISSION_CONTROL_CONFIDENTIALITY_AUTHORIZATION_AUDIT_BATCH_17.md",
+      "blob_sha": "b2725db0d6a99f2f97c11dbeda25db31005e2565",
+      "size_bytes": 8134,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_MISSION_CONTROL_INTERNAL_ERROR_SANITIZATION_BATCH_35.md",
+      "blob_sha": "a54cdf0d5f1958dcd7fde115e7bbb52d027189d5",
+      "size_bytes": 2780,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_MISSION_CONTROL_POST_ORIGIN_ENFORCEMENT_BATCH_33.md",
+      "blob_sha": "836c5cb455b913eccf7a2f834b558cc79871f837",
+      "size_bytes": 3359,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_MISSION_CONTROL_READ_API_AUTHORIZATION_HARDENING_BATCH_28.md",
+      "blob_sha": "86b152f659ee512f32248637658bba2eda5b3ee9",
+      "size_bytes": 5762,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_MISSION_CONTROL_ROUTE_INVENTORY_2026-11-26.md",
+      "blob_sha": "cc48ddef7ec904ccfca26e1da2bc87564f31d3c2",
+      "size_bytes": 25787,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_MISSION_PLAN_DISPATCHER_AUTHORIZATION_AUDIT_2026-11-29.md",
+      "blob_sha": "4a09238451ccd53409f5c76db7081486ce6c5c04",
+      "size_bytes": 4403,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_MISSION_STORE_CONSUMER_DATABASE_CONTRACT_2026-11-28.md",
+      "blob_sha": "fcb1c5256622bb85c9a11a04613feee772f6fbda",
+      "size_bytes": 10533,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_NON_DESTRUCTIVE_INTEGRATION_BLUEPRINT_2026-11-29.md",
+      "blob_sha": "4e160b0cd01b3d25127ee1a7dee1af75906295ea",
+      "size_bytes": 6130,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_OPPORTUNITY_REGISTRY_AUTHORIZATION_AUDIT_2026-11-29.md",
+      "blob_sha": "f1ef267b2cee3a377f4d56b7de2d43fe50e85c30",
+      "size_bytes": 1638,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_OS_CONTINUATION_HANDOFF_2026-11-29.md",
+      "blob_sha": "457bf7792950aed2390d1cd16746507c80de8fa4",
+      "size_bytes": 15554,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_OS_DEEP_SYSTEM_ASSURANCE_ATLAS_2026-11-29.md",
+      "blob_sha": "1edd6b1971ffd58e22177275e38d31b26d1d35fd",
+      "size_bytes": 22734,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_OS_EVOLUTIONARY_PROGRAM_AND_WAVE_CROSSWALK_2026-11-29.md",
+      "blob_sha": "85dfff81e4cc8f1f0fa4f31d77af7dcabcb80b7f",
+      "size_bytes": 23770,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_OS_EXECUTION_PROMPT_MASTER_2026-11-29.md",
+      "blob_sha": "0fde798b8b99e1bf357aeb4f04c41a5836acffd2",
+      "size_bytes": 13319,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_OS_LOCAL_FIRST_HYBRID_AND_OFFLINE_OPERATIONS_2026-11-29.md",
+      "blob_sha": "cdfa8cbc014dd02a13407a1256a143dea6e6ab70",
+      "size_bytes": 23397,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_OS_MASTER_ARCHITECTURE_AND_ENGINEERING_CONSTITUTION_1_0_2026-11-29.md",
+      "blob_sha": "08926476f0d67cee6c81c4e92b11bdf480398b96",
+      "size_bytes": 41463,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_OWNER_IDENTITY_COMMUNICATION_AUDIT_BATCH_12.md",
+      "blob_sha": "9bff9c679b765db74f188374273b978338d5ebe9",
+      "size_bytes": 12468,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_OWNER_SESSION_DOWNGRADE_PREVENTION_BATCH_32.md",
+      "blob_sha": "6fe5c35106fa5fb4012700e822d6f1f24216e23e",
+      "size_bytes": 4331,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_PR_CONSOLIDATION_AND_SINGLE_RELEASE_PLAN_2026-11-28.md",
+      "blob_sha": "2f3ddb03819703157ef5c147ad607f14cb58b506",
+      "size_bytes": 29982,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_PR25_DOCUMENTATION_BASE_DIVERGENCE_RECONCILIATION_2026-11-29.md",
+      "blob_sha": "d0769c483a4f2c9c09ac7330edc7820b88a9e2fb",
+      "size_bytes": 2485,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_PROVIDER_ACTIVATION_PREFLIGHT_2026-11-29.md",
+      "blob_sha": "3c3407683ea8998aaa4323da23830e855ecca091",
+      "size_bytes": 2705,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_PROVIDER_INVOCATION_OUTCOME_INTEGRITY_2026-11-29.md",
+      "blob_sha": "07da70d1e90993d95ad409da0d70fba09db29fd6",
+      "size_bytes": 10248,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_REALITY_GAP_AND_CONFLICT_REGISTER_2026-11-26.md",
+      "blob_sha": "edc0f2d4151cb0f399b2bee141d96e310aa454a2",
+      "size_bytes": 11499,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_REMAINING_ARCHITECTURE_ADR_DOC_AUDIT_BATCH_10.md",
+      "blob_sha": "cdfea8f4b6ea78056b1d0f3f71d970e75ff552b2",
+      "size_bytes": 9822,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_REPOSITORY_DOCUMENTATION_TEST_CONFIG_CATALOG_2026-11-26.md",
+      "blob_sha": "6f3d5841e35eb012bf2b786a7c800fa7780f9841",
+      "size_bytes": 16105,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_RESEARCH_AND_OPERATIONS_TRANSACTION_AUDIT_2026-11-28.md",
+      "blob_sha": "5ddbb45c235b9100e2c1c575a46451fbde949072",
+      "size_bytes": 65458,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_REVERSE_ENGINEERING_REPORT_2026-11-29.md",
+      "blob_sha": "7961781ede3fd990b7aa669d11e91c5da41ba74e",
+      "size_bytes": 6205,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_RUNTIME_AND_MISSION_CONTROL_INTEGRATION_ASSESSMENT_2026-11-27.md",
+      "blob_sha": "e818039874aadaa6aa96bee92b67ba0e8a53a8e8",
+      "size_bytes": 15645,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_RUNTIME_READINESS_GUARD_2026-11-27.md",
+      "blob_sha": "16657363609910f04b0728a76036dc5ca6ff70d8",
+      "size_bytes": 2768,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_RUNTIME_SCHEDULER.md",
+      "blob_sha": "3187ded77fe788762f968490b5c6310a9bd53be6",
+      "size_bytes": 11765,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_SCHEDULER_CALL_GRAPH_AND_BUDGET_RECOVERY_AUDIT_2026-11-27.md",
+      "blob_sha": "4c3ed276300b2dd8e3736463e8e5556045d7b213",
+      "size_bytes": 22989,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_SECURITY_REVIEW_EXTERNAL_PROJECTS_2026-11-29.md",
+      "blob_sha": "e2ceec6621c0c9d32c342ad14954b75efca9d9d4",
+      "size_bytes": 4097,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_SERVICE_AUTHORIZATION_AND_TRANSACTIONALITY_AUDIT_BATCH_24.md",
+      "blob_sha": "8de16f7b4f0bd3f85ec7655d4c2794b2476b4c7f",
+      "size_bytes": 14318,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_SESSION_HANDOFF_2026-11-26_CHAIN_CONTINUATION.md",
+      "blob_sha": "6126036daa55a0562f1129b489da8af35699c886",
+      "size_bytes": 14291,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_SESSION_HANDOFF_2026-11-26_DEEP_AUDIT.md",
+      "blob_sha": "3b445fba5e6d74a6d2dbfa7156745f7e4d28c0c2",
+      "size_bytes": 12840,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_SINGLE_RELEASE_CUTOVER_RUNBOOK.md",
+      "blob_sha": "258b9ed195ad625d04aaee862fe07d51fb04884a",
+      "size_bytes": 18189,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_SINGLE_RELEASE_INTEGRATION_LEDGER_2026-11-28.md",
+      "blob_sha": "f28bc392f7a818fea9704f407403f6b52805ee96",
+      "size_bytes": 69135,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_SOURCE_TO_TEST_CROSSWALK_2026-11-26.md",
+      "blob_sha": "6e8431d091fb26aa0054333b39532b7fbe470145",
+      "size_bytes": 12963,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_SQLITE_HISTORICAL_MIGRATION_MATRIX_2026-11-28.md",
+      "blob_sha": "b97651921dccec87a8546a68c8240ebdca114340",
+      "size_bytes": 28942,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_SQLITE_MULTIPROCESS_AND_AUDIT_FAILURE_CONTINUATION_2026-11-28.md",
+      "blob_sha": "1a99b052a10b2a3cd1ecc337eff8e8a5792ed54a",
+      "size_bytes": 4835,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_SQLITE_PRIVATE_MEMORY_CONNECTION_AUDIT_2026-11-28.md",
+      "blob_sha": "408f3998ea1c91a0db189e36114231267dacbd92",
+      "size_bytes": 6385,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_SYSTEM_ARCHITECTURE_V2.md",
+      "blob_sha": "13bef5aa71ce6f70474c8defb94f25ddbab37357",
+      "size_bytes": 29601,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_TASK_ACCEPTANCE_AUTHORIZATION_AUDIT_2026-11-27.md",
+      "blob_sha": "19985f08fcb3c11f6d4fa2c86915c143558e2aca",
+      "size_bytes": 9243,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_TEN_LEAP_COMPLETION_ROADMAP.md",
+      "blob_sha": "04e395f19a0006925a98dbd6b364790374a4487e",
+      "size_bytes": 3170,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_TEST_AND_CI_REALITY_AUDIT_BATCH_03.md",
+      "blob_sha": "70b1bc614e6eadb8d8fc2d46c2a780fac60fc865",
+      "size_bytes": 6536,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_TEST_SUITE_REALITY_CATALOG_2026-11-26.md",
+      "blob_sha": "4a6331a1b37eb7872b824014dfb1be7973dbf327",
+      "size_bytes": 9293,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_TREASURY_AND_OWNER_COMMUNICATION.md",
+      "blob_sha": "112ca24960f6729cbfe85ec481dd38b11d5f02c4",
+      "size_bytes": 1950,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_V2_IMPLEMENTATION_STATUS.md",
+      "blob_sha": "78a6796eb60e6f10c0f433e6b08c0ac8dbc58953",
+      "size_bytes": 7927,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_VENTURE_FOUNDRY_AND_REVENUE_DISCOVERY.md",
+      "blob_sha": "f797bb2b86ed12fe2564c4a73817f4763855b1d2",
+      "size_bytes": 3286,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_VERIFICATION_RECOVERY_AND_BASELINE_2026-11-26.md",
+      "blob_sha": "34114401077ce8d9334856fe288f50a6311096e2",
+      "size_bytes": 7766,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_VIRTUAL_HEADQUARTERS_2_0_PROGRESSIVE_IMMERSIVE_ROADMAP_2026-11-26.md",
+      "blob_sha": "f6c23d0bb086f11aade6f20fd334664b5314ee31",
+      "size_bytes": 18556,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_VIRTUAL_HEADQUARTERS_DESIGN.md",
+      "blob_sha": "3b28385db07e0aac5c76d63f795b896273f01761",
+      "size_bytes": 15076,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_VIRTUAL_HEADQUARTERS_ROADMAP.md",
+      "blob_sha": "bdacc4e12bebb420410e0eca75754ec2ef68f5f1",
+      "size_bytes": 5409,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_VIRTUAL_INFRASTRUCTURE_LAYER_ARCHITECTURE_2026-11-29.md",
+      "blob_sha": "b207df64cc3695929178d9c40ebc8a24ced156d0",
+      "size_bytes": 9002,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W0_BRANCH_AND_ACCEPTANCE_RECONCILIATION_2026-11-26.md",
+      "blob_sha": "7f8fb4b942eac90f8e1e3c7b82f2d5b5d9067ca6",
+      "size_bytes": 16191,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W0_CAP_ACCEPTANCE_AND_EVIDENCE_PATH_TRACEABILITY_BATCH_40_2026-11-26.md",
+      "blob_sha": "550d49bbe40b75291e0d74ae2ed5a7c9253ea6e8",
+      "size_bytes": 7038,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W0_DOCUMENTATION_INVENTORY_AND_DUPLICATE_SCAN_BATCH_37_2026-11-26.md",
+      "blob_sha": "a9b688469f4d294f73ca674238c87e64d4a22642",
+      "size_bytes": 8590,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W0_EXACT_TREE_INVENTORY_AND_BRANCH_CONTENT_RECONCILIATION_BATCH_39_2026-11-26.md",
+      "blob_sha": "ae9a316c53c3f25b866e82de0649331010f42079",
+      "size_bytes": 6591,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W0_LIVE_MAIN_RECONCILIATION_2026-11-30.md",
+      "blob_sha": "f00c3e58efdfc23c8d1a18a8eda7bb2a8ee5e63e",
+      "size_bytes": 17848,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W0_LIVE_REPOSITORY_SNAPSHOT_AND_RECONCILIATION_BATCH_36_2026-11-26.md",
+      "blob_sha": "dae7a21f9c0cd9daac7201b959768d7d2a79c339",
+      "size_bytes": 11282,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W0_MISSION_CONTROL_ROUTE_CONTRACT_REVIEW_BATCH_52_GET_01_13_2026-11-26.md",
+      "blob_sha": "0f763aa457d637c5b65a4f85bfb756ced012eaf4",
+      "size_bytes": 10623,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W0_MISSION_CONTROL_ROUTE_CONTRACT_REVIEW_BATCH_53_GET_14_26_2026-11-26.md",
+      "blob_sha": "85a9cc1f795ae43d90a96d6ca144133e35a31fef",
+      "size_bytes": 12192,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W0_MISSION_CONTROL_ROUTE_CONTRACT_REVIEW_BATCH_54_GET_27_39_2026-11-26.md",
+      "blob_sha": "5b601a2ba3ddce640d8bf580fb0145976fcdf2ab",
+      "size_bytes": 9877,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W0_MISSION_CONTROL_ROUTE_CONTRACT_REVIEW_BATCH_55_GET_40_52_2026-11-26.md",
+      "blob_sha": "76221be085949e730e1cd7be9ff1060e26772f1e",
+      "size_bytes": 11487,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W0_MISSION_CONTROL_ROUTE_CONTRACT_REVIEW_BATCH_56_GET_53_65_2026-11-26.md",
+      "blob_sha": "f7c5b7379ec4650d323a21a8f35c305563b0d559",
+      "size_bytes": 11385,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W0_MISSION_CONTROL_ROUTE_CONTRACT_REVIEW_BATCH_57_GET_66_78_2026-11-26.md",
+      "blob_sha": "25f009f304cfcd663307fad5159bf681949c8616",
+      "size_bytes": 9470,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W0_MISSION_CONTROL_ROUTE_CONTRACT_REVIEW_BATCH_58_GET_79_91_2026-11-26.md",
+      "blob_sha": "f1742e721e5d4e554a45a4b0b32316662dbf6742",
+      "size_bytes": 11271,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W0_MISSION_CONTROL_ROUTE_CONTRACT_REVIEW_BATCH_59_GET_92_104_2026-11-26.md",
+      "blob_sha": "f5f0b3fc2caaa9948a3d9210eeb858cf2e9a53cf",
+      "size_bytes": 10503,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W0_MISSION_CONTROL_ROUTE_CONTRACT_REVIEW_BATCH_60_GET_105_113_POST_114_117_2026-11-26.md",
+      "blob_sha": "65b004eeec62607f9bea7476337568bb4c736301",
+      "size_bytes": 12897,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W0_TEST_METHOD_INVENTORY_ACCOUNTING_TREASURY_FOUNDER_WEALTH_BATCH_47_2026-11-26.md",
+      "blob_sha": "bc389897e3f878ecdb402095836206821c6a435b",
+      "size_bytes": 5482,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W0_TEST_METHOD_INVENTORY_AND_ACCEPTANCE_TRACEABILITY_BATCH_41_2026-11-26.md",
+      "blob_sha": "6698a8eccf2a9a587cb21813c3c624c9acbf7abf",
+      "size_bytes": 5064,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W0_TEST_METHOD_INVENTORY_AQIL_QUANT_WHETZY_BOUNDARY_BATCH_48_2026-11-26.md",
+      "blob_sha": "697e9a74968e1fcc19d3375b11c08525fae6c1a7",
+      "size_bytes": 5697,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W0_TEST_METHOD_INVENTORY_ASSET_COMMERCIAL_MARKETPLACE_BATCH_46_2026-11-26.md",
+      "blob_sha": "541f838e9489b187f07c16561848d68eb4ac372d",
+      "size_bytes": 5642,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W0_TEST_METHOD_INVENTORY_JARVIS_EXECUTIVE_GOVERNANCE_BATCH_49_2026-11-26.md",
+      "blob_sha": "ae25c010a6381cfd4333acc349b2adf84facbdfa",
+      "size_bytes": 5014,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W0_TEST_METHOD_INVENTORY_MEMORY_ACADEMY_GOVERNANCE_BATCH_42_2026-11-26.md",
+      "blob_sha": "37b4dcbd9ce8eac1607d9805415e3cbe7e2f7527",
+      "size_bytes": 6105,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W0_TEST_METHOD_INVENTORY_OPPORTUNITY_FINANCE_TOKEN_BATCH_43_2026-11-26.md",
+      "blob_sha": "fe83ca19fe17493b70ed273cf07f589ea89876a0",
+      "size_bytes": 6052,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W0_TEST_METHOD_INVENTORY_RESEARCH_PROVIDERS_DIGITAL_TWIN_BATCH_45_2026-11-26.md",
+      "blob_sha": "e5789afa0bc247c3528d7c64fedbbcf16e9d6d3a",
+      "size_bytes": 5530,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W0_TEST_METHOD_INVENTORY_RUNTIME_RECOVERY_BOUNDARIES_BATCH_44_2026-11-26.md",
+      "blob_sha": "0dcc2ad343c76a760135c9491103b4283f697d3f",
+      "size_bytes": 5431,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W0_TEST_METHOD_INVENTORY_TOKEN_SCHEDULING_AGENT_GOVERNANCE_BATCH_51_2026-11-26.md",
+      "blob_sha": "88ea403a6b4323fd6bf78860ba908c62f8655ad3",
+      "size_bytes": 6233,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W0_TEST_METHOD_INVENTORY_VAULT_PILOT_RESOURCE_GOVERNANCE_BATCH_50_2026-11-26.md",
+      "blob_sha": "ea7404de71165046f81989d32388c09112da486f",
+      "size_bytes": 5662,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W0_WAVE_CAPABILITY_AND_LEGACY_CROSSWALK_AUDIT_BATCH_38_2026-11-26.md",
+      "blob_sha": "664b79fc0add71ad35af260e3a6a4863588307dd",
+      "size_bytes": 7243,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W1_DEPARTMENT_BOOTSTRAP_REMEDIATION_2026-11-26.md",
+      "blob_sha": "9666fee39ef0a2cd57846e5d96625541a27ae8b1",
+      "size_bytes": 5354,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W10_AQIL_CODE_REALITY_AUDIT_BATCH_13.md",
+      "blob_sha": "2de3cbccb99c121d3c2498eb9ca089348b42981b",
+      "size_bytes": 12836,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W2_JARVIS_EXECUTIVE_CODE_AUDIT_BATCH_16.md",
+      "blob_sha": "77de8457d5eaeda2cb0f3037aa6f80f88d06c306",
+      "size_bytes": 7984,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W3_MEMORY_EVOLUTION_CODE_AUDIT_BATCH_14.md",
+      "blob_sha": "968345b94aab822db556e53c1de0be97cd74aaf1",
+      "size_bytes": 12474,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W3_W4_MEMORY_ACADEMY_TECHNICAL_AUDIT_2026-11-26.md",
+      "blob_sha": "4667bd05bf7514df094b046429a63d4770af0561",
+      "size_bytes": 11487,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W4_ACADEMY_PROFILE_BOOTSTRAP_AUDIT_BATCH_15.md",
+      "blob_sha": "fbb60c4300972eddae57ac363b3de7b95cd6664e",
+      "size_bytes": 15037,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W5_W10_OPPORTUNITY_FINANCE_CAPITAL_TECHNICAL_AUDIT_2026-11-26.md",
+      "blob_sha": "84686de94d39a3133f792f376657091cb6595207",
+      "size_bytes": 12175,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_W5_W7_OPPORTUNITY_MARKETPLACE_ECONOMY_AUDIT_BATCH_18.md",
+      "blob_sha": "27c61341baa6d2c7fbbfe713c80f08a1a890cf70",
+      "size_bytes": 11761,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_WHETZY_BOUNDARY_CONNECTOR_AUDIT_BATCH_08.md",
+      "blob_sha": "2dafb6180cf0e996c658434ae334d339682114cb",
+      "size_bytes": 19351,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_WHETZY_GITHUB_APP_CREDENTIAL_SETUP.md",
+      "blob_sha": "efe1dfdf0b9ed6d4f73700b680c0df467bb257af",
+      "size_bytes": 7800,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_WHETZY_INDEPENDENT_BUSINESS_UNIT.md",
+      "blob_sha": "20667ce7ebfd602576e1fe1c3bfe64eda86fb385",
+      "size_bytes": 24233,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_WHETZY_PRODUCT_STEWARDSHIP.md",
+      "blob_sha": "5ee22d19cd966ce951d007a3c044403d41bc5eaa",
+      "size_bytes": 3494,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_WHETZY_READ_ONLY_INTEGRATION_INVENTORY.md",
+      "blob_sha": "4e666224935c3f29562c2ab5cae8cd06db973170",
+      "size_bytes": 11005,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/WI_WINDOWS_FIRST_RUN_BOOTSTRAP.md",
+      "blob_sha": "27df978ce6a7fb72c486ced02453de2ded75fde2",
+      "size_bytes": 5921,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "docs/ZERO_COST_MODEL_STRATEGY.md",
+      "blob_sha": "ab22500391e16bc0aa77e534c52c83cec4eebc68",
+      "size_bytes": 1411,
+      "directory": "docs",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "Horas/trabajo.md",
+      "blob_sha": "b44c25b7b15416b50fab204db3c3c8c1411f2699",
+      "size_bytes": 63264,
+      "directory": "Horas",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "README.md",
+      "blob_sha": "4717255f4706d1f5b76eaaaac050a525d246e89a",
+      "size_bytes": 11867,
+      "directory": ".",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "skills/system/wi-agent-proposal/SKILL.md",
+      "blob_sha": "3826094e9d556042c4065678e5ed9262b66a0a25",
+      "size_bytes": 798,
+      "directory": "skills/system/wi-agent-proposal",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "skills/system/wi-evidence-first/SKILL.md",
+      "blob_sha": "0e0ffc70559ed2ecf3a2d5281ae0fae68655a7aa",
+      "size_bytes": 854,
+      "directory": "skills/system/wi-evidence-first",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "skills/system/wi-independent-review/SKILL.md",
+      "blob_sha": "b21dc657386d05699104150667b252b596689f75",
+      "size_bytes": 627,
+      "directory": "skills/system/wi-independent-review",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "skills/system/wi-safe-git/SKILL.md",
+      "blob_sha": "15de6f0de79a3a972778d1f8d49a0c07eae978b3",
+      "size_bytes": 645,
+      "directory": "skills/system/wi-safe-git",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "skills/system/wi-zero-cost-guard/SKILL.md",
+      "blob_sha": "9ebadc2976c72393c7e775b212fe04df20460919",
+      "size_bytes": 568,
+      "directory": "skills/system/wi-zero-cost-guard",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "WI_ACCEPTANCE.md",
+      "blob_sha": "c22bbec7b5274c7afcc756a4ef1aabc9a5b8e88b",
+      "size_bytes": 836,
+      "directory": ".",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "WI_AGENT_SOCIETY.md",
+      "blob_sha": "d00445308f0dbb88b6731dbf62b94edca9061d35",
+      "size_bytes": 2666,
+      "directory": ".",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "WI_ARCHITECTURE.md",
+      "blob_sha": "577fc8eddf6092a94f29821f1008be6277b746bb",
+      "size_bytes": 1750,
+      "directory": ".",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "WI_CONNECTORS.md",
+      "blob_sha": "abf39fb4d0bf15005a30fe448809ca8de5e90018",
+      "size_bytes": 1758,
+      "directory": ".",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "WI_MASTER_BLUEPRINT.md",
+      "blob_sha": "c5ca38cbdd3611556309a515f29f0d1eb1c680c7",
+      "size_bytes": 1733,
+      "directory": ".",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "WI_MODELS_SKILLS.md",
+      "blob_sha": "4be6d649533dad4f1f58c70ed13ee7188810b3d9",
+      "size_bytes": 2161,
+      "directory": ".",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "WI_ROADMAP.md",
+      "blob_sha": "454385c736b450de3da2a0327497c0dabead4ef4",
+      "size_bytes": 724,
+      "directory": ".",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "WI_SECURITY.md",
+      "blob_sha": "c8027fd4f3f7dbe4c3c3725b205d6d1dec9b20cd",
+      "size_bytes": 1796,
+      "directory": ".",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    },
+    {
+      "path": "WORKING_AGREEMENT.md",
+      "blob_sha": "2d1625493f26ebb251b71ee2b1329e2309d162d5",
+      "size_bytes": 3015,
+      "directory": ".",
+      "authority_class": "UNCLASSIFIED",
+      "content_review": "PENDING"
+    }
+  ]
+}
