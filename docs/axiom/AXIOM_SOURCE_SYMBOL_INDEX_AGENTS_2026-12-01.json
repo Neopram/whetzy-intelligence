@@ -1,0 +1,283 @@
+{
+  "manifest_id": "AXIOM-SOURCE-SYMBOL-INDEX-AGENTS-CAREERS-2026-12-01",
+  "source_commit": "d9b7c076606086d26bfb819629fb058b9ece387a",
+  "method": "Static declaration/import scan; not a full Python AST or behavioral proof.",
+  "modules": [
+    {
+      "path": "src/wi/agent_operating_system.py",
+      "blob_sha": "c2c7e2dd2535f4ab8de5770f2a20504611e07bbc",
+      "size_bytes": 38185,
+      "lines": 771,
+      "class_count": 0,
+      "classes": [],
+      "function_count": 13,
+      "functions": [
+        "_canonical",
+        "_digest",
+        "_text",
+        "_timestamp",
+        "_positive_int",
+        "_reject_secrets",
+        "_skill_evidence",
+        "build_team_proposal",
+        "select_context_references",
+        "build_context_manifest",
+        "verify_context_manifest",
+        "build_mission_contract",
+        "text_list"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "re",
+        "datetime",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/agent_contribution_projection.py",
+      "blob_sha": "165fd88a97420ca86dc06d1c1bb86eaf3c0d14bc",
+      "size_bytes": 4140,
+      "lines": 65,
+      "class_count": 2,
+      "classes": [
+        "ContributionProjectionDenied",
+        "AgentContributionProjection"
+      ],
+      "function_count": 3,
+      "functions": [
+        "__init__",
+        "_owner",
+        "snapshot"
+      ],
+      "imports": [
+        "__future__",
+        "typing",
+        "datetime",
+        ".ledger"
+      ]
+    },
+    {
+      "path": "src/wi/agent_economy.py",
+      "blob_sha": "f7f3c92652868911f58e5cc19bc454b07ecdae15",
+      "size_bytes": 10277,
+      "lines": 216,
+      "class_count": 2,
+      "classes": [
+        "ContributionError",
+        "ContributionLedger"
+      ],
+      "function_count": 10,
+      "functions": [
+        "_now",
+        "_digest",
+        "__init__",
+        "_connect",
+        "_initialize",
+        "_event",
+        "submit",
+        "review",
+        "owner_approve",
+        "get"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "re",
+        "sqlite3",
+        "uuid",
+        "datetime",
+        "pathlib"
+      ]
+    },
+    {
+      "path": "src/wi/agent_economy_policies.py",
+      "blob_sha": "9f3e1c7efb4a55d70807768c7448fe7841b91f94",
+      "size_bytes": 8296,
+      "lines": 104,
+      "class_count": 2,
+      "classes": [
+        "AgentEconomyPolicyError",
+        "AgentEconomyPolicyRegistry"
+      ],
+      "function_count": 9,
+      "functions": [
+        "_now",
+        "_ref",
+        "__init__",
+        "_owner",
+        "create_policy",
+        "approve_for_simulation",
+        "suspend_policy",
+        "get_policy",
+        "list_policies"
+      ],
+      "imports": [
+        "__future__",
+        "json,sqlite3,uuid",
+        "datetime",
+        "pathlib",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/agent_reward_simulator.py",
+      "blob_sha": "2956860820eeef316fbc19c637c5ebc1592339f1",
+      "size_bytes": 5657,
+      "lines": 90,
+      "class_count": 2,
+      "classes": [
+        "AgentRewardSimulationError",
+        "AgentRewardSimulator"
+      ],
+      "function_count": 5,
+      "functions": [
+        "__init__",
+        "_allocate",
+        "simulate_with_policy",
+        "_gini",
+        "simulate"
+      ],
+      "imports": [
+        "__future__",
+        "typing",
+        ".agent_contribution_projection"
+      ]
+    },
+    {
+      "path": "src/wi/career.py",
+      "blob_sha": "10e56bf4c14f9bf6f2687923ae20720c52f015ff",
+      "size_bytes": 6839,
+      "lines": 107,
+      "class_count": 1,
+      "classes": [
+        "CareerService"
+      ],
+      "function_count": 6,
+      "functions": [
+        "__init__",
+        "_required",
+        "_validate_record",
+        "record",
+        "record_in_transaction",
+        "institutional_cv"
+      ],
+      "imports": [
+        "__future__",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ]
+    },
+    {
+      "path": "src/wi/leadership.py",
+      "blob_sha": "2e223299c5ee2b9d4b558e8b5152a82ad4a2f6e9",
+      "size_bytes": 2074,
+      "lines": 47,
+      "class_count": 1,
+      "classes": [
+        "LeadershipAssessment"
+      ],
+      "function_count": 1,
+      "functions": [
+        "assess_candidate"
+      ],
+      "imports": [
+        "__future__",
+        "dataclasses"
+      ]
+    },
+    {
+      "path": "src/wi/merit.py",
+      "blob_sha": "01d05b5e371191ce506e9f27e0d8c567d4e6e0b4",
+      "size_bytes": 5292,
+      "lines": 98,
+      "class_count": 1,
+      "classes": [
+        "MeritEngine"
+      ],
+      "function_count": 3,
+      "functions": [
+        "__init__",
+        "_rubric",
+        "assess"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ]
+    },
+    {
+      "path": "src/wi/succession.py",
+      "blob_sha": "a0b3d9e746a804f674530224bf36f22230d8fee4",
+      "size_bytes": 12509,
+      "lines": 215,
+      "class_count": 1,
+      "classes": [
+        "SuccessionRegistry"
+      ],
+      "function_count": 13,
+      "functions": [
+        "_connect",
+        "__init__",
+        "_assert_transaction",
+        "_get_role",
+        "create_role_in_transaction",
+        "create_role",
+        "add_candidate_in_transaction",
+        "add_candidate",
+        "assess_readiness_in_transaction",
+        "assess_readiness",
+        "appoint_successor_in_transaction",
+        "appoint_successor",
+        "get_role"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "sqlite3",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ]
+    },
+    {
+      "path": "src/wi/skill_candidates.py",
+      "blob_sha": "5230a63cb9c540f5f9ab8fda6cf52d914d88c085",
+      "size_bytes": 17023,
+      "lines": 271,
+      "class_count": 2,
+      "classes": [
+        "SkillCandidateDenied",
+        "SkillCandidateRegistry"
+      ],
+      "function_count": 10,
+      "functions": [
+        "_check_non_sensitive",
+        "__init__",
+        "_owner",
+        "_agent",
+        "_state",
+        "propose",
+        "report_evaluation",
+        "get",
+        "list_candidates",
+        "summary"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "re",
+        "sqlite3",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ]
+    }
+  ]
+}
