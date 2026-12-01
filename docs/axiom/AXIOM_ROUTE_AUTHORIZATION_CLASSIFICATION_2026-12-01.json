@@ -17,10 +17,8 @@
     "same_literal_path_used_by_both_methods": 29,
     "get_authorization_categories": {
       "PUBLIC_HEALTH": 1,
-      "OWNER_GLOBAL_GATE": 30,
       "AGENT": 9,
-      "OWNER": 94,
-      "REVIEW": 1
+      "OWNER": 125
     },
     "post_authorization_categories": {
       "DENY_405": 2,
@@ -52,7 +50,8 @@
       "GET owner-only exact set and namespace prefixes are distinct from /api/owner/* route-specific Owner handlers.",
       "87 POST Owner paths use explicit allowlist followed by shared _owner_token() gate; 60 additional Owner path patterns use route-specific Owner authorization; /api/owner/session is a separate bootstrap path.",
       "Some AQIL/wealth/finance routes impose FGT identity restrictions; this audit does not claim a precise FGT-only count.",
-      "Static path/method matches do not prove request/response schema compatibility, persistence, browser behavior or runtime success."
+      "Static path/method matches do not prove request/response schema compatibility, persistence, browser behavior or runtime success.",
+      "GET /api/executive/summary was manually traced at mission_control.py line 1995 and calls _owner_token(); it is therefore Owner-authenticated, not public."
     ]
   },
   "global_get_owner_gate": {
@@ -2119,8 +2118,10 @@
       "operators": [
         "EXACT"
       ],
-      "authorization_category": "REVIEW",
-      "auth_evidence": [],
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Route handler calls _owner_token(); reads Owner principal identity for authenticated summary"
+      ],
       "route_semantics": "EXACT_OR_SET_LITERAL"
     },
     {
