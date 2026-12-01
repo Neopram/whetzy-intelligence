@@ -1,0 +1,362 @@
+{
+  "manifest_id": "AXIOM-SOURCE-SYMBOL-INDEX-RUNTIME-02-2026-12-01",
+  "source_commit": "d9b7c076606086d26bfb819629fb058b9ece387a",
+  "method": "Static declaration/import scan; not a full Python AST or behavioral proof.",
+  "modules": [
+    {
+      "path": "src/wi/missions.py",
+      "blob_sha": "f84ef8d2db5540f2c7e44c9b37485a8d9f504e34",
+      "size_bytes": 11623,
+      "lines": 203,
+      "class_count": 2,
+      "classes": [
+        "Mission",
+        "MissionStore"
+      ],
+      "function_count": 9,
+      "functions": [
+        "__init__",
+        "_connect",
+        "_from_row",
+        "create",
+        "record_owner_approval_authenticated",
+        "record_owner_approval",
+        "_record_owner_approval_in_transaction",
+        "transition",
+        "get"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "sqlite3",
+        "dataclasses",
+        "pathlib",
+        ".ledger"
+      ],
+      "api_path_literals": []
+    },
+    {
+      "path": "src/wi/mission_plan_contract_bridge.py",
+      "blob_sha": "9ffd6d3a058e62e54f229b4be20a90d61b2c2478",
+      "size_bytes": 10262,
+      "lines": 189,
+      "class_count": 1,
+      "classes": [
+        "JarvisMissionPlanBridge"
+      ],
+      "function_count": 4,
+      "functions": [
+        "__init__",
+        "_max_antichain_width",
+        "augment",
+        "propose_plan"
+      ],
+      "imports": [
+        "__future__",
+        "typing",
+        ".agent_operating_system",
+        ".orchestration",
+        "pathlib"
+      ],
+      "api_path_literals": []
+    },
+    {
+      "path": "src/wi/jarvis_mission_contracts.py",
+      "blob_sha": "75ea610f63a945dbe344a2d3387633102b544ffb",
+      "size_bytes": 10727,
+      "lines": 188,
+      "class_count": 2,
+      "classes": [
+        "JarvisMissionContractError",
+        "JarvisMissionContractService"
+      ],
+      "function_count": 2,
+      "functions": [
+        "__init__",
+        "prepare"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "re",
+        "sqlite3",
+        "typing",
+        ".agent_operating_system",
+        ".ledger",
+        "pathlib"
+      ],
+      "api_path_literals": []
+    },
+    {
+      "path": "src/wi/mailbox.py",
+      "blob_sha": "279c17b2dfc5c5c5d0c804cb08f48e57e0391677",
+      "size_bytes": 40574,
+      "lines": 679,
+      "class_count": 2,
+      "classes": [
+        "MailboxError",
+        "AgentMailbox"
+      ],
+      "function_count": 29,
+      "functions": [
+        "_utc_now",
+        "_iso",
+        "_digest",
+        "__init__",
+        "_connect",
+        "_connection",
+        "_record_event",
+        "protection_ready",
+        "_require_protection",
+        "_encrypt_payload",
+        "_decrypt_payload",
+        "_enforce_rate_limit",
+        "_principal",
+        "_can_contact",
+        "send",
+        "_get",
+        "claim_next",
+        "defer",
+        "acknowledge_read",
+        "respond",
+        "list_inbox",
+        "list_outbox",
+        "_verify_owner",
+        "retention_preview_authenticated",
+        "retention_preview",
+        "retention_sweep_authenticated",
+        "retention_sweep",
+        "list_owner_outbox_authenticated",
+        "list_owner_outbox"
+      ],
+      "imports": [
+        "__future__",
+        "base64",
+        "hashlib",
+        "json",
+        "re",
+        "sqlite3",
+        "uuid",
+        "datetime",
+        "contextlib",
+        "pathlib",
+        "typing",
+        ".runtime"
+      ],
+      "api_path_literals": []
+    },
+    {
+      "path": "src/wi/mailbox_worker.py",
+      "blob_sha": "318af50a55ade6cc38935bafc0a8f1bfa86522b7",
+      "size_bytes": 9908,
+      "lines": 189,
+      "class_count": 2,
+      "classes": [
+        "AgentMailboxWorker",
+        "AgentMailboxProcessingSupervisor"
+      ],
+      "function_count": 8,
+      "functions": [
+        "__init__",
+        "process_one",
+        "__init__",
+        "status",
+        "start",
+        "_run",
+        "stop",
+        "wait_stopped"
+      ],
+      "imports": [
+        "__future__",
+        "typing",
+        "threading",
+        "time"
+      ],
+      "api_path_literals": []
+    },
+    {
+      "path": "src/wi/worker_supervisor.py",
+      "blob_sha": "b7b56d49fc973f16355df1c4ea5a94f89a895c12",
+      "size_bytes": 16345,
+      "lines": 272,
+      "class_count": 3,
+      "classes": [
+        "DurableWorkerHeartbeat",
+        "HeadquartersWorkerHeartbeat",
+        "WorkerSupervisor"
+      ],
+      "function_count": 16,
+      "functions": [
+        "__init__",
+        "__call__",
+        "recent",
+        "__init__",
+        "__call__",
+        "recent",
+        "__init__",
+        "_register_with_lifecycle",
+        "start",
+        "_background_entry",
+        "stop",
+        "wait_stopped",
+        "_notify",
+        "status",
+        "_run_once",
+        "run_until_stopped"
+      ],
+      "imports": [
+        "__future__",
+        "threading,time,sqlite3",
+        "pathlib",
+        ".ledger",
+        ".runtime",
+        "concurrent.futures",
+        "typing",
+        "hashlib"
+      ],
+      "api_path_literals": []
+    },
+    {
+      "path": "src/wi/runtime_supervisor.py",
+      "blob_sha": "51c0a5f4a5ea77b665c6bdccde20462c131db471",
+      "size_bytes": 18937,
+      "lines": 274,
+      "class_count": 1,
+      "classes": [
+        "RuntimeSupervisor"
+      ],
+      "function_count": 7,
+      "functions": [
+        "__init__",
+        "_persist_progress",
+        "run_once",
+        "_run_once_admitted",
+        "resolve_interrupted_authenticated",
+        "resolve_interrupted",
+        "recent_runs"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "re",
+        "sqlite3",
+        "contextlib",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ],
+      "api_path_literals": []
+    },
+    {
+      "path": "src/wi/runtime_operations.py",
+      "blob_sha": "ffc9ce7d8b77fe098cf058dae0f1f579b58ae332",
+      "size_bytes": 12272,
+      "lines": 220,
+      "class_count": 2,
+      "classes": [
+        "RuntimeOperationsError",
+        "RuntimeOperationsSupervisor"
+      ],
+      "function_count": 9,
+      "functions": [
+        "__init__",
+        "status",
+        "retention_preview",
+        "run_once",
+        "_retention_if_due",
+        "start",
+        "_run",
+        "stop",
+        "wait_stopped"
+      ],
+      "imports": [
+        "__future__",
+        "sqlite3",
+        "threading",
+        "time",
+        "datetime",
+        ".ledger"
+      ],
+      "api_path_literals": []
+    },
+    {
+      "path": "src/wi/operations.py",
+      "blob_sha": "833adb96090b8713df099d3e3d97c1a06ca9fc35",
+      "size_bytes": 11358,
+      "lines": 147,
+      "class_count": 1,
+      "classes": [
+        "OperationsStore"
+      ],
+      "function_count": 10,
+      "functions": [
+        "__init__",
+        "department_inventory",
+        "create_plan",
+        "visit",
+        "get_plan",
+        "list_plans",
+        "record_opportunity",
+        "get_opportunity",
+        "advance_opportunity",
+        "list_opportunities"
+      ],
+      "imports": [
+        "__future__",
+        "json,re,sqlite3",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ],
+      "api_path_literals": []
+    },
+    {
+      "path": "src/wi/resource_budgets.py",
+      "blob_sha": "e1b52654eeba83c6246c1c1ffd581cf035e6de5e",
+      "size_bytes": 53671,
+      "lines": 776,
+      "class_count": 2,
+      "classes": [
+        "ResourceBudgetDenied",
+        "ResourceBudgetLedger"
+      ],
+      "function_count": 22,
+      "functions": [
+        "_validate_period",
+        "__init__",
+        "set_limit_authenticated",
+        "set_limit",
+        "_scopes",
+        "reserve",
+        "reserve_auxiliary",
+        "settle_auxiliary",
+        "release_auxiliary",
+        "settle",
+        "set_alert_policy_authenticated",
+        "set_alert_policy",
+        "evaluate_alerts",
+        "record_provider_usage_evidence_authenticated",
+        "record_provider_usage_evidence",
+        "provider_usage_calibration",
+        "summary_authenticated",
+        "summary",
+        "list_outstanding",
+        "reconcile_reservation_authenticated",
+        "reconcile_reservation",
+        "release"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "sqlite3",
+        "datetime",
+        "pathlib",
+        "typing",
+        ".ledger",
+        "re"
+      ],
+      "api_path_literals": []
+    }
+  ]
+}
