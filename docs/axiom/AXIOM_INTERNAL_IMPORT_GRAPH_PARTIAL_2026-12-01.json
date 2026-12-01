@@ -1,1268 +1,1203 @@
 {
-  "manifest_id": "AXIOM-INTERNAL-IMPORT-GRAPH-PARTIAL-2026-12-01",
+  "manifest_id": "AXIOM-INTERNAL-IMPORT-GRAPH-2026-12-01",
   "source_commit": "d9b7c076606086d26bfb819629fb058b9ece387a",
-  "indexed_modules": 99,
-  "repository_modules": 147,
-  "indexed_internal_import_edges": 154,
-  "unresolved_relative_import_modules": [
-    {
-      "module": "accounting_chart_templates",
-      "callers": [
-        "src/wi/accounting_controls.py",
-        "src/wi/runtime_host.py"
-      ]
-    },
-    {
-      "module": "accounting_policy_registry",
-      "callers": [
-        "src/wi/accounting_controls.py",
-        "src/wi/runtime_host.py"
-      ]
-    },
-    {
-      "module": "profiles",
-      "callers": [
-        "src/wi/bootstrap.py",
-        "src/wi/runtime_host.py"
-      ]
-    },
-    {
-      "module": "commercial_evidence",
-      "callers": [
-        "src/wi/commercial_service.py",
-        "src/wi/runtime_host.py"
-      ]
-    },
-    {
-      "module": "experiment_governance",
-      "callers": [
-        "src/wi/commercial_service.py"
-      ]
-    },
-    {
-      "module": "founder_portfolio_snapshots",
-      "callers": [
-        "src/wi/founder_portfolio_reconciliation.py",
-        "src/wi/runtime_host.py"
-      ]
-    },
-    {
-      "module": "whetzy_stewardship",
-      "callers": [
-        "src/wi/mission_control.py"
-      ]
-    },
-    {
-      "module": "coordination",
-      "callers": [
-        "src/wi/mission_control.py"
-      ]
-    },
-    {
-      "module": "owner_coordination_bridge",
-      "callers": [
-        "src/wi/mission_control.py"
-      ]
-    },
-    {
-      "module": "provider_readiness",
-      "callers": [
-        "src/wi/mission_control.py"
-      ]
-    },
-    {
-      "module": "resource_telemetry",
-      "callers": [
-        "src/wi/mission_control.py"
-      ]
-    },
-    {
-      "module": "clearance",
-      "callers": [
-        "src/wi/mission_control.py",
-        "src/wi/mission_plan_dispatcher.py",
-        "src/wi/runtime_host.py",
-        "src/wi/runtime.py",
-        "src/wi/scheduler.py"
-      ]
-    },
-    {
-      "module": "policy",
-      "callers": [
-        "src/wi/mission_control.py",
-        "src/wi/runtime_host.py",
-        "src/wi/runtime.py"
-      ]
-    },
-    {
-      "module": "orchestration",
-      "callers": [
-        "src/wi/mission_plan_contract_bridge.py",
-        "src/wi/mission_plan_dispatcher.py"
-      ]
-    },
-    {
-      "module": "presence",
-      "callers": [
-        "src/wi/runtime_host.py"
-      ]
-    },
-    {
-      "module": "schedule_registry",
-      "callers": [
-        "src/wi/runtime_host.py"
-      ]
-    },
-    {
-      "module": "reconciliation",
-      "callers": [
-        "src/wi/runtime_host.py"
-      ]
-    },
-    {
-      "module": "artifact_vault",
-      "callers": [
-        "src/wi/runtime_host.py"
-      ]
-    },
-    {
-      "module": "read_only_pilot",
-      "callers": [
-        "src/wi/runtime_host.py"
-      ]
-    },
-    {
-      "module": "runtime_watchdog",
-      "callers": [
-        "src/wi/runtime_host.py"
-      ]
-    },
-    {
-      "module": "runtime_key_rotation",
-      "callers": [
-        "src/wi/runtime_host.py"
-      ]
-    },
-    {
-      "module": "review_authorities",
-      "callers": [
-        "src/wi/runtime_host.py"
-      ]
-    },
-    {
-      "module": "release_readiness",
-      "callers": [
-        "src/wi/runtime_host.py"
-      ]
-    },
-    {
-      "module": "commercial_catalog",
-      "callers": [
-        "src/wi/runtime_host.py"
-      ]
-    },
-    {
-      "module": "channel_governance",
-      "callers": [
-        "src/wi/runtime_host.py"
-      ]
-    },
-    {
-      "module": "subscription_operations",
-      "callers": [
-        "src/wi/runtime_host.py"
-      ]
-    },
-    {
-      "module": "customer_success",
-      "callers": [
-        "src/wi/runtime_host.py"
-      ]
-    },
-    {
-      "module": "contribution_integrity",
-      "callers": [
-        "src/wi/runtime_host.py"
-      ]
-    },
-    {
-      "module": "accounting_document_registry",
-      "callers": [
-        "src/wi/runtime_host.py"
-      ]
-    },
-    {
-      "module": "revenue_assurance",
-      "callers": [
-        "src/wi/runtime_host.py"
-      ]
-    },
-    {
-      "module": "commercial_workspace",
-      "callers": [
-        "src/wi/runtime_host.py"
-      ]
-    },
-    {
-      "module": "token_readiness_overview",
-      "callers": [
-        "src/wi/runtime_host.py"
-      ]
-    },
-    {
-      "module": "founder_portfolio_risk",
-      "callers": [
-        "src/wi/runtime_host.py"
-      ]
-    },
-    {
-      "module": "executive_telemetry",
-      "callers": [
-        "src/wi/runtime_host.py"
-      ]
-    },
-    {
-      "module": "executive_alerts",
-      "callers": [
-        "src/wi/runtime_host.py"
-      ]
-    },
-    {
-      "module": "external_notifications",
-      "callers": [
-        "src/wi/runtime_host.py"
-      ]
-    },
-    {
-      "module": "runtime_administration",
-      "callers": [
-        "src/wi/runtime_host.py"
-      ]
-    }
-  ],
-  "note": "Graph covers relative imports found by regex in 99 indexed modules and resolves target existence against the full 147-module exact-SHA manifest. It excludes absolute imports, TYPE_CHECKING/dynamic imports, runtime dependency injection, factories, reflection and behavior. Edge direction is importer -> imported module. No absent target among scanned relative imports was found; 48 modules still need symbol indexing.",
+  "modules": 147,
+  "relative_import_edges": 234,
+  "unresolved_relative_imports": [],
+  "missing_internal_modules": 0,
+  "note": "Relative import graph only. Edges were resolved against all 147 src/wi Python files indexed by exact blob SHA. This does not capture absolute imports, TYPE_CHECKING branches omitted by source scan, dynamic imports, runtime dependency injection, factories, reflection or behavioral control flow. A clean static relative-import target set does not establish runtime integration.",
   "edges": [
     {
-      "from": "academy",
-      "to": "career",
+      "from": "src/wi/__main__.py",
+      "to": "src/wi/cli.py",
+      "import": ".cli"
+    },
+    {
+      "from": "src/wi/academy.py",
+      "to": "src/wi/career.py",
       "import": ".career"
     },
     {
-      "from": "academy",
-      "to": "ledger",
+      "from": "src/wi/academy.py",
+      "to": "src/wi/ledger.py",
       "import": ".ledger"
     },
     {
-      "from": "accounting_controls",
-      "to": "accounting",
+      "from": "src/wi/accounting_chart_templates.py",
+      "to": "src/wi/accounting.py",
       "import": ".accounting"
     },
     {
-      "from": "accounting_controls",
-      "to": "accounting_chart_templates",
-      "import": ".accounting_chart_templates"
-    },
-    {
-      "from": "accounting_controls",
-      "to": "accounting_policy_registry",
+      "from": "src/wi/accounting_chart_templates.py",
+      "to": "src/wi/accounting_policy_registry.py",
       "import": ".accounting_policy_registry"
     },
     {
-      "from": "accounting_period_close",
-      "to": "accounting",
+      "from": "src/wi/accounting_controls.py",
+      "to": "src/wi/accounting.py",
       "import": ".accounting"
     },
     {
-      "from": "accounting_period_close",
-      "to": "accounting_controls",
+      "from": "src/wi/accounting_controls.py",
+      "to": "src/wi/accounting_chart_templates.py",
+      "import": ".accounting_chart_templates"
+    },
+    {
+      "from": "src/wi/accounting_controls.py",
+      "to": "src/wi/accounting_policy_registry.py",
+      "import": ".accounting_policy_registry"
+    },
+    {
+      "from": "src/wi/accounting_period_close.py",
+      "to": "src/wi/accounting.py",
+      "import": ".accounting"
+    },
+    {
+      "from": "src/wi/accounting_period_close.py",
+      "to": "src/wi/accounting_controls.py",
       "import": ".accounting_controls"
     },
     {
-      "from": "agent_contribution_projection",
-      "to": "ledger",
+      "from": "src/wi/agent_contribution_projection.py",
+      "to": "src/wi/ledger.py",
       "import": ".ledger"
     },
     {
-      "from": "agent_memory",
-      "to": "context_registry",
+      "from": "src/wi/agent_memory.py",
+      "to": "src/wi/context_registry.py",
       "import": ".context_registry"
     },
     {
-      "from": "agent_memory",
-      "to": "ledger",
+      "from": "src/wi/agent_memory.py",
+      "to": "src/wi/ledger.py",
       "import": ".ledger"
     },
     {
-      "from": "agent_reward_simulator",
-      "to": "agent_contribution_projection",
+      "from": "src/wi/agent_reward_simulator.py",
+      "to": "src/wi/agent_contribution_projection.py",
       "import": ".agent_contribution_projection"
     },
     {
-      "from": "asset_development",
-      "to": "asset_registry",
+      "from": "src/wi/artifact_vault.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
+    },
+    {
+      "from": "src/wi/asset_development.py",
+      "to": "src/wi/asset_registry.py",
       "import": ".asset_registry"
     },
     {
-      "from": "asset_lifecycle",
-      "to": "asset_development",
+      "from": "src/wi/asset_lifecycle.py",
+      "to": "src/wi/asset_development.py",
       "import": ".asset_development"
     },
     {
-      "from": "asset_lifecycle",
-      "to": "asset_registry",
+      "from": "src/wi/asset_lifecycle.py",
+      "to": "src/wi/asset_registry.py",
       "import": ".asset_registry"
     },
     {
-      "from": "asset_review",
-      "to": "asset_lifecycle",
+      "from": "src/wi/asset_review.py",
+      "to": "src/wi/asset_lifecycle.py",
       "import": ".asset_lifecycle"
     },
     {
-      "from": "bootstrap",
-      "to": "ledger",
+      "from": "src/wi/bootstrap.py",
+      "to": "src/wi/ledger.py",
       "import": ".ledger"
     },
     {
-      "from": "bootstrap",
-      "to": "profiles",
+      "from": "src/wi/bootstrap.py",
+      "to": "src/wi/profiles.py",
       "import": ".profiles"
     },
     {
-      "from": "career",
-      "to": "ledger",
+      "from": "src/wi/career.py",
+      "to": "src/wi/ledger.py",
       "import": ".ledger"
     },
     {
-      "from": "commercial_reconciliation",
-      "to": "accounting",
-      "import": ".accounting"
-    },
-    {
-      "from": "commercial_service",
-      "to": "commercial_evidence",
-      "import": ".commercial_evidence"
-    },
-    {
-      "from": "commercial_service",
-      "to": "experiment_governance",
-      "import": ".experiment_governance"
-    },
-    {
-      "from": "context_registry",
-      "to": "ledger",
+      "from": "src/wi/cli.py",
+      "to": "src/wi/ledger.py",
       "import": ".ledger"
     },
     {
-      "from": "continuity",
-      "to": "ledger",
-      "import": ".ledger"
-    },
-    {
-      "from": "decision_envelope",
-      "to": "ledger",
-      "import": ".ledger"
-    },
-    {
-      "from": "evolution_evaluator",
-      "to": "ledger",
-      "import": ".ledger"
-    },
-    {
-      "from": "executive_authority",
-      "to": "ledger",
-      "import": ".ledger"
-    },
-    {
-      "from": "executive_briefing",
-      "to": "ledger",
-      "import": ".ledger"
-    },
-    {
-      "from": "founder_portfolio_reconciliation",
-      "to": "founder_portfolio_snapshots",
-      "import": ".founder_portfolio_snapshots"
-    },
-    {
-      "from": "governance",
-      "to": "ledger",
-      "import": ".ledger"
-    },
-    {
-      "from": "institutional_governance",
-      "to": "ledger",
-      "import": ".ledger"
-    },
-    {
-      "from": "institutional",
-      "to": "ledger",
-      "import": ".ledger"
-    },
-    {
-      "from": "institutional",
-      "to": "decision_envelope",
-      "import": ".decision_envelope"
-    },
-    {
-      "from": "jarvis_mission_contracts",
-      "to": "agent_operating_system",
-      "import": ".agent_operating_system"
-    },
-    {
-      "from": "jarvis_mission_contracts",
-      "to": "ledger",
-      "import": ".ledger"
-    },
-    {
-      "from": "knowledge",
-      "to": "ledger",
-      "import": ".ledger"
-    },
-    {
-      "from": "knowledge",
-      "to": "owner_auth",
-      "import": ".owner_auth"
-    },
-    {
-      "from": "learning_memory",
-      "to": "ledger",
-      "import": ".ledger"
-    },
-    {
-      "from": "mailbox",
-      "to": "runtime",
-      "import": ".runtime"
-    },
-    {
-      "from": "merit",
-      "to": "ledger",
-      "import": ".ledger"
-    },
-    {
-      "from": "mission_control",
-      "to": "ledger",
-      "import": ".ledger"
-    },
-    {
-      "from": "mission_control",
-      "to": "continuity",
+      "from": "src/wi/cli.py",
+      "to": "src/wi/continuity.py",
       "import": ".continuity"
     },
     {
-      "from": "mission_control",
-      "to": "knowledge",
-      "import": ".knowledge"
-    },
-    {
-      "from": "mission_control",
-      "to": "context_registry",
-      "import": ".context_registry"
-    },
-    {
-      "from": "mission_control",
-      "to": "whetzy_stewardship",
-      "import": ".whetzy_stewardship"
-    },
-    {
-      "from": "mission_control",
-      "to": "operations",
-      "import": ".operations"
-    },
-    {
-      "from": "mission_control",
-      "to": "research_intelligence",
-      "import": ".research_intelligence"
-    },
-    {
-      "from": "mission_control",
-      "to": "coordination",
-      "import": ".coordination"
-    },
-    {
-      "from": "mission_control",
-      "to": "owner_coordination_bridge",
-      "import": ".owner_coordination_bridge"
-    },
-    {
-      "from": "mission_control",
-      "to": "jarvis_mission_contracts",
-      "import": ".jarvis_mission_contracts"
-    },
-    {
-      "from": "mission_control",
-      "to": "mission_plan_contract_bridge",
-      "import": ".mission_plan_contract_bridge"
-    },
-    {
-      "from": "mission_control",
-      "to": "owner_auth",
-      "import": ".owner_auth"
-    },
-    {
-      "from": "mission_control",
-      "to": "provider_readiness",
-      "import": ".provider_readiness"
-    },
-    {
-      "from": "mission_control",
-      "to": "competency_audit",
-      "import": ".competency_audit"
-    },
-    {
-      "from": "mission_control",
-      "to": "public_web_research",
-      "import": ".public_web_research"
-    },
-    {
-      "from": "mission_control",
-      "to": "learning_memory",
-      "import": ".learning_memory"
-    },
-    {
-      "from": "mission_control",
-      "to": "providers",
-      "import": ".providers"
-    },
-    {
-      "from": "mission_control",
-      "to": "resource_telemetry",
-      "import": ".resource_telemetry"
-    },
-    {
-      "from": "mission_control",
-      "to": "whetzy_integration_status",
-      "import": ".whetzy_integration_status"
-    },
-    {
-      "from": "mission_control",
-      "to": "clearance",
-      "import": ".clearance"
-    },
-    {
-      "from": "mission_control",
-      "to": "policy",
-      "import": ".policy"
-    },
-    {
-      "from": "mission_control",
-      "to": "runtime_host",
-      "import": ".runtime_host"
-    },
-    {
-      "from": "mission_plan_contract_bridge",
-      "to": "agent_operating_system",
-      "import": ".agent_operating_system"
-    },
-    {
-      "from": "mission_plan_contract_bridge",
-      "to": "orchestration",
-      "import": ".orchestration"
-    },
-    {
-      "from": "mission_plan_dispatcher",
-      "to": "ledger",
-      "import": ".ledger"
-    },
-    {
-      "from": "mission_plan_dispatcher",
-      "to": "orchestration",
-      "import": ".orchestration"
-    },
-    {
-      "from": "mission_plan_dispatcher",
-      "to": "clearance",
-      "import": ".clearance"
-    },
-    {
-      "from": "mission_plan_dispatcher",
-      "to": "scheduler",
-      "import": ".scheduler"
-    },
-    {
-      "from": "missions",
-      "to": "ledger",
-      "import": ".ledger"
-    },
-    {
-      "from": "model_probes",
-      "to": "ledger",
-      "import": ".ledger"
-    },
-    {
-      "from": "operations",
-      "to": "ledger",
-      "import": ".ledger"
-    },
-    {
-      "from": "opportunity_registry",
-      "to": "ledger",
-      "import": ".ledger"
-    },
-    {
-      "from": "owner_auth",
-      "to": "ledger",
-      "import": ".ledger"
-    },
-    {
-      "from": "prototype_dossier",
-      "to": "ledger",
-      "import": ".ledger"
-    },
-    {
-      "from": "public_web_research",
-      "to": "ledger",
-      "import": ".ledger"
-    },
-    {
-      "from": "public_web_research",
-      "to": "owner_auth",
-      "import": ".owner_auth"
-    },
-    {
-      "from": "reflections",
-      "to": "ledger",
-      "import": ".ledger"
-    },
-    {
-      "from": "research_intelligence",
-      "to": "ledger",
-      "import": ".ledger"
-    },
-    {
-      "from": "research_intelligence",
-      "to": "owner_auth",
-      "import": ".owner_auth"
-    },
-    {
-      "from": "resource_budgets",
-      "to": "ledger",
-      "import": ".ledger"
-    },
-    {
-      "from": "runtime_host",
-      "to": "ledger",
-      "import": ".ledger"
-    },
-    {
-      "from": "runtime_host",
-      "to": "presence",
-      "import": ".presence"
-    },
-    {
-      "from": "runtime_host",
-      "to": "missions",
-      "import": ".missions"
-    },
-    {
-      "from": "runtime_host",
-      "to": "scheduler",
-      "import": ".scheduler"
-    },
-    {
-      "from": "runtime_host",
-      "to": "mission_plan_dispatcher",
-      "import": ".mission_plan_dispatcher"
-    },
-    {
-      "from": "runtime_host",
-      "to": "policy",
-      "import": ".policy"
-    },
-    {
-      "from": "runtime_host",
-      "to": "clearance",
-      "import": ".clearance"
-    },
-    {
-      "from": "runtime_host",
-      "to": "model_gateway",
-      "import": ".model_gateway"
-    },
-    {
-      "from": "runtime_host",
-      "to": "runtime",
-      "import": ".runtime"
-    },
-    {
-      "from": "runtime_host",
-      "to": "providers",
-      "import": ".providers"
-    },
-    {
-      "from": "runtime_host",
-      "to": "profiles",
-      "import": ".profiles"
-    },
-    {
-      "from": "runtime_host",
-      "to": "agent_memory",
-      "import": ".agent_memory"
-    },
-    {
-      "from": "runtime_host",
-      "to": "skill_candidates",
-      "import": ".skill_candidates"
-    },
-    {
-      "from": "runtime_host",
-      "to": "reflections",
-      "import": ".reflections"
-    },
-    {
-      "from": "runtime_host",
-      "to": "evolution_evaluator",
-      "import": ".evolution_evaluator"
-    },
-    {
-      "from": "runtime_host",
-      "to": "career",
-      "import": ".career"
-    },
-    {
-      "from": "runtime_host",
-      "to": "merit",
-      "import": ".merit"
-    },
-    {
-      "from": "runtime_host",
-      "to": "succession",
-      "import": ".succession"
-    },
-    {
-      "from": "runtime_host",
-      "to": "academy",
-      "import": ".academy"
-    },
-    {
-      "from": "runtime_host",
-      "to": "training",
-      "import": ".training"
-    },
-    {
-      "from": "runtime_host",
-      "to": "model_probes",
-      "import": ".model_probes"
-    },
-    {
-      "from": "runtime_host",
-      "to": "mailbox",
-      "import": ".mailbox"
-    },
-    {
-      "from": "runtime_host",
-      "to": "mailbox_worker",
-      "import": ".mailbox_worker"
-    },
-    {
-      "from": "runtime_host",
-      "to": "asset_registry",
-      "import": ".asset_registry"
-    },
-    {
-      "from": "runtime_host",
-      "to": "commercial_evidence",
-      "import": ".commercial_evidence"
-    },
-    {
-      "from": "runtime_host",
-      "to": "commercial_service",
-      "import": ".commercial_service"
-    },
-    {
-      "from": "runtime_host",
-      "to": "opportunity_registry",
-      "import": ".opportunity_registry"
-    },
-    {
-      "from": "runtime_host",
-      "to": "runtime_supervisor",
-      "import": ".runtime_supervisor"
-    },
-    {
-      "from": "runtime_host",
-      "to": "worker_supervisor",
-      "import": ".worker_supervisor"
-    },
-    {
-      "from": "runtime_host",
-      "to": "schedule_registry",
-      "import": ".schedule_registry"
-    },
-    {
-      "from": "runtime_host",
-      "to": "resource_budgets",
-      "import": ".resource_budgets"
-    },
-    {
-      "from": "runtime_host",
-      "to": "reconciliation",
-      "import": ".reconciliation"
-    },
-    {
-      "from": "runtime_host",
-      "to": "context_registry",
-      "import": ".context_registry"
-    },
-    {
-      "from": "runtime_host",
-      "to": "artifact_vault",
-      "import": ".artifact_vault"
-    },
-    {
-      "from": "runtime_host",
-      "to": "read_only_pilot",
-      "import": ".read_only_pilot"
-    },
-    {
-      "from": "runtime_host",
-      "to": "runtime_watchdog",
-      "import": ".runtime_watchdog"
-    },
-    {
-      "from": "runtime_host",
-      "to": "runtime_operations",
-      "import": ".runtime_operations"
-    },
-    {
-      "from": "runtime_host",
-      "to": "runtime_key_rotation",
-      "import": ".runtime_key_rotation"
-    },
-    {
-      "from": "runtime_host",
-      "to": "venture",
-      "import": ".venture"
-    },
-    {
-      "from": "runtime_host",
-      "to": "prototype_dossier",
-      "import": ".prototype_dossier"
-    },
-    {
-      "from": "runtime_host",
-      "to": "venture_asset_intake",
-      "import": ".venture_asset_intake"
-    },
-    {
-      "from": "runtime_host",
-      "to": "asset_development",
-      "import": ".asset_development"
-    },
-    {
-      "from": "runtime_host",
-      "to": "asset_lifecycle",
-      "import": ".asset_lifecycle"
-    },
-    {
-      "from": "runtime_host",
-      "to": "asset_review",
-      "import": ".asset_review"
-    },
-    {
-      "from": "runtime_host",
-      "to": "review_authorities",
-      "import": ".review_authorities"
-    },
-    {
-      "from": "runtime_host",
-      "to": "institutional",
-      "import": ".institutional"
-    },
-    {
-      "from": "runtime_host",
-      "to": "release_readiness",
-      "import": ".release_readiness"
-    },
-    {
-      "from": "runtime_host",
-      "to": "commercial_catalog",
-      "import": ".commercial_catalog"
-    },
-    {
-      "from": "runtime_host",
-      "to": "commercial_orders",
-      "import": ".commercial_orders"
-    },
-    {
-      "from": "runtime_host",
-      "to": "channel_governance",
-      "import": ".channel_governance"
-    },
-    {
-      "from": "runtime_host",
-      "to": "subscription_operations",
-      "import": ".subscription_operations"
-    },
-    {
-      "from": "runtime_host",
-      "to": "customer_success",
-      "import": ".customer_success"
-    },
-    {
-      "from": "runtime_host",
-      "to": "external_provider_registry",
-      "import": ".external_provider_registry"
-    },
-    {
-      "from": "runtime_host",
-      "to": "marketplace_job_contracts",
-      "import": ".marketplace_job_contracts"
-    },
-    {
-      "from": "runtime_host",
-      "to": "marketplace_deliverable_assurance",
-      "import": ".marketplace_deliverable_assurance"
-    },
-    {
-      "from": "runtime_host",
-      "to": "agent_contribution_projection",
-      "import": ".agent_contribution_projection"
-    },
-    {
-      "from": "runtime_host",
-      "to": "contribution_integrity",
-      "import": ".contribution_integrity"
-    },
-    {
-      "from": "runtime_host",
-      "to": "agent_reward_simulator",
-      "import": ".agent_reward_simulator"
-    },
-    {
-      "from": "runtime_host",
-      "to": "agent_economy_policies",
-      "import": ".agent_economy_policies"
-    },
-    {
-      "from": "runtime_host",
-      "to": "accounting_policy_registry",
-      "import": ".accounting_policy_registry"
-    },
-    {
-      "from": "runtime_host",
-      "to": "accounting_chart_templates",
-      "import": ".accounting_chart_templates"
-    },
-    {
-      "from": "runtime_host",
-      "to": "accounting_controls",
-      "import": ".accounting_controls"
-    },
-    {
-      "from": "runtime_host",
-      "to": "financial_operations_workspace",
-      "import": ".financial_operations_workspace"
-    },
-    {
-      "from": "runtime_host",
-      "to": "treasury_compartments",
-      "import": ".treasury_compartments"
-    },
-    {
-      "from": "runtime_host",
-      "to": "cash_flow_forecast",
-      "import": ".cash_flow_forecast"
-    },
-    {
-      "from": "runtime_host",
-      "to": "tax_obligations",
-      "import": ".tax_obligations"
-    },
-    {
-      "from": "runtime_host",
-      "to": "accounting_period_close",
-      "import": ".accounting_period_close"
-    },
-    {
-      "from": "runtime_host",
-      "to": "financial_recovery",
-      "import": ".financial_recovery"
-    },
-    {
-      "from": "runtime_host",
-      "to": "accounting_document_registry",
-      "import": ".accounting_document_registry"
-    },
-    {
-      "from": "runtime_host",
-      "to": "revenue_assurance",
-      "import": ".revenue_assurance"
-    },
-    {
-      "from": "runtime_host",
-      "to": "accounting",
+      "from": "src/wi/commercial_reconciliation.py",
+      "to": "src/wi/accounting.py",
       "import": ".accounting"
     },
     {
-      "from": "runtime_host",
-      "to": "commercial_reconciliation",
-      "import": ".commercial_reconciliation"
+      "from": "src/wi/commercial_service.py",
+      "to": "src/wi/commercial_evidence.py",
+      "import": ".commercial_evidence"
     },
     {
-      "from": "runtime_host",
-      "to": "commercial_workspace",
-      "import": ".commercial_workspace"
+      "from": "src/wi/commercial_service.py",
+      "to": "src/wi/experiment_governance.py",
+      "import": ".experiment_governance"
     },
     {
-      "from": "runtime_host",
-      "to": "business_studio",
-      "import": ".business_studio"
+      "from": "src/wi/context_registry.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
     },
     {
-      "from": "runtime_host",
-      "to": "venture_studio",
-      "import": ".venture_studio"
+      "from": "src/wi/continuity.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
     },
     {
-      "from": "runtime_host",
-      "to": "institutional_governance",
-      "import": ".institutional_governance"
+      "from": "src/wi/contribution_integrity.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
     },
     {
-      "from": "runtime_host",
-      "to": "token_readiness",
-      "import": ".token_readiness"
+      "from": "src/wi/coordination.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
     },
     {
-      "from": "runtime_host",
-      "to": "tokenomics_scenarios",
-      "import": ".tokenomics_scenarios"
+      "from": "src/wi/decision_envelope.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
     },
     {
-      "from": "runtime_host",
-      "to": "token_contract_specs",
-      "import": ".token_contract_specs"
+      "from": "src/wi/evolution_evaluator.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
     },
     {
-      "from": "runtime_host",
-      "to": "token_readiness_reviews",
-      "import": ".token_readiness_reviews"
+      "from": "src/wi/executive_alerts.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
     },
     {
-      "from": "runtime_host",
-      "to": "token_participation",
-      "import": ".token_participation"
+      "from": "src/wi/executive_authority.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
     },
     {
-      "from": "runtime_host",
-      "to": "token_paper_market",
-      "import": ".token_paper_market"
+      "from": "src/wi/executive_briefing.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
     },
     {
-      "from": "runtime_host",
-      "to": "token_disclosures",
-      "import": ".token_disclosures"
+      "from": "src/wi/executive_telemetry.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
     },
     {
-      "from": "runtime_host",
-      "to": "token_readiness_overview",
-      "import": ".token_readiness_overview"
+      "from": "src/wi/experiment_governance.py",
+      "to": "src/wi/commercial_evidence.py",
+      "import": ".commercial_evidence"
     },
     {
-      "from": "runtime_host",
-      "to": "founder_wealth_boundary",
-      "import": ".founder_wealth_boundary"
+      "from": "src/wi/external_notifications.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
     },
     {
-      "from": "runtime_host",
-      "to": "founder_portfolio_snapshots",
+      "from": "src/wi/founder_portfolio_reconciliation.py",
+      "to": "src/wi/founder_portfolio_snapshots.py",
       "import": ".founder_portfolio_snapshots"
     },
     {
-      "from": "runtime_host",
-      "to": "founder_portfolio_reconciliation",
+      "from": "src/wi/founder_portfolio_risk.py",
+      "to": "src/wi/founder_portfolio_reconciliation.py",
       "import": ".founder_portfolio_reconciliation"
     },
     {
-      "from": "runtime_host",
-      "to": "founder_portfolio_risk",
-      "import": ".founder_portfolio_risk"
-    },
-    {
-      "from": "runtime_host",
-      "to": "institutional_market_data",
-      "import": ".institutional_market_data"
-    },
-    {
-      "from": "runtime_host",
-      "to": "aqil_experiment_registry",
-      "import": ".aqil_experiment_registry"
-    },
-    {
-      "from": "runtime_host",
-      "to": "aqil_research_pipeline",
-      "import": ".aqil_research_pipeline"
-    },
-    {
-      "from": "runtime_host",
-      "to": "aqil_paper_portfolio",
-      "import": ".aqil_paper_portfolio"
-    },
-    {
-      "from": "runtime_host",
-      "to": "aqil_risk_governance",
-      "import": ".aqil_risk_governance"
-    },
-    {
-      "from": "runtime_host",
-      "to": "executive_authority",
-      "import": ".executive_authority"
-    },
-    {
-      "from": "runtime_host",
-      "to": "executive_telemetry",
-      "import": ".executive_telemetry"
-    },
-    {
-      "from": "runtime_host",
-      "to": "executive_alerts",
-      "import": ".executive_alerts"
-    },
-    {
-      "from": "runtime_host",
-      "to": "executive_briefing",
-      "import": ".executive_briefing"
-    },
-    {
-      "from": "runtime_host",
-      "to": "external_notifications",
-      "import": ".external_notifications"
-    },
-    {
-      "from": "runtime_host",
-      "to": "runtime_administration",
-      "import": ".runtime_administration"
-    },
-    {
-      "from": "runtime_host",
-      "to": "whetzy_gateway",
-      "import": ".whetzy_gateway"
-    },
-    {
-      "from": "runtime_host",
-      "to": "whetzy_github_reader",
-      "import": ".whetzy_github_reader"
-    },
-    {
-      "from": "runtime_host",
-      "to": "windows_dpapi",
-      "import": ".windows_dpapi"
-    },
-    {
-      "from": "runtime_operations",
-      "to": "ledger",
+      "from": "src/wi/governance.py",
+      "to": "src/wi/ledger.py",
       "import": ".ledger"
     },
     {
-      "from": "runtime_supervisor",
-      "to": "ledger",
+      "from": "src/wi/institutional_governance.py",
+      "to": "src/wi/ledger.py",
       "import": ".ledger"
     },
     {
-      "from": "runtime",
-      "to": "ledger",
+      "from": "src/wi/institutional.py",
+      "to": "src/wi/ledger.py",
       "import": ".ledger"
     },
     {
-      "from": "runtime",
-      "to": "missions",
-      "import": ".missions"
+      "from": "src/wi/institutional.py",
+      "to": "src/wi/decision_envelope.py",
+      "import": ".decision_envelope"
     },
     {
-      "from": "runtime",
-      "to": "scheduler",
-      "import": ".scheduler"
-    },
-    {
-      "from": "runtime",
-      "to": "policy",
-      "import": ".policy"
-    },
-    {
-      "from": "runtime",
-      "to": "clearance",
-      "import": ".clearance"
-    },
-    {
-      "from": "runtime",
-      "to": "model_gateway",
-      "import": ".model_gateway"
-    },
-    {
-      "from": "runtime",
-      "to": "agent_operating_system",
+      "from": "src/wi/jarvis_mission_contracts.py",
+      "to": "src/wi/agent_operating_system.py",
       "import": ".agent_operating_system"
     },
     {
-      "from": "scheduler",
-      "to": "ledger",
+      "from": "src/wi/jarvis_mission_contracts.py",
+      "to": "src/wi/ledger.py",
       "import": ".ledger"
     },
     {
-      "from": "scheduler",
-      "to": "missions",
-      "import": ".missions"
+      "from": "src/wi/knowledge.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
     },
     {
-      "from": "scheduler",
-      "to": "clearance",
+      "from": "src/wi/knowledge.py",
+      "to": "src/wi/owner_auth.py",
+      "import": ".owner_auth"
+    },
+    {
+      "from": "src/wi/learning_memory.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
+    },
+    {
+      "from": "src/wi/mailbox.py",
+      "to": "src/wi/runtime.py",
+      "import": ".runtime"
+    },
+    {
+      "from": "src/wi/merit.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
+    },
+    {
+      "from": "src/wi/mission_control.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
+    },
+    {
+      "from": "src/wi/mission_control.py",
+      "to": "src/wi/continuity.py",
+      "import": ".continuity"
+    },
+    {
+      "from": "src/wi/mission_control.py",
+      "to": "src/wi/knowledge.py",
+      "import": ".knowledge"
+    },
+    {
+      "from": "src/wi/mission_control.py",
+      "to": "src/wi/context_registry.py",
+      "import": ".context_registry"
+    },
+    {
+      "from": "src/wi/mission_control.py",
+      "to": "src/wi/whetzy_stewardship.py",
+      "import": ".whetzy_stewardship"
+    },
+    {
+      "from": "src/wi/mission_control.py",
+      "to": "src/wi/operations.py",
+      "import": ".operations"
+    },
+    {
+      "from": "src/wi/mission_control.py",
+      "to": "src/wi/research_intelligence.py",
+      "import": ".research_intelligence"
+    },
+    {
+      "from": "src/wi/mission_control.py",
+      "to": "src/wi/coordination.py",
+      "import": ".coordination"
+    },
+    {
+      "from": "src/wi/mission_control.py",
+      "to": "src/wi/owner_coordination_bridge.py",
+      "import": ".owner_coordination_bridge"
+    },
+    {
+      "from": "src/wi/mission_control.py",
+      "to": "src/wi/jarvis_mission_contracts.py",
+      "import": ".jarvis_mission_contracts"
+    },
+    {
+      "from": "src/wi/mission_control.py",
+      "to": "src/wi/mission_plan_contract_bridge.py",
+      "import": ".mission_plan_contract_bridge"
+    },
+    {
+      "from": "src/wi/mission_control.py",
+      "to": "src/wi/owner_auth.py",
+      "import": ".owner_auth"
+    },
+    {
+      "from": "src/wi/mission_control.py",
+      "to": "src/wi/provider_readiness.py",
+      "import": ".provider_readiness"
+    },
+    {
+      "from": "src/wi/mission_control.py",
+      "to": "src/wi/competency_audit.py",
+      "import": ".competency_audit"
+    },
+    {
+      "from": "src/wi/mission_control.py",
+      "to": "src/wi/public_web_research.py",
+      "import": ".public_web_research"
+    },
+    {
+      "from": "src/wi/mission_control.py",
+      "to": "src/wi/learning_memory.py",
+      "import": ".learning_memory"
+    },
+    {
+      "from": "src/wi/mission_control.py",
+      "to": "src/wi/providers.py",
+      "import": ".providers"
+    },
+    {
+      "from": "src/wi/mission_control.py",
+      "to": "src/wi/resource_telemetry.py",
+      "import": ".resource_telemetry"
+    },
+    {
+      "from": "src/wi/mission_control.py",
+      "to": "src/wi/whetzy_integration_status.py",
+      "import": ".whetzy_integration_status"
+    },
+    {
+      "from": "src/wi/mission_control.py",
+      "to": "src/wi/clearance.py",
       "import": ".clearance"
     },
     {
-      "from": "skill_candidates",
-      "to": "ledger",
+      "from": "src/wi/mission_control.py",
+      "to": "src/wi/policy.py",
+      "import": ".policy"
+    },
+    {
+      "from": "src/wi/mission_control.py",
+      "to": "src/wi/runtime_host.py",
+      "import": ".runtime_host"
+    },
+    {
+      "from": "src/wi/mission_plan_contract_bridge.py",
+      "to": "src/wi/agent_operating_system.py",
+      "import": ".agent_operating_system"
+    },
+    {
+      "from": "src/wi/mission_plan_contract_bridge.py",
+      "to": "src/wi/orchestration.py",
+      "import": ".orchestration"
+    },
+    {
+      "from": "src/wi/mission_plan_dispatcher.py",
+      "to": "src/wi/ledger.py",
       "import": ".ledger"
     },
     {
-      "from": "succession",
-      "to": "ledger",
+      "from": "src/wi/mission_plan_dispatcher.py",
+      "to": "src/wi/orchestration.py",
+      "import": ".orchestration"
+    },
+    {
+      "from": "src/wi/mission_plan_dispatcher.py",
+      "to": "src/wi/clearance.py",
+      "import": ".clearance"
+    },
+    {
+      "from": "src/wi/mission_plan_dispatcher.py",
+      "to": "src/wi/scheduler.py",
+      "import": ".scheduler"
+    },
+    {
+      "from": "src/wi/missions.py",
+      "to": "src/wi/ledger.py",
       "import": ".ledger"
     },
     {
-      "from": "training",
-      "to": "ledger",
+      "from": "src/wi/model_probes.py",
+      "to": "src/wi/ledger.py",
       "import": ".ledger"
     },
     {
-      "from": "venture_asset_intake",
-      "to": "asset_registry",
+      "from": "src/wi/operations.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
+    },
+    {
+      "from": "src/wi/opportunity_registry.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
+    },
+    {
+      "from": "src/wi/orchestration.py",
+      "to": "src/wi/clearance.py",
+      "import": ".clearance"
+    },
+    {
+      "from": "src/wi/owner_auth.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
+    },
+    {
+      "from": "src/wi/owner_channel.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
+    },
+    {
+      "from": "src/wi/presence.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
+    },
+    {
+      "from": "src/wi/profiles.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
+    },
+    {
+      "from": "src/wi/prototype_dossier.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
+    },
+    {
+      "from": "src/wi/public_web_research.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
+    },
+    {
+      "from": "src/wi/public_web_research.py",
+      "to": "src/wi/owner_auth.py",
+      "import": ".owner_auth"
+    },
+    {
+      "from": "src/wi/pulse.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
+    },
+    {
+      "from": "src/wi/read_only_pilot.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
+    },
+    {
+      "from": "src/wi/reconciliation.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
+    },
+    {
+      "from": "src/wi/reflections.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
+    },
+    {
+      "from": "src/wi/release_readiness.py",
+      "to": "src/wi/asset_lifecycle.py",
+      "import": ".asset_lifecycle"
+    },
+    {
+      "from": "src/wi/release_readiness.py",
+      "to": "src/wi/asset_review.py",
+      "import": ".asset_review"
+    },
+    {
+      "from": "src/wi/release_readiness.py",
+      "to": "src/wi/runtime.py",
+      "import": ".runtime"
+    },
+    {
+      "from": "src/wi/research_intelligence.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
+    },
+    {
+      "from": "src/wi/research_intelligence.py",
+      "to": "src/wi/owner_auth.py",
+      "import": ".owner_auth"
+    },
+    {
+      "from": "src/wi/resource_budgets.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
+    },
+    {
+      "from": "src/wi/review_authorities.py",
+      "to": "src/wi/asset_review.py",
+      "import": ".asset_review"
+    },
+    {
+      "from": "src/wi/runtime_administration.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/presence.py",
+      "import": ".presence"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/missions.py",
+      "import": ".missions"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/scheduler.py",
+      "import": ".scheduler"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/mission_plan_dispatcher.py",
+      "import": ".mission_plan_dispatcher"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/policy.py",
+      "import": ".policy"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/clearance.py",
+      "import": ".clearance"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/model_gateway.py",
+      "import": ".model_gateway"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/runtime.py",
+      "import": ".runtime"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/providers.py",
+      "import": ".providers"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/profiles.py",
+      "import": ".profiles"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/agent_memory.py",
+      "import": ".agent_memory"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/skill_candidates.py",
+      "import": ".skill_candidates"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/reflections.py",
+      "import": ".reflections"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/evolution_evaluator.py",
+      "import": ".evolution_evaluator"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/career.py",
+      "import": ".career"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/merit.py",
+      "import": ".merit"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/succession.py",
+      "import": ".succession"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/academy.py",
+      "import": ".academy"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/training.py",
+      "import": ".training"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/model_probes.py",
+      "import": ".model_probes"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/mailbox.py",
+      "import": ".mailbox"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/mailbox_worker.py",
+      "import": ".mailbox_worker"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/asset_registry.py",
       "import": ".asset_registry"
     },
     {
-      "from": "venture_asset_intake",
-      "to": "venture",
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/commercial_evidence.py",
+      "import": ".commercial_evidence"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/commercial_service.py",
+      "import": ".commercial_service"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/opportunity_registry.py",
+      "import": ".opportunity_registry"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/runtime_supervisor.py",
+      "import": ".runtime_supervisor"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/worker_supervisor.py",
+      "import": ".worker_supervisor"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/schedule_registry.py",
+      "import": ".schedule_registry"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/resource_budgets.py",
+      "import": ".resource_budgets"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/reconciliation.py",
+      "import": ".reconciliation"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/context_registry.py",
+      "import": ".context_registry"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/artifact_vault.py",
+      "import": ".artifact_vault"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/read_only_pilot.py",
+      "import": ".read_only_pilot"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/runtime_watchdog.py",
+      "import": ".runtime_watchdog"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/runtime_operations.py",
+      "import": ".runtime_operations"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/runtime_key_rotation.py",
+      "import": ".runtime_key_rotation"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/venture.py",
       "import": ".venture"
     },
     {
-      "from": "venture",
-      "to": "ledger",
-      "import": ".ledger"
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/prototype_dossier.py",
+      "import": ".prototype_dossier"
     },
     {
-      "from": "whetzy_gateway",
-      "to": "ledger",
-      "import": ".ledger"
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/venture_asset_intake.py",
+      "import": ".venture_asset_intake"
     },
     {
-      "from": "whetzy_github_reader",
-      "to": "whetzy_gateway",
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/asset_development.py",
+      "import": ".asset_development"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/asset_lifecycle.py",
+      "import": ".asset_lifecycle"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/asset_review.py",
+      "import": ".asset_review"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/review_authorities.py",
+      "import": ".review_authorities"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/institutional.py",
+      "import": ".institutional"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/release_readiness.py",
+      "import": ".release_readiness"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/commercial_catalog.py",
+      "import": ".commercial_catalog"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/commercial_orders.py",
+      "import": ".commercial_orders"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/channel_governance.py",
+      "import": ".channel_governance"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/subscription_operations.py",
+      "import": ".subscription_operations"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/customer_success.py",
+      "import": ".customer_success"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/external_provider_registry.py",
+      "import": ".external_provider_registry"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/marketplace_job_contracts.py",
+      "import": ".marketplace_job_contracts"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/marketplace_deliverable_assurance.py",
+      "import": ".marketplace_deliverable_assurance"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/agent_contribution_projection.py",
+      "import": ".agent_contribution_projection"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/contribution_integrity.py",
+      "import": ".contribution_integrity"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/agent_reward_simulator.py",
+      "import": ".agent_reward_simulator"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/agent_economy_policies.py",
+      "import": ".agent_economy_policies"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/accounting_policy_registry.py",
+      "import": ".accounting_policy_registry"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/accounting_chart_templates.py",
+      "import": ".accounting_chart_templates"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/accounting_controls.py",
+      "import": ".accounting_controls"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/financial_operations_workspace.py",
+      "import": ".financial_operations_workspace"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/treasury_compartments.py",
+      "import": ".treasury_compartments"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/cash_flow_forecast.py",
+      "import": ".cash_flow_forecast"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/tax_obligations.py",
+      "import": ".tax_obligations"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/accounting_period_close.py",
+      "import": ".accounting_period_close"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/financial_recovery.py",
+      "import": ".financial_recovery"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/accounting_document_registry.py",
+      "import": ".accounting_document_registry"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/revenue_assurance.py",
+      "import": ".revenue_assurance"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/accounting.py",
+      "import": ".accounting"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/commercial_reconciliation.py",
+      "import": ".commercial_reconciliation"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/commercial_workspace.py",
+      "import": ".commercial_workspace"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/business_studio.py",
+      "import": ".business_studio"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/venture_studio.py",
+      "import": ".venture_studio"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/institutional_governance.py",
+      "import": ".institutional_governance"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/token_readiness.py",
+      "import": ".token_readiness"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/tokenomics_scenarios.py",
+      "import": ".tokenomics_scenarios"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/token_contract_specs.py",
+      "import": ".token_contract_specs"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/token_readiness_reviews.py",
+      "import": ".token_readiness_reviews"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/token_participation.py",
+      "import": ".token_participation"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/token_paper_market.py",
+      "import": ".token_paper_market"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/token_disclosures.py",
+      "import": ".token_disclosures"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/token_readiness_overview.py",
+      "import": ".token_readiness_overview"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/founder_wealth_boundary.py",
+      "import": ".founder_wealth_boundary"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/founder_portfolio_snapshots.py",
+      "import": ".founder_portfolio_snapshots"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/founder_portfolio_reconciliation.py",
+      "import": ".founder_portfolio_reconciliation"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/founder_portfolio_risk.py",
+      "import": ".founder_portfolio_risk"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/institutional_market_data.py",
+      "import": ".institutional_market_data"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/aqil_experiment_registry.py",
+      "import": ".aqil_experiment_registry"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/aqil_research_pipeline.py",
+      "import": ".aqil_research_pipeline"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/aqil_paper_portfolio.py",
+      "import": ".aqil_paper_portfolio"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/aqil_risk_governance.py",
+      "import": ".aqil_risk_governance"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/executive_authority.py",
+      "import": ".executive_authority"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/executive_telemetry.py",
+      "import": ".executive_telemetry"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/executive_alerts.py",
+      "import": ".executive_alerts"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/executive_briefing.py",
+      "import": ".executive_briefing"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/external_notifications.py",
+      "import": ".external_notifications"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/runtime_administration.py",
+      "import": ".runtime_administration"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/whetzy_gateway.py",
       "import": ".whetzy_gateway"
     },
     {
-      "from": "worker_supervisor",
-      "to": "ledger",
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/whetzy_github_reader.py",
+      "import": ".whetzy_github_reader"
+    },
+    {
+      "from": "src/wi/runtime_host.py",
+      "to": "src/wi/windows_dpapi.py",
+      "import": ".windows_dpapi"
+    },
+    {
+      "from": "src/wi/runtime_key_rotation.py",
+      "to": "src/wi/ledger.py",
       "import": ".ledger"
     },
     {
-      "from": "worker_supervisor",
-      "to": "runtime",
+      "from": "src/wi/runtime_operations.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
+    },
+    {
+      "from": "src/wi/runtime_service_runner.py",
+      "to": "src/wi/runtime_host.py",
+      "import": ".runtime_host"
+    },
+    {
+      "from": "src/wi/runtime_supervisor.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
+    },
+    {
+      "from": "src/wi/runtime_watchdog.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
+    },
+    {
+      "from": "src/wi/runtime.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
+    },
+    {
+      "from": "src/wi/runtime.py",
+      "to": "src/wi/missions.py",
+      "import": ".missions"
+    },
+    {
+      "from": "src/wi/runtime.py",
+      "to": "src/wi/scheduler.py",
+      "import": ".scheduler"
+    },
+    {
+      "from": "src/wi/runtime.py",
+      "to": "src/wi/policy.py",
+      "import": ".policy"
+    },
+    {
+      "from": "src/wi/runtime.py",
+      "to": "src/wi/clearance.py",
+      "import": ".clearance"
+    },
+    {
+      "from": "src/wi/runtime.py",
+      "to": "src/wi/model_gateway.py",
+      "import": ".model_gateway"
+    },
+    {
+      "from": "src/wi/runtime.py",
+      "to": "src/wi/agent_operating_system.py",
+      "import": ".agent_operating_system"
+    },
+    {
+      "from": "src/wi/schedule_registry.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
+    },
+    {
+      "from": "src/wi/scheduler.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
+    },
+    {
+      "from": "src/wi/scheduler.py",
+      "to": "src/wi/missions.py",
+      "import": ".missions"
+    },
+    {
+      "from": "src/wi/scheduler.py",
+      "to": "src/wi/clearance.py",
+      "import": ".clearance"
+    },
+    {
+      "from": "src/wi/signals.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
+    },
+    {
+      "from": "src/wi/skill_candidates.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
+    },
+    {
+      "from": "src/wi/succession.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
+    },
+    {
+      "from": "src/wi/training.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
+    },
+    {
+      "from": "src/wi/venture_asset_intake.py",
+      "to": "src/wi/asset_registry.py",
+      "import": ".asset_registry"
+    },
+    {
+      "from": "src/wi/venture_asset_intake.py",
+      "to": "src/wi/venture.py",
+      "import": ".venture"
+    },
+    {
+      "from": "src/wi/venture.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
+    },
+    {
+      "from": "src/wi/whetzy_gateway.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
+    },
+    {
+      "from": "src/wi/whetzy_github_reader.py",
+      "to": "src/wi/whetzy_gateway.py",
+      "import": ".whetzy_gateway"
+    },
+    {
+      "from": "src/wi/whetzy_stewardship.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
+    },
+    {
+      "from": "src/wi/worker_supervisor.py",
+      "to": "src/wi/ledger.py",
+      "import": ".ledger"
+    },
+    {
+      "from": "src/wi/worker_supervisor.py",
+      "to": "src/wi/runtime.py",
       "import": ".runtime"
     }
   ],
   "centrality": [
     {
       "path": "src/wi/ledger.py",
-      "inbound": 41,
+      "inbound": 60,
       "outbound": 0
+    },
+    {
+      "path": "src/wi/clearance.py",
+      "inbound": 6,
+      "outbound": 0
+    },
+    {
+      "path": "src/wi/accounting.py",
+      "inbound": 5,
+      "outbound": 0
+    },
+    {
+      "path": "src/wi/runtime.py",
+      "inbound": 4,
+      "outbound": 7
     },
     {
       "path": "src/wi/owner_auth.py",
@@ -1270,24 +1205,24 @@
       "outbound": 1
     },
     {
-      "path": "src/wi/accounting.py",
-      "inbound": 4,
-      "outbound": 0
-    },
-    {
       "path": "src/wi/asset_registry.py",
       "inbound": 4,
       "outbound": 0
     },
     {
-      "path": "src/wi/runtime.py",
-      "inbound": 3,
-      "outbound": 5
-    },
-    {
       "path": "src/wi/scheduler.py",
       "inbound": 3,
+      "outbound": 3
+    },
+    {
+      "path": "src/wi/asset_lifecycle.py",
+      "inbound": 3,
       "outbound": 2
+    },
+    {
+      "path": "src/wi/asset_review.py",
+      "inbound": 3,
+      "outbound": 1
     },
     {
       "path": "src/wi/context_registry.py",
@@ -1300,19 +1235,39 @@
       "outbound": 1
     },
     {
+      "path": "src/wi/accounting_policy_registry.py",
+      "inbound": 3,
+      "outbound": 0
+    },
+    {
       "path": "src/wi/agent_operating_system.py",
       "inbound": 3,
       "outbound": 0
     },
     {
-      "path": "src/wi/asset_lifecycle.py",
+      "path": "src/wi/commercial_evidence.py",
+      "inbound": 3,
+      "outbound": 0
+    },
+    {
+      "path": "src/wi/policy.py",
+      "inbound": 3,
+      "outbound": 0
+    },
+    {
+      "path": "src/wi/runtime_host.py",
       "inbound": 2,
-      "outbound": 2
+      "outbound": 102
     },
     {
       "path": "src/wi/accounting_controls.py",
       "inbound": 2,
-      "outbound": 1
+      "outbound": 3
+    },
+    {
+      "path": "src/wi/accounting_chart_templates.py",
+      "inbound": 2,
+      "outbound": 2
     },
     {
       "path": "src/wi/agent_contribution_projection.py",
@@ -1330,6 +1285,26 @@
       "outbound": 1
     },
     {
+      "path": "src/wi/continuity.py",
+      "inbound": 2,
+      "outbound": 1
+    },
+    {
+      "path": "src/wi/founder_portfolio_reconciliation.py",
+      "inbound": 2,
+      "outbound": 1
+    },
+    {
+      "path": "src/wi/orchestration.py",
+      "inbound": 2,
+      "outbound": 1
+    },
+    {
+      "path": "src/wi/profiles.py",
+      "inbound": 2,
+      "outbound": 1
+    },
+    {
       "path": "src/wi/venture.py",
       "inbound": 2,
       "outbound": 1
@@ -1338,6 +1313,11 @@
       "path": "src/wi/whetzy_gateway.py",
       "inbound": 2,
       "outbound": 1
+    },
+    {
+      "path": "src/wi/founder_portfolio_snapshots.py",
+      "inbound": 2,
+      "outbound": 0
     },
     {
       "path": "src/wi/model_gateway.py",
@@ -1350,9 +1330,14 @@
       "outbound": 0
     },
     {
-      "path": "src/wi/runtime_host.py",
+      "path": "src/wi/mission_plan_dispatcher.py",
       "inbound": 1,
-      "outbound": 72
+      "outbound": 4
+    },
+    {
+      "path": "src/wi/release_readiness.py",
+      "inbound": 1,
+      "outbound": 3
     },
     {
       "path": "src/wi/academy.py",
@@ -1366,6 +1351,16 @@
     },
     {
       "path": "src/wi/agent_memory.py",
+      "inbound": 1,
+      "outbound": 2
+    },
+    {
+      "path": "src/wi/cli.py",
+      "inbound": 1,
+      "outbound": 2
+    },
+    {
+      "path": "src/wi/commercial_service.py",
       "inbound": 1,
       "outbound": 2
     },
@@ -1385,7 +1380,7 @@
       "outbound": 2
     },
     {
-      "path": "src/wi/mission_plan_dispatcher.py",
+      "path": "src/wi/mission_plan_contract_bridge.py",
       "inbound": 1,
       "outbound": 2
     },
@@ -1415,7 +1410,7 @@
       "outbound": 1
     },
     {
-      "path": "src/wi/asset_review.py",
+      "path": "src/wi/artifact_vault.py",
       "inbound": 1,
       "outbound": 1
     },
@@ -1425,7 +1420,12 @@
       "outbound": 1
     },
     {
-      "path": "src/wi/continuity.py",
+      "path": "src/wi/contribution_integrity.py",
+      "inbound": 1,
+      "outbound": 1
+    },
+    {
+      "path": "src/wi/coordination.py",
       "inbound": 1,
       "outbound": 1
     },
@@ -1440,12 +1440,37 @@
       "outbound": 1
     },
     {
+      "path": "src/wi/executive_alerts.py",
+      "inbound": 1,
+      "outbound": 1
+    },
+    {
       "path": "src/wi/executive_authority.py",
       "inbound": 1,
       "outbound": 1
     },
     {
       "path": "src/wi/executive_briefing.py",
+      "inbound": 1,
+      "outbound": 1
+    },
+    {
+      "path": "src/wi/executive_telemetry.py",
+      "inbound": 1,
+      "outbound": 1
+    },
+    {
+      "path": "src/wi/experiment_governance.py",
+      "inbound": 1,
+      "outbound": 1
+    },
+    {
+      "path": "src/wi/external_notifications.py",
+      "inbound": 1,
+      "outbound": 1
+    },
+    {
+      "path": "src/wi/founder_portfolio_risk.py",
       "inbound": 1,
       "outbound": 1
     },
@@ -1470,11 +1495,6 @@
       "outbound": 1
     },
     {
-      "path": "src/wi/mission_plan_contract_bridge.py",
-      "inbound": 1,
-      "outbound": 1
-    },
-    {
       "path": "src/wi/model_probes.py",
       "inbound": 1,
       "outbound": 1
@@ -1490,7 +1510,22 @@
       "outbound": 1
     },
     {
+      "path": "src/wi/presence.py",
+      "inbound": 1,
+      "outbound": 1
+    },
+    {
       "path": "src/wi/prototype_dossier.py",
+      "inbound": 1,
+      "outbound": 1
+    },
+    {
+      "path": "src/wi/read_only_pilot.py",
+      "inbound": 1,
+      "outbound": 1
+    },
+    {
+      "path": "src/wi/reconciliation.py",
       "inbound": 1,
       "outbound": 1
     },
@@ -1505,12 +1540,37 @@
       "outbound": 1
     },
     {
+      "path": "src/wi/review_authorities.py",
+      "inbound": 1,
+      "outbound": 1
+    },
+    {
+      "path": "src/wi/runtime_administration.py",
+      "inbound": 1,
+      "outbound": 1
+    },
+    {
+      "path": "src/wi/runtime_key_rotation.py",
+      "inbound": 1,
+      "outbound": 1
+    },
+    {
       "path": "src/wi/runtime_operations.py",
       "inbound": 1,
       "outbound": 1
     },
     {
       "path": "src/wi/runtime_supervisor.py",
+      "inbound": 1,
+      "outbound": 1
+    },
+    {
+      "path": "src/wi/runtime_watchdog.py",
+      "inbound": 1,
+      "outbound": 1
+    },
+    {
+      "path": "src/wi/schedule_registry.py",
       "inbound": 1,
       "outbound": 1
     },
@@ -1533,6 +1593,16 @@
       "path": "src/wi/whetzy_github_reader.py",
       "inbound": 1,
       "outbound": 1
+    },
+    {
+      "path": "src/wi/whetzy_stewardship.py",
+      "inbound": 1,
+      "outbound": 1
+    },
+    {
+      "path": "src/wi/accounting_document_registry.py",
+      "inbound": 1,
+      "outbound": 0
     },
     {
       "path": "src/wi/agent_economy_policies.py",
@@ -1570,17 +1640,32 @@
       "outbound": 0
     },
     {
+      "path": "src/wi/channel_governance.py",
+      "inbound": 1,
+      "outbound": 0
+    },
+    {
+      "path": "src/wi/commercial_catalog.py",
+      "inbound": 1,
+      "outbound": 0
+    },
+    {
       "path": "src/wi/commercial_orders.py",
       "inbound": 1,
       "outbound": 0
     },
     {
-      "path": "src/wi/commercial_service.py",
+      "path": "src/wi/commercial_workspace.py",
       "inbound": 1,
       "outbound": 0
     },
     {
       "path": "src/wi/competency_audit.py",
+      "inbound": 1,
+      "outbound": 0
+    },
+    {
+      "path": "src/wi/customer_success.py",
       "inbound": 1,
       "outbound": 0
     },
@@ -1596,11 +1681,6 @@
     },
     {
       "path": "src/wi/financial_recovery.py",
-      "inbound": 1,
-      "outbound": 0
-    },
-    {
-      "path": "src/wi/founder_portfolio_reconciliation.py",
       "inbound": 1,
       "outbound": 0
     },
@@ -1630,6 +1710,31 @@
       "outbound": 0
     },
     {
+      "path": "src/wi/owner_coordination_bridge.py",
+      "inbound": 1,
+      "outbound": 0
+    },
+    {
+      "path": "src/wi/provider_readiness.py",
+      "inbound": 1,
+      "outbound": 0
+    },
+    {
+      "path": "src/wi/resource_telemetry.py",
+      "inbound": 1,
+      "outbound": 0
+    },
+    {
+      "path": "src/wi/revenue_assurance.py",
+      "inbound": 1,
+      "outbound": 0
+    },
+    {
+      "path": "src/wi/subscription_operations.py",
+      "inbound": 1,
+      "outbound": 0
+    },
+    {
       "path": "src/wi/tax_obligations.py",
       "inbound": 1,
       "outbound": 0
@@ -1651,6 +1756,11 @@
     },
     {
       "path": "src/wi/token_participation.py",
+      "inbound": 1,
+      "outbound": 0
+    },
+    {
+      "path": "src/wi/token_readiness_overview.py",
       "inbound": 1,
       "outbound": 0
     },
@@ -1692,10 +1802,15 @@
     {
       "path": "src/wi/mission_control.py",
       "inbound": 0,
-      "outbound": 15
+      "outbound": 22
     },
     {
       "path": "src/wi/bootstrap.py",
+      "inbound": 0,
+      "outbound": 2
+    },
+    {
+      "path": "src/wi/__main__.py",
       "inbound": 0,
       "outbound": 1
     },
@@ -1705,12 +1820,42 @@
       "outbound": 1
     },
     {
+      "path": "src/wi/owner_channel.py",
+      "inbound": 0,
+      "outbound": 1
+    },
+    {
+      "path": "src/wi/pulse.py",
+      "inbound": 0,
+      "outbound": 1
+    },
+    {
+      "path": "src/wi/runtime_service_runner.py",
+      "inbound": 0,
+      "outbound": 1
+    },
+    {
+      "path": "src/wi/signals.py",
+      "inbound": 0,
+      "outbound": 1
+    },
+    {
+      "path": "src/wi/__init__.py",
+      "inbound": 0,
+      "outbound": 0
+    },
+    {
       "path": "src/wi/agent_economy.py",
       "inbound": 0,
       "outbound": 0
     },
     {
       "path": "src/wi/crypto_cfd_signals.py",
+      "inbound": 0,
+      "outbound": 0
+    },
+    {
+      "path": "src/wi/digital_twin.py",
       "inbound": 0,
       "outbound": 0
     },
@@ -1735,7 +1880,17 @@
       "outbound": 0
     },
     {
+      "path": "src/wi/pdf_ingestion.py",
+      "inbound": 0,
+      "outbound": 0
+    },
+    {
       "path": "src/wi/portfolio_risk.py",
+      "inbound": 0,
+      "outbound": 0
+    },
+    {
+      "path": "src/wi/process_manager.py",
       "inbound": 0,
       "outbound": 0
     },
@@ -1750,259 +1905,14 @@
       "outbound": 0
     },
     {
+      "path": "src/wi/web_ingestion.py",
+      "inbound": 0,
+      "outbound": 0
+    },
+    {
       "path": "src/wi/web_research_fetcher.py",
       "inbound": 0,
       "outbound": 0
     }
-  ],
-  "modules_not_yet_indexed": 48,
-  "relative_import_edges_to_existing_modules": 203,
-  "edges_to_existing_but_not_yet_indexed_modules": [
-    {
-      "from": "accounting_controls",
-      "to": "accounting_chart_templates",
-      "import": ".accounting_chart_templates"
-    },
-    {
-      "from": "accounting_controls",
-      "to": "accounting_policy_registry",
-      "import": ".accounting_policy_registry"
-    },
-    {
-      "from": "bootstrap",
-      "to": "profiles",
-      "import": ".profiles"
-    },
-    {
-      "from": "commercial_service",
-      "to": "commercial_evidence",
-      "import": ".commercial_evidence"
-    },
-    {
-      "from": "commercial_service",
-      "to": "experiment_governance",
-      "import": ".experiment_governance"
-    },
-    {
-      "from": "founder_portfolio_reconciliation",
-      "to": "founder_portfolio_snapshots",
-      "import": ".founder_portfolio_snapshots"
-    },
-    {
-      "from": "mission_control",
-      "to": "whetzy_stewardship",
-      "import": ".whetzy_stewardship"
-    },
-    {
-      "from": "mission_control",
-      "to": "coordination",
-      "import": ".coordination"
-    },
-    {
-      "from": "mission_control",
-      "to": "owner_coordination_bridge",
-      "import": ".owner_coordination_bridge"
-    },
-    {
-      "from": "mission_control",
-      "to": "provider_readiness",
-      "import": ".provider_readiness"
-    },
-    {
-      "from": "mission_control",
-      "to": "resource_telemetry",
-      "import": ".resource_telemetry"
-    },
-    {
-      "from": "mission_control",
-      "to": "clearance",
-      "import": ".clearance"
-    },
-    {
-      "from": "mission_control",
-      "to": "policy",
-      "import": ".policy"
-    },
-    {
-      "from": "mission_plan_contract_bridge",
-      "to": "orchestration",
-      "import": ".orchestration"
-    },
-    {
-      "from": "mission_plan_dispatcher",
-      "to": "orchestration",
-      "import": ".orchestration"
-    },
-    {
-      "from": "mission_plan_dispatcher",
-      "to": "clearance",
-      "import": ".clearance"
-    },
-    {
-      "from": "runtime_host",
-      "to": "presence",
-      "import": ".presence"
-    },
-    {
-      "from": "runtime_host",
-      "to": "policy",
-      "import": ".policy"
-    },
-    {
-      "from": "runtime_host",
-      "to": "clearance",
-      "import": ".clearance"
-    },
-    {
-      "from": "runtime_host",
-      "to": "profiles",
-      "import": ".profiles"
-    },
-    {
-      "from": "runtime_host",
-      "to": "commercial_evidence",
-      "import": ".commercial_evidence"
-    },
-    {
-      "from": "runtime_host",
-      "to": "schedule_registry",
-      "import": ".schedule_registry"
-    },
-    {
-      "from": "runtime_host",
-      "to": "reconciliation",
-      "import": ".reconciliation"
-    },
-    {
-      "from": "runtime_host",
-      "to": "artifact_vault",
-      "import": ".artifact_vault"
-    },
-    {
-      "from": "runtime_host",
-      "to": "read_only_pilot",
-      "import": ".read_only_pilot"
-    },
-    {
-      "from": "runtime_host",
-      "to": "runtime_watchdog",
-      "import": ".runtime_watchdog"
-    },
-    {
-      "from": "runtime_host",
-      "to": "runtime_key_rotation",
-      "import": ".runtime_key_rotation"
-    },
-    {
-      "from": "runtime_host",
-      "to": "review_authorities",
-      "import": ".review_authorities"
-    },
-    {
-      "from": "runtime_host",
-      "to": "release_readiness",
-      "import": ".release_readiness"
-    },
-    {
-      "from": "runtime_host",
-      "to": "commercial_catalog",
-      "import": ".commercial_catalog"
-    },
-    {
-      "from": "runtime_host",
-      "to": "channel_governance",
-      "import": ".channel_governance"
-    },
-    {
-      "from": "runtime_host",
-      "to": "subscription_operations",
-      "import": ".subscription_operations"
-    },
-    {
-      "from": "runtime_host",
-      "to": "customer_success",
-      "import": ".customer_success"
-    },
-    {
-      "from": "runtime_host",
-      "to": "contribution_integrity",
-      "import": ".contribution_integrity"
-    },
-    {
-      "from": "runtime_host",
-      "to": "accounting_policy_registry",
-      "import": ".accounting_policy_registry"
-    },
-    {
-      "from": "runtime_host",
-      "to": "accounting_chart_templates",
-      "import": ".accounting_chart_templates"
-    },
-    {
-      "from": "runtime_host",
-      "to": "accounting_document_registry",
-      "import": ".accounting_document_registry"
-    },
-    {
-      "from": "runtime_host",
-      "to": "revenue_assurance",
-      "import": ".revenue_assurance"
-    },
-    {
-      "from": "runtime_host",
-      "to": "commercial_workspace",
-      "import": ".commercial_workspace"
-    },
-    {
-      "from": "runtime_host",
-      "to": "token_readiness_overview",
-      "import": ".token_readiness_overview"
-    },
-    {
-      "from": "runtime_host",
-      "to": "founder_portfolio_snapshots",
-      "import": ".founder_portfolio_snapshots"
-    },
-    {
-      "from": "runtime_host",
-      "to": "founder_portfolio_risk",
-      "import": ".founder_portfolio_risk"
-    },
-    {
-      "from": "runtime_host",
-      "to": "executive_telemetry",
-      "import": ".executive_telemetry"
-    },
-    {
-      "from": "runtime_host",
-      "to": "executive_alerts",
-      "import": ".executive_alerts"
-    },
-    {
-      "from": "runtime_host",
-      "to": "external_notifications",
-      "import": ".external_notifications"
-    },
-    {
-      "from": "runtime_host",
-      "to": "runtime_administration",
-      "import": ".runtime_administration"
-    },
-    {
-      "from": "runtime",
-      "to": "policy",
-      "import": ".policy"
-    },
-    {
-      "from": "runtime",
-      "to": "clearance",
-      "import": ".clearance"
-    },
-    {
-      "from": "scheduler",
-      "to": "clearance",
-      "import": ".clearance"
-    }
-  ],
-  "actual_missing_relative_module_imports": []
+  ]
 }
