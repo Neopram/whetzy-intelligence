@@ -1,0 +1,325 @@
+{
+  "manifest_id": "AXIOM-SOURCE-SYMBOL-INDEX-FOUNDATION-COMMERCIAL-2026-12-01",
+  "source_commit": "d9b7c076606086d26bfb819629fb058b9ece387a",
+  "method": "Static declaration/import scan; not a full Python AST or behavioral proof.",
+  "modules": [
+    {
+      "path": "src/wi/accounting_chart_templates.py",
+      "blob_sha": "c7a25e0cc92aafb388c579264d6bcbb45814855f",
+      "size_bytes": 10891,
+      "lines": 129,
+      "class_count": 2,
+      "classes": [
+        "ChartTemplateError",
+        "AccountingChartTemplateRegistry"
+      ],
+      "function_count": 8,
+      "functions": [
+        "_now",
+        "_ref",
+        "__init__",
+        "_owner",
+        "create_draft",
+        "review",
+        "approve_template",
+        "list_templates"
+      ],
+      "imports": [
+        "__future__",
+        "json,sqlite3,uuid",
+        "pathlib",
+        "typing",
+        ".accounting",
+        ".accounting_policy_registry",
+        "datetime"
+      ]
+    },
+    {
+      "path": "src/wi/accounting_document_registry.py",
+      "blob_sha": "c3aa0435cb10a6f86ce662c4703226dd614ad2c5",
+      "size_bytes": 16333,
+      "lines": 200,
+      "class_count": 2,
+      "classes": [
+        "AccountingDocumentError",
+        "AccountingDocumentRegistry"
+      ],
+      "function_count": 13,
+      "functions": [
+        "_now",
+        "_ref",
+        "_date",
+        "_hash",
+        "_amount",
+        "_connect",
+        "__init__",
+        "_owner",
+        "record_document",
+        "review_document",
+        "approve_for_bookkeeping",
+        "record_payment_evidence",
+        "list_documents"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib,json,re,sqlite3,uuid",
+        "datetime",
+        "pathlib",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/accounting_policy_registry.py",
+      "blob_sha": "6c4f995a5789fd32e115b73447a0ecc5064b2705",
+      "size_bytes": 10806,
+      "lines": 125,
+      "class_count": 2,
+      "classes": [
+        "AccountingPolicyError",
+        "AccountingPolicyRegistry"
+      ],
+      "function_count": 8,
+      "functions": [
+        "_now",
+        "_ref",
+        "__init__",
+        "_owner",
+        "create_policy",
+        "review_policy",
+        "approve_internal_bookkeeping",
+        "list_policies"
+      ],
+      "imports": [
+        "__future__",
+        "json,sqlite3,uuid,re",
+        "datetime",
+        "pathlib",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/artifact_vault.py",
+      "blob_sha": "26de7e757e638bfa61382fb97742bdc7e2858818",
+      "size_bytes": 53539,
+      "lines": 831,
+      "class_count": 3,
+      "classes": [
+        "ArtifactEncryptionProvider",
+        "ArtifactAccessDenied",
+        "EncryptedArtifactVault"
+      ],
+      "function_count": 21,
+      "functions": [
+        "encrypt",
+        "decrypt",
+        "_artifact_file_path",
+        "__init__",
+        "protection_ready",
+        "put",
+        "put_runtime",
+        "get_owner",
+        "_get_authorized",
+        "reconcile_audit_outbox",
+        "reconcile_orphan_files",
+        "grant_review_access",
+        "revoke_review_access",
+        "get_for_review",
+        "get",
+        "retention_preview",
+        "retention_sweep",
+        "set_legal_hold",
+        "backup",
+        "restore_backup",
+        "verify_backup"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "os",
+        "shutil",
+        "sqlite3",
+        "time",
+        "secrets",
+        "uuid",
+        "datetime",
+        "pathlib",
+        "typing",
+        ".ledger"
+      ]
+    },
+    {
+      "path": "src/wi/channel_governance.py",
+      "blob_sha": "0ba87067f16f249ce8332fa68b329b7903d361d0",
+      "size_bytes": 10791,
+      "lines": 169,
+      "class_count": 2,
+      "classes": [
+        "ChannelGovernanceError",
+        "ChannelGovernanceService"
+      ],
+      "function_count": 9,
+      "functions": [
+        "_now",
+        "_json",
+        "_connect",
+        "__init__",
+        "_owner",
+        "list_channels",
+        "register_channel",
+        "approve_configuration",
+        "prepare_listing"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "sqlite3",
+        "uuid",
+        "datetime",
+        "pathlib",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/clearance.py",
+      "blob_sha": "6fd41a1de705280b4296b227280f530a9ed67c12",
+      "size_bytes": 4678,
+      "lines": 103,
+      "class_count": 1,
+      "classes": [
+        "ClearanceDecision"
+      ],
+      "function_count": 2,
+      "functions": [
+        "validate_clearance",
+        "authorize_clearance"
+      ],
+      "imports": [
+        "__future__",
+        "dataclasses"
+      ]
+    },
+    {
+      "path": "src/wi/cli.py",
+      "blob_sha": "e960da37ed56f73172f7b9b67d0d922933d4e901",
+      "size_bytes": 1247,
+      "lines": 32,
+      "class_count": 0,
+      "classes": [],
+      "function_count": 1,
+      "functions": [
+        "main"
+      ],
+      "imports": [
+        "__future__",
+        "argparse",
+        "pathlib",
+        ".ledger",
+        ".continuity"
+      ]
+    },
+    {
+      "path": "src/wi/commercial_catalog.py",
+      "blob_sha": "b68c51df426375119026871d9654c5b7de377a15",
+      "size_bytes": 17849,
+      "lines": 265,
+      "class_count": 2,
+      "classes": [
+        "CommercialCatalogError",
+        "CommercialCatalogService"
+      ],
+      "function_count": 9,
+      "functions": [
+        "_now",
+        "_json",
+        "_connect",
+        "__init__",
+        "_owner",
+        "create_offer",
+        "approve_for_channel_configuration",
+        "list_offers",
+        "get_offer"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "sqlite3",
+        "uuid",
+        "datetime",
+        "pathlib",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/commercial_evidence.py",
+      "blob_sha": "a29584b2fa0896b8dad450c08535b5d3004da969",
+      "size_bytes": 34144,
+      "lines": 588,
+      "class_count": 2,
+      "classes": [
+        "CommercialEvidenceError",
+        "CommercialEvidenceLedger"
+      ],
+      "function_count": 18,
+      "functions": [
+        "_now",
+        "_canonical",
+        "_hash",
+        "_currency",
+        "__init__",
+        "_connect",
+        "_connection",
+        "_event",
+        "create_experiment",
+        "_experiment",
+        "approve_experiment",
+        "activate_experiment",
+        "stop_experiment",
+        "register_buyer",
+        "transition_buyer",
+        "record_evidence",
+        "record_evidence_review",
+        "metrics"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "re",
+        "sqlite3",
+        "uuid",
+        "contextlib",
+        "datetime",
+        "pathlib",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/commercial_workspace.py",
+      "blob_sha": "7ecf8f592bb9978bef6cca6af54ca2be53c70d77",
+      "size_bytes": 15883,
+      "lines": 256,
+      "class_count": 2,
+      "classes": [
+        "CommercialWorkspaceDenied",
+        "CommercialOpportunityWorkspace"
+      ],
+      "function_count": 4,
+      "functions": [
+        "__init__",
+        "_owner",
+        "_tables",
+        "snapshot"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "sqlite3",
+        "collections",
+        "datetime",
+        "pathlib",
+        "typing"
+      ]
+    }
+  ]
+}
