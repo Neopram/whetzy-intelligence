@@ -1,0 +1,303 @@
+{
+  "manifest_id": "AXIOM-SOURCE-SYMBOL-INDEX-AQIL-QUANT-TOKEN-2026-12-01",
+  "source_commit": "d9b7c076606086d26bfb819629fb058b9ece387a",
+  "method": "Static declaration/import scan; not a full Python AST or behavioral proof.",
+  "modules": [
+    {
+      "path": "src/wi/aqil_experiment_registry.py",
+      "blob_sha": "bccbdf9f3052fd648034a994478cfe2b1b2a17b5",
+      "size_bytes": 9913,
+      "lines": 133,
+      "class_count": 2,
+      "classes": [
+        "AQILExperimentError",
+        "AQILExperimentRegistry"
+      ],
+      "function_count": 9,
+      "functions": [
+        "_text",
+        "_time",
+        "_digest",
+        "_decimal",
+        "_connect",
+        "__init__",
+        "_owner",
+        "preregister",
+        "snapshot"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib,json,re,sqlite3,uuid",
+        "datetime",
+        "decimal",
+        "typing",
+        "pathlib"
+      ]
+    },
+    {
+      "path": "src/wi/aqil_paper_portfolio.py",
+      "blob_sha": "76112bb4435ce625cd71c570021a3c09e1fcb28b",
+      "size_bytes": 13787,
+      "lines": 177,
+      "class_count": 2,
+      "classes": [
+        "AQILPaperPortfolioError",
+        "AQILPaperPortfolio"
+      ],
+      "function_count": 11,
+      "functions": [
+        "_decimal",
+        "_time",
+        "_fmt",
+        "_connect",
+        "__init__",
+        "_owner",
+        "_event",
+        "create_portfolio",
+        "record_market_snapshot",
+        "simulate_order",
+        "snapshot"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib,json,re,sqlite3,uuid",
+        "datetime",
+        "decimal",
+        "typing",
+        "pathlib"
+      ]
+    },
+    {
+      "path": "src/wi/aqil_research_pipeline.py",
+      "blob_sha": "0dd0d7c00675cc367ad1a4a3b6b31506a34f010d",
+      "size_bytes": 11524,
+      "lines": 164,
+      "class_count": 2,
+      "classes": [
+        "AQILResearchPipelineError",
+        "AQILResearchPipeline"
+      ],
+      "function_count": 7,
+      "functions": [
+        "_time",
+        "_connect",
+        "__init__",
+        "_owner",
+        "prepare_run",
+        "execute_run",
+        "snapshot"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib,json,sqlite3,uuid",
+        "datetime",
+        "pathlib",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/aqil_risk_governance.py",
+      "blob_sha": "4159e261b9cded06977d1a94d076f25f50c69a60",
+      "size_bytes": 10990,
+      "lines": 145,
+      "class_count": 2,
+      "classes": [
+        "AQILRiskGovernanceError",
+        "AQILRiskGovernance"
+      ],
+      "function_count": 7,
+      "functions": [
+        "__init__",
+        "_owner",
+        "_subject_digest",
+        "review",
+        "review_summary",
+        "owner_decide",
+        "snapshot"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib,json,sqlite3,uuid,re",
+        "datetime",
+        "typing",
+        "pathlib"
+      ]
+    },
+    {
+      "path": "src/wi/portfolio_risk.py",
+      "blob_sha": "da7bc6d71b9853683730755549cd74e4a77c1247",
+      "size_bytes": 2925,
+      "lines": 42,
+      "class_count": 0,
+      "classes": [],
+      "function_count": 1,
+      "functions": [
+        "analyze_portfolio"
+      ],
+      "imports": [
+        "__future__",
+        "math",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/crypto_cfd_signals.py",
+      "blob_sha": "288c29abe6ebcf693a5c43a75618c644c5dd6dac",
+      "size_bytes": 20848,
+      "lines": 415,
+      "class_count": 2,
+      "classes": [
+        "Candle",
+        "CFDContract"
+      ],
+      "function_count": 11,
+      "functions": [
+        "validate",
+        "_parse_time",
+        "validate_candles",
+        "_log_returns",
+        "_percentile",
+        "_rsi",
+        "_ewma_volatility",
+        "block_bootstrap_projection",
+        "evaluate_binary_forecasts",
+        "build_crypto_cfd_signal",
+        "_scenario_values"
+      ],
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "datetime",
+        "math",
+        "random",
+        "statistics",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/quant_statistics.py",
+      "blob_sha": "1ba7ebb855eae8d686311b66f765967de4a93dfe",
+      "size_bytes": 6279,
+      "lines": 145,
+      "class_count": 0,
+      "classes": [],
+      "function_count": 5,
+      "functions": [
+        "_validate_returns",
+        "benjamini_hochberg",
+        "holm_bonferroni",
+        "moving_block_mean_interval",
+        "probabilistic_sharpe_ratio"
+      ],
+      "imports": [
+        "__future__",
+        "math",
+        "random",
+        "statistics",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/forecast_validation.py",
+      "blob_sha": "1900f7e457689b72f9842b1f2c03a731e26755fd",
+      "size_bytes": 9654,
+      "lines": 210,
+      "class_count": 2,
+      "classes": [
+        "ForecastRegistration",
+        "ForecastSettlement"
+      ],
+      "function_count": 8,
+      "functions": [
+        "_time",
+        "_canonical_hash",
+        "register_forecast",
+        "verify_registration",
+        "settle_forecast",
+        "verify_settlement",
+        "_brier",
+        "walk_forward_evaluate"
+      ],
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "datetime",
+        "hashlib",
+        "json",
+        "math",
+        "statistics",
+        "typing"
+      ]
+    },
+    {
+      "path": "src/wi/institutional_market_data.py",
+      "blob_sha": "51460f29b0a22bcc1c6f97d36de4ddc719712c74",
+      "size_bytes": 13844,
+      "lines": 180,
+      "class_count": 2,
+      "classes": [
+        "InstitutionalMarketDataError",
+        "InstitutionalMarketDataCatalog"
+      ],
+      "function_count": 10,
+      "functions": [
+        "__init__",
+        "_owner",
+        "_text",
+        "_sha",
+        "_time",
+        "_event",
+        "register_provider",
+        "register_instrument",
+        "register_dataset",
+        "snapshot"
+      ],
+      "imports": [
+        "hashlib, json, re, sqlite3, uuid",
+        "datetime",
+        "pathlib"
+      ]
+    },
+    {
+      "path": "src/wi/token_readiness.py",
+      "blob_sha": "195b769d6308abd8996b03c7af385d234cb3537a",
+      "size_bytes": 27133,
+      "lines": 416,
+      "class_count": 2,
+      "classes": [
+        "TokenReadinessError",
+        "TokenReadinessRegistry"
+      ],
+      "function_count": 16,
+      "functions": [
+        "_now",
+        "_text",
+        "_string_list",
+        "_digest",
+        "_connect",
+        "__init__",
+        "_owner",
+        "_event",
+        "create_proposal",
+        "record_legal_dossier",
+        "list_legal_dossiers",
+        "record_issuer_dossier",
+        "optional_digest",
+        "list_issuer_dossiers",
+        "record_decision",
+        "list_proposals"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "json",
+        "re",
+        "sqlite3",
+        "uuid",
+        "datetime",
+        "pathlib",
+        "typing"
+      ]
+    }
+  ]
+}
