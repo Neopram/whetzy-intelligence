@@ -1,0 +1,3061 @@
+{
+  "manifest_id": "AXIOM-ROUTE-GUARD-INVENTORY-2026-12-01",
+  "source": "src/wi/mission_control.py",
+  "source_blob_sha": "e285766974d9aafac596cf89d570d75d6f9fadfa",
+  "method": "Line-based guarded-condition extraction. Each record captures an if/elif predicate that directly references path/request_path, ending at the first colon outside quoted strings. It is not a full AST/control-flow model.",
+  "summary": {
+    "routeGuardConditions": 285,
+    "getConditions": 134,
+    "postConditions": 151,
+    "getUniquePathLiterals": 135,
+    "postUniquePathLiterals": 191,
+    "allUniquePathLiterals": 297,
+    "routeLiteralOccurrences": 478,
+    "multiPathConditions": 37
+  },
+  "guards": [
+    {
+      "method": "GET",
+      "line": 335,
+      "indent": 8,
+      "condition": "if path==\"/api/health\":",
+      "paths": [
+        "/api/health"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 340,
+      "indent": 8,
+      "condition": "if path.startswith(\"/api/knowledge/\"):",
+      "paths": [
+        "/api/knowledge/"
+      ],
+      "operator": "PREFIX"
+    },
+    {
+      "method": "GET",
+      "line": 342,
+      "indent": 12,
+      "condition": "if path==\"/api/knowledge/summary\": self._json(knowledge.summary_authenticated(owner_token=owner_token)); return",
+      "paths": [
+        "/api/knowledge/summary"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 343,
+      "indent": 12,
+      "condition": "if path==\"/api/knowledge/sources\": self._json(knowledge.list_sources_authenticated(owner_token=owner_token)); return",
+      "paths": [
+        "/api/knowledge/sources"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 344,
+      "indent": 12,
+      "condition": "if path==\"/api/knowledge/documents\": self._json(knowledge.list_documents_authenticated(owner_token=owner_token,limit=100)); return",
+      "paths": [
+        "/api/knowledge/documents"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 345,
+      "indent": 12,
+      "condition": "if path==\"/api/knowledge/claims\": self._json(knowledge.list_claims_authenticated(owner_token=owner_token,limit=100)); return",
+      "paths": [
+        "/api/knowledge/claims"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 348,
+      "indent": 8,
+      "condition": "if path.startswith(\"/api/whetzy/\"):",
+      "paths": [
+        "/api/whetzy/"
+      ],
+      "operator": "PREFIX"
+    },
+    {
+      "method": "GET",
+      "line": 349,
+      "indent": 12,
+      "condition": "if path == \"/api/whetzy/integration-status\":",
+      "paths": [
+        "/api/whetzy/integration-status"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 353,
+      "indent": 12,
+      "condition": "if path == \"/api/whetzy/summary\":",
+      "paths": [
+        "/api/whetzy/summary"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 355,
+      "indent": 12,
+      "condition": "if path == \"/api/whetzy/proposals\":",
+      "paths": [
+        "/api/whetzy/proposals"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 359,
+      "indent": 8,
+      "condition": "if path==\"/api/institution/roadmap\":",
+      "paths": [
+        "/api/institution/roadmap"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 363,
+      "indent": 8,
+      "condition": "if path==\"/api/institution/departments\":",
+      "paths": [
+        "/api/institution/departments"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 365,
+      "indent": 8,
+      "condition": "if path==\"/api/operations/plans\":",
+      "paths": [
+        "/api/operations/plans"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 367,
+      "indent": 8,
+      "condition": "if path==\"/api/ventures\":",
+      "paths": [
+        "/api/ventures"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 369,
+      "indent": 8,
+      "condition": "if path==\"/api/research/summary\":",
+      "paths": [
+        "/api/research/summary"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 371,
+      "indent": 8,
+      "condition": "if path==\"/api/research/providers/status\":",
+      "paths": [
+        "/api/research/providers/status"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 373,
+      "indent": 8,
+      "condition": "if path==\"/api/providers/status\":",
+      "paths": [
+        "/api/providers/status"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 375,
+      "indent": 8,
+      "condition": "if path==\"/api/academy/competency-audit\":",
+      "paths": [
+        "/api/academy/competency-audit"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 377,
+      "indent": 8,
+      "condition": "if path==\"/api/wallet/readiness\":",
+      "paths": [
+        "/api/wallet/readiness"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 381,
+      "indent": 8,
+      "condition": "if path==\"/api/learning/summary\":",
+      "paths": [
+        "/api/learning/summary"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 383,
+      "indent": 8,
+      "condition": "if path in {\"/api/agent/academy/curricula\",\"/api/agent/academy/certifications\",\"/api/agent/academy/progress\"}:",
+      "paths": [
+        "/api/agent/academy/curricula",
+        "/api/agent/academy/certifications",
+        "/api/agent/academy/progress"
+      ],
+      "operator": "SET/IN"
+    },
+    {
+      "method": "GET",
+      "line": 394,
+      "indent": 16,
+      "condition": "if path==\"/api/agent/academy/curricula\":result=service.list_curricula(agent_token=token)",
+      "paths": [
+        "/api/agent/academy/curricula"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 395,
+      "indent": 16,
+      "condition": "elif path==\"/api/agent/academy/certifications\":result=service.list_certifications(agent_token=token)",
+      "paths": [
+        "/api/agent/academy/certifications"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 402,
+      "indent": 8,
+      "condition": "if (path in {\"/api/agent/governance/seats\",\"/api/agent/governance/dockets\"} or path.startswith(\"/api/agent/governance/dockets/\")):",
+      "paths": [
+        "/api/agent/governance/seats",
+        "/api/agent/governance/dockets",
+        "/api/agent/governance/dockets/"
+      ],
+      "operator": "PREFIX"
+    },
+    {
+      "method": "GET",
+      "line": 419,
+      "indent": 16,
+      "condition": "if path==\"/api/agent/governance/seats\":",
+      "paths": [
+        "/api/agent/governance/seats"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 421,
+      "indent": 16,
+      "condition": "if path.startswith(\"/api/agent/governance/dockets/\"):",
+      "paths": [
+        "/api/agent/governance/dockets/"
+      ],
+      "operator": "PREFIX"
+    },
+    {
+      "method": "GET",
+      "line": 437,
+      "indent": 8,
+      "condition": "if path==\"/api/agent/memory\":",
+      "paths": [
+        "/api/agent/memory"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 467,
+      "indent": 8,
+      "condition": "if path in {\"/api/owner/memory/summary\",\"/api/owner/memory/review-queue\",\"/api/owner/memory/records\", \"/api/owner/profiles\",\"/api/owner/skill-candidates\", \"/api/owner/reflections\",\"/api/owner/evolution/evaluator\", \"/api/owner/evolution/evaluations\",\"/api/owner/academy/summary\", \"/api/owner/academy/curricula\",\"/api/owner/academy/enrollments\", \"/api/owner/academy/assessments\",\"/api/owner/academy/certifications\", \"/api/owner/academy/mentorships\",\"/api/owner/academy/promotions\", \"/api/owner/academy/succession-roles\"} or path.startswith(( \"/api/owner/memory/records/\",\"/api/owner/skill-candidates/\", \"/api/owner/reflections/\")):",
+      "paths": [
+        "/api/owner/memory/summary",
+        "/api/owner/memory/review-queue",
+        "/api/owner/memory/records",
+        "/api/owner/profiles",
+        "/api/owner/skill-candidates",
+        "/api/owner/reflections",
+        "/api/owner/evolution/evaluator",
+        "/api/owner/evolution/evaluations",
+        "/api/owner/academy/summary",
+        "/api/owner/academy/curricula",
+        "/api/owner/academy/enrollments",
+        "/api/owner/academy/assessments",
+        "/api/owner/academy/certifications",
+        "/api/owner/academy/mentorships",
+        "/api/owner/academy/promotions",
+        "/api/owner/academy/succession-roles",
+        "/api/owner/memory/records/",
+        "/api/owner/skill-candidates/",
+        "/api/owner/reflections/"
+      ],
+      "operator": "PREFIX"
+    },
+    {
+      "method": "GET",
+      "line": 487,
+      "indent": 16,
+      "condition": "if path==\"/api/owner/memory/summary\":",
+      "paths": [
+        "/api/owner/memory/summary"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 491,
+      "indent": 16,
+      "condition": "if path==\"/api/owner/memory/records\":",
+      "paths": [
+        "/api/owner/memory/records"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 495,
+      "indent": 16,
+      "condition": "if path==\"/api/owner/memory/review-queue\":",
+      "paths": [
+        "/api/owner/memory/review-queue"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 499,
+      "indent": 16,
+      "condition": "if path.startswith(\"/api/owner/memory/records/\") and path.endswith(\"/export\"):",
+      "paths": [
+        "/api/owner/memory/records/"
+      ],
+      "operator": "PREFIX"
+    },
+    {
+      "method": "GET",
+      "line": 505,
+      "indent": 16,
+      "condition": "if path.startswith(\"/api/owner/memory/records/\"):",
+      "paths": [
+        "/api/owner/memory/records/"
+      ],
+      "operator": "PREFIX"
+    },
+    {
+      "method": "GET",
+      "line": 511,
+      "indent": 16,
+      "condition": "if path==\"/api/owner/profiles\":",
+      "paths": [
+        "/api/owner/profiles"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 516,
+      "indent": 16,
+      "condition": "if path==\"/api/owner/skill-candidates\":",
+      "paths": [
+        "/api/owner/skill-candidates"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 520,
+      "indent": 16,
+      "condition": "if path.startswith(\"/api/owner/skill-candidates/\"):",
+      "paths": [
+        "/api/owner/skill-candidates/"
+      ],
+      "operator": "PREFIX"
+    },
+    {
+      "method": "GET",
+      "line": 526,
+      "indent": 16,
+      "condition": "if path.startswith(\"/api/owner/academy/\"):",
+      "paths": [
+        "/api/owner/academy/"
+      ],
+      "operator": "PREFIX"
+    },
+    {
+      "method": "GET",
+      "line": 529,
+      "indent": 20,
+      "condition": "if path==\"/api/owner/academy/summary\":result=service.summary(owner_token=token)",
+      "paths": [
+        "/api/owner/academy/summary"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 530,
+      "indent": 20,
+      "condition": "elif path==\"/api/owner/academy/curricula\":result=service.list_curricula(owner_token=token)",
+      "paths": [
+        "/api/owner/academy/curricula"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 531,
+      "indent": 20,
+      "condition": "elif path==\"/api/owner/academy/enrollments\":result=service.list_enrollments(owner_token=token)",
+      "paths": [
+        "/api/owner/academy/enrollments"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 532,
+      "indent": 20,
+      "condition": "elif path==\"/api/owner/academy/assessments\":result=service.list_assessments(owner_token=token)",
+      "paths": [
+        "/api/owner/academy/assessments"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 533,
+      "indent": 20,
+      "condition": "elif path==\"/api/owner/academy/certifications\":result=service.list_certifications(owner_token=token)",
+      "paths": [
+        "/api/owner/academy/certifications"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 534,
+      "indent": 20,
+      "condition": "elif path==\"/api/owner/academy/mentorships\":result=service.list_mentorships(owner_token=token)",
+      "paths": [
+        "/api/owner/academy/mentorships"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 535,
+      "indent": 20,
+      "condition": "elif path==\"/api/owner/academy/promotions\":result=service.list_promotions(owner_token=token)",
+      "paths": [
+        "/api/owner/academy/promotions"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 536,
+      "indent": 20,
+      "condition": "elif path==\"/api/owner/academy/succession-roles\":result=service.list_succession_roles(owner_token=token)",
+      "paths": [
+        "/api/owner/academy/succession-roles"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 539,
+      "indent": 16,
+      "condition": "if path==\"/api/owner/evolution/evaluator\":",
+      "paths": [
+        "/api/owner/evolution/evaluator"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 543,
+      "indent": 16,
+      "condition": "if path==\"/api/owner/evolution/evaluations\":",
+      "paths": [
+        "/api/owner/evolution/evaluations"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 547,
+      "indent": 16,
+      "condition": "if path==\"/api/owner/reflections\":",
+      "paths": [
+        "/api/owner/reflections"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 551,
+      "indent": 16,
+      "condition": "if path.startswith(\"/api/owner/reflections/\"):",
+      "paths": [
+        "/api/owner/reflections/"
+      ],
+      "operator": "PREFIX"
+    },
+    {
+      "method": "GET",
+      "line": 563,
+      "indent": 8,
+      "condition": "if path==\"/api/coordination/summary\":",
+      "paths": [
+        "/api/coordination/summary"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 565,
+      "indent": 8,
+      "condition": "if path==\"/api/owner/research/searches\":",
+      "paths": [
+        "/api/owner/research/searches"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 570,
+      "indent": 8,
+      "condition": "if path.startswith(\"/api/owner/research/searches/\"):",
+      "paths": [
+        "/api/owner/research/searches/"
+      ],
+      "operator": "PREFIX"
+    },
+    {
+      "method": "GET",
+      "line": 576,
+      "indent": 8,
+      "condition": "if path.startswith(\"/api/owner/models/evidence/\"):",
+      "paths": [
+        "/api/owner/models/evidence/"
+      ],
+      "operator": "PREFIX"
+    },
+    {
+      "method": "GET",
+      "line": 589,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/runtime/retention-preview\":",
+      "paths": [
+        "/api/owner/runtime/retention-preview"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 611,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/runtime/service-status\":",
+      "paths": [
+        "/api/owner/runtime/service-status"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 629,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/runtime/clearance\":",
+      "paths": [
+        "/api/owner/runtime/clearance"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 661,
+      "indent": 8,
+      "condition": "if path in {\"/api/owner/business-studio/orders\",\"/api/owner/business-studio/quotes\"}:",
+      "paths": [
+        "/api/owner/business-studio/orders",
+        "/api/owner/business-studio/quotes"
+      ],
+      "operator": "SET/IN"
+    },
+    {
+      "method": "GET",
+      "line": 685,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/business-studio/channels\":",
+      "paths": [
+        "/api/owner/business-studio/channels"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 707,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/business-studio/offers\":",
+      "paths": [
+        "/api/owner/business-studio/offers"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 729,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/business-studio/assurance\":",
+      "paths": [
+        "/api/owner/business-studio/assurance"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 750,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/business-studio/jobs\":",
+      "paths": [
+        "/api/owner/business-studio/jobs"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 772,
+      "indent": 8,
+      "condition": "if path in {\"/api/owner/business-studio/providers\",\"/api/owner/business-studio/providers/capabilities\"}:",
+      "paths": [
+        "/api/owner/business-studio/providers",
+        "/api/owner/business-studio/providers/capabilities"
+      ],
+      "operator": "SET/IN"
+    },
+    {
+      "method": "GET",
+      "line": 796,
+      "indent": 8,
+      "condition": "if path in {\"/api/owner/business-studio/support/cases\",\"/api/owner/business-studio/support/retention\"}:",
+      "paths": [
+        "/api/owner/business-studio/support/cases",
+        "/api/owner/business-studio/support/retention"
+      ],
+      "operator": "SET/IN"
+    },
+    {
+      "method": "GET",
+      "line": 820,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/finance/recovery\":",
+      "paths": [
+        "/api/owner/finance/recovery"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 837,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/finance/recovery/retention-preview\":",
+      "paths": [
+        "/api/owner/finance/recovery/retention-preview"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 854,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/finance/period-close\":",
+      "paths": [
+        "/api/owner/finance/period-close"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 873,
+      "indent": 8,
+      "condition": "if path.startswith(\"/api/owner/finance/period-close/\"):",
+      "paths": [
+        "/api/owner/finance/period-close/"
+      ],
+      "operator": "PREFIX"
+    },
+    {
+      "method": "GET",
+      "line": 889,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/finance/tax-obligations\":",
+      "paths": [
+        "/api/owner/finance/tax-obligations"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 911,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/finance/treasury-compartments\":",
+      "paths": [
+        "/api/owner/finance/treasury-compartments"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 933,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/finance/operations\":",
+      "paths": [
+        "/api/owner/finance/operations"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 954,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/finance/documents\":",
+      "paths": [
+        "/api/owner/finance/documents"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 972,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/finance/accounting-controls\":",
+      "paths": [
+        "/api/owner/finance/accounting-controls"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 993,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/finance/chart-templates\":",
+      "paths": [
+        "/api/owner/finance/chart-templates"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1011,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/finance/accounting-policies\":",
+      "paths": [
+        "/api/owner/finance/accounting-policies"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1029,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/economy/policies\":",
+      "paths": [
+        "/api/owner/economy/policies"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1051,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/economy/governance\":",
+      "paths": [
+        "/api/owner/economy/governance"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1071,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/governance/dockets\":",
+      "paths": [
+        "/api/owner/governance/dockets"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1092,
+      "indent": 8,
+      "condition": "if path.startswith(\"/api/owner/governance/dockets/\"):",
+      "paths": [
+        "/api/owner/governance/dockets/"
+      ],
+      "operator": "PREFIX"
+    },
+    {
+      "method": "GET",
+      "line": 1114,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/economy/integrity\":",
+      "paths": [
+        "/api/owner/economy/integrity"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1135,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/economy/contributions\":",
+      "paths": [
+        "/api/owner/economy/contributions"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1158,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/token-readiness/paper-markets\":",
+      "paths": [
+        "/api/owner/token-readiness/paper-markets"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1184,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/token-readiness/participation\":",
+      "paths": [
+        "/api/owner/token-readiness/participation"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1208,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/token-readiness/reviews\":",
+      "paths": [
+        "/api/owner/token-readiness/reviews"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1233,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/aqil/risk-governance\":",
+      "paths": [
+        "/api/owner/aqil/risk-governance"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1254,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/aqil/paper-portfolios\":",
+      "paths": [
+        "/api/owner/aqil/paper-portfolios"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1275,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/aqil/research-runs\":",
+      "paths": [
+        "/api/owner/aqil/research-runs"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1296,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/aqil/experiments\":",
+      "paths": [
+        "/api/owner/aqil/experiments"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1317,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/aqil/market-data/catalog\":",
+      "paths": [
+        "/api/owner/aqil/market-data/catalog"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1338,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/wealth/boundary\":",
+      "paths": [
+        "/api/owner/wealth/boundary"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1355,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/wealth/snapshots\":",
+      "paths": [
+        "/api/owner/wealth/snapshots"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1376,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/wealth/reconciliations\":",
+      "paths": [
+        "/api/owner/wealth/reconciliations"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1397,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/token-readiness/overview\":",
+      "paths": [
+        "/api/owner/token-readiness/overview"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1414,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/token-readiness/disclosures\":",
+      "paths": [
+        "/api/owner/token-readiness/disclosures"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1436,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/token-readiness/contract-specs\":",
+      "paths": [
+        "/api/owner/token-readiness/contract-specs"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1460,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/token-readiness/tokenomics-scenarios\":",
+      "paths": [
+        "/api/owner/token-readiness/tokenomics-scenarios"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1485,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/token-readiness/issuer-dossiers\":",
+      "paths": [
+        "/api/owner/token-readiness/issuer-dossiers"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1511,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/token-readiness/legal-dossiers\":",
+      "paths": [
+        "/api/owner/token-readiness/legal-dossiers"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1535,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/token-readiness/proposals\":",
+      "paths": [
+        "/api/owner/token-readiness/proposals"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1557,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/business-ventures/division\":",
+      "paths": [
+        "/api/owner/business-ventures/division"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1619,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/business-studio/workspace\":",
+      "paths": [
+        "/api/owner/business-studio/workspace"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1640,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/commercial/workspace\":",
+      "paths": [
+        "/api/owner/commercial/workspace"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1661,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/pilots\":",
+      "paths": [
+        "/api/owner/pilots"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1682,
+      "indent": 8,
+      "condition": "if path.startswith(\"/api/owner/pilots/\"):",
+      "paths": [
+        "/api/owner/pilots/"
+      ],
+      "operator": "PREFIX"
+    },
+    {
+      "method": "GET",
+      "line": 1704,
+      "indent": 8,
+      "condition": "if path == \"/api/owner/models/policy-evidence\":",
+      "paths": [
+        "/api/owner/models/policy-evidence"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1725,
+      "indent": 8,
+      "condition": "if path.startswith(\"/api/owner/models/policy-evidence/\"):",
+      "paths": [
+        "/api/owner/models/policy-evidence/"
+      ],
+      "operator": "PREFIX"
+    },
+    {
+      "method": "GET",
+      "line": 1738,
+      "indent": 8,
+      "condition": "if path in {\"/api/agent/mailbox/inbox\",\"/api/agent/mailbox/outbox\"}:",
+      "paths": [
+        "/api/agent/mailbox/inbox",
+        "/api/agent/mailbox/outbox"
+      ],
+      "operator": "SET/IN"
+    },
+    {
+      "method": "GET",
+      "line": 1748,
+      "indent": 16,
+      "condition": "if path==\"/api/agent/mailbox/inbox\":",
+      "paths": [
+        "/api/agent/mailbox/inbox"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1756,
+      "indent": 8,
+      "condition": "if path==\"/api/owner/runtime/actions/unresolved\":",
+      "paths": [
+        "/api/owner/runtime/actions/unresolved"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1779,
+      "indent": 8,
+      "condition": "if path==\"/api/owner/runtime/actions/history\":",
+      "paths": [
+        "/api/owner/runtime/actions/history"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1803,
+      "indent": 8,
+      "condition": "if path==\"/api/owner/resource-budgets/outstanding\":",
+      "paths": [
+        "/api/owner/resource-budgets/outstanding"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1823,
+      "indent": 8,
+      "condition": "if path==\"/api/owner/resource-budgets/alerts\":",
+      "paths": [
+        "/api/owner/resource-budgets/alerts"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1842,
+      "indent": 8,
+      "condition": "if path==\"/api/owner/resource-budgets/summary\":",
+      "paths": [
+        "/api/owner/resource-budgets/summary"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1855,
+      "indent": 8,
+      "condition": "if path==\"/api/owner/models/evidence\":",
+      "paths": [
+        "/api/owner/models/evidence"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1867,
+      "indent": 8,
+      "condition": "if path==\"/api/owner/mailbox/outbox\":",
+      "paths": [
+        "/api/owner/mailbox/outbox"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1885,
+      "indent": 8,
+      "condition": "if path==\"/api/owner/coordination/inbox\":",
+      "paths": [
+        "/api/owner/coordination/inbox"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1890,
+      "indent": 8,
+      "condition": "if path.startswith(\"/api/owner/coordination/thread/\"):",
+      "paths": [
+        "/api/owner/coordination/thread/"
+      ],
+      "operator": "PREFIX"
+    },
+    {
+      "method": "GET",
+      "line": 1896,
+      "indent": 8,
+      "condition": "if path==\"/api/owner/runtime/supervisor/runs\":",
+      "paths": [
+        "/api/owner/runtime/supervisor/runs"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1905,
+      "indent": 8,
+      "condition": "if path.startswith(\"/api/owner/governance/decisions/\") and path.endswith(\"/journal\"):",
+      "paths": [
+        "/api/owner/governance/decisions/"
+      ],
+      "operator": "PREFIX"
+    },
+    {
+      "method": "GET",
+      "line": 1922,
+      "indent": 8,
+      "condition": "if path==\"/api/owner/executive/notifications/policy\":",
+      "paths": [
+        "/api/owner/executive/notifications/policy"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1934,
+      "indent": 8,
+      "condition": "if path==\"/api/owner/executive/briefing\":",
+      "paths": [
+        "/api/owner/executive/briefing"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1951,
+      "indent": 8,
+      "condition": "if path==\"/api/owner/executive/alerts\":",
+      "paths": [
+        "/api/owner/executive/alerts"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1971,
+      "indent": 8,
+      "condition": "if path==\"/api/owner/executive/telemetry\":",
+      "paths": [
+        "/api/owner/executive/telemetry"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1983,
+      "indent": 8,
+      "condition": "if path==\"/api/owner/jarvis/authority\":",
+      "paths": [
+        "/api/owner/jarvis/authority"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 1995,
+      "indent": 8,
+      "condition": "if path==\"/api/executive/summary\":",
+      "paths": [
+        "/api/executive/summary"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 2018,
+      "indent": 8,
+      "condition": "if path==\"/api/runtime/resources\":",
+      "paths": [
+        "/api/runtime/resources"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 2021,
+      "indent": 8,
+      "condition": "if path==\"/api/runtime/status\":",
+      "paths": [
+        "/api/runtime/status"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 2069,
+      "indent": 8,
+      "condition": "if path==\"/api/runtime/runs\":",
+      "paths": [
+        "/api/runtime/runs"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 2077,
+      "indent": 8,
+      "condition": "if path==\"/api/office-layout\":",
+      "paths": [
+        "/api/office-layout"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 2084,
+      "indent": 8,
+      "condition": "if path.startswith(\"/api/agents/\") and path.endswith(\"/events\"):",
+      "paths": [
+        "/api/agents/"
+      ],
+      "operator": "PREFIX"
+    },
+    {
+      "method": "GET",
+      "line": 2094,
+      "indent": 8,
+      "condition": "if path==\"/api/presence\":",
+      "paths": [
+        "/api/presence"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 2133,
+      "indent": 8,
+      "condition": "if path==\"/api/events\":",
+      "paths": [
+        "/api/events"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 2139,
+      "indent": 8,
+      "condition": "if path==\"/api/agents\":",
+      "paths": [
+        "/api/agents"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 2161,
+      "indent": 8,
+      "condition": "if path==\"/api/tasks\":",
+      "paths": [
+        "/api/tasks"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "GET",
+      "line": 2177,
+      "indent": 8,
+      "condition": "if path==\"/api/missions\":",
+      "paths": [
+        "/api/missions"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 2201,
+      "indent": 8,
+      "condition": "if request_path == \"/api/knowledge\" or request_path.startswith(\"/api/knowledge/\"):",
+      "paths": [
+        "/api/knowledge",
+        "/api/knowledge/"
+      ],
+      "operator": "PREFIX"
+    },
+    {
+      "method": "POST",
+      "line": 2204,
+      "indent": 8,
+      "condition": "if request_path==\"/api/agent/presence\":",
+      "paths": [
+        "/api/agent/presence"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 2247,
+      "indent": 8,
+      "condition": "if request_path.startswith(\"/api/agent/governance/\"):",
+      "paths": [
+        "/api/agent/governance/"
+      ],
+      "operator": "PREFIX"
+    },
+    {
+      "method": "POST",
+      "line": 2269,
+      "indent": 16,
+      "condition": "if request_path==\"/api/agent/governance/dockets\":",
+      "paths": [
+        "/api/agent/governance/dockets"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 2279,
+      "indent": 16,
+      "condition": "if request_path==\"/api/agent/governance/dockets/convene\":",
+      "paths": [
+        "/api/agent/governance/dockets/convene"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 2283,
+      "indent": 16,
+      "condition": "if request_path==\"/api/agent/governance/dockets/attend\":",
+      "paths": [
+        "/api/agent/governance/dockets/attend"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 2287,
+      "indent": 16,
+      "condition": "if request_path==\"/api/agent/governance/dockets/suspend\":",
+      "paths": [
+        "/api/agent/governance/dockets/suspend"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 2291,
+      "indent": 16,
+      "condition": "if request_path==\"/api/agent/governance/dockets/recuse\":",
+      "paths": [
+        "/api/agent/governance/dockets/recuse"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 2295,
+      "indent": 16,
+      "condition": "if request_path==\"/api/agent/governance/dockets/amend\":",
+      "paths": [
+        "/api/agent/governance/dockets/amend"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 2302,
+      "indent": 16,
+      "condition": "if request_path==\"/api/agent/governance/motions\":",
+      "paths": [
+        "/api/agent/governance/motions"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 2308,
+      "indent": 16,
+      "condition": "if request_path==\"/api/agent/governance/votes\":",
+      "paths": [
+        "/api/agent/governance/votes"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 2314,
+      "indent": 16,
+      "condition": "if request_path==\"/api/agent/governance/dockets/close\":",
+      "paths": [
+        "/api/agent/governance/dockets/close"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 2327,
+      "indent": 8,
+      "condition": "if request_path==\"/api/owner/runtime/action-approvals\":",
+      "paths": [
+        "/api/owner/runtime/action-approvals"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 2360,
+      "indent": 8,
+      "condition": "if request_path==\"/api/agent/aqil/risk-reviews\":",
+      "paths": [
+        "/api/agent/aqil/risk-reviews"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 2385,
+      "indent": 8,
+      "condition": "if request_path==\"/api/owner/aqil/risk-decisions\":",
+      "paths": [
+        "/api/owner/aqil/risk-decisions"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 2409,
+      "indent": 8,
+      "condition": "if request_path in {\"/api/owner/aqil/paper-portfolios/create\", \"/api/owner/aqil/paper-portfolios/market-snapshots\", \"/api/owner/aqil/paper-portfolios/simulate-order\"}:",
+      "paths": [
+        "/api/owner/aqil/paper-portfolios/create",
+        "/api/owner/aqil/paper-portfolios/market-snapshots",
+        "/api/owner/aqil/paper-portfolios/simulate-order"
+      ],
+      "operator": "SET/IN"
+    },
+    {
+      "method": "POST",
+      "line": 2444,
+      "indent": 8,
+      "condition": "if request_path==\"/api/owner/aqil/research-runs\":",
+      "paths": [
+        "/api/owner/aqil/research-runs"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 2469,
+      "indent": 8,
+      "condition": "if request_path==\"/api/owner/aqil/experiments\":",
+      "paths": [
+        "/api/owner/aqil/experiments"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 2495,
+      "indent": 8,
+      "condition": "if request_path in {\"/api/owner/aqil/market-data/providers\", \"/api/owner/aqil/market-data/instruments\",\"/api/owner/aqil/market-data/datasets\"}:",
+      "paths": [
+        "/api/owner/aqil/market-data/providers",
+        "/api/owner/aqil/market-data/instruments",
+        "/api/owner/aqil/market-data/datasets"
+      ],
+      "operator": "SET/IN"
+    },
+    {
+      "method": "POST",
+      "line": 2535,
+      "indent": 8,
+      "condition": "if request_path==\"/api/owner/wealth/risk\":",
+      "paths": [
+        "/api/owner/wealth/risk"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 2560,
+      "indent": 8,
+      "condition": "if request_path==\"/api/owner/wealth/reconciliations\":",
+      "paths": [
+        "/api/owner/wealth/reconciliations"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 2587,
+      "indent": 8,
+      "condition": "if request_path==\"/api/owner/wealth/snapshots\":",
+      "paths": [
+        "/api/owner/wealth/snapshots"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 2614,
+      "indent": 8,
+      "condition": "if request_path==\"/api/agent/token-readiness/paper-orders\":",
+      "paths": [
+        "/api/agent/token-readiness/paper-orders"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 2639,
+      "indent": 8,
+      "condition": "if request_path==\"/api/agent/token-readiness/participation\":",
+      "paths": [
+        "/api/agent/token-readiness/participation"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 2664,
+      "indent": 8,
+      "condition": "if request_path==\"/api/agent/token-readiness/reviews\":",
+      "paths": [
+        "/api/agent/token-readiness/reviews"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 2690,
+      "indent": 8,
+      "condition": "if request_path==\"/api/owner/session\":",
+      "paths": [
+        "/api/owner/session"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 2702,
+      "indent": 8,
+      "condition": "if request_path==\"/api/agent/finance/documents/review\":",
+      "paths": [
+        "/api/agent/finance/documents/review"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 2727,
+      "indent": 8,
+      "condition": "if request_path==\"/api/agent/finance/period-close/review\":",
+      "paths": [
+        "/api/agent/finance/period-close/review"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 2751,
+      "indent": 8,
+      "condition": "if request_path==\"/api/agent/finance/tax-obligations/review\":",
+      "paths": [
+        "/api/agent/finance/tax-obligations/review"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 2775,
+      "indent": 8,
+      "condition": "if request_path==\"/api/agent/finance/treasury-compartments/review\":",
+      "paths": [
+        "/api/agent/finance/treasury-compartments/review"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 2799,
+      "indent": 8,
+      "condition": "if request_path==\"/api/agent/finance/opening-balances/review\":",
+      "paths": [
+        "/api/agent/finance/opening-balances/review"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 2823,
+      "indent": 8,
+      "condition": "if request_path==\"/api/agent/finance/chart-templates/review\":",
+      "paths": [
+        "/api/agent/finance/chart-templates/review"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 2848,
+      "indent": 8,
+      "condition": "if request_path==\"/api/agent/finance/accounting-policies/review\":",
+      "paths": [
+        "/api/agent/finance/accounting-policies/review"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 2873,
+      "indent": 8,
+      "condition": "if request_path==\"/api/agent/business-studio/assurance/review\":",
+      "paths": [
+        "/api/agent/business-studio/assurance/review"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 2898,
+      "indent": 8,
+      "condition": "if request_path==\"/api/agent/business-studio/providers/capabilities/review\":",
+      "paths": [
+        "/api/agent/business-studio/providers/capabilities/review"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 2923,
+      "indent": 8,
+      "condition": "if request_path==\"/api/agent/business-studio/support/cases\":",
+      "paths": [
+        "/api/agent/business-studio/support/cases"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 2950,
+      "indent": 8,
+      "condition": "if request_path==\"/api/agent/pilot/review\":",
+      "paths": [
+        "/api/agent/pilot/review"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 2972,
+      "indent": 8,
+      "condition": "if request_path==\"/api/agent/business-studio/reviews/decision\":",
+      "paths": [
+        "/api/agent/business-studio/reviews/decision"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3000,
+      "indent": 8,
+      "condition": "if request_path in {\"/api/agent/mailbox/send\",\"/api/agent/mailbox/claim\",\"/api/agent/mailbox/acknowledge\",\"/api/agent/mailbox/respond\",\"/api/agent/mailbox/process-one\"}:",
+      "paths": [
+        "/api/agent/mailbox/send",
+        "/api/agent/mailbox/claim",
+        "/api/agent/mailbox/acknowledge",
+        "/api/agent/mailbox/respond",
+        "/api/agent/mailbox/process-one"
+      ],
+      "operator": "SET/IN"
+    },
+    {
+      "method": "POST",
+      "line": 3014,
+      "indent": 16,
+      "condition": "if request_path==\"/api/agent/mailbox/process-one\":",
+      "paths": [
+        "/api/agent/mailbox/process-one"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3028,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/agent/mailbox/send\":",
+      "paths": [
+        "/api/agent/mailbox/send"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3034,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/agent/mailbox/claim\":",
+      "paths": [
+        "/api/agent/mailbox/claim"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3036,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/agent/mailbox/acknowledge\":",
+      "paths": [
+        "/api/agent/mailbox/acknowledge"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3049,
+      "indent": 8,
+      "condition": "if request_path in {\"/api/agent/skill-candidates/propose\", \"/api/agent/skill-candidates/evaluation\", \"/api/agent/reflections/create\", \"/api/agent/reflections/review\"}:",
+      "paths": [
+        "/api/agent/skill-candidates/propose",
+        "/api/agent/skill-candidates/evaluation",
+        "/api/agent/reflections/create",
+        "/api/agent/reflections/review"
+      ],
+      "operator": "SET/IN"
+    },
+    {
+      "method": "POST",
+      "line": 3068,
+      "indent": 16,
+      "condition": "if request_path==\"/api/agent/skill-candidates/propose\":",
+      "paths": [
+        "/api/agent/skill-candidates/propose"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3078,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/agent/skill-candidates/evaluation\":",
+      "paths": [
+        "/api/agent/skill-candidates/evaluation"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3085,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/agent/reflections/create\":",
+      "paths": [
+        "/api/agent/reflections/create"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3107,
+      "indent": 8,
+      "condition": "if request_path in {\"/api/agent/academy/enroll\",\"/api/agent/academy/assess\", \"/api/agent/academy/promotion/propose\",\"/api/agent/academy/merit/assess\", \"/api/agent/academy/succession/assess\"}:",
+      "paths": [
+        "/api/agent/academy/enroll",
+        "/api/agent/academy/assess",
+        "/api/agent/academy/promotion/propose",
+        "/api/agent/academy/merit/assess",
+        "/api/agent/academy/succession/assess"
+      ],
+      "operator": "SET/IN"
+    },
+    {
+      "method": "POST",
+      "line": 3124,
+      "indent": 16,
+      "condition": "if request_path==\"/api/agent/academy/enroll\":",
+      "paths": [
+        "/api/agent/academy/enroll"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3127,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/agent/academy/assess\":",
+      "paths": [
+        "/api/agent/academy/assess"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3131,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/agent/academy/promotion/propose\":",
+      "paths": [
+        "/api/agent/academy/promotion/propose"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3135,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/agent/academy/merit/assess\":",
+      "paths": [
+        "/api/agent/academy/merit/assess"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3152,
+      "indent": 8,
+      "condition": "if request_path not in {\"/api/owner/jarvis/mission-contract/propose\",\"/api/owner/jarvis/mission-plan/propose\",\"/api/owner/missions/plan/propose\",\"/api/owner/missions/plan/dispatch\",\"/api/owner/memory/index\",\"/api/owner/memory/review\",\"/api/owner/memory/revoke\",\"/api/owner/evolution/evaluate\",\"/api/owner/academy/curricula/publish\", \"/api/owner/academy/certificates/issue\",\"/api/owner/academy/certificates/revoke\", \"/api/owner/academy/mentorship/assign\",\"/api/owner/academy/promotion/review\", \"/api/owner/academy/succession/roles/create\",\"/api/owner/academy/succession/candidates/add\", \"/api/owner/academy/succession/appoint\", \"/api/owner/governance/decisions/context\",\"/api/owner/governance/decisions/outcome\", \"/api/owner/governance/seats/appoint\",\"/api/owner/governance/seats/revoke\", \"/api/owner/governance/resolutions/ratify\",\"/api/owner/executive/briefing/generate\",\"/api/owner/executive/alerts/acknowledge\",\"/api/owner/executive/alerts/assign\",\"/api/owner/executive/alerts/resolve\",\"/api/owner/executive/alerts/lifecycle\",\"/api/owner/coordination/messages\",\"/api/owner/research/search\",\"/api/owner/coordination/acknowledge\",\"/api/owner/coordination/process\",\"/api/owner/runtime/start\",\"/api/owner/runtime/stop\",\"/api/owner/runtime/workers/start\",\"/api/owner/runtime/workers/stop\",\"/api/owner/runtime/operations/start\",\"/api/owner/runtime/operations/stop\",\"/api/owner/runtime/mailbox/start\",\"/api/owner/runtime/mailbox/stop\",\"/api/owner/runtime/supervise\",\"/api/owner/runtime/reconcile\",\"/api/owner/runtime/actions/reconcile\",\"/api/owner/runtime/rotate-key\",\"/api/owner/runtime/retry-key-restart\",\"/api/owner/tasks/reconcile-expired\",\"/api/owner/schedules/dispatch\",\"/api/owner/schedules/register\",\"/api/owner/schedules/materialize\",\"/api/owner/resource-budgets/set\",\"/api/owner/context/publish\",\"/api/owner/context/disable\", \"/api/owner/context/export\",\"/api/owner/context/compartment-policy\", \"/api/owner/context/legal-hold/place\",\"/api/owner/context/legal-hold/release\", \"/api/owner/context/retention/preview\",\"/api/owner/context/retention/sweep\", \"/api/owner/context/legacy/inventory\",\"/api/owner/context/legacy/migrate\",\"/api/owner/pilot/prepare\",\"/api/owner/pilot/accept\",\"/api/owner/mailbox/retention-sweep\",\"/api/owner/models/probe\",\"/api/owner/models/policy-evidence\",\"/api/owner/business-studio/ventures\", \"/api/owner/business-studio/development-plans\",\"/api/owner/business-studio/product-versions\", \"/api/owner/business-studio/reviews/open\",\"/api/owner/business-studio/releases/approve\", \"/api/owner/business-studio/offers\",\"/api/owner/business-studio/offers/approve\", \"/api/owner/business-studio/channels\",\"/api/owner/business-studio/channels/approve\",",
+      "paths": [
+        "/api/owner/jarvis/mission-contract/propose",
+        "/api/owner/jarvis/mission-plan/propose",
+        "/api/owner/missions/plan/propose",
+        "/api/owner/missions/plan/dispatch",
+        "/api/owner/memory/index",
+        "/api/owner/memory/review",
+        "/api/owner/memory/revoke",
+        "/api/owner/evolution/evaluate",
+        "/api/owner/academy/curricula/publish",
+        "/api/owner/academy/certificates/issue",
+        "/api/owner/academy/certificates/revoke",
+        "/api/owner/academy/mentorship/assign",
+        "/api/owner/academy/promotion/review",
+        "/api/owner/academy/succession/roles/create",
+        "/api/owner/academy/succession/candidates/add",
+        "/api/owner/academy/succession/appoint",
+        "/api/owner/governance/decisions/context",
+        "/api/owner/governance/decisions/outcome",
+        "/api/owner/governance/seats/appoint",
+        "/api/owner/governance/seats/revoke",
+        "/api/owner/governance/resolutions/ratify",
+        "/api/owner/executive/briefing/generate",
+        "/api/owner/executive/alerts/acknowledge",
+        "/api/owner/executive/alerts/assign",
+        "/api/owner/executive/alerts/resolve",
+        "/api/owner/executive/alerts/lifecycle",
+        "/api/owner/coordination/messages",
+        "/api/owner/research/search",
+        "/api/owner/coordination/acknowledge",
+        "/api/owner/coordination/process",
+        "/api/owner/runtime/start",
+        "/api/owner/runtime/stop",
+        "/api/owner/runtime/workers/start",
+        "/api/owner/runtime/workers/stop",
+        "/api/owner/runtime/operations/start",
+        "/api/owner/runtime/operations/stop",
+        "/api/owner/runtime/mailbox/start",
+        "/api/owner/runtime/mailbox/stop",
+        "/api/owner/runtime/supervise",
+        "/api/owner/runtime/reconcile",
+        "/api/owner/runtime/actions/reconcile",
+        "/api/owner/runtime/rotate-key",
+        "/api/owner/runtime/retry-key-restart",
+        "/api/owner/tasks/reconcile-expired",
+        "/api/owner/schedules/dispatch",
+        "/api/owner/schedules/register",
+        "/api/owner/schedules/materialize",
+        "/api/owner/resource-budgets/set",
+        "/api/owner/context/publish",
+        "/api/owner/context/disable",
+        "/api/owner/context/export",
+        "/api/owner/context/compartment-policy",
+        "/api/owner/context/legal-hold/place",
+        "/api/owner/context/legal-hold/release",
+        "/api/owner/context/retention/preview",
+        "/api/owner/context/retention/sweep",
+        "/api/owner/context/legacy/inventory",
+        "/api/owner/context/legacy/migrate",
+        "/api/owner/pilot/prepare",
+        "/api/owner/pilot/accept",
+        "/api/owner/mailbox/retention-sweep",
+        "/api/owner/models/probe",
+        "/api/owner/models/policy-evidence",
+        "/api/owner/business-studio/ventures",
+        "/api/owner/business-studio/development-plans",
+        "/api/owner/business-studio/product-versions",
+        "/api/owner/business-studio/reviews/open",
+        "/api/owner/business-studio/releases/approve",
+        "/api/owner/business-studio/offers",
+        "/api/owner/business-studio/offers/approve",
+        "/api/owner/business-studio/channels",
+        "/api/owner/business-studio/channels/approve"
+      ],
+      "operator": "SET/IN"
+    },
+    {
+      "method": "POST",
+      "line": 3186,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/jarvis/mission-contract/propose\":",
+      "paths": [
+        "/api/owner/jarvis/mission-contract/propose"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3214,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/jarvis/mission-plan/propose\":",
+      "paths": [
+        "/api/owner/jarvis/mission-plan/propose"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3248,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/missions/plan/propose\",\"/api/owner/missions/plan/dispatch\"}:",
+      "paths": [
+        "/api/owner/missions/plan/propose",
+        "/api/owner/missions/plan/dispatch"
+      ],
+      "operator": "SET/IN"
+    },
+    {
+      "method": "POST",
+      "line": 3274,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/token-readiness/disclosures\":",
+      "paths": [
+        "/api/owner/token-readiness/disclosures"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3288,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/token-readiness/disclosures/reviews\":",
+      "paths": [
+        "/api/owner/token-readiness/disclosures/reviews"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3301,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/token-readiness/paper-markets\":",
+      "paths": [
+        "/api/owner/token-readiness/paper-markets"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3315,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/token-readiness/contract-specs\":",
+      "paths": [
+        "/api/owner/token-readiness/contract-specs"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3330,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/token-readiness/tokenomics-scenarios\":",
+      "paths": [
+        "/api/owner/token-readiness/tokenomics-scenarios"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3344,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/token-readiness/issuer-dossiers\":",
+      "paths": [
+        "/api/owner/token-readiness/issuer-dossiers"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3359,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/token-readiness/legal-dossiers\":",
+      "paths": [
+        "/api/owner/token-readiness/legal-dossiers"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3374,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/token-readiness/proposals\",\"/api/owner/token-readiness/decisions\"}:",
+      "paths": [
+        "/api/owner/token-readiness/proposals",
+        "/api/owner/token-readiness/decisions"
+      ],
+      "operator": "SET/IN"
+    },
+    {
+      "method": "POST",
+      "line": 3394,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/finance/recovery/backups\", \"/api/owner/finance/recovery/restore-preview\"}:",
+      "paths": [
+        "/api/owner/finance/recovery/backups",
+        "/api/owner/finance/recovery/restore-preview"
+      ],
+      "operator": "SET/IN"
+    },
+    {
+      "method": "POST",
+      "line": 3412,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/finance/period-close\",\"/api/owner/finance/period-close/approve\"}:",
+      "paths": [
+        "/api/owner/finance/period-close",
+        "/api/owner/finance/period-close/approve"
+      ],
+      "operator": "SET/IN"
+    },
+    {
+      "method": "POST",
+      "line": 3429,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/finance/tax-obligations\", \"/api/owner/finance/tax-obligations/approve\"}:",
+      "paths": [
+        "/api/owner/finance/tax-obligations",
+        "/api/owner/finance/tax-obligations/approve"
+      ],
+      "operator": "SET/IN"
+    },
+    {
+      "method": "POST",
+      "line": 3449,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/finance/cash-flow/forecast\":",
+      "paths": [
+        "/api/owner/finance/cash-flow/forecast"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3462,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/finance/treasury-compartments\", \"/api/owner/finance/treasury-compartments/approve\", \"/api/owner/finance/treasury-compartments/suspend\"}:",
+      "paths": [
+        "/api/owner/finance/treasury-compartments",
+        "/api/owner/finance/treasury-compartments/approve",
+        "/api/owner/finance/treasury-compartments/suspend"
+      ],
+      "operator": "SET/IN"
+    },
+    {
+      "method": "POST",
+      "line": 3486,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/finance/accounting-controls/chart-apply\", \"/api/owner/finance/accounting-controls/opening-balances\", \"/api/owner/finance/accounting-controls/opening-balances/approve\", \"/api/owner/finance/accounting-controls/period-locks\"}:",
+      "paths": [
+        "/api/owner/finance/accounting-controls/chart-apply",
+        "/api/owner/finance/accounting-controls/opening-balances",
+        "/api/owner/finance/accounting-controls/opening-balances/approve",
+        "/api/owner/finance/accounting-controls/period-locks"
+      ],
+      "operator": "SET/IN"
+    },
+    {
+      "method": "POST",
+      "line": 3515,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/finance/documents\",\"/api/owner/finance/documents/approve\", \"/api/owner/finance/documents/payment-evidence\"}:",
+      "paths": [
+        "/api/owner/finance/documents",
+        "/api/owner/finance/documents/approve",
+        "/api/owner/finance/documents/payment-evidence"
+      ],
+      "operator": "SET/IN"
+    },
+    {
+      "method": "POST",
+      "line": 3540,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/finance/chart-templates\", \"/api/owner/finance/chart-templates/approve\"}:",
+      "paths": [
+        "/api/owner/finance/chart-templates",
+        "/api/owner/finance/chart-templates/approve"
+      ],
+      "operator": "SET/IN"
+    },
+    {
+      "method": "POST",
+      "line": 3558,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/finance/accounting-policies\", \"/api/owner/finance/accounting-policies/approve\"}:",
+      "paths": [
+        "/api/owner/finance/accounting-policies",
+        "/api/owner/finance/accounting-policies/approve"
+      ],
+      "operator": "SET/IN"
+    },
+    {
+      "method": "POST",
+      "line": 3578,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/business-studio/economy/policies\", \"/api/owner/economy/policies\",\"/api/owner/economy/policies/approve\", \"/api/owner/economy/policies/suspend\",\"/api/owner/economy/reward-simulation/policy\", \"/api/owner/finance/accounting-policies\",\"/api/owner/finance/accounting-policies/approve\", \"/api/owner/finance/chart-templates\",\"/api/owner/finance/chart-templates/approve\", \"/api/owner/finance/accounting-controls/chart-apply\",\"/api/owner/finance/accounting-controls/opening-balances\", \"/api/owner/finance/accounting-controls/opening-balances/approve\",\"/api/owner/finance/accounting-controls/period-locks\", \"/api/owner/finance/treasury-compartments\",\"/api/owner/finance/treasury-compartments/approve\", \"/api/owner/finance/treasury-compartments/suspend\", \"/api/owner/finance/tax-obligations\",\"/api/owner/finance/tax-obligations/approve\", \"/api/owner/finance/period-close\",\"/api/owner/finance/period-close/approve\", \"/api/owner/finance/recovery/backups\",\"/api/owner/finance/recovery/restore-preview\", \"/api/owner/finance/cash-flow/forecast\", \"/api/owner/finance/documents\",\"/api/owner/finance/documents/approve\", \"/api/owner/finance/documents/payment-evidence\"}:",
+      "paths": [
+        "/api/owner/business-studio/economy/policies",
+        "/api/owner/economy/policies",
+        "/api/owner/economy/policies/approve",
+        "/api/owner/economy/policies/suspend",
+        "/api/owner/economy/reward-simulation/policy",
+        "/api/owner/finance/accounting-policies",
+        "/api/owner/finance/accounting-policies/approve",
+        "/api/owner/finance/chart-templates",
+        "/api/owner/finance/chart-templates/approve",
+        "/api/owner/finance/accounting-controls/chart-apply",
+        "/api/owner/finance/accounting-controls/opening-balances",
+        "/api/owner/finance/accounting-controls/opening-balances/approve",
+        "/api/owner/finance/accounting-controls/period-locks",
+        "/api/owner/finance/treasury-compartments",
+        "/api/owner/finance/treasury-compartments/approve",
+        "/api/owner/finance/treasury-compartments/suspend",
+        "/api/owner/finance/tax-obligations",
+        "/api/owner/finance/tax-obligations/approve",
+        "/api/owner/finance/period-close",
+        "/api/owner/finance/period-close/approve",
+        "/api/owner/finance/recovery/backups",
+        "/api/owner/finance/recovery/restore-preview",
+        "/api/owner/finance/cash-flow/forecast",
+        "/api/owner/finance/documents",
+        "/api/owner/finance/documents/approve",
+        "/api/owner/finance/documents/payment-evidence"
+      ],
+      "operator": "SET/IN"
+    },
+    {
+      "method": "POST",
+      "line": 3620,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/economy/reward-simulation\":",
+      "paths": [
+        "/api/owner/economy/reward-simulation"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3633,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/business-studio/assurance/submissions\", \"/api/owner/business-studio/assurance/disputes\", \"/api/owner/business-studio/assurance/disputes/resolve\"}:",
+      "paths": [
+        "/api/owner/business-studio/assurance/submissions",
+        "/api/owner/business-studio/assurance/disputes",
+        "/api/owner/business-studio/assurance/disputes/resolve"
+      ],
+      "operator": "SET/IN"
+    },
+    {
+      "method": "POST",
+      "line": 3656,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/business-studio/jobs\", \"/api/owner/business-studio/jobs/approve\",\"/api/owner/business-studio/jobs/cancel\"}:",
+      "paths": [
+        "/api/owner/business-studio/jobs",
+        "/api/owner/business-studio/jobs/approve",
+        "/api/owner/business-studio/jobs/cancel"
+      ],
+      "operator": "SET/IN"
+    },
+    {
+      "method": "POST",
+      "line": 3680,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/business-studio/providers\", \"/api/owner/business-studio/providers/capabilities\", \"/api/owner/business-studio/providers/capabilities/approve\", \"/api/owner/business-studio/providers/revoke\"}:",
+      "paths": [
+        "/api/owner/business-studio/providers",
+        "/api/owner/business-studio/providers/capabilities",
+        "/api/owner/business-studio/providers/capabilities/approve",
+        "/api/owner/business-studio/providers/revoke"
+      ],
+      "operator": "SET/IN"
+    },
+    {
+      "method": "POST",
+      "line": 3709,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/business-studio/support/cases/status\", \"/api/owner/business-studio/support/cases/legal-hold\", \"/api/owner/business-studio/support/cases/redact\", \"/api/owner/business-studio/support/retention/redact\", \"/api/owner/business-studio/providers\",\"/api/owner/business-studio/providers/capabilities\", \"/api/owner/business-studio/providers/capabilities/approve\",\"/api/owner/business-studio/providers/revoke\", \"/api/owner/business-studio/jobs\",\"/api/owner/business-studio/jobs/approve\", \"/api/owner/business-studio/jobs/cancel\",\"/api/owner/business-studio/assurance/submissions\", \"/api/owner/business-studio/assurance/disputes\",\"/api/owner/business-studio/assurance/disputes/resolve\", \"/api/owner/economy/reward-simulation\",\"/api/owner/economy/policies\", \"/api/owner/economy/policies/approve\",\"/api/owner/economy/policies/suspend\", \"/api/owner/economy/reward-simulation/policy\"}:",
+      "paths": [
+        "/api/owner/business-studio/support/cases/status",
+        "/api/owner/business-studio/support/cases/legal-hold",
+        "/api/owner/business-studio/support/cases/redact",
+        "/api/owner/business-studio/support/retention/redact",
+        "/api/owner/business-studio/providers",
+        "/api/owner/business-studio/providers/capabilities",
+        "/api/owner/business-studio/providers/capabilities/approve",
+        "/api/owner/business-studio/providers/revoke",
+        "/api/owner/business-studio/jobs",
+        "/api/owner/business-studio/jobs/approve",
+        "/api/owner/business-studio/jobs/cancel",
+        "/api/owner/business-studio/assurance/submissions",
+        "/api/owner/business-studio/assurance/disputes",
+        "/api/owner/business-studio/assurance/disputes/resolve",
+        "/api/owner/economy/reward-simulation",
+        "/api/owner/economy/policies",
+        "/api/owner/economy/policies/approve",
+        "/api/owner/economy/policies/suspend",
+        "/api/owner/economy/reward-simulation/policy"
+      ],
+      "operator": "SET/IN"
+    },
+    {
+      "method": "POST",
+      "line": 3745,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/business-studio/quotes\", \"/api/owner/business-studio/quotes/approve\",\"/api/owner/business-studio/orders\"}:",
+      "paths": [
+        "/api/owner/business-studio/quotes",
+        "/api/owner/business-studio/quotes/approve",
+        "/api/owner/business-studio/orders"
+      ],
+      "operator": "SET/IN"
+    },
+    {
+      "method": "POST",
+      "line": 3771,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/business-studio/channels\", \"/api/owner/business-studio/channels/approve\",\"/api/owner/business-studio/listings/prepare\"}:",
+      "paths": [
+        "/api/owner/business-studio/channels",
+        "/api/owner/business-studio/channels/approve",
+        "/api/owner/business-studio/listings/prepare"
+      ],
+      "operator": "SET/IN"
+    },
+    {
+      "method": "POST",
+      "line": 3799,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/business-studio/offers\",\"/api/owner/business-studio/offers/approve\"}:",
+      "paths": [
+        "/api/owner/business-studio/offers",
+        "/api/owner/business-studio/offers/approve"
+      ],
+      "operator": "SET/IN"
+    },
+    {
+      "method": "POST",
+      "line": 3821,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/business-studio/ventures\":",
+      "paths": [
+        "/api/owner/business-studio/ventures"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3833,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/business-studio/development-plans\", \"/api/owner/business-studio/product-versions\"}:",
+      "paths": [
+        "/api/owner/business-studio/development-plans",
+        "/api/owner/business-studio/product-versions"
+      ],
+      "operator": "SET/IN"
+    },
+    {
+      "method": "POST",
+      "line": 3865,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/business-studio/reviews/open\":",
+      "paths": [
+        "/api/owner/business-studio/reviews/open"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3878,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/business-studio/releases/approve\":",
+      "paths": [
+        "/api/owner/business-studio/releases/approve"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3893,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/governance/seats/appoint\", \"/api/owner/governance/seats/revoke\", \"/api/owner/governance/resolutions/ratify\"}:",
+      "paths": [
+        "/api/owner/governance/seats/appoint",
+        "/api/owner/governance/seats/revoke",
+        "/api/owner/governance/resolutions/ratify"
+      ],
+      "operator": "SET/IN"
+    },
+    {
+      "method": "POST",
+      "line": 3904,
+      "indent": 20,
+      "condition": "if request_path==\"/api/owner/governance/seats/appoint\":",
+      "paths": [
+        "/api/owner/governance/seats/appoint"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3915,
+      "indent": 20,
+      "condition": "if request_path==\"/api/owner/governance/seats/revoke\":",
+      "paths": [
+        "/api/owner/governance/seats/revoke"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3935,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/governance/decisions/context\":",
+      "paths": [
+        "/api/owner/governance/decisions/context"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3946,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/governance/decisions/outcome\":",
+      "paths": [
+        "/api/owner/governance/decisions/outcome"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3955,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/executive/briefing/generate\":",
+      "paths": [
+        "/api/owner/executive/briefing/generate"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3962,
+      "indent": 12,
+      "condition": "if request_path.startswith(\"/api/owner/executive/alerts/\"):",
+      "paths": [
+        "/api/owner/executive/alerts/"
+      ],
+      "operator": "PREFIX"
+    },
+    {
+      "method": "POST",
+      "line": 3967,
+      "indent": 16,
+      "condition": "if request_path==\"/api/owner/executive/alerts/acknowledge\":",
+      "paths": [
+        "/api/owner/executive/alerts/acknowledge"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3969,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/owner/executive/alerts/assign\":",
+      "paths": [
+        "/api/owner/executive/alerts/assign"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3971,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/owner/executive/alerts/resolve\":",
+      "paths": [
+        "/api/owner/executive/alerts/resolve"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3973,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/owner/executive/alerts/lifecycle\":",
+      "paths": [
+        "/api/owner/executive/alerts/lifecycle"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3978,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/coordination/acknowledge\":",
+      "paths": [
+        "/api/owner/coordination/acknowledge"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3984,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/coordination/process\":",
+      "paths": [
+        "/api/owner/coordination/process"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 3993,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/runtime/start\",\"/api/owner/runtime/stop\"}:",
+      "paths": [
+        "/api/owner/runtime/start",
+        "/api/owner/runtime/stop"
+      ],
+      "operator": "SET/IN"
+    },
+    {
+      "method": "POST",
+      "line": 4002,
+      "indent": 16,
+      "condition": "if request_path==\"/api/owner/runtime/start\":",
+      "paths": [
+        "/api/owner/runtime/start"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4017,
+      "indent": 12,
+      "condition": "if request_path in {\"/api/owner/runtime/workers/start\",\"/api/owner/runtime/workers/stop\", \"/api/owner/runtime/operations/start\",\"/api/owner/runtime/operations/stop\", \"/api/owner/runtime/mailbox/start\",\"/api/owner/runtime/mailbox/stop\"}:",
+      "paths": [
+        "/api/owner/runtime/workers/start",
+        "/api/owner/runtime/workers/stop",
+        "/api/owner/runtime/operations/start",
+        "/api/owner/runtime/operations/stop",
+        "/api/owner/runtime/mailbox/start",
+        "/api/owner/runtime/mailbox/stop"
+      ],
+      "operator": "SET/IN"
+    },
+    {
+      "method": "POST",
+      "line": 4030,
+      "indent": 16,
+      "condition": "if request_path==\"/api/owner/runtime/workers/start\":",
+      "paths": [
+        "/api/owner/runtime/workers/start"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4042,
+      "indent": 16,
+      "condition": "if request_path==\"/api/owner/runtime/workers/stop\":",
+      "paths": [
+        "/api/owner/runtime/workers/stop"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4059,
+      "indent": 16,
+      "condition": "if request_path==\"/api/owner/runtime/mailbox/start\":",
+      "paths": [
+        "/api/owner/runtime/mailbox/start"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4070,
+      "indent": 16,
+      "condition": "if request_path==\"/api/owner/runtime/mailbox/stop\":",
+      "paths": [
+        "/api/owner/runtime/mailbox/stop"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4089,
+      "indent": 16,
+      "condition": "if request_path==\"/api/owner/runtime/operations/start\":",
+      "paths": [
+        "/api/owner/runtime/operations/start"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4108,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/runtime/supervise\":",
+      "paths": [
+        "/api/owner/runtime/supervise"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4124,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/runtime/reconcile-key-rotation\":",
+      "paths": [
+        "/api/owner/runtime/reconcile-key-rotation"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4161,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/runtime/retry-key-restart\":",
+      "paths": [
+        "/api/owner/runtime/retry-key-restart"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4179,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/runtime/rotate-key\":",
+      "paths": [
+        "/api/owner/runtime/rotate-key"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4197,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/runtime/actions/reconcile\":",
+      "paths": [
+        "/api/owner/runtime/actions/reconcile"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4222,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/runtime/reconcile\":",
+      "paths": [
+        "/api/owner/runtime/reconcile"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4246,
+      "indent": 12,
+      "condition": "if request_path.startswith(\"/api/owner/academy/\"):",
+      "paths": [
+        "/api/owner/academy/"
+      ],
+      "operator": "PREFIX"
+    },
+    {
+      "method": "POST",
+      "line": 4253,
+      "indent": 16,
+      "condition": "if request_path==\"/api/owner/academy/artifact-review-grants\":",
+      "paths": [
+        "/api/owner/academy/artifact-review-grants"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4260,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/owner/academy/artifact-review-grants/revoke\":",
+      "paths": [
+        "/api/owner/academy/artifact-review-grants/revoke"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4265,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/owner/academy/curricula/publish\":",
+      "paths": [
+        "/api/owner/academy/curricula/publish"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4267,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/owner/academy/certificates/issue\":",
+      "paths": [
+        "/api/owner/academy/certificates/issue"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4271,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/owner/academy/certificates/revoke\":",
+      "paths": [
+        "/api/owner/academy/certificates/revoke"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4274,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/owner/academy/mentorship/assign\":",
+      "paths": [
+        "/api/owner/academy/mentorship/assign"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4279,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/owner/academy/promotion/review\":",
+      "paths": [
+        "/api/owner/academy/promotion/review"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4282,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/owner/academy/succession/roles/create\":",
+      "paths": [
+        "/api/owner/academy/succession/roles/create"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4286,
+      "indent": 16,
+      "condition": "elif request_path==\"/api/owner/academy/succession/candidates/add\":",
+      "paths": [
+        "/api/owner/academy/succession/candidates/add"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4293,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/evolution/evaluate\":",
+      "paths": [
+        "/api/owner/evolution/evaluate"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4303,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/memory/index\":",
+      "paths": [
+        "/api/owner/memory/index"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4318,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/memory/revoke\":",
+      "paths": [
+        "/api/owner/memory/revoke"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4329,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/memory/review\":",
+      "paths": [
+        "/api/owner/memory/review"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4340,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/context/publish\":",
+      "paths": [
+        "/api/owner/context/publish"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4373,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/context/disable\":",
+      "paths": [
+        "/api/owner/context/disable"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4399,
+      "indent": 12,
+      "condition": "if request_path.startswith(\"/api/owner/context/\") and request_path not in { \"/api/owner/context/publish\",\"/api/owner/context/disable\"}:",
+      "paths": [
+        "/api/owner/context/",
+        "/api/owner/context/publish",
+        "/api/owner/context/disable"
+      ],
+      "operator": "PREFIX"
+    },
+    {
+      "method": "POST",
+      "line": 4417,
+      "indent": 20,
+      "condition": "if request_path==\"/api/owner/context/export\":",
+      "paths": [
+        "/api/owner/context/export"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4421,
+      "indent": 20,
+      "condition": "elif request_path==\"/api/owner/context/compartment-policy\":",
+      "paths": [
+        "/api/owner/context/compartment-policy"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4431,
+      "indent": 20,
+      "condition": "elif request_path==\"/api/owner/context/legal-hold/place\":",
+      "paths": [
+        "/api/owner/context/legal-hold/place"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4438,
+      "indent": 20,
+      "condition": "elif request_path==\"/api/owner/context/legal-hold/release\":",
+      "paths": [
+        "/api/owner/context/legal-hold/release"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4445,
+      "indent": 20,
+      "condition": "elif request_path==\"/api/owner/context/retention/preview\":",
+      "paths": [
+        "/api/owner/context/retention/preview"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4450,
+      "indent": 20,
+      "condition": "elif request_path==\"/api/owner/context/retention/sweep\":",
+      "paths": [
+        "/api/owner/context/retention/sweep"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4455,
+      "indent": 20,
+      "condition": "elif request_path==\"/api/owner/context/legacy/inventory\":",
+      "paths": [
+        "/api/owner/context/legacy/inventory"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4460,
+      "indent": 20,
+      "condition": "elif request_path==\"/api/owner/context/legacy/migrate\":",
+      "paths": [
+        "/api/owner/context/legacy/migrate"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4471,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/pilot/prepare\":",
+      "paths": [
+        "/api/owner/pilot/prepare"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4484,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/pilot/accept\":",
+      "paths": [
+        "/api/owner/pilot/accept"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4496,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/models/probe\":",
+      "paths": [
+        "/api/owner/models/probe"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4517,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/models/policy-evidence\":",
+      "paths": [
+        "/api/owner/models/policy-evidence"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4533,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/mailbox/retention-sweep\":",
+      "paths": [
+        "/api/owner/mailbox/retention-sweep"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4554,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/resource-budgets/reconcile\":",
+      "paths": [
+        "/api/owner/resource-budgets/reconcile"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4577,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/resource-budgets/alert-policy\":",
+      "paths": [
+        "/api/owner/resource-budgets/alert-policy"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4600,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/resource-budgets/set\":",
+      "paths": [
+        "/api/owner/resource-budgets/set"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4622,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/schedules/register\":",
+      "paths": [
+        "/api/owner/schedules/register"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4646,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/schedules/materialize\":",
+      "paths": [
+        "/api/owner/schedules/materialize"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4667,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/schedules/dispatch\":",
+      "paths": [
+        "/api/owner/schedules/dispatch"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4693,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/tasks/reconcile-expired\":",
+      "paths": [
+        "/api/owner/tasks/reconcile-expired"
+      ],
+      "operator": "EXACT"
+    },
+    {
+      "method": "POST",
+      "line": 4717,
+      "indent": 12,
+      "condition": "if request_path==\"/api/owner/research/search\":",
+      "paths": [
+        "/api/owner/research/search"
+      ],
+      "operator": "EXACT"
+    }
+  ]
+}
