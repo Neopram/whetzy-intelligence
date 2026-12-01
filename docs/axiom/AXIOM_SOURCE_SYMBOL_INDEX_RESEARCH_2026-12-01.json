@@ -1,0 +1,401 @@
+{
+  "manifest_id": "AXIOM-SOURCE-SYMBOL-INDEX-RESEARCH-AND-WHETZY-2026-12-01",
+  "source_commit": "d9b7c076606086d26bfb819629fb058b9ece387a",
+  "method": "Static declaration/import scan; not a full Python AST or behavioral proof.",
+  "modules": [
+    {
+      "path": "src/wi/research_intelligence.py",
+      "blob_sha": "4d86cc3700a094b7753ef68dcf28b709f4c2936d",
+      "size_bytes": 29901,
+      "lines": 412,
+      "class_count": 1,
+      "classes": [
+        "ResearchIntelligence"
+      ],
+      "function_count": 17,
+      "functions": [
+        "__init__",
+        "_authenticated_owner_id",
+        "register_source_authenticated",
+        "create_claim_authenticated",
+        "add_evidence_authenticated",
+        "register_source",
+        "get_source",
+        "create_claim",
+        "add_evidence",
+        "review_evidence",
+        "review_evidence_authenticated",
+        "assess_claim",
+        "promote_claim",
+        "promote_claim_authenticated",
+        "get_claim",
+        "summary_authenticated",
+        "summary"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib,json,re,sqlite3",
+        "pathlib",
+        "urllib.parse",
+        ".ledger",
+        ".owner_auth"
+      ],
+      "url_literal_count": 0
+    },
+    {
+      "path": "src/wi/public_web_research.py",
+      "blob_sha": "1e44d787ce6ded3b2c53c88cdf2d10072b5cba86",
+      "size_bytes": 7235,
+      "lines": 100,
+      "class_count": 1,
+      "classes": [
+        "PublicWebResearch"
+      ],
+      "function_count": 7,
+      "functions": [
+        "__init__",
+        "search",
+        "_authorize_owner_read",
+        "get_authenticated",
+        "get",
+        "list_authenticated",
+        "list"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib,json,math,sqlite3",
+        "pathlib",
+        "urllib.parse",
+        ".ledger",
+        ".owner_auth"
+      ],
+      "url_literal_count": 0
+    },
+    {
+      "path": "src/wi/web_research_fetcher.py",
+      "blob_sha": "b07e59bdad94edc6d9c5df72d9f497529936b4da",
+      "size_bytes": 5774,
+      "lines": 99,
+      "class_count": 5,
+      "classes": [
+        "FetchDenied",
+        "FetchFailed",
+        "FetchResult",
+        "_PinnedHTTPSConnection",
+        "AllowlistedResearchFetcher"
+      ],
+      "function_count": 5,
+      "functions": [
+        "_public_addresses",
+        "__init__",
+        "connect",
+        "__init__",
+        "fetch"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib,http.client,ipaddress,json,socket,ssl",
+        "datetime",
+        "urllib.parse",
+        "dataclasses"
+      ],
+      "url_literal_count": 0
+    },
+    {
+      "path": "src/wi/feed_ingestion.py",
+      "blob_sha": "c44f7a57e0b9d3f81c335eec4aa1491840de1298",
+      "size_bytes": 3008,
+      "lines": 71,
+      "class_count": 1,
+      "classes": [
+        "FeedItem"
+      ],
+      "function_count": 2,
+      "functions": [
+        "_clean",
+        "parse_feed"
+      ],
+      "imports": [
+        "__future__",
+        "xml.etree.ElementTree",
+        "dataclasses",
+        "email.utils",
+        "typing"
+      ],
+      "url_literal_count": 0
+    },
+    {
+      "path": "src/wi/model_gateway.py",
+      "blob_sha": "03527a5ea9d7e3144a9e8c8973dfa1dbd1d0de42",
+      "size_bytes": 11295,
+      "lines": 236,
+      "class_count": 3,
+      "classes": [
+        "NoEligibleModel",
+        "ModelChoice",
+        "ModelGateway"
+      ],
+      "function_count": 9,
+      "functions": [
+        "__init__",
+        "_catalog",
+        "_fresh_timestamp",
+        "_positive_int",
+        "_evidence_ref",
+        "_evidence_digest",
+        "_valid_evidence",
+        "_evidence_valid",
+        "select"
+      ],
+      "imports": [
+        "__future__",
+        "json",
+        "re",
+        "urllib.parse",
+        "dataclasses",
+        "datetime",
+        "pathlib",
+        "typing"
+      ],
+      "url_literal_count": 0
+    },
+    {
+      "path": "src/wi/model_orchestration.py",
+      "blob_sha": "4ee0acae6bc74671428f34e5730f17daa048b7b0",
+      "size_bytes": 18592,
+      "lines": 294,
+      "class_count": 19,
+      "classes": [
+        "OrchestrationError",
+        "NoEligibleProvider",
+        "QuotaExhausted",
+        "DeferredInference",
+        "ProviderCallError",
+        "ModelCandidate",
+        "InferenceTask",
+        "ModelAdapter",
+        "RouteDecision",
+        "InferenceResult",
+        "ModelRouter",
+        "QuotaPolicy",
+        "QuotaManager",
+        "InferenceUsageLedger",
+        "UniversalModelOrchestrator",
+        "WorkItem",
+        "AgentCapacity",
+        "AgentAssignment",
+        "WorkloadAllocator"
+      ],
+      "function_count": 22,
+      "functions": [
+        "__init__",
+        "__post_init__",
+        "__post_init__",
+        "generate",
+        "_day",
+        "route",
+        "__post_init__",
+        "__init__",
+        "reserve",
+        "settle",
+        "__init__",
+        "record",
+        "aggregate",
+        "__init__",
+        "execute",
+        "priority_score",
+        "__post_init__",
+        "order",
+        "assign",
+        "score",
+        "validate_secret_reference",
+        "credential_status"
+      ],
+      "imports": [
+        "__future__",
+        "os, re, sqlite3, time, uuid",
+        "dataclasses",
+        "datetime",
+        "pathlib",
+        "typing"
+      ],
+      "url_literal_count": 0
+    },
+    {
+      "path": "src/wi/model_probes.py",
+      "blob_sha": "105267c6793345e1e1ad947e80ee45793a62a86a",
+      "size_bytes": 23960,
+      "lines": 394,
+      "class_count": 6,
+      "classes": [
+        "ProbeUnavailable",
+        "_NoRedirect",
+        "_FixedReadOnlyProbe",
+        "OpenRouterPublicCatalogProbe",
+        "LocalOllamaProbe",
+        "ModelEvidenceArchive"
+      ],
+      "function_count": 14,
+      "functions": [
+        "redirect_request",
+        "__init__",
+        "_get_json",
+        "_snapshot",
+        "probe",
+        "probe",
+        "__init__",
+        "record_probe",
+        "record_policy_evidence",
+        "verify_reference",
+        "list_policy_evidence",
+        "get_policy_evidence",
+        "list_evidence",
+        "get_snapshot"
+      ],
+      "imports": [
+        "__future__",
+        "base64",
+        "hashlib",
+        "json",
+        "re",
+        "sqlite3",
+        "pathlib",
+        "urllib.parse",
+        "datetime",
+        "urllib.error",
+        "urllib.request",
+        "typing",
+        ".ledger"
+      ],
+      "url_literal_count": 2
+    },
+    {
+      "path": "src/wi/whetzy_github_reader.py",
+      "blob_sha": "857615b8fd4e71c80e977317983b51845204d07b",
+      "size_bytes": 25275,
+      "lines": 478,
+      "class_count": 8,
+      "classes": [
+        "GitHubContentsClient",
+        "WhetzySourceReadDenied",
+        "GitHubReadOnlyCredential",
+        "GitHubTokenProvider",
+        "_NoRedirectHandler",
+        "GitHubAppInstallationTokenProvider",
+        "GitHubRESTContentsClient",
+        "WhetzyGitHubReadAdapter"
+      ],
+      "function_count": 17,
+      "functions": [
+        "fetch_file",
+        "get_read_only_credential",
+        "redirect_request",
+        "__init__",
+        "_base64url",
+        "_create_app_jwt",
+        "_parse_expiry",
+        "clear_cached_credential",
+        "get_read_only_credential",
+        "__init__",
+        "fetch_file",
+        "__init__",
+        "_validate_path",
+        "_validate_commit",
+        "_scan",
+        "_git_blob_sha",
+        "read_source_file"
+      ],
+      "imports": [
+        "__future__",
+        "hashlib",
+        "re",
+        "base64",
+        "json",
+        "urllib.error",
+        "urllib.parse",
+        "urllib.request",
+        "threading",
+        "dataclasses",
+        "datetime",
+        "pathlib",
+        "typing",
+        ".whetzy_gateway",
+        "cryptography.hazmat.primitives",
+        "cryptography.hazmat.primitives.asymmetric"
+      ],
+      "url_literal_count": 2
+    },
+    {
+      "path": "src/wi/whetzy_integration_status.py",
+      "blob_sha": "a84e24666db1c4d3c7d348222ff30713138de34a",
+      "size_bytes": 3117,
+      "lines": 67,
+      "class_count": 0,
+      "classes": [],
+      "function_count": 1,
+      "functions": [
+        "whetzy_integration_status"
+      ],
+      "imports": [
+        "__future__",
+        "collections.abc",
+        "typing"
+      ],
+      "url_literal_count": 0
+    },
+    {
+      "path": "src/wi/windows_dpapi.py",
+      "blob_sha": "b329e2d3687ea129640dee058dc53df2d0bc2a20",
+      "size_bytes": 16297,
+      "lines": 378,
+      "class_count": 5,
+      "classes": [
+        "WindowsDPAPIEncryptionProvider",
+        "DATA_BLOB",
+        "WindowsDPAPISecretManager",
+        "WindowsDPAPICredentialEncryptionProvider",
+        "WindowsDPAPICredentialVault"
+      ],
+      "function_count": 23,
+      "functions": [
+        "available",
+        "_api",
+        "_blob",
+        "encrypt",
+        "decrypt",
+        "__init__",
+        "_read",
+        "_write",
+        "stage_rotation",
+        "provision_initial_key",
+        "activate_version",
+        "rollback_activation",
+        "get_active_secret",
+        "status",
+        "configured",
+        "__init__",
+        "_validate_secret_id",
+        "_read",
+        "_write",
+        "put_secret",
+        "get_secret",
+        "delete_secret",
+        "status"
+      ],
+      "imports": [
+        "__future__",
+        "os",
+        "ctypes",
+        "json",
+        "threading",
+        "pathlib",
+        "tempfile",
+        "base64",
+        "secrets",
+        "uuid",
+        "re"
+      ],
+      "url_literal_count": 0
+    }
+  ]
+}
