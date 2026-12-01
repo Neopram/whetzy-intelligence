@@ -1,0 +1,3143 @@
+{
+  "manifest_id": "AXIOM-ROUTE-AUTHORIZATION-CLASSIFICATION-2026-12-01",
+  "source_commit": "d9b7c076606086d26bfb819629fb058b9ece387a",
+  "source_blob_sha": "e285766974d9aafac596cf89d570d75d6f9fadfa",
+  "method": "Path-level static classification combining global do_GET owner_only gate, do_POST Owner allowlist+bearer guard, explicit Agent bearer branches, and route-specific OWNER/FGT signals.",
+  "global_post_policy": [
+    "Host allowlist",
+    "Origin allowlist"
+  ],
+  "global_get_policy": "Host allowlist except recognized platform health probe; global Owner gate for exact owner_only paths and prefixes.",
+  "summary": {
+    "unique_path_strings": 297,
+    "distinct_method_path_pairs": 326,
+    "by_method": {
+      "GET": 135,
+      "POST": 191
+    },
+    "owner_routes": 192,
+    "owner_fgt_routes": 78,
+    "agent_routes": 50,
+    "owner_session_bootstrap": 1,
+    "denied_knowledge": 2,
+    "public_health": 1,
+    "public_or_review": 2,
+    "allowlist_exact_paths": 87,
+    "owner_allowlist_path_matches_in_inventory": 87,
+    "route_guard_conditions": 285,
+    "limitations": "Static path-level classification only. Owner routes are classified based on the shared Owner gate or Owner session/route handlers. OWNER_FGT requires an explicit route-specific FGT signal. The Owner session bootstrap and non-owner/non-agent GET surface require manual review; no live auth tests were executed."
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/api/academy/competency-audit",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "global do_GET owner_only gate",
+        "verify_principal role=OWNER"
+      ],
+      "global_owner_gate": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/academy/certifications",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verify_principal role=AGENT where applicable"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/academy/curricula",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verify_principal role=AGENT where applicable"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/academy/progress",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verify_principal role=AGENT where applicable"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/governance/dockets",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verify_principal role=AGENT where applicable"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/governance/dockets/",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verify_principal role=AGENT where applicable"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/governance/seats",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verify_principal role=AGENT where applicable"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/mailbox/inbox",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verify_principal role=AGENT where applicable"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/mailbox/outbox",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verify_principal role=AGENT where applicable"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/memory",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verify_principal role=AGENT where applicable"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agents",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "global do_GET owner_only gate",
+        "verify_principal role=OWNER"
+      ],
+      "global_owner_gate": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/agents/",
+      "authorization_category": "PUBLIC_OR_REVIEW",
+      "auth_evidence": [
+        "Host allowlist"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/coordination/summary",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "global do_GET owner_only gate",
+        "verify_principal role=OWNER"
+      ],
+      "global_owner_gate": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/events",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "global do_GET owner_only gate",
+        "verify_principal role=OWNER"
+      ],
+      "global_owner_gate": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/executive/summary",
+      "authorization_category": "PUBLIC_OR_REVIEW",
+      "auth_evidence": [
+        "Host allowlist"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/health",
+      "authorization_category": "PUBLIC_HEALTH",
+      "auth_evidence": [
+        "Host allowlist except trusted platform health probe"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/institution/departments",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "global do_GET owner_only gate",
+        "verify_principal role=OWNER"
+      ],
+      "global_owner_gate": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/institution/roadmap",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "global do_GET owner_only gate",
+        "verify_principal role=OWNER"
+      ],
+      "global_owner_gate": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge/",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "global do_GET owner_only gate",
+        "verify_principal role=OWNER"
+      ],
+      "global_owner_gate": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge/claims",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "global do_GET owner_only gate",
+        "verify_principal role=OWNER"
+      ],
+      "global_owner_gate": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge/documents",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "global do_GET owner_only gate",
+        "verify_principal role=OWNER"
+      ],
+      "global_owner_gate": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge/sources",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "global do_GET owner_only gate",
+        "verify_principal role=OWNER"
+      ],
+      "global_owner_gate": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge/summary",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "global do_GET owner_only gate",
+        "verify_principal role=OWNER"
+      ],
+      "global_owner_gate": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/learning/summary",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "global do_GET owner_only gate",
+        "verify_principal role=OWNER"
+      ],
+      "global_owner_gate": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/missions",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "global do_GET owner_only gate",
+        "verify_principal role=OWNER"
+      ],
+      "global_owner_gate": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/office-layout",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "global do_GET owner_only gate",
+        "verify_principal role=OWNER"
+      ],
+      "global_owner_gate": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/operations/plans",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "global do_GET owner_only gate",
+        "verify_principal role=OWNER"
+      ],
+      "global_owner_gate": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/academy/",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/academy/assessments",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/academy/certifications",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/academy/curricula",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/academy/enrollments",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/academy/mentorships",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/academy/promotions",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/academy/succession-roles",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/academy/summary",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/aqil/experiments",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/aqil/market-data/catalog",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/aqil/paper-portfolios",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/aqil/research-runs",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/aqil/risk-governance",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/business-studio/assurance",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/business-studio/channels",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/business-studio/jobs",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/business-studio/offers",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/business-studio/orders",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/business-studio/providers",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/business-studio/providers/capabilities",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/business-studio/quotes",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/business-studio/support/cases",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/business-studio/support/retention",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/business-studio/workspace",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/business-ventures/division",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/commercial/workspace",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/coordination/inbox",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/coordination/thread/",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/economy/contributions",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/economy/governance",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/economy/integrity",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/economy/policies",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/evolution/evaluations",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/evolution/evaluator",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/executive/alerts",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/executive/briefing",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/executive/notifications/policy",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/executive/telemetry",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/finance/accounting-controls",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/finance/accounting-policies",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/finance/chart-templates",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/finance/documents",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/finance/operations",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/finance/period-close",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/finance/period-close/",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/finance/recovery",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/finance/recovery/retention-preview",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/finance/tax-obligations",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/finance/treasury-compartments",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/governance/decisions/",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/governance/dockets",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/governance/dockets/",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/jarvis/authority",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/mailbox/outbox",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/memory/records",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/memory/records/",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/memory/review-queue",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/memory/summary",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/models/evidence",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/models/evidence/",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/models/policy-evidence",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/models/policy-evidence/",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/pilots",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/pilots/",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/profiles",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/reflections",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/reflections/",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/research/searches",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/research/searches/",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/resource-budgets/alerts",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/resource-budgets/outstanding",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/resource-budgets/summary",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/runtime/actions/history",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/runtime/actions/unresolved",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/runtime/clearance",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/runtime/retention-preview",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/runtime/service-status",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/runtime/supervisor/runs",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/skill-candidates",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/skill-candidates/",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/token-readiness/contract-specs",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/token-readiness/disclosures",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/token-readiness/issuer-dossiers",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/token-readiness/legal-dossiers",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/token-readiness/overview",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/token-readiness/paper-markets",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/token-readiness/participation",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/token-readiness/proposals",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/token-readiness/reviews",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/token-readiness/tokenomics-scenarios",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/wealth/boundary",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/wealth/reconciliations",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/wealth/snapshots",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "_owner_token()",
+        "verify_principal role=OWNER (route-group guard)"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/presence",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "global do_GET owner_only gate",
+        "verify_principal role=OWNER"
+      ],
+      "global_owner_gate": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/providers/status",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "global do_GET owner_only gate",
+        "verify_principal role=OWNER"
+      ],
+      "global_owner_gate": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/research/providers/status",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "global do_GET owner_only gate",
+        "verify_principal role=OWNER"
+      ],
+      "global_owner_gate": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/research/summary",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "global do_GET owner_only gate",
+        "verify_principal role=OWNER"
+      ],
+      "global_owner_gate": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/runtime/resources",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "global do_GET owner_only gate",
+        "verify_principal role=OWNER"
+      ],
+      "global_owner_gate": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/runtime/runs",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "global do_GET owner_only gate",
+        "verify_principal role=OWNER"
+      ],
+      "global_owner_gate": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/runtime/status",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "global do_GET owner_only gate",
+        "verify_principal role=OWNER"
+      ],
+      "global_owner_gate": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/tasks",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "global do_GET owner_only gate",
+        "verify_principal role=OWNER"
+      ],
+      "global_owner_gate": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/ventures",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "global do_GET owner_only gate",
+        "verify_principal role=OWNER"
+      ],
+      "global_owner_gate": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/wallet/readiness",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "global do_GET owner_only gate",
+        "verify_principal role=OWNER"
+      ],
+      "global_owner_gate": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/whetzy/",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "global do_GET owner_only gate",
+        "verify_principal role=OWNER"
+      ],
+      "global_owner_gate": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/whetzy/integration-status",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "global do_GET owner_only gate",
+        "verify_principal role=OWNER"
+      ],
+      "global_owner_gate": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/whetzy/proposals",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "global do_GET owner_only gate",
+        "verify_principal role=OWNER"
+      ],
+      "global_owner_gate": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/whetzy/summary",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "global do_GET owner_only gate",
+        "verify_principal role=OWNER"
+      ],
+      "global_owner_gate": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/academy/assess",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/academy/enroll",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/academy/merit/assess",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/academy/promotion/propose",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/academy/succession/assess",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/aqil/risk-reviews",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/business-studio/assurance/review",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/business-studio/providers/capabilities/review",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/business-studio/reviews/decision",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/business-studio/support/cases",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/finance/accounting-policies/review",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/finance/chart-templates/review",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/finance/documents/review",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/finance/opening-balances/review",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/finance/period-close/review",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/finance/tax-obligations/review",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/finance/treasury-compartments/review",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/governance/",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/governance/dockets",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/governance/dockets/amend",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/governance/dockets/attend",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/governance/dockets/close",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/governance/dockets/convene",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/governance/dockets/recuse",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/governance/dockets/suspend",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/governance/motions",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/governance/votes",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/mailbox/acknowledge",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/mailbox/claim",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/mailbox/process-one",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/mailbox/respond",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/mailbox/send",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/pilot/review",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/presence",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/reflections/create",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/reflections/review",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/skill-candidates/evaluation",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/skill-candidates/propose",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/token-readiness/paper-orders",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/token-readiness/participation",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/token-readiness/reviews",
+      "authorization_category": "AGENT",
+      "auth_evidence": [
+        "Authorization Bearer",
+        "verified AGENT principal/agent-owned service guard"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/knowledge",
+      "authorization_category": "DENY_405",
+      "auth_evidence": [
+        "global POST knowledge read-only guard returns 405"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/knowledge/",
+      "authorization_category": "DENY_405",
+      "auth_evidence": [
+        "global POST knowledge read-only guard returns 405"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/academy/",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/academy/artifact-review-grants",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/academy/artifact-review-grants/revoke",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/academy/certificates/issue",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/academy/certificates/revoke",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/academy/curricula/publish",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/academy/mentorship/assign",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/academy/promotion/review",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/academy/succession/appoint",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/academy/succession/candidates/add",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/academy/succession/roles/create",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/aqil/experiments",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/aqil/market-data/datasets",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/aqil/market-data/instruments",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/aqil/market-data/providers",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/aqil/paper-portfolios/create",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/aqil/paper-portfolios/market-snapshots",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/aqil/paper-portfolios/simulate-order",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/aqil/research-runs",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/aqil/risk-decisions",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/business-studio/assurance/disputes",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/business-studio/assurance/disputes/resolve",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/business-studio/assurance/submissions",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/business-studio/channels",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/business-studio/channels/approve",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/business-studio/development-plans",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/business-studio/economy/policies",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/business-studio/jobs",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/business-studio/jobs/approve",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/business-studio/jobs/cancel",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/business-studio/listings/prepare",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/business-studio/offers",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/business-studio/offers/approve",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/business-studio/orders",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/business-studio/product-versions",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/business-studio/providers",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/business-studio/providers/capabilities",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/business-studio/providers/capabilities/approve",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/business-studio/providers/revoke",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/business-studio/quotes",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/business-studio/quotes/approve",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/business-studio/releases/approve",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/business-studio/reviews/open",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/business-studio/support/cases/legal-hold",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/business-studio/support/cases/redact",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/business-studio/support/cases/status",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/business-studio/support/retention/redact",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/business-studio/ventures",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/context/",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/context/compartment-policy",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/context/disable",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/context/export",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/context/legacy/inventory",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/context/legacy/migrate",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/context/legal-hold/place",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/context/legal-hold/release",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/context/publish",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/context/retention/preview",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/context/retention/sweep",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/coordination/acknowledge",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/coordination/messages",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/coordination/process",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/economy/policies",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/economy/policies/approve",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/economy/policies/suspend",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/economy/reward-simulation",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/economy/reward-simulation/policy",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/evolution/evaluate",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/executive/alerts/",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/executive/alerts/acknowledge",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/executive/alerts/assign",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/executive/alerts/lifecycle",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/executive/alerts/resolve",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/executive/briefing/generate",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/finance/accounting-controls/chart-apply",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/finance/accounting-controls/opening-balances",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/finance/accounting-controls/opening-balances/approve",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/finance/accounting-controls/period-locks",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/finance/accounting-policies",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/finance/accounting-policies/approve",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/finance/cash-flow/forecast",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/finance/chart-templates",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/finance/chart-templates/approve",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/finance/documents",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/finance/documents/approve",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/finance/documents/payment-evidence",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/finance/period-close",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/finance/period-close/approve",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/finance/recovery/backups",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/finance/recovery/restore-preview",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/finance/tax-obligations",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/finance/tax-obligations/approve",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/finance/treasury-compartments",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/finance/treasury-compartments/approve",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/finance/treasury-compartments/suspend",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/governance/decisions/context",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/governance/decisions/outcome",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/governance/resolutions/ratify",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/governance/seats/appoint",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/governance/seats/revoke",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/jarvis/mission-contract/propose",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/jarvis/mission-plan/propose",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/mailbox/retention-sweep",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/memory/index",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/memory/review",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/memory/revoke",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/missions/plan/dispatch",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/missions/plan/propose",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/models/policy-evidence",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/models/probe",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/pilot/accept",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/pilot/prepare",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/research/search",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/resource-budgets/alert-policy",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/resource-budgets/reconcile",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/resource-budgets/set",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/runtime/action-approvals",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/runtime/actions/reconcile",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/runtime/mailbox/start",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/runtime/mailbox/stop",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/runtime/operations/start",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/runtime/operations/stop",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/runtime/reconcile",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/runtime/reconcile-key-rotation",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/runtime/retry-key-restart",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/runtime/rotate-key",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/runtime/start",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/runtime/stop",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/runtime/supervise",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/runtime/workers/start",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/runtime/workers/stop",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/schedules/dispatch",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/schedules/materialize",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/schedules/register",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/session",
+      "authorization_category": "OWNER_SESSION_BOOTSTRAP",
+      "auth_evidence": [
+        "session issuance flow; not Owner bearer protected; manual source review required"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/tasks/reconcile-expired",
+      "authorization_category": "OWNER",
+      "auth_evidence": [
+        "Owner bearer/session guard; allowlist or route-specific authorization branch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/token-readiness/contract-specs",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/token-readiness/decisions",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/token-readiness/disclosures",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/token-readiness/disclosures/reviews",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/token-readiness/issuer-dossiers",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/token-readiness/legal-dossiers",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/token-readiness/paper-markets",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/token-readiness/proposals",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/token-readiness/tokenomics-scenarios",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/wealth/reconciliations",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/wealth/risk",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/wealth/snapshots",
+      "authorization_category": "OWNER_FGT",
+      "auth_evidence": [
+        "Owner bearer/session guard",
+        "route-specific principal role OWNER and actor_id FGT"
+      ]
+    }
+  ],
+  "owner_allowlist_paths": [
+    "/api/owner/academy/certificates/issue",
+    "/api/owner/academy/certificates/revoke",
+    "/api/owner/academy/curricula/publish",
+    "/api/owner/academy/mentorship/assign",
+    "/api/owner/academy/promotion/review",
+    "/api/owner/academy/succession/appoint",
+    "/api/owner/academy/succession/candidates/add",
+    "/api/owner/academy/succession/roles/create",
+    "/api/owner/business-studio/channels",
+    "/api/owner/business-studio/channels/approve",
+    "/api/owner/business-studio/development-plans",
+    "/api/owner/business-studio/listings/prepare",
+    "/api/owner/business-studio/offers",
+    "/api/owner/business-studio/offers/approve",
+    "/api/owner/business-studio/orders",
+    "/api/owner/business-studio/product-versions",
+    "/api/owner/business-studio/quotes",
+    "/api/owner/business-studio/quotes/approve",
+    "/api/owner/business-studio/releases/approve",
+    "/api/owner/business-studio/reviews/open",
+    "/api/owner/business-studio/support/cases/legal-hold",
+    "/api/owner/business-studio/support/cases/redact",
+    "/api/owner/business-studio/support/cases/status",
+    "/api/owner/business-studio/support/retention/redact",
+    "/api/owner/business-studio/ventures",
+    "/api/owner/context/compartment-policy",
+    "/api/owner/context/disable",
+    "/api/owner/context/export",
+    "/api/owner/context/legacy/inventory",
+    "/api/owner/context/legacy/migrate",
+    "/api/owner/context/legal-hold/place",
+    "/api/owner/context/legal-hold/release",
+    "/api/owner/context/publish",
+    "/api/owner/context/retention/preview",
+    "/api/owner/context/retention/sweep",
+    "/api/owner/coordination/acknowledge",
+    "/api/owner/coordination/messages",
+    "/api/owner/coordination/process",
+    "/api/owner/evolution/evaluate",
+    "/api/owner/executive/alerts/acknowledge",
+    "/api/owner/executive/alerts/assign",
+    "/api/owner/executive/alerts/lifecycle",
+    "/api/owner/executive/alerts/resolve",
+    "/api/owner/executive/briefing/generate",
+    "/api/owner/governance/decisions/context",
+    "/api/owner/governance/decisions/outcome",
+    "/api/owner/governance/resolutions/ratify",
+    "/api/owner/governance/seats/appoint",
+    "/api/owner/governance/seats/revoke",
+    "/api/owner/jarvis/mission-contract/propose",
+    "/api/owner/jarvis/mission-plan/propose",
+    "/api/owner/mailbox/retention-sweep",
+    "/api/owner/memory/index",
+    "/api/owner/memory/review",
+    "/api/owner/memory/revoke",
+    "/api/owner/missions/plan/dispatch",
+    "/api/owner/missions/plan/propose",
+    "/api/owner/models/policy-evidence",
+    "/api/owner/models/probe",
+    "/api/owner/pilot/accept",
+    "/api/owner/pilot/prepare",
+    "/api/owner/research/search",
+    "/api/owner/resource-budgets/set",
+    "/api/owner/runtime/actions/reconcile",
+    "/api/owner/runtime/mailbox/start",
+    "/api/owner/runtime/mailbox/stop",
+    "/api/owner/runtime/operations/start",
+    "/api/owner/runtime/operations/stop",
+    "/api/owner/runtime/reconcile",
+    "/api/owner/runtime/retry-key-restart",
+    "/api/owner/runtime/rotate-key",
+    "/api/owner/runtime/start",
+    "/api/owner/runtime/stop",
+    "/api/owner/runtime/supervise",
+    "/api/owner/runtime/workers/start",
+    "/api/owner/runtime/workers/stop",
+    "/api/owner/schedules/dispatch",
+    "/api/owner/schedules/materialize",
+    "/api/owner/schedules/register",
+    "/api/owner/tasks/reconcile-expired",
+    "/api/owner/token-readiness/contract-specs",
+    "/api/owner/token-readiness/decisions",
+    "/api/owner/token-readiness/issuer-dossiers",
+    "/api/owner/token-readiness/legal-dossiers",
+    "/api/owner/token-readiness/paper-markets",
+    "/api/owner/token-readiness/proposals",
+    "/api/owner/token-readiness/tokenomics-scenarios"
+  ],
+  "manual_review": [
+    {
+      "method": "GET",
+      "path": "/api/agents/",
+      "authorization_category": "PUBLIC_OR_REVIEW",
+      "auth_evidence": [
+        "Host allowlist"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/executive/summary",
+      "authorization_category": "PUBLIC_OR_REVIEW",
+      "auth_evidence": [
+        "Host allowlist"
+      ],
+      "global_owner_gate": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/session",
+      "authorization_category": "OWNER_SESSION_BOOTSTRAP",
+      "auth_evidence": [
+        "session issuance flow; not Owner bearer protected; manual source review required"
+      ]
+    }
+  ]
+}
