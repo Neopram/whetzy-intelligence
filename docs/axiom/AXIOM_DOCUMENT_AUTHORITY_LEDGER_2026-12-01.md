@@ -145,3 +145,101 @@ A later document supersedes only the precise finding it rechecks. It does not er
 ## 11. Session 002 continuation
 
 Session 002 remains OPEN. Its remaining work is not to read files merely to increase a counter; it must resolve requirement authority, exact supersession edges and the distinct acceptance denominators across the remaining corpus.
+
+
+## 12. Acceptance registries and denominator integrity — verified source data
+
+The JSON acceptance and capability records were fetched directly from pinned `main@d9b7c076...`. These are distinct registers, not one universal completion denominator.
+
+### 12.1 Master continuation controls
+
+`config/master_continuation_acceptance.json`  
+Blob SHA: `7bee3d2f02afa3d89f6d3b8abdb9e04a08ff9a82`
+
+- 214 records and 214 unique control IDs.
+- Embedded baseline date: 2026-11-24.
+- Embedded branch: `feature/master-continuation-execution-program`.
+- Statuses: 141 IN_PROGRESS, 4 PASS, 67 NOT_STARTED, 2 BLOCKED.
+- Item-level `last_verified` dates include 2026-11-24, 2026-11-25 and 2026-11-28.
+
+AXIOM disposition: the file is in current main, but its recorded baseline is an older branch and date. Its statuses are registry data, not proof that each control was revalidated against current main or an exact-SHA passing test. The four PASS labels are not promoted or inherited as current AXIOM acceptance.
+
+### 12.2 Legacy-to-CAP crosswalk
+
+`config/legacy_control_to_capability_crosswalk.json`  
+Blob SHA: `d2cd8ee81800fb3874fb3c73867a68e2b9a1346a`
+
+- Status: `PROPOSED_CROSSWALK_NOT_ACCEPTED`.
+- 205 crosswalk rows, 204 unique control IDs.
+- Source metadata says 205 source items / 204 unique IDs and one duplicate collision: `G6-16`.
+- Both `G6-16` rows have been preserved with different `legacy_record_key` values and `duplicate_id_collision=true`; one maps venture/product governance to CAP-06, the other external provider identity to CAP-07.
+- Every crosswalk row remains `PROPOSED_NOT_INDEPENDENTLY_ACCEPTED`.
+- Comparing its IDs with the current 214-entry master registry finds ten current registry IDs absent from the crosswalk:
+
+| Missing from crosswalk | Current master status | Requirement group |
+|---|---|---|
+| G1-11 | IN_PROGRESS | model orchestration / routing |
+| G1-12 | IN_PROGRESS | multi-provider fallback |
+| G1-13 | IN_PROGRESS | durable quota enforcement |
+| G1-14 | IN_PROGRESS | emergency inference reserve and scheduling |
+| G1-15 | IN_PROGRESS | inference usage ledger |
+| G1-16 | BLOCKED | provider vault, health and Mission Control usage |
+| G1-17 | BLOCKED | provider E2E, restart, concurrency and security validation |
+| G1-18 | NOT_STARTED | browser E2E for provider management |
+| G6-20 | IN_PROGRESS | external provider identity and capability dossiers |
+| GOV-13 | IN_PROGRESS | time-valid and revocable FGT ratification proofs |
+
+AXIOM disposition: **P1 registry-integrity gap**. The crosswalk covers an earlier 205-row source snapshot, not all 214 records now present in the current master file. It must not be used as an exhaustive 214-control mapping. Do not silently add ten guessed mappings or remove/rename the intentional G6-16 collision. Session 003 must reconstruct provenance and create a reviewed migration/crosswalk proposal without changing the source registries until the mapping has been verified.
+
+### 12.3 WI 2.0 capability and wave acceptance
+
+`config/wi_2_0_transformation_acceptance.json`  
+Blob SHA: `66e3d5b51fbe5c620f0ac7b58ab0a7862413823e`
+
+- 18 capabilities; `accepted_capabilities=0`.
+- 12 waves: 11 IN_PROGRESS, 1 BLOCKED.
+- Capability statuses: 16 IN_PROGRESS, 1 NOT_STARTED (CAP-07), 1 BLOCKED (CAP-14).
+- Embedded baseline is `main@3390553a993cfed5b0e81482a9c477b0021bdc23`, audited 2026-11-24.
+- The policy retains Owner approval, no-main-write, no-Whetzy access, no live trading, no token issuance, no money movement and no production deployment defaults.
+
+AXIOM disposition: a separate WI 2.0 programme register and old baseline. Its 18 CAPs and 12 waves are not the same denominator as the 214 master controls or 205-row crosswalk.
+
+### 12.4 Global technical capability matrix
+
+`docs/WI_GLOBAL_CAPABILITY_MATRIX_2026-11-29.json`  
+Blob SHA: `4aaf473abc39b8b4b476f832c61db368e48a6b63`
+
+- Reviewed date: 2026-11-29.
+- 25 technical capability rows.
+- Correct field is `state` (not `status`).
+- States: 15 INTEGRATED, 4 IMPLEMENTED, 5 DOCUMENTED_ONLY, 1 BLOCKED.
+- Policy says source/wiring inspection can support IMPLEMENTED/INTEGRATED, but no tranche becomes TESTED without tests being executed; OPERATIONAL/RESILIENT require runtime and recovery evidence.
+
+AXIOM disposition: a technical integration snapshot, not the 18-capability acceptance model. Its gaps are important: provider execution dormant; graph/DecisionJournal not RuntimeHost-wired; worker activation disabled; browser E2E/real-data projection validation pending; Global Data Intelligence remains documented-only with rights, provider and data-archive blockers.
+
+### 12.5 Open-source technology scorecard
+
+`docs/WI_TECHNOLOGY_SCORECARD_2026-11-29.json`  
+Blob SHA: `992c22f850d8ea0cde63f6d902009856c6a55c47`
+
+- 25 candidate external repositories.
+- Every candidate is marked `INSUFFICIENT_EVIDENCE_FOR_NUMERIC_SCORE`.
+- All weighted scores are null; no total is calculated because source pinning, SBOM/security, license scope, operational benchmark and adapter-spike evidence remain insufficient.
+
+AXIOM disposition: no defensible ranked technology score exists yet. Null means unknown/insufficient evidence, not zero or poor quality.
+
+### 12.6 Denominator separation rule
+
+The current observed registers contain at least these distinct sets:
+
+| Register | Current record count | Meaning | Authority status |
+|---|---:|---|---|
+| Master continuation acceptance | 214 | legacy/master controls | Current file, embedded historical branch/date; not revalidated as a whole |
+| Legacy-to-CAP crosswalk | 205 rows / 204 unique IDs | proposed mappings | Explicitly NOT ACCEPTED |
+| WI 2.0 acceptance | 18 CAPs and 12 waves | transformation acceptance | Separate programme register; old baseline; 0 accepted CAPs |
+| Global technical capability matrix | 25 capability rows | implementation/integration observations | Reviewed 2026-11-29; no TESTED claim from this matrix |
+| Technology scorecard | 25 candidates | external tech discovery and evaluation | Numeric scoring intentionally withheld |
+
+Other overlays such as canonical phases 00–20, AOS-0–11, WI 3.0 stages, WI OS-00–12 and its 40 capability families remain additional separate taxonomies. They must not be summed or averaged into a cosmetic global percentage.
+
+**Session 003 is now required** for registry integrity, provenance and requirement-ID reconciliation before any attempt to generate a canonical completion percentage or a full missing-code list.
