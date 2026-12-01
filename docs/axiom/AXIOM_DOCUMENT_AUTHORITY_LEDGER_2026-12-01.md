@@ -95,3 +95,53 @@ These are provisional classifications for the inspected subset, not a declaratio
 - Mark all unreviewed manifest entries explicitly; no silent inference from filenames.
 
 **Next technical step after documentary authority:** Session 003 will freeze the full file/hash inventory and begin source/module ownership mapping.
+
+## 8. Index coverage and unindexed document families
+
+A path-level comparison was performed between the full pinned Markdown tree and the Markdown links in `docs/INDEX.md`:
+
+- Markdown files under `docs/`: **322**.
+- Unique existing Markdown targets linked by the index: **131**.
+- Index coverage by unique Markdown target: **40.7%**.
+- Documents under `docs/` not linked by the index: **191**.
+- All 131 unique Markdown targets resolved to existing paths; no broken Markdown target was found in this comparison.
+- The index has 154 total link entries; this includes non-Markdown targets and repeated links.
+
+The unlinked group includes:
+- 65 paths whose filenames match a `BATCH_nn` pattern;
+- 68 paths whose filenames match audit/reality/reconciliation/inventory terms;
+- 10 implementation-scope closure / technical closure files;
+- 14 security/authorization/boundary-related files;
+- 37 agent/mission/runtime-related files;
+- 21 finance/commercial/venture-related files.
+
+These categories overlap and are based on filenames, not semantic classification. The index is explicitly a navigation aid, so the 191 unlinked files are not automatically defects. However, the unindexed population is large enough that an index-only review would miss a substantial amount of audit history and scope evidence.
+
+## 9. Additional unindexed audit documents inspected
+
+| Document | Pinned blob SHA | Baseline / status found | AXIOM disposition |
+|---|---|---|---|
+| `WI_CODEBASE_AND_DOCUMENTATION_REALITY_INVENTORY_2026-11-26.md` | `a0de5900893a6ebfaed8040ab11089e28883c5cc` | Read-only inventory on PR #14 / older branch lineage; explicitly says tree inventory is not semantic implementation proof and needs revalidation. | HISTORICAL_INVENTORY; retain as provenance, do not reuse old counts. |
+| `WI_REALITY_GAP_AND_CONFLICT_REGISTER_2026-11-26.md` | `edc0f2d4151cb0f399b2bee141d96e310aa454a2` | Open register on older PR #14 / PR #20 state; requires exact branch/commit, tests and evidence before closure. | HISTORICAL_GAP_LEDGER; revalidate each surviving item at current source. |
+| `WI_DOCUMENTATION_REALITY_DEEP_AUDIT_BATCH_02.md` | `fd6a35f4b4627d30d072e99912b42dc984aec2fe` | Explicitly states it did not semantically audit every document, did not accept W1–W10 operationally and did not execute tests. | HISTORICAL_AUDIT; valuable constraints, not proof of present code. |
+| `WI_REPOSITORY_DOCUMENTATION_TEST_CONFIG_CATALOG_2026-11-26.md` | `6f3d5841e35eb012bf2b786a7c800fa7780f9841` | Catalogue was for PR #14 SHA `045544...`: 125 docs, 142 tests, 51 configuration/schema files; calls for semantic review of every entry. | SUPERSEDED_FOR_COUNTS; retain as historical catalogue and methodology. |
+| `WI_SOURCE_TO_TEST_CROSSWALK_2026-11-26.md` | `6e8431d091fb26aa0054333b39532b7fbe470145` | PR #14 baseline; FILE_LEVEL_MAPPING=PARTIAL, METHOD_TO_REQUIREMENT_MAPPING=NOT_COMPLETED, TEST_EXECUTION=NOT_PERFORMED, VERIFIED_MODULES=0. | HISTORICAL_CROSSWALK; do not imply module coverage from filename matches. Rebuild at current SHA. |
+| `WI_TEST_SUITE_REALITY_CATALOG_2026-11-26.md` | `4a6331a1b37eb7872b824014dfb1be7973dbf327` | PR #14 static test-method inventory; test names and counts do not prove execution. | HISTORICAL_TEST_INVENTORY; regenerate and connect methods to requirements. |
+| `WI_VERIFICATION_RECOVERY_AND_BASELINE_2026-11-26.md` | `34114401077ce8d9334856fe288f50a6311096e2` | Old PR #14 baseline blocked before code-level test execution. | HISTORICAL_CI_DIAGNOSIS; not current candidate's test status. Later PR #62 run actually executed and failed. |
+| `WI_MISSION_CONTROL_198_ROUTE_CONTRACT_MATRIX_2026-11-26.md` | `c0202e56482aa841475cb9d8e88c3466902db8bf` | Old PR #14 SHA; all 198 route patterns mapped in that cycle, but authorization, response, persistence, browser integration and test coverage remained open. Tests not executed. | HISTORICAL_ROUTE_MATRIX; route count and behavior must be regenerated at current SHA. |
+| `WI_MISSION_CONTROL_ROUTE_INVENTORY_2026-11-26.md` | `cc48ddef7ec904ccfca26e1da2bc87564f31d3c2` | PR #14 baseline with later PR #25 addenda. It explicitly supersedes earlier unauthenticated-GET claims for the inspected PR #14 head and says addenda do not re-count the full route surface. | CHRONOLOGICAL_SECURITY_EVIDENCE; only revalidated claims survive, never repeat stale findings without current reproduction. |
+| `WI_EXHAUSTIVE_TECHNICAL_CLOSURE_PLAN.md` | `1e47178264ee2f892fc16e402b76fe624330c6e8` | Large WI 2.0 closure plan with old PR #14 / PR #20 implementation evidence and many proposed closure items. | HISTORICAL_TARGET_PLAN; reconcile work package by work package before using as current backlog. |
+| `W1_IMPLEMENTATION_SCOPE_CLOSURE.md` | `4c6b5dcf0b293b95b3d64e80098916c17997ff68` | W1 marked closed for sequencing, but its ten acceptance controls remained IN_PROGRESS and tests were NOT EXECUTED. | SEQUENCING_CLOSURE_ONLY; must not be read as operational or test acceptance. |
+| `WI_W0_DOCUMENTATION_INVENTORY_AND_DUPLICATE_SCAN_BATCH_37_2026-11-26.md` | `a9b688469f4d294f73ca674238c87e64d4a22642` | Fingerprinted a bounded 67-document PR #23 changed-file set; explicitly says repository-wide semantic review remained open. Errata revalidated a PR #14 tree, not current main. | HISTORICAL_BOUNDED_SCAN; useful procedure and prior evidence, not a full corpus closure. |
+
+## 10. Refined interpretation
+
+The unindexed audit records are not automatically obsolete. Their own statements often contain exact supersession rules, branch provenance and limitations. The correct operation is a **finding-level reconciliation**:
+
+`old claim → source SHA → superseding check (if any) → current source symbol → current test → exact-SHA result → disposition`
+
+A later document supersedes only the precise finding it rechecks. It does not erase every other finding in the older document. This is especially important for route authorization, Whetzy boundaries, runtime readiness and wave-closure records.
+
+## 11. Session 002 continuation
+
+Session 002 remains OPEN. Its remaining work is not to read files merely to increase a counter; it must resolve requirement authority, exact supersession edges and the distinct acceptance denominators across the remaining corpus.
