@@ -3,7 +3,7 @@
   "session": "AXIOM-010-2026-12-02",
   "source_commit": "d9b7c076606086d26bfb819629fb058b9ece387a",
   "audit_branch": "audit/axiom-wi-2026-12-01",
-  "scope": "One vertical slice: Owner memory review UI action → Mission Control POST → AgentMemoryIndex.review → SQLite lifecycle and EventLedger.",
+  "scope": "One vertical slice: Owner memory review UI action → Mission Control POST → AgentMemoryIndex.review → SQLite lifecycle and EventLedger. Business Studio venture transition and Coordination messaging/acknowledgement/explicit response processing added.",
   "operations": [
     {
       "id": "MEMORY-REVIEW",
@@ -310,6 +310,87 @@
         "production_changed": false,
         "code_changed": false
       }
+    },
+    {
+      "id": "BUSINESS-STUDIO-VENTURE-TRANSITION",
+      "ui": {
+        "file": "ui/app.js",
+        "lines": "737-749",
+        "request": "POST /api/owner/business-studio/ventures; body nests transition fields under payload"
+      },
+      "backend": {
+        "file": "src/wi/mission_control.py",
+        "lines": "3821-3832",
+        "auth": "Owner role OWNER and actor FGT; RuntimeHost venture_studio required",
+        "mapping": "Strips action only, passes remaining top-level fields to service"
+      },
+      "service": {
+        "file": "src/wi/venture_studio.py",
+        "method": "VentureStudioService.execute",
+        "contract": "Exact keys venture_id,target,evidence_ref,governance_docket_id for TRANSITION; sensitive stages require ratified governance docket"
+      },
+      "tests": {
+        "file": "tests/test_venture_studio.py",
+        "methods": 4,
+        "execution": "Not executed"
+      },
+      "finding": "AX010-007",
+      "verification": "Static only; no HTTP/database/production/code changes."
+    },
+    {
+      "id": "OWNER-COORDINATION-MESSAGE-AND-EXPLICIT-AGENT-RESPONSE",
+      "ui": {
+        "file": "ui/app.js",
+        "lines": "1831-1859",
+        "behavior": "Owner sends message and separately clicks Process to request one response"
+      },
+      "backend": {
+        "file": "src/wi/mission_control.py",
+        "lines": "3159-3175,3978-3991,4726-4735",
+        "auth": "Owner bearer gate; bridge must be attached for processing; absent bridge returns 503"
+      },
+      "service": {
+        "file": "src/wi/coordination.py",
+        "lines": "60-181",
+        "guards": [
+          "Compartment-based send reachability",
+          "participant-only thread reads",
+          "same-payload retry idempotency; changed-payload replay denied",
+          "delivery and acknowledgement plus EventLedger events share SQLite transaction",
+          "ledger stores metadata/digest, not message body"
+        ]
+      },
+      "bridge": {
+        "file": "src/wi/owner_coordination_bridge.py",
+        "lines": "26-65",
+        "guards": [
+          "Owner-only explicit per-message invocation",
+          "recipient must be in runtime agent_ids",
+          "deterministic reply ID supports persisted retry deduplication"
+        ]
+      },
+      "tests": {
+        "file": "tests/test_coordination.py",
+        "methods": 10,
+        "execution": "Not executed"
+      },
+      "findings": [],
+      "verification": "Static only; no HTTP/database/production/code changes."
+    }
+  ],
+  "findings": [
+    {
+      "id": "AX010-007",
+      "priority": "P2",
+      "status": "CONFIRMED_STATIC",
+      "class": "UI_BACKEND_PAYLOAD_SHAPE_MISMATCH",
+      "summary": "Venture transition UI sends {action:'TRANSITION',payload:{venture_id,target,evidence_ref,governance_docket_id}}. Mission Control strips only top-level action and passes {payload:{...}} to VentureStudioService.execute(), whose TRANSITION contract requires the four fields at top level and exact-key validation. The UI action is therefore rejected with ValueError rather than transitioning the venture.",
+      "evidence": {
+        "ui": "ui/app.js:737-744",
+        "route": "src/wi/mission_control.py:3821-3832",
+        "service": "src/wi/venture_studio.py:execute TRANSITION branch"
+      },
+      "recommendation": "Flatten the UI request body or explicitly unwrap and validate the nested payload in the route; preserve the service exact-key contract and add a route regression."
     }
   ]
 }
