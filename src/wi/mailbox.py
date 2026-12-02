@@ -468,6 +468,7 @@ class AgentMailbox:
             self._record_event(db, message_id=message_id, actor_id=recipient.agent_id,
                                event_type="MESSAGE_RETRY_SCHEDULED",
                                payload={"reason_code": reason_code, "claim_count": row["claim_count"],
+                                        "claim_generation": claim_generation + 1,
                                         "retry_at": _iso(retry_at), "backoff_seconds": delay})
             return {"message_id": message_id, "status": "RETRY_SCHEDULED",
                     "claim_count": row["claim_count"], "retry_at": _iso(retry_at),
