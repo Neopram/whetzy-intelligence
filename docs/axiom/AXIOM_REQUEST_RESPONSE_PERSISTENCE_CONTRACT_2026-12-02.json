@@ -160,6 +160,156 @@
         "production_changed": false,
         "code_changed": false
       }
+    },
+    {
+      "id": "FINANCIAL-RECOVERY-BACKUP-AND-RESTORE-PREVIEW",
+      "ui": {
+        "file": "ui/app.js",
+        "lines": "940-959",
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/api/owner/finance/recovery/backups",
+            "body": {
+              "evidence_ref": "<trimmed UI evidence field>"
+            },
+            "expected_response_fields": [
+              "status",
+              "encryption_state",
+              "artifact_ref",
+              "backup_id",
+              "database_sha256",
+              "artifact_sha256",
+              "manifest_available",
+              "live_restore"
+            ],
+            "ui_result": "Displays status and encryption state, copies artifact_ref into restore-preview field, refreshes recovery snapshot. The button is disabled if the last snapshot reports provider_ready=false."
+          },
+          {
+            "method": "POST",
+            "path": "/api/owner/finance/recovery/restore-preview",
+            "body": {
+              "artifact_ref": "<trimmed artifact ref>"
+            },
+            "expected_response_fields": [
+              "preview_valid",
+              "schema_version",
+              "table_count",
+              "live_restore",
+              "restore_execution"
+            ],
+            "ui_result": "Displays preview validity, schema version, table count and explicit live-restore/restore-execution states. No live restore action is exposed here."
+          }
+        ],
+        "owner_request": "Shared ownerRequest injects Owner bearer token; both controls disable themselves while the request is pending and re-enable after completion."
+      },
+      "backend": {
+        "file": "src/wi/mission_control.py",
+        "lines": "3393-3410",
+        "auth": [
+          "Owner session",
+          "verified principal role OWNER",
+          "canonical actor_id FGT"
+        ],
+        "runtime_gate": "host['financial_recovery'] must be attached or HTTP 503",
+        "payload_contracts": {
+          "backup": {
+            "exact_keys": [
+              "evidence_ref"
+            ]
+          },
+          "restore_preview": {
+            "exact_keys": [
+              "artifact_ref"
+            ]
+          }
+        },
+        "dispatch": {
+          "backup": "create_encrypted_backup(owner_session=token,evidence_ref=...)",
+          "restore_preview": "preview_restore(owner_session=token,artifact_ref=...)"
+        }
+      },
+      "service": {
+        "file": "src/wi/financial_recovery.py",
+        "lines": "79-172",
+        "backup": [
+          "Owner FGT session verified",
+          "No approved encryption provider returns a disabled result; plaintext fallback forbidden",
+          "SQLite backup API copies source DB to an in-memory SQLite DB",
+          "SHA-256 of raw snapshot; zlib compression; base64 JSON payload",
+          "Payload ceiling 1.9 MB",
+          "EncryptedArtifactVault.put stores encrypted artifact",
+          "Optional sidecar manifest written atomically using temporary file + os.replace, chmod 0600 best effort",
+          "financial_backup_records and financial_recovery_events inserted after vault write"
+        ],
+        "restore_preview": [
+          "Owner session verified",
+          "Encrypted artifact fetched from vault or sidecar/ciphertext fallback",
+          "Artifact hash verified",
+          "Format, base64, compression and database digest validated",
+          "Snapshot deserialized into in-memory SQLite database",
+          "integrity_check and foreign_key_check executed",
+          "Returns preview_valid, schema_version, table_count, live_restore=DISABLED, restore_execution=NOT_PERFORMED"
+        ],
+        "boundary": "This is a one-database backup/preview, not a whole-WI multi-database restore."
+      },
+      "persistence": {
+        "artifact_vault": {
+          "table": "protected_artifacts",
+          "ledger_event": "artifact.encrypted.created",
+          "source": "src/wi/artifact_vault.py:218-225",
+          "transaction": "Vault artifact metadata and central EventLedger append are in the same SQLite transaction."
+        },
+        "recovery_control_plane": {
+          "tables": [
+            "financial_backup_records",
+            "financial_recovery_events"
+          ],
+          "source": "src/wi/financial_recovery.py:19-31, 111-120",
+          "transaction": "Inserted in a separate SQLite transaction after EncryptedArtifactVault.put and optional sidecar write; no compensation/deletion path observed if later manifest or recovery-record persistence fails."
+        }
+      },
+      "tests": {
+        "file": "tests/test_financial_recovery.py",
+        "test_methods": 4,
+        "related": [
+          "test_encrypted_backup_and_restore_preview_validate_without_live_restore",
+          "test_sidecar_and_encrypted_blob_support_preview_if_database_metadata_is_lost",
+          "test_missing_encryption_provider_fails_closed_without_plaintext_backup",
+          "test_owner_authentication_required"
+        ],
+        "execution": "Not executed; source inspected only."
+      },
+      "findings": [
+        {
+          "id": "AX010-005",
+          "priority": "P2",
+          "status": "CONFIRMED_STATIC_RISK",
+          "class": "MULTI_STEP_PARTIAL_COMMIT",
+          "summary": "Backup writes the encrypted artifact (and artifact.encrypted.created ledger event) before writing the optional sidecar and financial_backup_records/financial_recovery_events. A later manifest or recovery-record failure can return an error while leaving a protected encrypted artifact without a matching financial backup inventory row. No compensation/reconciliation path was observed in this service method."
+        },
+        {
+          "id": "AX010-006",
+          "priority": "P2",
+          "status": "CONFIRMED_STATIC",
+          "class": "AUDIT_DOMAIN_SPLIT",
+          "summary": "Artifact creation is centrally recorded through EncryptedArtifactVault as artifact.encrypted.created, while the financial backup operation itself is recorded in financial_recovery_events. No distinct central EventLedger event for FINANCIAL_DATABASE_BACKUP_CREATED is emitted by FinancialRecoveryControlPlane."
+        }
+      ],
+      "verification": {
+        "ui_inspected": true,
+        "backend_inspected": true,
+        "service_inspected": true,
+        "artifact_vault_inspected": true,
+        "tests_inspected": true,
+        "tests_executed": false,
+        "http_called": false,
+        "database_opened": false,
+        "backup_created": false,
+        "restore_executed": false,
+        "production_changed": false,
+        "code_changed": false
+      }
     }
   ]
 }
