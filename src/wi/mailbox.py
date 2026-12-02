@@ -81,6 +81,7 @@ class AgentMailbox:
                     expires_at TEXT NOT NULL,
                     lease_until TEXT,
                     claim_count INTEGER NOT NULL DEFAULT 0,
+                    claim_generation INTEGER NOT NULL DEFAULT 0,
                     response_to TEXT UNIQUE REFERENCES agent_messages(message_id),
                     payload_encrypted INTEGER NOT NULL DEFAULT 0,
                     payload_erased_at TEXT,
@@ -135,6 +136,9 @@ class AgentMailbox:
                 BEGIN SELECT RAISE(ABORT, 'agent message events are append-only'); END;
             """)
             columns = {row[1] for row in db.execute("PRAGMA table_info(agent_messages)")}
+            if "claim_generation" not in columns:
+                db.execute("ALTER TABLE agent_messages ADD COLUMN claim_generation INTEGER NOT NULL DEFAULT 0")
+                db.execute("UPDATE agent_messages SET claim_generation=claim_count")
             if "payload_encrypted" not in columns:
                 db.execute("ALTER TABLE agent_messages ADD COLUMN payload_encrypted INTEGER NOT NULL DEFAULT 0")
             if "payload_erased_at" not in columns:
@@ -353,7 +357,7 @@ class AgentMailbox:
     def _get(self, db: sqlite3.Connection, message_id: str) -> dict[str, Any]:
         row = db.execute(
             """SELECT message_id,sender_id,recipient_id,subject,body,correlation_id,
-               status,created_at,expires_at,lease_until,claim_count,response_to,
+               status,created_at,expires_at,lease_until,claim_count,claim_generation,response_to,
                payload_encrypted,payload_erased_at
                FROM agent_messages WHERE message_id=?""",
             (message_id,),
@@ -361,9 +365,7 @@ class AgentMailbox:
         if row is None:
             raise MailboxError("Unknown message")
         result = dict(row)
-        # claim_count is the durable monotonic fencing generation; expose it explicitly
-        # so callers cannot confuse it with a best-effort lease timestamp.
-        result["claim_generation"] = result["claim_count"]
+        # The fencing generation is independent from delivery-attempt accounting.
         if result["payload_erased_at"] is not None:
             result["subject"], result["body"] = "[ERASED]", ""
         elif result["payload_encrypted"]:
@@ -406,13 +408,14 @@ class AgentMailbox:
             if row is None:
                 return None
             db.execute(
-                """UPDATE agent_messages SET status='CLAIMED',lease_until=?,claim_count=claim_count+1
+                """UPDATE agent_messages SET status='CLAIMED',lease_until=?,
+                   claim_count=claim_count+1,claim_generation=claim_generation+1
                    WHERE message_id=?""",
                 (lease_until, row["message_id"]),
             )
             self._record_event(db, message_id=row["message_id"], actor_id=recipient.agent_id,
                                event_type="MESSAGE_CLAIMED", payload={"lease_until":lease_until,
-                                   "claim_generation": db.execute("SELECT claim_count FROM agent_messages WHERE message_id=?",
+                                   "claim_generation": db.execute("SELECT claim_generation FROM agent_messages WHERE message_id=?",
                                        (row["message_id"],)).fetchone()["claim_count"]})
             return self._get(db, row["message_id"])
 
@@ -430,13 +433,13 @@ class AgentMailbox:
         now = _utc_now()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            row = db.execute("""SELECT recipient_id,status,claim_count,expires_at,lease_until
+            row = db.execute("""SELECT recipient_id,status,claim_count,claim_generation,expires_at,lease_until
                 FROM agent_messages WHERE message_id=?""", (message_id,)).fetchone()
             if row is None or row["recipient_id"] != recipient.agent_id:
                 raise RuntimeDenied("Only the addressed recipient can defer this message")
             if row["status"] != "CLAIMED":
                 raise MailboxError("Only a claimed message can be deferred")
-            if row["claim_count"] != claim_generation or not row["lease_until"] or row["lease_until"] <= _iso(now):
+            if row["claim_generation"] != claim_generation or not row["lease_until"] or row["lease_until"] <= _iso(now):
                 raise MailboxError("Mailbox claim is stale or its lease has expired")
             if row["expires_at"] <= _iso(now) or row["claim_count"] >= self.max_delivery_attempts:
                 db.execute("UPDATE agent_messages SET status='EXPIRED',lease_until=NULL WHERE message_id=?",
@@ -459,8 +462,9 @@ class AgentMailbox:
                                    payload={"reason_code": reason_code, "claim_count": row["claim_count"]})
                 return {"message_id": message_id, "status": "EXPIRED",
                         "claim_count": row["claim_count"]}
-            db.execute("UPDATE agent_messages SET lease_until=? WHERE message_id=? AND status='CLAIMED'",
-                       (_iso(retry_at), message_id))
+            db.execute("""UPDATE agent_messages SET lease_until=?,claim_generation=claim_generation+1
+                WHERE message_id=? AND status='CLAIMED' AND claim_generation=?""",
+                       (_iso(retry_at), message_id, claim_generation))
             self._record_event(db, message_id=message_id, actor_id=recipient.agent_id,
                                event_type="MESSAGE_RETRY_SCHEDULED",
                                payload={"reason_code": reason_code, "claim_count": row["claim_count"],
@@ -478,7 +482,7 @@ class AgentMailbox:
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute(
-                "SELECT recipient_id,status,expires_at,lease_until,claim_count FROM agent_messages WHERE message_id=?",
+                "SELECT recipient_id,status,expires_at,lease_until,claim_count,claim_generation FROM agent_messages WHERE message_id=?",
                 (message_id,),
             ).fetchone()
             if row is None or row["recipient_id"] != recipient.agent_id:
@@ -486,7 +490,7 @@ class AgentMailbox:
             now_text = _iso(_utc_now())
             if row["status"] != "CLAIMED" or row["expires_at"] <= now_text:
                 raise MailboxError("Message must be actively claimed and unexpired before acknowledgement")
-            if row["claim_count"] != claim_generation or not row["lease_until"] or row["lease_until"] <= now_text:
+            if row["claim_generation"] != claim_generation or not row["lease_until"] or row["lease_until"] <= now_text:
                 raise MailboxError("Mailbox claim is stale or its lease has expired")
             db.execute(
                 "UPDATE agent_messages SET status='READ',lease_until=NULL WHERE message_id=?",
@@ -545,7 +549,7 @@ class AgentMailbox:
                 if existing["payload_sha256"] != payload_hash:
                     raise MailboxError("Idempotency key was already used for a different response")
                 return self._get(db, existing["message_id"])
-            if original["claim_count"] != claim_generation:
+            if original["claim_generation"] != claim_generation:
                 raise MailboxError("Mailbox claim generation is stale")
             if original["status"] == "CLAIMED":
                 if not original["lease_until"] or original["lease_until"] <= _iso(now):
