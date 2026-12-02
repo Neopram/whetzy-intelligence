@@ -1,0 +1,264 @@
+{
+  "manifest_id": "AXIOM-END-TO-END-EXECUTION-GRAPH-2026-12-02",
+  "repository": "Neopram/whetzy-intelligence",
+  "source_ref": "main",
+  "source_commit": "d9b7c076606086d26bfb819629fb058b9ece387a",
+  "audit_branch": "audit/axiom-wi-2026-12-01",
+  "audit_branch_head_at_session_start": "deb3da7e8866fccbffe84949f0d80966584e944a",
+  "session": "AXIOM-009-2026-12-02",
+  "method": "Static join of Session 006 route/UI artifacts with Mission Control's base server composition, RuntimeHost construction and representative route handlers. This is a source crosswalk, not live HTTP or E2E proof.",
+  "route_inventory": {
+    "guard_conditions": 285,
+    "unique_method_path_guard_pairs": 326,
+    "unique_path_patterns": 297,
+    "ui_call_occurrences": 160,
+    "unique_ui_method_path_pairs": 156,
+    "ui_pairs_matching_backend_guard": 156,
+    "unmatched_ui_pairs": 0,
+    "unique_runtime_host_service_keys_referenced": 80,
+    "runtime_host_result_keys": 118,
+    "route_service_keys_missing_from_runtime_host_result": [],
+    "guard_conditions_without_runtime_host_service_key": 43,
+    "ui_calls_without_runtime_host_service_key": 39,
+    "manual_review_branches": 12,
+    "interpretation": "No missing RuntimeHost key was found among the 80 unique host_service_keys extracted by the static route matrix. The 43 guard records and 39 UI calls without a RuntimeHost key include global gates, configuration/static endpoints and services attached directly to the Mission Control server; they are not automatically missing implementations."
+  },
+  "base_server_composition": {
+    "file": "src/wi/mission_control.py:4750-4810",
+    "always_constructed": [
+      "EventLedger",
+      "KnowledgeStore",
+      "WhetzyStewardship",
+      "OperationsStore",
+      "ResearchIntelligence",
+      "CoordinationFabric",
+      "PublicWebResearch",
+      "LearningMemory"
+    ],
+    "conditional": [
+      "OwnerSessionAuthority (created only when WI_OWNER_SESSION_SECRET length >= 32)"
+    ],
+    "database": "One operational SQLite file: <data-dir>/wi.sqlite3",
+    "other_properties": [
+      "verify_principal",
+      "owner_id",
+      "data_dir",
+      "database",
+      "private deployment/network policy"
+    ],
+    "status": "SOURCE_CONFIRMED"
+  },
+  "runtime_host_composition": {
+    "file": "src/wi/runtime_host.py:484-813",
+    "construction_gate": "WI_PREPARE_RUNTIME_HOST must equal 'true'; absent/other values do not prepare or attach RuntimeHost.",
+    "attachment": "attach_runtime_host validates shared OwnerSessionAuthority identity and canonical database paths for KnowledgeStore, ResearchIntelligence, reviewer authority, institutional graph access and DecisionJournal before committing the in-memory attachment.",
+    "returned_state": "PREPARED_NOT_STARTED",
+    "workers_started": false,
+    "activation_note": "Preparing/attaching the host is not starting workers or agents. The current config has zero runtime principals and zero enabled/available model candidates, so agent execution readiness remains false.",
+    "result_keys": 118,
+    "route_referenced_keys": 80,
+    "unresolved_route_referenced_keys": []
+  },
+  "service_namespaces": {
+    "server.operations": "OperationsStore for department inventory, plans and opportunities.",
+    "runtime_host.operations": "RuntimeOperationsSupervisor for watchdog, schedule polling and bounded retention maintenance; started/stopped only through explicit Owner runtime operations routes.",
+    "server.coordination": "CoordinationFabric for messages, inbox, acknowledge and summary; writes use the operational EventLedger in the same transaction.",
+    "runtime_host.owner_coordination_bridge": "OwnerCoordinationBridge for processing selected Owner messages through the prepared runtime; unavailable until RuntimeHost attachment.",
+    "server.knowledge": "KnowledgeStore read-only Owner observatory; POST /api/knowledge is explicitly 405.",
+    "runtime_host.knowledge_registry": "KnowledgeRegistry used by runtime/mission services; distinct from server KnowledgeStore.",
+    "server.research_intelligence": "ResearchIntelligence on the operational database.",
+    "runtime_host.aqil_research_pipeline": "AQILResearchPipeline on the separate AQIL market-data database.",
+    "server.learning_memory": "LearningMemory on the operational database.",
+    "runtime_host.agent_memory": "AgentMemoryIndex and ContextRegistry integration; distinct from LearningMemory.",
+    "server.whetzy_stewardship": "WhetzyStewardship read endpoints for summary/proposals; current Mission Control references are GET-only.",
+    "runtime_host.whetzy_governance_gateway": "Separate read-only-first Whetzy access-grant/audit gateway; not the same service as WhetzyStewardship."
+  },
+  "representative_flows": [
+    {
+      "id": "FLOW-HEALTH",
+      "request": "GET /api/health",
+      "gate": "Host allowlist; recognized health probe exception where applicable",
+      "service": "inspect_history(server.ledger)",
+      "persistence": "Operational EventLedger",
+      "result": "History-chain validity and event count; does not prove runtime agents are started."
+    },
+    {
+      "id": "FLOW-KNOWLEDGE",
+      "request": "GET /api/knowledge/{summary,sources,documents,claims}",
+      "gate": "Global GET Owner principal/role gate",
+      "service": "server.knowledge (KnowledgeStore)",
+      "persistence": "Operational database and EventLedger",
+      "write_boundary": "POST /api/knowledge and descendants return 405 before generic routing."
+    },
+    {
+      "id": "FLOW-WHETZY-READ",
+      "request": "GET /api/whetzy/summary and GET /api/whetzy/proposals",
+      "gate": "Global GET Owner principal/role gate",
+      "service": "server.whetzy_stewardship",
+      "persistence": "Operational database; read projection",
+      "write_boundary": "No mutating Mission Control route to WhetzyStewardship was found in the inspected handler; class write methods remain caller-reachability candidates, not a confirmed HTTP write surface."
+    },
+    {
+      "id": "FLOW-COORDINATION",
+      "request": "GET /api/coordination/summary; POST /api/owner/coordination/messages; POST /api/owner/coordination/acknowledge",
+      "gate": "Owner route authorization for POST; Agent/session rules for inbox paths",
+      "service": "server.coordination (CoordinationFabric)",
+      "persistence": "Operational database; message state and EventLedger.append_in_transaction commit together",
+      "extension": "POST /api/owner/coordination/process requires runtime_host.owner_coordination_bridge and returns 503 if RuntimeHost is not attached."
+    },
+    {
+      "id": "FLOW-OPERATIONS",
+      "request": "GET /api/operations/plans; POST /api/owner/runtime/operations/start|stop",
+      "gate": "GET Owner gate; runtime start/stop Owner principal and attached lifecycle",
+      "service": "server.operations (OperationsStore) for plans; runtime_host.operations (RuntimeOperationsSupervisor) for lifecycle operations",
+      "persistence": "Operational database",
+      "risk_note": "The two distinct objects share the name 'operations' in different namespaces; crosswalks must retain the namespace to avoid false joins."
+    },
+    {
+      "id": "FLOW-JARVIS-MISSION",
+      "request": "POST /api/owner/jarvis/mission-contract/propose and POST /api/owner/jarvis/mission-plan/propose",
+      "gate": "Owner bearer/session; explicit canonical FGT actor; exact payload key sets",
+      "services": [
+        "server.coordination",
+        "runtime_host.executive_authority",
+        "runtime_host.plan_dispatcher"
+      ],
+      "persistence": "Founder Direct Line message in operational database; mission/plan/task writes through MissionPlanDispatcher, MissionStore, TaskScheduler and EventLedger",
+      "unavailable_state": "503 when required RuntimeHost services are not attached."
+    },
+    {
+      "id": "FLOW-AGENT-MAILBOX",
+      "request": "POST /api/agent/mailbox/send|claim|acknowledge|respond|process-one",
+      "gate": "Agent Bearer; verified AGENT identity; encrypted mailbox protection",
+      "service": "runtime_host.mailbox; process-one additionally requires RuntimeHost lifecycle READY, provisioned worker and worker_execution_ready",
+      "persistence": "Operational database and local agent_message_events stream",
+      "readiness": "Current zero-principal/zero-enabled-model config means processing is not ready; no worker execution is evidenced."
+    },
+    {
+      "id": "FLOW-RESEARCH",
+      "request": "GET /api/research/summary; POST /api/owner/research/search",
+      "gate": "Owner principal; public search also requires provider catalog entry ENABLED and configured provider key",
+      "services": [
+        "server.research_intelligence",
+        "server.public_web_research"
+      ],
+      "persistence": "Operational database",
+      "readiness": "Provider call fails closed unless Tavily is explicitly enabled in research_provider_catalog and its key is configured."
+    },
+    {
+      "id": "FLOW-FINANCIAL-RECOVERY",
+      "request": "POST /api/owner/finance/recovery/backups and POST /api/owner/finance/recovery/restore-preview",
+      "gate": "Owner/FGT protected route; RuntimeHost financial_recovery service required",
+      "service": "runtime_host.financial_recovery",
+      "persistence": "Operational database plus protected artifact vault",
+      "limit": "Preview-only restore; not a whole-WI multi-database restore."
+    },
+    {
+      "id": "FLOW-AQIL",
+      "request": "AQIL research/portfolio/risk route family",
+      "gate": "Owner/FGT-specific route checks and RuntimeHost attachment",
+      "services": [
+        "runtime_host.aqil_market_data",
+        "runtime_host.aqil_experiments",
+        "runtime_host.aqil_research_pipeline",
+        "runtime_host.aqil_paper_portfolio",
+        "runtime_host.aqil_risk_governance"
+      ],
+      "persistence": "institutional_research/aqil_market_data.sqlite3",
+      "limit": "Separate research/paper domain; live financial execution is not established."
+    }
+  ],
+  "key_runtime_gates": [
+    {
+      "gate": "WI_PREPARE_RUNTIME_HOST",
+      "default": "false when absent",
+      "effect": "No RuntimeHost object is attached; runtime-host routes that require it return 503."
+    },
+    {
+      "gate": "WI_OWNER_SESSION_SECRET",
+      "effect": "OwnerSessionAuthority is created only when the value is at least 32 characters; otherwise Owner sessions are unavailable."
+    },
+    {
+      "gate": "WI_RUNTIME_SESSION_SECRET",
+      "effect": "RuntimeHost session secret must be a random 64-character hexadecimal string."
+    },
+    {
+      "gate": "runtime_principals.json",
+      "current_count": 0,
+      "effect": "No registered runtime principals; agent execution readiness false."
+    },
+    {
+      "gate": "model_catalog.json",
+      "current_enabled": 0,
+      "current_available": 0,
+      "effect": "No configured model adapter; provider execution readiness false."
+    },
+    {
+      "gate": "artifact protection",
+      "effect": "Mailbox/worker execution also requires artifact encryption/protection readiness."
+    }
+  ],
+  "findings": [
+    {
+      "id": "AXFLOW-001",
+      "priority": "P1",
+      "class": "RUNTIME_MODE_GAP",
+      "status": "CONFIRMED_STATIC",
+      "summary": "Mission Control base services are constructed independently; RuntimeHost is optional and is only prepared/attached when WI_PREPARE_RUNTIME_HOST=true."
+    },
+    {
+      "id": "AXFLOW-002",
+      "priority": "P1",
+      "class": "ACTIVATION_STATE",
+      "status": "CONFIRMED_STATIC",
+      "summary": "RuntimeHost attachment returns PREPARED_NOT_STARTED with workers_started=false; current zero principals and disabled model catalog prevent agent execution readiness."
+    },
+    {
+      "id": "AXFLOW-003",
+      "priority": "P2",
+      "class": "NAMESPACE_AMBIGUITY",
+      "status": "CONFIRMED_STATIC",
+      "summary": "server.operations and runtime_host.operations are different service types; static mapping must preserve namespace."
+    },
+    {
+      "id": "AXFLOW-004",
+      "priority": "P2",
+      "class": "CROSS_CONTAINER_FLOW",
+      "status": "CONFIRMED_STATIC",
+      "summary": "JARVIS mission proposal combines server CoordinationFabric with RuntimeHost ExecutiveAuthority and MissionPlanDispatcher; bridge is unavailable until validated host attachment."
+    },
+    {
+      "id": "AXFLOW-005",
+      "priority": "P2",
+      "class": "SERVICE_MAPPING",
+      "status": "STATIC_POSITIVE",
+      "summary": "All 80 unique RuntimeHost service keys referenced by the route matrix exist in the RuntimeHost result dictionary; 43 guard records without a host key are not automatically missing implementations."
+    },
+    {
+      "id": "AXFLOW-006",
+      "priority": "P2",
+      "class": "WHETZY_ROUTE_SCOPE",
+      "status": "CONFIRMED_STATIC",
+      "summary": "WhetzyStewardship is attached as a base server service and exposed through GET summary/list only; its mutating methods are not exposed by the inspected Mission Control handler."
+    },
+    {
+      "id": "AXFLOW-007",
+      "priority": "P1",
+      "class": "CONTRACT_AND_E2E_GAP",
+      "status": "OPEN",
+      "summary": "156 literal UI method/path pairs match backend guards, but payload semantics, response schemas, persistence results, browser behavior and exact-SHA E2E remain unproven."
+    }
+  ],
+  "safety": {
+    "http_requests_made": false,
+    "server_started": false,
+    "runtime_host_prepared": false,
+    "workers_started": false,
+    "tests_executed": false,
+    "databases_opened": false,
+    "providers_called": false,
+    "source_code_modified": false,
+    "configuration_modified": false,
+    "production_changed": false
+  }
+}
