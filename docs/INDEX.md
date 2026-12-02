@@ -21,7 +21,7 @@ This index separates live operational guidance from architecture, domain specifi
 - [AXIOM Session 008 — configuration inventory and synchronization](axiom/sessions/AXIOM-008-2026-12-02.md)
 - [AXIOM end-to-end execution graph — 2026-12-02](axiom/AXIOM_END_TO_END_EXECUTION_GRAPH_2026-12-02.json) — joins route guards, UI calls, base Mission Control services, optional RuntimeHost and representative persistence flows.
 - [AXIOM Session 009 — end-to-end route and runtime composition](axiom/sessions/AXIOM-009-2026-12-02.md)
-- [AXIOM request/response/persistence contract — 2026-12-02](axiom/AXIOM_REQUEST_RESPONSE_PERSISTENCE_CONTRACT_2026-12-02.json) — first vertical slice for Owner memory review, including UI payload, authorization, service transaction, ledger event and error-state findings.
+- [AXIOM request/response/persistence contract — 2026-12-02](axiom/AXIOM_REQUEST_RESPONSE_PERSISTENCE_CONTRACT_2026-12-02.json) — two vertical slices: Owner memory review and financial recovery backup/restore-preview, including UI payloads, authorization, service transactions, audit events and error-state findings.
 - [AXIOM Session 010 — request/response/persistence contract](axiom/sessions/AXIOM-010-2026-12-02.md) — partial; one mutation traced statically.
 
 ## Current operational authority
