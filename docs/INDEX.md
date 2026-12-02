@@ -89,6 +89,10 @@ Read these first when reviewing the live implementation or deciding whether a ch
 - [Independent review and quality assurance](INDEPENDENT_REVIEW_QUALITY_ASSURANCE.md)
 - [Architecture decision records](adr/) — numbered decisions that explain durable design constraints.
 
+## AXIOM forensic audit
+
+- [AXIOM-011 RuntimeHost composition and Business Studio HTTP contracts — 2026-12-02](axiom/sessions/AXIOM-011-2026-12-02.md) — prepared-versus-started lifecycle, identity-bound RuntimeHost attachment, and missing HTTP integration coverage for commercial offers, channels, quotes and orders; static inspection only.
+
 ## Runtime, agents and institutional services
 
 - [Agent runtime execution kernel](AGENT_RUNTIME_EXECUTION_KERNEL.md)
