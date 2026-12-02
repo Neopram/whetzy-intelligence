@@ -91,6 +91,9 @@ Read these first when reviewing the live implementation or deciding whether a ch
 
 ## AXIOM forensic audit
 
+- [AXIOM-015 RuntimeHost administration, revocation propagation and process recovery — 2026-12-02](axiom/sessions/AXIOM-015-2026-12-02.md) — confirms RuntimeAdministration API exposure gap, in-flight provider cancellation boundary and process-manager failure-path test gaps; static inspection only.
+
+
 - [AXIOM-014 Context governance, runtime credentials and resource budgets — 2026-12-02](axiom/sessions/AXIOM-014-2026-12-02.md) — maps context retention/migration and key-rotation HTTP coverage gaps; records RuntimeAdministration exposure as a scope decision; static inspection only.
 
 
