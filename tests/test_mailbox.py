@@ -49,12 +49,13 @@ class AgentMailboxTests(unittest.TestCase):
         self.assertEqual(claimed["message_id"], message["message_id"])
         self.assertEqual(claimed["status"], "CLAIMED")
         read = self.mailbox.acknowledge_read(
-            recipient_token=self.tokens["reviewer"], message_id=message["message_id"])
+            recipient_token=self.tokens["reviewer"], message_id=message["message_id"],
+            claim_generation=claimed["claim_generation"])
         self.assertEqual(read["status"], "READ")
         response = self.mailbox.respond(
             recipient_token=self.tokens["reviewer"], message_id=message["message_id"],
             subject="Review complete", body="Two primary sources corroborate the claim.",
-            idempotency_key="reply-1",
+            idempotency_key="reply-1", claim_generation=claimed["claim_generation"],
         )
         self.assertEqual(response["recipient_id"], "researcher")
         self.assertEqual(response["response_to"], message["message_id"])
@@ -75,10 +76,11 @@ class AgentMailboxTests(unittest.TestCase):
 
     def test_response_retry_is_idempotent_after_original_is_answered(self):
         message = self.send()
-        self.mailbox.claim_next(recipient_token=self.tokens["reviewer"])
+        claimed = self.mailbox.claim_next(recipient_token=self.tokens["reviewer"])
         first = self.mailbox.respond(
             recipient_token=self.tokens["reviewer"], message_id=message["message_id"],
             subject="Done", body="Reviewed.", idempotency_key="reply-stable",
+            claim_generation=claimed["claim_generation"],
         )
         replay = self.mailbox.respond(
             recipient_token=self.tokens["reviewer"], message_id=message["message_id"],
@@ -98,7 +100,8 @@ class AgentMailboxTests(unittest.TestCase):
             self.mailbox.claim_next(recipient_token=self.tokens["finance"])
         with self.assertRaises(RuntimeDenied):
             self.mailbox.acknowledge_read(
-                recipient_token=self.tokens["finance"], message_id=message["message_id"])
+                recipient_token=self.tokens["finance"], message_id=message["message_id"],
+                claim_generation=1)
 
     def test_expired_messages_are_not_claimed(self):
         message = self.send()
@@ -128,6 +131,41 @@ class AgentMailboxTests(unittest.TestCase):
         second = self.mailbox.claim_next(recipient_token=self.tokens["reviewer"], lease_seconds=15)
         self.assertEqual(second["claim_count"], 2)
         self.assertEqual(second["status"], "CLAIMED")
+
+    def test_stale_claim_generation_cannot_respond_or_defer_after_reclaim(self):
+        message=self.send("fenced-claim")
+        first=self.mailbox.claim_next(recipient_token=self.tokens["reviewer"],lease_seconds=15)
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE agent_messages SET lease_until='2000-01-01T00:00:00+00:00' WHERE message_id=?",
+                (message["message_id"],))
+        second=self.mailbox.claim_next(recipient_token=self.tokens["reviewer"],lease_seconds=120)
+        self.assertGreater(second["claim_generation"],first["claim_generation"])
+        with self.assertRaises(MailboxError):
+            self.mailbox.respond(recipient_token=self.tokens["reviewer"],message_id=message["message_id"],
+                subject="Stale",body="Old worker",idempotency_key="stale-reply",
+                claim_generation=first["claim_generation"])
+        with self.assertRaises(MailboxError):
+            self.mailbox.defer(recipient_token=self.tokens["reviewer"],message_id=message["message_id"],
+                claim_generation=first["claim_generation"],reason_code="StaleWorker")
+        response=self.mailbox.respond(recipient_token=self.tokens["reviewer"],message_id=message["message_id"],
+            subject="Current",body="Latest lease owner",idempotency_key="current-reply",
+            claim_generation=second["claim_generation"])
+        self.assertEqual(response["response_to"],message["message_id"])
+        with sqlite3.connect(self.database) as db:
+            status=db.execute("SELECT status FROM agent_messages WHERE message_id=?",
+                (message["message_id"],)).fetchone()[0]
+        self.assertEqual(status,"ANSWERED")
+
+    def test_defer_rotates_claim_generation_before_retry_window(self):
+        message=self.send("fence-defer")
+        first=self.mailbox.claim_next(recipient_token=self.tokens["reviewer"])
+        deferred=self.mailbox.defer(recipient_token=self.tokens["reviewer"],message_id=message["message_id"],
+            claim_generation=first["claim_generation"],reason_code="Transient")
+        self.assertEqual(deferred["status"],"RETRY_SCHEDULED")
+        with self.assertRaises(MailboxError):
+            self.mailbox.respond(recipient_token=self.tokens["reviewer"],message_id=message["message_id"],
+                subject="Late",body="Should be fenced",idempotency_key="late-reply",
+                claim_generation=first["claim_generation"])
 
     def test_mailbox_events_are_append_only_and_exclude_message_body(self):
         message = self.send()
@@ -212,7 +250,8 @@ class AgentMailboxTests(unittest.TestCase):
         first = self.mailbox.claim_next(recipient_token=self.tokens['reviewer'])
         deferred = AgentMailbox(self.database,self.sessions,encryption_provider=TestCipher(),
             max_delivery_attempts=2).defer(recipient_token=self.tokens['reviewer'],
-            message_id=message['message_id'],reason_code='ProviderUnavailable')
+            message_id=message['message_id'],claim_generation=first['claim_generation'],
+            reason_code='ProviderUnavailable')
         self.assertEqual(deferred['status'],'RETRY_SCHEDULED')
         self.assertEqual(deferred['backoff_seconds'],15)
         later = _utc_now() + timedelta(seconds=16)
@@ -221,7 +260,8 @@ class AgentMailboxTests(unittest.TestCase):
             self.assertEqual(second['claim_count'],2)
             terminal = AgentMailbox(self.database,self.sessions,encryption_provider=TestCipher(),
                 max_delivery_attempts=2).defer(recipient_token=self.tokens['reviewer'],
-                message_id=message['message_id'],reason_code='ProviderUnavailable')
+                message_id=message['message_id'],claim_generation=second['claim_generation'],
+                reason_code='ProviderUnavailable')
         self.assertEqual(terminal['status'],'DEAD_LETTERED')
         with sqlite3.connect(self.database) as db:
             status=db.execute('SELECT status FROM agent_messages WHERE message_id=?',
@@ -299,7 +339,7 @@ class AgentMailboxTests(unittest.TestCase):
         claimed=self.mailbox.claim_next(recipient_token=self.tokens["reviewer"])
         response=self.mailbox.respond(recipient_token=self.tokens["reviewer"],
             message_id=claimed["message_id"],subject="Review findings",body="Evidence checked.",
-            idempotency_key="task-reply-1")
+            idempotency_key="task-reply-1",claim_generation=claimed["claim_generation"])
         self.assertEqual(response["correlation_id"],"wi-task:task-1")
 
     def test_task_linked_message_rejects_unknown_task_and_unqualified_recipient(self):
