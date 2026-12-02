@@ -1,0 +1,778 @@
+{
+  "manifest_id": "AXIOM-CONFIGURATION-SYNCHRONIZATION-MAP-2026-12-02",
+  "repository": "Neopram/whetzy-intelligence",
+  "source_ref": "main",
+  "source_commit": "d9b7c076606086d26bfb819629fb058b9ece387a",
+  "audit_branch": "audit/axiom-wi-2026-12-01",
+  "audit_branch_head_at_session_start": "3c80dc2ae2623d13349342b1270120aa099dbb38",
+  "session": "AXIOM-008-2026-12-02",
+  "method": "Exact-tree inventory of config/, full parse of every tracked config JSON, selected source-consumer tracing, schema inventory, cross-registry consistency checks, environment-variable name comparison and synchronization-contract review. No config, secret value or production environment was modified.",
+  "inventory": {
+    "config_files": 74,
+    "json_files": 73,
+    "yaml_files": 1,
+    "json_files_parsed_successfully": 73,
+    "json_parse_errors": 0,
+    "json_schema_files": 18,
+    "json_schema_additional_properties_false": 11,
+    "json_schema_additional_properties_true": 7,
+    "schema_like_non_json_schema_file": "config/source_evaluation_schema.json",
+    "yaml_syntax_validation": "NOT_PERFORMED",
+    "files": [
+      {
+        "path": "config/academy_curriculum.json",
+        "blob_sha": "5a1d3763a8969011dfbe8cf7932a2e65c9edc382",
+        "size_bytes": 55668,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/agent_academy_learning_paths.json",
+        "blob_sha": "62784e143590b883923cb6d6f62ee6772be48384",
+        "size_bytes": 28704,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/agent_presence_event.schema.json",
+        "blob_sha": "89b2dda4d659b9ae8d88516f85b73ee026f29378",
+        "size_bytes": 1262,
+        "format": "JSON",
+        "json_schema": true
+      },
+      {
+        "path": "config/agent_profile.schema.json",
+        "blob_sha": "fa60fb6bdbe1f795febb3bf74729e5a30ee98173",
+        "size_bytes": 4954,
+        "format": "JSON",
+        "json_schema": true
+      },
+      {
+        "path": "config/agents.json",
+        "blob_sha": "aceebbdaddbf6cd3a003955633b33b73f1ed49be",
+        "size_bytes": 128493,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/aqil_risk_competency_matrix.json",
+        "blob_sha": "c6d7cfec01e7f3c9130322765c8537975900807d",
+        "size_bytes": 2313,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/autonomy_policy.json",
+        "blob_sha": "b45a00acc07c40736cc303bd24ab3836f6adcaa2",
+        "size_bytes": 3786,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/avatar_registry.json",
+        "blob_sha": "bf06c202b5151370a5b499dcbb1b41e949ef5766",
+        "size_bytes": 12151,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/avatar_registry.schema.json",
+        "blob_sha": "c5107aba2aa53fa846ab2a39d025b3ee6afbc017",
+        "size_bytes": 1738,
+        "format": "JSON",
+        "json_schema": true
+      },
+      {
+        "path": "config/chamber_governance.json",
+        "blob_sha": "963254fce642416e523b1046ca08cd15d3b727d1",
+        "size_bytes": 2403,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/chart_of_accounts.template.json",
+        "blob_sha": "75dbf3f4107f1c929ab756f8ffb670f2b2f1e0c1",
+        "size_bytes": 2762,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/cloudflared-wi.example.yml",
+        "blob_sha": "9f3e7e93fe545ca83638493534119e7fbd3ad92f",
+        "size_bytes": 587,
+        "format": "YAML",
+        "json_schema": false
+      },
+      {
+        "path": "config/communication_sync_contract.json",
+        "blob_sha": "71294c28cbb7303165a3253cfe318615727c73a2",
+        "size_bytes": 868,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/compliance_matrix.json",
+        "blob_sha": "b709cfa42dae96c7beeb50030e12205d4ff239d0",
+        "size_bytes": 3405,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/crypto_cfd_signal_policy.json",
+        "blob_sha": "93948eb96114b5d694532ad7e24ab529273ef3b5",
+        "size_bytes": 2874,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/crypto_cfd_signal_policy.schema.json",
+        "blob_sha": "791831d33a1171bfb473a2a4d35c00ff95181e6c",
+        "size_bytes": 4943,
+        "format": "JSON",
+        "json_schema": true
+      },
+      {
+        "path": "config/delegated_authority.schema.json",
+        "blob_sha": "abab9d1b7ee094f39444ec07703840bd4c988175",
+        "size_bytes": 1226,
+        "format": "JSON",
+        "json_schema": true
+      },
+      {
+        "path": "config/department_controls.json",
+        "blob_sha": "0fa12b09b36835c265f1ab5c0ede45e8ba53d68a",
+        "size_bytes": 17113,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/departments.json",
+        "blob_sha": "79640c2bf150260ab4bc4cde5b56d9b3e4bda104",
+        "size_bytes": 10881,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/deployment_profile.json",
+        "blob_sha": "0c0b78445d7a5ed99d3ceed22c8aa82c58d941c3",
+        "size_bytes": 8140,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/external_notifications.json",
+        "blob_sha": "d94caab712b5dbdc4f08ed6c466bbc27e9fd68b0",
+        "size_bytes": 1229,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/founder_wealth_agent_economy.template.json",
+        "blob_sha": "a972464d7c1d3c0210ed88e63397c540dbbd53c1",
+        "size_bytes": 4415,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/headquarters_presence_assignments.json",
+        "blob_sha": "dfe5f6ceed8b35b03f94c35265c30a46b5f57aa5",
+        "size_bytes": 207,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/institutional_divisions.json",
+        "blob_sha": "f9ba05a00160a98952655facded886cff9ba2cdb",
+        "size_bytes": 4728,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/institutional_divisions.schema.json",
+        "blob_sha": "dec7c0abedf62b1cc5a5fbacb120ff66a52e1d6a",
+        "size_bytes": 3138,
+        "format": "JSON",
+        "json_schema": true
+      },
+      {
+        "path": "config/institutional_pulse.json",
+        "blob_sha": "7a3c709e0c76f9fc1700e730f1e94a8b544ab9f0",
+        "size_bytes": 778,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/institutional_pulse.schema.json",
+        "blob_sha": "8a1489500987c0872f9db338d02eb110504d2937",
+        "size_bytes": 1172,
+        "format": "JSON",
+        "json_schema": true
+      },
+      {
+        "path": "config/jarvis_authority.json",
+        "blob_sha": "a22964aa695038ee422b9bebe77f3c66ad493696",
+        "size_bytes": 1296,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/knowledge_engine_policy.json",
+        "blob_sha": "dde9dd5890dc2053aa10babb5f0750fffa468c18",
+        "size_bytes": 942,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/knowledge_engine_policy.schema.json",
+        "blob_sha": "37dc1fe65eaaf4cd6532e4a74a537ebfee1d6459",
+        "size_bytes": 1415,
+        "format": "JSON",
+        "json_schema": true
+      },
+      {
+        "path": "config/knowledge_sources.json",
+        "blob_sha": "1eee0ad34fe666a820a37ae722f57f7cc8edd843",
+        "size_bytes": 2653,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/knowledge_sources.schema.json",
+        "blob_sha": "2763010539e87e45765622877e0ed9d0edb9758e",
+        "size_bytes": 2819,
+        "format": "JSON",
+        "json_schema": true
+      },
+      {
+        "path": "config/legacy_control_to_capability_crosswalk.json",
+        "blob_sha": "d2cd8ee81800fb3874fb3c73867a68e2b9a1346a",
+        "size_bytes": 174274,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/market_coverage.json",
+        "blob_sha": "ae539e4d5392cb76e07e476f05cb6f03ccb3df89",
+        "size_bytes": 3619,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/market_coverage.schema.json",
+        "blob_sha": "0f615b6417629fb62713eb7b2de9bf9838a58cdc",
+        "size_bytes": 1462,
+        "format": "JSON",
+        "json_schema": true
+      },
+      {
+        "path": "config/master_continuation_acceptance.json",
+        "blob_sha": "7bee3d2f02afa3d89f6d3b8abdb9e04a08ff9a82",
+        "size_bytes": 328001,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/mentorship_policy.json",
+        "blob_sha": "a8716c7a7c2c8b40648c3cba3a91ac768b01e4bc",
+        "size_bytes": 1675,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/merit_rubric.json",
+        "blob_sha": "093d4b5ac59e164c9a1f6ab8caf60f695ecb5250",
+        "size_bytes": 617,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/merit_rubric.schema.json",
+        "blob_sha": "918a85c948e6e6a947e196bf86c5e50bd540948e",
+        "size_bytes": 1171,
+        "format": "JSON",
+        "json_schema": true
+      },
+      {
+        "path": "config/model_catalog.json",
+        "blob_sha": "c1ce6b28acef93d187555cff84a377a192471465",
+        "size_bytes": 5336,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/model_catalog.schema.json",
+        "blob_sha": "731a115f6cdc5a1c99dd6301a49e4c58f5490cf1",
+        "size_bytes": 4085,
+        "format": "JSON",
+        "json_schema": true
+      },
+      {
+        "path": "config/model_orchestration_policy.json",
+        "blob_sha": "753d37d65f765e16b7e2174ef568cd4b12c1fbde",
+        "size_bytes": 1130,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/model_provider_candidates.json",
+        "blob_sha": "7b20d5509b7d428469a0d9e14da8eb7fbb2e1be1",
+        "size_bytes": 3770,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/multichain_market_intelligence.template.json",
+        "blob_sha": "6e43abf81351d830fe2467c87702c74be05d8c87",
+        "size_bytes": 6189,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/office_layout.json",
+        "blob_sha": "c2e36af94e858302dc071c2851b150066ac01b30",
+        "size_bytes": 11114,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/office_layout.schema.json",
+        "blob_sha": "e53f39cc16aadc815770be72fc7759543fc5b160",
+        "size_bytes": 3140,
+        "format": "JSON",
+        "json_schema": true
+      },
+      {
+        "path": "config/operations_catalog.json",
+        "blob_sha": "de4d66a26fcc75de569eb6b2b9b4e614f43d4567",
+        "size_bytes": 5428,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/quant_lab_policy.json",
+        "blob_sha": "5b2cd2c2325be465494ee44c0396d31e0ccb872a",
+        "size_bytes": 4332,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/quant_lab_policy.schema.json",
+        "blob_sha": "07431de633abb84a3d63601986b513e64720bc5c",
+        "size_bytes": 3390,
+        "format": "JSON",
+        "json_schema": true
+      },
+      {
+        "path": "config/research_provider_catalog.json",
+        "blob_sha": "1586d17fc7410ed261226b2594f3d52ef4441ebb",
+        "size_bytes": 636,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/runtime_principals.json",
+        "blob_sha": "72036244f40830e8bcc73af65d1683abd5d491d0",
+        "size_bytes": 839,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/skill_taxonomy.json",
+        "blob_sha": "f8e7deeb8eb59861eb9c99a3526396152c4b855c",
+        "size_bytes": 10039,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/source_evaluation_schema.json",
+        "blob_sha": "62495d9f6e399be3802eb5984984ed4cfb13a9be",
+        "size_bytes": 2126,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/source_perspective_framework.json",
+        "blob_sha": "49ddbbb574930a67f44110cfcf059d649c7490dd",
+        "size_bytes": 1413,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/ten_leap_status.json",
+        "blob_sha": "0c7a121067eaf32cddfc4144b7d792431ef5f67a",
+        "size_bytes": 9426,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/token_launch_market_agent.template.json",
+        "blob_sha": "871d937819b0abe46956e784e9ddd06f6741c28c",
+        "size_bytes": 2536,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/venture_foundry_policy.json",
+        "blob_sha": "f237c42789498696f58bfe2d6b307c0a23904759",
+        "size_bytes": 1136,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/venture_studio_mission_templates.json",
+        "blob_sha": "f14a803d863b81f2f8a89dcd8d7e61f5e1c5db96",
+        "size_bytes": 13058,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/venture_studio_mission_templates.schema.json",
+        "blob_sha": "371050fc7f95e4298dfdd1434aabeec226c14c25",
+        "size_bytes": 4688,
+        "format": "JSON",
+        "json_schema": true
+      },
+      {
+        "path": "config/venture_studio_staffing.json",
+        "blob_sha": "6ffcb2eb3f823dd689f37474cf377521e9d7899c",
+        "size_bytes": 5639,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/venture_studio_staffing.schema.json",
+        "blob_sha": "bdc5a5cefeb9c562ed1861397beca0c892f73c5d",
+        "size_bytes": 3488,
+        "format": "JSON",
+        "json_schema": true
+      },
+      {
+        "path": "config/wallet_connection_manifest.json",
+        "blob_sha": "05e2ff89a11065ff7326ea18a8a50b8a8908f272",
+        "size_bytes": 1436,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/whetzy_github_app.json",
+        "blob_sha": "b650c724df4cc8498a1d351b6928818132ef4db9",
+        "size_bytes": 1771,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/whetzy_github_app.schema.json",
+        "blob_sha": "80dc1b39531946d162bde32d4cc5978cb3c407a6",
+        "size_bytes": 4558,
+        "format": "JSON",
+        "json_schema": true
+      },
+      {
+        "path": "config/whetzy_integration.json",
+        "blob_sha": "0875ea3b33fd28740c28292dbe6bd80e26d61e4f",
+        "size_bytes": 16272,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/whetzy_integration_manifest.json",
+        "blob_sha": "74275a34126d8c4bbbd7182007b262427996594d",
+        "size_bytes": 1427,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/whetzy_integration_manifest.schema.json",
+        "blob_sha": "4a6e10d0f3a2c61f5688ad0c01787575b59c9e6d",
+        "size_bytes": 1701,
+        "format": "JSON",
+        "json_schema": true
+      },
+      {
+        "path": "config/whetzy_product_stewardship.json",
+        "blob_sha": "7ebcf344445f029c9ef29d4b0a9051949bca8542",
+        "size_bytes": 1350,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/wi_2_0_transformation_acceptance.json",
+        "blob_sha": "66e3d5b51fbe5c620f0ac7b58ab0a7862413823e",
+        "size_bytes": 79569,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/wi_autonomy_action_matrix.json",
+        "blob_sha": "d99a1055e022e2870a37aa1c3aaafc6b86270c5b",
+        "size_bytes": 946,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/wi_business_mission_catalog.json",
+        "blob_sha": "79b73deaa88b7a2f0ab6cee5d3b9ef7ceba157c9",
+        "size_bytes": 1567,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/wi_current_main_snapshot_2026-11-30.json",
+        "blob_sha": "006827daa2f169e1de2a0243a1d664a95f27edf1",
+        "size_bytes": 4677,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/wi_division_asset_inventory.json",
+        "blob_sha": "9b79e0fb802071c0d32490c8ebe8fb04146d9349",
+        "size_bytes": 2324,
+        "format": "JSON",
+        "json_schema": false
+      },
+      {
+        "path": "config/wi_engineering_engine.json",
+        "blob_sha": "1cb3a4b52fc8df667abfcc90adb86cbfddf01ef9",
+        "size_bytes": 1421,
+        "format": "JSON",
+        "json_schema": false
+      }
+    ]
+  },
+  "validation_implementation": {
+    "verify_wi_py": "Parses every config/**/*.json file; does not validate each data file against its adjacent JSON Schema.",
+    "wi_release_contract_audit_py": "Parses config JSON; checks local $ref targets, master acceptance IDs/status/evidence, docs index links and route/UI asset contracts. It does not perform general JSON Schema instance validation.",
+    "wi_institutional_roster_audit_py": "Checks a bounded set of 12 registries: agents, departments, skill taxonomy, curriculum, learning paths, institutional divisions, studio staffing, mission templates, runtime principals, HQ presence assignments, model catalog and office layout.",
+    "tests": "Config-focused tests exist for department controls, organization config and Whetzy integration; tests are not executed in this session.",
+    "general_schema_validator": "No general JSON Schema validation dependency or universal config validation entrypoint was identified in the inspected pyproject/verifier path."
+  },
+  "cross_registry_checks": {
+    "departments": 22,
+    "nested_research_labs": [
+      "aqil"
+    ],
+    "expected_controlled_units": 23,
+    "department_control_entries": 23,
+    "unique_control_entries": 23,
+    "missing_controlled_units": [],
+    "orphan_controlled_units": [],
+    "failed_control_owner_backup_checks": 0,
+    "agents": 39,
+    "avatar_records": 39,
+    "agent_avatar_id_mismatch": [],
+    "unknown_agent_department_references": [],
+    "result": "STATIC_CROSSWALK_PASSES_FOR_CHECKED_RELATIONSHIPS"
+  },
+  "runtime_defaults": {
+    "runtime_principals": 0,
+    "model_catalog_candidates": 3,
+    "enabled_models": 0,
+    "available_models": 0,
+    "knowledge_source_allowlist": 0,
+    "approved_knowledge_hosts": 0,
+    "knowledge_candidate_sources": 6,
+    "market_asset_classes": 39,
+    "market_strategy_families": 41,
+    "market_data_sources": 0,
+    "institutional_pulse_enabled": false,
+    "external_notifications_mode": "DISABLED_IN_W2",
+    "wallet_connection_mode": "DISABLED_UNTIL_OWNER_SETUP",
+    "whetzy_integration_enabled": false,
+    "whetzy_integration_allowed_scopes": [
+      "github.repository.metadata:read",
+      "github.repository.source:read"
+    ],
+    "whetzy_github_app_enabled": false,
+    "whetzy_github_app_status": "NOT_CONFIGURED",
+    "deployment_profile_status": "PREPARED_NOT_PROVISIONED"
+  },
+  "config_consumers_observed": {
+    "runtime_host": [
+      "runtime_principals.json",
+      "departments.json",
+      "skill_taxonomy.json",
+      "merit_rubric.json",
+      "model_catalog.json",
+      "research_provider_catalog.json",
+      "chamber_governance.json",
+      "agents.json",
+      "external_notifications.json",
+      "academy_curriculum.json",
+      "mentorship_policy.json",
+      "office_layout.json",
+      "headquarters_presence_assignments.json",
+      "whetzy_github_app.json (explicit opt-in only)"
+    ],
+    "mission_control": [
+      "ten_leap_status.json",
+      "research_provider_catalog.json",
+      "model_catalog.json",
+      "agents.json",
+      "skill_taxonomy.json",
+      "departments.json",
+      "wallet_connection_manifest.json",
+      "institutional_divisions.json",
+      "venture_studio_staffing.json",
+      "agent_academy_learning_paths.json",
+      "venture_studio_mission_templates.json",
+      "office_layout.json"
+    ],
+    "other_consumers": [
+      "academy.py loads academy_curriculum.json, mentorship_policy.json, skill_taxonomy.json and departments.json",
+      "model_gateway.py loads model_catalog.json and checks schema_version plus models array",
+      "operations.py loads departments.json",
+      "providers.py reads provider key names from environment",
+      "Whetzy integration test compares manifest allowed_scopes with WhetzyGovernanceGateway.ALLOWED_RESOURCES"
+    ]
+  },
+  "environment": {
+    "example_file": ".env.example",
+    "declared_variables": [
+      "WI_OWNER_ID",
+      "WI_OWNER_ACCESS_TOKEN",
+      "WI_OWNER_SESSION_SECRET",
+      "WI_RUNTIME_SESSION_SECRET",
+      "WI_DATA_DIR",
+      "WI_BIND_HOST",
+      "WI_PRIVATE_DEPLOYMENT",
+      "WI_LOCAL_TUNNEL_MODE",
+      "WI_PRIVATE_ALLOWED_HOST",
+      "WI_PRIVATE_ALLOWED_ORIGIN",
+      "WI_PREPARE_RUNTIME_HOST",
+      "WI_GEMINI_API_KEY",
+      "WI_TAVILY_API_KEY",
+      "WI_GROQ_API_KEY",
+      "WI_OPENROUTER_API_KEY",
+      "WI_OLLAMA_API_KEY"
+    ],
+    "declared_count": 16,
+    "source_references_observed_in_selected_consumers": [
+      "WI_GROQ_API_KEY",
+      "WI_OPENROUTER_API_KEY",
+      "WI_GEMINI_API_KEY",
+      "WI_OLLAMA_API_KEY",
+      "WI_TAVILY_API_KEY",
+      "WI_OWNER_ID",
+      "WI_OWNER_ACCESS_TOKEN",
+      "WI_RUNTIME_SESSION_SECRET",
+      "WI_PRIVATE_DEPLOYMENT",
+      "WI_LOCAL_TUNNEL_MODE",
+      "WI_PRIVATE_ALLOWED_HOST",
+      "WI_PRIVATE_ALLOWED_ORIGIN",
+      "WI_OWNER_SESSION_SECRET",
+      "WI_PREPARE_RUNTIME_HOST"
+    ],
+    "observed_reference_count": 14,
+    "unmapped_in_selected_consumer_set": [
+      "WI_DATA_DIR",
+      "WI_BIND_HOST"
+    ],
+    "limitations": [
+      "This is not yet a full-repository environment-variable reference scan.",
+      "Unmapped does not mean unused; additional launchers, packaging and scripts must be traced.",
+      "Secret values were never read."
+    ]
+  },
+  "synchronization_contract": {
+    "config": "config/communication_sync_contract.json",
+    "blob_sha": "71294c28cbb7303165a3253cfe318615727c73a2",
+    "declares": [
+      "append_only_event_ledger as canonical history",
+      "at-least-once delivery",
+      "consumer idempotency",
+      "durable outbox/inbox",
+      "dead-letter queue",
+      "exponential backoff with jitter, max 5 attempts",
+      "per-aggregate ordering",
+      "16 required event-envelope fields"
+    ],
+    "event_ledger": "src/wi/ledger.py exposes an 11-field LedgerEvent / ledger_events schema: event_id, timestamp_utc, actor_id, actor_version, domain, event_type, aggregate_id, correlation_id, payload, previous_hash, event_hash.",
+    "mismatch": "The declared 16 required event fields are not first-class required fields in the EventLedger schema; several may be carried in payloads, but no universal validator enforces them. Timestamp and actor field names also differ.",
+    "mailbox": "AgentMailbox stores a local append-only agent_message_events stream and does not receive EventLedger in its constructor. Retry uses deterministic exponential backoff without jitter. Its status CHECK allows QUEUED/CLAIMED/READ/ANSWERED/EXPIRED; retry-limit handling returns DEAD_LETTERED while persisting EXPIRED, and no separate DLQ table is present in the inspected schema.",
+    "coordination": "CoordinationService uses the central EventLedger atomically with message writes and deduplicates message_id by payload digest; its retry/DLQ semantics still require mapping.",
+    "outboxes_observed": [
+      "runtime_admin_audit_outbox",
+      "artifact_audit_outbox",
+      "whetzy_access_audit_outbox"
+    ],
+    "consumer_status": "No loader for communication_sync_contract.json was found in the inspected RuntimeHost composition block; global enforcement remains unproven."
+  },
+  "freshness": {
+    "current_main_snapshot_file": "config/wi_current_main_snapshot_2026-11-30.json",
+    "snapshot_head": "fb911f835606c5fb243af73c59e73a2acfe83dab",
+    "current_source_head": "d9b7c076606086d26bfb819629fb058b9ece387a",
+    "snapshot_state": "HISTORICAL_STALE_REFERENCE; do not treat as live main state",
+    "ten_leap_status_as_of": "2026-11-28",
+    "engineering_engine_status": "BOOTSTRAP_READ_ONLY",
+    "engineering_engine_working_branch": "wi/engineering-engine-bootstrap-2026-11-26",
+    "master_continuation_acceptance_baseline": "2026-11-24",
+    "note": "These dated artifacts may be retained as history; their live authority and supersession relationships require explicit reconciliation."
+  },
+  "findings": [
+    {
+      "id": "AXCFG-001",
+      "priority": "P1",
+      "class": "VALIDATION_GAP",
+      "status": "CONFIRMED_STATIC",
+      "summary": "73 config JSON files parse, but the CI verifier performs syntax parsing and the release audit checks $ref resolution; neither performs universal JSON Schema instance validation."
+    },
+    {
+      "id": "AXCFG-002",
+      "priority": "P2",
+      "class": "SCHEMA_POLICY",
+      "status": "CONFIRMED_STATIC",
+      "summary": "18 JSON Schema files exist; 7 permit additionalProperties=true. Rationale and runtime unknown-field behavior need explicit review, especially for security/policy registries."
+    },
+    {
+      "id": "AXCFG-003",
+      "priority": "P2",
+      "class": "STALE_SNAPSHOT",
+      "status": "CONFIRMED_STATIC",
+      "summary": "The 2026-11-30 main snapshot records fb911... while the pinned source main is d9b7...; dated engineering and acceptance configs also reference older branch/baseline state."
+    },
+    {
+      "id": "AXCFG-004",
+      "priority": "P1",
+      "class": "CONTRACT_DRIFT",
+      "status": "CONFIRMED_STATIC",
+      "summary": "communication_sync_contract requires a 16-field event envelope while EventLedger defines 11 first-class fields; no universal validator/consumer was found in the inspected runtime composition."
+    },
+    {
+      "id": "AXCFG-005",
+      "priority": "P2",
+      "class": "RETRY_AND_DLQ_DRIFT",
+      "status": "CONFIRMED_STATIC",
+      "summary": "AgentMailbox retry behavior omits configured jitter and returns DEAD_LETTERED while persisting EXPIRED; its message status schema has no DEAD_LETTERED state or dedicated DLQ table."
+    },
+    {
+      "id": "AXCFG-006",
+      "priority": "P2",
+      "class": "ENV_MAPPING",
+      "status": "PARTIAL",
+      "summary": "The example declares 16 environment variables; 14 were located in selected source consumers and WI_DATA_DIR/WI_BIND_HOST remain unmapped pending a full launcher/package scan."
+    },
+    {
+      "id": "AXCFG-007",
+      "priority": "RESOLVED_HISTORICAL",
+      "class": "CROSS_REGISTRY",
+      "status": "CURRENT_MAIN_STATIC_PASS",
+      "summary": "The old Batch 04 department-control mismatch is superseded: current main defines 22 departments plus nested AQIL research lab, with 23 unique matching controls and no missing/orphan units."
+    },
+    {
+      "id": "AXCFG-008",
+      "priority": "RESOLVED_HISTORICAL",
+      "class": "WHETZY_SCOPE",
+      "status": "CURRENT_MAIN_STATIC_PASS",
+      "summary": "The current v1.1 Whetzy manifest allows exactly the two read scopes implemented by WhetzyGovernanceGateway; draft-write is deferred and not allowed."
+    }
+  ],
+  "safety": {
+    "config_modified": false,
+    "secrets_read": false,
+    "environment_values_read": false,
+    "providers_activated": false,
+    "network_connectors_activated": false,
+    "tests_executed": false,
+    "deployment_performed": false
+  }
+}
