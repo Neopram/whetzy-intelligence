@@ -1112,6 +1112,46 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(events.count("runtime.mailbox.reply_generated"),1)
         self.assertEqual(self.ledger.verify_chain(),(True,None))
 
+    def test_mailbox_revocation_during_provider_call_is_uncertain_and_never_published(self):
+        import time
+        period=time.strftime("%Y-%m-%d",time.gmtime())
+        for dimension,scope_id in {"task":"mailbox","department":"coordination"}.items():
+            self.budgets.set_limit(owner_id="owner",dimension=dimension,scope_id=scope_id,
+                period=period,max_units=100000)
+        class RevokingMailboxModel:
+            daily_request_limit=5
+            allowed_data_classes=("PUBLIC",)
+            def __init__(self,sessions,token):
+                self.sessions=sessions
+                self.token=token
+                self.calls=0
+            def generate(self,**kwargs):
+                self.calls+=1
+                self.sessions.revoke_session(self.token)
+                return {"text":"This reply must not be persisted"}
+        adapter=RevokingMailboxModel(self.sessions,self.worker)
+        self.runtime.adapters["fake"]=adapter
+        message={"message_id":"mail-revoked-inflight-01","sender_id":"auditor",
+            "recipient_id":"researcher","subject":"Review","body":"Please inspect this."}
+        with self.assertRaises(RuntimeDenied):
+            self.runtime.generate_mailbox_reply(session_token=self.worker,message=message)
+        with sqlite3.connect(self.db) as db:
+            state=db.execute("""SELECT status,artifact_ref,artifact_hash,response_json,error_code
+                FROM runtime_mailbox_replies WHERE agent_id='researcher' AND message_id=?""",
+                (message["message_id"],)).fetchone()
+        self.assertEqual(state[0],"UNCERTAIN")
+        self.assertEqual(state[1:4],(None,None,None))
+        self.assertEqual(state[4],"RuntimeDenied")
+        with self.assertRaises(RuntimeDenied):
+            self.runtime.generate_mailbox_reply(session_token=self.worker,message=message)
+        self.assertEqual(adapter.calls,1)
+        events=[event.event_type for event in self.ledger.list_events(
+            aggregate_id="researcher:mail-revoked-inflight-01")]
+        self.assertEqual(events.count("runtime.mailbox.reply_started"),1)
+        self.assertEqual(events.count("runtime.mailbox.reply_generated"),0)
+        self.assertEqual(events.count("runtime.mailbox.reply_uncertain"),1)
+        self.assertEqual(self.ledger.verify_chain(),(True,None))
+
     def test_mailbox_provider_timeout_is_uncertain_and_never_replayed(self):
         import time
         period=time.strftime("%Y-%m-%d",time.gmtime())
