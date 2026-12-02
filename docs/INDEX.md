@@ -91,6 +91,9 @@ Read these first when reviewing the live implementation or deciding whether a ch
 
 ## AXIOM forensic audit
 
+- [AXIOM-014 Context governance, runtime credentials and resource budgets — 2026-12-02](axiom/sessions/AXIOM-014-2026-12-02.md) — maps context retention/migration and key-rotation HTTP coverage gaps; records RuntimeAdministration exposure as a scope decision; static inspection only.
+
+
 - [AXIOM-013 AQIL, Executive Intelligence and Scheduler HTTP coverage — 2026-12-02](axiom/sessions/AXIOM-013-2026-12-02.md) — maps service-level safeguards against missing Mission Control HTTP integration tests for AQIL risk decisions, Executive lifecycle and scheduled dispatch.
 
 - [AXIOM-012 Academy, institutional governance and financial HTTP coverage — 2026-12-02](axiom/sessions/AXIOM-012-2026-12-02.md) — separates tested governance lifecycle paths from Academy write-route and financial recovery HTTP integration gaps; static inspection only.
