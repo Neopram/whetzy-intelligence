@@ -279,3 +279,6 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [Install Cloudflare Tunnel client](../scripts/install_cloudflared.ps1) and [prepare protected Tunnel config](../scripts/prepare_cloudflare_tunnel.ps1) — pinned Cloudflare 2026.11.2 MSI with SHA-256 verification and conditional Authenticode validation, user-restricted credentials/config, no DNS or Access mutations.
 - The generated ingress requires `originRequest.access.required: true`, exact `teamName` and the Access application AUD; `cloudflared` validates the Access JWT before proxying to WI.
 - [WI deployment and operations runbook](WI_DEPLOYMENT_AND_OPERATIONS_RUNBOOK_2026-11-29.md) — private-first topology, exact Host/Origin policy, Railway service plan, persistent SQLite, backups and staged future activation.
+
+- [AXIOM-010 request/response/persistence contract — 2026-12-02](axiom/AXIOM_REQUEST_RESPONSE_PERSISTENCE_CONTRACT_2026-12-02.json) — static end-to-end traces across Owner memory review, financial recovery, Business Studio and Coordination; tests not executed.
+- [AXIOM-010 session record — 2026-12-02](axiom/sessions/AXIOM-010-2026-12-02.md) — findings AX010-001–007 and next route-audit work order.
