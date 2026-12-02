@@ -1,0 +1,239 @@
+{
+  "manifest_id": "AXIOM-DATA-PERSISTENCE-MAP-2026-12-02",
+  "repository": "Neopram/whetzy-intelligence",
+  "source_ref": "main",
+  "source_commit": "d9b7c076606086d26bfb819629fb058b9ece387a",
+  "audit_branch": "audit/axiom-wi-2026-12-01",
+  "audit_branch_head_at_session_start": "dd6696a3981625df24e048d33db6447d39f8f314",
+  "session": "AXIOM-007-2026-12-02",
+  "method": "Read-only source inspection of all 147 tracked src/wi Python modules using lexical probes for SQLite connections, DDL, transactions, EventLedger calls, schema-version operations and recovery paths. Findings are static evidence, not runtime proof.",
+  "repository_inventory": {
+    "src_wi_python_modules": 147,
+    "scanned_modules": 147,
+    "scan_coverage": "All tracked src/wi/*.py paths at source_commit were fetched and searched.",
+    "limitations": [
+      "Lexical pattern scan, not a complete AST or data-flow proof.",
+      "Does not prove dynamic imports, runtime database path resolution, active service attachment, or behavior.",
+      "Does not inspect production database contents or historical customer data."
+    ]
+  },
+  "database_stores": [
+    {
+      "id": "WI-OPS",
+      "path": "RuntimeHost database argument (resolved absolute path)",
+      "location": "src/wi/runtime_host.py:484-729",
+      "role": "Primary operational store",
+      "core_components": [
+        "EventLedger",
+        "ProfileStore",
+        "KnowledgeRegistry",
+        "SuccessionRegistry",
+        "MissionStore",
+        "TaskScheduler",
+        "MissionPlanDispatcher",
+        "PolicyEngine",
+        "SessionAuthority",
+        "RuntimeHost and most operational services"
+      ],
+      "event_authority": "Canonical EventLedger hash chain in ledger_events, plus domain-local tables/event tables.",
+      "status": "SOURCE_CONFIRMED"
+    },
+    {
+      "id": "FOUNDER-PERSONAL",
+      "path": "<operational database parent>/founder_personal/founder_personal.sqlite3",
+      "location": "src/wi/runtime_host.py:733-744",
+      "role": "Founder personal portfolio compartment",
+      "core_components": [
+        "Dedicated EventLedger",
+        "EncryptedArtifactVault",
+        "FounderPortfolioSnapshotRegistry",
+        "FounderPortfolioReconciliationRegistry"
+      ],
+      "event_authority": "Separate EventLedger instance; not the operational ledger chain.",
+      "status": "SOURCE_CONFIRMED"
+    },
+    {
+      "id": "AQIL-MARKET-DATA",
+      "path": "<operational database parent>/institutional_research/aqil_market_data.sqlite3",
+      "location": "src/wi/runtime_host.py:749-758",
+      "role": "AQIL market-data/research compartment",
+      "core_components": [
+        "InstitutionalMarketDataCatalog",
+        "AQILExperimentRegistry",
+        "AQILResearchPipeline",
+        "AQILPaperPortfolio",
+        "AQILRiskGovernance"
+      ],
+      "event_authority": "Domain-local AQIL event tables are present; no EventLedger instance is passed to these constructors in the inspected composition block.",
+      "status": "SOURCE_CONFIRMED"
+    }
+  ],
+  "file_stores": [
+    {
+      "path": "<operational database parent>/protected-artifacts",
+      "owner": "EncryptedArtifactVault",
+      "status": "SOURCE_CONFIRMED"
+    },
+    {
+      "path": "<operational database parent>/skill-candidate-artifacts",
+      "owner": "ArtifactStore",
+      "status": "SOURCE_CONFIRMED"
+    },
+    {
+      "path": "<operational database parent>/founder_personal/artifacts",
+      "owner": "Founder personal EncryptedArtifactVault",
+      "status": "SOURCE_CONFIRMED"
+    }
+  ],
+  "ledger_contract": {
+    "file": "src/wi/ledger.py",
+    "blob_sha": "b68549551da0053a3f7876b54aa7a19957d0a1f0",
+    "invariants": [
+      "File-backed database required; :memory: rejected.",
+      "Database path resolved at construction.",
+      "append_in_transaction verifies the caller connection targets the canonical ledger database.",
+      "append_in_transaction requires an active caller-owned transaction.",
+      "Event hashes chain from GENESIS / previous event hash.",
+      "Actor identity/version are supplied by the calling service and are not authenticated by EventLedger itself."
+    ],
+    "status": "SOURCE_CONFIRMED_STATIC"
+  },
+  "atomic_transaction_patterns": [
+    {
+      "classification": "ATOMIC_DOMAIN_AND_LEDGER_CANDIDATE",
+      "modules": [
+        "src/wi/missions.py",
+        "src/wi/scheduler.py",
+        "src/wi/mission_plan_dispatcher.py",
+        "src/wi/resource_budgets.py",
+        "src/wi/knowledge.py",
+        "src/wi/learning_memory.py",
+        "src/wi/context_registry.py",
+        "src/wi/artifact_vault.py",
+        "src/wi/coordination.py",
+        "src/wi/institutional.py",
+        "src/wi/runtime_host.py"
+      ],
+      "evidence": "BEGIN IMMEDIATE and EventLedger.append_in_transaction appear in the domain write paths; same-database checks exist in core stores. Exact per-method and runtime acceptance remains open."
+    },
+    {
+      "classification": "SPLIT_DOMAIN_AND_LEDGER_COMMIT_CANDIDATES",
+      "modules": [
+        "src/wi/governance.py",
+        "src/wi/owner_channel.py",
+        "src/wi/pulse.py",
+        "src/wi/signals.py",
+        "src/wi/whetzy_stewardship.py"
+      ],
+      "evidence": "Source paths show local sqlite connection/write blocks followed by separate EventLedger.append calls; constructors shown do not enforce database identity. RuntimeHost attachment and active route usage were not established in this session.",
+      "status": "PENDING_RUNTIME_ATTACHMENT_AND_CALLER_TRACE"
+    },
+    {
+      "classification": "DOMAIN_LOCAL_EVENT_STREAMS",
+      "examples": [
+        "AQIL experiment/research/paper event tables",
+        "commercial_*_events",
+        "token_*_events",
+        "accounting journal_entries/journal_lines",
+        "financial_recovery_events"
+      ],
+      "evidence": "These tables are separate domain event/journal authorities; whether they are canonical records, projections, or should emit a central EventLedger envelope must be defined per domain.",
+      "status": "AUTHORITY_CLASSIFICATION_OPEN"
+    }
+  ],
+  "migration_and_versioning": {
+    "central_migration_registry": "NOT_FOUND_IN_INSPECTED_TRACKED_TREE",
+    "migrations_directory": "NOT_FOUND",
+    "schema_ddl_pattern": "DDL and additive ALTER TABLE operations are distributed across service constructors; several use BEGIN IMMEDIATE and fail-closed legacy-shape checks, but there is no complete release-by-release schema manifest.",
+    "accounting": "src/wi/accounting.py declares SCHEMA_VERSION=2 and sets PRAGMA user_version=2.",
+    "recovery_reader": "src/wi/financial_recovery.py reads PRAGMA user_version and reports it as database schema_version.",
+    "concern": "PRAGMA user_version is database-wide, while the inspected writer is the accounting schema manager. It is not demonstrated as a version for the entire WI database."
+  },
+  "backup_and_recovery": {
+    "operational_backup": "scripts/backup_wi.py creates a SQLite online backup of one supplied operational database file, checks integrity_check and EventLedger hash-chain validity, and refuses overwrite.",
+    "financial_backup": "FinancialRecoveryControlPlane creates an encrypted backup through EncryptedArtifactVault and offers in-memory restore preview with integrity_check and foreign_key_check.",
+    "live_restore": "DISABLED / NOT PERFORMED",
+    "external_destination": "NOT CONFIGURED",
+    "schedule": "NOT CONFIGURED",
+    "coverage_gap": "No single orchestrator was found that backs up all three explicitly composed databases and their associated artifact/file stores as one consistent WI recovery set.",
+    "restore_drill": "NOT EVIDENCED"
+  },
+  "test_evidence": {
+    "relevant_suites": [
+      "tests/test_ledger.py",
+      "tests/test_sqlite_migration_matrix.py",
+      "tests/test_sqlite_transaction_ledger_coverage.py",
+      "tests/test_sqlite_foreign_key_connection_policy.py",
+      "tests/test_sqlite_foreign_key_integrity_audit.py",
+      "tests/test_backup_wi.py",
+      "tests/test_financial_recovery.py"
+    ],
+    "foreign_key_policy_types": 38,
+    "evidence_state": "TESTS_AUTHORED_OR_PRESENT; NOT_EXECUTED_ON_THIS_EXACT_SHA",
+    "limitations": [
+      "Foreign-key policy tests exercise selected connection factories using synthetic databases.",
+      "Migration matrix is explicitly partial and does not cover every store or every supported historical database snapshot.",
+      "Backup tests do not constitute a witnessed restore of the complete WI data estate."
+    ]
+  },
+  "findings": [
+    {
+      "id": "AXDATA-001",
+      "priority": "P1",
+      "class": "OPERATIONAL_GAP",
+      "status": "CONFIRMED_STATIC",
+      "summary": "WI composition explicitly creates three SQLite database domains and multiple artifact directories; current backup tooling is scoped to one operational database file."
+    },
+    {
+      "id": "AXDATA-002",
+      "priority": "P1",
+      "class": "OPERATIONAL_GAP",
+      "status": "CONFIRMED_STATIC",
+      "summary": "Encrypted restore is preview-only; live restore is disabled, external destination and schedule are not configured, and no complete multi-store restore drill is evidenced."
+    },
+    {
+      "id": "AXDATA-003",
+      "priority": "P1",
+      "class": "CONFIG_DRIFT",
+      "status": "CONFIRMED_STATIC",
+      "summary": "Accounting writes PRAGMA user_version=2 while financial recovery reports that database-wide value as schema_version; no whole-WI schema-version contract is established."
+    },
+    {
+      "id": "AXDATA-004",
+      "priority": "P2",
+      "class": "PERSISTENCE_GAP",
+      "status": "CANDIDATE",
+      "summary": "Several domain modules persist local state and then call EventLedger.append separately; active runtime attachment and crash-window impact require route/caller tracing."
+    },
+    {
+      "id": "AXDATA-005",
+      "priority": "P2",
+      "class": "CONTRACT_DRIFT",
+      "status": "OPEN",
+      "summary": "Domain-local event/journal tables coexist with the central EventLedger; canonical authority, projection and cross-ledger correlation rules are not unified in one accepted map."
+    },
+    {
+      "id": "AXDATA-006",
+      "priority": "P1",
+      "class": "MIGRATION_GAP",
+      "status": "CONFIRMED_DOCUMENTED",
+      "summary": "Historical migration matrix remains partial; DDL/migrations are distributed across constructors without a complete supported-release schema manifest or witnessed all-store upgrade/rollback matrix."
+    },
+    {
+      "id": "AXDATA-007",
+      "priority": "P2",
+      "class": "TEST_NOT_EXECUTED",
+      "status": "CONFIRMED",
+      "summary": "Relevant ledger, migration, FK, backup and recovery suites exist, but no exact-SHA execution evidence was established in this read-only session."
+    }
+  ],
+  "safety": {
+    "source_code_modified": false,
+    "migrations_executed": false,
+    "databases_opened": false,
+    "production_data_accessed": false,
+    "tests_executed": false,
+    "providers_activated": false,
+    "deployments_performed": false
+  }
+}
