@@ -85,6 +85,7 @@ class AgentMailboxTests(unittest.TestCase):
         replay = self.mailbox.respond(
             recipient_token=self.tokens["reviewer"], message_id=message["message_id"],
             subject="Done", body="Reviewed.", idempotency_key="reply-stable",
+            claim_generation=claimed["claim_generation"],
         )
         self.assertEqual(first["message_id"], replay["message_id"])
 
