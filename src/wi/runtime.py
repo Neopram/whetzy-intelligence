@@ -576,9 +576,6 @@ class AgentRuntime:
             # the provider call was in flight; its consumed budget remains settled.
             self.sessions.verify(session_token)
             self._raise_if_cancelled(cancellation_event)
-            # Provider work may finish after the runtime identity is revoked. Preserve the
-            # settled budget, but never persist or publish a reply under revoked authority.
-            self.sessions.verify(session_token)
             if not isinstance(result,dict) or not isinstance(result.get("text"),str) or not result["text"].strip():
                 raise ValueError("Model adapter returned invalid output")
             artifact={"task_id":task["task_id"],"agent_id":principal.agent_id,"runtime_version":principal.runtime_version,
@@ -857,6 +854,9 @@ class AgentRuntime:
                 actual_units=actual_units,estimated=usage_is_estimated)
             self.resource_budgets.settle_auxiliary(request_id=compute_budget_request_id,
                 actor_id=principal.agent_id,actual_units=actual_units,estimated=usage_is_estimated)
+            # Provider work may finish after the runtime identity is revoked. Preserve the
+            # settled budget, but never persist or publish a reply under revoked authority.
+            self.sessions.verify(session_token)
             if not isinstance(result,dict) or not isinstance(result.get("text"),str) or not result["text"].strip():
                 raise ValueError("Mailbox model adapter returned invalid output")
             reply=result["text"].strip()
