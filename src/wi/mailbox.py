@@ -416,7 +416,7 @@ class AgentMailbox:
             self._record_event(db, message_id=row["message_id"], actor_id=recipient.agent_id,
                                event_type="MESSAGE_CLAIMED", payload={"lease_until":lease_until,
                                    "claim_generation": db.execute("SELECT claim_generation FROM agent_messages WHERE message_id=?",
-                                       (row["message_id"],)).fetchone()["claim_count"]})
+                                       (row["message_id"],)).fetchone()["claim_generation"]})
             return self._get(db, row["message_id"])
 
 
