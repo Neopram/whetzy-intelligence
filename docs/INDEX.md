@@ -91,6 +91,8 @@ Read these first when reviewing the live implementation or deciding whether a ch
 
 ## AXIOM forensic audit
 
+- [AXIOM-012 Academy, institutional governance and financial HTTP coverage — 2026-12-02](axiom/sessions/AXIOM-012-2026-12-02.md) — separates tested governance lifecycle paths from Academy write-route and financial recovery HTTP integration gaps; static inspection only.
+
 - [AXIOM-011 RuntimeHost composition and Business Studio HTTP contracts — 2026-12-02](axiom/sessions/AXIOM-011-2026-12-02.md) — prepared-versus-started lifecycle, identity-bound RuntimeHost attachment, and missing HTTP integration coverage for commercial offers, channels, quotes and orders; static inspection only.
 
 ## Runtime, agents and institutional services
