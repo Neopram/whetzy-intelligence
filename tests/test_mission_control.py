@@ -770,6 +770,31 @@ class MissionControlHttpTests(unittest.TestCase):
                               token=self.agent_tokens["mail-recipient"])
         self.assertEqual(503,blocked.exception.code)
 
+    def test_agent_mailbox_http_transitions_require_claim_generation(self):
+        with self.request_json("/api/agent/mailbox/send",{
+            "recipient_id":"mail-recipient","subject":"Fenced HTTP review",
+            "body":"Please inspect the claim boundary.","idempotency_key":"http-fenced-01"
+        },token=self.agent_tokens["mail-sender"]) as response:
+            sent=json.loads(response.read())
+        claimed=self.mailbox.claim_next(recipient_token=self.agent_tokens["mail-recipient"])
+        self.assertEqual(claimed["message_id"],sent["message_id"])
+        with self.assertRaises(HTTPError) as missing_generation:
+            self.request_json("/api/agent/mailbox/acknowledge",{
+                "message_id":sent["message_id"]},token=self.agent_tokens["mail-recipient"])
+        self.assertEqual(missing_generation.exception.code,400)
+        with self.request_json("/api/agent/mailbox/acknowledge",{
+            "message_id":sent["message_id"],"claim_generation":claimed["claim_generation"]
+        },token=self.agent_tokens["mail-recipient"]) as response:
+            acknowledged=json.loads(response.read())
+        self.assertEqual(acknowledged["status"],"READ")
+        with self.request_json("/api/agent/mailbox/respond",{
+            "message_id":sent["message_id"],"subject":"Reviewed",
+            "body":"Claim generation verified.","idempotency_key":"http-fenced-reply",
+            "claim_generation":claimed["claim_generation"]
+        },token=self.agent_tokens["mail-recipient"]) as response:
+            reply=json.loads(response.read())
+        self.assertEqual(reply["response_to"],sent["message_id"])
+
     def test_agent_mailbox_http_send_inbox_outbox_and_owner_oversight(self):
         with self.request_json('/api/agent/mailbox/send',{
             'recipient_id':'mail-recipient','subject':'HTTP review',
