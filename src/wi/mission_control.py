@@ -3034,11 +3034,13 @@ class Handler(BaseHTTPRequestHandler):
                 elif request_path=="/api/agent/mailbox/claim":
                     result=mailbox.claim_next(recipient_token=token,lease_seconds=payload.get("lease_seconds",120))
                 elif request_path=="/api/agent/mailbox/acknowledge":
-                    result=mailbox.acknowledge_read(recipient_token=token,message_id=payload.get("message_id"))
+                    result=mailbox.acknowledge_read(recipient_token=token,message_id=payload.get("message_id"),
+                        claim_generation=payload.get("claim_generation"))
                 else:
                     result=mailbox.respond(recipient_token=token,message_id=payload.get("message_id"),
                         subject=payload.get("subject"),body=payload.get("body"),
                         idempotency_key=payload.get("idempotency_key"),
+                        claim_generation=payload.get("claim_generation"),
                         ttl_seconds=payload.get("ttl_seconds",86400))
                 self._json(result)
             except PermissionError:
