@@ -17,6 +17,8 @@ This index separates live operational guidance from architecture, domain specifi
 - [AXIOM Session 005 — architecture and dependency topology](axiom/sessions/AXIOM-005-2026-12-01.md)
 - [AXIOM Session 006 — API, authorization and UI crosswalk](axiom/sessions/AXIOM-006-2026-12-01.md)
 - [AXIOM Session 007 — persistence, EventLedger and recovery](axiom/sessions/AXIOM-007-2026-12-02.md)
+- [AXIOM configuration synchronization map — 2026-12-02](axiom/AXIOM_CONFIGURATION_SYNC_MAP_2026-12-02.json) — 74-file configuration inventory, schema/consumer coverage, environment references and sync-contract findings.
+- [AXIOM Session 008 — configuration inventory and synchronization](axiom/sessions/AXIOM-008-2026-12-02.md)
 
 ## Current operational authority
 
