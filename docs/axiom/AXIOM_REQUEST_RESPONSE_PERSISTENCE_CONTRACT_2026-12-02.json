@@ -1,0 +1,165 @@
+{
+  "manifest_id": "AXIOM-REQUEST-RESPONSE-PERSISTENCE-CONTRACT-2026-12-02",
+  "session": "AXIOM-010-2026-12-02",
+  "source_commit": "d9b7c076606086d26bfb819629fb058b9ece387a",
+  "audit_branch": "audit/axiom-wi-2026-12-01",
+  "scope": "One vertical slice: Owner memory review UI action → Mission Control POST → AgentMemoryIndex.review → SQLite lifecycle and EventLedger.",
+  "operations": [
+    {
+      "id": "MEMORY-REVIEW",
+      "ui": {
+        "file": "ui/app.js",
+        "lines": "358-368",
+        "trigger": "Approve or Reject button in each pending memory review row",
+        "preconditions": [
+          "Non-empty reason/evidence reference; otherwise client blocks the call",
+          "ownerToken required by ownerRequest"
+        ],
+        "request": {
+          "method": "POST",
+          "path": "/api/owner/memory/review",
+          "headers": {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer <ownerToken> (injected by ownerRequest)"
+          },
+          "body": {
+            "memory_id": "<button data-memory-id>",
+            "decision": "APPROVE | REJECT",
+            "reason_ref": "<trimmed user-entered reason/evidence reference>"
+          },
+          "exact_keys": [
+            "memory_id",
+            "decision",
+            "reason_ref"
+          ]
+        },
+        "ui_after_success": [
+          "await ownerRequest resolves",
+          "refreshMemoryEvolution() reloads summary, queue and records",
+          "queue is re-rendered from GET /api/owner/memory/review-queue"
+        ],
+        "ui_after_failure": "Clicked button is re-enabled; owner-memory-status displays 'Review not recorded · ' plus thrown error. No explicit success message is set after a successful review."
+      },
+      "backend": {
+        "file": "src/wi/mission_control.py",
+        "lines": "4329-4340",
+        "dispatch": "request_path == /api/owner/memory/review",
+        "authentication": [
+          "Generic POST handler verifies Owner bearer session",
+          "verify_principal(token) must return role OWNER"
+        ],
+        "runtime_gate": "server.runtime_host must exist and host['agent_memory'] must be attached; otherwise 503",
+        "payload_mapping": "service.review(owner_token=token,memory_id=payload.get('memory_id'),decision=payload.get('decision'),reason_ref=payload.get('reason_ref'))",
+        "status_mapping": {
+          "400": "ValueError from service or JSON/body validation",
+          "401": "Missing/invalid Owner session (outer handler)",
+          "403": "Non-Owner principal or PermissionError from service",
+          "500": "Uncaught exceptions including KeyError from missing memory record",
+          "503": "Missing AgentMemoryIndex / RuntimeError"
+        },
+        "payload_contract_note": "Unlike several Business Studio routes, this route does not enforce an exact key set at the HTTP boundary; it forwards three named keys via payload.get()."
+      },
+      "service": {
+        "file": "src/wi/agent_memory.py",
+        "lines": "268-295",
+        "class": "AgentMemoryIndex",
+        "method": "review",
+        "validation": [
+          "decision must be APPROVE or REJECT",
+          "reason_ref must be a non-empty string, <=512 characters",
+          "memory_id must resolve to an existing agent_memory_index row",
+          "latest lifecycle state must be PENDING_REVIEW"
+        ],
+        "transaction": [
+          "sqlite3.connect(self.database, timeout=10)",
+          "BEGIN IMMEDIATE serializes concurrent writers",
+          "OwnerSessionAuthority verified on the same connection",
+          "insert append-only agent_memory_events state APPROVED or REJECTED",
+          "EventLedger.append_in_transaction writes agent.memory.reviewed into the same SQLite transaction"
+        ],
+        "return": "get(memory_id, owner_token=owner_token) returns the record and ordered lifecycle history",
+        "atomicity": "AgentMemoryIndex constructor enforces its database path matches EventLedger.database; lifecycle event and central ledger append share the same transaction."
+      },
+      "persistence": {
+        "tables": [
+          "agent_memory_index (identity and immutable metadata)",
+          "agent_memory_events (append-only lifecycle state)",
+          "ledger_events (central EventLedger)"
+        ],
+        "mutation": "No in-place update of memory index or lifecycle rows; review adds a lifecycle event.",
+        "event": {
+          "type": "agent.memory.reviewed",
+          "aggregate_id": "memory_id",
+          "correlation_id": "memory_id",
+          "payload": [
+            "decision",
+            "state",
+            "reason_ref"
+          ]
+        }
+      },
+      "tests": {
+        "file": "tests/test_agent_memory.py",
+        "test_methods": 19,
+        "related": [
+          "test_memory_is_pending_until_owner_review_then_retrievable_as_untrusted_evidence",
+          "test_owner_session_is_required_for_index_and_review",
+          "test_memory_index_and_lifecycle_are_append_only",
+          "test_rejected_memory_never_enters_agent_retrieval",
+          "test_owner_session_is_verified_inside_agent_memory_write_transactions"
+        ],
+        "execution": "Not executed in this session; test source inspected only.",
+        "coverage_limit": "Tests cover state transition, Owner authorization, append-only protection and retrieval gating. No explicit assertion for the agent.memory.reviewed EventLedger payload was found in the inspected test file."
+      },
+      "findings": [
+        {
+          "id": "AX010-001",
+          "priority": "P2",
+          "status": "CONFIRMED_STATIC",
+          "class": "ERROR_STATUS_CONTRACT",
+          "summary": "A nonexistent memory_id causes AgentMemoryIndex.review() to raise KeyError; the generic do_POST exception handler catches it as HTTP 500 'Message could not be stored' instead of 404. Missing memory_id is forwarded as None and follows the same path rather than returning 400."
+        },
+        {
+          "id": "AX010-002",
+          "priority": "P2",
+          "status": "CONFIRMED_STATIC",
+          "class": "UI_FEEDBACK",
+          "summary": "Successful review refreshes the queue but does not set an explicit success status; the user sees the row disappear/count change but no affirmative confirmation."
+        },
+        {
+          "id": "AX010-003",
+          "priority": "P3",
+          "status": "CONFIRMED_STATIC",
+          "class": "DUPLICATE_SUBMISSION_UX",
+          "summary": "Only the clicked Approve/Reject button is disabled. Its sibling decision button remains active while the request is in flight. BEGIN IMMEDIATE and the PENDING_REVIEW-only state check prevent two successful decisions, but the second click can race and receive a confusing 403."
+        },
+        {
+          "id": "AX010-004",
+          "priority": "P2",
+          "status": "TEST_COVERAGE_GAP",
+          "class": "LEDGER_ASSERTION",
+          "summary": "The service code appends agent.memory.reviewed transactionally, but the inspected test file does not explicitly assert the review event type/payload or verify the ledger chain after a review."
+        }
+      ],
+      "recommended_changes": [
+        "Map KeyError for the requested memory record to HTTP 404 in the mutation handler (or validate memory_id and return HTTP 400 for missing/invalid input); do not broaden all KeyError handling globally without checking other routes.",
+        "Add a focused route/service test for missing memory_id, nonexistent memory_id, invalid decision, invalid reason_ref, and the 404/400/403 status contract.",
+        "Add an assertion that the memory lifecycle event and agent.memory.reviewed EventLedger event commit together and that the ledger verifies after review.",
+        "Disable both decision buttons for the row during an in-flight review; restore both on failure; announce successful decision with memory ID and final state.",
+        "Keep exact-key enforcement optional but decide and document whether unknown keys are rejected at the HTTP boundary."
+      ],
+      "verification": {
+        "source_static": true,
+        "ui_call_source_inspected": true,
+        "backend_handler_inspected": true,
+        "service_method_inspected": true,
+        "test_source_inspected": true,
+        "tests_executed": false,
+        "http_called": false,
+        "database_opened": false,
+        "production_changed": false,
+        "code_changed": false
+      }
+    }
+  ]
+}
