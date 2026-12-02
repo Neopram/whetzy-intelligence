@@ -392,5 +392,89 @@ class AgentMailboxTests(unittest.TestCase):
             owner_session=self.owner_token)
         self.assertEqual(observed,[True]*4)
 
+
+    def test_legacy_schema_backfills_claim_generation_from_claim_count(self):
+        legacy_db = Path(self.temp.name) / "legacy.sqlite3"
+        legacy_sessions = SessionAuthority(b"l" * 32, [
+            AgentPrincipal("legacy-sender", "v1", ("research",), ("research",)),
+            AgentPrincipal("legacy-recipient", "v1", ("research",), ("review",)),
+        ], database=legacy_db)
+        with sqlite3.connect(legacy_db) as db:
+            db.execute("""
+                CREATE TABLE agent_messages (
+                    message_id TEXT PRIMARY KEY, sender_id TEXT NOT NULL,
+                    recipient_id TEXT NOT NULL, subject TEXT NOT NULL, body TEXT NOT NULL,
+                    correlation_id TEXT NOT NULL, idempotency_key TEXT NOT NULL,
+                    payload_sha256 TEXT NOT NULL,
+                    status TEXT NOT NULL CHECK(status IN ('QUEUED','CLAIMED','READ','ANSWERED','EXPIRED')),
+                    created_at TEXT NOT NULL, expires_at TEXT NOT NULL, lease_until TEXT,
+                    claim_count INTEGER NOT NULL DEFAULT 0,
+                    response_to TEXT UNIQUE REFERENCES agent_messages(message_id),
+                    payload_encrypted INTEGER NOT NULL DEFAULT 0, payload_erased_at TEXT,
+                    UNIQUE(sender_id,idempotency_key)
+                )
+            """)
+            db.execute("""INSERT INTO agent_messages
+                (message_id,sender_id,recipient_id,subject,body,correlation_id,idempotency_key,
+                 payload_sha256,status,created_at,expires_at,lease_until,claim_count,payload_encrypted)
+                VALUES ('legacy-message','legacy-sender','legacy-recipient','[ENCRYPTED]',
+                 'ciphertext','legacy-correlation','legacy-key',?,'EXPIRED',
+                 '2026-01-01T00:00:00+00:00','2026-01-02T00:00:00+00:00',NULL,3,1)""",
+                ("a" * 64,))
+        AgentMailbox(legacy_db, legacy_sessions, encryption_provider=TestCipher())
+        with sqlite3.connect(legacy_db) as db:
+            columns = {row[1] for row in db.execute("PRAGMA table_info(agent_messages)")}
+            generation = db.execute(
+                "SELECT claim_generation FROM agent_messages WHERE message_id='legacy-message'"
+            ).fetchone()[0]
+        self.assertIn("claim_generation", columns)
+        self.assertEqual(generation, 3)
+        AgentMailbox(legacy_db, legacy_sessions, encryption_provider=TestCipher())
+        with sqlite3.connect(legacy_db) as db:
+            self.assertEqual(db.execute(
+                "SELECT claim_generation FROM agent_messages WHERE message_id='legacy-message'"
+            ).fetchone()[0], 3)
+
+    def test_independent_mailbox_instances_share_claim_fencing(self):
+        message = self.send("independent-connections")
+        first_instance = self.mailbox
+        second_instance = AgentMailbox(self.database, self.sessions, encryption_provider=TestCipher())
+        first = first_instance.claim_next(recipient_token=self.tokens["reviewer"], lease_seconds=120)
+        self.assertIsNone(second_instance.claim_next(recipient_token=self.tokens["reviewer"]))
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE agent_messages SET lease_until='2000-01-01T00:00:00+00:00' WHERE message_id=?",
+                       (message["message_id"],))
+        second = second_instance.claim_next(recipient_token=self.tokens["reviewer"], lease_seconds=120)
+        self.assertEqual(second["claim_generation"], first["claim_generation"] + 1)
+        with self.assertRaises(MailboxError):
+            first_instance.defer(recipient_token=self.tokens["reviewer"], message_id=message["message_id"],
+                claim_generation=first["claim_generation"], reason_code="StaleConnection")
+        with self.assertRaises(MailboxError):
+            first_instance.respond(recipient_token=self.tokens["reviewer"], message_id=message["message_id"],
+                subject="Stale", body="Old connection", idempotency_key="stale-connection-reply",
+                claim_generation=first["claim_generation"])
+        current = second_instance.respond(recipient_token=self.tokens["reviewer"], message_id=message["message_id"],
+            subject="Current", body="Current connection", idempotency_key="current-connection-reply",
+            claim_generation=second["claim_generation"])
+        self.assertEqual(current["response_to"], message["message_id"])
+
+    def test_expired_lease_cannot_respond_or_defer_without_reclaim(self):
+        message = self.send("expired-lease")
+        claim = self.mailbox.claim_next(recipient_token=self.tokens["reviewer"], lease_seconds=120)
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE agent_messages SET lease_until='2000-01-01T00:00:00+00:00' WHERE message_id=?",
+                       (message["message_id"],))
+        with self.assertRaises(MailboxError):
+            self.mailbox.respond(recipient_token=self.tokens["reviewer"], message_id=message["message_id"],
+                subject="Too late", body="Expired lease", idempotency_key="expired-lease-reply",
+                claim_generation=claim["claim_generation"])
+        with self.assertRaises(MailboxError):
+            self.mailbox.defer(recipient_token=self.tokens["reviewer"], message_id=message["message_id"],
+                claim_generation=claim["claim_generation"], reason_code="ExpiredLease")
+        with sqlite3.connect(self.database) as db:
+            row = db.execute("SELECT status,claim_generation FROM agent_messages WHERE message_id=?",
+                             (message["message_id"],)).fetchone()
+        self.assertEqual(row, ("CLAIMED", claim["claim_generation"]))
+
 if __name__ == "__main__":
     unittest.main()
