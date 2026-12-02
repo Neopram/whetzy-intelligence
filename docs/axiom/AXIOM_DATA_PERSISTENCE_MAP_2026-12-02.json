@@ -126,7 +126,14 @@
         "src/wi/whetzy_stewardship.py"
       ],
       "evidence": "Source paths show local sqlite connection/write blocks followed by separate EventLedger.append calls; constructors shown do not enforce database identity. RuntimeHost attachment and active route usage were not established in this session.",
-      "status": "PENDING_RUNTIME_ATTACHMENT_AND_CALLER_TRACE"
+      "status": "CANDIDATE; active route reachability not established for four modules; WhetzyStewardship is active as GET-only read service in Mission Control",
+      "follow_up_from_session_009": {
+        "src/wi/whetzy_stewardship.py": "Mission Control constructs WhetzyStewardship as a base server service; inspected HTTP references expose only GET summary/list. No mutating Mission Control route was found. Class-level mutation methods remain direct-caller candidates, not a confirmed HTTP write surface.",
+        "src/wi/governance.py": "No construction or route attachment found in the two inspected composition roots; direct caller reachability remains open.",
+        "src/wi/owner_channel.py": "No construction or route attachment found in the two inspected composition roots; direct caller reachability remains open.",
+        "src/wi/pulse.py": "No construction or route attachment found in the two inspected composition roots; direct caller reachability remains open.",
+        "src/wi/signals.py": "No construction or route attachment found in the two inspected composition roots; direct caller reachability remains open."
+      }
     },
     {
       "classification": "DOMAIN_LOCAL_EVENT_STREAMS",
