@@ -671,7 +671,14 @@
       "This is not yet a full-repository environment-variable reference scan.",
       "Unmapped does not mean unused; additional launchers, packaging and scripts must be traced.",
       "Secret values were never read."
-    ]
+    ],
+    "mission_control_entrypoint_follow_up": {
+      "WI_DATA_DIR": "Not read by mission_control.py::main(); the entrypoint uses --data-dir with default .wi-data. Other launchers/package scripts still require a full search.",
+      "WI_BIND_HOST": "Not read by mission_control.py::main(); the entrypoint uses --host with default 127.0.0.1. Other launchers/package scripts still require a full search.",
+      "WI_PREPARE_RUNTIME_HOST": "Explicitly checked by main(); only the literal value true triggers RuntimeHost preparation and attachment, which remains PREPARED_NOT_STARTED."
+    },
+    "owner_session_secret_gate": "Mission Control creates OwnerSessionAuthority only when WI_OWNER_SESSION_SECRET has at least 32 characters.",
+    "runtime_session_secret_gate": "RuntimeHost requires WI_RUNTIME_SESSION_SECRET to be a random 64-character hexadecimal string."
   },
   "synchronization_contract": {
     "config": "config/communication_sync_contract.json",
