@@ -6,6 +6,18 @@ This index separates live operational guidance from architecture, domain specifi
 - [W0 live main reconciliation](WI_W0_LIVE_MAIN_RECONCILIATION_2026-11-30.md) — exact `main` SHA, PR/CI state, distinct roadmap crosswalks, acceptance-registry limitations, Whetzy read-only boundary, and ordered continuation backlog. This is the current repository snapshot; historical scorecards are not retroactively recalculated.
 
 - [GDI-00B Runtime reviewer composition and authenticated evidence review](WI_GDI_00B_RUNTIME_REVIEWER_COMPOSITION_AND_EVIDENCE_REVIEW_2026-11-29.md)
+## AXIOM — audit law and evidence programme
+
+- [WI AXIOM operational law v1.0](WI_AXIOM_METHOD_2026-12-01.md) — mandatory evidence, traceability, preservation and session-closure rules.
+- [AXIOM data and persistence map — 2026-12-02](axiom/AXIOM_DATA_PERSISTENCE_MAP_2026-12-02.json) — operational, Founder-personal and AQIL databases; EventLedger, migrations, backup and recovery boundaries.
+- [AXIOM Session 001 — baseline and law](axiom/sessions/AXIOM-001-2026-12-01.md)
+- [AXIOM Session 002 — document authority](axiom/sessions/AXIOM-002-2026-12-01.md)
+- [AXIOM Session 003 — acceptance registry reconciliation](axiom/sessions/AXIOM-003-2026-12-01.md)
+- [AXIOM Session 004 — file and source inventory](axiom/sessions/AXIOM-004-2026-12-01.md)
+- [AXIOM Session 005 — architecture and dependency topology](axiom/sessions/AXIOM-005-2026-12-01.md)
+- [AXIOM Session 006 — API, authorization and UI crosswalk](axiom/sessions/AXIOM-006-2026-12-01.md)
+- [AXIOM Session 007 — persistence, EventLedger and recovery](axiom/sessions/AXIOM-007-2026-12-02.md)
+
 ## Current operational authority
 
 - [Current continuation handoff — 2026-11-29](WI_CURRENT_CONTINUATION_HANDOFF_2026-11-29.md) — latest WI branch snapshot, GDI-00B progress, transaction-bound AQIL/provider authorization and next work.
