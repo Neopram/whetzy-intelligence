@@ -295,5 +295,6 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [WI deployment and operations runbook](WI_DEPLOYMENT_AND_OPERATIONS_RUNBOOK_2026-11-29.md) — private-first topology, exact Host/Origin policy, Railway service plan, persistent SQLite, backups and staged future activation.
 
 - [AXIOM-016 session record — 2026-12-02](axiom/sessions/AXIOM-016-2026-12-02.md) — runtime/task/tool/mailbox revocation boundary; mailbox reply generation lacks a post-provider session check; tests not executed.
+- [AXIOM-017 Mailbox message lifecycle, leases, retry and retention — 2026-12-02](axiom/sessions/AXIOM-017-2026-12-02.md) — documents claim lease fencing and READ-state recovery gaps; records the AXIOM-016 source remediation and unexecuted regression.
 - [AXIOM-010 request/response/persistence contract — 2026-12-02](axiom/AXIOM_REQUEST_RESPONSE_PERSISTENCE_CONTRACT_2026-12-02.json) — static end-to-end traces across Owner memory review, financial recovery, Business Studio and Coordination; tests not executed.
 - [AXIOM-010 session record — 2026-12-02](axiom/sessions/AXIOM-010-2026-12-02.md) — findings AX010-001–007 and next route-audit work order.
