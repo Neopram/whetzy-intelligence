@@ -576,6 +576,9 @@ class AgentRuntime:
             # the provider call was in flight; its consumed budget remains settled.
             self.sessions.verify(session_token)
             self._raise_if_cancelled(cancellation_event)
+            # Provider work may finish after the runtime identity is revoked. Preserve the
+            # settled budget, but never persist or publish a reply under revoked authority.
+            self.sessions.verify(session_token)
             if not isinstance(result,dict) or not isinstance(result.get("text"),str) or not result["text"].strip():
                 raise ValueError("Model adapter returned invalid output")
             artifact={"task_id":task["task_id"],"agent_id":principal.agent_id,"runtime_version":principal.runtime_version,
