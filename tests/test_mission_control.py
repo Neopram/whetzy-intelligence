@@ -776,8 +776,11 @@ class MissionControlHttpTests(unittest.TestCase):
             "body":"Please inspect the claim boundary.","idempotency_key":"http-fenced-01"
         },token=self.agent_tokens["mail-sender"]) as response:
             sent=json.loads(response.read())
-        claimed=self.mailbox.claim_next(recipient_token=self.agent_tokens["mail-recipient"])
+        with self.request_json("/api/agent/mailbox/claim",{},token=self.agent_tokens["mail-recipient"]) as response:
+            claimed=json.loads(response.read())
         self.assertEqual(claimed["message_id"],sent["message_id"])
+        self.assertIsInstance(claimed["claim_generation"],int)
+        self.assertGreater(claimed["claim_generation"],0)
         with self.assertRaises(HTTPError) as missing_generation:
             self.request_json("/api/agent/mailbox/acknowledge",{
                 "message_id":sent["message_id"]},token=self.agent_tokens["mail-recipient"])
