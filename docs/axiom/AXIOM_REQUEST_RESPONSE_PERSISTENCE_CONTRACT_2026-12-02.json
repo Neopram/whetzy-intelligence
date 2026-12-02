@@ -3,7 +3,7 @@
   "session": "AXIOM-010-2026-12-02",
   "source_commit": "d9b7c076606086d26bfb819629fb058b9ece387a",
   "audit_branch": "audit/axiom-wi-2026-12-01",
-  "scope": "One vertical slice: Owner memory review UI action → Mission Control POST → AgentMemoryIndex.review → SQLite lifecycle and EventLedger. Business Studio venture transition and Coordination messaging/acknowledgement/explicit response processing added.",
+  "scope": "One vertical slice: Owner memory review UI action → Mission Control POST → AgentMemoryIndex.review → SQLite lifecycle and EventLedger. Business Studio venture transition and Coordination messaging/acknowledgement/explicit response processing added. Full route-level static coverage for commercial offers/channels/quotes/orders, provider dossiers/capabilities, marketplace job contracts/deliverable assurance, support case privacy lifecycle, and asset release gate.",
   "operations": [
     {
       "id": "MEMORY-REVIEW",
@@ -376,6 +376,163 @@
       },
       "findings": [],
       "verification": "Static only; no HTTP/database/production/code changes."
+    },
+    {
+      "id": "BUSINESS-STUDIO-COMMERCIAL-CATALOG-CHANNELS-QUOTES-ORDERS",
+      "ui": {
+        "file": "ui/app.js",
+        "lines": "510-574,575-630",
+        "actions": [
+          "create/approve offer",
+          "register/approve channel",
+          "prepare listing",
+          "create/approve quote",
+          "create order"
+        ],
+        "read_paths": [
+          "/api/owner/business-studio/offers",
+          "/api/owner/business-studio/channels",
+          "/api/owner/business-studio/orders",
+          "/api/owner/business-studio/quotes"
+        ]
+      },
+      "backend": {
+        "file": "src/wi/mission_control.py",
+        "lines": "661-729,3745-3820",
+        "auth": "Owner bearer plus role OWNER and actor FGT; RuntimeHost services commercial_orders, channel_governance and commercial_catalog must be attached; exact request key sets enforced.",
+        "limits": "Listing preparation is a draft only; channel connection/publication and payment/settlement are not enabled in these handlers."
+      },
+      "services": {
+        "catalog": "src/wi/commercial_catalog.py:96-265; immutable versioned offers require prior Owner release approval; positive integer minor-unit price; pricing-model-specific exact metadata; approval only permits channel configuration.",
+        "channels": "src/wi/channel_governance.py:81-169; evidence-backed immutable channel dossier; owner approval does not connect; listing preparation requires approved channel and offer and remains unpublished.",
+        "orders": "src/wi/commercial_orders.py:174-340; quote requires approved offer, SHA-256 buyer pseudonym, source evidence and digest, expiry; approval records OWNER_APPROVED_NOT_SENT; order requires approved, unexpired quote bound to same offer and buyer plus matching immutable offer revision/price/currency."
+      },
+      "tests": {
+        "catalog": "tests/test_commercial_catalog.py:11 methods",
+        "channels": "tests/test_channel_governance.py:7 methods",
+        "orders": "tests/test_commercial_orders.py:12 methods",
+        "execution": "Not executed; source inspected only."
+      },
+      "verification": "Static only; no HTTP/database/production/code changes."
+    },
+    {
+      "id": "BUSINESS-STUDIO-EXTERNAL-PROVIDERS-AND-MARKETPLACE",
+      "ui": {
+        "file": "ui/app.js",
+        "lines": "419-438,601-675",
+        "actions": [
+          "register provider dossier",
+          "record capability",
+          "independent review via agent route",
+          "Owner approve capability",
+          "revoke provider",
+          "create/approve/cancel marketplace job",
+          "record submission/dispute/resolve"
+        ],
+        "reads": [
+          "/api/owner/business-studio/providers",
+          "/api/owner/business-studio/providers/capabilities",
+          "/api/owner/business-studio/jobs",
+          "/api/owner/business-studio/assurance"
+        ]
+      },
+      "backend": {
+        "file": "src/wi/mission_control.py",
+        "lines": "2873-2915,729-770,3680-3744",
+        "auth": "Owner writes require FGT Owner; independent capability/deliverable review routes require verified AGENT token and qualified departments in service; exact payload key sets.",
+        "limits": "Provider external authentication/access/job authority/payments disabled; jobs are EUR 0 and remain DRAFT_NOT_AUTHORIZED or OWNER_APPROVED_NOT_ACTIVATED; no activation endpoint surfaced in this route set."
+      },
+      "services": {
+        "providers": "src/wi/external_provider_registry.py: register_provider/record_capability/review_capability/approve_capability/revoke_provider; same database as OwnerSessionAuthority, evidence events append-only, capability scope restricted to PUBLIC data, independent qualified review plus Owner approval.",
+        "jobs": "src/wi/marketplace_job_contracts.py: create_draft enforces EUR 0, capability and provider states, expiry and scope; approve does not activate; cancellation restricted to unactivated draft.",
+        "assurance": "src/wi/marketplace_deliverable_assurance.py: record_submission requires job ACTIVE; independent reviewer role/department and conflict checks; dispute evidence and resolution persisted separately."
+      },
+      "tests": {
+        "providers": "tests/test_external_provider_registry.py:5 methods",
+        "jobs": "tests/test_marketplace_job_contracts.py:3 methods",
+        "assurance": "tests/test_marketplace_deliverable_assurance.py:2 methods; source has review_submission path but no dedicated test method found in inspected file",
+        "execution": "Not executed; source inspected only."
+      },
+      "verification": "Static only; no HTTP/database/production/code changes."
+    },
+    {
+      "id": "BUSINESS-STUDIO-CUSTOMER-SUCCESS-PRIVACY-LIFECYCLE",
+      "ui": {
+        "file": "ui/app.js",
+        "lines": "441-445,676-714",
+        "actions": [
+          "update case status",
+          "set/release legal hold",
+          "redact case",
+          "Owner-approved expired retention redaction"
+        ],
+        "reads": [
+          "/api/owner/business-studio/support/cases",
+          "/api/owner/business-studio/support/retention"
+        ]
+      },
+      "backend": {
+        "file": "src/wi/mission_control.py",
+        "lines": "796-810,3710-3744",
+        "auth": "Owner bearer and role OWNER actor FGT; intake is agent-authenticated through service; exact payload keys."
+      },
+      "service": {
+        "file": "src/wi/customer_success.py",
+        "lines": "106-274",
+        "guards": [
+          "pseudonymized customer reference and safe summary",
+          "privacy/high severity escalations persisted",
+          "terminal cases cannot reopen",
+          "legal hold blocks redaction",
+          "only resolved/closed cases can be redacted",
+          "immutable case event history retained",
+          "automatic deletion disabled"
+        ]
+      },
+      "persistence": "Case state and event rows are written in same SQLite connection context; retention preview is read-only. Batch redaction selects bounded eligible cases then redacts each case separately; partial progress is possible if a later case fails, and retry should skip already-redacted cases only if selection remains correct.",
+      "tests": {
+        "file": "tests/test_customer_success.py",
+        "methods": 10,
+        "execution": "Not executed; source inspected only."
+      },
+      "verification": "Static only; no HTTP/database/production/code changes."
+    },
+    {
+      "id": "BUSINESS-STUDIO-ASSET-TO-RELEASE-GATE",
+      "ui": {
+        "file": "ui/app.js",
+        "lines": "769-837",
+        "actions": [
+          "create development plan",
+          "record product version",
+          "open review",
+          "approve release"
+        ]
+      },
+      "backend": {
+        "file": "src/wi/mission_control.py",
+        "lines": "3833-3894",
+        "auth": "Owner role OWNER actor FGT and exact action payloads; RuntimeHost asset_development/product_lifecycle/asset_review/release_readiness required."
+      },
+      "service": {
+        "files": [
+          "src/wi/asset_development.py",
+          "src/wi/asset_lifecycle.py",
+          "src/wi/asset_review.py",
+          "src/wi/release_readiness.py"
+        ],
+        "flow": "Development plan → product version with artifact SHA-256, license/provenance/dependency and rollback refs → review case → release approval requiring review, rights evidence, release manifest and governance docket. Approval state is OWNER_RELEASE_APPROVED_NOT_PUBLISHED; no publication is implied."
+      },
+      "tests": {
+        "files": [
+          "tests/test_asset_development.py",
+          "tests/test_asset_lifecycle.py",
+          "tests/test_asset_review.py",
+          "tests/test_release_readiness.py"
+        ],
+        "execution": "Source files identified; test methods not enumerated in this pass and not executed."
+      },
+      "verification": "Static route/UI trace; service-level internals partially inspected; no HTTP/database/production/code changes."
     }
   ],
   "findings": [
@@ -391,6 +548,19 @@
         "service": "src/wi/venture_studio.py:execute TRANSITION branch"
       },
       "recommendation": "Flatten the UI request body or explicitly unwrap and validate the nested payload in the route; preserve the service exact-key contract and add a route regression."
+    },
+    {
+      "id": "AX010-008",
+      "priority": "P2",
+      "status": "TEST_COVERAGE_GAP",
+      "class": "MARKETPLACE_ASSURANCE_REVIEW_UNTESTED",
+      "summary": "The inspected tests/test_marketplace_deliverable_assurance.py contains two test methods covering submission blocking until job ACTIVE and digest/dispute validation. The service and Mission Control expose a separate AGENT-authenticated review_submission path with qualified-department and conflict-of-interest controls, but no dedicated test method for that review path appears in the inspected test file.",
+      "evidence": {
+        "service": "src/wi/marketplace_deliverable_assurance.py: review_submission",
+        "route": "src/wi/mission_control.py:2873-2895",
+        "tests": "tests/test_marketplace_deliverable_assurance.py: 2 test methods"
+      },
+      "recommendation": "Add focused tests for valid qualified reviewer, unauthorized department, invalid runtime session, conflicted ACCEPT rejection, duplicate reviewer uniqueness, reviewer who also reviewed provider capability, and metadata/event consistency. This is a coverage gap, not a confirmed runtime defect."
     }
   ]
 }
