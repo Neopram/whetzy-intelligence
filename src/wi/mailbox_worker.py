@@ -29,6 +29,9 @@ class AgentMailboxWorker:
             return None
         if message.get("recipient_id")!=self.agent_id:
             raise RuntimeError("Mailbox returned a message for a different principal")
+        claim_generation=message.get("claim_generation")
+        if isinstance(claim_generation,bool) or not isinstance(claim_generation,int) or claim_generation<1:
+            raise RuntimeError("Mailbox returned an invalid claim fencing generation")
         try:
             generated=self.response_handler(session_token=token,message=message)
             if not isinstance(generated,dict):
@@ -40,10 +43,11 @@ class AgentMailboxWorker:
             if not isinstance(body,str) or not body.strip() or len(body)>16000:
                 raise RuntimeError("Mailbox response body violates policy")
             response=self.mailbox.respond(recipient_token=token,message_id=message["message_id"],
-                subject=subject,body=body,idempotency_key="agent-reply:"+message["message_id"])
+                subject=subject,body=body,idempotency_key="agent-reply:"+message["message_id"],
+                claim_generation=claim_generation)
         except Exception as exc:
             deferred=self.mailbox.defer(recipient_token=token,message_id=message["message_id"],
-                reason_code=type(exc).__name__[:64])
+                claim_generation=claim_generation,reason_code=type(exc).__name__[:64])
             return {"agent_id":self.agent_id,"message_id":message["message_id"],
                 "status":deferred["status"],"retry_at":deferred.get("retry_at"),
                 "backoff_seconds":deferred.get("backoff_seconds"),
