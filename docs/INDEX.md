@@ -19,6 +19,8 @@ This index separates live operational guidance from architecture, domain specifi
 - [AXIOM Session 007 — persistence, EventLedger and recovery](axiom/sessions/AXIOM-007-2026-12-02.md)
 - [AXIOM configuration synchronization map — 2026-12-02](axiom/AXIOM_CONFIGURATION_SYNC_MAP_2026-12-02.json) — 74-file configuration inventory, schema/consumer coverage, environment references and sync-contract findings.
 - [AXIOM Session 008 — configuration inventory and synchronization](axiom/sessions/AXIOM-008-2026-12-02.md)
+- [AXIOM end-to-end execution graph — 2026-12-02](axiom/AXIOM_END_TO_END_EXECUTION_GRAPH_2026-12-02.json) — joins route guards, UI calls, base Mission Control services, optional RuntimeHost and representative persistence flows.
+- [AXIOM Session 009 — end-to-end route and runtime composition](axiom/sessions/AXIOM-009-2026-12-02.md)
 
 ## Current operational authority
 
