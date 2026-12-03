@@ -289,8 +289,6 @@ class AgentMailbox:
                 ).fetchone()
             if task is None:
                 raise MailboxError("Task-linked message must reference an existing durable task")
-            if task["status"] not in {"QUEUED", "RUNNING", "AWAITING_REVIEW", "BLOCKED_RECONCILIATION"}:
-                raise MailboxError("Task is not in a state that accepts coordination messages")
             if task["department"] not in sender.departments or task["department"] not in recipient.departments:
                 raise RuntimeDenied("Both mailbox participants need the task department grant")
             reviewer_skills = {"audit", "independent-review"}
@@ -323,8 +321,8 @@ class AgentMailbox:
                     "SELECT department,assigned_agent_id,status FROM task_queue WHERE task_id=?",
                     (task_id,),
                 ).fetchone()
-                if task is None or task["status"] not in {"QUEUED", "RUNNING", "AWAITING_REVIEW", "BLOCKED_RECONCILIATION"}:
-                    raise MailboxError("Task changed or closed before the message could be committed")
+                if task is None:
+                    raise MailboxError("Task-linked message must reference an existing durable task")
                 if task["department"] not in sender.departments or task["department"] not in recipient.departments:
                     raise RuntimeDenied("Both mailbox participants need the task department grant")
                 reviewer_skills = {"audit", "independent-review"}
@@ -339,7 +337,13 @@ class AgentMailbox:
             if prior:
                 if prior["payload_sha256"] != payload_hash:
                     raise MailboxError("Idempotency key was already used for a different message")
+                # An exact replay is retrieval of an already-authorized immutable
+                # message, not a new coordination action. Current principal,
+                # recipient, department and task-participant checks still apply.
                 return self._get(db, prior["message_id"])
+            if task_id is not None and task["status"] not in {
+                    "QUEUED", "RUNNING", "AWAITING_REVIEW", "BLOCKED_RECONCILIATION"}:
+                raise MailboxError("Task is not in a state that accepts new coordination messages")
             self._enforce_rate_limit(db, sender.agent_id, created)
             encrypted_payload = self._encrypt_payload(payload["subject"], body)
             db.execute(
