@@ -1,6 +1,8 @@
 import sqlite3
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from unittest.mock import patch
 from datetime import timedelta
 from pathlib import Path
@@ -573,6 +575,127 @@ class AgentMailboxTests(unittest.TestCase):
             self.assertEqual(db.execute(
                 "SELECT claim_generation FROM agent_messages WHERE message_id='legacy-message'"
             ).fetchone()[0], 3)
+
+    def test_concurrent_idempotent_sends_across_independent_instances(self):
+        second=AgentMailbox(self.database,self.sessions,encryption_provider=TestCipher())
+        barrier=Barrier(2)
+        args=dict(sender_token=self.tokens["researcher"],recipient_id="reviewer",
+            subject="Concurrent send",body="Exactly one durable message.",
+            idempotency_key="concurrent-send-key",correlation_id="mission-concurrent")
+        def submit(mailbox):
+            barrier.wait(timeout=5)
+            return mailbox.send(**args)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            futures=[pool.submit(submit,mailbox) for mailbox in (self.mailbox,second)]
+            results=[future.result(timeout=15) for future in futures]
+        self.assertEqual(results[0]["message_id"],results[1]["message_id"])
+        with sqlite3.connect(self.database) as db:
+            messages=db.execute("""SELECT COUNT(*) FROM agent_messages
+                WHERE sender_id='researcher' AND idempotency_key='concurrent-send-key'""").fetchone()[0]
+            sent_events=db.execute("""SELECT COUNT(*) FROM agent_message_events
+                WHERE event_type='MESSAGE_SENT' AND message_id=?""",
+                (results[0]["message_id"],)).fetchone()[0]
+            rate_events=db.execute("""SELECT COUNT(*) FROM agent_mailbox_rate_events
+                WHERE sender_id='researcher'""").fetchone()[0]
+        self.assertEqual(messages,1)
+        self.assertEqual(sent_events,1)
+        self.assertEqual(rate_events,1)
+
+    def test_concurrent_same_response_key_across_independent_instances(self):
+        message=self.send("concurrent-response-original")
+        claim=self.mailbox.claim_next(recipient_token=self.tokens["reviewer"])
+        second=AgentMailbox(self.database,self.sessions,encryption_provider=TestCipher())
+        barrier=Barrier(2)
+        args=dict(recipient_token=self.tokens["reviewer"],message_id=message["message_id"],
+            subject="Concurrent response",body="One immutable response.",
+            idempotency_key="concurrent-response-key",claim_generation=claim["claim_generation"])
+        def submit(mailbox):
+            barrier.wait(timeout=5)
+            return mailbox.respond(**args)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            futures=[pool.submit(submit,mailbox) for mailbox in (self.mailbox,second)]
+            results=[future.result(timeout=15) for future in futures]
+        self.assertEqual(results[0]["message_id"],results[1]["message_id"])
+        with sqlite3.connect(self.database) as db:
+            count=db.execute("SELECT COUNT(*) FROM agent_messages WHERE response_to=?",
+                (message["message_id"],)).fetchone()[0]
+            sent=db.execute("""SELECT COUNT(*) FROM agent_message_events
+                WHERE message_id=? AND event_type='MESSAGE_RESPONSE_SENT'""",
+                (results[0]["message_id"],)).fetchone()[0]
+            answered=db.execute("""SELECT COUNT(*) FROM agent_message_events
+                WHERE message_id=? AND event_type='MESSAGE_ANSWERED'""",
+                (message["message_id"],)).fetchone()[0]
+        self.assertEqual(count,1)
+        self.assertEqual(sent,1)
+        self.assertEqual(answered,1)
+
+    def test_concurrent_different_response_keys_only_one_can_answer(self):
+        message=self.send("concurrent-response-race")
+        claim=self.mailbox.claim_next(recipient_token=self.tokens["reviewer"])
+        second=AgentMailbox(self.database,self.sessions,encryption_provider=TestCipher())
+        barrier=Barrier(2)
+        def submit(mailbox,key):
+            barrier.wait(timeout=5)
+            try:
+                return mailbox.respond(recipient_token=self.tokens["reviewer"],
+                    message_id=message["message_id"],subject="Race",body="Single winner.",
+                    idempotency_key=key,claim_generation=claim["claim_generation"])
+            except MailboxError as exc:
+                return exc
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            futures=[pool.submit(submit,self.mailbox,"race-response-a"),
+                     pool.submit(submit,second,"race-response-b")]
+            results=[future.result(timeout=15) for future in futures]
+        successes=[result for result in results if isinstance(result,dict)]
+        failures=[result for result in results if isinstance(result,MailboxError)]
+        self.assertEqual(len(successes),1)
+        self.assertEqual(len(failures),1)
+        with sqlite3.connect(self.database) as db:
+            count=db.execute("SELECT COUNT(*) FROM agent_messages WHERE response_to=?",
+                (message["message_id"],)).fetchone()[0]
+        self.assertEqual(count,1)
+
+    def test_send_transaction_rolls_back_message_event_and_rate_event_on_failure(self):
+        original=self.mailbox._record_event
+        with patch.object(self.mailbox,"_record_event",side_effect=RuntimeError("injected event failure")):
+            with self.assertRaises(RuntimeError):
+                self.send("send-rollback")
+        with sqlite3.connect(self.database) as db:
+            messages=db.execute("SELECT COUNT(*) FROM agent_messages WHERE idempotency_key='send-rollback'").fetchone()[0]
+            events=db.execute("""SELECT COUNT(*) FROM agent_message_events
+                WHERE event_type='MESSAGE_SENT'""").fetchone()[0]
+            rates=db.execute("SELECT COUNT(*) FROM agent_mailbox_rate_events WHERE sender_id='researcher'").fetchone()[0]
+        self.assertEqual(messages,0)
+        self.assertEqual(events,0)
+        self.assertEqual(rates,0)
+
+    def test_response_transaction_rolls_back_insert_and_answer_transition_on_event_failure(self):
+        message=self.send("response-rollback-original")
+        claim=self.mailbox.claim_next(recipient_token=self.tokens["reviewer"])
+        original=AgentMailbox._record_event
+        calls={"count":0}
+        def fail_second_event(db,**kwargs):
+            calls["count"]+=1
+            if calls["count"]==2:
+                raise RuntimeError("injected second response event failure")
+            return original(db,**kwargs)
+        with patch.object(AgentMailbox,"_record_event",side_effect=fail_second_event):
+            with self.assertRaises(RuntimeError):
+                self.mailbox.respond(recipient_token=self.tokens["reviewer"],
+                    message_id=message["message_id"],subject="Rollback",body="Must not partially commit.",
+                    idempotency_key="response-rollback-key",claim_generation=claim["claim_generation"])
+        with sqlite3.connect(self.database) as db:
+            original_status=db.execute("SELECT status FROM agent_messages WHERE message_id=?",
+                (message["message_id"],)).fetchone()[0]
+            response_count=db.execute("SELECT COUNT(*) FROM agent_messages WHERE response_to=?",
+                (message["message_id"],)).fetchone()[0]
+            response_events=db.execute("""SELECT COUNT(*) FROM agent_message_events
+                WHERE event_type IN ('MESSAGE_RESPONSE_SENT','MESSAGE_ANSWERED')""").fetchone()[0]
+            rates=db.execute("SELECT COUNT(*) FROM agent_mailbox_rate_events WHERE sender_id='reviewer'").fetchone()[0]
+        self.assertEqual(original_status,"CLAIMED")
+        self.assertEqual(response_count,0)
+        self.assertEqual(response_events,0)
+        self.assertEqual(rates,0)
 
     def test_independent_mailbox_instances_share_claim_fencing(self):
         message = self.send("independent-connections")
