@@ -46,6 +46,17 @@ class AgentMailboxWorker:
                 subject=subject,body=body,idempotency_key="agent-reply:"+message["message_id"],
                 claim_generation=claim_generation)
         except Exception as exc:
+            if getattr(exc, "wi_mailbox_outcome_uncertain", False):
+                # A provider call may have completed or consumed budget. Obtain a fresh
+                # session after session-only revocation; if the agent itself was revoked,
+                # issuance fails closed and the lease expires naturally.
+                recovery_token = self.session_issuer(self.agent_id)
+                closed = self.mailbox.close_uncertain(
+                    recipient_token=recovery_token, message_id=message["message_id"],
+                    claim_generation=claim_generation, reason_code=type(exc).__name__[:64])
+                return {"agent_id":self.agent_id,"message_id":message["message_id"],
+                    "status":"UNCERTAIN","message_status":closed["message_status"],
+                    "claim_generation":claim_generation}
             deferred=self.mailbox.defer(recipient_token=token,message_id=message["message_id"],
                 claim_generation=claim_generation,reason_code=type(exc).__name__[:64])
             return {"agent_id":self.agent_id,"message_id":message["message_id"],
