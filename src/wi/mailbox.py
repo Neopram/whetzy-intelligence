@@ -684,9 +684,23 @@ class AgentMailbox:
             payload_count = db.execute("""SELECT COUNT(*) FROM agent_messages
                 WHERE status='EXPIRED' AND expires_at<=? AND payload_erased_at IS NULL""",
                 (cutoff,)).fetchone()[0]
+            uncertain_count = db.execute("""SELECT COUNT(*) FROM agent_messages AS message
+                WHERE message.status='EXPIRED' AND message.payload_erased_at IS NULL
+                  AND EXISTS (SELECT 1 FROM agent_message_events AS event
+                    WHERE event.message_id=message.message_id
+                      AND event.event_type='MESSAGE_REPLY_UNCERTAIN')""").fetchone()[0]
+            uncertain_waiting_for_ttl = db.execute("""SELECT COUNT(*) FROM agent_messages AS message
+                WHERE message.status='EXPIRED' AND message.expires_at>? AND message.payload_erased_at IS NULL
+                  AND EXISTS (SELECT 1 FROM agent_message_events AS event
+                    WHERE event.message_id=message.message_id
+                      AND event.event_type='MESSAGE_REPLY_UNCERTAIN')""",
+                (cutoff,)).fetchone()[0]
             rate_event_count = db.execute("SELECT COUNT(*) FROM agent_mailbox_rate_events WHERE occurred_at<=?",
                 (_iso(moment - timedelta(days=1)),)).fetchone()[0]
-        return {"payloads_eligible": payload_count, "payloads_in_next_batch": min(payload_count, limit),
+        return {"payloads_eligible": payload_count, "payloads_eligible_by_ttl": payload_count,
+                "uncertain_quarantine_total": uncertain_count,
+                "uncertain_quarantine_waiting_for_ttl": uncertain_waiting_for_ttl,
+                "payloads_in_next_batch": min(payload_count, limit),
                 "rate_events_eligible_for_cleanup": rate_event_count, "batch_limit": limit,
                 "read_only": True, "erasure_performed": False}
 
@@ -740,5 +754,13 @@ class AgentMailbox:
                 owner_id=self._verify_owner(_owner_sessions,_owner_session,db)
             rows = db.execute("""SELECT message_id FROM agent_messages
                 ORDER BY created_at DESC,message_id DESC LIMIT ?""", (limit,)).fetchall()
-            return [self._get(db, row["message_id"]) for row in rows]
+            messages = []
+            for row in rows:
+                message = self._get(db, row["message_id"])
+                events = db.execute("""SELECT actor_id,event_type,occurred_at
+                    FROM agent_message_events WHERE message_id=?
+                    ORDER BY occurred_at,event_id""", (row["message_id"],)).fetchall()
+                message["events"] = [dict(event) for event in events]
+                messages.append(message)
+            return messages
 
