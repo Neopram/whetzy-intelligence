@@ -163,5 +163,27 @@ class AgentMailboxWorkerTests(unittest.TestCase):
         self.assertEqual(status["failed_messages"],1)
         self.assertEqual(status["error_count"],0)
 
+
+    def test_worker_quarantines_provider_uncertainty_without_retrying(self):
+        def uncertain(*_args, **_kwargs):
+            self.sessions.revoke_session(self.tokens["reviewer"])
+            error = RuntimeError("provider outcome may be uncertain")
+            error.wi_mailbox_outcome_uncertain = True
+            raise error
+        worker=AgentMailboxWorker(self.mailbox,agent_id="reviewer",
+            session_issuer=self.sessions.issue,response_handler=uncertain)
+        result=worker.process_one()
+        self.assertEqual(result["status"],"UNCERTAIN")
+        self.assertEqual(result["message_status"],"EXPIRED")
+        self.assertEqual(self.mailbox.list_inbox(recipient_token=self.tokens["researcher"]), [])
+        with sqlite3.connect(self.database) as db:
+            state=db.execute("SELECT status,lease_until FROM agent_messages WHERE recipient_id='reviewer'").fetchone()
+            events=[row[0] for row in db.execute(
+                "SELECT event_type FROM agent_message_events WHERE message_id=(SELECT message_id FROM agent_messages WHERE recipient_id='reviewer')"
+            )]
+        self.assertEqual(state,("EXPIRED",None))
+        self.assertIn("MESSAGE_REPLY_UNCERTAIN",events)
+        self.assertNotIn("MESSAGE_RETRY_SCHEDULED",events)
+
 if __name__=="__main__":
     unittest.main()
