@@ -869,6 +869,20 @@ class MissionControlHttpTests(unittest.TestCase):
             'Authorization':'Bearer '+self.owner_session}) as response:
             owner_outbox=json.loads(response.read())
         self.assertEqual(owner_outbox[0]['message_id'],sent['message_id'])
+    def test_owner_mailbox_http_oversight_exposes_uncertain_reply_event(self):
+        message=self.mailbox.send(sender_token=self.agent_tokens["mail-sender"],
+            recipient_id="mail-recipient",subject="Uncertain HTTP fixture",body="Provider boundary",
+            idempotency_key="http-owner-uncertain-oversight")
+        claim=self.mailbox.claim_next(recipient_token=self.agent_tokens["mail-recipient"])
+        self.mailbox.close_uncertain(recipient_token=self.agent_tokens["mail-recipient"],
+            message_id=message["message_id"],claim_generation=claim["claim_generation"],
+            reason_code="ProviderTimeout")
+        with self.request("/api/owner/mailbox/outbox",headers={
+            "Authorization":"Bearer "+self.owner_session}) as response:
+            rows=json.loads(response.read())
+        item=next(row for row in rows if row["message_id"]==message["message_id"])
+        self.assertIn("MESSAGE_REPLY_UNCERTAIN",[event["event_type"] for event in item["events"]])
+
     def test_token_readiness_charter_http_is_fgt_only_and_no_launch(self):
         payload={"name":"HTTP token hypothesis","symbol":"HTTPX",
             "purpose":"Evaluate token necessity for a hypothetical protocol.",
