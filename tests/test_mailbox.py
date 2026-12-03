@@ -393,6 +393,40 @@ class AgentMailboxTests(unittest.TestCase):
         self.assertEqual(observed,[True]*4)
 
 
+    def test_uncertainty_quarantine_cannot_override_elapsed_message_ttl(self):
+        from datetime import timedelta
+        from wi.mailbox import _utc_now
+        message = self.mailbox.send(sender_token=self.tokens["researcher"],
+            recipient_id="reviewer", subject="Short TTL", body="TTL boundary",
+            idempotency_key="uncertain-after-ttl", ttl_seconds=60)
+        claim = self.mailbox.claim_next(recipient_token=self.tokens["reviewer"], lease_seconds=900)
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE agent_messages SET lease_until='2099-01-01T00:00:00+00:00' WHERE message_id=?",
+                (message["message_id"],))
+        expired_now = _utc_now() + timedelta(seconds=61)
+        with patch("wi.mailbox._utc_now", return_value=expired_now):
+            with self.assertRaisesRegex(MailboxError, "TTL has expired"):
+                self.mailbox.close_uncertain(recipient_token=self.tokens["reviewer"],
+                    message_id=message["message_id"],claim_generation=claim["claim_generation"],
+                    reason_code="ProviderTimeout")
+        with sqlite3.connect(self.database) as db:
+            status = db.execute("SELECT status FROM agent_messages WHERE message_id=?",
+                (message["message_id"],)).fetchone()[0]
+            uncertain_events = db.execute("""SELECT COUNT(*) FROM agent_message_events
+                WHERE message_id=? AND event_type='MESSAGE_REPLY_UNCERTAIN'""",
+                (message["message_id"],)).fetchone()[0]
+        self.assertEqual(status, "CLAIMED")
+        self.assertEqual(uncertain_events, 0)
+        with patch("wi.mailbox._utc_now", return_value=expired_now):
+            self.assertIsNone(self.mailbox.claim_next(recipient_token=self.tokens["reviewer"]))
+        with sqlite3.connect(self.database) as db:
+            status, event = db.execute("""SELECT status,(SELECT event_type FROM agent_message_events
+                WHERE message_id=? ORDER BY occurred_at DESC,event_id DESC LIMIT 1)
+                FROM agent_messages WHERE message_id=?""",
+                (message["message_id"], message["message_id"])).fetchone()
+        self.assertEqual(status, "EXPIRED")
+        self.assertEqual(event, "MESSAGE_EXPIRED")
+
     def test_owner_oversight_exposes_uncertainty_and_retention_waits_for_ttl(self):
         from datetime import datetime, timedelta, timezone
         message = self.send("uncertain-owner-oversight")
