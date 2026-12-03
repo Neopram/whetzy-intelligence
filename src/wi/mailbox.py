@@ -474,6 +474,42 @@ class AgentMailbox:
                     "claim_count": row["claim_count"], "retry_at": _iso(retry_at),
                     "backoff_seconds": delay}
 
+    def close_uncertain(self, *, recipient_token: str, message_id: str,
+                         claim_generation: int, reason_code: str) -> dict[str, Any]:
+        """Quarantine a message whose runtime reply outcome is durably UNCERTAIN.
+
+        The mailbox transport uses its existing terminal EXPIRED state, while the
+        append-only event distinguishes uncertainty from TTL expiry or retry exhaustion.
+        """
+        self._require_protection()
+        recipient = self._principal(recipient_token)
+        if not isinstance(message_id, str) or not message_id.strip():
+            raise MailboxError("message_id is required")
+        if isinstance(claim_generation, bool) or not isinstance(claim_generation, int) or claim_generation < 1:
+            raise MailboxError("A valid claim generation is required")
+        if not isinstance(reason_code, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", reason_code):
+            raise MailboxError("A bounded uncertainty reason code is required")
+        now_text = _iso(_utc_now())
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("""SELECT recipient_id,status,claim_generation,expires_at,lease_until
+                FROM agent_messages WHERE message_id=?""", (message_id,)).fetchone()
+            if row is None or row["recipient_id"] != recipient.agent_id:
+                raise RuntimeDenied("Only the addressed recipient can close an uncertain reply")
+            if row["status"] != "CLAIMED":
+                raise MailboxError("Only a claimed message can be closed as uncertain")
+            if row["claim_generation"] != claim_generation or not row["lease_until"] or row["lease_until"] <= now_text:
+                raise MailboxError("Mailbox claim is stale or its lease has expired")
+            db.execute("UPDATE agent_messages SET status='EXPIRED',lease_until=NULL WHERE message_id=?",
+                       (message_id,))
+            self._record_event(db, message_id=message_id, actor_id=recipient.agent_id,
+                               event_type="MESSAGE_REPLY_UNCERTAIN",
+                               payload={"reason_code": reason_code,
+                                        "claim_generation": claim_generation,
+                                        "message_status": "EXPIRED"})
+            return {"message_id": message_id, "status": "UNCERTAIN",
+                    "message_status": "EXPIRED", "claim_generation": claim_generation}
+
     def acknowledge_read(self, *, recipient_token: str, message_id: str,
                          claim_generation: int) -> dict[str, Any]:
         self._require_protection()
