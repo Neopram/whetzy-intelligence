@@ -1,3 +1,5 @@
+import multiprocessing
+import os
 import sqlite3
 import tempfile
 import unittest
@@ -19,6 +21,35 @@ class TestCipher:
         if not value.startswith(b'test-only:'):
             raise ValueError('invalid test ciphertext')
         return value[len(b'test-only:'):][::-1]
+
+
+def _process_send_mailbox_message(database, barrier, results):
+    """Independent interpreter: initialize its own authority and mailbox."""
+    try:
+        principals = [
+            AgentPrincipal("researcher", "v1", ("research",), ("research",)),
+            AgentPrincipal("reviewer", "v1", ("research",), ("review", "independent-review")),
+        ]
+        sessions = SessionAuthority(b"m" * 32, principals, database=database)
+        token = sessions.issue("researcher")
+        mailbox = AgentMailbox(database, sessions, encryption_provider=TestCipher())
+        barrier.wait(timeout=15)
+        result = mailbox.send(sender_token=token, recipient_id="reviewer",
+            subject="Cross-process send", body="One committed message across processes.",
+            idempotency_key="cross-process-idempotency", correlation_id="mission-process")
+        results.put(("ok", result["message_id"]))
+    except BaseException as exc:
+        results.put(("error", repr(exc)))
+
+
+def _crash_during_mailbox_write(database, message_id, changed):
+    """Exit without commit/close while holding a SQLite write transaction."""
+    db = sqlite3.connect(database, timeout=10)
+    db.execute("BEGIN IMMEDIATE")
+    db.execute("UPDATE agent_messages SET lease_until=? WHERE message_id=?",
+        ("2000-01-01T00:00:00+00:00", message_id))
+    changed.set()
+    os._exit(0)
 
 
 class AgentMailboxTests(unittest.TestCase):
@@ -696,6 +727,61 @@ class AgentMailboxTests(unittest.TestCase):
         self.assertEqual(response_count,0)
         self.assertEqual(response_events,0)
         self.assertEqual(rates,0)
+
+
+    def test_concurrent_idempotent_sends_from_independent_processes(self):
+        context = multiprocessing.get_context("spawn")
+        barrier = context.Barrier(2)
+        results = context.Queue()
+        processes = [context.Process(target=_process_send_mailbox_message,
+            args=(str(self.database), barrier, results)) for _ in range(2)]
+        for process in processes:
+            process.start()
+        try:
+            outcomes = [results.get(timeout=30) for _ in processes]
+        finally:
+            for process in processes:
+                process.join(timeout=30)
+                if process.is_alive():
+                    process.terminate()
+                    process.join(timeout=5)
+        self.assertTrue(all(process.exitcode == 0 for process in processes), outcomes)
+        self.assertTrue(all(outcome[0] == "ok" for outcome in outcomes), outcomes)
+        self.assertEqual(outcomes[0][1], outcomes[1][1])
+        with sqlite3.connect(self.database) as db:
+            messages = db.execute("""SELECT COUNT(*) FROM agent_messages
+                WHERE sender_id='researcher' AND idempotency_key='cross-process-idempotency'""").fetchone()[0]
+            events = db.execute("""SELECT COUNT(*) FROM agent_message_events
+                WHERE message_id=? AND event_type='MESSAGE_SENT'""", (outcomes[0][1],)).fetchone()[0]
+            rates = db.execute("""SELECT COUNT(*) FROM agent_mailbox_rate_events
+                WHERE sender_id='researcher'""").fetchone()[0]
+        self.assertEqual((messages, events, rates), (1, 1, 1))
+
+    def test_abrupt_process_exit_rolls_back_uncommitted_mailbox_write(self):
+        message = self.send("crash-rollback")
+        claim = self.mailbox.claim_next(recipient_token=self.tokens["reviewer"], lease_seconds=120)
+        with sqlite3.connect(self.database) as db:
+            original_lease = db.execute("SELECT lease_until FROM agent_messages WHERE message_id=?",
+                (message["message_id"],)).fetchone()[0]
+        context = multiprocessing.get_context("spawn")
+        changed = context.Event()
+        process = context.Process(target=_crash_during_mailbox_write,
+            args=(str(self.database), message["message_id"], changed))
+        process.start()
+        try:
+            self.assertTrue(changed.wait(timeout=15), "child never entered its write transaction")
+            process.join(timeout=15)
+        finally:
+            if process.is_alive():
+                process.terminate()
+                process.join(timeout=5)
+        self.assertEqual(process.exitcode, 0)
+        with sqlite3.connect(self.database) as db:
+            status, lease = db.execute("SELECT status,lease_until FROM agent_messages WHERE message_id=?",
+                (message["message_id"],)).fetchone()
+        self.assertEqual(status, "CLAIMED")
+        self.assertEqual(lease, original_lease)
+        self.assertGreater(claim["claim_generation"], 0)
 
     def test_independent_mailbox_instances_share_claim_fencing(self):
         message = self.send("independent-connections")
