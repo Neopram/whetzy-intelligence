@@ -761,7 +761,7 @@ class AgentMailbox:
                 message = self._get(db, row["message_id"])
                 events = db.execute("""SELECT actor_id,event_type,occurred_at
                     FROM agent_message_events WHERE message_id=?
-                    ORDER BY occurred_at,event_id""", (row["message_id"],)).fetchall()
+                    ORDER BY rowid""", (row["message_id"],)).fetchall()
                 message["events"] = [dict(event) for event in events]
                 messages.append(message)
             return messages
