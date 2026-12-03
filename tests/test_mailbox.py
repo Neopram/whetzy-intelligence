@@ -348,6 +348,43 @@ class AgentMailboxTests(unittest.TestCase):
             department="research",assigned_agent_id="researcher",required_skill="research",
             payload={"objective":"Verify the source","compartment":"RESEARCH","risk_level":"R1","data_class":"PUBLIC"},actor_id="FGT",actor_version="owner")
 
+    def test_task_linked_exact_idempotent_replay_survives_task_completion(self):
+        self._create_task("task-replay-completed")
+        args=dict(sender_token=self.tokens["researcher"],recipient_id="reviewer",
+            subject="Task status update",body="The evidence package is ready.",
+            idempotency_key="task-completed-replay",task_id="task-replay-completed")
+        original=self.mailbox.send(**args)
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE task_queue SET status='COMPLETED' WHERE task_id=?",
+                ("task-replay-completed",))
+        replay=self.mailbox.send(**args)
+        self.assertEqual(replay["message_id"],original["message_id"])
+        self.assertEqual(replay["correlation_id"],"wi-task:task-replay-completed")
+        with sqlite3.connect(self.database) as db:
+            count=db.execute("""SELECT COUNT(*) FROM agent_messages
+                WHERE sender_id='researcher' AND idempotency_key='task-completed-replay'""").fetchone()[0]
+            events=db.execute("""SELECT COUNT(*) FROM agent_message_events
+                WHERE message_id=? AND event_type='MESSAGE_SENT'""",
+                (original["message_id"],)).fetchone()[0]
+        self.assertEqual(count,1)
+        self.assertEqual(events,1)
+        with self.assertRaises(MailboxError):
+            self.mailbox.send(**(args | {"body":"Changed payload"}))
+        with self.assertRaises(MailboxError):
+            self.mailbox.send(**(args | {"idempotency_key":"new-message-after-completion"}))
+
+    def test_task_linked_replay_still_requires_current_task_participation(self):
+        self._create_task("task-replay-scope")
+        args=dict(sender_token=self.tokens["researcher"],recipient_id="reviewer",
+            subject="Task status update",body="The evidence package is ready.",
+            idempotency_key="task-replay-scope-key",task_id="task-replay-scope")
+        original=self.mailbox.send(**args)
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE task_queue SET assigned_agent_id='finance' WHERE task_id=?",
+                ("task-replay-scope",))
+        with self.assertRaises(RuntimeDenied):
+            self.mailbox.send(**args)
+
     def test_task_linked_message_validates_durable_task_and_correlates_reply(self):
         self._create_task()
         message=self.mailbox.send(sender_token=self.tokens["researcher"],recipient_id="reviewer",
