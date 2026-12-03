@@ -798,6 +798,58 @@ class MissionControlHttpTests(unittest.TestCase):
             reply=json.loads(response.read())
         self.assertEqual(reply["response_to"],sent["message_id"])
 
+    def test_agent_mailbox_http_rejects_stale_claim_generation_after_reclaim(self):
+        with self.request_json("/api/agent/mailbox/send",{
+            "recipient_id":"mail-recipient","subject":"Stale HTTP claim",
+            "body":"Verify generation fencing.","idempotency_key":"http-stale-claim-01"
+        },token=self.agent_tokens["mail-sender"]) as response:
+            sent=json.loads(response.read())
+        with self.request_json("/api/agent/mailbox/claim",{},token=self.agent_tokens["mail-recipient"]) as response:
+            first=json.loads(response.read())
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE agent_messages SET lease_until='2000-01-01T00:00:00+00:00' WHERE message_id=?",
+                       (sent["message_id"],))
+        with self.request_json("/api/agent/mailbox/claim",{},token=self.agent_tokens["mail-recipient"]) as response:
+            second=json.loads(response.read())
+        self.assertEqual(second["claim_generation"],first["claim_generation"]+1)
+        with self.assertRaises(HTTPError) as stale_ack:
+            self.request_json("/api/agent/mailbox/acknowledge",{
+                "message_id":sent["message_id"],"claim_generation":first["claim_generation"]
+            },token=self.agent_tokens["mail-recipient"])
+        self.assertEqual(stale_ack.exception.code,400)
+        with self.assertRaises(HTTPError) as stale_response:
+            self.request_json("/api/agent/mailbox/respond",{
+                "message_id":sent["message_id"],"subject":"Stale","body":"Must be rejected",
+                "idempotency_key":"http-stale-response-01","claim_generation":first["claim_generation"]
+            },token=self.agent_tokens["mail-recipient"])
+        self.assertEqual(stale_response.exception.code,400)
+        with self.request_json("/api/agent/mailbox/acknowledge",{
+            "message_id":sent["message_id"],"claim_generation":second["claim_generation"]
+        },token=self.agent_tokens["mail-recipient"]) as response:
+            current=json.loads(response.read())
+        self.assertEqual(current["status"],"READ")
+
+    def test_agent_mailbox_http_rejects_expired_lease_without_reclaim(self):
+        with self.request_json("/api/agent/mailbox/send",{
+            "recipient_id":"mail-recipient","subject":"Expired HTTP lease",
+            "body":"Expired lease must not mutate state.","idempotency_key":"http-expired-lease-01"
+        },token=self.agent_tokens["mail-sender"]) as response:
+            sent=json.loads(response.read())
+        with self.request_json("/api/agent/mailbox/claim",{},token=self.agent_tokens["mail-recipient"]) as response:
+            claim=json.loads(response.read())
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE agent_messages SET lease_until='2000-01-01T00:00:00+00:00' WHERE message_id=?",
+                       (sent["message_id"],))
+        with self.assertRaises(HTTPError) as expired_ack:
+            self.request_json("/api/agent/mailbox/acknowledge",{
+                "message_id":sent["message_id"],"claim_generation":claim["claim_generation"]
+            },token=self.agent_tokens["mail-recipient"])
+        self.assertEqual(expired_ack.exception.code,400)
+        with sqlite3.connect(self.database) as db:
+            state=db.execute("SELECT status,claim_generation FROM agent_messages WHERE message_id=?",
+                             (sent["message_id"],)).fetchone()
+        self.assertEqual(state,("CLAIMED",claim["claim_generation"]))
+
     def test_agent_mailbox_http_send_inbox_outbox_and_owner_oversight(self):
         with self.request_json('/api/agent/mailbox/send',{
             'recipient_id':'mail-recipient','subject':'HTTP review',
