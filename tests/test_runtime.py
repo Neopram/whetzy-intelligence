@@ -1133,8 +1133,9 @@ class RuntimeTests(unittest.TestCase):
         self.runtime.adapters["fake"]=adapter
         message={"message_id":"mail-revoked-inflight-01","sender_id":"auditor",
             "recipient_id":"researcher","subject":"Review","body":"Please inspect this."}
-        with self.assertRaises(RuntimeDenied):
+        with self.assertRaises(RuntimeDenied) as uncertain_error:
             self.runtime.generate_mailbox_reply(session_token=self.worker,message=message)
+        self.assertTrue(getattr(uncertain_error.exception,"wi_mailbox_outcome_uncertain",False))
         with sqlite3.connect(self.db) as db:
             state=db.execute("""SELECT status,artifact_ref,artifact_hash,response_json,error_code
                 FROM runtime_mailbox_replies WHERE agent_id='researcher' AND message_id=?""",
@@ -1169,8 +1170,9 @@ class RuntimeTests(unittest.TestCase):
         self.runtime.adapters["fake"]=adapter
         message={"message_id":"mail-uncertain-01","sender_id":"auditor",
             "recipient_id":"researcher","subject":"Review","body":"Please inspect this."}
-        with self.assertRaises(TimeoutError):
+        with self.assertRaises(TimeoutError) as uncertain_error:
             self.runtime.generate_mailbox_reply(session_token=self.worker,message=message)
+        self.assertTrue(getattr(uncertain_error.exception,"wi_mailbox_outcome_uncertain",False))
         with sqlite3.connect(self.db) as db:
             state=db.execute("SELECT status,error_code FROM runtime_mailbox_replies WHERE agent_id='researcher' AND message_id=?",
                 (message["message_id"],)).fetchone()
