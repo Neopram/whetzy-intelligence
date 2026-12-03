@@ -88,6 +88,23 @@ class AgentMailboxTests(unittest.TestCase):
             claim_generation=claimed["claim_generation"],
         )
         self.assertEqual(first["message_id"], replay["message_id"])
+        with sqlite3.connect(self.database) as db:
+            response_count = db.execute(
+                "SELECT COUNT(*) FROM agent_messages WHERE response_to=?",
+                (message["message_id"],)).fetchone()[0]
+            sent_events = db.execute("""SELECT COUNT(*) FROM agent_message_events
+                WHERE message_id=? AND event_type='MESSAGE_RESPONSE_SENT'""",
+                (first["message_id"],)).fetchone()[0]
+            answered_events = db.execute("""SELECT COUNT(*) FROM agent_message_events
+                WHERE message_id=? AND event_type='MESSAGE_ANSWERED'""",
+                (message["message_id"],)).fetchone()[0]
+        self.assertEqual(response_count, 1)
+        self.assertEqual(sent_events, 1)
+        self.assertEqual(answered_events, 1)
+        with self.assertRaises(MailboxError):
+            self.mailbox.respond(recipient_token=self.tokens["reviewer"],
+                message_id=message["message_id"],subject="Different",body="Conflicting payload",
+                idempotency_key="reply-stable",claim_generation=claimed["claim_generation"])
 
     def test_cross_department_and_wrong_recipient_access_are_denied(self):
         with self.assertRaises(RuntimeDenied):
@@ -426,6 +443,21 @@ class AgentMailboxTests(unittest.TestCase):
                 (message["message_id"], message["message_id"])).fetchone()
         self.assertEqual(status, "EXPIRED")
         self.assertEqual(event, "MESSAGE_EXPIRED")
+
+    def test_owner_event_history_uses_append_order_when_timestamps_collide(self):
+        from datetime import datetime, timezone
+        message = self.send("event-order")
+        fixed = datetime(2026, 12, 3, 12, 0, 0, tzinfo=timezone.utc)
+        with patch("wi.mailbox._utc_now", return_value=fixed):
+            claimed = self.mailbox.claim_next(recipient_token=self.tokens["reviewer"])
+            self.mailbox.acknowledge_read(recipient_token=self.tokens["reviewer"],
+                message_id=message["message_id"],claim_generation=claimed["claim_generation"])
+        item = next(row for row in self.mailbox.list_owner_outbox_authenticated(
+            owner_sessions=self.owner_sessions,owner_session=self.owner_token)
+            if row["message_id"] == message["message_id"])
+        self.assertEqual([event["event_type"] for event in item["events"]],
+            ["MESSAGE_SENT","MESSAGE_CLAIMED","MESSAGE_READ"])
+        self.assertEqual(item["events"][1]["occurred_at"],item["events"][2]["occurred_at"])
 
     def test_owner_oversight_exposes_uncertainty_and_retention_waits_for_ttl(self):
         from datetime import datetime, timedelta, timezone
