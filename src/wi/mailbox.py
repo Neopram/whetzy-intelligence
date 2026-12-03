@@ -500,6 +500,8 @@ class AgentMailbox:
                 raise MailboxError("Only a claimed message can be closed as uncertain")
             if row["claim_generation"] != claim_generation or not row["lease_until"] or row["lease_until"] <= now_text:
                 raise MailboxError("Mailbox claim is stale or its lease has expired")
+            if row["expires_at"] <= now_text:
+                raise MailboxError("Message TTL has expired; uncertainty quarantine cannot override TTL expiry")
             db.execute("UPDATE agent_messages SET status='EXPIRED',lease_until=NULL WHERE message_id=?",
                        (message_id,))
             self._record_event(db, message_id=message_id, actor_id=recipient.agent_id,
