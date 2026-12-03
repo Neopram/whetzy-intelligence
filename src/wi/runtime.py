@@ -787,7 +787,10 @@ class AgentRuntime:
                     raise RuntimeDenied("Mailbox message id was reused with different content")
                 if prior[1]=="COMPLETED" and prior[2]:
                     return json.loads(prior[2])
-                raise RuntimeDenied("Mailbox reply is already claimed or uncertain; explicit reconciliation required")
+                denied = RuntimeDenied("Mailbox reply is already claimed or uncertain; explicit reconciliation required")
+                if prior[1] in {"IN_PROGRESS", "UNCERTAIN"}:
+                    denied.wi_mailbox_outcome_uncertain = True
+                raise denied
             db.execute("""INSERT INTO runtime_mailbox_replies
                 (agent_id,message_id,message_hash,status,provider,model_id,created_at,updated_at)
                 VALUES(?,?,?,'IN_PROGRESS',?,?,?,?)""",
@@ -877,6 +880,13 @@ class AgentRuntime:
 
         except Exception as exc:
             status="UNCERTAIN" if adapter_invoked else "FAILED"
+            if adapter_invoked:
+                # The worker must quarantine the transport message, not schedule
+                # another model invocation for an outcome that may have consumed tokens.
+                try:
+                    exc.wi_mailbox_outcome_uncertain = True
+                except Exception:
+                    pass
             event_type=("runtime.mailbox.reply_uncertain" if adapter_invoked
                 else "runtime.mailbox.reply_failed")
             try:
