@@ -73,13 +73,18 @@ class OwnerSessionAuthority:
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         fingerprint = hashlib.sha256(secret).hexdigest()
         with sqlite3.connect(self.database) as db:
-            db.execute("""CREATE TABLE IF NOT EXISTS owner_session_key_state(
-                singleton_id INTEGER PRIMARY KEY CHECK(singleton_id=1),
-                fingerprint TEXT NOT NULL, rotated_at TEXT NOT NULL)""")
-            db.execute("""INSERT OR IGNORE INTO owner_session_key_state
-                (singleton_id,fingerprint,rotated_at) VALUES(1,?,?)""", (fingerprint, utc_now()))
-            row = db.execute("SELECT fingerprint FROM owner_session_key_state WHERE singleton_id=1").fetchone()
-            if not row or not hmac.compare_digest(row[0], fingerprint):
+            db.execute("""CREATE TABLE IF NOT EXISTS owner_session_key_states(
+                owner_id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, rotated_at TEXT NOT NULL)""")
+            # The legacy singleton had no owner_id; preserve it under canonical FGT.
+            legacy_exists = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='owner_session_key_state'").fetchone()
+            if legacy_exists:
+                legacy = db.execute("SELECT fingerprint,rotated_at FROM owner_session_key_state WHERE singleton_id=1").fetchone()
+                if legacy:
+                    db.execute("INSERT OR IGNORE INTO owner_session_key_states VALUES('FGT',?,?)", legacy)
+            row = db.execute("SELECT fingerprint FROM owner_session_key_states WHERE owner_id=?", (self.owner_id,)).fetchone()
+            if row is None:
+                db.execute("INSERT INTO owner_session_key_states VALUES(?,?,?)", (self.owner_id,fingerprint,utc_now()))
+            elif not hmac.compare_digest(row[0], fingerprint):
                 raise OwnerAuthenticationError("Owner signing key is stale")
             db.execute("""CREATE TABLE IF NOT EXISTS owner_sessions(
                 nonce TEXT PRIMARY KEY, owner_id TEXT NOT NULL, issued_at INTEGER NOT NULL,
@@ -87,7 +92,7 @@ class OwnerSessionAuthority:
             db.execute("CREATE INDEX IF NOT EXISTS idx_owner_sessions_active ON owner_sessions(owner_id,revoked_at)")
 
     def _assert_key_current(self, db: sqlite3.Connection) -> None:
-        row = db.execute("SELECT fingerprint FROM owner_session_key_state WHERE singleton_id=1").fetchone()
+        row = db.execute("SELECT fingerprint FROM owner_session_key_states WHERE owner_id=?", (self.owner_id,)).fetchone()
         current = hashlib.sha256(self._secret).hexdigest()
         if not row or not hmac.compare_digest(row[0], current):
             raise OwnerAuthenticationError("Owner signing key is stale; reload the trusted host secret")
@@ -175,7 +180,7 @@ class OwnerSessionAuthority:
             self._assert_key_current(db)
             revoked = db.execute("""UPDATE owner_sessions SET revoked_at=?
                 WHERE owner_id=? AND revoked_at IS NULL""", (utc_now(), self.owner_id)).rowcount
-            db.execute("""UPDATE owner_session_key_state SET fingerprint=?,rotated_at=?
-                WHERE singleton_id=1""", (fingerprint, utc_now()))
+            db.execute("""UPDATE owner_session_key_states SET fingerprint=?,rotated_at=?
+                WHERE owner_id=?""", (fingerprint, utc_now(), self.owner_id))
         self._secret = new_secret
         return revoked
