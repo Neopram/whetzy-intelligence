@@ -393,6 +393,42 @@ class AgentMailboxTests(unittest.TestCase):
         self.assertEqual(observed,[True]*4)
 
 
+    def test_owner_oversight_exposes_uncertainty_and_retention_waits_for_ttl(self):
+        from datetime import datetime, timedelta, timezone
+        message = self.send("uncertain-owner-oversight")
+        claim = self.mailbox.claim_next(recipient_token=self.tokens["reviewer"])
+        closed = self.mailbox.close_uncertain(
+            recipient_token=self.tokens["reviewer"], message_id=message["message_id"],
+            claim_generation=claim["claim_generation"], reason_code="ProviderTimeout")
+        self.assertEqual(closed["status"], "UNCERTAIN")
+        oversight = self.mailbox.list_owner_outbox_authenticated(
+            owner_sessions=self.owner_sessions, owner_session=self.owner_token)
+        item = next(row for row in oversight if row["message_id"] == message["message_id"])
+        self.assertIn("MESSAGE_REPLY_UNCERTAIN", [event["event_type"] for event in item["events"]])
+        expires_at = datetime.fromisoformat(message["expires_at"])
+        before_ttl = self.mailbox.retention_preview_authenticated(
+            owner_sessions=self.owner_sessions, owner_session=self.owner_token,
+            now=expires_at - timedelta(seconds=1))
+        self.assertEqual(before_ttl["payloads_eligible_by_ttl"], 0)
+        self.assertEqual(before_ttl["uncertain_quarantine_total"], 1)
+        self.assertEqual(before_ttl["uncertain_quarantine_waiting_for_ttl"], 1)
+        self.assertEqual(self.mailbox.retention_sweep_authenticated(
+            owner_sessions=self.owner_sessions, owner_session=self.owner_token,
+            now=expires_at - timedelta(seconds=1)), 0)
+        after_ttl = self.mailbox.retention_preview_authenticated(
+            owner_sessions=self.owner_sessions, owner_session=self.owner_token,
+            now=expires_at + timedelta(seconds=1))
+        self.assertEqual(after_ttl["payloads_eligible_by_ttl"], 1)
+        self.assertEqual(after_ttl["uncertain_quarantine_total"], 1)
+        self.assertEqual(self.mailbox.retention_sweep_authenticated(
+            owner_sessions=self.owner_sessions, owner_session=self.owner_token,
+            now=expires_at + timedelta(seconds=1)), 1)
+        final_item = next(row for row in self.mailbox.list_owner_outbox_authenticated(
+            owner_sessions=self.owner_sessions, owner_session=self.owner_token)
+            if row["message_id"] == message["message_id"])
+        self.assertTrue(final_item["payload_erased_at"])
+        self.assertIn("MESSAGE_REPLY_UNCERTAIN", [event["event_type"] for event in final_item["events"]])
+
     def test_legacy_schema_backfills_claim_generation_from_claim_count(self):
         legacy_db = Path(self.temp.name) / "legacy.sqlite3"
         legacy_sessions = SessionAuthority(b"l" * 32, [
