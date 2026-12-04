@@ -41,5 +41,5 @@ class SubscriptionTests(unittest.TestCase):
  def test_nonrecurring_order_rejected(self):
   with sqlite3.connect(self.db) as d: d.execute("UPDATE commercial_offers SET billing_interval='ONE_TIME'")
   with self.assertRaises(SubscriptionError):
-   self.s.register_from_settled_order(order_id="ord-1",provider_subscription_ref="ps-2",current_period_end="later")
+   self.s.register_from_settled_order(owner_session="owner",order_id="ord-1",provider_subscription_ref="ps-2",current_period_end="later")
 if __name__=="__main__": unittest.main()
