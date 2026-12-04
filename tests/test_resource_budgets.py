@@ -552,7 +552,7 @@ class ResourceBudgetTests(unittest.TestCase):
         self.assertEqual(self.budgets.summary(owner_id="FGT",period="2026-11-24")
             ["primary_scopes"][0]["outstanding_units"],40)
 
-    def test_owner_can_list_and_reconcile_interrupted_primary_reservation_at_estimate(self):
+    def test_owner_can_reconcile_estimate_but_keeps_it_visible_until_measured_usage(self):
         self.configure()
         self.reserve(request_id="interrupted-primary",units=37)
         with self.assertRaises(PermissionError):
@@ -566,7 +566,12 @@ class ResourceBudgetTests(unittest.TestCase):
         self.assertEqual(result["status"],"SETTLED")
         self.assertTrue(result["accounted_units_are_estimated"])
         self.assertEqual(result["accounted_units"],37)
-        self.assertEqual(self.budgets.list_outstanding(owner_id="FGT")["count"],0)
+        # A reservation settled only at its estimate is accounted, but remains visible
+        # as unresolved until measured usage or confirmed non-use is evidenced.
+        outstanding=self.budgets.list_outstanding(owner_id="FGT")
+        self.assertEqual(outstanding["count"],1)
+        self.assertEqual(outstanding["reservations"][0]["status"],"SETTLED")
+        self.assertTrue(outstanding["reservations"][0]["actual_is_estimate"])
         with sqlite3.connect(self.db) as db:
             row=db.execute("SELECT status,actual_units,actual_is_estimate FROM resource_budget_reservations WHERE request_id=?",
                 ("interrupted-primary",)).fetchone()
