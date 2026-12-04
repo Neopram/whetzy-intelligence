@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 from pathlib import Path
+from types import SimpleNamespace
 
 from wi.institutional import DecisionJournal, InstitutionalGraph, InstitutionalGraphOwnerAccess, OpportunityRegistry
 from wi.owner_auth import OwnerSessionAuthority
