@@ -323,7 +323,7 @@ class DecisionJournal:
                 actor_version=runtime_version, domain="CORE", event_type="decision.proposed",
                 aggregate_id=decision_id, correlation_id=decision_id,
                 payload={"question": question, "options": options, "evidence_refs": evidence_refs,
-                         "authorization": "transaction-bound-runtime-session"})
+                         "authorization_basis": "transaction-bound-runtime-session"})
         # Do not call the raw get() projection here: it includes every agent's
         # forecasts and is not an agent-scoped read facade.
         return {
