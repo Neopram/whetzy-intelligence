@@ -76,7 +76,7 @@ class RuntimeTests(unittest.TestCase):
                 period=period,max_units=100000)
         self.runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,scheduler=self.scheduler,
             policy=self.policy,gateway=ModelGateway(self.catalog),sessions=self.sessions,model_adapters={"fake":FakeModel()},
-            artifacts=ArtifactStore(self.root/"artifacts"),knowledge_registry=self.knowledge_registry,tools={"echo":ToolDefinition("local:echo","execute","R0","PUBLIC",FakeTool())},
+            artifacts=ArtifactStore(self.root/"artifacts"),knowledge_registry=self.knowledge_registry,tools={"echo":ToolDefinition("local:echo","execute","R0","RESEARCH",FakeTool())},
             resource_budgets=self.budgets)
         self.worker=self.sessions.issue("researcher"); self.auditor=self.sessions.issue("auditor")
     def tearDown(self): self.tmp.cleanup()
