@@ -396,6 +396,8 @@ class OpportunityRegistryTests(unittest.TestCase):
             self.db,owner_id="owner",ttl_seconds=300)
         self.owner_token=self.owner_sessions.issue()
         self.registry = OpportunityRegistry(self.db, self.ledger, owner_id="owner")
+        self.graph = InstitutionalGraph(self.db, self.ledger)
+        self.journal = DecisionJournal(self.db, self.ledger, owner_id="owner")
         self.registry.create(opportunity_id="o1", title="Open-source bounty",
                              source_url="https://example.org/bounty", description="Research-only lead",
                              estimated_cost_eur=0, hidden_costs=["time"], probability=0.25,
