@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
+    branches: [main, 'execution/**']
   workflow_dispatch:
 
 permissions:
@@ -16,29 +16,68 @@ concurrency:
 
 jobs:
   verify:
-    name: Unified WI verification
+    name: Unified WI verification (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.12', '3.13']
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
-          python-version: '3.12'
+          python-version: ${{ matrix.python-version }}
+
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
-          node-version: '20'
+          node-version: '24'
+
       - name: Run unified verifier
         run: python scripts/verify_wi.py
+
+      - name: Add verification summary
+        if: always()
+        run: |
+          if [ -f .wi-verification/latest.json ]; then
+            python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+          report = json.loads(Path(".wi-verification/latest.json").read_text(encoding="utf-8"))
+          print(f"## WI verification: {report.get('result', 'UNKNOWN')}")
+          print(f"- Branch: `{report.get('git', {}).get('branch')}`")
+          print(f"- Exact SHA: `{report.get('git', {}).get('sha')}`")
+          print(f"- Tests discovered: {report.get('tests_run')}")
+          print(f"- Repository integrity: {report.get('verification_integrity', {}).get('ok')}")
+          for stage in report.get("stages", []):
+              print(f"- {stage.get('status')}: {stage.get('name')}")
+          PY
+          fi
+
+      - name: Upload machine-readable verification evidence
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: wi-verification-python-${{ matrix.python-version }}-${{ github.sha }}
+          path: .wi-verification/latest.json
+          if-no-files-found: warn
+          retention-days: 7
 
   container-build:
     name: Build private control-plane image
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
       - name: Build Docker image without publishing it
         run: docker build --pull --tag "wi-control-plane:${GITHUB_SHA}" .
