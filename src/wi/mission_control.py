@@ -1816,8 +1816,11 @@ class Handler(BaseHTTPRequestHandler):
             raw_limit=query.get("limit",["500"])[0]
             try:
                 limit=int(raw_limit)
-                self._json(budgets.list_outstanding(owner_id=principal.get("actor_id"),
+                self._json(budgets.list_outstanding_authenticated(
+                    owner_sessions=self._owner_sessions_for(budgets.owner_id),owner_session=token,
                     period=period or None,limit=limit)); return
+            except PermissionError:
+                self._send(401,"Invalid, revoked or non-canonical Owner session","text/plain; charset=utf-8"); return
             except (ValueError,TypeError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path=="/api/owner/resource-budgets/alerts":
@@ -1836,7 +1839,11 @@ class Handler(BaseHTTPRequestHandler):
             if not period:
                 self._send(400,"period is required","text/plain; charset=utf-8"); return
             try:
-                self._json(budgets.evaluate_alerts(owner_id=principal.get("actor_id"),period=period)); return
+                self._json(budgets.evaluate_alerts_authenticated(
+                    owner_sessions=self._owner_sessions_for(budgets.owner_id),owner_session=token,
+                    period=period)); return
+            except PermissionError:
+                self._send(401,"Invalid, revoked or non-canonical Owner session","text/plain; charset=utf-8"); return
             except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path=="/api/owner/resource-budgets/summary":
@@ -1850,8 +1857,11 @@ class Handler(BaseHTTPRequestHandler):
             budgets=host.get("resource_budgets") if host else None
             if budgets is None:
                 self._send(503,"Prepared resource budget ledger is not attached","text/plain; charset=utf-8"); return
-            self._json(budgets.summary(owner_id=principal.get("actor_id")))
-            return
+            try:
+                self._json(budgets.summary_authenticated(
+                    owner_sessions=self._owner_sessions_for(budgets.owner_id),owner_session=token)); return
+            except PermissionError:
+                self._send(401,"Invalid, revoked or non-canonical Owner session","text/plain; charset=utf-8"); return
         if path=="/api/owner/models/evidence":
             try: token=self._owner_token()
             except PermissionError:
