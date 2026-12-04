@@ -132,5 +132,19 @@ class ReadOnlyPilotTests(unittest.TestCase):
             self.pilot.prepare(owner_token=revoked,pilot_id="pilot-revoked",
                 principal_ids=["agent-a","agent-b"],approval_ref="approval:revoked",scope=self.scope)
 
+    def test_owner_and_reviewer_authorities_must_share_the_pilot_database(self):
+        other_db=Path(self.tmp.name)/"other.sqlite3"
+        other_owner=OwnerSessionAuthority(b"x"*32,other_db,owner_id="FGT")
+        other_runtime=SessionAuthority(b"y"*32,[
+            AgentPrincipal("agent-a","v1",("engineering",),("python",))
+        ],database=other_db)
+        with self.assertRaisesRegex(ValueError,"OwnerSessionAuthority and pilot registry"):
+            ReadOnlyPilot(self.db,self.ledger,owner_id="FGT",owner_sessions=other_owner,
+                runtime_sessions=self.runtime_sessions,registered_agent_ids=["agent-a","agent-b"])
+        with self.assertRaisesRegex(ValueError,"Runtime SessionAuthority and pilot registry"):
+            ReadOnlyPilot(self.db,self.ledger,owner_id="FGT",owner_sessions=self.owner_sessions,
+                runtime_sessions=other_runtime,registered_agent_ids=["agent-a","agent-b"])
+
+
 if __name__ == "__main__":
     unittest.main()
