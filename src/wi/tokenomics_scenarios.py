@@ -129,9 +129,9 @@ class TokenomicsScenarioEngine:
                             elapsed=min(month-cliff,months)
                             released=initial+(amount-initial)*Decimal(elapsed)/Decimal(months)
                     released=released.quantize(unit,rounding=ROUND_DOWN)
-                    by_category[category]=format(released,"f");total+=released
-                unlock.append({"month":month,"total_unlocked":format(total,"f"),
-                    "unlocked_by_category":by_category,"remaining_locked":format(supply-total,"f")})
+                    by_category[category]=format(released,f".{decimals}f");total+=released
+                unlock.append({"month":month,"total_unlocked":format(total,f".{decimals}f"),
+                    "unlocked_by_category":by_category,"remaining_locked":format(supply-total,f".{decimals}f")})
             ordered=sorted(allocations.values(),reverse=True)
             concentration={"largest_allocation_percent":str(ordered[0]),
                 "top_two_allocation_percent":str(sum(ordered[:2],Decimal(0))),
@@ -139,8 +139,8 @@ class TokenomicsScenarioEngine:
             assumptions={"max_supply":max_supply,"decimals":decimals,
                 "allocation_percentages":{k:str(v) for k,v in allocations.items()},
                 "vesting_schedule":vesting}
-            outputs={"max_supply":format(supply,"f"),"decimals":decimals,
-                "token_allocations":{k:format(v,"f") for k,v in token_allocations.items()},
+            outputs={"max_supply":format(supply,f".{decimals}f"),"decimals":decimals,
+                "token_allocations":{k:format(v,f".{decimals}f") for k,v in token_allocations.items()},
                 "concentration":concentration,"unlock_schedule":unlock,
                 "stress_cases":[
                     {"case":"NO_DEMAND","market_value":"NOT_COMPUTED","implication":"No demand; no liquidity or proceeds assumed"},
