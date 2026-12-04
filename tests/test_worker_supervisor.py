@@ -213,7 +213,7 @@ class WorkerSupervisorTests(unittest.TestCase):
   supervisor.stop()
   self.assertEqual(supervisor.status()["supervisor"],"STOP_REQUESTED")
   result=supervisor.run_until_stopped()
-  self.assertEqual(result,[{"agent_id":"a","completed_runs":0,"errors":0}])
+  self.assertEqual(result,[{"agent_id":"a","completed_runs":0,"errors":0,"cancelled_runs":0}])
   self.assertEqual(supervisor.status()["supervisor"],"STOPPED")
   with self.assertRaises(RuntimeError):supervisor.run_until_stopped()
  def test_stop_signal_reaches_cancellation_aware_inflight_runtime(self):
@@ -261,6 +261,11 @@ class WorkerSupervisorTests(unittest.TestCase):
   with self.assertRaises(ValueError):supervisor.wait_stopped(timeout_seconds=301)
   with self.assertRaises(ValueError):supervisor.wait_stopped(timeout_seconds=True)
   supervisor.stop()
+  # A pre-start stop is a pending request, not a completed lifecycle transition.
+  self.assertFalse(supervisor.wait_stopped(timeout_seconds=0))
+  self.assertEqual(supervisor.status()["supervisor"],"STOP_REQUESTED")
+  result=supervisor.run_until_stopped()
+  self.assertEqual(result[0]["cancelled_runs"],0)
   self.assertTrue(supervisor.wait_stopped(timeout_seconds=0))
   with self.assertRaisesRegex(RuntimeError,"single-use"):
    supervisor.run_until_stopped()
