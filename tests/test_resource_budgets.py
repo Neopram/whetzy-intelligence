@@ -774,5 +774,38 @@ class ResourceBudgetTests(unittest.TestCase):
         with self.assertRaises(OwnerAuthenticationError):
             self.budgets.summary_authenticated(owner_sessions=auth,owner_session=revoked)
 
+    def test_owner_budget_read_projections_revalidate_session_inside_read_transactions(self):
+        from wi.owner_auth import OwnerAuthenticationError,OwnerSessionAuthority
+        auth=OwnerSessionAuthority(b"resource-budget-owner-auth-secret-32-bytes",
+            self.db,owner_id="FGT",ttl_seconds=300)
+        token=auth.issue()
+        self.configure(limit=100)
+        self.reserve(request_id="read-projection-reservation",units=40)
+        self.budgets.set_alert_policy_authenticated(owner_sessions=auth,owner_session=token,
+            dimension="provider",scope_id="local-model",period="2026-11-24",
+            warning_percent=30,critical_percent=80)
+        original=auth.verify
+        observed=[]
+        def verify_in_transaction(value,*,_connection=None):
+            observed.append(_connection is not None and _connection.in_transaction)
+            return original(value,_connection=_connection)
+        auth.verify=verify_in_transaction
+        outstanding=self.budgets.list_outstanding_authenticated(
+            owner_sessions=auth,owner_session=token,period="2026-11-24")
+        alerts=self.budgets.evaluate_alerts_authenticated(
+            owner_sessions=auth,owner_session=token,period="2026-11-24")
+        self.assertEqual(outstanding["count"],1)
+        self.assertEqual(alerts["alerts"][0]["level"],"WARNING")
+        self.assertEqual(observed,[True,True])
+        revoked=auth.issue()
+        auth.revoke(revoked)
+        with self.assertRaises(OwnerAuthenticationError):
+            self.budgets.list_outstanding_authenticated(owner_sessions=auth,
+                owner_session=revoked,period="2026-11-24")
+        with self.assertRaises(OwnerAuthenticationError):
+            self.budgets.evaluate_alerts_authenticated(owner_sessions=auth,
+                owner_session=revoked,period="2026-11-24")
+
+
 if __name__ == "__main__":
     unittest.main()
