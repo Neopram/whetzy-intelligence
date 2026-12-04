@@ -191,6 +191,7 @@ class MissionControlHttpTests(unittest.TestCase):
             owner_id="FGT", ttl_seconds=300)
         self.server.memory_owner_sessions = self.memory_owner_sessions
         self.memory_owner_token = self.memory_owner_sessions.issue()
+        self.owner_token = self.memory_owner_token
         self.profiles.owner_sessions = self.memory_owner_sessions
         def verify_principal(token):
             try:
@@ -396,7 +397,7 @@ class MissionControlHttpTests(unittest.TestCase):
         request = Request(self.base + path, method=method, headers=request_headers)
         return urlopen(request, timeout=3)
 
-    def request_json(self, path: str, payload: dict, *, token: str, method: str = 'POST'):
+    def request_json(self, path: str, payload: dict, *, token: str = "", method: str = 'POST'):
         data=json.dumps(payload).encode('utf-8')
         request=Request(self.base+path,data=data,method=method,
             headers={'Authorization':'Bearer '+token,'Content-Type':'application/json',
