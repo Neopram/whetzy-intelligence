@@ -409,12 +409,29 @@ class ResourceBudgetLedger:
             "warning_percent":warning_percent,"critical_percent":critical_percent,
             "configured_by":owner_id}
 
-    def evaluate_alerts(self, *, owner_id: str, period: str) -> dict[str, Any]:
+    def evaluate_alerts_authenticated(self, *, owner_sessions: Any, owner_session: str,
+                                       period: str) -> dict[str, Any]:
+        """Evaluate alert policy after transaction-bound canonical Owner verification."""
+        if owner_sessions is None or not callable(getattr(owner_sessions, "verify", None)):
+            raise PermissionError("Trusted OwnerSessionAuthority is required")
+        if Path(owner_sessions.database).resolve() != Path(self.database).resolve():
+            raise ValueError("OwnerSessionAuthority and resource budgets must share one database")
+        return self.evaluate_alerts(owner_id=self.owner_id, period=period,
+            _owner_sessions=owner_sessions, _owner_session=owner_session)
+
+    def evaluate_alerts(self, *, owner_id: str, period: str,
+                        _owner_sessions: Any = None,
+                        _owner_session: str | None = None) -> dict[str, Any]:
         """Read-only evaluation of Owner-configured thresholds against reserved plus settled usage."""
         if owner_id != self.owner_id:
             raise PermissionError("Only the canonical Owner may evaluate resource budget alerts")
         period=self._validate_period(period)
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN")
+            if _owner_sessions is not None:
+                identity = _owner_sessions.verify(_owner_session, _connection=db)
+                if identity.owner_id != self.owner_id:
+                    raise PermissionError("Authenticated session is not the configured Owner")
             db.row_factory=sqlite3.Row
             policies=db.execute("""SELECT p.*,l.max_units FROM resource_budget_alert_policies p
                 JOIN resource_budget_limits l USING(dimension,scope_id,period)
@@ -601,8 +618,20 @@ class ResourceBudgetLedger:
 
 
 
+    def list_outstanding_authenticated(self, *, owner_sessions: Any, owner_session: str,
+                                        period: str | None = None,
+                                        limit: int = 500) -> dict[str, Any]:
+        """List unresolved reservations after transaction-bound canonical Owner verification."""
+        if owner_sessions is None or not callable(getattr(owner_sessions, "verify", None)):
+            raise PermissionError("Trusted OwnerSessionAuthority is required")
+        if Path(owner_sessions.database).resolve() != Path(self.database).resolve():
+            raise ValueError("OwnerSessionAuthority and resource budgets must share one database")
+        return self.list_outstanding(owner_id=self.owner_id, period=period, limit=limit,
+            _owner_sessions=owner_sessions, _owner_session=owner_session)
+
     def list_outstanding(self, *, owner_id: str, period: str | None = None,
-                         limit: int = 500) -> dict[str, Any]:
+                         limit: int = 500, _owner_sessions: Any = None,
+                         _owner_session: str | None = None) -> dict[str, Any]:
         """List individual unresolved reservations; aggregate summaries are not sufficient for recovery."""
         if owner_id != self.owner_id:
             raise PermissionError("Only the canonical Owner may inspect outstanding reservations")
@@ -610,7 +639,12 @@ class ResourceBudgetLedger:
             period = self._validate_period(period)
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 1000:
             raise ValueError("limit must be between 1 and 1000")
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN")
+            if _owner_sessions is not None:
+                identity = _owner_sessions.verify(_owner_session, _connection=db)
+                if identity.owner_id != self.owner_id:
+                    raise PermissionError("Authenticated session is not the configured Owner")
             db.row_factory = sqlite3.Row
             primary_sql = """SELECT request_id,actor_id,task_id,agent_id,provider,department,
                 period,reserved_units,actual_units,actual_is_estimate,status,created_at
