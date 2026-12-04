@@ -1,6 +1,7 @@
 import subprocess
 import unittest
-from unittest.mock import patch, SimpleNamespace
+from types import SimpleNamespace
+from unittest.mock import patch
 from wi.process_manager import (
     ServiceManagerUnavailable, SystemdProcessManager, WindowsServiceProcessManager
 )
