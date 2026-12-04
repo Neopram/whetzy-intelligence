@@ -46,6 +46,43 @@ class ReleaseContractAuditTests(unittest.TestCase):
             self.assertEqual(count,1)
             self.assertTrue(any("unresolved local $ref" in item for item in errors))
 
+    def test_documentation_directory_links_are_valid(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            docs = root / "docs"
+            (docs / "adr").mkdir(parents=True)
+            index = docs / "INDEX.md"
+            index.write_text("[Architecture decisions](adr/)\n", encoding="utf-8")
+            errors = []
+            checked = MODULE.audit_index_links(root, errors)
+            self.assertEqual(checked, 1)
+            self.assertEqual(errors, [])
+
+    def test_asset_audit_uses_the_actual_module_asset_registry(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source_dir = root / "src" / "wi"
+            ui_dir = root / "ui"
+            source_dir.mkdir(parents=True)
+            ui_dir.mkdir(parents=True)
+            source = source_dir / "mission_control.py"
+            source.write_text(
+                'ASSETS = {"style.css": "text/css", "app.js": "text/javascript"}\\n'
+                'def do_GET(self):\\n    asset = "app.js"\\n',
+                encoding="utf-8",
+            )
+            (ui_dir / "index.html").write_text(
+                '<link rel="stylesheet" href="/style.css">'
+                '<script src="/app.js"></script>',
+                encoding="utf-8",
+            )
+            (ui_dir / "style.css").write_text("body {}\\n", encoding="utf-8")
+            (ui_dir / "app.js").write_text("const ready = true;\\n", encoding="utf-8")
+            errors = []
+            result = MODULE.audit_routes_and_assets(root, errors, [])
+            self.assertEqual(result["assets"], 2)
+            self.assertEqual(errors, [])
+
     def test_repeated_api_route_is_a_warning_not_an_automatic_delete(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
