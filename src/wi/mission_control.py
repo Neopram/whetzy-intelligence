@@ -3174,7 +3174,15 @@ class Handler(BaseHTTPRequestHandler):
             "/api/owner/token-readiness/proposals","/api/owner/token-readiness/decisions",
             "/api/owner/token-readiness/legal-dossiers","/api/owner/token-readiness/issuer-dossiers",
             "/api/owner/token-readiness/tokenomics-scenarios","/api/owner/token-readiness/contract-specs",
-            "/api/owner/token-readiness/paper-markets"}:
+            "/api/owner/token-readiness/paper-markets",
+            "/api/owner/finance/documents","/api/owner/finance/documents/approve",
+            "/api/owner/finance/documents/payment-evidence",
+            "/api/owner/finance/accounting-policies","/api/owner/finance/accounting-policies/approve",
+            "/api/owner/economy/reward-simulation",
+            "/api/owner/business-studio/providers",
+            "/api/owner/business-studio/providers/capabilities",
+            "/api/owner/business-studio/providers/capabilities/approve",
+            "/api/owner/business-studio/providers/revoke"}:
             self._send(405,"Mutation is not exposed","text/plain; charset=utf-8"); return
         try: token=self._owner_token()
         except PermissionError:
