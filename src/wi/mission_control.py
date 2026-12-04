@@ -3182,7 +3182,20 @@ class Handler(BaseHTTPRequestHandler):
             "/api/owner/business-studio/providers",
             "/api/owner/business-studio/providers/capabilities",
             "/api/owner/business-studio/providers/capabilities/approve",
-            "/api/owner/business-studio/providers/revoke"}:
+            "/api/owner/business-studio/providers/revoke",
+            "/api/owner/finance/cash-flow/forecast",
+            "/api/owner/finance/chart-templates","/api/owner/finance/chart-templates/approve",
+            "/api/owner/finance/period-close","/api/owner/finance/period-close/approve",
+            "/api/owner/finance/accounting-controls/chart-apply",
+            "/api/owner/finance/accounting-controls/opening-balances",
+            "/api/owner/finance/accounting-controls/opening-balances/approve",
+            "/api/owner/finance/accounting-controls/period-locks",
+            "/api/owner/economy/policies",
+            "/api/owner/business-studio/jobs",
+            "/api/owner/academy/artifact-review-grants",
+            "/api/owner/academy/artifact-review-grants/revoke",
+            "/api/owner/resource-budgets/reconcile",
+            "/api/owner/resource-budgets/alert-policy"}:
             self._send(405,"Mutation is not exposed","text/plain; charset=utf-8"); return
         try: token=self._owner_token()
         except PermissionError:
