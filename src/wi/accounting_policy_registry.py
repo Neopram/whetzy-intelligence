@@ -122,3 +122,18 @@ class AccountingPolicyRegistry:
    db.row_factory=sqlite3.Row
    rows=db.execute("SELECT policy_id,entity_key,version,jurisdiction_code,fiscal_year_start,accounting_basis,functional_currency,reporting_currency,status,created_at,updated_at FROM accounting_entity_policies ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()
   return [dict(x)|{"statutory_accounting":"NOT_CERTIFIED","tax_treatment":"UNASSESSED","posting_enabled":False} for x in rows]
+
+  def get_policy(self,*,owner_session,policy_id):
+   """Return one policy's non-secret projection to the authenticated Owner."""
+   self._owner(owner_session)
+   policy_id=_ref(policy_id,"Accounting policy ID",160)
+   with sqlite3.connect(self.database) as db:
+    db.row_factory=sqlite3.Row
+    row=db.execute("""SELECT policy_id,entity_key,version,legal_entity_evidence_ref,
+     jurisdiction_code,fiscal_year_start,accounting_basis,functional_currency,
+     reporting_currency,accountant_review_ref,tax_adviser_review_ref,status,
+     created_at,updated_at FROM accounting_entity_policies WHERE policy_id=?""",
+     (policy_id,)).fetchone()
+   if row is None: raise AccountingPolicyError("Unknown accounting policy")
+   return dict(row)|{"statutory_accounting":"NOT_CERTIFIED",
+    "tax_treatment":"UNASSESSED","posting_enabled":False,"tax_filing":"DISABLED"}
