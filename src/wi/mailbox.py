@@ -377,7 +377,7 @@ class AgentMailbox:
         else:
             raise MailboxError("Legacy plaintext message is quarantined pending encrypted migration")
         result.pop("payload_encrypted", None)
-        result.pop("payload_erased_at", None)
+        # Erasure timestamp is non-sensitive audit metadata and remains visible.
         return result
 
     def claim_next(self, *, recipient_token: str, lease_seconds: int = 120) -> dict[str, Any] | None:
