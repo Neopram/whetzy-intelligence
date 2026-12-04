@@ -105,7 +105,7 @@ class AgentMemoryIndexTests(unittest.TestCase):
         with self.assertRaises(AgentMemoryDenied):
             self.memory.index_context(owner_token=self.owner_token, memory_id="scope-mismatch",
                 memory_type="SEMANTIC", author_agent_id="agent-a", department="finance",
-                compartment="PUBLIC", context_ref="ctx:memory-a")
+                compartment="PUBLIC", context_ref="ctx:memory-a", claim_kind="FACT")
 
     def test_owner_session_is_required_for_index_and_review(self):
         with self.assertRaises(AgentMemoryDenied):
@@ -319,7 +319,7 @@ class AgentMemoryIndexTests(unittest.TestCase):
             content="A corrected research lesson")
         self.memory.index_context(owner_token=self.owner_token, memory_id="memory-b",
             memory_type="SEMANTIC", author_agent_id="agent-a", department="research",
-            compartment="PUBLIC", context_ref="ctx:memory-b", confidence=.9,
+            compartment="PUBLIC", context_ref="ctx:memory-b", confidence=.9, claim_kind="FACT",
             supersedes_memory_id="memory-a")
         self.memory.review(owner_token=self.owner_token, memory_id="memory-b",
             decision="APPROVE", reason_ref="owner-review:new")
