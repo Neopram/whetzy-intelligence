@@ -11,12 +11,37 @@ from wi.venture_asset_intake import VentureAssetIntake, VentureAssetIntakeError
 
 
 class FakeOwnerSessions:
-    def verify(self, token):
+    def __init__(self, database):
+        self.database = str(Path(database).resolve())
+
+    def verify(self, token, *, _connection=None):
+        if _connection is None or not _connection.in_transaction:
+            raise AssertionError("Owner session must be verified inside the venture transaction")
         if token == "valid-owner":
             return SimpleNamespace(owner_id="FGT")
         if token == "other-owner":
             return SimpleNamespace(owner_id="intruder")
         raise PermissionError("invalid owner session")
+
+
+class FakeGovernance:
+    def require_owner_ratified_resolution(self, *, owner_token, docket_id,
+                                          required_evidence_refs=None, _connection=None):
+        if _connection is None or not _connection.in_transaction:
+            raise AssertionError("Governance proof must be checked in the consuming transaction")
+        expected = {
+            "docket-owner": {"venture:v1", "venture-stage:OWNER_DECISION",
+                             "venture-decision-evidence:audit:independent"},
+            "docket-pilot": {"venture:v1", "venture-stage:APPROVED_PILOT",
+                             "venture-decision-evidence:approval:owner"},
+        }
+        refs = set(required_evidence_refs or [])
+        if owner_token != "valid-owner" or expected.get(docket_id) != refs:
+            raise PermissionError("Missing or incorrectly bound Owner ratification")
+        digest = "a" * 64 if docket_id == "docket-owner" else "b" * 64
+        return {"docket_id": docket_id, "decision_digest": digest,
+                "owner_decision": "RATIFY", "resolution_status": "RATIFIED",
+                "bound_evidence_refs": sorted(refs)}
 
 
 class VentureAssetIntakeTests(unittest.TestCase):
@@ -25,10 +50,13 @@ class VentureAssetIntakeTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         db = Path(self.temp.name) / "wi.sqlite3"
         ledger = EventLedger(db)
-        self.foundry = VentureFoundry(db, ledger, owner_id="FGT")
+        self.owner_sessions = FakeOwnerSessions(db)
+        self.governance = FakeGovernance()
+        self.foundry = VentureFoundry(db, ledger, owner_id="FGT",
+            owner_sessions=self.owner_sessions, governance=self.governance)
         self.registry = AssetRegistry(db, owner_id="FGT")
         self.intake = VentureAssetIntake(foundry=self.foundry, registry=self.registry,
-            owner_sessions=FakeOwnerSessions(), owner_id="FGT")
+            owner_sessions=self.owner_sessions, owner_id="FGT")
         self.foundry.propose(venture_id="v1", title="Tool", problem_statement="Problem",
             evidence_refs=["research:1"], cost_ceiling_eur=0, created_by="agent")
         self.foundry.transition("v1", "EVIDENCE_DOSSIER", actor_id="agent")
@@ -40,9 +68,11 @@ class VentureAssetIntakeTests(unittest.TestCase):
             actor_id="engineer", cost_eur=0)
         self.foundry.transition("v1", "INDEPENDENT_REVIEW", actor_id="auditor")
         self.foundry.transition("v1", "OWNER_DECISION", actor_id="auditor",
-            evidence_ref="audit:independent")
+            evidence_ref="audit:independent", governance_docket_id="docket-owner",
+            owner_token="valid-owner")
         self.foundry.transition("v1", "APPROVED_PILOT", actor_id="FGT",
-            evidence_ref="approval:owner")
+            evidence_ref="approval:owner", governance_docket_id="docket-pilot",
+            owner_token="valid-owner")
 
     def register(self, token="valid-owner"):
         return self.intake.register_approved_venture(owner_session=token, venture_id="v1",
