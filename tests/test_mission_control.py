@@ -318,7 +318,8 @@ class MissionControlHttpTests(unittest.TestCase):
         self.venture_intake = VentureAssetIntake(foundry=self.venture_foundry,
             registry=self.asset_registry,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
         self.venture_studio = VentureStudioService(foundry=self.venture_foundry,
-            asset_intake=self.venture_intake,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
+            asset_intake=self.venture_intake,owner_sessions=self.memory_owner_sessions,
+            governance=self.institutional_governance,owner_id='FGT')
         self.customer_success = CustomerSuccessService(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,owner_id='FGT')
         self.external_provider_registry = ExternalProviderRegistry(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,owner_id='FGT')
         self.marketplace_job_contracts = MarketplaceJobContracts(self.database,owner_sessions=self.memory_owner_sessions,provider_registry=self.external_provider_registry,owner_id='FGT')
