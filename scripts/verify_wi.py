@@ -234,6 +234,9 @@ def main() -> int:
     stages.append(_inventory("wi_release_contract_audit.py",
                              "Release JSON Schema references, acceptance IDs, route and UI asset contracts",
                              ("errors",)))
+    stages.append(_inventory("wi_closure_manifest.py",
+                             "Technical closure workstream registry and dependency DAG",
+                             ("errors",)))
 
     env = os.environ.copy()
     src_path = str(ROOT / "src")
@@ -281,6 +284,8 @@ def main() -> int:
         "Read-only repository inventory", "Read-only scheduler/task_queue call graph",
         "Institutional roster, Academy and venture staffing integrity",
         "Release JSON Schema references, acceptance IDs, route and UI asset contracts",
+        "Technical closure workstream registry and dependency DAG",
+        "Repository identity and worktree unchanged during verification",
         "Complete Python unit and HTTP contract test discovery",
     }
     core_ok = all(item["status"] == "PASS" for item in stages if item["name"] in core_names)
