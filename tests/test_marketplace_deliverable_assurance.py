@@ -7,8 +7,10 @@ from wi.marketplace_job_contracts import MarketplaceJobContracts
 from wi.marketplace_deliverable_assurance import MarketplaceDeliverableAssurance,MarketplaceAssuranceError
 
 class Owner:
- def verify(self,t):
+ def verify(self,t,*,_connection=None):
   if t!="owner": raise PermissionError()
+  if _connection is not None and not _connection.in_transaction:
+   raise AssertionError("Owner proof must remain inside the consuming transaction")
   return SimpleNamespace(owner_id="FGT")
 class Runtime:
  def verify(self,t):
