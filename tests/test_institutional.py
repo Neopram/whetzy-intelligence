@@ -342,13 +342,10 @@ class DecisionJournalTests(unittest.TestCase):
         journal = DecisionJournal(
             self.db, self.ledger, owner_id="owner", runtime_sessions=canonical
         )
-        attacker = SessionAuthority(
-            b"q" * 32,
-            [AgentPrincipal(agent_id="research-agent", runtime_version="runtime-v1",
-                            departments=("CORE",), skills=("research",))],
-            self.db, ttl_seconds=300,
-        )
-        attacker_token = attacker.issue("research-agent")
+        # A distinct wrapper over the same verifier proves that object identity,
+        # not merely database-path equality, is required by the canonical host.
+        attacker = SimpleNamespace(database=self.db, verify=canonical.verify)
+        attacker_token = canonical_token
         with self.assertRaisesRegex(PermissionError, "canonical RuntimeHost"):
             journal.create_authenticated(
                 decision_id="d-authority-substitution", question="Must be denied",
