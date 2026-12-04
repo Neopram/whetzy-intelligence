@@ -466,7 +466,7 @@ class MissionControlHttpTests(unittest.TestCase):
                 review_case_id="assessment-http-01")
 
     def test_owner_governance_docket_api_is_fgt_only_and_reads_real_records(self):
-        body_id=self.institutional_governance.list_bodies()[0]["body_id"]
+        body_id=self.institutional_governance.list_bodies(owner_token=self.owner_token)[0]["body_id"]
         self.institutional_governance.appoint_seat(
             owner_token=self.memory_owner_token,seat_id="http-governance-chair",
             body_id=body_id,agent_id="mission-orchestrator",seat_type="chair",
@@ -499,7 +499,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(agent_denied.exception.code,403)
 
     def test_governance_lifecycle_is_session_bound_and_fgt_ratified_over_http(self):
-        body_id=self.institutional_governance.list_bodies()[0]["body_id"]
+        body_id=self.institutional_governance.list_bodies(owner_token=self.owner_token)[0]["body_id"]
 
         appointments=[
             ("http-gov-author","mission-orchestrator","member"),
