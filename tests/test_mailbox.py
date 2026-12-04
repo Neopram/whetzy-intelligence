@@ -274,7 +274,7 @@ class AgentMailboxTests(unittest.TestCase):
                        (message['message_id'],))
         future = datetime.now(timezone.utc) + timedelta(days=8)
         self.assertEqual(self.mailbox.retention_sweep_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token,now=future), 1)
-        self.assertEqual(self.mailbox.retention_sweep(now=future), 0)
+        self.assertEqual(self.mailbox.retention_sweep_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token,now=future), 0)
         with sqlite3.connect(self.database) as db:
             subject, body, erased = db.execute(
                 'SELECT subject,body,payload_erased_at FROM agent_messages WHERE message_id=?',
