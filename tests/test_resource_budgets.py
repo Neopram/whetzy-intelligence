@@ -54,14 +54,14 @@ class ResourceBudgetTests(unittest.TestCase):
         self.ledger = EventLedger(self.db)
         self.budgets = ResourceBudgetLedger(self.db, self.ledger, owner_id="FGT")
         self.scopes = {"provider":"local-model", "task_id":"task-1",
-                       "agent":"agent-1", "department":"research"}
+                       "agent_id":"agent-1", "department":"research"}
 
     def tearDown(self):
         self.tmp.cleanup()
 
     def configure(self, limit=100, period="2026-11-24"):
         for dimension, scope_id in self.scopes.items():
-            dimension = "task" if dimension == "task_id" else dimension
+            dimension = {"task_id": "task", "agent_id": "agent"}.get(dimension, dimension)
             self.budgets.set_limit(owner_id="FGT", dimension=dimension,
                 scope_id=scope_id, period=period, max_units=limit)
 
