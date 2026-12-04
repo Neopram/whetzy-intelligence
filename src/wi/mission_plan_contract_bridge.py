@@ -180,7 +180,7 @@ class JarvisMissionPlanBridge:
             "contract_digest": contract["contract_digest"],
             "plan": plan_result,
             "plan_digest": plan_result["plan_digest"],
-            "task_count": len(plan["tasks"]),
+            "task_count": len(plan.tasks),
             "execution_order": list(plan.execution_order),
             "mission_persisted": True,
             "dispatch_permitted": False,
