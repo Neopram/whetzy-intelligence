@@ -43,7 +43,7 @@ class RuntimeTests(unittest.TestCase):
             "observed_at":observed_at,"benchmark_observed_at":observed_at,
             "benchmark_evidence_ref":"https://synthetic.example/benchmark","benchmark_evidence_sha256":evidence_hash,
             "context_window":8192,"allowed_data_classes":["PUBLIC"],
-            "capabilities":["reasoning"],"benchmark_version":"test:1","benchmarks":{"research":{"quality":.9,"reliability":.9,"latency_score":.9}}}]}))
+            "capabilities":["reasoning"],"benchmark_version":"test:1","benchmarks":{"research":{"quality":.9,"reliability":.9,"latency_score":.9},"general":{"quality":.9,"reliability":.9,"latency_score":.9}}}]}))
         self.sessions=SessionAuthority(b"x"*32,[AgentPrincipal("researcher","test:1",("research",),("research",),True,"C2",("RESEARCH",)),
             AgentPrincipal("auditor","audit:1",("research",),("audit","independent-review"),True,"C2",("RESEARCH",))],database=self.db)
         with sqlite3.connect(self.db) as db:
