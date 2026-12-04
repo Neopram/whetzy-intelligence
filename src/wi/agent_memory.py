@@ -153,12 +153,17 @@ class AgentMemoryIndex:
         event_artifact_hash=payload.get("artifact_hash")
         if not isinstance(run_id,str) or not run_id or not isinstance(event_artifact_hash,str):
             raise AgentMemoryDenied("Runtime result event lacks run/artifact identity")
-        with sqlite3.connect(self.database) as db:
-            mission=db.execute("SELECT department FROM missions WHERE mission_id=?",(mission_id,)).fetchone()
-            task=db.execute("""SELECT mission_id,department,assigned_agent_id,status
-                FROM task_queue WHERE task_id=?""",(task_id,)).fetchone()
-            run=db.execute("""SELECT task_id,agent_id,status,artifact_ref,artifact_hash
-                FROM runtime_runs WHERE run_id=?""",(run_id,)).fetchone()
+        try:
+            with sqlite3.connect(self.database) as db:
+                mission=db.execute("SELECT department FROM missions WHERE mission_id=?",(mission_id,)).fetchone()
+                task=db.execute("""SELECT mission_id,department,assigned_agent_id,status
+                    FROM task_queue WHERE task_id=?""",(task_id,)).fetchone()
+                run=db.execute("""SELECT task_id,agent_id,status,artifact_ref,artifact_hash
+                    FROM runtime_runs WHERE run_id=?""",(run_id,)).fetchone()
+        except sqlite3.Error as exc:
+            # Missing/corrupt canonical runtime tables are missing provenance,
+            # never a reason to admit a claimed runtime artifact.
+            raise AgentMemoryDenied("Canonical runtime result provenance is unavailable") from exc
         if mission is None or mission[0]!=department:
             raise AgentMemoryDenied("Runtime result mission does not exist in the event department")
         if task is None or task[0]!=mission_id or task[1]!=department or task[2]!=author_agent_id:
