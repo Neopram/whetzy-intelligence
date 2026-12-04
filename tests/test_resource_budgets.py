@@ -807,5 +807,35 @@ class ResourceBudgetTests(unittest.TestCase):
                 owner_session=revoked,period="2026-11-24")
 
 
+    def test_owner_mutation_and_read_authorities_cannot_cross_database_boundaries(self):
+        from wi.owner_auth import OwnerSessionAuthority
+        other_db=Path(self.tmp.name)/"other-owner.sqlite3"
+        other=OwnerSessionAuthority(b"resource-budget-owner-auth-secret-32-bytes",
+            other_db,owner_id="FGT",ttl_seconds=300)
+        token=other.issue()
+        calls=[
+            lambda:self.budgets.set_limit_authenticated(owner_sessions=other,owner_session=token,
+                dimension="tool",scope_id="foreign",period="2026-11-25",max_units=10),
+            lambda:self.budgets.set_alert_policy_authenticated(owner_sessions=other,owner_session=token,
+                dimension="tool",scope_id="foreign",period="2026-11-25",
+                warning_percent=70,critical_percent=90),
+            lambda:self.budgets.record_provider_usage_evidence_authenticated(
+                owner_sessions=other,owner_session=token,evidence_id="foreign-evidence",
+                provider="local-model",model_id="model-v1",evidence_ref="provider-export:foreign",
+                evidence_sha256="f"*64,estimated_input_tokens=1,estimated_output_tokens=1,
+                reported_input_tokens=1,reported_output_tokens=1,observed_at="2026-11-25T10:00:00Z"),
+            lambda:self.budgets.summary_authenticated(owner_sessions=other,owner_session=token),
+            lambda:self.budgets.list_outstanding_authenticated(owner_sessions=other,owner_session=token),
+            lambda:self.budgets.evaluate_alerts_authenticated(owner_sessions=other,owner_session=token,
+                period="2026-11-25"),
+            lambda:self.budgets.reconcile_reservation_authenticated(owner_sessions=other,
+                owner_session=token,reservation_type="PRIMARY",request_id="foreign",
+                disposition="RELEASE_CONFIRMED_UNUSED",evidence_ref="incident:foreign"),
+        ]
+        for invoke in calls:
+            with self.subTest(call=invoke),self.assertRaisesRegex(ValueError,"share one database"):
+                invoke()
+
+
 if __name__ == "__main__":
     unittest.main()
