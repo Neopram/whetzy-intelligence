@@ -1841,7 +1841,7 @@ class MissionControlHttpTests(unittest.TestCase):
                 "display_label":"Candidate","legal_entity_ref":"legal:1","accountable_person_ref":"person:1",
                 "jurisdiction_code":"GR","legal_status_ref":"legal:2","tax_status_ref":"tax:1",
                 "terms_acceptance_ref":"terms:1","privacy_review_ref":"privacy:1","data_processing_role":"NONE"
-            })
+            },token="")
         self.assertEqual(unauthenticated.exception.code,401)
         with self.request_json("/api/owner/business-studio/providers",{
             "display_label":"Candidate","legal_entity_ref":"legal:1","accountable_person_ref":"person:1",
