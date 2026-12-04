@@ -2,7 +2,7 @@ name: WI Core and Headquarters CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 'audit/**']
   push:
     branches: [main, 'execution/**']
   workflow_dispatch:
