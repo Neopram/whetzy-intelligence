@@ -19,7 +19,7 @@ RISK_PATTERNS = {
     "RETURN_PROMISE": re.compile(r"\b(guaranteed?\s+(?:profit|return)|risk[- ]free|稳赚|rentabilidad garantizada)\b", re.I),
     "PRICE_PREDICTION": re.compile(r"\b(will\s+(?:moon|double|10x|increase)|price\s+target|guaranteed\s+price)\b", re.I),
     "URGENCY_PRESSURE": re.compile(r"\b(last chance|buy now|limited time|don't miss out|act now)\b", re.I),
-    "SOLICITATION": re.compile(r"\b(invest now|send funds|subscribe now|purchase tokens|presale|public sale)\b", re.I),
+    "SOLICITATION": re.compile(r"\b(invest now|buy now|buy tokens?|send funds|subscribe now|purchase tokens?|presale|public sale)\b", re.I),
     "UNVERIFIED_ENDORSEMENT": re.compile(r"\b(approved by regulators|regulator[- ]approved|audited and safe|fully compliant)\b", re.I),
 }
 
