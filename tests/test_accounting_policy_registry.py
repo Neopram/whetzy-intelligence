@@ -53,4 +53,17 @@ class AccountingPolicyTests(unittest.TestCase):
   with sqlite3.connect(self.db) as db:
    with self.assertRaises(sqlite3.IntegrityError):
     db.execute("UPDATE accounting_entity_policies SET reporting_currency='USD' WHERE policy_id=?",(p["policy_id"],))
+ def test_owner_can_read_exact_policy_without_enabling_posting(self):
+  p=self.create()
+  result=self.s.get_policy(owner_session="owner",policy_id=p["policy_id"])
+  self.assertEqual(p["policy_id"],result["policy_id"])
+  self.assertEqual("WI_OPERATING",result["entity_key"])
+  self.assertFalse(result["posting_enabled"])
+  self.assertEqual("NOT_CERTIFIED",result["statutory_accounting"])
+ def test_policy_lookup_rejects_invalid_owner_and_unknown_id(self):
+  p=self.create()
+  with self.assertRaises(PermissionError):
+   self.s.get_policy(owner_session="attacker",policy_id=p["policy_id"])
+  with self.assertRaises(AccountingPolicyError):
+   self.s.get_policy(owner_session="owner",policy_id="missing-policy")
 if __name__=="__main__": unittest.main()
