@@ -8,6 +8,7 @@ the verifier never downloads dependencies or browsers automatically.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import platform
@@ -46,14 +47,44 @@ def _git_snapshot() -> dict[str, Any]:
     git = shutil.which("git")
     if not git:
         return {"available": False, "sha": None, "branch": None, "clean": False}
-    sha_code, sha_output = _run([git, "rev-parse", "HEAD"])
-    branch_code, branch_output = _run([git, "branch", "--show-current"])
-    status_code, status_output = _run([git, "status", "--porcelain"])
+    sha_code, sha_output = _run([git, "rev-parse", "HEAD"], echo=False)
+    branch_code, branch_output = _run([git, "branch", "--show-current"], echo=False)
+    status_code, status_output = _run(
+        [git, "status", "--porcelain=v2", "--untracked-files=all"], echo=False
+    )
+    status_digest = (
+        hashlib.sha256(status_output.encode("utf-8")).hexdigest()
+        if status_code == 0 else None
+    )
     return {
         "available": True,
         "sha": sha_output.strip() if sha_code == 0 else None,
         "branch": branch_output.strip() if branch_code == 0 else None,
         "clean": status_code == 0 and not status_output.strip(),
+        "status_sha256": status_digest,
+    }
+
+
+def _git_snapshot_integrity(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
+    """Prove that verification did not change the checked-out commit or worktree state."""
+    available = before.get("available") is True and after.get("available") is True
+    same_sha = bool(before.get("sha")) and before.get("sha") == after.get("sha")
+    same_branch = before.get("branch") == after.get("branch")
+    before_status = before.get("status_sha256")
+    after_status = after.get("status_sha256")
+    same_worktree = bool(before_status) and before_status == after_status
+    return {
+        "available": available,
+        "same_sha": same_sha,
+        "same_branch": same_branch,
+        "same_worktree": same_worktree,
+        "before_sha": before.get("sha"),
+        "after_sha": after.get("sha"),
+        "before_branch": before.get("branch"),
+        "after_branch": after.get("branch"),
+        "before_clean": before.get("clean"),
+        "after_clean": after.get("clean"),
+        "ok": available and same_sha and same_branch and same_worktree,
     }
 
 
@@ -232,9 +263,18 @@ def main() -> int:
         stages.append(_stage("Playwright browser E2E", "NOT_CONFIGURED",
                              reason=e2e_reason))
 
+    git_after = _git_snapshot()
+    git_integrity = _git_snapshot_integrity(git, git_after)
+    stages.append(_stage(
+        "Repository identity and worktree unchanged during verification",
+        "PASS" if git_integrity["ok"] else "FAIL",
+        **git_integrity,
+    ))
+
     core_names = {
         "Environment: Python 3.12+", "Environment: Node.js 20+",
-        "Git exact-SHA snapshot", "Compile all Python source and tests",
+        "Git exact-SHA snapshot", "Repository identity and worktree unchanged during verification",
+        "Compile all Python source and tests",
         "Validate all versioned config JSON", "Headquarters JavaScript syntax",
         "Isometric Headquarters JavaScript syntax", "Founder wealth workspace JavaScript syntax",
         "Isometric renderer projection contract",
@@ -260,6 +300,8 @@ def main() -> int:
         "repository": "Neopram/whetzy-intelligence",
         "root": str(ROOT),
         "git": git,
+        "git_after": git_after,
+        "verification_integrity": git_integrity,
         "environment": {
             "python": python_version,
             "node": node_version,
