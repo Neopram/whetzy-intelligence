@@ -105,6 +105,10 @@ class ResourceBudgetLedger:
     def set_limit_authenticated(self, *, owner_sessions: Any, owner_session: str,
                                  dimension: str, scope_id: str, period: str,
                                  max_units: int) -> dict[str, Any]:
+        if owner_sessions is None or not callable(getattr(owner_sessions, "verify", None)):
+            raise PermissionError("Trusted OwnerSessionAuthority is required")
+        if Path(owner_sessions.database).resolve() != Path(self.database).resolve():
+            raise ValueError("OwnerSessionAuthority and resource budgets must share one database")
         return self.set_limit(owner_id=self.owner_id,dimension=dimension,scope_id=scope_id,
             period=period,max_units=max_units,_owner_sessions=owner_sessions,
             _owner_session=owner_session)
@@ -364,6 +368,10 @@ class ResourceBudgetLedger:
     def set_alert_policy_authenticated(self, *, owner_sessions: Any, owner_session: str,
                                        dimension: str, scope_id: str, period: str,
                                        warning_percent: int, critical_percent: int) -> dict[str, Any]:
+        if owner_sessions is None or not callable(getattr(owner_sessions, "verify", None)):
+            raise PermissionError("Trusted OwnerSessionAuthority is required")
+        if Path(owner_sessions.database).resolve() != Path(self.database).resolve():
+            raise ValueError("OwnerSessionAuthority and resource budgets must share one database")
         return self.set_alert_policy(owner_id=self.owner_id,dimension=dimension,scope_id=scope_id,
             period=period,warning_percent=warning_percent,critical_percent=critical_percent,
             _owner_sessions=owner_sessions,_owner_session=owner_session)
@@ -466,6 +474,10 @@ class ResourceBudgetLedger:
             evidence_ref: str, evidence_sha256: str, estimated_input_tokens: int,
             estimated_output_tokens: int, reported_input_tokens: int,
             reported_output_tokens: int, observed_at: str) -> dict[str, Any]:
+        if owner_sessions is None or not callable(getattr(owner_sessions, "verify", None)):
+            raise PermissionError("Trusted OwnerSessionAuthority is required")
+        if Path(owner_sessions.database).resolve() != Path(self.database).resolve():
+            raise ValueError("OwnerSessionAuthority and resource budgets must share one database")
         return self.record_provider_usage_evidence(owner_id=self.owner_id,
             evidence_id=evidence_id,provider=provider,model_id=model_id,
             evidence_ref=evidence_ref,evidence_sha256=evidence_sha256,
@@ -673,6 +685,10 @@ class ResourceBudgetLedger:
                                             disposition: str, evidence_ref: str,
                                             accounted_units: int | None = None) -> dict[str, Any]:
         """Resolve a reservation with Owner verification bound to its write transaction."""
+        if owner_sessions is None or not callable(getattr(owner_sessions, "verify", None)):
+            raise PermissionError("Trusted OwnerSessionAuthority is required")
+        if Path(owner_sessions.database).resolve() != Path(self.database).resolve():
+            raise ValueError("OwnerSessionAuthority and resource budgets must share one database")
         return self.reconcile_reservation(owner_id=self.owner_id,
             reservation_type=reservation_type,request_id=request_id,
             disposition=disposition,evidence_ref=evidence_ref,
