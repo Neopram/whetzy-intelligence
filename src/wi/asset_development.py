@@ -47,6 +47,12 @@ class AssetDevelopmentEngine:
             raise ValueError(
                 "AssetDevelopmentEngine and OwnerSessionAuthority must share one canonical SQLite database"
             )
+        registry_database = getattr(registry, "database", None)
+        if (registry_database is None
+                or Path(registry_database).resolve() != Path(self.database).resolve()):
+            raise ValueError(
+                "AssetDevelopmentEngine and AssetRegistry must share one canonical SQLite database"
+            )
         self.registry = registry
         self.owner_sessions = owner_sessions
         self.owner_id = owner_id
