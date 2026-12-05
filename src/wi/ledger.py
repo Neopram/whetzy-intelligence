@@ -109,6 +109,12 @@ class EventLedger:
                 ledger_event_id INTEGER NOT NULL UNIQUE REFERENCES ledger_events(event_id),
                 recorded_at TEXT NOT NULL
             )""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS prevent_communication_idempotency_update
+                BEFORE UPDATE ON communication_event_idempotency
+                BEGIN SELECT RAISE(ABORT, 'communication idempotency records are immutable'); END""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS prevent_communication_idempotency_delete
+                BEFORE DELETE ON communication_event_idempotency
+                BEGIN SELECT RAISE(ABORT, 'communication idempotency records are immutable'); END""")
 
     def append_in_transaction(self, db: sqlite3.Connection, *, actor_id: str, actor_version: str,
                               domain: str, event_type: str, aggregate_id: str,
