@@ -183,9 +183,9 @@ class AccountingControlService:
         with sqlite3.connect(self.database) as db:
             db.execute("BEGIN IMMEDIATE")
             self._owner(owner_session,_connection=db)
-            template=db.execute("""SELECT policy_id,accounts_json FROM accounting_chart_templates
+            template=db.execute("""SELECT policy_id,accounts_json,status FROM accounting_chart_templates
                 WHERE template_id=?""",(template_id,)).fetchone()
-            if not template or template[0]!=policy_id:
+            if not template or template[0]!=policy_id or template[2]!="APPROVED_TEMPLATE_NOT_APPLIED":
                 raise AccountingControlError("Opening balances require the canonical approved chart template")
             applied=db.execute("SELECT 1 FROM accounting_applied_charts WHERE template_id=? AND policy_id=?",
                                (template_id,policy_id)).fetchone()
@@ -260,6 +260,16 @@ class AccountingControlService:
                 raise AccountingControlError("Independent positive review is required")
             if row[9] is None:
                 raise AccountingControlError("Independent reviewer identity is missing")
+            template=db.execute("SELECT policy_id,status FROM accounting_chart_templates WHERE template_id=?",
+                                (row[1],)).fetchone()
+            policy=db.execute("SELECT entity_key,status FROM accounting_entity_policies WHERE policy_id=?",
+                              (row[0],)).fetchone()
+            applied=db.execute("SELECT 1 FROM accounting_applied_charts WHERE template_id=? AND policy_id=?",
+                               (row[1],row[0])).fetchone()
+            if (not template or template[0]!=row[0] or template[1]!="APPROVED_TEMPLATE_NOT_APPLIED"
+                    or not policy or policy[0]!="WI_OPERATING"
+                    or policy[1]!="APPROVED_FOR_INTERNAL_BOOKKEEPING_ONLY" or not applied):
+                raise AccountingControlError("Approved policy and applied chart must remain current before posting")
             lock=db.execute("SELECT status FROM accounting_period_locks WHERE period=?",
                             (row[2][:7],)).fetchone()
             if lock and lock[0]=="CLOSED":
