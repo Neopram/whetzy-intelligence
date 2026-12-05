@@ -36,14 +36,19 @@ class VentureFoundry:
         return db
 
     def __init__(self, database: str | Path, ledger: EventLedger, *, owner_id: str,
-                 owner_sessions: Any = None, governance: Any = None):
+                 owner_sessions: Any = None, runtime_sessions: Any = None, governance: Any = None):
         self.database = str(Path(database).resolve())
         if Path(ledger.database).resolve() != Path(self.database).resolve():
             raise ValueError("VentureFoundry and EventLedger must share one database")
         if owner_sessions is not None and Path(owner_sessions.database).resolve() != Path(self.database).resolve():
             raise ValueError("VentureFoundry and OwnerSessionAuthority must share one database")
+        if runtime_sessions is None or not callable(getattr(runtime_sessions, "verify", None)):
+            raise ValueError("VentureFoundry requires a trusted Runtime SessionAuthority")
+        if Path(runtime_sessions.database).resolve() != Path(self.database).resolve():
+            raise ValueError("VentureFoundry and RuntimeSessionAuthority must share one database")
         if governance is not None and Path(governance.database).resolve() != Path(self.database).resolve():
             raise ValueError("VentureFoundry and InstitutionalGovernance must share one database")
+        self.runtime_sessions = runtime_sessions
         self.ledger = ledger
         self.owner_id = owner_id
         self.owner_sessions = owner_sessions
@@ -72,8 +77,22 @@ class VentureFoundry:
                 BEFORE DELETE ON venture_governance_decisions
                 BEGIN SELECT RAISE(ABORT,'venture governance decision proofs are append-only'); END""")
 
+    def _agent(self, token: str, actor_id: str, *, _connection: sqlite3.Connection) -> str:
+        if not isinstance(_connection, sqlite3.Connection) or not _connection.in_transaction:
+            raise PermissionError("Venture agent authorization requires the active write transaction")
+        if not isinstance(token, str) or not token:
+            raise PermissionError("A signed runtime agent session is required")
+        try:
+            _, principal = self.runtime_sessions.verify(token, _connection=_connection)
+        except Exception as exc:
+            raise PermissionError("Invalid, expired, revoked or unknown venture agent session") from exc
+        if not getattr(principal, "enabled", False) or principal.agent_id != actor_id:
+            raise PermissionError("Venture actor must match the enabled authenticated runtime principal")
+        return principal.agent_id
+
     def propose(self, *, venture_id: str, title: str, problem_statement: str,
-                evidence_refs: list[str], cost_ceiling_eur: float, created_by: str) -> dict[str, Any]:
+                evidence_refs: list[str], cost_ceiling_eur: float, created_by: str,
+                agent_token: str) -> dict[str, Any]:
         """Register a problem thesis with evidence and an explicit zero-budget ceiling."""
         fields = (venture_id, title, problem_statement, created_by)
         if any(not isinstance(value, str) or not value.strip() for value in fields):
@@ -85,6 +104,7 @@ class VentureFoundry:
         now = utc_now()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            self._agent(agent_token, created_by, _connection=db)
             db.execute("""INSERT INTO ventures
                 (venture_id,title,problem_statement,evidence_refs_json,validation_plan,prototype_ref,
                  audit_ref,cost_ceiling_eur,stage,created_by,updated_at)
@@ -99,13 +119,15 @@ class VentureFoundry:
         return self.get(venture_id) | {"event_id": event.event_id}
 
     def attach_validation(self, *, venture_id: str, validation_plan: str,
-                          actor_id: str, evidence_refs: list[str]) -> dict[str, Any]:
+                          actor_id: str, agent_token: str,
+                          evidence_refs: list[str]) -> dict[str, Any]:
         """Attach a falsifiable, low-cost validation plan before prototype work."""
         if not isinstance(validation_plan, str) or not validation_plan.strip() or not evidence_refs:
             raise ValueError("Validation plan and evidence references are required")
         now = utc_now()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            self._agent(agent_token, actor_id, _connection=db)
             row = db.execute("SELECT stage FROM ventures WHERE venture_id=?", (venture_id,)).fetchone()
             if row is None:
                 raise KeyError(venture_id)
@@ -123,7 +145,7 @@ class VentureFoundry:
         return self.get(venture_id) | {"event_id": event.event_id}
 
     def attach_prototype(self, *, venture_id: str, prototype_ref: str,
-                         actor_id: str, cost_eur: float) -> dict[str, Any]:
+                         actor_id: str, agent_token: str, cost_eur: float) -> dict[str, Any]:
         """Record an isolated prototype artifact; reject any positive spend."""
         if not isinstance(prototype_ref, str) or not prototype_ref.strip():
             raise ValueError("A prototype reference is required")
@@ -132,6 +154,7 @@ class VentureFoundry:
         now = utc_now()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            self._agent(agent_token, actor_id, _connection=db)
             row = db.execute("SELECT stage FROM ventures WHERE venture_id=?", (venture_id,)).fetchone()
             if row is None:
                 raise KeyError(venture_id)
