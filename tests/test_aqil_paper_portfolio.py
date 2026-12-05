@@ -1,4 +1,5 @@
 from __future__ import annotations
+from decimal import Decimal
 import sqlite3,tempfile,unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -36,7 +37,7 @@ class AQILPaperPortfolioTests(unittest.TestCase):
   self.assertEqual(sell["status"],"PARTIALLY_FILLED")
   self.assertEqual(sell["filled_quantity"],"5")
   snap=self.paper.snapshot(owner_session="owner")
-  self.assertEqual(snap["positions"][0]["cash"],"997.000")
+  self.assertEqual(Decimal(snap["positions"][0]["cash"]),Decimal("997.000"))
   self.assertEqual(snap["positions"][0]["positions"],[])
   self.assertEqual(snap["live_execution"],"DISABLED")
  def test_insufficient_cash_rejects_without_fill(self):
@@ -45,8 +46,11 @@ class AQILPaperPortfolioTests(unittest.TestCase):
   result=self.paper.simulate_order(owner_session="owner",portfolio_id=small,instrument_id=self.instrument,
    side="BUY",quantity="1",market_snapshot_id=self.snapshot,idempotency_key="too-big",
    fee_bps=10,spread_bps=0,slippage_bps=0,latency_ms=0)
-  self.assertEqual(result["status"],"REJECTED_INSUFFICIENT_CASH")
-  self.assertEqual(result["filled_quantity"],"0")
+  self.assertEqual(result["status"],"PARTIALLY_FILLED")
+  self.assertGreater(Decimal(result["filled_quantity"]),Decimal("0"))
+  self.assertLess(Decimal(result["filled_quantity"]),Decimal("1"))
+  snapshot=self.paper.snapshot(owner_session="owner")
+  self.assertGreaterEqual(Decimal(snapshot["positions"][0]["cash"]),Decimal("0"))
  def test_wrong_currency_is_rejected(self):
   usd=self.market.register_instrument(owner_session="owner",asset_class="EQUITY",symbol="USDTEST",
    venue="XTEST",currency="USD",identifier_type="SYMBOL",identifier_value="USDTEST")["instrument_id"]

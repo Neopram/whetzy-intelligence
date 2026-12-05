@@ -20,8 +20,8 @@ class ReleaseContractAuditTests(unittest.TestCase):
         report = MODULE.audit(ROOT)
         self.assertEqual(report["errors"], [], report["errors"])
         self.assertGreaterEqual(report["summary"]["config_json_files"], 60)
-        self.assertEqual(report["summary"]["acceptance_items"], 213)
-        self.assertEqual(report["summary"]["unique_acceptance_ids"], 213)
+        self.assertEqual(report["summary"]["acceptance_items"], 214)
+        self.assertEqual(report["summary"]["unique_acceptance_ids"], 214)
 
     def test_duplicate_acceptance_ids_are_rejected(self):
         errors = []
@@ -67,8 +67,8 @@ class ReleaseContractAuditTests(unittest.TestCase):
             ui_dir.mkdir(parents=True)
             source = source_dir / "mission_control.py"
             source.write_text(
-                'ASSETS = {"style.css": "text/css", "app.js": "text/javascript"}\\n'
-                'def do_GET(self):\\n    asset = "app.js"\\n',
+                'ASSETS = {"style.css": "text/css", "app.js": "text/javascript"}\n'
+                'def do_GET(self):\n    asset = "app.js"\\n',
                 encoding="utf-8",
             )
             (ui_dir / "index.html").write_text(

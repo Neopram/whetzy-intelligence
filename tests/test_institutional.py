@@ -313,7 +313,7 @@ class DecisionJournalTests(unittest.TestCase):
             b"s" * 32, [principal], other_db, ttl_seconds=300
         )
         token = sessions.issue("research-agent")
-        with self.assertRaisesRegex(ValueError, "share one database"):
+        with self.assertRaisesRegex(ValueError, "share one (?:SQLite )?database"):
             self.journal.create_authenticated(
                 decision_id="d-split", question="Must not persist",
                 options=["yes"], evidence_refs=[], assumptions={},
