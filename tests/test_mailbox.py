@@ -346,9 +346,12 @@ class AgentMailboxTests(unittest.TestCase):
 
 
     def test_owner_retention_preview_is_read_only_and_bounded(self):
-        sent=self.send("retention-preview")
+        from datetime import datetime, timezone
+        from unittest.mock import patch
+        with patch("wi.mailbox._utc_now",return_value=datetime(2020,1,1,tzinfo=timezone.utc)):
+            sent=self.send("retention-preview")
         with sqlite3.connect(self.database) as db:
-            db.execute("UPDATE agent_messages SET status='EXPIRED',expires_at='2020-01-01T00:00:00Z' WHERE message_id=?",
+            db.execute("UPDATE agent_messages SET status='EXPIRED' WHERE message_id=?",
                        (sent["message_id"],))
         from datetime import datetime, timezone
         preview=self.mailbox.retention_preview_authenticated(owner_sessions=self.owner_sessions,
@@ -435,11 +438,10 @@ class AgentMailboxTests(unittest.TestCase):
             self.mailbox.send(sender_token=self.tokens["researcher"],recipient_id="reviewer",
                 subject="Unknown task",body="No task record.",idempotency_key="unknown-task",
                 task_id="missing-task")
-        self._create_task("task-2")
         with self.assertRaises(RuntimeDenied):
             self.mailbox.send(sender_token=self.tokens["researcher"],recipient_id="finance",
                 subject="Out of scope",body="No finance task grant.",idempotency_key="wrong-recipient",
-                task_id="task-2")
+                task_id="task-existing")
 
 
     def test_reserved_task_correlation_cannot_be_forged_without_task_id(self):
@@ -450,9 +452,11 @@ class AgentMailboxTests(unittest.TestCase):
 
 
     def test_owner_mailbox_retention_and_oversight_are_transaction_authenticated(self):
-        from datetime import datetime,timezone,timedelta
-        message=self.send("owner-retention-auth",ttl_seconds=60)
-        expired_now=datetime.now(timezone.utc)+timedelta(seconds=61)
+        from datetime import datetime,timezone
+        from unittest.mock import patch
+        expired_now=datetime(2020,1,3,tzinfo=timezone.utc)
+        with patch("wi.mailbox._utc_now",return_value=datetime(2020,1,1,tzinfo=timezone.utc)):
+            message=self.send("owner-retention-auth")
         with sqlite3.connect(self.database) as db:
             db.execute("UPDATE agent_messages SET status='EXPIRED' WHERE message_id=?",
                 (message["message_id"],))

@@ -525,8 +525,8 @@ class OpportunityRegistryTests(unittest.TestCase):
         self.assertIsNone(self.journal.get("d-revoked")["outcome"])
 
     def test_opportunity_approval_verifies_owner_inside_write_transaction(self):
-        self.registry.transition("o1","UNDER_REVIEW",actor_id="owner",
-            owner_sessions=self.owner_sessions,owner_session=self.owner_token)
+        self.registry.transition("o1","UNDER_REVIEW",actor_id="owner")
+        self.registry.transition("o1","OWNER_REVIEW",actor_id="owner")
         original=self.owner_sessions.verify
         observed=[]
         def verify_in_transaction(value,*,_connection=None):
@@ -543,13 +543,13 @@ class OpportunityRegistryTests(unittest.TestCase):
 
     def test_revoked_owner_session_cannot_approve_opportunity(self):
         token=self.owner_sessions.issue()
-        self.registry.transition("o1","UNDER_REVIEW",actor_id="owner",
-            owner_sessions=self.owner_sessions,owner_session=token)
+        self.registry.transition("o1","UNDER_REVIEW",actor_id="owner")
+        self.registry.transition("o1","OWNER_REVIEW",actor_id="owner")
         self.owner_sessions.revoke(token)
         with self.assertRaises(PermissionError):
             self.registry.transition("o1","APPROVED",
                 owner_sessions=self.owner_sessions,owner_session=token)
-        self.assertEqual(self.registry.get("o1")["status"],"DISCOVERED")
+        self.assertEqual(self.registry.get("o1")["status"],"OWNER_REVIEW")
 
     def test_opportunity_approval_rejects_split_owner_database(self):
         other=Path(self.temp.name)/"other-opportunity-owner.sqlite3"
