@@ -45,6 +45,9 @@ jobs:
       - name: Validate schema-backed configuration instances
         run: python scripts/validate_config_schemas.py --pretty
 
+      - name: Inventory environment variable contracts
+        run: python scripts/wi_environment_contract_audit.py --pretty
+
       - name: Validate requirement-level traceability registry
         run: python scripts/wi_requirement_traceability.py --pretty
 
