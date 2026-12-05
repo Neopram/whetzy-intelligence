@@ -124,6 +124,31 @@ class SubscriptionOperations:
             if new is None: raise SubscriptionError("Invalid subscription state transition")
             db.execute("UPDATE commercial_subscriptions SET status=?,updated_at=? WHERE subscription_id=?",(new,_now(),row[0]))
         return {"subscription_id":row[0],"status":new,"duplicate":False}
+    def verify_owner_decisions(self) -> dict[str, Any]:
+        """Recompute every immutable Owner decision digest; report the first corrupt row."""
+        checked = 0
+        with self._connect() as db:
+            rows = db.execute("""SELECT decision_id,subscription_id,owner_id,decision_type,
+                evidence_ref,payload_sha256 FROM subscription_owner_decisions
+                ORDER BY created_at,decision_id""").fetchall()
+            for row in rows:
+                decision_id, subscription_id, owner_id, decision_type, evidence_ref, stored = row
+                if (not all(isinstance(value, str) and value.strip()
+                            for value in (decision_id, subscription_id, owner_id,
+                                          decision_type, evidence_ref, stored))
+                        or decision_type != "CANCEL_AT_PERIOD_END_REQUESTED"
+                        or len(stored) != 64):
+                    return {"valid": False, "checked": checked,
+                            "first_invalid_decision_id": decision_id}
+                payload = {"subscription_id": subscription_id, "owner_id": owner_id,
+                           "decision_type": decision_type, "evidence_ref": evidence_ref}
+                expected = hashlib.sha256(_json(payload).encode("utf-8")).hexdigest()
+                if not hashlib.compare_digest(expected, stored):
+                    return {"valid": False, "checked": checked,
+                            "first_invalid_decision_id": decision_id}
+                checked += 1
+        return {"valid": True, "checked": checked, "first_invalid_decision_id": None}
+
     def request_cancellation(self,*,owner_session:str,subscription_id:str,owner_decision_ref:str)->dict[str,Any]:
         """Records a cancellation request only; provider-side cancellation is not invoked."""
         if not isinstance(owner_decision_ref,str) or not owner_decision_ref.strip() or len(owner_decision_ref)>1000:
