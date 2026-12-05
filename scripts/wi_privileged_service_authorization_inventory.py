@@ -53,6 +53,8 @@ def inventory(root: Path) -> dict[str, Any]:
         "src/wi/governance.py": "CouncilGovernance",
         "src/wi/service_authorization.py": "build_service_authorizer",
         "src/wi/runtime_host.py": "build_runtime_host",
+        "src/wi/channel_governance.py": "ChannelGovernanceService",
+        "src/wi/asset_review.py": "AssetReviewService",
     }
     trees: dict[str, ast.Module] = {}
     errors: list[dict[str, str]] = []
