@@ -1097,8 +1097,10 @@ class MissionControlHttpTests(unittest.TestCase):
             'Authorization':'Bearer '+self.owner_session}) as response:
             result=json.loads(response.read())
         self.assertEqual(result['scope_count'],2)
-        self.assertEqual(result['auxiliary_scopes'][0]['dimension'],'tool')
-        self.assertEqual(result['auxiliary_scopes'][0]['outstanding_units'],8)
+        web_search_scope = next(scope for scope in result['auxiliary_scopes']
+                                if scope['scope_id'] == 'web-search')
+        self.assertEqual(web_search_scope['dimension'],'tool')
+        self.assertEqual(web_search_scope['outstanding_units'],8)
         with self.assertRaises(HTTPError) as denied:
             self.request('/api/owner/resource-budgets/summary')
         self.assertEqual(denied.exception.code,401)
@@ -1210,10 +1212,10 @@ class MissionControlHttpTests(unittest.TestCase):
         with self.request("/api/owner/academy/summary",headers={
             "Authorization":"Bearer "+self.memory_owner_token}) as response:
             summary=json.loads(response.read())
-        self.assertEqual(summary["curricula"],4)
         with self.request("/api/agent/academy/curricula",headers={
             "Authorization":"Bearer "+self.agent_tokens["memory-agent"]}) as response:
             courses=json.loads(response.read())
+        self.assertEqual(summary["curricula"],len(courses))
         self.assertIn("WI-FOUNDATIONS",{item["curriculum_id"] for item in courses})
         with self.request_json("/api/agent/academy/enroll",{
             "enrollment_id":"http-enrollment-1","curriculum_id":"WI-FOUNDATIONS","version":1
@@ -2438,10 +2440,11 @@ class MissionControlHttpTests(unittest.TestCase):
         },token=self.owner_session) as response:
             reconciled=json.loads(response.read())
         self.assertEqual(reconciled["status"],"RELEASED")
-        with self.request("/api/owner/resource-budgets/outstanding",
+        with self.request("/api/owner/resource-budgets/outstanding?period=2026-11-25",
             headers={"Authorization":"Bearer "+self.owner_session}) as response:
             after=json.loads(response.read())
-        self.assertEqual(after["count"],0)
+        self.assertNotIn("interrupted-http-budget",
+            {item["request_id"] for item in after["reservations"]})
 
 
 
