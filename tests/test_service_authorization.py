@@ -63,6 +63,14 @@ class ServiceAuthorizationTests(unittest.TestCase):
             with self.assertRaises(PermissionError):
                 self.authorize(db, "FGT", "governance.add_member", self.owner_token)
 
+    def test_revoked_agent_session_is_denied(self):
+        import sqlite3
+        self.runtime.revoke_session(self.agent_token)
+        with sqlite3.connect(self.db) as db:
+            db.execute("BEGIN")
+            with self.assertRaises(PermissionError):
+                self.authorize(db, "agent-a", "governance.vote", self.agent_token)
+
     def test_authorities_must_share_canonical_database(self):
         other = Path(self.temp.name) / "other.sqlite3"
         with self.assertRaises(ValueError):
