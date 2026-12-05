@@ -16,7 +16,12 @@ class AccountingPolicyRegistry:
  ACCOUNTING_BASES={"ACCRUAL","CASH","UNASSESSED"}
  def __init__(self,database:str|Path,*,owner_sessions:Any,runtime_sessions:Any,owner_id:str="FGT"):
   if owner_sessions is None or runtime_sessions is None or owner_id!="FGT": raise ValueError("FGT Owner and runtime authorities required")
-  self.database=str(database);self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions;self.owner_id=owner_id
+  self.database=str(Path(database).resolve())
+  for label,authority in (("OwnerSessionAuthority",owner_sessions),("RuntimeSessionAuthority",runtime_sessions)):
+   authority_database=getattr(authority,"database",None)
+   if authority_database is None or Path(authority_database).resolve()!=Path(self.database).resolve():
+    raise ValueError(f"AccountingPolicyRegistry and {label} must share one canonical SQLite database")
+  self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions;self.owner_id=owner_id
   Path(self.database).parent.mkdir(parents=True,exist_ok=True)
   with sqlite3.connect(self.database) as db:
    db.executescript("""BEGIN IMMEDIATE;
@@ -49,11 +54,22 @@ class AccountingPolicyRegistry:
    CREATE TRIGGER IF NOT EXISTS accounting_policy_events_no_delete
    BEFORE DELETE ON accounting_policy_events BEGIN SELECT RAISE(ABORT,'accounting policy events immutable'); END;
    """)
- def _owner(self,token):
-  ident=self.owner_sessions.verify(token)
+ def _owner(self,token,*,_connection:sqlite3.Connection):
+  if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
+   raise PermissionError("Accounting policy Owner authorization requires the consuming transaction")
+  ident=self.owner_sessions.verify(token,_connection=_connection)
   if getattr(ident,"owner_id",None)!=self.owner_id: raise PermissionError("FGT Owner authorization required")
+ def _reviewer(self,token,*,_connection:sqlite3.Connection):
+  if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
+   raise PermissionError("Accounting policy reviewer authorization requires the consuming transaction")
+  try: _,principal=self.runtime_sessions.verify(token,_connection=_connection)
+  except Exception as exc: raise PermissionError("Verified accounting reviewer session required") from exc
+  reviewer=getattr(principal,"agent_id",None);departments=set(getattr(principal,"departments",()) or ())
+  if not isinstance(reviewer,str) or not reviewer or not departments.intersection(self.REVIEW_DEPARTMENTS):
+   raise PermissionError("Qualified accounting/finance/audit reviewer required")
+  return reviewer
  def create_policy(self,*,owner_session,entity_key,version,legal_entity_evidence_ref,jurisdiction_code,fiscal_year_start,accounting_basis,functional_currency,reporting_currency,accountant_review_ref=None,tax_adviser_review_ref=None):
-  self._owner(owner_session);key=_ref(entity_key,"Entity compartment key",80)
+  key=_ref(entity_key,"Entity compartment key",80)
   if key!="WI_OPERATING": raise AccountingPolicyError("W8 accounting policy can only be drafted for WI_OPERATING; Whetzy and personal compartments are isolated")
   if isinstance(version,bool) or not isinstance(version,int) or version<1: raise AccountingPolicyError("Policy version must be positive")
   legal=_ref(legal_entity_evidence_ref,"Legal entity evidence")
@@ -68,6 +84,7 @@ class AccountingPolicyRegistry:
   pid="acp-"+uuid.uuid4().hex;now=_now()
   with sqlite3.connect(self.database) as db:
    db.execute("BEGIN IMMEDIATE")
+   self._owner(owner_session,_connection=db)
    current=db.execute("SELECT MAX(version) FROM accounting_entity_policies WHERE entity_key=?",(key,)).fetchone()[0]
    if current is not None and version<=current: raise AccountingPolicyError("Accounting policy versions must increase monotonically")
    db.execute("INSERT INTO accounting_entity_policies VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -79,11 +96,6 @@ class AccountingPolicyRegistry:
   return {"policy_id":pid,"status":"DRAFT_UNASSESSED","entity_key":key,
    "statutory_accounting":"NOT_CERTIFIED","tax_treatment":"UNASSESSED","posting_enabled":False}
  def review_policy(self,*,agent_token,policy_id,decision,rationale,evidence_ref,conflict_of_interest,conflict_declaration_ref):
-  try: _,principal=self.runtime_sessions.verify(agent_token)
-  except Exception as exc: raise PermissionError("Verified accounting reviewer session required") from exc
-  reviewer=getattr(principal,"agent_id",None);departments=set(getattr(principal,"departments",()) or ())
-  if not isinstance(reviewer,str) or not reviewer or not departments.intersection(self.REVIEW_DEPARTMENTS):
-   raise PermissionError("Qualified accounting/finance/audit reviewer required")
   if not isinstance(decision,str) or decision not in {"APPROVE_POLICY_DRAFT","REJECT"}: raise AccountingPolicyError("Unsupported policy review decision")
   if not isinstance(conflict_of_interest,bool): raise AccountingPolicyError("Conflict declaration must be boolean")
   conflict_ref=_ref(conflict_declaration_ref,"Conflict declaration")
@@ -91,6 +103,7 @@ class AccountingPolicyRegistry:
   rationale=_ref(rationale,"Review rationale",1000);evidence=_ref(evidence_ref,"Review evidence");now=_now()
   with sqlite3.connect(self.database) as db:
    db.execute("BEGIN IMMEDIATE")
+   reviewer=self._reviewer(agent_token,_connection=db)
    row=db.execute("SELECT status FROM accounting_entity_policies WHERE policy_id=?",(policy_id,)).fetchone()
    if not row or row[0]!="DRAFT_UNASSESSED": raise AccountingPolicyError("Only draft accounting policies may be reviewed")
    db.execute("INSERT INTO accounting_policy_reviews VALUES(?,?,?,?,?,?,?,?,?)",
@@ -102,9 +115,10 @@ class AccountingPolicyRegistry:
      json.dumps({"decision":decision,"status":status,"conflict_of_interest":conflict_of_interest},sort_keys=True),now))
   return {"policy_id":policy_id,"status":status,"reviewer_agent_id":reviewer}
  def approve_internal_bookkeeping(self,*,owner_session,policy_id,approval_evidence_ref):
-  self._owner(owner_session);evidence=_ref(approval_evidence_ref,"FGT approval evidence");now=_now()
+  evidence=_ref(approval_evidence_ref,"FGT approval evidence");now=_now()
   with sqlite3.connect(self.database) as db:
    db.execute("BEGIN IMMEDIATE")
+   self._owner(owner_session,_connection=db)
    row=db.execute("SELECT status,accountant_review_ref,tax_adviser_review_ref,accounting_basis FROM accounting_entity_policies WHERE policy_id=?",(policy_id,)).fetchone()
    if not row or row[0]!="REVIEWED_NOT_FGT_APPROVED": raise AccountingPolicyError("Independent positive policy review required")
    if not row[1] or not row[2]: raise AccountingPolicyError("Qualified accountant and tax adviser review references are required")
@@ -116,18 +130,20 @@ class AccountingPolicyRegistry:
   return {"policy_id":policy_id,"status":"APPROVED_FOR_INTERNAL_BOOKKEEPING_ONLY",
    "posting_enabled":False,"statutory_accounting":"NOT_CERTIFIED","tax_filing":"DISABLED"}
  def list_policies(self,*,owner_session,limit=50):
-  self._owner(owner_session)
   if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200: raise AccountingPolicyError("limit must be 1..200")
   with sqlite3.connect(self.database) as db:
+   db.execute("BEGIN")
+   self._owner(owner_session,_connection=db)
    db.row_factory=sqlite3.Row
    rows=db.execute("SELECT policy_id,entity_key,version,jurisdiction_code,fiscal_year_start,accounting_basis,functional_currency,reporting_currency,status,created_at,updated_at FROM accounting_entity_policies ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()
   return [dict(x)|{"statutory_accounting":"NOT_CERTIFIED","tax_treatment":"UNASSESSED","posting_enabled":False} for x in rows]
 
  def get_policy(self,*,owner_session,policy_id):
   """Return one policy's non-secret projection to the authenticated Owner."""
-  self._owner(owner_session)
   policy_id=_ref(policy_id,"Accounting policy ID",160)
   with sqlite3.connect(self.database) as db:
+   db.execute("BEGIN")
+   self._owner(owner_session,_connection=db)
    db.row_factory=sqlite3.Row
    row=db.execute("""SELECT policy_id,entity_key,version,legal_entity_evidence_ref,
     jurisdiction_code,fiscal_year_start,accounting_basis,functional_currency,
