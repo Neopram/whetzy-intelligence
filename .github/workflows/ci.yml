@@ -39,6 +39,9 @@ jobs:
         with:
           node-version: '24'
 
+      - name: Validate requirement-level traceability registry
+        run: python scripts/wi_requirement_traceability.py --pretty
+
       - name: Run unified verifier
         run: python scripts/verify_wi.py
 
