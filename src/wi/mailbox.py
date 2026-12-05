@@ -508,6 +508,24 @@ class AgentMailbox:
                     "claim_count": row["claim_count"], "retry_at": _iso(retry_at),
                     "backoff_seconds": delay}
 
+    def list_dead_letters(self, *, recipient_token: str, limit: int = 100) -> list[dict[str, Any]]:
+        """List bounded dead-letter metadata for the authenticated recipient only.
+
+        Message bodies and subjects are deliberately excluded; the queue stores
+        immutable payload digests so review does not require decrypting message content.
+        """
+        self._require_protection()
+        recipient = self._principal(recipient_token)
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
+            raise MailboxError("Dead-letter limit must be between 1 and 500")
+        with self._connect() as db:
+            rows = db.execute("""SELECT message_id,sender_id,recipient_id,reason_code,
+                delivery_attempts,payload_sha256,dead_lettered_at
+                FROM agent_message_dead_letters
+                WHERE recipient_id=? ORDER BY dead_lettered_at DESC,message_id LIMIT ?""",
+                (recipient.agent_id, limit)).fetchall()
+            return [dict(row) for row in rows]
+
     def close_uncertain(self, *, recipient_token: str, message_id: str,
                          claim_generation: int, reason_code: str) -> dict[str, Any]:
         """Quarantine a message whose runtime reply outcome is durably UNCERTAIN.
