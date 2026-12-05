@@ -222,3 +222,13 @@ This is authored code, not verified runtime behavior; it has not been run agains
 - Added causal-reference resolution to the communication contract's reconciliation checklist.
 
 Not executed against production data; no tests/Ruff/mypy/final verification were run.
+
+
+## Continuation — requirement traceability for communication lineage
+
+**Updated:** 2026-12-05  
+**Session record:** `docs/axiom/sessions/AXIOM-040-2026-12-05.md`
+
+- Extended W06-R03 with the canonical communication reconciliation API and its trust boundary.
+- Extended W09-R02 with canonical ledger and mailbox causal-lineage references.
+- Both remain `IMPLEMENTATION_IN_PROGRESS`; no evidence refs or acceptance status were fabricated.
