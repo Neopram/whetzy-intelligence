@@ -507,3 +507,13 @@ Superseded status: VentureFoundry non-decision stage transitions now require tra
 
 - FinancialOperationsWorkspace now verifies the Owner inside the same read transaction as its financial projection and requires the canonical Owner authority and accounting database.
 - Added its snapshot to the CI-invoked privileged-service inventory; tests now cover revoked sessions and database mismatch. Tests remain unexecuted in this phase.
+
+
+## Continuation — Treasury and cash-flow snapshot fencing
+
+**Updated:** 2026-12-05  
+**Session records:** `docs/axiom/sessions/AXIOM-059-2026-12-05.md`, `docs/axiom/sessions/AXIOM-060-2026-12-05.md`
+
+- TreasuryCompartmentRegistry now binds Owner and reviewer sessions to the exact read/write transaction and requires both authorities on its canonical database. Draft eligibility checks, review, approval, suspension and listing are transaction-bound.
+- CashFlowForecastService now verifies Owner within one shared read snapshot covering treasury classifications, accounting trial balance and accounting-document evidence. DoubleEntryBook.trial_balance and TreasuryCompartmentRegistry.list_compartments can reuse that caller-owned transaction.
+- Added both services to the CI-invoked privileged-service inventory and added revocation/database-binding regression cases. Tests remain unexecuted in this phase.
