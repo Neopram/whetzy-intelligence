@@ -890,5 +890,19 @@ class TaskSchedulerTests(unittest.TestCase):
                 uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
         self.assertEqual(self.scheduler.get("t1")["status"], "BLOCKED_RECONCILIATION")
 
+    def test_owner_reconciliation_release_response_is_explicitly_non_automatic_and_idempotent(self):
+        with sqlite3.connect(self.db) as db:
+            db.execute("""UPDATE task_queue SET status='BLOCKED_RECONCILIATION',
+                lease_owner=NULL,lease_expires_at=NULL,lease_token=NULL WHERE task_id='t1'""")
+        kwargs = dict(task_id="t1", owner_id="owner", decision="CANCEL",
+            evidence_refs=["owner-review:idempotent"],
+            uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
+        first = self.scheduler.owner_release_after_reconciliation(**kwargs)
+        second = self.scheduler.owner_release_after_reconciliation(**kwargs)
+        for result in (first, second):
+            self.assertEqual(result["status"], "CANCELLED")
+            self.assertFalse(result["automatic_replay"])
+            self.assertFalse(result["automatic_execution"])
+
 if __name__ == "__main__":
     unittest.main()
