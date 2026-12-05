@@ -41,9 +41,16 @@ class ProductLifecycle:
                  development: AssetDevelopmentEngine, owner_sessions: Any, owner_id: str):
         if not isinstance(owner_id, str) or not owner_id.strip():
             raise ValueError("owner_id is required")
-        self.database = str(database)
-        if self.database == ":memory:":
+        raw_database = str(database)
+        if raw_database == ":memory:":
             raise ValueError("Product lifecycle requires a file-backed database")
+        self.database = str(Path(raw_database).resolve())
+        authority_database = getattr(owner_sessions, "database", None)
+        if (authority_database is None
+                or Path(authority_database).resolve() != Path(self.database).resolve()):
+            raise ValueError(
+                "ProductLifecycle and OwnerSessionAuthority must share one canonical SQLite database"
+            )
         self.registry = registry
         self.development = development
         self.owner_sessions = owner_sessions
@@ -109,10 +116,13 @@ class ProductLifecycle:
         finally:
             db.close()
 
-    def _owner(self, token: str) -> None:
-        identity = self.owner_sessions.verify(token)
+    def _owner(self, token: str, *, _connection: sqlite3.Connection) -> Any:
+        if not isinstance(_connection, sqlite3.Connection) or not _connection.in_transaction:
+            raise PermissionError("Product lifecycle authorization requires the active caller transaction")
+        identity = self.owner_sessions.verify(token, _connection=_connection)
         if getattr(identity, "owner_id", None) != self.owner_id:
-            raise PermissionError("Only the configured authenticated Owner can record product versions")
+            raise PermissionError("Only the configured authenticated Owner can access product versions")
+        return identity
 
     @staticmethod
     def _text(value: Any, field: str, maximum: int = 500) -> str:
@@ -136,7 +146,6 @@ class ProductLifecycle:
         license_evidence_refs: list[str], provenance_refs: list[str],
         rollback_ref: str,
     ) -> dict[str, Any]:
-        self._owner(owner_session)
         match = self.VERSION_RE.fullmatch(product_version) if isinstance(product_version, str) else None
         if not match:
             raise ProductLifecycleError("product_version must use MAJOR.MINOR.PATCH with optional prerelease")
@@ -170,6 +179,8 @@ class ProductLifecycle:
         provenance = self._refs(provenance_refs, "provenance_refs")
         version_tuple = (int(match.group(1)), int(match.group(2)), int(match.group(3)))
         with self._connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            self._owner(owner_session, _connection=db)
             prior = db.execute(
                 "SELECT product_version FROM product_versions WHERE asset_id=?",
                 (asset_id,),
@@ -217,10 +228,11 @@ class ProductLifecycle:
         }
 
     def get_version(self, *, owner_session: str, version_id: str) -> dict[str, Any]:
-        self._owner(owner_session)
         if not isinstance(version_id, str) or not re.fullmatch(r"pv-[0-9a-f]{32}", version_id):
             raise ProductLifecycleError("Invalid product version ID")
         with self._connection() as db:
+            db.execute("BEGIN")
+            self._owner(owner_session, _connection=db)
             row = db.execute("SELECT * FROM product_versions WHERE version_id=? AND owner_id=?",
                              (version_id, self.owner_id)).fetchone()
         if row is None:
@@ -230,10 +242,11 @@ class ProductLifecycle:
         return result
 
     def list_versions(self, *, owner_session: str, asset_id: str, limit: int = 100) -> list[dict[str, Any]]:
-        self._owner(owner_session)
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
             raise ProductLifecycleError("limit must be between 1 and 500")
         with self._connection() as db:
+            db.execute("BEGIN")
+            self._owner(owner_session, _connection=db)
             rows = db.execute(
                 "SELECT * FROM product_versions WHERE asset_id=? AND owner_id=? ORDER BY recorded_at DESC LIMIT ?",
                 (asset_id, self.owner_id, limit),
@@ -246,7 +259,6 @@ class ProductLifecycle:
         return results
 
     def verify(self, *, owner_session: str, asset_id: str) -> dict[str, Any]:
-        self._owner(owner_session)
         versions = self.list_versions(owner_session=owner_session, asset_id=asset_id, limit=500)
         checked = 0
         for item in versions:
