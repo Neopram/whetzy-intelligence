@@ -101,6 +101,8 @@ class W10FounderWealthHttpTests(unittest.TestCase):
         data = None
         if token is not None:
             headers["Authorization"] = "Bearer " + token
+        if method.upper() not in {"GET","HEAD","OPTIONS"}:
+            headers["Origin"] = self.base
         if payload is not None:
             data = json.dumps(payload).encode("utf-8")
             headers["Content-Type"] = "application/json"

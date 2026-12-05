@@ -451,6 +451,9 @@ class AgentRuntime:
             choice=self.gateway.select(task_category=payload.get("task_category","general"),
                 required_context=int(payload.get("required_context",4096)),data_class=payload.get("data_class","PUBLIC"),
                 required_capabilities=set(payload.get("required_capabilities",["reasoning"])))
+            # Revalidate after a potentially blocking model selector and immediately
+            # before adapter invocation to close the concurrent-revocation window.
+            self.sessions.verify(session_token)
             adapter=self.adapters.get(choice.provider)
             if adapter is None: raise NoEligibleModel("Selected provider has no configured adapter")
             allowed_data_classes=getattr(adapter,"allowed_data_classes",("PUBLIC",))
