@@ -11,6 +11,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from .communication_contract import validate_communication_envelope
+
 
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
@@ -100,6 +102,13 @@ class EventLedger:
                     + ", ".join(sorted(missing)))
             db.execute("CREATE INDEX IF NOT EXISTS idx_events_aggregate ON ledger_events(aggregate_id, event_id)")
             db.execute("CREATE INDEX IF NOT EXISTS idx_events_type ON ledger_events(event_type, event_id)")
+            db.execute("""CREATE TABLE IF NOT EXISTS communication_event_idempotency (
+                event_id TEXT PRIMARY KEY,
+                idempotency_key TEXT NOT NULL UNIQUE,
+                content_hash TEXT NOT NULL,
+                ledger_event_id INTEGER NOT NULL UNIQUE REFERENCES ledger_events(event_id),
+                recorded_at TEXT NOT NULL
+            )""")
 
     def append_in_transaction(self, db: sqlite3.Connection, *, actor_id: str, actor_version: str,
                               domain: str, event_type: str, aggregate_id: str,
@@ -156,6 +165,49 @@ class EventLedger:
             return self.append_in_transaction(db, actor_id=actor_id, actor_version=actor_version,
                 domain=domain, event_type=event_type, aggregate_id=aggregate_id,
                 correlation_id=correlation_id, payload=payload, timestamp_utc=timestamp_utc)
+
+    def append_communication_event(self, envelope: dict[str, Any]) -> LedgerEvent:
+        """Validate and atomically append a canonical communication envelope.
+
+        The caller must authenticate and authorize envelope.actor_id before calling.
+        This method guarantees contract integrity and idempotency, not principal
+        authentication. The envelope is retained inside the canonical hash-chained
+        EventLedger payload; the side table is only a uniqueness index.
+        """
+        normalized = validate_communication_envelope(envelope)
+        with closing(self._connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            existing = db.execute("""SELECT event_id,idempotency_key,content_hash,ledger_event_id
+                FROM communication_event_idempotency
+                WHERE event_id=? OR idempotency_key=?""",
+                (normalized["event_id"], normalized["idempotency_key"])).fetchone()
+            if existing is not None:
+                if (existing["event_id"] != normalized["event_id"]
+                        or existing["idempotency_key"] != normalized["idempotency_key"]
+                        or existing["content_hash"] != normalized["content_hash"]):
+                    raise ValueError("Communication event identity or idempotency key was reused with different content")
+                row = db.execute("SELECT * FROM ledger_events WHERE event_id=?",
+                                 (existing["ledger_event_id"],)).fetchone()
+                if row is None:
+                    raise RuntimeError("Communication idempotency index references a missing ledger event")
+                return self._row_to_event(row)
+            event = self.append_in_transaction(
+                db,
+                actor_id=normalized["actor_id"],
+                actor_version=normalized["actor_runtime_version"],
+                domain="communication",
+                event_type=normalized["event_type"],
+                aggregate_id=normalized["mission_id"],
+                correlation_id=normalized["correlation_id"],
+                payload={"communication_envelope": normalized},
+                timestamp_utc=normalized["recorded_at"],
+            )
+            db.execute("""INSERT INTO communication_event_idempotency
+                (event_id,idempotency_key,content_hash,ledger_event_id,recorded_at)
+                VALUES(?,?,?,?,?)""",
+                (normalized["event_id"], normalized["idempotency_key"],
+                 normalized["content_hash"], event.event_id, normalized["recorded_at"]))
+            return event
 
     def list_events(self, *, aggregate_id: str | None = None, limit: int = 100, latest: bool = False) -> list[LedgerEvent]:
         """Unauthenticated internal audit projection; callers must enforce their own access.
