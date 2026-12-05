@@ -24,6 +24,20 @@ class FakeOwnerSessions:
         raise PermissionError("invalid owner session")
 
 
+class FakeRuntimeSessions:
+    def __init__(self, database):
+        self.database = str(Path(database).resolve())
+
+    def verify(self, token, *, _connection=None):
+        if _connection is None or not _connection.in_transaction:
+            raise AssertionError("Runtime session must be verified inside the venture transaction")
+        agents = {"agent-token": "agent", "engineer-token": "engineer",
+                  "auditor-token": "auditor"}
+        if token not in agents:
+            raise PermissionError("invalid agent session")
+        return ({"nonce": "r" * 32}, SimpleNamespace(agent_id=agents[token], enabled=True))
+
+
 class FakeGovernance:
     def __init__(self, database):
         self.database = str(Path(database).resolve())
@@ -54,21 +68,22 @@ class VentureAssetIntakeTests(unittest.TestCase):
         db = Path(self.temp.name) / "wi.sqlite3"
         ledger = EventLedger(db)
         self.owner_sessions = FakeOwnerSessions(db)
+        self.runtime_sessions = FakeRuntimeSessions(db)
         self.governance = FakeGovernance(db)
         self.foundry = VentureFoundry(db, ledger, owner_id="FGT",
-            owner_sessions=self.owner_sessions, governance=self.governance)
+            owner_sessions=self.owner_sessions, runtime_sessions=self.runtime_sessions, governance=self.governance)
         self.registry = AssetRegistry(db, owner_id="FGT", owner_sessions=self.owner_sessions)
         self.intake = VentureAssetIntake(foundry=self.foundry, registry=self.registry,
             owner_sessions=self.owner_sessions, owner_id="FGT")
         self.foundry.propose(venture_id="v1", title="Tool", problem_statement="Problem",
-            evidence_refs=["research:1"], cost_ceiling_eur=0, created_by="agent")
+            evidence_refs=["research:1"], cost_ceiling_eur=0, created_by="agent", agent_token="agent-token")
         self.foundry.transition("v1", "EVIDENCE_DOSSIER", actor_id="agent")
         self.foundry.attach_validation(venture_id="v1", validation_plan="Falsifiable test",
-            actor_id="agent", evidence_refs=["research:2"])
+            actor_id="agent", agent_token="agent-token", evidence_refs=["research:2"])
         self.foundry.transition("v1", "VALIDATION_DESIGNED", actor_id="agent")
         self.foundry.transition("v1", "SANDBOX_PROTOTYPE", actor_id="engineer")
         self.foundry.attach_prototype(venture_id="v1", prototype_ref="artifact:prototype",
-            actor_id="engineer", cost_eur=0)
+            actor_id="engineer", agent_token="engineer-token", cost_eur=0)
         self.foundry.transition("v1", "INDEPENDENT_REVIEW", actor_id="auditor")
         self.foundry.transition("v1", "OWNER_DECISION", actor_id="auditor",
             evidence_ref="audit:independent", governance_docket_id="docket-owner",
