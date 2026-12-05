@@ -5,7 +5,7 @@ from pathlib import Path
 
 from wi.ledger import EventLedger
 from wi.owner_auth import OwnerSessionAuthority
-from wi.prototype_dossier import PrototypeDossierError, PrototypeDossierService
+from wi.prototype_dossier import PrototypeDossierDenied, PrototypeDossierError, PrototypeDossierService
 from wi.runtime import AgentPrincipal, SessionAuthority
 from wi.venture import VentureFoundry
 
@@ -91,6 +91,12 @@ class PrototypeDossierTests(unittest.TestCase):
             with self.assertRaises(sqlite3.IntegrityError):
                 db.execute("DELETE FROM venture_prototype_dossiers WHERE dossier_id=?",
                            (dossier["dossier_id"],))
+
+    def test_revoked_agent_session_cannot_read_or_write_dossier(self):
+        dossier = self.service.record_dossier(**self.manifest_args(), agent_token=self.agent_token)
+        self.runtime_sessions.revoke_session(self.agent_token)
+        with self.assertRaises(PrototypeDossierDenied):
+            self.service.get_dossier(dossier_id=dossier["dossier_id"], agent_token=self.agent_token)
 
     def test_owner_can_read_agent_dossier_but_other_agents_cannot(self):
         dossier = self.service.record_dossier(**self.manifest_args(), agent_token=self.agent_token)
