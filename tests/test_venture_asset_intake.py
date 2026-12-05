@@ -57,7 +57,7 @@ class VentureAssetIntakeTests(unittest.TestCase):
         self.governance = FakeGovernance(db)
         self.foundry = VentureFoundry(db, ledger, owner_id="FGT",
             owner_sessions=self.owner_sessions, governance=self.governance)
-        self.registry = AssetRegistry(db, owner_id="FGT")
+        self.registry = AssetRegistry(db, owner_id="FGT", owner_sessions=self.owner_sessions)
         self.intake = VentureAssetIntake(foundry=self.foundry, registry=self.registry,
             owner_sessions=self.owner_sessions, owner_id="FGT")
         self.foundry.propose(venture_id="v1", title="Tool", problem_statement="Problem",
