@@ -62,10 +62,11 @@ class SubscriptionTests(unittest.TestCase):
   self.assertEqual(status,"ACTIVE")
  def test_owner_authority_must_share_canonical_database(self):
   class WrongOwner:
-   database=str(Path(self.db).with_name("other.sqlite").resolve())
+   def __init__(self,database): self.database=str(Path(database).resolve())
    def verify(self,t,*,_connection=None): return SimpleNamespace(owner_id="FGT")
+  wrong=WrongOwner(Path(self.db).with_name("other.sqlite"))
   with self.assertRaises(ValueError):
-   SubscriptionOperations(self.db,owner_sessions=WrongOwner(),owner_id="FGT")
+   SubscriptionOperations(self.db,owner_sessions=wrong,owner_id="FGT")
  def test_nonrecurring_order_rejected(self):
   with sqlite3.connect(self.db) as d: d.execute("UPDATE commercial_offers SET billing_interval='ONE_TIME'")
   with self.assertRaises(SubscriptionError):
