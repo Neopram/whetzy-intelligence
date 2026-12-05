@@ -10,6 +10,14 @@ from wi.venture_asset_intake import VentureAssetIntake
 from wi.venture_studio import VentureStudioDenied, VentureStudioService
 
 
+class RejectingRuntimeSessions:
+    def __init__(self, database):
+        self.database = str(Path(database).resolve())
+
+    def verify(self, token, *, _connection=None):
+        raise PermissionError("No agent token expected in Owner-only studio test")
+
+
 class FakeGovernance:
     def __init__(self, owner_token, database):
         self.owner_token=owner_token
@@ -40,8 +48,9 @@ class VentureStudioTests(unittest.TestCase):
         self.ledger = EventLedger(self.database)
         self.sessions = OwnerSessionAuthority(b"v" * 32, self.database, owner_id="FGT")
         self.token = self.sessions.issue()
+        self.runtime_sessions = RejectingRuntimeSessions(self.database)
         self.foundry = VentureFoundry(self.database, self.ledger, owner_id="FGT",
-            owner_sessions=self.sessions, governance=FakeGovernance(self.token, self.database))
+            owner_sessions=self.sessions, runtime_sessions=self.runtime_sessions, governance=FakeGovernance(self.token, self.database))
         self.registry = AssetRegistry(self.database, owner_id="FGT", owner_sessions=self.sessions)
         self.intake = VentureAssetIntake(
             foundry=self.foundry, registry=self.registry,
