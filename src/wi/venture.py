@@ -122,7 +122,7 @@ class VentureFoundry:
                 (venture_id, title, problem_statement, json.dumps(evidence_refs),
                  None, None, None, 0.0, "DISCOVERED", created_by, now))
             event = self.ledger.append_in_transaction(db, actor_id=created_by,
-                actor_version="unknown", domain="VENTURES", event_type="venture.proposed",
+                actor_version="authenticated-session", domain="VENTURES", event_type="venture.proposed",
                 aggregate_id=venture_id, correlation_id=venture_id,
                 payload={"title": title, "problem_statement": problem_statement,
                          "evidence_refs": evidence_refs, "cost_ceiling_eur": 0})
@@ -149,7 +149,7 @@ class VentureFoundry:
             if changed != 1:
                 raise RuntimeError("Venture stage changed during validation update")
             event = self.ledger.append_in_transaction(db, actor_id=actor_id,
-                actor_version="unknown", domain="VENTURES", event_type="venture.validation.designed",
+                actor_version="authenticated-session", domain="VENTURES", event_type="venture.validation.designed",
                 aggregate_id=venture_id, correlation_id=venture_id,
                 payload={"validation_plan": validation_plan, "evidence_refs": evidence_refs})
         return self.get(venture_id) | {"event_id": event.event_id}
@@ -176,7 +176,7 @@ class VentureFoundry:
             if changed != 1:
                 raise RuntimeError("Venture stage changed during prototype update")
             event = self.ledger.append_in_transaction(db, actor_id=actor_id,
-                actor_version="unknown", domain="VENTURES", event_type="venture.prototype.recorded",
+                actor_version="authenticated-session", domain="VENTURES", event_type="venture.prototype.recorded",
                 aggregate_id=venture_id, correlation_id=venture_id,
                 payload={"prototype_ref": prototype_ref, "cost_eur": 0})
         return self.get(venture_id) | {"event_id": event.event_id}
