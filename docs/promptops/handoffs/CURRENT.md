@@ -44,3 +44,30 @@
 Obtain a read-only Git bundle of the actual local checkout, plus status/ref output and raw test logs. A Git bundle does not include uncommitted changes; include a diff only if the worktree is not clean. Inspect the local object graph against remote AXIOM d01c928 and main d9b7c076. Preserve all local work. Do not merge, cherry-pick, rebase, force-push, deploy or change main.
 
 After local reconciliation, finish WI-PO-02: canonical candidate selection, branch/PR/file overlap map, stable-ID acceptance crosswalk, requirements-to-source-to-tests traceability, dependency DAG and prioritized work packages. Do not start implementation phases before this gate passes.
+
+## Continuation — requirement traceability implementation
+
+**Updated:** 2026-12-05  
+**Branch:** `execution/wi-code-config-closure-2026-12-04`  
+**Latest authored commit:** `ad02b2c2f299907edb205ed1a0b9db1a5972156c`
+
+### Implemented in this continuation
+
+- Added `config/wi_requirement_traceability.json`: 70 stable requirement records transcribed from the 18 canonical workstreams and their acceptance criteria.
+- Added `scripts/wi_requirement_traceability.py`: a standard-library, read-only gate that checks registry/manifest parity, stable IDs, valid lifecycle states, and evidence requirements before a requirement can be marked VERIFIED.
+- Added a dedicated GitHub Actions step in `.github/workflows/ci.yml` to execute the traceability gate before the unified verifier.
+
+### Truth and limits
+
+- All 70 records begin at `DISCOVERED`; none is represented as implemented, integrated or verified by virtue of being documented.
+- Empty implementation, contract and evidence references are intentional until each requirement is traced to actual code and exact-SHA evidence.
+- This continuation did not run unit, integration, E2E, Ruff or mypy checks, as directed. The new CI gate is authored but has not yet been executed on the resulting commit.
+- Existing CI failures and E2E configuration gaps remain open; no merge or deployment was performed.
+
+### Next implementation work
+
+1. Build the requirement-to-module/call-path map from the current source tree and record concrete implementation references.
+2. Close W02/W03 architecture and configuration consumers, schema resolution and environment contracts.
+3. Continue through identity/authorization, persistence, EventLedger writers, budgets, runtime, orchestration, Knowledge Fabric and API/UI contracts.
+4. Keep each requirement at DISCOVERED / IMPLEMENTATION_IN_PROGRESS / IMPLEMENTED / INTEGRATED until its relevant evidence exists. Reserve VERIFIED for the final evidence phase.
+
