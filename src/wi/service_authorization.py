@@ -12,6 +12,7 @@ from typing import Callable
 
 from .owner_auth import OwnerSessionAuthority
 from .runtime import SessionAuthority
+from .clearance import CLEARANCE_ORDER
 
 
 OWNER_ONLY_ACTIONS = frozenset({
@@ -66,6 +67,11 @@ def build_service_authorizer(
             _, principal = runtime_sessions.verify(session_token, _connection=db)
             if principal.agent_id != actor_id or not principal.enabled:
                 raise PermissionError("Verified agent identity does not match the requested actor")
+            if action == "governance.vote" and (
+                CLEARANCE_ORDER.get(principal.clearance_level, -1) < CLEARANCE_ORDER["C4"]
+                or "COUNCIL-SECRET" not in principal.compartments
+            ):
+                raise PermissionError("Council voting requires C4 clearance and COUNCIL-SECRET compartment")
             return
         raise PermissionError("Action is not registered in the privileged service authorization policy")
 
