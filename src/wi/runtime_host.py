@@ -618,7 +618,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   runtime_sessions=sessions,owner_id=owner_id)
   if owner_sessions is not None and owner_id=="FGT" else None)
  venture_foundry=VentureFoundry(database,ledger,owner_id=owner_id,
-  owner_sessions=owner_sessions,governance=institutional_governance)
+  owner_sessions=owner_sessions,runtime_sessions=sessions,governance=institutional_governance)
  prototype_dossiers=(PrototypeDossierService(database,foundry=venture_foundry,ledger=ledger,
   owner_sessions=owner_sessions,runtime_sessions=sessions,owner_id=owner_id)
   if owner_sessions is not None and owner_id=="FGT" else None)
