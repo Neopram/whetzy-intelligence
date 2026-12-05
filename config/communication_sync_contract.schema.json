@@ -366,7 +366,8 @@
         "unknown_actions",
         "missing_authority",
         "read_consistency",
-        "session_revocation"
+        "session_revocation",
+        "governance_vote_requirement"
       ],
       "properties": {
         "implementation": {
@@ -411,6 +412,9 @@
         },
         "session_revocation": {
           "const": "verified on the same connection and transaction as the protected operation"
+        },
+        "governance_vote_requirement": {
+          "const": "C4 clearance plus explicit COUNCIL-SECRET compartment, in addition to active voting membership"
         }
       }
     }
