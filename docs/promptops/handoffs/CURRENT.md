@@ -424,7 +424,7 @@ No tests, Ruff, mypy, scanner execution, integration suite or independent securi
 - AssetRegistry no longer accepts the literal `system:health-monitor` actor without authentication. Until a dedicated monitor principal is provisioned in the existing runtime identity configuration, monitor writes fail closed; authenticated Owner health checks remain available.
 - Tests were authored/updated but not manually executed. No Ruff, mypy, integration, concurrency or independent review was performed.
 
-Remaining: non-decision VentureFoundry stage transitions still accept caller-supplied actor attribution; the health monitor has no configured signed principal; PrototypeDossierService agent session preflight should be moved into its consuming transaction. No merge or deployment.
+Superseded status: VentureFoundry non-decision stage transitions now require transaction-bound Runtime or Owner sessions; PrototypeDossierService session verification now occurs inside its consuming read/write transaction. The health monitor remains fail-closed because runtime_principals.json has no enabled principal and RuntimeHost requires a registered profile, assigned version, Owner approval, clearance and independently assessed skills before enabling any principal. No merge or deployment.
 
 
 - Continued AXIOM-053: `PrototypeDossierService.record_dossier` and `get_dossier` now verify Owner/agent sessions inside the exact active write/read transaction. OwnerSessionAuthority and RuntimeSessionAuthority must share the dossier database; existing department and skill qualification checks remain active.
