@@ -435,3 +435,16 @@ Superseded status: VentureFoundry non-decision stage transitions now require tra
 - Final AXIOM-053 extension: every non-decision VentureFoundry stage transition now requires a transaction-bound signed Runtime agent or Owner session; sensitive decision stages remain Owner-only and require a persisted ratification bound to the exact venture, stage and evidence.
 - `PrototypeDossierService` now performs Owner/agent verification inside the exact dossier read/write transaction and enforces a shared canonical database for both authorities.
 - The focused privileged-service inventory now includes VentureFoundry transitions, PrototypeDossierService reads/writes and AssetRegistry Owner health-check writes.
+
+
+## Continuation — signed health-monitor capability and RuntimeHost boundary review
+
+**Updated:** 2026-12-05  
+**Session record:** `docs/axiom/sessions/AXIOM-053-2026-12-05.md`
+
+- AssetRegistry now accepts a dedicated health-monitor session through the existing Runtime SessionAuthority, verified on the same active SQLite transaction as the health-state mutation.
+- The accepted principal is strictly bounded to `system:health-monitor`, `enterprise-operations`, `service-management`, C1, and sole `OPERATIONS` compartment. The monitor can only update health on already connected assets; no registration, approval, connection, or other lifecycle transition is granted.
+- RuntimeHost injects its existing SessionAuthority into AssetRegistry. Owner health-check writes remain transaction-bound and available.
+- The runtime-principal manifest currently has no enabled principals. Therefore no monitor session can currently be issued; the existing RuntimeHost provisioning gates (registered profile, assigned runtime version, Owner approval reference, clearance and independent skill assessment) remain mandatory. No name-only or unapproved principal was added.
+- AssetRegistry tests now cover successful signed monitor updates, absent/revoked sessions, actor spoofing, over-privileged monitor profiles and attempts to health-check unconnected assets. Tests were authored but not executed.
+- RuntimeHost's returned object graph exposes internal session authority and token-issuance capabilities. This is a trusted composition object, not a safe public/API payload; before changing its shape, audit all consumers and define a minimal external interface. No credential exports were removed in this pass.
