@@ -312,7 +312,8 @@ class MissionControlHttpTests(unittest.TestCase):
         self.asset_registry.transition(actor_id='FGT',owner_session=self.memory_owner_token,
             asset_id='asset-studio-test',
             to_state='UNDER_REVIEW',evidence_refs=['review:asset:1'])
-        self.asset_registry.transition(actor_id='FGT',asset_id='asset-studio-test',
+        self.asset_registry.transition(actor_id='FGT',owner_session=self.memory_owner_token,
+            asset_id='asset-studio-test',
             to_state='APPROVED',approval_ref='approval:asset:1',evidence_refs=['review:asset:2'])
         self.asset_development = AssetDevelopmentEngine(self.database,registry=self.asset_registry,
             owner_sessions=self.memory_owner_sessions,owner_id='FGT')
