@@ -129,6 +129,7 @@
     "missing_authority": "DENY",
     "read_consistency": "authorized reads verify sessions and query domain rows in one SQLite read snapshot",
     "session_revocation": "verified on the same connection and transaction as the protected operation",
-    "governance_vote_requirement": "C4 clearance plus explicit COUNCIL-SECRET compartment, in addition to active voting membership"
+    "governance_vote_requirement": "C4 clearance plus explicit COUNCIL-SECRET compartment, in addition to active voting membership",
+    "connection_requirement": "authorizer rejects connections without an active transaction or whose main SQLite file is not the canonical WI database"
   }
 }
