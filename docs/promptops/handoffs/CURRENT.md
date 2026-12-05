@@ -528,3 +528,13 @@ Superseded status: VentureFoundry non-decision stage transitions now require tra
 - Opening-balance Owner approval, journal creation, journal posting, opening status update and immutable approval event now commit or roll back together. DoubleEntryBook exposes optional caller-transaction support for journal create/post operations.
 - Chart/policy eligibility is rechecked from canonical rows inside the consuming transaction rather than relying on earlier service preflight reads.
 - Added the service to the CI-invoked privileged-service inventory and added revocation, database-binding and rollback-on-post-failure tests. Tests remain unexecuted in this phase.
+
+
+## Continuation — accounting policy and chart registry fencing
+
+**Updated:** 2026-12-05  
+**Session record:** `docs/axiom/sessions/AXIOM-062-2026-12-05.md`
+
+- AccountingPolicyRegistry and AccountingChartTemplateRegistry now require Owner/Runtime authorities on their canonical database and verify sessions inside the exact read/write transactions.
+- Policy creation/review/approval and read projections are fenced; chart draft creation checks the approved policy in the same transaction as insertion, and chart review/approval/listing are fenced.
+- Added both registries to the CI-invoked privileged-service inventory and added Owner/reviewer revocation tests. Tests remain unexecuted in this phase.
