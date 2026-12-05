@@ -49,6 +49,22 @@ class SubscriptionOperations:
               BEGIN SELECT RAISE(ABORT,'subscription events are immutable'); END;
             CREATE TRIGGER IF NOT EXISTS subscription_events_no_delete BEFORE DELETE ON subscription_events
               BEGIN SELECT RAISE(ABORT,'subscription events are immutable'); END;
+            CREATE TABLE IF NOT EXISTS subscription_owner_decisions(
+              decision_id TEXT PRIMARY KEY,
+              subscription_id TEXT NOT NULL REFERENCES commercial_subscriptions(subscription_id),
+              owner_id TEXT NOT NULL,
+              decision_type TEXT NOT NULL CHECK(decision_type IN ('CANCEL_AT_PERIOD_END_REQUESTED')),
+              evidence_ref TEXT NOT NULL,
+              payload_sha256 TEXT NOT NULL,
+              created_at TEXT NOT NULL);
+            CREATE INDEX IF NOT EXISTS idx_subscription_owner_decisions
+              ON subscription_owner_decisions(subscription_id,created_at);
+            CREATE TRIGGER IF NOT EXISTS subscription_owner_decisions_no_update
+              BEFORE UPDATE ON subscription_owner_decisions
+              BEGIN SELECT RAISE(ABORT,'subscription owner decisions are immutable'); END;
+            CREATE TRIGGER IF NOT EXISTS subscription_owner_decisions_no_delete
+              BEFORE DELETE ON subscription_owner_decisions
+              BEGIN SELECT RAISE(ABORT,'subscription owner decisions are immutable'); END;
             """)
     def _owner(self,token,*,_connection:sqlite3.Connection):
         if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
@@ -110,12 +126,20 @@ class SubscriptionOperations:
         return {"subscription_id":row[0],"status":new,"duplicate":False}
     def request_cancellation(self,*,owner_session:str,subscription_id:str,owner_decision_ref:str)->dict[str,Any]:
         """Records a cancellation request only; provider-side cancellation is not invoked."""
-        if not isinstance(owner_decision_ref,str) or not owner_decision_ref.strip(): raise SubscriptionError("Owner decision evidence is required")
+        if not isinstance(owner_decision_ref,str) or not owner_decision_ref.strip() or len(owner_decision_ref)>1000:
+            raise SubscriptionError("Owner decision evidence must be a non-empty reference of at most 1000 characters")
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            self._owner(owner_session,_connection=db)
+            identity=self._owner(owner_session,_connection=db)
             row=db.execute("SELECT status FROM commercial_subscriptions WHERE subscription_id=?",(subscription_id,)).fetchone()
             if not row or row[0] not in ("ACTIVE","PAST_DUE"): raise SubscriptionError("Subscription is not cancellable in its current state")
             db.execute("UPDATE commercial_subscriptions SET status='CANCEL_AT_PERIOD_END',updated_at=? WHERE subscription_id=?",
                        (_now(),subscription_id))
-        return {"subscription_id":subscription_id,"status":"CANCEL_AT_PERIOD_END_REQUEST_RECORDED_NOT_SENT","evidence_ref":owner_decision_ref}
+            decision_id="sd-"+uuid.uuid4().hex
+            decision_payload={"subscription_id":subscription_id,"owner_id":identity.owner_id,
+              "decision_type":"CANCEL_AT_PERIOD_END_REQUESTED","evidence_ref":owner_decision_ref}
+            db.execute("INSERT INTO subscription_owner_decisions VALUES(?,?,?,?,?,?,?)",
+              (decision_id,subscription_id,identity.owner_id,"CANCEL_AT_PERIOD_END_REQUESTED",
+               owner_decision_ref,hashlib.sha256(_json(decision_payload).encode("utf-8")).hexdigest(),_now()))
+        return {"subscription_id":subscription_id,"status":"CANCEL_AT_PERIOD_END_REQUEST_RECORDED_NOT_SENT",
+          "decision_id":decision_id,"evidence_ref":owner_decision_ref}
