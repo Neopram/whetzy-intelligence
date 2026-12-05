@@ -30,6 +30,7 @@ class AssetRegistryTests(unittest.TestCase):
         )
 
     def approve_and_connect(self, asset_id="tool:duckdb"):
+        self.register(asset_id)
         self.registry.transition(
             actor_id="owner", owner_session=self.owner_token, asset_id=asset_id, to_state="UNDER_REVIEW",
             evidence_refs=["review:initial"],
