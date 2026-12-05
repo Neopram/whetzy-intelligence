@@ -286,11 +286,12 @@ class AccountingControlService:
                 "statutory_accounting":"NOT_CERTIFIED"}
 
     def set_period_lock(self, *, owner_session: str, period: str, closed: bool, evidence_ref: str) -> dict[str, Any]:
-        self._owner(owner_session);p=_month(period);evidence=_ref(evidence_ref,"Period lock evidence")
+        p=_month(period);evidence=_ref(evidence_ref,"Period lock evidence")
         if not isinstance(closed,bool): raise AccountingControlError("closed must be boolean")
         status="CLOSED" if closed else "REOPENED";now=_now()
         with sqlite3.connect(self.database) as db:
             db.execute("BEGIN IMMEDIATE")
+            self._owner(owner_session,_connection=db)
             prior=db.execute("SELECT status FROM accounting_period_locks WHERE period=?",(p,)).fetchone()
             if closed:
                 pending=db.execute("SELECT COUNT(*) FROM accounting_opening_balances WHERE substr(effective_date,1,7)=? AND status IN ('DRAFT','REVIEWED_NOT_FGT_APPROVED')",(p,)).fetchone()[0]
