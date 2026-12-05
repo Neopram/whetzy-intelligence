@@ -489,3 +489,12 @@ Superseded status: VentureFoundry non-decision stage transitions now require tra
 - CommercialOpportunityWorkspace now verifies the Owner inside the same read transaction as its multi-table commercial snapshot and requires the canonical Owner authority database.
 - The optional commercial evidence ledger must also share the workspace database when it declares a database binding.
 - Added the snapshot to the CI-invoked privileged-service inventory and added revoked-session/database-mismatch regression tests. Tests remain unexecuted in this phase.
+
+
+## Continuation — Business Studio read fencing
+
+**Updated:** 2026-12-05  
+**Session record:** `docs/axiom/sessions/AXIOM-057-2026-12-05.md`
+
+- BusinessStudioWorkspace now binds Owner verification to the same SQLite read transaction as its full multi-table snapshot and requires the canonical Owner authority database.
+- Added the read operation to the CI-invoked privileged-service inventory and added revoked-session/database-mismatch regression tests. Tests remain unexecuted in this phase.
