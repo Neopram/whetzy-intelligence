@@ -146,3 +146,15 @@ No test suite, Ruff or mypy was run by explicit instruction. The schema-validati
 
 Remaining: direct construction without an injected ledger retains compatibility local-only mode; the production RuntimeHost path supplies the ledger. Other domain writers, outbox/inbox completeness, consumer idempotency, ordering, freshness, reconciliation and replay governance remain open. No tests/Ruff/mypy were run by explicit instruction.
 
+## Continuation — environment variable contract inventory
+
+**Updated:** 2026-12-05  
+**Session record:** `docs/axiom/sessions/AXIOM-034-2026-12-05.md`
+
+- Added `scripts/wi_environment_contract_audit.py` to inventory declarations in `.env.example` against literal Python/PowerShell references.
+- Reports undeclared references, declared-but-unreferenced variables, sensitive-name classification and source line locations.
+- Does not read secret values or local environment files.
+- Added the audit as a CI reporting step, not a blocking release gate.
+
+Remaining: dynamic environment lookups, indirect wrappers, launchers and external deployment settings need further tracing. No tests/Ruff/mypy were run by explicit instruction; this inventory is not yet accepted as evidence.
+
