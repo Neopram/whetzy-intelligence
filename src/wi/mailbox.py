@@ -213,6 +213,7 @@ class AgentMailbox:
         db: sqlite3.Connection, *, message_id: str, actor_id: str,
         event_type: str, payload: dict[str, Any] | None = None,
         ledger: EventLedger | None = None,
+        causation_id_override: str | None = None,
     ) -> None:
         digest = _digest(payload or {})
         event_id = str(uuid.uuid4())
@@ -223,7 +224,8 @@ class AgentMailbox:
             "SELECT event_id FROM agent_message_events WHERE message_id=? ORDER BY occurred_at DESC,event_id DESC LIMIT 1",
             (message_id,),
         ).fetchone()
-        causation_id = previous["event_id"] if previous is not None else None
+        causation_id = (causation_id_override if causation_id_override is not None
+                        else previous["event_id"] if previous is not None else None)
         db.execute(
             """INSERT INTO agent_message_events
                (event_id,message_id,actor_id,event_type,payload_sha256,occurred_at)
@@ -705,8 +707,14 @@ class AgentMailbox:
                     "UPDATE agent_messages SET status='ANSWERED',lease_until=NULL WHERE message_id=?",
                     (message_id,),
                 )
+                original_event = db.execute(
+                    "SELECT event_id FROM agent_message_events WHERE message_id=? ORDER BY occurred_at DESC,event_id DESC LIMIT 1",
+                    (message_id,),
+                ).fetchone()
                 self._record_event(db, message_id=response_id, actor_id=recipient.agent_id,
-                                   event_type="MESSAGE_RESPONSE_SENT", payload={"response_to":message_id} , ledger=self.ledger)
+                                   event_type="MESSAGE_RESPONSE_SENT", payload={"response_to":message_id},
+                                   ledger=self.ledger,
+                                   causation_id_override=original_event["event_id"] if original_event else None)
                 self._record_event(db, message_id=message_id, actor_id=recipient.agent_id,
                                    event_type="MESSAGE_ANSWERED", payload={"response_id":response_id} , ledger=self.ledger)
             except sqlite3.IntegrityError as exc:
