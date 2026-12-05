@@ -37,6 +37,9 @@ REQUIRED_METHODS = {
     "ProductLifecycle": {
         "record_version", "get_version", "list_versions",
     },
+    "AssetDevelopmentEngine": {
+        "create_plan", "get_plan",
+    },
 }
 
 
@@ -64,6 +67,7 @@ def inventory(root: Path) -> dict[str, Any]:
         "src/wi/release_readiness.py": "ReleaseReadinessService",
         "src/wi/aqil_risk_governance.py": "AQILRiskGovernance",
         "src/wi/asset_lifecycle.py": "ProductLifecycle",
+        "src/wi/asset_development.py": "AssetDevelopmentEngine",
     }
     trees: dict[str, ast.Module] = {}
     errors: list[dict[str, str]] = []
@@ -95,7 +99,8 @@ def inventory(root: Path) -> dict[str, Any]:
             args = {arg.arg for arg in method.args.args + method.args.kwonlyargs}
             calls = _calls(method)
             owner_services = {"ChannelGovernanceService", "AssetReviewService",
-                              "ReleaseReadinessService", "AQILRiskGovernance", "ProductLifecycle"}
+                              "ReleaseReadinessService", "AQILRiskGovernance", "ProductLifecycle",
+                              "AssetDevelopmentEngine"}
             reviewer_method = (
                 (class_name == "AssetReviewService" and method_name == "submit_decision")
                 or (class_name == "AQILRiskGovernance" and method_name == "review")
