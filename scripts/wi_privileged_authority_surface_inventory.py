@@ -45,8 +45,11 @@ def _method_authority(method: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
     args = {arg.arg for arg in method.args.args + method.args.kwonlyargs}
     if args & AUTHORITY_NAMES:
         return True
-    return any(isinstance(node, ast.Name) and node.id in AUTHORITY_NAMES
-               for node in ast.walk(method))
+    return any(
+        (isinstance(node, ast.Name) and node.id in AUTHORITY_NAMES)
+        or (isinstance(node, ast.Attribute) and node.attr in AUTHORITY_NAMES)
+        for node in ast.walk(method)
+    )
 
 
 def _method_report(path: str, class_name: str, method: ast.FunctionDef | ast.AsyncFunctionDef) -> dict[str, Any]:
