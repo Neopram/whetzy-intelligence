@@ -276,7 +276,7 @@ class MissionPlanDispatcher:
         if owner_sessions is None or not callable(getattr(owner_sessions, "verify", None)):
             raise PermissionError("Trusted OwnerSessionAuthority is required")
         if Path(owner_sessions.database).resolve() != Path(self.database).resolve():
-            raise ValueError("MissionPlanDispatcher and OwnerSessionAuthority must share one database")
+            raise ValueError("MissionPlanDispatcher and OwnerSessionAuthority must use the same one database")
         if any(not isinstance(v, str) or not v.strip()
                for v in (mission_id, plan_digest, approval_ref)):
             raise ValueError("mission_id, exact plan_digest and approval_ref are required")
