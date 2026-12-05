@@ -17,7 +17,7 @@ class ServiceAuthorizationTests(unittest.TestCase):
         )
         self.runtime = SessionAuthority(
             b"runtime-session-test-secret-32-bytes-minimum!!",
-            [AgentPrincipal("agent-a", "v1", ("research",), ("analysis",))],
+            [AgentPrincipal("agent-a", "v1", ("research",), ("analysis",), clearance_level="C4", compartments=("COUNCIL-SECRET",))],
             self.db,
         )
         self.owner_token = self.owner.issue()
