@@ -51,6 +51,9 @@ jobs:
       - name: Inventory EventLedger writers and verifiers
         run: python scripts/wi_event_ledger_writer_inventory.py --pretty
 
+      - name: Inventory privileged service authorization boundaries
+        run: python scripts/wi_privileged_service_authorization_inventory.py --pretty
+
       - name: Validate requirement-level traceability registry
         run: python scripts/wi_requirement_traceability.py --pretty
 
