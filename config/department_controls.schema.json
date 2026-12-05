@@ -59,7 +59,11 @@
             "uniqueItems": true
           },
           "status": {
-            "const": "ASSIGNED_IN_ORG_CHART_NOT_YET_RUNNING"
+            "type": "string",
+            "enum": [
+              "ASSIGNED_IN_ORG_CHART_NOT_YET_RUNNING",
+              "CHARTER_PROPOSED_NOT_YET_RUNNING"
+            ]
           }
         },
         "required": [
