@@ -381,8 +381,6 @@ class DecisionJournalTests(unittest.TestCase):
 
     def test_revoked_owner_session_cannot_read_decision_projection(self):
         token=self.owner_sessions.issue()
-        self.registry.transition("o1","UNDER_REVIEW",
-            owner_sessions=self.owner_sessions,owner_session=token)
         self.owner_sessions.revoke(token)
         with self.assertRaises(PermissionError):
             self.journal.get_authenticated("d1",owner_sessions=self.owner_sessions,owner_session=token)
@@ -527,7 +525,7 @@ class OpportunityRegistryTests(unittest.TestCase):
         self.assertIsNone(self.journal.get("d-revoked")["outcome"])
 
     def test_opportunity_approval_verifies_owner_inside_write_transaction(self):
-        self.registry.transition("o1","UNDER_REVIEW",
+        self.registry.transition("o1","UNDER_REVIEW",actor_id="owner",
             owner_sessions=self.owner_sessions,owner_session=self.owner_token)
         original=self.owner_sessions.verify
         observed=[]
@@ -545,6 +543,8 @@ class OpportunityRegistryTests(unittest.TestCase):
 
     def test_revoked_owner_session_cannot_approve_opportunity(self):
         token=self.owner_sessions.issue()
+        self.registry.transition("o1","UNDER_REVIEW",actor_id="owner",
+            owner_sessions=self.owner_sessions,owner_session=token)
         self.owner_sessions.revoke(token)
         with self.assertRaises(PermissionError):
             self.registry.transition("o1","APPROVED",

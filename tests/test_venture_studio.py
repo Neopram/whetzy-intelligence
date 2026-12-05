@@ -17,7 +17,7 @@ class FakeGovernance:
 
     def require_owner_ratified_resolution(self, *, owner_token, docket_id, required_evidence_refs=None, _connection=None):
         if owner_token != self.owner_token or docket_id not in {
-            "ratified:venture-owner-decision", "ratified:venture-pilot"
+            "ratified-venture-owner-decision", "ratified-venture-pilot"
         }:
             raise PermissionError("A ratified FGT governance docket is required")
         refs=set(required_evidence_refs or [])
@@ -101,11 +101,11 @@ class VentureStudioTests(unittest.TestCase):
         })
         self.service.execute(owner_token=self.token, action="TRANSITION", payload={
             "venture_id":"venture-02","target":"OWNER_DECISION","evidence_ref":"audit:independent:1",
-            "governance_docket_id":"ratified:venture-owner-decision",
+            "governance_docket_id":"ratified-venture-owner-decision",
         })
         self.service.execute(owner_token=self.token, action="TRANSITION", payload={
             "venture_id":"venture-02","target":"APPROVED_PILOT","evidence_ref":"approval:fgt:1",
-            "governance_docket_id":"ratified:venture-pilot",
+            "governance_docket_id":"ratified-venture-pilot",
         })
         asset = self.service.execute(owner_token=self.token, action="REGISTER_APPROVED_ASSET", payload={
             "venture_id":"venture-02","asset_id":"asset-venture-02","name":"Local tool",
