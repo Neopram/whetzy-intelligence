@@ -48,6 +48,9 @@ def project_process_manager_status(value):
     if not isinstance(value, dict):
         raise TypeError("Process manager status must be an object")
     result = {"available": True}
+    state = value.get("state")
+    if state in {"PREPARED_NOT_STARTED", "STARTING", "READY", "DEGRADED", "STOPPING", "STOPPED", "FAILED"}:
+        result["state"] = state
     for key in ("live", "ready", "degraded"):
         item = value.get(key)
         if isinstance(item, bool):
