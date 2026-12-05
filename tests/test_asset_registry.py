@@ -18,7 +18,7 @@ class AssetRegistryTests(unittest.TestCase):
         monitor = AgentPrincipal(
             "system:health-monitor", "health-monitor-v1",
             ("enterprise-operations",), ("service-management",),
-            True, "C1", ("OPERATIONS",),
+            True, "C2", ("OPERATIONS",),
         )
         self.runtime_sessions = SessionAuthority(
             b"r" * 32, [monitor], database=self.database,
@@ -145,7 +145,7 @@ class AssetRegistryTests(unittest.TestCase):
         broad = AgentPrincipal(
             "system:health-monitor", "health-monitor-v1",
             ("enterprise-operations",), ("service-management", "application-security"),
-            True, "C2", ("OPERATIONS", "GLOBAL-SECURITY"),
+            True, "C3", ("OPERATIONS", "GLOBAL-SECURITY"),
         )
         authority = SessionAuthority(b"z" * 32, [broad], database=self.database)
         token = authority.issue("system:health-monitor")
@@ -193,7 +193,7 @@ class AssetRegistryTests(unittest.TestCase):
         from wi.runtime import AgentPrincipal, SessionAuthority
         other = AgentPrincipal(
             "ordinary-agent", "ordinary-v1", ("enterprise-operations",),
-            ("service-management",), True, "C1", ("OPERATIONS",),
+            ("service-management",), True, "C2", ("OPERATIONS",),
         )
         authority = SessionAuthority(b"x" * 32, [other], database=self.database)
         token = authority.issue("ordinary-agent")
