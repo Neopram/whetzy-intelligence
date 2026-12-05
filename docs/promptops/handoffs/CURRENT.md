@@ -118,3 +118,17 @@ No unit/integration/E2E/Ruff/mypy suites were run in this implementation phase b
 
 Remaining: AgentMailbox's local event stream and other domain-local writers are not yet migrated; outbox/inbox completeness, consumer idempotency, ordering, freshness, reconciliation and replay governance remain open. No tests, Ruff or mypy were run by explicit instruction; no runtime behavior is marked verified. W06/W08/W09 remain open.
 
+## Continuation — configuration schema validation
+
+**Updated:** 2026-12-05  
+**Session record:** `docs/axiom/sessions/AXIOM-032-2026-12-05.md`
+
+- Added offline JSON Schema validation tooling in `scripts/validate_config_schemas.py`.
+- Added the optional `validation` dependency extra using `jsonschema>=4.22,<5`.
+- Validator checks schema definitions and validates config instances with adjacent schemas; remote HTTP/HTTPS reference retrieval is disabled.
+- Reports schema coverage gaps explicitly as PARTIAL; `--require-all-schemas` is reserved for the eventual strict gate after all applicable configuration contracts have reviewed schemas.
+- Added strict schema for `config/communication_sync_contract.json`.
+- Added a CI step to run the schema-backed configuration validator.
+
+No test suite, Ruff or mypy was run by explicit instruction. The schema-validation CI result and full config-schema coverage are not yet established. Do not mark W03 complete until all configuration consumers, schema coverage and environment mappings are reconciled.
+
