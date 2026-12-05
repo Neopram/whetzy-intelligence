@@ -367,7 +367,8 @@
         "missing_authority",
         "read_consistency",
         "session_revocation",
-        "governance_vote_requirement"
+        "governance_vote_requirement",
+        "connection_requirement"
       ],
       "properties": {
         "implementation": {
@@ -415,6 +416,9 @@
         },
         "governance_vote_requirement": {
           "const": "C4 clearance plus explicit COUNCIL-SECRET compartment, in addition to active voting membership"
+        },
+        "connection_requirement": {
+          "const": "authorizer rejects connections without an active transaction or whose main SQLite file is not the canonical WI database"
         }
       }
     }
