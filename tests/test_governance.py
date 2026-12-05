@@ -20,7 +20,7 @@ class GovernanceTests(unittest.TestCase):
         )
         self.owner_token = self.owner_sessions.issue()
         principals = [
-            AgentPrincipal(agent, "v1", ("governance",), ("governance.vote",))
+            AgentPrincipal(agent, "v1", ("governance",), ("governance.vote",), clearance_level="C4", compartments=("COUNCIL-SECRET",))
             for agent in ("WI", "member-a", "member-b", "candidate-x")
         ]
         self.runtime_sessions = SessionAuthority(
