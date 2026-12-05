@@ -43,9 +43,16 @@ class AccountingControlService:
                  policy_registry: AccountingPolicyRegistry, owner_id: str = "FGT"):
         if owner_sessions is None or runtime_sessions is None or accounting is None or chart_templates is None or policy_registry is None or owner_id != "FGT":
             raise ValueError("FGT Owner, runtime, accounting, chart and policy services are required")
-        if Path(accounting.database).resolve() != Path(database).resolve():
-            raise ValueError("Accounting controls must share the canonical DoubleEntryBook database")
-        self.database = str(database)
+        canonical_database = str(Path(database).resolve())
+        for label,authority in (("OwnerSessionAuthority",owner_sessions),
+                                ("RuntimeSessionAuthority",runtime_sessions),
+                                ("DoubleEntryBook",accounting),
+                                ("AccountingChartTemplateRegistry",chart_templates),
+                                ("AccountingPolicyRegistry",policy_registry)):
+            authority_database = getattr(authority,"database",None)
+            if authority_database is None or Path(authority_database).resolve()!=Path(canonical_database).resolve():
+                raise ValueError(f"AccountingControlService and {label} must share one canonical SQLite database")
+        self.database = canonical_database
         self.owner_sessions, self.runtime_sessions = owner_sessions, runtime_sessions
         self.accounting, self.charts, self.policies, self.owner_id = accounting, chart_templates, policy_registry, owner_id
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
@@ -86,44 +93,60 @@ class AccountingControlService:
               BEFORE DELETE ON accounting_control_events BEGIN SELECT RAISE(ABORT,'accounting control events immutable'); END;
             """)
 
-    def _owner(self, token: str) -> None:
-        ident = self.owner_sessions.verify(token)
+    def _owner(self, token: str, *, _connection: sqlite3.Connection) -> None:
+        if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
+            raise PermissionError("Accounting Owner authorization requires the consuming transaction")
+        ident = self.owner_sessions.verify(token,_connection=_connection)
         if getattr(ident, "owner_id", None) != self.owner_id:
             raise PermissionError("Constitutional FGT Owner authorization required")
 
+    def _reviewer(self, token: str, *, _connection: sqlite3.Connection) -> str:
+        if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
+            raise PermissionError("Accounting reviewer authorization requires the consuming transaction")
+        try:
+            _,principal=self.runtime_sessions.verify(token,_connection=_connection)
+        except Exception as exc:
+            raise PermissionError("Verified accounting reviewer session required") from exc
+        reviewer=getattr(principal,"agent_id",None)
+        departments=set(getattr(principal,"departments",()) or ())
+        if not isinstance(reviewer,str) or not reviewer or not departments.intersection(self.REVIEW_DEPARTMENTS):
+            raise PermissionError("Qualified accounting/finance/audit reviewer required")
+        return reviewer
+
     def apply_chart(self, *, owner_session: str, template_id: str, evidence_ref: str) -> dict[str, Any]:
-        self._owner(owner_session)
         evidence = _ref(evidence_ref, "Chart application evidence")
-        templates = self.charts.list_templates(owner_session=owner_session, limit=200)
-        template = next((x for x in templates if x["template_id"] == template_id), None)
-        if not template or template["status"] != "APPROVED_TEMPLATE_NOT_APPLIED":
-            raise AccountingControlError("Only an FGT-approved, unapplied chart template can be applied")
-        policy = self.policies.get_policy(owner_session=owner_session, policy_id=template["policy_id"])
-        if policy["entity_key"] != "WI_OPERATING" or policy["status"] != "APPROVED_FOR_INTERNAL_BOOKKEEPING_ONLY":
-            raise AccountingControlError("Approved WI_OPERATING accounting policy required")
         now = _now()
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("PRAGMA busy_timeout=10000")
             db.execute("BEGIN IMMEDIATE")
-            prior = db.execute("SELECT account_count FROM accounting_applied_charts WHERE template_id=?", (template_id,)).fetchone()
-            if prior:
-                return {"template_id": template_id, "status": "APPLIED_IDEMPOTENT", "account_count": prior[0]}
-            for account in template["accounts"]:
-                existing = db.execute("SELECT name,account_type,normal_balance FROM accounts WHERE account_code=?",
-                                      (account["account_code"],)).fetchone()
-                expected = (account["name"], account["account_type"], account["normal_balance"])
-                if existing and tuple(existing) != expected:
+            self._owner(owner_session,_connection=db)
+            template=db.execute("""SELECT policy_id,accounts_json,status FROM accounting_chart_templates
+                WHERE template_id=?""",(template_id,)).fetchone()
+            if not template or template[2]!="APPROVED_TEMPLATE_NOT_APPLIED":
+                prior=db.execute("SELECT account_count FROM accounting_applied_charts WHERE template_id=?",(template_id,)).fetchone()
+                if prior:
+                    return {"template_id":template_id,"status":"APPLIED_IDEMPOTENT","account_count":prior[0]}
+                raise AccountingControlError("Only an FGT-approved, unapplied chart template can be applied")
+            policy=db.execute("SELECT entity_key,status FROM accounting_entity_policies WHERE policy_id=?",
+                              (template[0],)).fetchone()
+            if not policy or policy[0]!="WI_OPERATING" or policy[1]!="APPROVED_FOR_INTERNAL_BOOKKEEPING_ONLY":
+                raise AccountingControlError("Approved WI_OPERATING accounting policy required")
+            accounts=json.loads(template[1])
+            for account in accounts:
+                existing=db.execute("SELECT name,account_type,normal_balance FROM accounts WHERE account_code=?",
+                                    (account["account_code"],)).fetchone()
+                expected=(account["name"],account["account_type"],account["normal_balance"])
+                if existing and tuple(existing)!=expected:
                     raise AccountingControlError("An existing account code conflicts with the approved chart template")
                 if not existing:
                     db.execute("INSERT INTO accounts VALUES(?,?,?,?,1,?)",
-                               (account["account_code"], account["name"], account["account_type"],
-                                account["normal_balance"], now))
+                               (account["account_code"],account["name"],account["account_type"],account["normal_balance"],now))
             db.execute("INSERT INTO accounting_applied_charts VALUES(?,?,?,?,?,?)",
-                       (template_id, template["policy_id"], self.owner_id, evidence, now, len(template["accounts"])))
+                       (template_id,template[0],self.owner_id,evidence,now,len(accounts)))
             db.execute("INSERT INTO accounting_control_events VALUES(?,?,?,?,?,?,?)",
-                       (str(uuid.uuid4()), self.owner_id, "APPROVED_CHART_APPLIED", template_id, evidence,
-                        json.dumps({"account_count": len(template["accounts"]), "policy_id": template["policy_id"]}, sort_keys=True), now))
-        return {"template_id": template_id, "status": "APPLIED_NO_OPENING_BALANCES", "account_count": len(template["accounts"])}
+                       (str(uuid.uuid4()),self.owner_id,"APPROVED_CHART_APPLIED",template_id,evidence,
+                        json.dumps({"account_count":len(accounts),"policy_id":template[0]},sort_keys=True),now))
+        return {"template_id":template_id,"status":"APPLIED_NO_OPENING_BALANCES","account_count":len(accounts)}
 
     def create_opening_balance(self, *, owner_session: str, policy_id: str, template_id: str,
                                effective_date: str, currency: str, lines: list[dict[str, Any]],
