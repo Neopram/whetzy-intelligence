@@ -24,7 +24,11 @@ class SubscriptionOperations:
 
     def __init__(self,database: str|Path,*,owner_sessions: Any,owner_id: str,event_verifier: SubscriptionEventVerifier|None=None):
         if owner_sessions is None or not isinstance(owner_id,str) or not owner_id.strip(): raise ValueError("Owner session authority and Owner ID are required")
-        self.database=str(database); self.event_verifier=event_verifier; self.owner_sessions=owner_sessions; self.owner_id=owner_id
+        self.database=str(Path(database).resolve())
+        authority_database=getattr(owner_sessions,"database",None)
+        if authority_database is None or Path(authority_database).resolve()!=Path(self.database).resolve():
+            raise ValueError("SubscriptionOperations and OwnerSessionAuthority must share one canonical SQLite database")
+        self.event_verifier=event_verifier; self.owner_sessions=owner_sessions; self.owner_id=owner_id
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
         with self._connect() as db:
             db.executescript("""BEGIN IMMEDIATE;
@@ -46,15 +50,19 @@ class SubscriptionOperations:
             CREATE TRIGGER IF NOT EXISTS subscription_events_no_delete BEFORE DELETE ON subscription_events
               BEGIN SELECT RAISE(ABORT,'subscription events are immutable'); END;
             """)
-    def _owner(self,token):
-        identity=self.owner_sessions.verify(token)
-        if getattr(identity,"owner_id",None)!=self.owner_id: raise PermissionError("Only the configured Owner may register or cancel subscriptions")
+    def _owner(self,token,*,_connection:sqlite3.Connection):
+        if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
+            raise PermissionError("Subscription Owner authorization requires the consuming transaction")
+        identity=self.owner_sessions.verify(token,_connection=_connection)
+        if getattr(identity,"owner_id",None)!=self.owner_id:
+            raise PermissionError("Only the configured Owner may register or cancel subscriptions")
         return identity
     def register_from_settled_order(self,*,owner_session:str,order_id:str,provider_subscription_ref:str,current_period_end:str)->dict[str,Any]:
-        self._owner(owner_session)
         if not all(isinstance(x,str) and x.strip() for x in (order_id,provider_subscription_ref,current_period_end)):
             raise SubscriptionError("Order, provider subscription and period-end references are required")
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            self._owner(owner_session,_connection=db)
             row=db.execute("""SELECT o.provider,o.offer_id,o.currency,o.amount_minor,c.billing_interval
                 FROM commercial_orders o JOIN commercial_offers c ON c.offer_id=o.offer_id
                 WHERE o.order_id=? AND o.status IN ('SETTLED','FULFILLMENT_PENDING','FULFILLED')""",(order_id,)).fetchone()
@@ -76,6 +84,7 @@ class SubscriptionOperations:
         if not isinstance(event["amount_minor"],int) or isinstance(event["amount_minor"],bool) or event["amount_minor"]<0: raise SubscriptionError("Invalid amount")
         digest=hashlib.sha256(raw_body).hexdigest()
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
             row=db.execute("""SELECT subscription_id,status,currency,amount_minor FROM commercial_subscriptions
                 WHERE provider=? AND provider_subscription_ref=?""",(provider,event["provider_subscription_ref"])).fetchone()
             if not row: raise SubscriptionError("Unknown provider subscription")
@@ -100,10 +109,11 @@ class SubscriptionOperations:
             db.execute("UPDATE commercial_subscriptions SET status=?,updated_at=? WHERE subscription_id=?",(new,_now(),row[0]))
         return {"subscription_id":row[0],"status":new,"duplicate":False}
     def request_cancellation(self,*,owner_session:str,subscription_id:str,owner_decision_ref:str)->dict[str,Any]:
-        self._owner(owner_session)
         """Records a cancellation request only; provider-side cancellation is not invoked."""
         if not isinstance(owner_decision_ref,str) or not owner_decision_ref.strip(): raise SubscriptionError("Owner decision evidence is required")
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            self._owner(owner_session,_connection=db)
             row=db.execute("SELECT status FROM commercial_subscriptions WHERE subscription_id=?",(subscription_id,)).fetchone()
             if not row or row[0] not in ("ACTIVE","PAST_DUE"): raise SubscriptionError("Subscription is not cancellable in its current state")
             db.execute("UPDATE commercial_subscriptions SET status='CANCEL_AT_PERIOD_END',updated_at=? WHERE subscription_id=?",
