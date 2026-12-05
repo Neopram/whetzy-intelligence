@@ -244,6 +244,7 @@ class AccountingControlService:
                                          approval_evidence_ref: str) -> dict[str, Any]:
         evidence=_ref(approval_evidence_ref,"FGT approval evidence")
         with sqlite3.connect(self.database,timeout=10) as db:
+            db.row_factory=sqlite3.Row
             db.execute("PRAGMA busy_timeout=10000")
             db.execute("BEGIN IMMEDIATE")
             self._owner(owner_session,_connection=db)
