@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from wi.asset_registry import AssetRegistry, AssetRegistryError
+from wi.owner_auth import OwnerSessionAuthority
 
 
 class AssetRegistryTests(unittest.TestCase):
@@ -11,11 +12,14 @@ class AssetRegistryTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.database = Path(self.temp.name) / "wi.sqlite3"
-        self.registry = AssetRegistry(self.database, owner_id="owner")
+        self.owner_sessions = OwnerSessionAuthority(b"o" * 32, self.database, owner_id="owner")
+        self.owner_token = self.owner_sessions.issue()
+        self.registry = AssetRegistry(
+            self.database, owner_id="owner", owner_sessions=self.owner_sessions)
 
     def register(self, asset_id="tool:duckdb"):
         return self.registry.register(
-            actor_id="owner", asset_id=asset_id, asset_type="TOOL",
+            actor_id="owner", owner_session=self.owner_token, asset_id=asset_id, asset_type="TOOL",
             name="DuckDB", owner_id="data-science", purpose="Local analytical queries",
             license="MIT (verify version before adoption)", cost_model="EUR 0 initial; local compute only",
             quota={"daily_queries": 100}, data_class="INTERNAL",
@@ -49,7 +53,7 @@ class AssetRegistryTests(unittest.TestCase):
     def test_only_owner_can_register_or_change_lifecycle(self):
         with self.assertRaises(PermissionError):
             self.registry.register(
-                actor_id="agent:researcher", asset_id="bad", asset_type="TOOL",
+                actor_id="agent:researcher", owner_session=self.owner_token, asset_id="bad", asset_type="TOOL",
                 name="Bad", owner_id="research", purpose="test", license="unknown",
                 cost_model="unknown", quota={}, data_class="PUBLIC", permissions={},
                 dependencies=[], sla={}, risk_level="R0", evidence_refs=[],
