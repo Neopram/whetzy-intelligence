@@ -107,12 +107,28 @@ def inventory(root: Path) -> dict[str, Any]:
             and _attribute_chain(node.exc.func).endswith("PermissionError")
             for node in ast.walk(auth)
         )
+        requires_active_transaction = any(
+            isinstance(node, ast.Attribute) and node.attr == "in_transaction"
+            and isinstance(node.value, ast.Name) and node.value.id == "db"
+            for node in ast.walk(auth)
+        )
+        checks_canonical_connection = any(
+            isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "resolve"
+            and any(isinstance(child, ast.Name) and child.id == "main_path"
+                    for child in ast.walk(node))
+            for node in ast.walk(auth)
+        )
         findings.append({"control": "authorizer.session_verification_on_transaction",
                          "status": "PASS" if verified_on_connection else "FAIL"})
         findings.append({"control": "authorizer.verified_identity_binding",
                          "status": "PASS" if compares_identity else "FAIL"})
         findings.append({"control": "authorizer.unknown_action_deny",
                          "status": "PASS" if denies_unknown else "FAIL"})
+        findings.append({"control": "authorizer.active_transaction_required",
+                         "status": "PASS" if requires_active_transaction else "FAIL"})
+        findings.append({"control": "authorizer.canonical_database_connection",
+                         "status": "PASS" if checks_canonical_connection else "FAIL"})
 
     host = functions.get("build_runtime_host")
     host_calls = _calls(host) if host else []
