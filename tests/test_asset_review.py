@@ -101,7 +101,7 @@ class AssetReviewTests(unittest.TestCase):
             AssetReviewService(
                 self.db, product_lifecycle=FakeLifecycle(),
                 owner_sessions=FakeOwnerSessions(other), owner_id="FGT",
-                reviewer_authority=FakeReviewerAuthority(),
+                reviewer_authority=FakeReviewerAuthority(self.db),
                 authorship_authority=FakeAuthorshipAuthority(),
             )
 
@@ -143,7 +143,7 @@ class AssetReviewTests(unittest.TestCase):
                 return None
         service = AssetReviewService(
             self.db, product_lifecycle=FakeLifecycle(), owner_sessions=self.owner_sessions,
-            owner_id="FGT", reviewer_authority=FakeReviewerAuthority(),
+            owner_id="FGT", reviewer_authority=FakeReviewerAuthority(self.db),
             authorship_authority=MissingAuthor(),
         )
         with self.assertRaises(Exception):
