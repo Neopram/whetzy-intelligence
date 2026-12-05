@@ -150,12 +150,14 @@ class VentureStudioService:
                 raise RuntimeError("Canonical AssetRegistry is not attached")
             if action == "SUBMIT_ASSET_FOR_REVIEW":
                 return registry.transition(
-                    actor_id=owner_id, asset_id=asset_id, to_state="UNDER_REVIEW",
+                    actor_id=owner_id, owner_session=owner_token,
+                    asset_id=asset_id, to_state="UNDER_REVIEW",
                     evidence_refs=evidence_refs,
                 )
             approval_ref = self._text(payload.get("approval_ref"), "approval_ref", 256)
             return registry.transition(
-                actor_id=owner_id, asset_id=asset_id, to_state="APPROVED",
+                actor_id=owner_id, owner_session=owner_token,
+                asset_id=asset_id, to_state="APPROVED",
                 evidence_refs=evidence_refs, approval_ref=approval_ref,
             )
 
