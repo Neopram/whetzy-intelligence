@@ -349,3 +349,6 @@ No tests, Ruff, mypy or scanner execution performed; deferred to final verificat
 - Static privileged-service inventory now includes AssetReviewService owner operations, reviewer decision submission and ReleaseReadinessService approval.
 
 No tests, Ruff, mypy, scanner execution, integration suite or independent security review performed; these remain deferred to the final phase. No merge or deployment.
+
+- Tightened AssetReview composition further: ProductLifecycle and ArtifactAuthorshipAuthority must also share the same canonical database as review records, Owner sessions and reviewer grants. This keeps version metadata, authorship provenance, session state, reviewer grants and review decisions within one transaction domain.
+- Release approval now explicitly re-verifies OwnerSessionAuthority on the release commit connection and requires the session nonce to match the preflight identity before accepting the governance proof.
