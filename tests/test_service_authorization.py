@@ -17,11 +17,13 @@ class ServiceAuthorizationTests(unittest.TestCase):
         )
         self.runtime = SessionAuthority(
             b"runtime-session-test-secret-32-bytes-minimum!!",
-            [AgentPrincipal("agent-a", "v1", ("research",), ("analysis",), clearance_level="C4", compartments=("COUNCIL-SECRET",))],
+            [AgentPrincipal("agent-a", "v1", ("research",), ("analysis",), clearance_level="C4", compartments=("COUNCIL-SECRET",)),
+             AgentPrincipal("agent-low", "v1", ("research",), ("analysis",), clearance_level="C3", compartments=("GLOBAL",))],
             self.db,
         )
         self.owner_token = self.owner.issue()
         self.agent_token = self.runtime.issue("agent-a")
+        self.low_clearance_token = self.runtime.issue("agent-low")
         self.authorize = build_service_authorizer(
             owner_sessions=self.owner, runtime_sessions=self.runtime,
             owner_id="FGT", database=str(self.db),
@@ -45,6 +47,13 @@ class ServiceAuthorizationTests(unittest.TestCase):
             self.authorize(db, "agent-a", "governance.vote", self.agent_token)
             with self.assertRaises(PermissionError):
                 self.authorize(db, "FGT", "governance.vote", self.agent_token)
+
+    def test_council_vote_requires_c4_and_council_secret(self):
+        import sqlite3
+        with sqlite3.connect(self.db) as db:
+            db.execute("BEGIN")
+            with self.assertRaises(PermissionError):
+                self.authorize(db, "agent-low", "governance.vote", self.low_clearance_token)
 
     def test_forged_actor_and_unknown_action_are_denied(self):
         import sqlite3
