@@ -5,7 +5,6 @@ import hashlib
 import json
 import sqlite3
 from contextlib import closing
-from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
