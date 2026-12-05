@@ -408,3 +408,5 @@ No tests, Ruff, mypy, scanner execution, integration suite or independent securi
 
 - ProductLifecycle now also enforces that AssetRegistry and AssetDevelopmentEngine share its canonical SQLite database; AssetDevelopmentEngine similarly enforces the AssetRegistry binding. AXIOM-050/051 record these topology constraints.
 - AssetRegistry tests now include revoked Owner-session denial for registration/transitions and fail-closed behavior when no Owner authority is configured; tests remain unexecuted.
+
+- Updated VentureAssetIntake test composition to use the same transaction-bound OwnerSessionAuthority for registry registration.
