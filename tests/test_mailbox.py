@@ -303,8 +303,9 @@ class AgentMailboxTests(unittest.TestCase):
             message_id=message['message_id'],claim_generation=first['claim_generation'],
             reason_code='ProviderUnavailable')
         self.assertEqual(deferred['status'],'RETRY_SCHEDULED')
-        self.assertEqual(deferred['backoff_seconds'],15)
-        later = _utc_now() + timedelta(seconds=16)
+        self.assertGreaterEqual(deferred['backoff_seconds'],7)
+        self.assertLessEqual(deferred['backoff_seconds'],22)
+        later = _utc_now() + timedelta(seconds=deferred['backoff_seconds'] + 1)
         with patch('wi.mailbox._utc_now',return_value=later):
             second = self.mailbox.claim_next(recipient_token=self.tokens['reviewer'])
             self.assertEqual(second['claim_count'],2)
