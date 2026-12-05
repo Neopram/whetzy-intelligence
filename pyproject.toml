@@ -16,6 +16,7 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
+validation = ["jsonschema>=4.22,<5"]
 documents = ["docling>=2.0"]
 github-app = ["cryptography>=42.0"]
 
