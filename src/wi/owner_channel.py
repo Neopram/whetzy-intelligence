@@ -119,6 +119,7 @@ class OwnerChannel:
             raise ValueError("limit must be between 1 and 500")
         with sqlite3.connect(self.database, timeout=10) as db:
             db.row_factory = sqlite3.Row
+            db.execute("BEGIN")
             self._authorize(db, requester_id, "owner_channel.list_for_agent", session_token)
             rows = db.execute("""SELECT message_id,sender_id,priority,subject,body,
                 evidence_refs_json,created_at,status,acknowledged_at FROM owner_messages
@@ -159,6 +160,7 @@ class OwnerChannel:
             raise ValueError("limit must be between 1 and 500")
         with sqlite3.connect(self.database, timeout=10) as db:
             db.row_factory = sqlite3.Row
+            db.execute("BEGIN")
             self._authorize(db, requester_id, "owner_channel.list_for_owner", session_token)
             rows = db.execute("""SELECT message_id,sender_id,priority,subject,body,
                 evidence_refs_json,created_at,status,acknowledged_at FROM owner_messages
