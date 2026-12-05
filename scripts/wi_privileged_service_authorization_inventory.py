@@ -41,10 +41,10 @@ REQUIRED_METHODS = {
         "create_plan", "get_plan",
     },
     "AssetRegistry": {
-        "register", "transition",
+        "register", "transition", "record_health_check",
     },
     "VentureFoundry": {
-        "propose", "attach_validation", "attach_prototype",
+        "propose", "attach_validation", "attach_prototype", "transition",
     },
     "PrototypeDossierService": {
         "record_dossier", "get_dossier",
