@@ -1,6 +1,7 @@
 """Authenticated, atomic council-governance tests."""
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from wi.governance import CouncilGovernance
@@ -119,6 +120,22 @@ class GovernanceTests(unittest.TestCase):
                 evidence_refs=["artifact:portfolio"], actor_id="WI",
                 session_token=self.tokens["WI"],
             )
+
+    def test_membership_write_rolls_back_when_ledger_append_fails(self):
+        with patch.object(self.ledger, "append_in_transaction",
+                          side_effect=RuntimeError("simulated ledger failure")):
+            with self.assertRaises(RuntimeError):
+                self.gov.add_member(
+                    council="whetzy", agent_id="rollback-member",
+                    seat_type="councillor", voting=True, actor_id="FGT",
+                    session_token=self.owner_token,
+                )
+        import sqlite3
+        with sqlite3.connect(self.db) as db:
+            row = db.execute(
+                "SELECT 1 FROM council_members WHERE council='whetzy' AND agent_id='rollback-member'"
+            ).fetchone()
+        self.assertIsNone(row)
 
     def test_governance_requires_authorizer(self):
         unguarded = CouncilGovernance(self.db, self.ledger, owner_id="FGT")
