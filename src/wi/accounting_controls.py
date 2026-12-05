@@ -5,6 +5,7 @@ statutory accounting system, tax engine or authority to move funds.
 """
 from __future__ import annotations
 import hashlib, json, re, sqlite3, uuid
+from contextlib import nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -297,12 +298,21 @@ class AccountingControlService:
                 "posted":True,"bank_verification":"NOT_CLAIMED",
                 "statutory_accounting":"NOT_CERTIFIED"}
 
-    def set_period_lock(self, *, owner_session: str, period: str, closed: bool, evidence_ref: str) -> dict[str, Any]:
+    def set_period_lock(self, *, owner_session: str, period: str, closed: bool,
+                        evidence_ref: str,
+                        _connection: sqlite3.Connection | None = None) -> dict[str, Any]:
         p=_month(period);evidence=_ref(evidence_ref,"Period lock evidence")
-        if not isinstance(closed,bool): raise AccountingControlError("closed must be boolean")
+        if not isinstance(closed,bool):
+            raise AccountingControlError("closed must be boolean")
+        if _connection is not None and (
+            not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction
+        ):
+            raise AccountingControlError("Shared period-lock mutation requires an active caller transaction")
         status="CLOSED" if closed else "REOPENED";now=_now()
-        with sqlite3.connect(self.database) as db:
-            db.execute("BEGIN IMMEDIATE")
+        context=sqlite3.connect(self.database) if _connection is None else nullcontext(_connection)
+        with context as db:
+            if _connection is None:
+                db.execute("BEGIN IMMEDIATE")
             self._owner(owner_session,_connection=db)
             prior=db.execute("SELECT status FROM accounting_period_locks WHERE period=?",(p,)).fetchone()
             if closed:
