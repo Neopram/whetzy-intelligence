@@ -61,6 +61,7 @@ class VentureAssetIntake:
             ))
             return self.registry.register(
                 actor_id=self.owner_id,
+            owner_session=owner_session,
             asset_id=asset_id,
             asset_type="PRODUCT",
             name=name,
