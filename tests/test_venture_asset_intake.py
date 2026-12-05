@@ -113,7 +113,7 @@ class VentureAssetIntakeTests(unittest.TestCase):
 
     def test_unapproved_venture_is_rejected(self):
         self.foundry.propose(venture_id="v2", title="Other", problem_statement="Problem",
-            evidence_refs=["research:1"], cost_ceiling_eur=0, created_by="agent")
+            evidence_refs=["research:1"], cost_ceiling_eur=0, created_by="agent", agent_token="agent-token")
         with self.assertRaises(VentureAssetIntakeError):
             self.intake.register_approved_venture(owner_session="valid-owner", venture_id="v2",
                 asset_id="product:v2", name="Other", purpose="Test",
