@@ -99,6 +99,56 @@ def _method_report(path: str, class_name: str, method: ast.FunctionDef | ast.Asy
     }
 
 
+
+HOST_CAPABILITY_EXPORTS = {
+    "sessions": "runtime_session_authority",
+    "session_issuer": "runtime_session_mint_capability",
+    "session_tokens": "live_agent_bearer_tokens",
+    "owner_sessions": "owner_session_authority",
+    "reviewer_authority": "reviewer_grant_authority",
+}
+
+
+def _host_capability_exports(root: Path) -> dict[str, Any]:
+    path = root / "src" / "wi" / "runtime_host.py"
+    if not path.is_file():
+        return {"status": "BLOCKED", "exports": [],
+                "error": "src/wi/runtime_host.py not found"}
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename="src/wi/runtime_host.py")
+    except (OSError, UnicodeDecodeError, SyntaxError) as exc:
+        return {"status": "BLOCKED", "exports": [],
+                "error": type(exc).__name__}
+    exports = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Assign):
+            continue
+        if not any(isinstance(target, ast.Name) and target.id == "host_result"
+                   for target in node.targets):
+            continue
+        if not isinstance(node.value, ast.Dict):
+            continue
+        for key in node.value.keys:
+            if isinstance(key, ast.Constant) and isinstance(key.value, str):
+                classification = HOST_CAPABILITY_EXPORTS.get(key.value)
+                if classification:
+                    exports.append({
+                        "path": "src/wi/runtime_host.py",
+                        "line": key.lineno,
+                        "key": key.value,
+                        "classification": classification,
+                        "trust_boundary_review_required": True,
+                    })
+    return {
+        "status": "INVENTORY_COMPLETE",
+        "exports": sorted(exports, key=lambda item: (item["line"], item["key"])),
+        "limitations": [
+            "This identifies capabilities returned by the trusted RuntimeHost composition object.",
+            "It does not prove that the returned object is exposed to an untrusted caller or public API.",
+            "Each export requires a consumer/call-graph review before removal or replacement.",
+        ],
+    }
+
 def inventory(root: Path) -> dict[str, Any]:
     source_root = root / "src" / "wi"
     records: list[dict[str, Any]] = []
@@ -129,10 +179,12 @@ def inventory(root: Path) -> dict[str, Any]:
         "SESSION_VERIFY_WITHOUT_EXPLICIT_CALLER_CONNECTION",
         "SQL_WRITE_WITHOUT_DETECTED_SESSION_VERIFY_IN_METHOD",
     }]
+    host_exports = _host_capability_exports(root)
     return {
         "status": "INVENTORY_COMPLETE" if not parse_errors else "PARTIAL",
         "scope": "src/wi/**/*.py",
         "records": records,
+        "runtime_host_capability_exports": host_exports,
         "transaction_binding_candidates": candidates,
         "parse_errors": parse_errors,
         "limitations": [
@@ -147,6 +199,7 @@ def inventory(root: Path) -> dict[str, Any]:
             "candidate_count": len(candidates),
             "parse_error_count": len(parse_errors),
             "by_classification": dict(sorted(counts.items())),
+            "runtime_host_capability_export_count": len(host_exports.get("exports", [])),
         },
     }
 
