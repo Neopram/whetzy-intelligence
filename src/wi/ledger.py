@@ -173,47 +173,60 @@ class EventLedger:
                 correlation_id=correlation_id, payload=payload, timestamp_utc=timestamp_utc)
 
     def append_communication_event(self, envelope: dict[str, Any]) -> LedgerEvent:
-        """Validate and atomically append a canonical communication envelope.
+        """Append a canonical envelope in a ledger-owned transaction.
 
         The caller must authenticate and authorize envelope.actor_id before calling.
-        This method guarantees contract integrity and idempotency, not principal
-        authentication. The envelope is retained inside the canonical hash-chained
-        EventLedger payload; the side table is only a uniqueness index.
+        This method guarantees contract integrity and idempotency, not authentication.
         """
-        normalized = validate_communication_envelope(envelope)
         with closing(self._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            existing = db.execute("""SELECT event_id,idempotency_key,content_hash,ledger_event_id
-                FROM communication_event_idempotency
-                WHERE event_id=? OR idempotency_key=?""",
-                (normalized["event_id"], normalized["idempotency_key"])).fetchone()
-            if existing is not None:
-                if (existing["event_id"] != normalized["event_id"]
-                        or existing["idempotency_key"] != normalized["idempotency_key"]
-                        or existing["content_hash"] != normalized["content_hash"]):
-                    raise ValueError("Communication event identity or idempotency key was reused with different content")
-                row = db.execute("SELECT * FROM ledger_events WHERE event_id=?",
-                                 (existing["ledger_event_id"],)).fetchone()
-                if row is None:
-                    raise RuntimeError("Communication idempotency index references a missing ledger event")
-                return self._row_to_event(row)
-            event = self.append_in_transaction(
-                db,
-                actor_id=normalized["actor_id"],
-                actor_version=normalized["actor_runtime_version"],
-                domain="communication",
-                event_type=normalized["event_type"],
-                aggregate_id=normalized["mission_id"],
-                correlation_id=normalized["correlation_id"],
-                payload={"communication_envelope": normalized},
-                timestamp_utc=normalized["recorded_at"],
-            )
-            db.execute("""INSERT INTO communication_event_idempotency
-                (event_id,idempotency_key,content_hash,ledger_event_id,recorded_at)
-                VALUES(?,?,?,?,?)""",
-                (normalized["event_id"], normalized["idempotency_key"],
-                 normalized["content_hash"], event.event_id, normalized["recorded_at"]))
-            return event
+            return self.append_communication_event_in_transaction(db, envelope)
+
+    def append_communication_event_in_transaction(
+        self, db: sqlite3.Connection, envelope: dict[str, Any]
+    ) -> LedgerEvent:
+        """Append a canonical envelope inside the caller's domain transaction.
+
+        The connection must target this ledger's canonical database and already hold
+        an active transaction. The caller must authenticate/authorize actor_id before
+        changing domain state. The envelope is retained in the canonical hash chain;
+        the side table is only a uniqueness index.
+        """
+        self._require_same_database(db)
+        if not db.in_transaction:
+            raise RuntimeError("append_communication_event_in_transaction requires an active transaction")
+        normalized = validate_communication_envelope(envelope)
+        existing = db.execute("""SELECT event_id,idempotency_key,content_hash,ledger_event_id
+            FROM communication_event_idempotency
+            WHERE event_id=? OR idempotency_key=?""",
+            (normalized["event_id"], normalized["idempotency_key"])).fetchone()
+        if existing is not None:
+            if (existing["event_id"] != normalized["event_id"]
+                    or existing["idempotency_key"] != normalized["idempotency_key"]
+                    or existing["content_hash"] != normalized["content_hash"]):
+                raise ValueError("Communication event identity or idempotency key was reused with different content")
+            row = db.execute("SELECT * FROM ledger_events WHERE event_id=?",
+                             (existing["ledger_event_id"],)).fetchone()
+            if row is None:
+                raise RuntimeError("Communication idempotency index references a missing ledger event")
+            return self._row_to_event(row)
+        event = self.append_in_transaction(
+            db,
+            actor_id=normalized["actor_id"],
+            actor_version=normalized["actor_runtime_version"],
+            domain="communication",
+            event_type=normalized["event_type"],
+            aggregate_id=normalized["mission_id"],
+            correlation_id=normalized["correlation_id"],
+            payload={"communication_envelope": normalized},
+            timestamp_utc=normalized["recorded_at"],
+        )
+        db.execute("""INSERT INTO communication_event_idempotency
+            (event_id,idempotency_key,content_hash,ledger_event_id,recorded_at)
+            VALUES(?,?,?,?,?)""",
+            (normalized["event_id"], normalized["idempotency_key"],
+             normalized["content_hash"], event.event_id, normalized["recorded_at"]))
+        return event
 
     def list_events(self, *, aggregate_id: str | None = None, limit: int = 100, latest: bool = False) -> list[LedgerEvent]:
         """Unauthenticated internal audit projection; callers must enforce their own access.
