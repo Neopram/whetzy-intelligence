@@ -1,4 +1,5 @@
 """Authenticated, transactional tests for the persistent owner channel."""
+import hashlib
 import json
 import sqlite3
 import tempfile
@@ -57,7 +58,7 @@ class OwnerChannelTests(unittest.TestCase):
             ).fetchone()[0]
         self.assertNotIn("Daily brief", payload)
         self.assertNotIn("Two decisions need review.", payload)
-        self.assertEqual(json.loads(payload)["subject_sha256"], __import__("hashlib").sha256(
+        self.assertEqual(json.loads(payload)["subject_sha256"], hashlib.sha256(
             b"Daily brief"
         ).hexdigest())
         result = self.channel.acknowledge(
