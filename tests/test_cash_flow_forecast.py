@@ -30,7 +30,7 @@ class Runtime:
 class CashFlowForecastTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.db=str(Path(self.tmp.name)/"wi.sqlite")
-        self.owner,self.runtime=Owner(),Runtime()
+        self.owner,self.runtime=Owner(self.db),Runtime(self.db)
         self.book=DoubleEntryBook(self.db)
         self.documents=AccountingDocumentRegistry(self.db,owner_sessions=self.owner,runtime_sessions=self.runtime)
         self.treasury=TreasuryCompartmentRegistry(self.db,owner_sessions=self.owner,runtime_sessions=self.runtime)
