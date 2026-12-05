@@ -135,7 +135,7 @@ def inventory(root: Path) -> dict[str, Any]:
         "src/wi/accounting_chart_templates.py": "AccountingChartTemplateRegistry",
         "src/wi/accounting_period_close.py": "AccountingPeriodCloseService",
         "src/wi/accounting_document_registry.py": "AccountingDocumentRegistry",
-        "src/wi/commercial_orders.py": "CommercialOrderService",
+        "src/wi/commercial_orders.py": "CommercialOrderService",\n        "src/wi/tax_obligations.py": "TaxObligationRegistry",
     }
     trees: dict[str, ast.Module] = {}
     errors: list[dict[str, str]] = []
@@ -175,7 +175,7 @@ def inventory(root: Path) -> dict[str, Any]:
                               "TreasuryCompartmentRegistry", "CashFlowForecastService",
                               "AccountingControlService", "AccountingPolicyRegistry",
                               "AccountingChartTemplateRegistry", "AccountingPeriodCloseService",
-                              "AccountingDocumentRegistry", "CommercialOrderService"}
+                              "AccountingDocumentRegistry", "CommercialOrderService", "TaxObligationRegistry"}
             reviewer_method = (
                 (class_name == "AssetReviewService" and method_name == "submit_decision")
                 or (class_name == "AQILRiskGovernance" and method_name == "review")
@@ -190,7 +190,7 @@ def inventory(root: Path) -> dict[str, Any]:
                                             or (class_name == "AccountingPolicyRegistry" and method_name == "review_policy")
                                             or (class_name == "AccountingChartTemplateRegistry" and method_name == "review")
                                             or (class_name == "AccountingPeriodCloseService" and method_name == "review")
-                                            or (class_name == "AccountingDocumentRegistry" and method_name == "review_document")) else
+                                            or (class_name == "AccountingDocumentRegistry" and method_name == "review_document")\n                                            or (class_name == "TaxObligationRegistry" and method_name == "review")) else
                            "_agent" if class_name == "CustomerSuccessService" and method_name == "open_case" else
                            "_actor" if class_name == "PrototypeDossierService" else
                            "_agent" if class_name == "VentureFoundry" else
@@ -205,7 +205,7 @@ def inventory(root: Path) -> dict[str, Any]:
                                   or (class_name == "AccountingPolicyRegistry" and method_name == "review_policy")
                                   or (class_name == "AccountingChartTemplateRegistry" and method_name == "review")
                                   or (class_name == "AccountingPeriodCloseService" and method_name == "review")
-                                  or (class_name == "AccountingDocumentRegistry" and method_name == "review_document")) else
+                                  or (class_name == "AccountingDocumentRegistry" and method_name == "review_document")\n                                  or (class_name == "TaxObligationRegistry" and method_name == "review")) else
                 "agent_token" if (class_name in {"VentureFoundry", "PrototypeDossierService"}
                                   or (class_name == "CustomerSuccessService" and method_name == "open_case")) else
                 "reviewer_session" if class_name == "AssetReviewService" and reviewer_method else
