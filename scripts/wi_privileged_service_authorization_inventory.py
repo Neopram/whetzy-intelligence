@@ -49,6 +49,9 @@ REQUIRED_METHODS = {
     "PrototypeDossierService": {
         "record_dossier", "get_dossier",
     },
+    "SubscriptionOperations": {
+        "register_from_settled_order", "request_cancellation",
+    },
 }
 
 
@@ -80,6 +83,7 @@ def inventory(root: Path) -> dict[str, Any]:
         "src/wi/asset_registry.py": "AssetRegistry",
         "src/wi/venture.py": "VentureFoundry",
         "src/wi/prototype_dossier.py": "PrototypeDossierService",
+        "src/wi/subscription_operations.py": "SubscriptionOperations",
     }
     trees: dict[str, ast.Module] = {}
     errors: list[dict[str, str]] = []
@@ -113,7 +117,7 @@ def inventory(root: Path) -> dict[str, Any]:
             owner_services = {"ChannelGovernanceService", "AssetReviewService",
                               "ReleaseReadinessService", "AQILRiskGovernance", "ProductLifecycle",
                               "AssetDevelopmentEngine", "AssetRegistry", "VentureFoundry",
-                              "PrototypeDossierService"}
+                              "PrototypeDossierService", "SubscriptionOperations"}
             reviewer_method = (
                 (class_name == "AssetReviewService" and method_name == "submit_decision")
                 or (class_name == "AQILRiskGovernance" and method_name == "review")
