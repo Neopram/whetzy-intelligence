@@ -486,6 +486,28 @@ def validate_runtime_catalog_grants(*,departments,skills,known_departments,known
   raise RuntimeHostUnavailable("Principal references an unknown skill")
  return tuple(departments),tuple(skills)
 
+def project_runtime_host_public_status(host):
+ """Return an allowlisted, serialization-safe runtime status DTO.
+
+ Never expose the trusted composition registry itself: it contains live
+ authority objects, bearer tokens and a session issuer.
+ """
+ if not isinstance(host,dict):
+  raise TypeError("Runtime host registry must be a mapping")
+ status=host.get("status")
+ if status not in {"PREPARED_NOT_STARTED","RUNNING","STOPPING","STOPPED","FAILED"}:
+  raise RuntimeHostUnavailable("Runtime host status is unknown")
+ boolean_fields=("agent_execution_ready","worker_execution_ready","provider_execution_ready",
+  "headquarters_presence_ready")
+ result={"schema_version":"1.0.0","status":status}
+ for field in boolean_fields:
+  value=host.get(field)
+  if type(value) is not bool:
+   raise RuntimeHostUnavailable(f"Runtime host readiness field {field} is not boolean")
+  result[field]=value
+ return result
+
+
 def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whetzy_github_client=None,whetzy_github_token_provider=None,whetzy_github_app_opt_in=False,whetzy_github_app_config_path=None,whetzy_github_credential_vault_path=None,artifact_encryption_provider=None,secret_manager_adapter=None,process_manager_adapter=None):
  if not isinstance(whetzy_github_app_opt_in,bool):
   raise RuntimeHostUnavailable("Whetzy GitHub App opt-in must be boolean")
