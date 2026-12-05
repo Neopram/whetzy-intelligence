@@ -190,7 +190,6 @@ class CommercialOrderService:
         return [dict(row) for row in rows]
 
     def list_quotes(self, *, owner_token: str, limit: int = 50) -> list[dict[str, Any]]:
-        self._owner(owner_token)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
             raise OrderIntegrityError("limit must be between 1 and 200")
         with self._connect() as db:
