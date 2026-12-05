@@ -352,3 +352,5 @@ No tests, Ruff, mypy, scanner execution, integration suite or independent securi
 
 - Tightened AssetReview composition further: ProductLifecycle and ArtifactAuthorshipAuthority must also share the same canonical database as review records, Owner sessions and reviewer grants. This keeps version metadata, authorship provenance, session state, reviewer grants and review decisions within one transaction domain.
 - Release approval now explicitly re-verifies OwnerSessionAuthority on the release commit connection and requires the session nonce to match the preflight identity before accepting the governance proof.
+
+- Updated the `ReviewerEligibilityAuthority` protocol itself to require `verify_reviewer_in_transaction(...)`, so the type contract matches the new fail-closed runtime API rather than advertising the weaker pre-transaction resolver.
