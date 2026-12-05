@@ -109,7 +109,7 @@ class PrototypeDossierTests(unittest.TestCase):
             self.service.record_dossier(**args, owner_token=self.owner_token)
 
     def test_dossier_requires_sandbox_prototype_stage(self):
-        self.foundry.transition("venture-prototype-1", "INDEPENDENT_REVIEW", actor_id="auditor", agent_token="auditor-token")
+        self.foundry.transition("venture-prototype-1", "INDEPENDENT_REVIEW", actor_id="FGT", agent_token=self.owner_token)
         with self.assertRaises(PrototypeDossierError):
             self.service.record_dossier(**self.manifest_args(), owner_token=self.owner_token)
 
