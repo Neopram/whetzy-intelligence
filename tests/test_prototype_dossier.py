@@ -24,7 +24,8 @@ class PrototypeDossierTests(unittest.TestCase):
         )
         self.runtime_sessions = SessionAuthority(b"r" * 32, [principal], database=self.database)
         self.agent_token = self.runtime_sessions.issue("prototype-agent")
-        self.foundry = VentureFoundry(self.database, self.ledger, owner_id="FGT",\n            owner_sessions=self.owner_sessions, runtime_sessions=self.runtime_sessions)
+        self.foundry = VentureFoundry(self.database, self.ledger, owner_id="FGT",
+            owner_sessions=self.owner_sessions, runtime_sessions=self.runtime_sessions)
         self.foundry.propose(
             venture_id="venture-prototype-1", title="Isolated prototype",
             problem_statement="Validate a public-data-only prototype",
