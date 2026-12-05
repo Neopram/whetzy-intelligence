@@ -334,3 +334,18 @@ No tests, Ruff, mypy or scanner execution performed; those remain deferred to th
 - Expanded the focused static authorization inventory to include all four protected ChannelGovernanceService operations.
 
 No tests, Ruff, mypy or scanner execution performed; deferred to final verification. No merge or deployment.
+
+
+## Continuation — asset review and release authorization transaction fencing
+
+**Updated:** 2026-12-05  
+**Session record:** `docs/axiom/sessions/AXIOM-048-2026-12-05.md`
+
+- `AssetReviewService.open_case` and `get_case` now verify Owner sessions on the exact active SQLite connection used for case creation/read.
+- `AssetReviewService.submit_decision` no longer trusts a pre-transaction reviewer lookup. It now requires `ReviewerEligibilityAuthority.verify_reviewer_in_transaction(...)` and checks runtime session revocation, Owner grant, category and asset scope inside the same `BEGIN IMMEDIATE` transaction that records the decision.
+- AssetReview requires Owner and reviewer authorities to share the canonical review database.
+- `ReleaseReadinessService` now enforces a single canonical database across Owner sessions, ProductLifecycle, AssetReview and institutional governance; it re-verifies the Owner session inside the release-approval transaction and compares session nonce.
+- Regression fixtures and tests updated for these boundaries; tests remain authored but unexecuted.
+- Static privileged-service inventory now includes AssetReviewService owner operations, reviewer decision submission and ReleaseReadinessService approval.
+
+No tests, Ruff, mypy, scanner execution, integration suite or independent security review performed; these remain deferred to the final phase. No merge or deployment.
