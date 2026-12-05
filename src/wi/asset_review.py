@@ -93,6 +93,11 @@ class AssetReviewService:
         self.product_lifecycle = product_lifecycle
         self.owner_sessions = owner_sessions
         self.owner_id = owner_id
+        reviewer_database = getattr(reviewer_authority, "database", None)
+        if reviewer_database is None or Path(reviewer_database).resolve() != Path(self.database).resolve():
+            raise ValueError("AssetReviewService and ReviewerEligibilityAuthority must share one canonical SQLite database")
+        if not callable(getattr(reviewer_authority, "verify_reviewer_in_transaction", None)):
+            raise AssetReviewUnavailable("Reviewer authority must support transaction-bound verification")
         self.reviewer_authority = reviewer_authority
         self.authorship_authority = authorship_authority
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
@@ -252,10 +257,6 @@ class AssetReviewService:
                         findings: list[str], rationale: str) -> dict[str, Any]:
         if not isinstance(reviewer_session, str) or not reviewer_session:
             raise AssetReviewUnavailable("A trusted reviewer session is required")
-        principal = self.reviewer_authority.resolve_reviewer(reviewer_session)
-        if not isinstance(principal, ReviewerIdentity) or principal.active is not True:
-            raise AssetReviewUnavailable("Reviewer identity or active status is not trusted")
-        reviewer_id = self._text(principal.reviewer_id, "reviewer_id", 200)
         category = self._text(category, "category", 32).upper()
         decision = self._text(decision, "decision", 32).upper()
         if category not in CATEGORIES or decision not in DECISIONS:
@@ -270,9 +271,17 @@ class AssetReviewService:
         clean_findings = [self._text(item, "finding", 1000) for item in findings]
         rationale = self._text(rationale, "rationale", 4000)
         with self._connection() as db:
+            db.execute("BEGIN IMMEDIATE")
             case = db.execute("SELECT * FROM asset_review_cases WHERE case_id=?", (case_id,)).fetchone()
             if case is None:
                 raise AssetReviewError("Unknown review case")
+            principal = self.reviewer_authority.verify_reviewer_in_transaction(
+                reviewer_session, category=category, scope=case["asset_id"], _connection=db)
+            if not isinstance(principal, ReviewerIdentity) or principal.active is not True:
+                raise AssetReviewUnavailable("Reviewer identity or active status is not trusted")
+            reviewer_id = self._text(principal.reviewer_id, "reviewer_id", 200)
+            if category not in principal.eligible_categories:
+                raise PermissionError("Reviewer is not authorized for this review category")
             if case["asset_id"] not in principal.asset_scopes and "*" not in principal.asset_scopes:
                 raise PermissionError("Reviewer scope does not cover this asset")
             if case["asset_id"] in principal.conflict_asset_ids:
