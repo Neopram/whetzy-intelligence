@@ -95,7 +95,7 @@ class VentureStudioService:
                 raise PermissionError("W6 initial venture budget ceiling is EUR 0")
             return self.foundry.propose(
                 venture_id=venture_id, title=title, problem_statement=problem,
-                evidence_refs=refs, cost_ceiling_eur=0, created_by=owner_id,
+                evidence_refs=refs, cost_ceiling_eur=0, created_by=owner_id, agent_token=owner_token,
             )
 
         if action == "ATTACH_VALIDATION":
@@ -103,7 +103,7 @@ class VentureStudioService:
             plan = self._text(payload.get("validation_plan"), "validation_plan", 4000)
             refs = self._refs(payload.get("evidence_refs"), "evidence_refs")
             return self.foundry.attach_validation(
-                venture_id=venture_id, validation_plan=plan, actor_id=owner_id, evidence_refs=refs,
+                venture_id=venture_id, validation_plan=plan, actor_id=owner_id, agent_token=owner_token, evidence_refs=refs,
             )
 
         if action == "ATTACH_PROTOTYPE":
@@ -113,7 +113,7 @@ class VentureStudioService:
             if isinstance(cost, bool) or cost != 0:
                 raise PermissionError("W6 prototype budget ceiling is EUR 0")
             return self.foundry.attach_prototype(
-                venture_id=venture_id, prototype_ref=prototype_ref, actor_id=owner_id, cost_eur=0,
+                venture_id=venture_id, prototype_ref=prototype_ref, actor_id=owner_id, agent_token=owner_token, cost_eur=0,
             )
 
         if action == "TRANSITION":
