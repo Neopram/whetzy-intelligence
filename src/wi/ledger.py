@@ -313,8 +313,9 @@ class EventLedger:
             ).fetchall()
 
             index_by_ledger_id = {int(row["ledger_event_id"]): row for row in index_rows}
+            communication_ledger_ids = {int(row["event_id"]) for row in ledger_rows}
+            seen_event_ids: set[str] = set()
             errors: list[dict[str, Any]] = []
-            envelope_event_ids: set[str] = set()
             for row in ledger_rows:
                 ledger_id = int(row["event_id"])
                 try:
@@ -328,7 +329,11 @@ class EventLedger:
                     continue
 
                 event_id = normalized["event_id"]
-                envelope_event_ids.add(event_id)
+                if event_id in seen_event_ids:
+                    errors.append({"ledger_event_id": ledger_id,
+                                   "event_id": event_id,
+                                   "code": "DUPLICATE_ENVELOPE_EVENT_ID"})
+                seen_event_ids.add(event_id)
                 if (normalized["recorded_at"] != row["timestamp_utc"]
                         or normalized["actor_id"] != row["actor_id"]
                         or normalized["actor_runtime_version"] != row["actor_version"]
@@ -353,7 +358,7 @@ class EventLedger:
 
             for row in index_rows:
                 ledger_id = int(row["ledger_event_id"])
-                if ledger_id not in {int(item["event_id"]) for item in ledger_rows}:
+                if ledger_id not in communication_ledger_ids:
                     errors.append({"ledger_event_id": ledger_id,
                                    "event_id": row["event_id"],
                                    "code": "ORPHAN_IDEMPOTENCY_INDEX"})
