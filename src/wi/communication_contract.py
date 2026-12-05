@@ -73,9 +73,12 @@ def validate_communication_envelope(value: Mapping[str, Any]) -> dict[str, Any]:
     if envelope["schema_version"] != SCHEMA_VERSION:
         raise CommunicationEnvelopeError(f"schema_version must equal {SCHEMA_VERSION}")
     for field in ("event_id", "event_type", "actor_id", "actor_runtime_version",
-                  "mission_id", "correlation_id", "department", "compartment",
-                  "classification", "idempotency_key"):
+                  "mission_id", "correlation_id", "idempotency_key"):
         _identifier(envelope[field], field)
+    for field in ("department", "compartment", "classification"):
+        text = envelope[field]
+        if not isinstance(text, str) or not text.strip() or len(text) > 160:
+            raise CommunicationEnvelopeError(f"{field} must be non-empty text of at most 160 characters")
     _identifier(envelope["causation_id"], "causation_id", nullable=True)
     _timestamp(envelope["occurred_at"], "occurred_at")
     _timestamp(envelope["recorded_at"], "recorded_at")
