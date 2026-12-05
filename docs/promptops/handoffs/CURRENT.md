@@ -517,3 +517,14 @@ Superseded status: VentureFoundry non-decision stage transitions now require tra
 - TreasuryCompartmentRegistry now binds Owner and reviewer sessions to the exact read/write transaction and requires both authorities on its canonical database. Draft eligibility checks, review, approval, suspension and listing are transaction-bound.
 - CashFlowForecastService now verifies Owner within one shared read snapshot covering treasury classifications, accounting trial balance and accounting-document evidence. DoubleEntryBook.trial_balance and TreasuryCompartmentRegistry.list_compartments can reuse that caller-owned transaction.
 - Added both services to the CI-invoked privileged-service inventory and added revocation/database-binding regression cases. Tests remain unexecuted in this phase.
+
+
+## Continuation — AccountingControlService atomicity
+
+**Updated:** 2026-12-05  
+**Session record:** `docs/axiom/sessions/AXIOM-061-2026-12-05.md`
+
+- AccountingControlService now binds Owner and reviewer sessions to the exact database transactions for chart application, opening-balance creation/review/posting, period locks and read listings. All accounting authority dependencies must share one canonical database.
+- Opening-balance Owner approval, journal creation, journal posting, opening status update and immutable approval event now commit or roll back together. DoubleEntryBook exposes optional caller-transaction support for journal create/post operations.
+- Chart/policy eligibility is rechecked from canonical rows inside the consuming transaction rather than relying on earlier service preflight reads.
+- Added the service to the CI-invoked privileged-service inventory and added revocation, database-binding and rollback-on-post-failure tests. Tests remain unexecuted in this phase.
