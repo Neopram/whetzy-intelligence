@@ -71,6 +71,20 @@ class ServiceAuthorizationTests(unittest.TestCase):
                 owner_id="FGT", database=str(other),
             )
 
+    def test_authorizer_rejects_noncanonical_connection(self):
+        import sqlite3
+        other = Path(self.temp.name) / "other.sqlite3"
+        with sqlite3.connect(other) as db:
+            db.execute("BEGIN")
+            with self.assertRaises(PermissionError):
+                self.authorize(db, "FGT", "governance.add_member", self.owner_token)
+
+    def test_authorizer_requires_an_active_transaction(self):
+        import sqlite3
+        with sqlite3.connect(self.db) as db:
+            with self.assertRaises(PermissionError):
+                self.authorize(db, "FGT", "governance.add_member", self.owner_token)
+
     def test_missing_authority_is_deny_by_default(self):
         import sqlite3
         denied = build_service_authorizer(
