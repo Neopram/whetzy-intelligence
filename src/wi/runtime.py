@@ -1,6 +1,7 @@
 """Authenticated, policy-gated task execution kernel for WI."""
 from __future__ import annotations
 import base64,hashlib,hmac,json,os,secrets,sqlite3,time
+from contextlib import closing
 from concurrent.futures import ThreadPoolExecutor,as_completed
 from dataclasses import dataclass
 from pathlib import Path
@@ -55,7 +56,7 @@ class SessionAuthority:
         self.database=str(database)
         if len(self._principals)!=len(principals): raise ValueError("Duplicate agent identity")
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS runtime_sessions(
                 nonce TEXT PRIMARY KEY, agent_id TEXT NOT NULL, runtime_version TEXT NOT NULL,
