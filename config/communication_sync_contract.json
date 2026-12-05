@@ -89,7 +89,7 @@
       "transaction": "domain_mutation_and_event_append_same_begin_immediate_transaction",
       "authorizer": "injected_callback_authorize(connection,actor_id,action)",
       "default": "deny",
-      "production_authorizer_wired": false,
+      "production_authorizer_wired": true,
       "session_record": "AXIOM-042"
     },
     "council_governance": {
@@ -97,7 +97,7 @@
       "transaction": "membership_challenge_vote_ratification_and_event_append_atomic",
       "authorizer": "injected_callback_authorize(connection,actor_id,action)",
       "default": "deny",
-      "production_authorizer_wired": false,
+      "production_authorizer_wired": true,
       "session_record": "AXIOM-043"
     },
     "readiness": "NOT_READY_UNTIL_TRUSTED_AUTHORIZERS_ARE_WIRED_AND_INTEGRATION_VERIFIED"
