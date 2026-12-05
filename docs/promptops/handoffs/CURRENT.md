@@ -132,3 +132,17 @@ Remaining: AgentMailbox's local event stream and other domain-local writers are 
 
 No test suite, Ruff or mypy was run by explicit instruction. The schema-validation CI result and full config-schema coverage are not yet established. Do not mark W03 complete until all configuration consumers, schema coverage and environment mappings are reconciled.
 
+## Continuation — AgentMailbox central ledger wiring
+
+**Updated:** 2026-12-05  
+**Session record:** `docs/axiom/sessions/AXIOM-033-2026-12-05.md`
+
+- AgentMailbox accepts the canonical EventLedger and enforces that both stores resolve to the same SQLite database.
+- RuntimeHost now passes its shared EventLedger to AgentMailbox.
+- Every mailbox event routed through `_record_event` is written to the local metadata stream and canonical EventLedger using the same active transaction.
+- Envelope fields use the already authenticated mailbox principal attribution; the ledger append is not treated as an authentication mechanism.
+- The local mailbox event table remains a digest-only metadata projection; message body and subject are not copied into the central ledger.
+- Machine-readable communication contract updated to list CoordinationFabric and AgentMailbox as migrated writers.
+
+Remaining: direct construction without an injected ledger retains compatibility local-only mode; the production RuntimeHost path supplies the ledger. Other domain writers, outbox/inbox completeness, consumer idempotency, ordering, freshness, reconciliation and replay governance remain open. No tests/Ruff/mypy were run by explicit instruction.
+
