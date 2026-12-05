@@ -12,7 +12,7 @@ import re
 import sqlite3
 import uuid
 from datetime import datetime, timezone
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -191,6 +191,7 @@ class DoubleEntryBook:
         idempotency_key: str, lines: Iterable[dict[str, Any]],
         source_sha256: str | None = None, reversal_of: str | None = None,
         effective_date: str | None = None,
+        _connection: sqlite3.Connection | None = None,
     ) -> str:
         curr = _currency(currency)
         desc = str(description).strip()
@@ -241,8 +242,13 @@ class DoubleEntryBook:
         payload_hash = hashlib.sha256(_canonical(payload).encode("utf-8")).hexdigest()
         entry_id = str(uuid.uuid4())
         try:
-            with self._connection() as db:
-                db.execute("BEGIN IMMEDIATE")
+            if _connection is not None and (
+                not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction
+            ):
+                raise AccountingError("Shared journal creation requires an active caller transaction")
+            with (self._connection() if _connection is None else nullcontext(_connection)) as db:
+                if _connection is None:
+                    db.execute("BEGIN IMMEDIATE")
                 existing = db.execute(
                     "SELECT entry_id,payload_sha256 FROM journal_entries WHERE idempotency_key=?",
                     (key,),
@@ -288,9 +294,15 @@ class DoubleEntryBook:
         except sqlite3.IntegrityError as exc:
             raise AccountingError("Journal violates a database integrity constraint") from exc
 
-    def post_journal(self, entry_id: str) -> None:
-        with self._connection() as db:
-            db.execute("BEGIN IMMEDIATE")
+    def post_journal(self, entry_id: str, *,
+                     _connection: sqlite3.Connection | None = None) -> None:
+        if _connection is not None and (
+            not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction
+        ):
+            raise AccountingError("Shared journal posting requires an active caller transaction")
+        with (self._connection() if _connection is None else nullcontext(_connection)) as db:
+            if _connection is None:
+                db.execute("BEGIN IMMEDIATE")
             entry = db.execute(
                 "SELECT status,effective_date,created_at FROM journal_entries WHERE entry_id=?", (entry_id,)
             ).fetchone()
