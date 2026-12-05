@@ -180,7 +180,7 @@ class CouncilGovernance:
     def council_result(self, challenge_id: str, council: str, *, requester_id: str, session_token: str) -> dict:
         self._validate_council(council)
         with sqlite3.connect(self.database, timeout=10) as db:
-            db.execute("BEGIN IMMEDIATE")
+            db.execute("BEGIN")
             self._authorize(db, requester_id, "governance.council_result", session_token)
             return self._council_result(db, challenge_id, council)
 
