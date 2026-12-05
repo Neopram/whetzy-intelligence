@@ -86,7 +86,15 @@ class RuntimeKeyRotationTests(unittest.TestCase):
         self.assertEqual(process_manager.calls,[("runtime_signing_key_rotated",60)])
         with self.assertRaises(RuntimeDenied):
             self.runtime_sessions.verify(self.old_token)
-        self.assertTrue(self.runtime_sessions.issue("agent-a"))
+        # Rotation invalidates the old host object; a restarted authority must
+        # load the newly activated key before issuing fresh sessions.
+        with self.assertRaises(RuntimeDenied):
+            self.runtime_sessions.issue("agent-a")
+        current = SessionAuthority(b"z" * 32,
+            [AgentPrincipal("agent-a","v1",("research",),("research",))],
+            database=self.db)
+        fresh = current.issue("agent-a")
+        self.assertEqual(current.verify(fresh)[1].agent_id, "agent-a")
         with sqlite3.connect(self.db) as db:
             events=db.execute("SELECT payload_json FROM ledger_events WHERE event_type LIKE 'runtime.key_rotation.%'").fetchall()
         self.assertTrue(events)
