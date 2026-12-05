@@ -9,13 +9,13 @@ class Owner:
  def __init__(self,database):self.database=str(Path(database).resolve())
  def verify(self,t,*,_connection=None):
   if t!="owner":raise PermissionError()
-  if _connection is not None and not _connection.in_transaction:raise PermissionError("Owner verification requires active transaction")
+  if _connection is None or not _connection.in_transaction:raise PermissionError("Owner verification requires active transaction")
   return SimpleNamespace(owner_id="FGT")
 class Runtime:
  def __init__(self,database):self.database=str(Path(database).resolve())
  def verify(self,t,*,_connection=None):
   if t!="reviewer":raise PermissionError()
-  if _connection is not None and not _connection.in_transaction:raise PermissionError("Runtime verification requires active transaction")
+  if _connection is None or not _connection.in_transaction:raise PermissionError("Runtime verification requires active transaction")
   return {},SimpleNamespace(agent_id="TAX_REVIEWER",departments=("accounting","legal-compliance"))
 class TaxObligationTests(unittest.TestCase):
  def setUp(self):
