@@ -35,9 +35,18 @@ class FakeLifecycle:
 
 
 class FakeReviewerAuthority:
-    def resolve_reviewer(self, token):
-        reviewer_id, category = token.split(":")
-        return ReviewerIdentity(reviewer_id, (category,), ("asset-1",), "ASSURANCE", True)
+    def __init__(self, database):
+        self.database = database
+        self.transaction_checks = 0
+
+    def verify_reviewer_in_transaction(self, token, *, category, scope, _connection):
+        if not _connection.in_transaction:
+            raise PermissionError("reviewer verification must share decision transaction")
+        self.transaction_checks += 1
+        reviewer_id, granted_category = token.split(":")
+        if granted_category != category or scope != "asset-1":
+            raise PermissionError("reviewer grant does not cover this decision")
+        return ReviewerIdentity(reviewer_id, (granted_category,), (scope,), "ASSURANCE", True)
 
 
 class FakeAuthorshipAuthority:
@@ -53,7 +62,7 @@ class AssetReviewTests(unittest.TestCase):
         self.service = AssetReviewService(
             self.db, product_lifecycle=FakeLifecycle(),
             owner_sessions=self.owner_sessions, owner_id="FGT",
-            reviewer_authority=FakeReviewerAuthority(),
+            reviewer_authority=FakeReviewerAuthority(self.db),
             authorship_authority=FakeAuthorshipAuthority(),
         )
         self.case = self.service.open_case(
@@ -93,6 +102,20 @@ class AssetReviewTests(unittest.TestCase):
                 self.db, product_lifecycle=FakeLifecycle(),
                 owner_sessions=FakeOwnerSessions(other), owner_id="FGT",
                 reviewer_authority=FakeReviewerAuthority(),
+                authorship_authority=FakeAuthorshipAuthority(),
+            )
+
+    def test_reviewer_session_and_grant_are_verified_inside_decision_transaction(self):
+        self.submit("FUNCTIONAL", "reviewer-a")
+        self.assertEqual(1, self.service.reviewer_authority.transaction_checks)
+
+    def test_reviewer_authority_must_share_the_canonical_database(self):
+        other = str(Path(self.tmp.name) / "other-reviewers.sqlite")
+        with self.assertRaisesRegex(ValueError, "ReviewerEligibilityAuthority must share"):
+            AssetReviewService(
+                self.db, product_lifecycle=FakeLifecycle(),
+                owner_sessions=self.owner_sessions, owner_id="FGT",
+                reviewer_authority=FakeReviewerAuthority(other),
                 authorship_authority=FakeAuthorshipAuthority(),
             )
 
