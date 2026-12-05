@@ -28,7 +28,8 @@ class PrototypeDossierTests(unittest.TestCase):
         self.foundry.propose(
             venture_id="venture-prototype-1", title="Isolated prototype",
             problem_statement="Validate a public-data-only prototype",
-            evidence_refs=["evidence:problem"], cost_ceiling_eur=0, created_by="FGT",\n            agent_token=self.owner_token,
+            evidence_refs=["evidence:problem"], cost_ceiling_eur=0, created_by="FGT",
+            agent_token=self.owner_token,
         )
         self.foundry.transition("venture-prototype-1", "EVIDENCE_DOSSIER", actor_id="FGT", agent_token=self.owner_token)
         self.foundry.transition("venture-prototype-1", "VALIDATION_DESIGNED", actor_id="FGT", agent_token=self.owner_token)
