@@ -303,3 +303,5 @@ Tests, Ruff, mypy and independent review remain deferred. No merge or deployment
 - Added `docs/axiom/PRIVILEGED_SERVICE_API_MIGRATION.md` with the exact request-session calling contract for OwnerChannel and CouncilGovernance. The authorizer closure remains private to RuntimeHost composition and is no longer exposed in the returned host service registry.
 
 - Extended the static inventory to verify that RuntimeHost exposes OwnerChannel and CouncilGovernance but does not expose the authorizer closure itself.
+
+- Made permanent WI council-seat provisioning idempotent: a repeated request does not emit duplicate events when both seats are already correct; any repair remains owner-authorized and transactional.
