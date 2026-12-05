@@ -6,17 +6,21 @@ from wi.tax_obligations import TaxObligationRegistry,TaxObligationError
 
 
 class Owner:
- def verify(self,t):
+ def __init__(self,database):self.database=str(Path(database).resolve())
+ def verify(self,t,*,_connection=None):
   if t!="owner":raise PermissionError()
+  if _connection is not None and not _connection.in_transaction:raise PermissionError("Owner verification requires active transaction")
   return SimpleNamespace(owner_id="FGT")
 class Runtime:
- def verify(self,t):
+ def __init__(self,database):self.database=str(Path(database).resolve())
+ def verify(self,t,*,_connection=None):
   if t!="reviewer":raise PermissionError()
+  if _connection is not None and not _connection.in_transaction:raise PermissionError("Runtime verification requires active transaction")
   return {},SimpleNamespace(agent_id="TAX_REVIEWER",departments=("accounting","legal-compliance"))
 class TaxObligationTests(unittest.TestCase):
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory();self.db=str(Path(self.tmp.name)/"wi.sqlite")
-  self.owner,self.runtime=Owner(),Runtime()
+  self.owner,self.runtime=Owner(self.db),Runtime(self.db)
   self.policies=AccountingPolicyRegistry(self.db,owner_sessions=self.owner,runtime_sessions=self.runtime,owner_id="FGT")
   p=self.policies.create_policy(owner_session="owner",entity_key="WI_OPERATING",version=1,
    legal_entity_evidence_ref="entity:legal",jurisdiction_code="GR",fiscal_year_start="01-01",
