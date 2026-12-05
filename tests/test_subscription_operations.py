@@ -2,6 +2,7 @@ import json,sqlite3,tempfile,unittest
 from pathlib import Path
 from types import SimpleNamespace
 from wi.subscription_operations import SubscriptionOperations,SubscriptionError,SubscriptionUnavailable
+from wi.owner_auth import OwnerSessionAuthority
 class Owner:
  def __init__(self,database):
   self.database=str(Path(database).resolve());self.revoked=False
@@ -67,6 +68,33 @@ class SubscriptionTests(unittest.TestCase):
   wrong=WrongOwner(Path(self.db).with_name("other.sqlite"))
   with self.assertRaises(ValueError):
    SubscriptionOperations(self.db,owner_sessions=wrong,owner_id="FGT")
+ def test_real_owner_session_revocation_fences_registration(self):
+  authority=OwnerSessionAuthority(b"subscription-owner-session-test-secret-32-bytes",self.db,owner_id="FGT")
+  token=authority.issue()
+  service=SubscriptionOperations(self.db,owner_sessions=authority,owner_id="FGT",event_verifier=Verify())
+  authority.revoke(token)
+  with self.assertRaises(PermissionError):
+   service.register_from_settled_order(owner_session=token,order_id="ord-1",
+    provider_subscription_ref="ps-real-revoked",current_period_end="2026-12-24")
+  with sqlite3.connect(self.db) as d:
+   self.assertEqual(0,d.execute("SELECT COUNT(*) FROM commercial_subscriptions WHERE provider_subscription_ref='ps-real-revoked'").fetchone()[0])
+ def test_real_owner_session_revocation_fences_cancellation(self):
+  authority=OwnerSessionAuthority(b"subscription-owner-session-test-secret-32-bytes",self.db,owner_id="FGT")
+  token=authority.issue()
+  service=SubscriptionOperations(self.db,owner_sessions=authority,owner_id="FGT",event_verifier=Verify())
+  sub=service.register_from_settled_order(owner_session=token,order_id="ord-1",
+   provider_subscription_ref="ps-real-cancel",current_period_end="2026-12-24")
+  body=json.dumps({"provider_event_ref":"real-e1","provider_subscription_ref":"ps-real-cancel",
+   "event_type":"SUBSCRIPTION_ACTIVATED","currency":"EUR","amount_minor":1200}).encode()
+  service.receive_event(provider="provider",raw_body=body,signature="valid",headers={})
+  authority.revoke(token)
+  with self.assertRaises(PermissionError):
+   service.request_cancellation(owner_session=token,subscription_id=sub["subscription_id"],
+    owner_decision_ref="owner:decision")
+  with sqlite3.connect(self.db) as d:
+   status=d.execute("SELECT status FROM commercial_subscriptions WHERE subscription_id=?",
+    (sub["subscription_id"],)).fetchone()[0]
+  self.assertEqual(status,"ACTIVE")
  def test_nonrecurring_order_rejected(self):
   with sqlite3.connect(self.db) as d: d.execute("UPDATE commercial_offers SET billing_interval='ONE_TIME'")
   with self.assertRaises(SubscriptionError):
