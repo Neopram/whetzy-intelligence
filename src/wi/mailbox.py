@@ -19,6 +19,8 @@ from pathlib import Path
 from typing import Any
 
 from .runtime import RuntimeDenied, SessionAuthority
+from .ledger import EventLedger
+from .communication_contract import build_communication_envelope
 
 
 class MailboxError(ValueError):
@@ -41,8 +43,11 @@ def _digest(value: dict[str, Any]) -> str:
 class AgentMailbox:
     """SQLite-backed agent-to-agent inbox with idempotent sends and leased claims."""
 
-    def __init__(self, database: str | Path, sessions: SessionAuthority, *, encryption_provider=None, per_minute_limit: int = 30, per_day_limit: int = 500, owner_id: str | None = None, max_delivery_attempts: int = 5, retry_base_backoff_seconds: int = 15, retry_max_backoff_seconds: int = 900):
+    def __init__(self, database: str | Path, sessions: SessionAuthority, *, encryption_provider=None, per_minute_limit: int = 30, per_day_limit: int = 500, owner_id: str | None = None, max_delivery_attempts: int = 5, retry_base_backoff_seconds: int = 15, retry_max_backoff_seconds: int = 900, ledger: EventLedger | None = None):
         self.database = str(database)
+        self.ledger = ledger
+        if self.ledger is not None and Path(self.ledger.database).resolve() != Path(self.database).resolve():
+            raise ValueError("AgentMailbox and EventLedger must share one canonical database")
         if self.database == ":memory:":
             raise ValueError("Mailbox requires a file-backed database")
         self.sessions = sessions
@@ -203,18 +208,45 @@ class AgentMailbox:
         finally:
             db.close()
 
-    @staticmethod
     def _record_event(
-        db: sqlite3.Connection, *, message_id: str, actor_id: str,
+        self, db: sqlite3.Connection, *, message_id: str, actor_id: str,
         event_type: str, payload: dict[str, Any] | None = None,
     ) -> None:
         digest = _digest(payload or {})
+        event_id = str(uuid.uuid4())
+        occurred_at = _iso(_utc_now())
         db.execute(
             """INSERT INTO agent_message_events
                (event_id,message_id,actor_id,event_type,payload_sha256,occurred_at)
                VALUES (?,?,?,?,?,?)""",
-            (str(uuid.uuid4()), message_id, actor_id, event_type, digest, _iso(_utc_now())),
+            (event_id, message_id, actor_id, event_type, digest, occurred_at),
         )
+        if self.ledger is not None:
+            message = db.execute(
+                "SELECT correlation_id FROM agent_messages WHERE message_id=?",
+                (message_id,),
+            ).fetchone()
+            if message is None:
+                raise MailboxError("Cannot append a mailbox event without its message record")
+            correlation_id = message["correlation_id"]
+            envelope = build_communication_envelope(
+                event_id=event_id,
+                schema_version="1.0.0",
+                event_type="agent_mailbox." + event_type.lower(),
+                occurred_at=occurred_at,
+                recorded_at=occurred_at,
+                actor_id=actor_id,
+                actor_runtime_version="agent-mailbox-v1",
+                mission_id=correlation_id,
+                correlation_id=correlation_id,
+                causation_id=None,
+                department="coordination",
+                compartment="agent_mailbox",
+                classification="INTERNAL",
+                idempotency_key=event_id,
+                provenance_refs=[],
+            )
+            self.ledger.append_communication_event_in_transaction(db, envelope)
 
     @property
     def protection_ready(self) -> bool:
