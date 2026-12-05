@@ -382,3 +382,14 @@ No tests, Ruff, mypy, scanner execution, integration suite or independent securi
 - Version insertion performs the final Owner check inside BEGIN IMMEDIATE before monotonicity checks and immutable inserts.
 - Added ProductLifecycle methods to the privileged-service AST inventory and updated test doubles to enforce transaction-bound verification.
 - Tests and static analysis remain deferred; no merge or deployment.
+
+
+## Continuation — AssetDevelopmentEngine transaction-bound Owner authorization
+
+**Updated:** 2026-12-05  
+**Session record:** docs/axiom/sessions/AXIOM-051-2026-12-05.md
+
+- AssetDevelopmentEngine now requires OwnerSessionAuthority to share its canonical SQLite database.
+- Owner verification for plan creation and plan reads occurs on the same active transaction connection as the corresponding insert/query.
+- Added development-plan methods to the privileged-service AST inventory and updated tests to enforce transaction-bound verification.
+- Tests and static analysis remain deferred; no merge or deployment.
