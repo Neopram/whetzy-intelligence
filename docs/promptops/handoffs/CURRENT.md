@@ -88,3 +88,20 @@ Compatibility decision: existing `agent_messages.status` CHECK values are preser
 
 Not closed: canonical 16-field event envelope / EventLedger mismatch (AXCFG-004), central ledger integration for mailbox events, outbox/inbox completeness, replay governance, and W06/W08/W09 acceptance. No test suites were run in this implementation phase by explicit instruction; this work is not marked verified.
 
+## Continuation — canonical communication envelope
+
+**Updated:** 2026-12-05  
+**Session record:** `docs/axiom/sessions/AXIOM-031-2026-12-05.md`
+
+Implemented:
+- Strict 16-field JSON Schema at `schemas/communication_event_envelope.schema.json`.
+- Runtime validator at `src/wi/communication_contract.py`, including UTC timestamps and canonical SHA-256 envelope integrity.
+- `EventLedger.append_communication_event` writes the canonical envelope into the existing ledger hash chain.
+- Atomic idempotency index `communication_event_idempotency`, unique by event ID and idempotency key, with immutable update/delete triggers.
+- Exact duplicate submissions return the original ledger event; conflicting key reuse is rejected.
+- Machine-readable communication contract now references the schema, validator, append API, storage mapping and idempotency semantics.
+
+Boundary: this establishes the canonical append path but does not migrate all existing domain writers. AgentMailbox's local event stream, CoordinationService, outbox/inbox wiring, consumer deduplication, per-aggregate ordering, projection freshness and reconciliation remain open. Envelope actor fields are attribution only; the caller must authenticate/authorize before append.
+
+No unit/integration/E2E/Ruff/mypy suites were run in this implementation phase by explicit instruction. The feature is not marked verified and W06 remains open.
+
