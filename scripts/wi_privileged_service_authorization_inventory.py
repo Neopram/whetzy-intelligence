@@ -46,6 +46,9 @@ REQUIRED_METHODS = {
     "VentureFoundry": {
         "propose", "attach_validation", "attach_prototype",
     },
+    "PrototypeDossierService": {
+        "record_dossier", "get_dossier",
+    },
 }
 
 
@@ -76,6 +79,7 @@ def inventory(root: Path) -> dict[str, Any]:
         "src/wi/asset_development.py": "AssetDevelopmentEngine",
         "src/wi/asset_registry.py": "AssetRegistry",
         "src/wi/venture.py": "VentureFoundry",
+        "src/wi/prototype_dossier.py": "PrototypeDossierService",
     }
     trees: dict[str, ast.Module] = {}
     errors: list[dict[str, str]] = []
@@ -108,17 +112,19 @@ def inventory(root: Path) -> dict[str, Any]:
             calls = _calls(method)
             owner_services = {"ChannelGovernanceService", "AssetReviewService",
                               "ReleaseReadinessService", "AQILRiskGovernance", "ProductLifecycle",
-                              "AssetDevelopmentEngine", "AssetRegistry", "VentureFoundry"}
+                              "AssetDevelopmentEngine", "AssetRegistry", "VentureFoundry",
+                              "PrototypeDossierService"}
             reviewer_method = (
                 (class_name == "AssetReviewService" and method_name == "submit_decision")
                 or (class_name == "AQILRiskGovernance" and method_name == "review")
             )
-            auth_method = ("_agent" if class_name == "VentureFoundry" else
+            auth_method = ("_actor" if class_name == "PrototypeDossierService" else
+                           "_agent" if class_name == "VentureFoundry" else
                            "verify_reviewer_in_transaction" if class_name == "AssetReviewService" and reviewer_method else
                            "verify" if reviewer_method or class_name == "ReleaseReadinessService" else
                            "_owner" if class_name in owner_services else "_authorize")
             token_parameter = (
-                "agent_token" if class_name == "VentureFoundry" else
+                "agent_token" if class_name in {"VentureFoundry", "PrototypeDossierService"} else
                 "reviewer_session" if class_name == "AssetReviewService" and reviewer_method else
                 "agent_token" if class_name == "AQILRiskGovernance" and reviewer_method else
                 "owner_session" if class_name in owner_services else "session_token"
