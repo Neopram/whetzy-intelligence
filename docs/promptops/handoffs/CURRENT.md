@@ -467,3 +467,15 @@ Superseded status: VentureFoundry non-decision stage transitions now require tra
 - Provider webhook processing serializes the subscription-state read, immutable event insert and state transition under one `BEGIN IMMEDIATE` transaction after signature verification, preventing stale concurrent transition decisions.
 - Added SubscriptionOperations to the CI-invoked privileged-service inventory. Regression fixtures now enforce transaction-bound Owner verification and include revoked Owner and mismatched-database cases.
 - Tests remain authored but not manually executed. No charge or provider-side cancellation is performed by this service.
+
+
+## Continuation — CustomerSuccess transaction fencing
+
+**Updated:** 2026-12-05  
+**Session record:** `docs/axiom/sessions/AXIOM-055-2026-12-05.md`
+
+- CustomerSuccessService now requires Owner and Runtime session authorities on its canonical support database.
+- Agent intake verifies the Runtime session inside the same `BEGIN IMMEDIATE` transaction that checks an associated order and writes the case plus audit events.
+- Owner reads and mutations verify the Owner session inside the exact read/write transaction. Status changes, legal holds and redactions are atomic with their immutable audit events.
+- Retention batch selection is authorized under a transaction; each redaction re-verifies Owner authority in its own mutation transaction.
+- Added CustomerSuccessService's Owner and agent methods to the CI-invoked privileged-service inventory. Tests cover revoked Owner/agent sessions and database binding; not manually executed.
