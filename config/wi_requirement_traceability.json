@@ -318,15 +318,18 @@
         "src/wi/coordination.py",
         "src/wi/mailbox.py",
         "src/wi/runtime_host.py",
-        "EventLedger.verify_communication_event_index"
+        "EventLedger.verify_communication_event_index",
+        "src/wi/owner_channel.py",
+        "src/wi/governance.py"
       ],
       "contract_refs": [
         "schemas/communication_event_envelope.schema.json",
-        "config/communication_sync_contract.json"
+        "config/communication_sync_contract.json",
+        "config/communication_sync_contract.schema.json"
       ],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Canonical envelope append is integrated for CoordinationFabric and RuntimeHost AgentMailbox. Read-only reconciliation now checks envelope/index integrity and causal references. Other privileged writers remain unclassified or unmigrated; EventLedger remains an audit sink, not an authentication boundary."
+      "notes": "EventLedger remains an audit sink, not an authentication boundary. OwnerChannel and CouncilGovernance now require injected trusted-principal authorizers, deny by default, enforce canonical shared DB and append domain+audit in one transaction. Their production authorizer wiring is NOT complete; these requirements remain in progress."
     },
     {
       "requirement_id": "W06-R04",
@@ -447,15 +450,18 @@
         "src/wi/coordination.py",
         "src/wi/mailbox.py",
         "src/wi/runtime_host.py",
-        "src/wi/ledger.py"
+        "src/wi/ledger.py",
+        "src/wi/owner_channel.py",
+        "src/wi/governance.py"
       ],
       "contract_refs": [
         "schemas/communication_event_envelope.schema.json",
-        "config/communication_sync_contract.json"
+        "config/communication_sync_contract.json",
+        "config/communication_sync_contract.schema.json"
       ],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Coordination and RuntimeHost mailbox use trusted principal/session identity for event attribution. Mailbox same-message and reply-to-origin causal links are persisted; remaining agent/worker execution paths still require full review."
+      "notes": "RuntimeHost-backed mailbox/coordination attribution is integrated. OwnerChannel and CouncilGovernance now expose fail-closed authorizer injection and atomic domain+ledger transactions, but no trusted production authorizer is wired into their composition path yet. Full agent/worker execution-path review remains open."
     },
     {
       "requirement_id": "W09-R03",
