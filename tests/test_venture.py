@@ -73,14 +73,14 @@ class VentureFoundryTests(unittest.TestCase):
         self.temp.cleanup()
 
     def test_zero_budget_stage_gates_and_owner_approval(self):
-        self.foundry.transition("v1", "EVIDENCE_DOSSIER", actor_id="research-agent")
+        self.foundry.transition("v1", "EVIDENCE_DOSSIER", actor_id="research-agent", agent_token="research-token")
         self.foundry.attach_validation(venture_id="v1", validation_plan="Falsifiable synthetic-user test",
                                        actor_id="research-agent", agent_token="research-token", evidence_refs=["research:2"])
-        self.foundry.transition("v1", "VALIDATION_DESIGNED", actor_id="research-agent")
-        self.foundry.transition("v1", "SANDBOX_PROTOTYPE", actor_id="engineer")
+        self.foundry.transition("v1", "VALIDATION_DESIGNED", actor_id="research-agent", agent_token="research-token")
+        self.foundry.transition("v1", "SANDBOX_PROTOTYPE", actor_id="engineer", agent_token="engineer-token")
         self.foundry.attach_prototype(venture_id="v1", prototype_ref="artifact:prototype-1",
                                       actor_id="engineer", agent_token="engineer-token", cost_eur=0)
-        self.foundry.transition("v1", "INDEPENDENT_REVIEW", actor_id="auditor")
+        self.foundry.transition("v1", "INDEPENDENT_REVIEW", actor_id="auditor", agent_token="auditor-token")
         with self.assertRaises(ValueError):
             self.foundry.transition("v1", "OWNER_DECISION", actor_id="auditor",
                                     evidence_ref="audit:passed")
@@ -116,7 +116,7 @@ class VentureFoundryTests(unittest.TestCase):
         with sqlite3.connect(self.db) as db:
             self.assertIsNone(db.execute(
                 "SELECT 1 FROM ventures WHERE venture_id='v2'").fetchone())
-        self.foundry.transition("v1", "EVIDENCE_DOSSIER", actor_id="research-agent")
+        self.foundry.transition("v1", "EVIDENCE_DOSSIER", actor_id="research-agent", agent_token="research-token")
         with patch.object(self.ledger, "append_in_transaction",
                           side_effect=RuntimeError("injected ledger failure")):
             with self.assertRaises(RuntimeError):
@@ -126,8 +126,8 @@ class VentureFoundryTests(unittest.TestCase):
         self.assertIsNone(self.foundry.get("v1")["validation_plan"])
         self.foundry.attach_validation(venture_id="v1", validation_plan="test",
             actor_id="research-agent", agent_token="research-token", evidence_refs=["research:3"])
-        self.foundry.transition("v1", "VALIDATION_DESIGNED", actor_id="research-agent")
-        self.foundry.transition("v1", "SANDBOX_PROTOTYPE", actor_id="engineer")
+        self.foundry.transition("v1", "VALIDATION_DESIGNED", actor_id="research-agent", agent_token="research-token")
+        self.foundry.transition("v1", "SANDBOX_PROTOTYPE", actor_id="engineer", agent_token="engineer-token")
         with patch.object(self.ledger, "append_in_transaction",
                           side_effect=RuntimeError("injected ledger failure")):
             with self.assertRaises(RuntimeError):
@@ -137,11 +137,11 @@ class VentureFoundryTests(unittest.TestCase):
         self.assertEqual(len(self.ledger.list_events()), before + 4)
 
     def test_paid_prototype_is_rejected(self):
-        self.foundry.transition("v1", "EVIDENCE_DOSSIER", actor_id="research-agent")
+        self.foundry.transition("v1", "EVIDENCE_DOSSIER", actor_id="research-agent", agent_token="research-token")
         self.foundry.attach_validation(venture_id="v1", validation_plan="test",
                                        actor_id="research-agent", agent_token="research-token", evidence_refs=["evidence:1"])
-        self.foundry.transition("v1", "VALIDATION_DESIGNED", actor_id="research-agent")
-        self.foundry.transition("v1", "SANDBOX_PROTOTYPE", actor_id="engineer")
+        self.foundry.transition("v1", "VALIDATION_DESIGNED", actor_id="research-agent", agent_token="research-token")
+        self.foundry.transition("v1", "SANDBOX_PROTOTYPE", actor_id="engineer", agent_token="engineer-token")
         with self.assertRaises(ValueError):
             self.foundry.attach_prototype(venture_id="v1", prototype_ref="artifact:1",
                                           actor_id="engineer", agent_token="engineer-token", cost_eur=1)
