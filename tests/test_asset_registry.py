@@ -43,6 +43,35 @@ class AssetRegistryTests(unittest.TestCase):
             evidence_refs=["integration:test:001"], approval_ref="owner-approval:002",
         )
 
+    def test_revoked_owner_session_cannot_register_or_transition(self):
+        token = self.owner_sessions.issue()
+        self.owner_sessions.revoke(token)
+        with self.assertRaises(PermissionError):
+            self.registry.register(
+                actor_id="owner", owner_session=token, asset_id="revoked:asset",
+                asset_type="TOOL", name="Revoked", owner_id="owner", purpose="test",
+                license="unknown", cost_model="zero", quota={}, data_class="INTERNAL",
+                permissions={}, dependencies=[], sla={}, risk_level="R0",
+                evidence_refs=[], rollback_plan="disable",
+            )
+        self.register()
+        with self.assertRaises(PermissionError):
+            self.registry.transition(
+                actor_id="owner", owner_session=token, asset_id="tool:duckdb",
+                to_state="UNDER_REVIEW", evidence_refs=["review:revoked"],
+            )
+
+    def test_registry_without_owner_authority_is_read_only(self):
+        registry = AssetRegistry(Path(self.temp.name) / "read-only.sqlite3", owner_id="owner")
+        with self.assertRaises(PermissionError):
+            registry.register(
+                actor_id="owner", owner_session="anything", asset_id="no-auth",
+                asset_type="TOOL", name="No auth", owner_id="owner", purpose="test",
+                license="unknown", cost_model="zero", quota={}, data_class="INTERNAL",
+                permissions={}, dependencies=[], sla={}, risk_level="R0",
+                evidence_refs=[], rollback_plan="disable",
+            )
+
     def test_assets_start_proposed_and_are_hash_verified(self):
         asset = self.register()
         self.assertEqual(asset["lifecycle_state"], "PROPOSED")
