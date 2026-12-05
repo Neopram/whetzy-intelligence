@@ -1,4 +1,6 @@
 """Authenticated, transactional tests for the persistent owner channel."""
+import json
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -49,6 +51,15 @@ class OwnerChannelTests(unittest.TestCase):
         )
         self.assertEqual(messages[0]["body"], "Two decisions need review.")
         self.assertEqual(messages[0]["status"], "UNREAD")
+        with sqlite3.connect(self.db) as db:
+            payload = db.execute(
+                "SELECT payload_json FROM ledger_events WHERE event_type='owner.message_queued'"
+            ).fetchone()[0]
+        self.assertNotIn("Daily brief", payload)
+        self.assertNotIn("Two decisions need review.", payload)
+        self.assertEqual(json.loads(payload)["subject_sha256"], __import__("hashlib").sha256(
+            b"Daily brief"
+        ).hexdigest())
         result = self.channel.acknowledge(
             message_id="m1", actor_id="FGT", session_token=self.owner_token
         )
