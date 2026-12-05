@@ -22,7 +22,8 @@
     "exactly_once_claim_permitted",
     "event_envelope_schema",
     "event_ledger_mapping",
-    "privileged_writer_migration"
+    "privileged_writer_migration",
+    "privileged_service_authorization"
   ],
   "properties": {
     "schema_version": {
@@ -348,6 +349,68 @@
         },
         "readiness": {
           "const": "NOT_READY_UNTIL_TRUSTED_AUTHORIZERS_ARE_WIRED_AND_INTEGRATION_VERIFIED"
+        }
+      }
+    },
+    "privileged_service_authorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "implementation",
+        "runtime_host_wiring",
+        "session_verification",
+        "token_transport",
+        "database_fence",
+        "owner_actions",
+        "agent_actions",
+        "unknown_actions",
+        "missing_authority",
+        "read_consistency",
+        "session_revocation"
+      ],
+      "properties": {
+        "implementation": {
+          "const": "src/wi/service_authorization.py"
+        },
+        "runtime_host_wiring": {
+          "const": "src/wi/runtime_host.py constructs OwnerChannel and CouncilGovernance with request-scoped authorizer"
+        },
+        "session_verification": {
+          "const": "OwnerSessionAuthority.verify and SessionAuthority.verify receive the exact active SQLite connection"
+        },
+        "token_transport": {
+          "const": "session_token is mandatory for each protected service operation; actor_id is attribution and must equal the verified principal"
+        },
+        "database_fence": {
+          "const": "OwnerSessionAuthority, SessionAuthority, OwnerChannel, CouncilGovernance and EventLedger must resolve to one canonical SQLite file"
+        },
+        "owner_actions": {
+          "type": "array",
+          "minItems": 9,
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "agent_actions": {
+          "type": "array",
+          "minItems": 4,
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "unknown_actions": {
+          "const": "DENY"
+        },
+        "missing_authority": {
+          "const": "DENY"
+        },
+        "read_consistency": {
+          "const": "authorized reads verify sessions and query domain rows in one SQLite read snapshot"
+        },
+        "session_revocation": {
+          "const": "verified on the same connection and transaction as the protected operation"
         }
       }
     }
