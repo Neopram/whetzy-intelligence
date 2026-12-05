@@ -15,6 +15,8 @@ from typing import Any
 
 
 def _dotted_name(node: ast.AST) -> str:
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return node.value
     try:
         return ast.unparse(node)
     except Exception:
