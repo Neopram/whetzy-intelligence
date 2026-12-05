@@ -261,10 +261,6 @@ class AssetReviewService:
         decision = self._text(decision, "decision", 32).upper()
         if category not in CATEGORIES or decision not in DECISIONS:
             raise AssetReviewError("Unsupported review category or decision")
-        if category not in principal.eligible_categories:
-            raise PermissionError("Reviewer is not authorized for this review category")
-        if not isinstance(principal.asset_scopes, tuple) or not principal.asset_scopes:
-            raise AssetReviewUnavailable("Reviewer has no authoritative asset scope")
         evidence = self._refs(evidence_refs, "evidence_refs")
         if not isinstance(findings, list) or len(findings) > 100:
             raise AssetReviewError("findings must be a list of at most 100 items")
@@ -280,6 +276,8 @@ class AssetReviewService:
             if not isinstance(principal, ReviewerIdentity) or principal.active is not True:
                 raise AssetReviewUnavailable("Reviewer identity or active status is not trusted")
             reviewer_id = self._text(principal.reviewer_id, "reviewer_id", 200)
+            if not isinstance(principal.asset_scopes, tuple) or not principal.asset_scopes:
+                raise AssetReviewUnavailable("Reviewer has no authoritative asset scope")
             if category not in principal.eligible_categories:
                 raise PermissionError("Reviewer is not authorized for this review category")
             if case["asset_id"] not in principal.asset_scopes and "*" not in principal.asset_scopes:
