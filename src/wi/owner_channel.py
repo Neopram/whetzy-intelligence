@@ -65,7 +65,7 @@ class OwnerChannel:
         if any(not isinstance(value, str) or not value.strip()
                for value in (message_id, recipient_id, subject, body)):
             raise ValueError("Message identity, recipient, subject and body are required")
-        if priority not in PRIORITIES:
+        if not isinstance(priority, str) or priority not in PRIORITIES:
             raise ValueError("Invalid message priority")
 
     def _append(self, db: sqlite3.Connection, *, actor_id: str, event_type: str,
