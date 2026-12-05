@@ -78,7 +78,8 @@
       "idempotency_index_coverage",
       "idempotency_index_content_binding",
       "orphan_index_rows",
-      "duplicate_envelope_event_ids"
+      "duplicate_envelope_event_ids",
+      "causation_reference_resolution"
     ],
     "reconciliation_mode": "read_only_report_no_automatic_repair"
   }
