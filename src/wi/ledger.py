@@ -5,6 +5,7 @@ import hashlib
 import json
 import sqlite3
 from contextlib import closing
+from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -75,7 +76,7 @@ class EventLedger:
             raise ValueError("Caller transaction must use the EventLedger canonical database")
 
     def _initialize(self) -> None:
-        with self._connect() as db:
+        with closing(self._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS ledger_events (
                 event_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -150,7 +151,7 @@ class EventLedger:
         method cannot prove who the caller is and must not be used as an authorization
         boundary for Owner, runtime-agent or privileged service actions.
         """
-        with self._connect() as db:
+        with closing(self._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             return self.append_in_transaction(db, actor_id=actor_id, actor_version=actor_version,
                 domain=domain, event_type=event_type, aggregate_id=aggregate_id,
@@ -164,7 +165,7 @@ class EventLedger:
         """
         if not 1 <= limit <= 10000:
             raise ValueError("limit must be between 1 and 10000")
-        with self._connect() as db:
+        with closing(self._connect()) as db, db:
             return self.list_events_in_transaction(db, aggregate_id=aggregate_id, limit=limit, latest=latest)
 
     def list_events_in_transaction(self, db: sqlite3.Connection, *, aggregate_id: str | None = None,
@@ -194,7 +195,7 @@ class EventLedger:
 
     def verify_chain(self) -> tuple[bool, int | None]:
         """Return (valid, first_bad_event_id); hash chain is tamper-evident, not immutable storage."""
-        with self._connect() as db:
+        with closing(self._connect()) as db, db:
             return self.verify_chain_in_transaction(db)
 
     def verify_chain_in_transaction(self, db: sqlite3.Connection) -> tuple[bool, int | None]:
