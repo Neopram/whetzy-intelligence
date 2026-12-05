@@ -330,9 +330,13 @@ class AccountingControlService:
         return result
 
     def list_periods(self, *, owner_session: str, limit: int = 60) -> list[dict[str, Any]]:
-        self._owner(owner_session)
-        if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200: raise AccountingControlError("limit must be 1..200")
+        if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
+            raise AccountingControlError("limit must be 1..200")
         with sqlite3.connect(self.database) as db:
+            db.execute("BEGIN")
+            self._owner(owner_session,_connection=db)
             db.row_factory=sqlite3.Row
-            return [dict(x) for x in db.execute("SELECT period,status,evidence_ref,actor_id,updated_at FROM accounting_period_locks ORDER BY period DESC LIMIT ?",(limit,)).fetchall()]
-
+            return [dict(x) for x in db.execute(
+                "SELECT period,status,evidence_ref,actor_id,updated_at FROM accounting_period_locks ORDER BY period DESC LIMIT ?",
+                (limit,),
+            ).fetchall()]
