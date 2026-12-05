@@ -10,7 +10,12 @@ from wi.asset_lifecycle import ProductLifecycle, ProductLifecycleError
 
 
 class Sessions:
-    def verify(self, token):
+    def __init__(self, database):
+        self.database = str(Path(database).resolve())
+
+    def verify(self, token, *, _connection=None):
+        if _connection is None or not _connection.in_transaction:
+            raise PermissionError("active transaction required")
         if token == "owner":
             return SimpleNamespace(owner_id="FGT")
         if token == "other":
@@ -50,7 +55,7 @@ class ProductLifecycleTests(unittest.TestCase):
         self.plan = {"plan_id":"dev-" + "a"*32,"asset_id":"product:one","asset_version":3,
             "status":"PLANNED","plan":plan_data,"plan_sha256":hashlib.sha256(plan_raw.encode("utf-8")).hexdigest()}
         self.lifecycle = ProductLifecycle(self.db, registry=Registry(self.asset),
-            development=Development(self.plan), owner_sessions=Sessions(), owner_id="FGT")
+            development=Development(self.plan), owner_sessions=Sessions(self.db), owner_id="FGT")
 
     def record(self, version="1.0.0"):
         return self.lifecycle.record_version(owner_session="owner", asset_id="product:one",
@@ -71,6 +76,10 @@ class ProductLifecycleTests(unittest.TestCase):
         self.assertTrue(self.lifecycle.verify(owner_session="owner", asset_id="product:one")["ok"])
 
     def test_only_owner_can_record_or_read(self):
+        with self.assertRaises(PermissionError):
+            self.lifecycle.get_version(owner_session="other", version_id="pv-" + "0"*32)
+        with self.assertRaises(PermissionError):
+            self.lifecycle.list_versions(owner_session="other", asset_id="product:one")
         with self.assertRaises(PermissionError):
             self.lifecycle.record_version(owner_session="other", asset_id="product:one",
                 product_version="1.0.0", development_plan_id=self.plan["plan_id"],
