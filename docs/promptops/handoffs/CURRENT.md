@@ -367,3 +367,6 @@ No tests, Ruff, mypy, scanner execution, integration suite or independent securi
 - AQIL requires OwnerSessionAuthority and RuntimeSessionAuthority to share its canonical SQLite database.
 - Extended the privileged-service AST inventory and authored regression cases for shared database binding and transaction-required session verification.
 - Tests, Ruff, mypy, concurrency and independent review remain deferred; no verification claim, merge or deployment.
+
+- Further hardened `OwnerGrantedReviewerAuthority`: Owner and runtime session authorities must have explicit matching database bindings, grant administration requires an active transaction, and legacy `resolve_reviewer` is explicitly preflight-only.
+- Updated reviewer-authority fixtures and added missing-database binding coverage; not executed.
