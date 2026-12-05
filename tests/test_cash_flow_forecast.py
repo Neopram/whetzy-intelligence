@@ -10,14 +10,20 @@ from wi.cash_flow_forecast import CashFlowForecastService, CashFlowForecastError
 
 
 class Owner:
-    def verify(self, token):
-        if token != "owner": raise PermissionError()
+    def __init__(self,database): self.database=str(Path(database).resolve());self.revoked=False
+    def verify(self,token,*,_connection=None):
+        if _connection is not None and not _connection.in_transaction:
+            raise AssertionError("Owner verification must share cash-flow snapshot")
+        if token!="owner" or self.revoked: raise PermissionError()
         return SimpleNamespace(owner_id="FGT")
 
 
 class Runtime:
-    def verify(self, token):
-        if token != "reviewer": raise PermissionError()
+    def __init__(self,database): self.database=str(Path(database).resolve())
+    def verify(self,token,*,_connection=None):
+        if _connection is not None and not _connection.in_transaction:
+            raise AssertionError("Reviewer verification must share treasury transaction")
+        if token!="reviewer": raise PermissionError()
         return {}, SimpleNamespace(agent_id="ACCOUNTANT", departments=("accounting",))
 
 
@@ -54,6 +60,17 @@ class CashFlowForecastTests(unittest.TestCase):
             "outflow_best_bps":10000,"outflow_base_bps":10000,"outflow_worst_bps":12000}
         args.update(overrides)
         return self.service.forecast(**args)
+
+    def test_owner_revocation_is_checked_inside_cash_flow_snapshot(self):
+        self.owner.revoked=True
+        with self.assertRaises(PermissionError):
+            self.forecast()
+
+    def test_cash_flow_authorities_must_share_canonical_database(self):
+        other=Owner(Path(self.tmp.name)/"other.sqlite")
+        with self.assertRaises(ValueError):
+            CashFlowForecastService(self.db,owner_sessions=other,accounting=self.book,
+                treasury_registry=self.treasury)
 
     def test_scenarios_use_only_approved_due_date_evidence_and_keep_cash_unverified(self):
         self.document("CUSTOMER_INVOICE_EVIDENCE",10000,"customer-invoice")
