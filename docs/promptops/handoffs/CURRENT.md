@@ -455,3 +455,15 @@ Superseded status: VentureFoundry non-decision stage transitions now require tra
 
 
 - Extended the CI-invoked privileged-service inventory to require the health-monitor helper, a transaction-bound Runtime `verify`, the exact least-privilege scope (identity, department, skill, C2 clearance, OPERATIONS compartment), and forwarding of `monitor_session` into the active health-check transaction.
+
+
+## Continuation — SubscriptionOperations transaction fencing
+
+**Updated:** 2026-12-05  
+**Session record:** `docs/axiom/sessions/AXIOM-054-2026-12-05.md`
+
+- SubscriptionOperations now requires OwnerSessionAuthority on the same canonical database.
+- Subscription registration and cancellation requests verify Owner sessions inside their exact `BEGIN IMMEDIATE` transactions; settled-order/offer checks and subscription state changes share that transaction.
+- Provider webhook processing serializes the subscription-state read, immutable event insert and state transition under one `BEGIN IMMEDIATE` transaction after signature verification, preventing stale concurrent transition decisions.
+- Added SubscriptionOperations to the CI-invoked privileged-service inventory. Regression fixtures now enforce transaction-bound Owner verification and include revoked Owner and mismatched-database cases.
+- Tests remain authored but not manually executed. No charge or provider-side cancellation is performed by this service.
