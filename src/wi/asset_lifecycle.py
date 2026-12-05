@@ -51,6 +51,14 @@ class ProductLifecycle:
             raise ValueError(
                 "ProductLifecycle and OwnerSessionAuthority must share one canonical SQLite database"
             )
+        for label, dependency in (("AssetRegistry", registry),
+                                  ("AssetDevelopmentEngine", development)):
+            dependency_database = getattr(dependency, "database", None)
+            if (dependency_database is None
+                    or Path(dependency_database).resolve() != Path(self.database).resolve()):
+                raise ValueError(
+                    f"ProductLifecycle and {label} must share one canonical SQLite database"
+                )
         self.registry = registry
         self.development = development
         self.owner_sessions = owner_sessions
