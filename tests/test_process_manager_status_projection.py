@@ -18,6 +18,7 @@ class ProcessManagerStatusProjectionTests(unittest.TestCase):
         })
         self.assertEqual(projected, {
             "available": True,
+            "state": "READY",
             "live": True,
             "ready": False,
             "degraded": False,
@@ -26,6 +27,9 @@ class ProcessManagerStatusProjectionTests(unittest.TestCase):
         self.assertNotIn("access_token", projected)
         self.assertNotIn("checks", projected)
         self.assertNotIn("environment", projected)
+
+    def test_unknown_lifecycle_state_is_omitted(self):
+        self.assertEqual(project_process_manager_status({"state": "LEAKED_SECRET"}), {"available": True})
 
     def test_wrongly_typed_flags_and_counts_are_omitted(self):
         self.assertEqual(project_process_manager_status({
