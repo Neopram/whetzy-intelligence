@@ -600,7 +600,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  external_notifications=(ExternalNotificationPolicy(database,owner_sessions=owner_sessions,
   ledger=ledger,config_path=root/"config"/"external_notifications.json",owner_id=owner_id)
   if owner_sessions is not None and owner_id=="FGT" else None)
- mailbox=AgentMailbox(database,sessions,encryption_provider=artifact_encryption_provider,owner_id=owner_id)
+ mailbox=AgentMailbox(database,sessions,encryption_provider=artifact_encryption_provider,owner_id=owner_id,ledger=ledger)
  model_probes={"openrouter_public_catalog":OpenRouterPublicCatalogProbe(),"ollama_local":LocalOllamaProbe()}
  model_evidence_archive=ModelEvidenceArchive(database,ledger,owner_id=owner_id,encryption_provider=artifact_encryption_provider)
  asset_registry=AssetRegistry(database,owner_id=owner_id)
