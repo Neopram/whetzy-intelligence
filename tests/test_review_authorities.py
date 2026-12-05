@@ -11,6 +11,9 @@ from wi.runtime import AgentPrincipal, SessionAuthority
 
 
 class FakeOwner:
+    def __init__(self, database):
+        self.database = database
+
     def verify(self, token, *, _connection=None):
         if token != "owner":
             raise PermissionError("bad owner session")
@@ -18,6 +21,9 @@ class FakeOwner:
 
 
 class FakeRuntime:
+    def __init__(self, database):
+        self.database = database
+
     def verify(self, token, *, _connection=None):
         if token not in {"agent-a", "agent-b"}:
             raise PermissionError("bad runtime session")
@@ -29,7 +35,7 @@ class ReviewAuthorityTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.db = str(Path(self.tmp.name) / "wi.sqlite")
         self.auth = OwnerGrantedReviewerAuthority(
-            self.db, owner_sessions=FakeOwner(), runtime_sessions=FakeRuntime(), owner_id="FGT")
+            self.db, owner_sessions=FakeOwner(self.db), runtime_sessions=FakeRuntime(self.db), owner_id="FGT")
 
     def tearDown(self):
         self.tmp.cleanup()
