@@ -1,0 +1,67 @@
+"""Request-scoped authentication adapters for privileged domain services.
+
+The session token is verified against the same SQLite transaction as the protected
+operation. Caller-supplied actor IDs are compared with the verified principal and
+never treated as credentials.
+"""
+from __future__ import annotations
+
+import sqlite3
+from typing import Callable, Any
+
+from .owner_auth import OwnerSessionAuthority
+from .runtime import SessionAuthority
+
+
+OWNER_ONLY_ACTIONS = frozenset({
+    "owner_channel.send_from_owner",
+    "owner_channel.list_for_owner",
+    "owner_channel.acknowledge",
+    "governance.add_member",
+    "governance.remove_member",
+    "governance.propose_director_challenge",
+    "governance.provision_permanent_seats",
+    "governance.ratify_director",
+})
+AGENT_ONLY_ACTIONS = frozenset({
+    "owner_channel.send_to_owner",
+    "owner_channel.list_for_agent",
+    "owner_channel.acknowledge_for_agent",
+    "governance.vote",
+})
+READ_ACTIONS = frozenset({"governance.council_result"})
+
+
+def build_service_authorizer(
+    *, owner_sessions: OwnerSessionAuthority | None,
+    runtime_sessions: SessionAuthority | None, owner_id: str,
+) -> Callable[[sqlite3.Connection, str, str, str], None]:
+    """Build a deny-by-default authorizer for per-request owner/agent session tokens."""
+    if not isinstance(owner_id, str) or not owner_id.strip():
+        raise ValueError("owner_id is required")
+
+    def authorize(db: sqlite3.Connection, actor_id: str, action: str,
+                  session_token: str) -> None:
+        if not isinstance(actor_id, str) or not actor_id.strip():
+            raise PermissionError("A verified actor identity is required")
+        if not isinstance(action, str) or not action.strip():
+            raise PermissionError("A named authorization action is required")
+        if not isinstance(session_token, str) or not session_token:
+            raise PermissionError("A live session token is required")
+        if action in OWNER_ONLY_ACTIONS or action in READ_ACTIONS:
+            if owner_sessions is None:
+                raise PermissionError("Owner session authority is unavailable")
+            identity = owner_sessions.verify(session_token, _connection=db)
+            if identity.owner_id != owner_id or actor_id != identity.owner_id:
+                raise PermissionError("Verified Owner identity does not match the requested actor")
+            return
+        if action in AGENT_ONLY_ACTIONS:
+            if runtime_sessions is None:
+                raise PermissionError("Runtime agent session authority is unavailable")
+            _, principal = runtime_sessions.verify(session_token, _connection=db)
+            if principal.agent_id != actor_id or not principal.enabled:
+                raise PermissionError("Verified agent identity does not match the requested actor")
+            return
+        raise PermissionError("Action is not registered in the privileged service authorization policy")
+
+    return authorize
