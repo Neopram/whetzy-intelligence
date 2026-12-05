@@ -20,7 +20,7 @@ class OwnerChannelTests(unittest.TestCase):
         )
         self.runtime_sessions = SessionAuthority(
             b"runtime-session-test-secret-32-bytes-minimum!!",
-            [AgentPrincipal("agent-a", "v1", ("research",), ("analysis",)),
+            [AgentPrincipal("agent-a", "v1", ("research",), ("analysis",), clearance_level="C4", compartments=("COUNCIL-SECRET",)),
              AgentPrincipal("agent-b", "v1", ("research",), ("analysis",))],
             self.db,
         )
