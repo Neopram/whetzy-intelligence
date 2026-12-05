@@ -48,6 +48,9 @@ jobs:
       - name: Inventory environment variable contracts
         run: python scripts/wi_environment_contract_audit.py --pretty
 
+      - name: Inventory EventLedger writers and verifiers
+        run: python scripts/wi_event_ledger_writer_inventory.py --pretty
+
       - name: Validate requirement-level traceability registry
         run: python scripts/wi_requirement_traceability.py --pretty
 
