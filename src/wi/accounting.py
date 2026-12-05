@@ -430,9 +430,13 @@ class DoubleEntryBook:
             })
         return result
 
-    def verify(self) -> dict[str, Any]:
-        """Return structural integrity and posted-entry balance checks."""
-        with self._connection() as db:
+    def verify(self, *, _connection: sqlite3.Connection | None = None) -> dict[str, Any]:
+        """Return structural integrity and posted-entry checks on an optional caller snapshot."""
+        if _connection is not None and (
+            not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction
+        ):
+            raise AccountingError("Shared accounting verification requires an active caller transaction")
+        with (self._connection() if _connection is None else nullcontext(_connection)) as db:
             integrity = db.execute("PRAGMA integrity_check").fetchone()[0]
             entries = db.execute(
                 "SELECT entry_id FROM journal_entries WHERE status='POSTED' ORDER BY entry_id"
