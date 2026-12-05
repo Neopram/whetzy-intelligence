@@ -210,3 +210,15 @@ No tests/Ruff/mypy/final verification were run. No merge or deployment was perfo
 - Added the reconciliation API and explicit no-auto-repair policy to the communication contract.
 
 This is authored code, not verified runtime behavior; it has not been run against a populated database. Tests/Ruff/mypy/final verification remain deferred.
+
+
+## Continuation — causal-reference integrity
+
+**Updated:** 2026-12-05  
+**Session record:** `docs/axiom/sessions/AXIOM-039-2026-12-05.md`
+
+- Extended communication EventLedger reconciliation to detect non-null `causation_id` values that do not resolve to a canonical communication event.
+- Reports dangling links as `MISSING_CAUSATION_EVENT`; no automatic repair is attempted.
+- Added causal-reference resolution to the communication contract's reconciliation checklist.
+
+Not executed against production data; no tests/Ruff/mypy/final verification were run.
