@@ -187,6 +187,7 @@ def inventory(root: Path) -> dict[str, Any]:
                 or (class_name == "AccountingChartTemplateRegistry" and method_name == "review")
                 or (class_name == "AccountingPeriodCloseService" and method_name == "review")
                 or (class_name == "AccountingDocumentRegistry" and method_name == "review_document")
+                or (class_name == "TaxObligationRegistry" and method_name == "review")
             )
             auth_method = ("_reviewer" if ((class_name == "TreasuryCompartmentRegistry" and method_name == "review")
                                             or (class_name == "AccountingControlService" and method_name == "review_opening_balance")
