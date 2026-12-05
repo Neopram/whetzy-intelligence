@@ -538,3 +538,13 @@ Superseded status: VentureFoundry non-decision stage transitions now require tra
 - AccountingPolicyRegistry and AccountingChartTemplateRegistry now require Owner/Runtime authorities on their canonical database and verify sessions inside the exact read/write transactions.
 - Policy creation/review/approval and read projections are fenced; chart draft creation checks the approved policy in the same transaction as insertion, and chart review/approval/listing are fenced.
 - Added both registries to the CI-invoked privileged-service inventory and added Owner/reviewer revocation tests. Tests remain unexecuted in this phase.
+
+
+## Continuation — atomic AccountingPeriodCloseService
+
+**Updated:** 2026-12-05  
+**Session record:** `docs/axiom/sessions/AXIOM-063-2026-12-05.md`
+
+- AccountingPeriodCloseService now verifies Owner and reviewer sessions inside the exact read/write transactions and enforces a shared canonical database for its authorities and accounting services.
+- Close preparation computes the integrity snapshot and inserts the package/event in one transaction. Final approval locks the period, recomputes and compares the snapshot, closes the package and appends its event in one transaction; failed revalidation rolls the lock back rather than reopening it in a second transaction.
+- DoubleEntryBook.verify now supports a caller-owned transaction. Period-close operations are included in the CI-invoked privileged-service inventory; revocation and rollback tests were authored but not executed.
