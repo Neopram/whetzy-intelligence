@@ -84,11 +84,21 @@ class VentureFoundry:
             raise PermissionError("A signed runtime agent session is required")
         try:
             _, principal = self.runtime_sessions.verify(token, _connection=_connection)
-        except Exception as exc:
-            raise PermissionError("Invalid, expired, revoked or unknown venture agent session") from exc
-        if not getattr(principal, "enabled", False) or principal.agent_id != actor_id:
-            raise PermissionError("Venture actor must match the enabled authenticated runtime principal")
-        return principal.agent_id
+        except Exception:
+            principal = None
+        if principal is not None:
+            if not getattr(principal, "enabled", False) or principal.agent_id != actor_id:
+                raise PermissionError("Venture actor must match the enabled authenticated runtime principal")
+            return principal.agent_id
+        if self.owner_sessions is not None:
+            try:
+                owner = self.owner_sessions.verify(token, _connection=_connection)
+            except Exception as exc:
+                raise PermissionError("A valid runtime agent or Owner session is required") from exc
+            if getattr(owner, "owner_id", None) != actor_id or actor_id != self.owner_id:
+                raise PermissionError("Venture actor must match the authenticated configured Owner")
+            return owner.owner_id
+        raise PermissionError("A valid runtime agent session is required")
 
     def propose(self, *, venture_id: str, title: str, problem_statement: str,
                 evidence_refs: list[str], cost_ceiling_eur: float, created_by: str,
