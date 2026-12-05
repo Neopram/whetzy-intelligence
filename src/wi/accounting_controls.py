@@ -218,11 +218,6 @@ class AccountingControlService:
     def review_opening_balance(self, *, agent_token: str, opening_id: str, decision: str,
                                rationale: str, evidence_ref: str, conflict_of_interest: bool,
                                conflict_declaration_ref: str) -> dict[str, Any]:
-        try: _, principal = self.runtime_sessions.verify(agent_token)
-        except Exception as exc: raise PermissionError("Verified accounting reviewer session required") from exc
-        reviewer=getattr(principal,"agent_id",None);departments=set(getattr(principal,"departments",()) or ())
-        if not isinstance(reviewer,str) or not reviewer or not departments.intersection(self.REVIEW_DEPARTMENTS):
-            raise PermissionError("Qualified accounting/finance/audit reviewer required")
         if decision not in {"APPROVE_OPENING_BALANCE","REJECT"} or not isinstance(conflict_of_interest,bool):
             raise AccountingControlError("Review decision or conflict declaration is invalid")
         if conflict_of_interest and decision=="APPROVE_OPENING_BALANCE":
@@ -231,6 +226,7 @@ class AccountingControlService:
         conflict_ref=_ref(conflict_declaration_ref,"Conflict declaration");now=_now()
         with sqlite3.connect(self.database) as db:
             db.execute("BEGIN IMMEDIATE")
+            reviewer=self._reviewer(agent_token,_connection=db)
             row=db.execute("SELECT status,created_by,effective_date FROM accounting_opening_balances WHERE opening_id=?",(opening_id,)).fetchone()
             if not row or row[0]!="DRAFT": raise AccountingControlError("Only draft opening balances may be reviewed")
             if row[1]==reviewer: raise AccountingControlError("Opening balance creator cannot independently review")
