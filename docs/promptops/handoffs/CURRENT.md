@@ -498,3 +498,12 @@ Superseded status: VentureFoundry non-decision stage transitions now require tra
 
 - BusinessStudioWorkspace now binds Owner verification to the same SQLite read transaction as its full multi-table snapshot and requires the canonical Owner authority database.
 - Added the read operation to the CI-invoked privileged-service inventory and added revoked-session/database-mismatch regression tests. Tests remain unexecuted in this phase.
+
+
+## Continuation — FinancialOperationsWorkspace read fencing
+
+**Updated:** 2026-12-05  
+**Session record:** `docs/axiom/sessions/AXIOM-058-2026-12-05.md`
+
+- FinancialOperationsWorkspace now verifies the Owner inside the same read transaction as its financial projection and requires the canonical Owner authority and accounting database.
+- Added its snapshot to the CI-invoked privileged-service inventory; tests now cover revoked sessions and database mismatch. Tests remain unexecuted in this phase.
