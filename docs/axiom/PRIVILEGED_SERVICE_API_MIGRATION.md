@@ -59,3 +59,22 @@ Voting additionally requires active voting membership in the selected council, C
 ## Verification
 
 The new tests and static CI inventory are evidence scaffolding only until they execute successfully on the exact candidate SHA and receive independent review.
+
+## RuntimeHost public projection boundary
+
+`build_runtime_host()` returns a trusted in-process composition registry, not an API response.
+It contains owner and runtime session authorities, a session issuer, live agent bearer
+tokens, service instances and internal adapters. Do not return it from an HTTP handler,
+serialize it, or pass it to generic response encoders.
+
+`project_runtime_host_public_status(host)` is the allowlisted status projection for
+adapters that need to expose coarse readiness. It returns only a schema version,
+the host lifecycle status and four boolean readiness flags. Unknown lifecycle states
+and missing or non-boolean readiness values fail closed. It intentionally excludes
+owner identity, agent identifiers, authorities, issuers, bearer tokens, service
+objects, filesystem paths and provider credentials.
+
+This projection is not an authentication mechanism and does not make an otherwise
+untrusted endpoint safe. Every HTTP adapter must still authenticate and authorize the
+caller before invoking it, and must return only the projected DTO rather than the
+original host mapping.
