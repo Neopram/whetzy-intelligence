@@ -101,5 +101,33 @@
       "session_record": "AXIOM-043"
     },
     "readiness": "NOT_READY_UNTIL_TRUSTED_AUTHORIZERS_ARE_WIRED_AND_INTEGRATION_VERIFIED"
+  },
+  "privileged_service_authorization": {
+    "implementation": "src/wi/service_authorization.py",
+    "runtime_host_wiring": "src/wi/runtime_host.py constructs OwnerChannel and CouncilGovernance with request-scoped authorizer",
+    "session_verification": "OwnerSessionAuthority.verify and SessionAuthority.verify receive the exact active SQLite connection",
+    "token_transport": "session_token is mandatory for each protected service operation; actor_id is attribution and must equal the verified principal",
+    "database_fence": "OwnerSessionAuthority, SessionAuthority, OwnerChannel, CouncilGovernance and EventLedger must resolve to one canonical SQLite file",
+    "owner_actions": [
+      "owner_channel.send_from_owner",
+      "owner_channel.list_for_owner",
+      "owner_channel.acknowledge",
+      "governance.add_member",
+      "governance.remove_member",
+      "governance.propose_director_challenge",
+      "governance.provision_permanent_seats",
+      "governance.ratify_director",
+      "governance.council_result"
+    ],
+    "agent_actions": [
+      "owner_channel.send_to_owner",
+      "owner_channel.list_for_agent",
+      "owner_channel.acknowledge_for_agent",
+      "governance.vote"
+    ],
+    "unknown_actions": "DENY",
+    "missing_authority": "DENY",
+    "read_consistency": "authorized reads verify sessions and query domain rows in one SQLite read snapshot",
+    "session_revocation": "verified on the same connection and transaction as the protected operation"
   }
 }
