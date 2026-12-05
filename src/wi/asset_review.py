@@ -91,6 +91,9 @@ class AssetReviewService:
         if authority_database is None or Path(authority_database).resolve() != Path(self.database).resolve():
             raise ValueError("AssetReviewService and OwnerSessionAuthority must share one canonical SQLite database")
         self.product_lifecycle = product_lifecycle
+        lifecycle_database = getattr(product_lifecycle, "database", None)
+        if lifecycle_database is None or Path(lifecycle_database).resolve() != Path(self.database).resolve():
+            raise ValueError("AssetReviewService and ProductLifecycle must share one canonical SQLite database")
         self.owner_sessions = owner_sessions
         self.owner_id = owner_id
         reviewer_database = getattr(reviewer_authority, "database", None)
@@ -100,6 +103,9 @@ class AssetReviewService:
             raise AssetReviewUnavailable("Reviewer authority must support transaction-bound verification")
         self.reviewer_authority = reviewer_authority
         self.authorship_authority = authorship_authority
+        authorship_database = getattr(authorship_authority, "database", None)
+        if authorship_database is None or Path(authorship_database).resolve() != Path(self.database).resolve():
+            raise ValueError("AssetReviewService and ArtifactAuthorshipAuthority must share one canonical SQLite database")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with self._connection() as db:
             db.executescript("""BEGIN IMMEDIATE;
