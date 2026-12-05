@@ -307,7 +307,7 @@ class AssetRegistry:
                 or principal.agent_id != "system:health-monitor"
                 or set(principal.departments) != {"enterprise-operations"}
                 or set(principal.skills) != {"service-management"}
-                or principal.clearance_level != "C1"
+                or principal.clearance_level != "C2"
                 or set(principal.compartments) != {"OPERATIONS"}):
             raise PermissionError("Health monitor requires its exact least-privilege principal, department, skill and clearance")
         return principal.agent_id
