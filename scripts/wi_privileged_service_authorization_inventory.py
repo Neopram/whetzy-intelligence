@@ -26,7 +26,7 @@ REQUIRED_METHODS = {
         "list_channels", "register_channel", "approve_configuration", "prepare_listing",
     },
     "AssetReviewService": {
-        "open_case", "get_case",
+        "open_case", "get_case", "submit_decision",
     },
 }
 
@@ -81,12 +81,15 @@ def inventory(root: Path) -> dict[str, Any]:
             args = {arg.arg for arg in method.args.args + method.args.kwonlyargs}
             calls = _calls(method)
             owner_services = {"ChannelGovernanceService", "AssetReviewService"}
-            auth_method = "_owner" if class_name in owner_services else "_authorize"
-            token_parameter = "owner_session" if class_name in owner_services else "session_token"
+            reviewer_method = class_name == "AssetReviewService" and method_name == "submit_decision"
+            auth_method = ("verify_reviewer_in_transaction" if reviewer_method else
+                           "_owner" if class_name in owner_services else "_authorize")
+            token_parameter = ("reviewer_session" if reviewer_method else
+                               "owner_session" if class_name in owner_services else "session_token")
             authorized = any(isinstance(call.func, ast.Attribute) and call.func.attr == auth_method
                              for call in calls)
             connection_bound = class_name not in owner_services or any(
-                isinstance(call.func, ast.Attribute) and call.func.attr == "_owner"
+                isinstance(call.func, ast.Attribute) and call.func.attr == auth_method
                 and any(keyword.arg == "_connection" for keyword in call.keywords)
                 for call in calls
             )
