@@ -143,7 +143,7 @@ class SubscriptionOperations:
                 payload = {"subscription_id": subscription_id, "owner_id": owner_id,
                            "decision_type": decision_type, "evidence_ref": evidence_ref}
                 expected = hashlib.sha256(_json(payload).encode("utf-8")).hexdigest()
-                if not hashlib.compare_digest(expected, stored):
+                if expected != stored:
                     return {"valid": False, "checked": checked,
                             "first_invalid_decision_id": decision_id}
                 checked += 1
