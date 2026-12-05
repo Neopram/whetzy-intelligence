@@ -410,3 +410,18 @@ No tests, Ruff, mypy, scanner execution, integration suite or independent securi
 - AssetRegistry tests now include revoked Owner-session denial for registration/transitions and fail-closed behavior when no Owner authority is configured; tests remain unexecuted.
 
 - Updated VentureAssetIntake test composition to use the same transaction-bound OwnerSessionAuthority for registry registration.
+
+
+## Continuation — Venture Foundry agent identity and health-monitor fail-closed boundary
+
+**Updated:** 2026-12-05  
+**Session record:** `docs/axiom/sessions/AXIOM-053-2026-12-05.md`
+
+- `VentureFoundry` now requires the existing Runtime SessionAuthority on its canonical SQLite database.
+- Proposal creation, validation-plan attachment and prototype attachment verify a signed Runtime principal on the same active `BEGIN IMMEDIATE` connection as the domain mutation and EventLedger append; principal identity must match the actor attribution.
+- Owner-controlled Venture Studio operations remain compatible through a live Owner session verified on the same transaction connection; the Owner token is not treated as an agent identity.
+- RuntimeHost injects its existing Runtime SessionAuthority. Venture Foundry, Venture Studio and Venture Asset Intake fixtures were updated; a forged actor/token mismatch regression case was added.
+- AssetRegistry no longer accepts the literal `system:health-monitor` actor without authentication. Until a dedicated monitor principal is provisioned in the existing runtime identity configuration, monitor writes fail closed; authenticated Owner health checks remain available.
+- Tests were authored/updated but not manually executed. No Ruff, mypy, integration, concurrency or independent review was performed.
+
+Remaining: non-decision VentureFoundry stage transitions still accept caller-supplied actor attribution; the health monitor has no configured signed principal; PrototypeDossierService agent session preflight should be moved into its consuming transaction. No merge or deployment.
