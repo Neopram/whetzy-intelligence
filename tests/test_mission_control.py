@@ -301,14 +301,16 @@ class MissionControlHttpTests(unittest.TestCase):
             artifact_vault=self.artifact_vault,runtime_sessions=self.agent_sessions,
             owner_sessions=self.memory_owner_sessions,ledger=self.ledger)
         self.venture_foundry = VentureFoundry(self.database,self.ledger,owner_id='FGT')
-        self.asset_registry = AssetRegistry(self.database,owner_id='FGT')
-        self.asset_registry.register(actor_id='FGT',asset_id='asset-studio-test',asset_type='PRODUCT',
+        self.asset_registry = AssetRegistry(self.database,owner_id='FGT',owner_sessions=self.memory_owner_sessions)
+        self.asset_registry.register(actor_id='FGT',owner_session=self.memory_owner_token,
+            asset_id='asset-studio-test',asset_type='PRODUCT',
             name='Studio test asset',owner_id='FGT',purpose='Internal test only',license='UNVERIFIED',
             cost_model='EUR 0',quota={'external_operations':0},data_class='INTERNAL',
             permissions={'network':False,'publication':False,'deployment':False,'payments':False},
             dependencies=[],sla={'status':'PROPOSED_ONLY'},risk_level='R1',
             evidence_refs=['source:asset:1'],rollback_plan='Keep unpublished and retire if needed')
-        self.asset_registry.transition(actor_id='FGT',asset_id='asset-studio-test',
+        self.asset_registry.transition(actor_id='FGT',owner_session=self.memory_owner_token,
+            asset_id='asset-studio-test',
             to_state='UNDER_REVIEW',evidence_refs=['review:asset:1'])
         self.asset_registry.transition(actor_id='FGT',asset_id='asset-studio-test',
             to_state='APPROVED',approval_ref='approval:asset:1',evidence_refs=['review:asset:2'])
