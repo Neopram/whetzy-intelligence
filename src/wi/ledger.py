@@ -195,6 +195,8 @@ class EventLedger:
         self._require_same_database(db)
         if not db.in_transaction:
             raise RuntimeError("append_communication_event_in_transaction requires an active transaction")
+        if db.row_factory is None:
+            db.row_factory = sqlite3.Row
         normalized = validate_communication_envelope(envelope)
         existing = db.execute("""SELECT event_id,idempotency_key,content_hash,ledger_event_id
             FROM communication_event_idempotency
