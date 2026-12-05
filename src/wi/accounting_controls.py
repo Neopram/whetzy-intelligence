@@ -122,10 +122,11 @@ class AccountingControlService:
             self._owner(owner_session,_connection=db)
             template=db.execute("""SELECT policy_id,accounts_json,status FROM accounting_chart_templates
                 WHERE template_id=?""",(template_id,)).fetchone()
+            prior=db.execute("SELECT account_count FROM accounting_applied_charts WHERE template_id=?",
+                             (template_id,)).fetchone()
+            if prior:
+                return {"template_id":template_id,"status":"APPLIED_IDEMPOTENT","account_count":prior[0]}
             if not template or template[2]!="APPROVED_TEMPLATE_NOT_APPLIED":
-                prior=db.execute("SELECT account_count FROM accounting_applied_charts WHERE template_id=?",(template_id,)).fetchone()
-                if prior:
-                    return {"template_id":template_id,"status":"APPLIED_IDEMPOTENT","account_count":prior[0]}
                 raise AccountingControlError("Only an FGT-approved, unapplied chart template can be applied")
             policy=db.execute("SELECT entity_key,status FROM accounting_entity_policies WHERE policy_id=?",
                               (template[0],)).fetchone()
