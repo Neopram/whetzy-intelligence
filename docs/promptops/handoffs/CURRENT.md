@@ -245,3 +245,21 @@ Not executed against production data; no tests/Ruff/mypy/final verification were
 - The scanner reports locations and limitations; it does not claim authorization correctness or runtime reachability.
 
 No tests/Ruff/mypy/final verification were run. The two legacy writer modules remain open migration work.
+
+
+## Continuation — privileged writer atomicity and deny-by-default authorization
+
+**Updated:** 2026-12-05  
+**Session records:** `AXIOM-042-2026-12-05.md`, `AXIOM-043-2026-12-05.md`
+
+- Reworked `OwnerChannel`: its database must be the canonical EventLedger database; message mutations and ledger append share one `BEGIN IMMEDIATE` transaction.
+- Added injected `authorize(connection, actor_id, action)` for owner-channel reads and writes. Missing authorizer fails closed.
+- Reworked `CouncilGovernance`: membership changes, challenge creation, votes, ratification and their ledger events now share one canonical SQLite transaction.
+- Added the same injected trusted-principal authorizer to governance; missing authorizer fails closed.
+- Removed constructor-time silent provisioning of permanent WI council seats. `provision_permanent_seats` is now explicit, authorized and audited.
+- Updated communication contract and schema to declare both writer migrations and their readiness boundary.
+- Removed a duplicate `contextlib.closing` import from `ledger.py`.
+
+**Critical integration boundary:** no trusted authorizer implementation is wired into the production composition root yet. These services intentionally deny all protected operations until that integration is supplied. This is not a claim of production readiness. Existing separate-database callers are incompatible and require migration.
+
+No tests, Ruff, mypy or final verification were run; no merge or deployment was performed.
