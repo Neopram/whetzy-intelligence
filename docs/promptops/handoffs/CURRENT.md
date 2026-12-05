@@ -479,3 +479,13 @@ Superseded status: VentureFoundry non-decision stage transitions now require tra
 - Owner reads and mutations verify the Owner session inside the exact read/write transaction. Status changes, legal holds and redactions are atomic with their immutable audit events.
 - Retention batch selection is authorized under a transaction; each redaction re-verifies Owner authority in its own mutation transaction.
 - Added CustomerSuccessService's Owner and agent methods to the CI-invoked privileged-service inventory. Tests cover revoked Owner/agent sessions and database binding; not manually executed.
+
+
+## Continuation — CommercialOpportunityWorkspace read fencing
+
+**Updated:** 2026-12-05  
+**Session record:** `docs/axiom/sessions/AXIOM-056-2026-12-05.md`
+
+- CommercialOpportunityWorkspace now verifies the Owner inside the same read transaction as its multi-table commercial snapshot and requires the canonical Owner authority database.
+- The optional commercial evidence ledger must also share the workspace database when it declares a database binding.
+- Added the snapshot to the CI-invoked privileged-service inventory and added revoked-session/database-mismatch regression tests. Tests remain unexecuted in this phase.
