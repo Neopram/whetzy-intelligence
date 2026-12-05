@@ -30,9 +30,9 @@ class PrototypeDossierTests(unittest.TestCase):
             problem_statement="Validate a public-data-only prototype",
             evidence_refs=["evidence:problem"], cost_ceiling_eur=0, created_by="FGT",\n            agent_token=self.owner_token,
         )
-        self.foundry.transition("venture-prototype-1", "EVIDENCE_DOSSIER", actor_id="FGT")
-        self.foundry.transition("venture-prototype-1", "VALIDATION_DESIGNED", actor_id="FGT")
-        self.foundry.transition("venture-prototype-1", "SANDBOX_PROTOTYPE", actor_id="FGT")
+        self.foundry.transition("venture-prototype-1", "EVIDENCE_DOSSIER", actor_id="FGT", agent_token=self.owner_token)
+        self.foundry.transition("venture-prototype-1", "VALIDATION_DESIGNED", actor_id="FGT", agent_token=self.owner_token)
+        self.foundry.transition("venture-prototype-1", "SANDBOX_PROTOTYPE", actor_id="FGT", agent_token=self.owner_token)
         self.artifact_sha = "a" * 64
         self.foundry.attach_prototype(
             venture_id="venture-prototype-1", prototype_ref="sha256:" + self.artifact_sha,
@@ -108,7 +108,7 @@ class PrototypeDossierTests(unittest.TestCase):
             self.service.record_dossier(**args, owner_token=self.owner_token)
 
     def test_dossier_requires_sandbox_prototype_stage(self):
-        self.foundry.transition("venture-prototype-1", "INDEPENDENT_REVIEW", actor_id="auditor")
+        self.foundry.transition("venture-prototype-1", "INDEPENDENT_REVIEW", actor_id="auditor", agent_token="auditor-token")
         with self.assertRaises(PrototypeDossierError):
             self.service.record_dossier(**self.manifest_args(), owner_token=self.owner_token)
 
