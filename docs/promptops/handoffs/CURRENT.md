@@ -171,3 +171,16 @@ The machine-readable registry now records 4 requirements as IMPLEMENTATION_IN_PR
 
 Current registry totals: 66 DISCOVERED, 4 IMPLEMENTATION_IN_PROGRESS, 0 IMPLEMENTED, 0 INTEGRATED, 0 VERIFIED. This avoids treating code presence as acceptance evidence.
 
+
+
+## Continuation — AgentMailbox causal event lineage
+
+**Updated:** 2026-12-05  
+**Session record:** `docs/axiom/sessions/AXIOM-036-2026-12-05.md`
+
+- Canonical AgentMailbox events now link to the preceding event for the same message through `causation_id`.
+- The first event in a message chain has a null cause; later events point to the prior local event UUID.
+- The predecessor lookup, local event append and central EventLedger append share the existing domain transaction.
+- Updated `config/communication_sync_contract.json` to make the per-message causal-chain contract explicit.
+
+Boundary: response messages still have independent per-message chains. Cross-message causation from a reply to the original message is not inferred and remains a separate explicit relation to implement. No tests/Ruff/mypy/final verification were run; no merge or deployment was performed.
