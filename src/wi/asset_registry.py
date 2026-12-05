@@ -288,8 +288,10 @@ class AssetRegistry:
         self, *, actor_id: str, asset_id: str, success: bool, evidence_ref: str,
         detail_code: str, owner_session: str | None = None,
     ) -> dict[str, Any]:
-        if actor_id not in {self.owner_id, "system:health-monitor"}:
-            raise PermissionError("Only Owner or the health-monitor identity can record health checks")
+        if actor_id != self.owner_id:
+            raise PermissionError(
+                "Health-monitor writes are disabled until a dedicated authenticated monitor principal is provisioned"
+            )
         if not isinstance(success, bool):
             raise AssetRegistryError("success must be boolean")
         if not isinstance(evidence_ref, str) or not evidence_ref.strip() or len(evidence_ref) > 500:
@@ -298,10 +300,9 @@ class AssetRegistry:
             raise AssetRegistryError("A bounded health detail code is required")
         with self._connection() as db:
             db.execute("BEGIN IMMEDIATE")
-            if actor_id == self.owner_id:
-                identity = self._owner(owner_session or "", _connection=db)
-                if actor_id != identity.owner_id:
-                    raise PermissionError("Health-check actor must match the authenticated Owner")
+            identity = self._owner(owner_session or "", _connection=db)
+            if actor_id != identity.owner_id:
+                raise PermissionError("Health-check actor must match the authenticated Owner")
             row = db.execute(
                 "SELECT lifecycle_state FROM institutional_assets WHERE asset_id=?",
                 (asset_id,),
@@ -310,8 +311,6 @@ class AssetRegistry:
                 raise AssetRegistryError("Unknown asset")
             current = row["lifecycle_state"]
             if current not in {"CONNECTED", "HEALTHY", "DEGRADED"}:
-                if actor_id == "system:health-monitor":
-                    raise PermissionError("Health monitor cannot connect or approve assets")
                 raise AssetRegistryError("Health checks require a connected asset")
             target = ("HEALTHY" if success else "DEGRADED")
             if target != current and target not in self.TRANSITIONS[current]:
