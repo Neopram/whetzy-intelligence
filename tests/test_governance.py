@@ -49,6 +49,19 @@ class GovernanceTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
+    def test_permanent_seat_provisioning_is_idempotent(self):
+        import sqlite3
+        with sqlite3.connect(self.db) as db:
+            before = db.execute(
+                "SELECT COUNT(*) FROM ledger_events WHERE event_type='council.permanent_seat_provisioned'"
+            ).fetchone()[0]
+        self.gov.provision_permanent_seats(actor_id="FGT", session_token=self.owner_token)
+        with sqlite3.connect(self.db) as db:
+            after = db.execute(
+                "SELECT COUNT(*) FROM ledger_events WHERE event_type='council.permanent_seat_provisioned'"
+            ).fetchone()[0]
+        self.assertEqual(after, before)
+
     def test_wi_is_permanent_and_cannot_be_removed(self):
         for council in ("whetzy", "financial"):
             with self.assertRaises(PermissionError):
