@@ -5,6 +5,7 @@ from pathlib import Path
 
 from wi.asset_registry import AssetRegistry, AssetRegistryError
 from wi.owner_auth import OwnerSessionAuthority
+from wi.runtime import AgentPrincipal, SessionAuthority
 
 
 class AssetRegistryTests(unittest.TestCase):
@@ -14,8 +15,18 @@ class AssetRegistryTests(unittest.TestCase):
         self.database = Path(self.temp.name) / "wi.sqlite3"
         self.owner_sessions = OwnerSessionAuthority(b"o" * 32, self.database, owner_id="owner")
         self.owner_token = self.owner_sessions.issue()
+        monitor = AgentPrincipal(
+            "system:health-monitor", "health-monitor-v1",
+            ("enterprise-operations",), ("service-management",),
+            True, "C1", ("OPERATIONS",),
+        )
+        self.runtime_sessions = SessionAuthority(
+            b"r" * 32, [monitor], database=self.database,
+        )
+        self.monitor_token = self.runtime_sessions.issue("system:health-monitor")
         self.registry = AssetRegistry(
-            self.database, owner_id="owner", owner_sessions=self.owner_sessions)
+            self.database, owner_id="owner", owner_sessions=self.owner_sessions,
+            runtime_sessions=self.runtime_sessions)
 
     def register(self, asset_id="tool:duckdb"):
         return self.registry.register(
@@ -131,10 +142,50 @@ class AssetRegistryTests(unittest.TestCase):
 
     def test_health_monitor_cannot_connect_or_approve_assets(self):
         self.register()
+        with self.assertRaises(AssetRegistryError):
+            self.registry.record_health_check(
+                actor_id="system:health-monitor", monitor_session=self.monitor_token,
+                asset_id="tool:duckdb", success=True, evidence_ref="health:1", detail_code="OK",
+            )
+
+    def test_signed_health_monitor_can_only_update_connected_asset_health(self):
+        self.approve_and_connect()
+        result = self.registry.record_health_check(
+            actor_id="system:health-monitor", monitor_session=self.monitor_token,
+            asset_id="tool:duckdb", success=False,
+            evidence_ref="health:monitor:1", detail_code="CONNECTION_TIMEOUT",
+        )
+        self.assertEqual(result["lifecycle_state"], "DEGRADED")
+
+    def test_revoked_health_monitor_session_is_denied(self):
+        self.approve_and_connect()
+        token = self.runtime_sessions.issue("system:health-monitor")
+        self.runtime_sessions.revoke_session(token)
         with self.assertRaises(PermissionError):
             self.registry.record_health_check(
-                actor_id="system:health-monitor", asset_id="tool:duckdb",
-                success=True, evidence_ref="health:1", detail_code="OK",
+                actor_id="system:health-monitor", monitor_session=token,
+                asset_id="tool:duckdb", success=False,
+                evidence_ref="health:monitor:revoked", detail_code="CONNECTION_TIMEOUT",
+            )
+
+    def test_wrong_runtime_principal_cannot_impersonate_health_monitor(self):
+        from wi.runtime import AgentPrincipal, SessionAuthority
+        other = AgentPrincipal(
+            "ordinary-agent", "ordinary-v1", ("enterprise-operations",),
+            ("service-management",), True, "C1", ("OPERATIONS",),
+        )
+        authority = SessionAuthority(b"x" * 32, [other], database=self.database)
+        token = authority.issue("ordinary-agent")
+        registry = AssetRegistry(
+            self.database, owner_id="owner", owner_sessions=self.owner_sessions,
+            runtime_sessions=authority,
+        )
+        self.approve_and_connect()
+        with self.assertRaises(PermissionError):
+            registry.record_health_check(
+                actor_id="system:health-monitor", monitor_session=token,
+                asset_id="tool:duckdb", success=False,
+                evidence_ref="health:forged", detail_code="CONNECTION_TIMEOUT",
             )
 
     def test_retired_asset_is_terminal_and_records_cannot_be_deleted(self):
