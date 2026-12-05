@@ -299,3 +299,5 @@ Tests, Ruff, mypy and independent review remain deferred. No merge or deployment
 - Reduced owner-channel audit disclosure: ledger events now store only `subject_sha256` rather than raw subject text; message bodies remain excluded. Regression coverage asserts both strings are absent from canonical event payloads.
 
 - Added rollback regression cases for both OwnerChannel and CouncilGovernance: simulated EventLedger append failure must leave no corresponding domain mutation committed. These tests are authored, not executed.
+
+- Added `docs/axiom/PRIVILEGED_SERVICE_API_MIGRATION.md` with the exact request-session calling contract for OwnerChannel and CouncilGovernance. The authorizer closure remains private to RuntimeHost composition and is no longer exposed in the returned host service registry.
