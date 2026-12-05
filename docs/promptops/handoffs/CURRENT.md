@@ -557,3 +557,13 @@ Superseded status: VentureFoundry non-decision stage transitions now require tra
 
 - AccountingDocumentRegistry now verifies Owner and reviewer sessions inside the exact transactions for source recording, review, bookkeeping approval and payment-evidence recording; both authorities must share the canonical database.
 - Document and payment-evidence listings now share one Owner-authorized read snapshot. Added the service to the CI-invoked privileged-service inventory and added revocation/database-binding regression tests; not manually executed.
+
+
+## Continuation — CommercialOrderService transaction fencing
+
+**Updated:** 2026-12-05  
+**Session record:** `docs/axiom/sessions/AXIOM-065-2026-12-05.md`
+
+- CommercialOrderService now requires its Owner authority to share the canonical database and verifies Owner inside every quote/order/settlement/fulfillment read or mutation transaction.
+- Verified payment-provider events now acquire `BEGIN IMMEDIATE` before order-state reads and atomically insert the immutable event plus transition order status, preserving idempotency under concurrent delivery.
+- Added the service to the CI-invoked privileged-service inventory and added Owner revocation/database-binding regression tests. Tests remain unexecuted in this phase.
