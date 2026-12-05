@@ -31,6 +31,9 @@ REQUIRED_METHODS = {
     "ReleaseReadinessService": {
         "approve",
     },
+    "AQILRiskGovernance": {
+        "review", "review_summary", "owner_decide", "snapshot",
+    },
 }
 
 
@@ -56,6 +59,7 @@ def inventory(root: Path) -> dict[str, Any]:
         "src/wi/channel_governance.py": "ChannelGovernanceService",
         "src/wi/asset_review.py": "AssetReviewService",
         "src/wi/release_readiness.py": "ReleaseReadinessService",
+        "src/wi/aqil_risk_governance.py": "AQILRiskGovernance",
     }
     trees: dict[str, ast.Module] = {}
     errors: list[dict[str, str]] = []
@@ -86,13 +90,20 @@ def inventory(root: Path) -> dict[str, Any]:
                 continue
             args = {arg.arg for arg in method.args.args + method.args.kwonlyargs}
             calls = _calls(method)
-            owner_services = {"ChannelGovernanceService", "AssetReviewService", "ReleaseReadinessService"}
-            reviewer_method = class_name == "AssetReviewService" and method_name == "submit_decision"
-            auth_method = ("verify_reviewer_in_transaction" if reviewer_method else
-                           "verify" if class_name == "ReleaseReadinessService" else
+            owner_services = {"ChannelGovernanceService", "AssetReviewService",
+                              "ReleaseReadinessService", "AQILRiskGovernance"}
+            reviewer_method = (
+                (class_name == "AssetReviewService" and method_name == "submit_decision")
+                or (class_name == "AQILRiskGovernance" and method_name == "review")
+            )
+            auth_method = ("verify_reviewer_in_transaction" if class_name == "AssetReviewService" and reviewer_method else
+                           "verify" if reviewer_method or class_name == "ReleaseReadinessService" else
                            "_owner" if class_name in owner_services else "_authorize")
-            token_parameter = ("reviewer_session" if reviewer_method else
-                               "owner_session" if class_name in owner_services else "session_token")
+            token_parameter = (
+                "reviewer_session" if class_name == "AssetReviewService" and reviewer_method else
+                "agent_token" if class_name == "AQILRiskGovernance" and reviewer_method else
+                "owner_session" if class_name in owner_services else "session_token"
+            )
             authorized = any(isinstance(call.func, ast.Attribute) and call.func.attr == auth_method
                              for call in calls)
             connection_bound = class_name not in owner_services or any(
