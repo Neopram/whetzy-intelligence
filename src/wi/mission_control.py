@@ -43,6 +43,21 @@ _OWNER_AUTH_LOCK=threading.Lock()
 ASSETS={"index.html":"text/html; charset=utf-8","app.js":"text/javascript; charset=utf-8","office-3d.js":"text/javascript; charset=utf-8","wealth-capital.js":"text/javascript; charset=utf-8","style.css":"text/css; charset=utf-8","quant-lab.html":"text/html; charset=utf-8","quant-lab.js":"text/javascript; charset=utf-8","quant-lab.css":"text/css; charset=utf-8"}
 
 
+def project_process_manager_status(value):
+    """Expose only primitive operational flags from an untrusted process adapter."""
+    if not isinstance(value, dict):
+        raise TypeError("Process manager status must be an object")
+    result = {"available": True}
+    for key in ("live", "ready", "degraded"):
+        item = value.get(key)
+        if isinstance(item, bool):
+            result[key] = item
+    service_count = value.get("service_count")
+    if isinstance(service_count, int) and not isinstance(service_count, bool) and service_count >= 0:
+        result["service_count"] = service_count
+    return result
+
+
 def resolve_deployment_network_policy(bind_host: str, environ=None, port: int = 8765) -> dict:
     """Resolve loopback, trusted local-tunnel, or private-service ingress policies.
 
@@ -631,7 +646,7 @@ class Handler(BaseHTTPRequestHandler):
                 result=manager.status(timeout_seconds=10)
                 if not isinstance(result,dict):
                     raise TypeError("Process manager status must return an object")
-                self._json({"read_only":True,"service_control_commands_issued":False,"process_manager":result}); return
+                self._json({"read_only":True,"service_control_commands_issued":False,"process_manager":project_process_manager_status(result)}); return
             except Exception:
                 self._send(503,"Process manager status query failed","text/plain; charset=utf-8"); return
         if path == "/api/owner/runtime/clearance":
