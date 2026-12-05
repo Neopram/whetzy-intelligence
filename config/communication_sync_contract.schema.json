@@ -193,7 +193,9 @@
         "atomicity",
         "active_writers",
         "transactional_api",
-        "legacy_writer_migration_remaining"
+        "legacy_writer_migration_remaining",
+        "runtime_wiring",
+        "local_mirror"
       ],
       "properties": {
         "implementation": {
@@ -237,6 +239,12 @@
             "minLength": 1
           },
           "minItems": 1
+        },
+        "runtime_wiring": {
+          "const": "src/wi/runtime_host.py passes the canonical EventLedger to AgentMailbox"
+        },
+        "local_mirror": {
+          "const": "agent_message_events remains a local metadata projection; EventLedger receives the canonical envelope in the same transaction"
         }
       }
     }
