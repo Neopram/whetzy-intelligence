@@ -1937,7 +1937,7 @@
       "phase": "G6",
       "title": "Distribution Channel Governance",
       "requirement": "Each storefront or marketplace adapter is separately assessed for provider terms, jurisdiction, data processing, fees, refunds, consumer rights, channel permissions and explicit Owner activation; no default publishing.",
-      "status": "IN_PROGRESS",
+      "status": "NOT_STARTED",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
       "blocker": null,
