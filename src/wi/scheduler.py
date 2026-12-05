@@ -294,7 +294,8 @@ class TaskScheduler:
         event = self._atomic_transition(event_kwargs={"actor_id":agent_id,"actor_version":runtime_version,
             "domain":task["department"],"event_type":"task.checkpoint.saved","aggregate_id":task_id,
             "correlation_id":task["mission_id"],"payload":{"checkpoint_hash":digest}},mutate=mutate)
-        return self.get(task_id) | {"event_id": event.event_id}
+        return self.get(task_id) | {"event_id": event.event_id,
+            "automatic_replay": False, "automatic_execution": False}
 
 
     def submit_for_review(self, *, task_id: str, agent_id: str, runtime_version: str,
