@@ -376,7 +376,8 @@ class MissionControlHttpTests(unittest.TestCase):
         dispatcher = MissionPlanDispatcher(database=str(self.database), ledger=self.ledger,
             owner_id="owner", principals=[AgentPrincipal("test-agent", "runtime-v1",
                 ("whetzy",), ("python",), True, "C2", ("WHETZY",))],
-            department_compartments={"whetzy":"WHETZY"})
+            department_compartments={"whetzy":"WHETZY"},
+            knowledge_registry=self.knowledge_registry)
         self.server.runtime_host.update({"plan_dispatcher": dispatcher, "owner_id": "owner",
                                            "scheduler": scheduler, "missions": mission_store})
         self.owner_session = self.server.owner_sessions.issue()
@@ -567,7 +568,7 @@ class MissionControlHttpTests(unittest.TestCase):
             agent_detail=json.loads(response.read())
         self.assertEqual(agent_detail["docket_id"],"http-gov-lifecycle")
         self.assertEqual(agent_detail["motions"][0]["motion_id"],"http-gov-motion")
-        self.assertEqual(agent_detail["motions"][0]["votes"][0]["choice"],"FOR")
+        self.assertEqual(agent_detail["votes"][0]["choice"],"FOR")
         with self.assertRaises(HTTPError) as unseated_read:
             self.request("/api/agent/governance/dockets?body_id="+body_id,
                 headers={"Authorization":"Bearer "+self.agent_tokens["test-agent"]})
@@ -683,6 +684,11 @@ class MissionControlHttpTests(unittest.TestCase):
                                token=self.owner_session) as response:
             proposal = json.loads(response.read())
         self.assertEqual(proposal["status"], "AWAITING_APPROVAL")
+        self.knowledge_registry.record_assessment(
+            assessment_id="http-plan-python-assessment", learner_id="test-agent",
+            skill_id="python", evaluator_id="pilot-reviewer", rubric_version="v1",
+            score=0.95, sample_size=5, evidence_ref="assessment:http-plan-python",
+            runtime_version="runtime-v1", actor_id="pilot-reviewer")
         with self.assertRaises(HTTPError) as tampered:
             self.request_json("/api/owner/missions/plan/dispatch", {
                 "mission_id": "http-plan-1", "plan_digest": "0" * 64,

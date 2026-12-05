@@ -5,6 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from wi.review_authorities import OwnerGrantedReviewerAuthority, RuntimeArtifactAuthorshipAuthority
+from wi.asset_review import AssetReviewUnavailable
 from wi.owner_auth import OwnerSessionAuthority
 from wi.runtime import AgentPrincipal, SessionAuthority
 
@@ -136,7 +137,7 @@ class TransactionBoundResearchReviewerTests(unittest.TestCase):
     def test_wrong_category_and_scope_fail_closed(self):
         with sqlite3.connect(self.db) as db:
             db.execute("BEGIN IMMEDIATE")
-            with self.assertRaises(PermissionError):
+            with self.assertRaises(AssetReviewUnavailable):
                 self.auth.verify_reviewer_in_transaction(
                     self.reviewer_token, category="SECURITY", scope="claim:claim-9", _connection=db)
             with self.assertRaises(Exception):
