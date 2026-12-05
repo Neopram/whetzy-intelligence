@@ -88,6 +88,10 @@ REQUIRED_METHODS = {
         "record_document", "review_document", "approve_for_bookkeeping",
         "record_payment_evidence", "list_documents",
     },
+    "CommercialOrderService": {
+        "list_orders", "list_quotes", "create_quote", "approve_quote_not_sent",
+        "get_quote", "create_order", "reconcile_settlement", "prepare_fulfillment_intent",
+    },
 }
 
 
@@ -131,6 +135,7 @@ def inventory(root: Path) -> dict[str, Any]:
         "src/wi/accounting_chart_templates.py": "AccountingChartTemplateRegistry",
         "src/wi/accounting_period_close.py": "AccountingPeriodCloseService",
         "src/wi/accounting_document_registry.py": "AccountingDocumentRegistry",
+        "src/wi/commercial_orders.py": "CommercialOrderService",
     }
     trees: dict[str, ast.Module] = {}
     errors: list[dict[str, str]] = []
@@ -170,7 +175,7 @@ def inventory(root: Path) -> dict[str, Any]:
                               "TreasuryCompartmentRegistry", "CashFlowForecastService",
                               "AccountingControlService", "AccountingPolicyRegistry",
                               "AccountingChartTemplateRegistry", "AccountingPeriodCloseService",
-                              "AccountingDocumentRegistry"}
+                              "AccountingDocumentRegistry", "CommercialOrderService"}
             reviewer_method = (
                 (class_name == "AssetReviewService" and method_name == "submit_decision")
                 or (class_name == "AQILRiskGovernance" and method_name == "review")
@@ -193,7 +198,8 @@ def inventory(root: Path) -> dict[str, Any]:
                            "verify" if reviewer_method or class_name == "ReleaseReadinessService" else
                            "_owner" if class_name in owner_services else "_authorize")
             token_parameter = (
-                "owner_token" if class_name in {"CommercialOpportunityWorkspace", "BusinessStudioWorkspace"} else
+                "owner_token" if class_name in {"CommercialOpportunityWorkspace", "BusinessStudioWorkspace",
+                                                "CommercialOrderService"} else
                 "agent_token" if ((class_name == "TreasuryCompartmentRegistry" and method_name == "review")
                                   or (class_name == "AccountingControlService" and method_name == "review_opening_balance")
                                   or (class_name == "AccountingPolicyRegistry" and method_name == "review_policy")
