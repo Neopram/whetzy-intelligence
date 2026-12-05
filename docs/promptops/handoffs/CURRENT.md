@@ -305,3 +305,17 @@ Tests, Ruff, mypy and independent review remain deferred. No merge or deployment
 - Extended the static inventory to verify that RuntimeHost exposes OwnerChannel and CouncilGovernance but does not expose the authorizer closure itself.
 
 - Made permanent WI council-seat provisioning idempotent: a repeated request does not emit duplicate events when both seats are already correct; any repair remains owner-authorized and transactional.
+
+
+## Continuation — repository-wide privileged authority surface inventory
+
+**Updated:** 2026-12-05  
+**Session record:** `docs/axiom/sessions/AXIOM-046-2026-12-05.md`
+
+- Added `scripts/wi_privileged_authority_surface_inventory.py`, a repository-wide AST inventory of methods referencing Owner/runtime session authorities.
+- The report records session verification calls, explicit transaction-connection binding, literal SQL writes, transaction statements and visible SQLite connection opens.
+- Added the report to CI after the focused OwnerChannel/CouncilGovernance authorization inventory.
+- Manual review identified an AQIL-specific cross-database boundary: `AQILRiskGovernance` writes to the isolated AQIL database while verifying Owner sessions through the separately supplied OwnerSessionAuthority database. It is now documented as an architecture-review candidate, not labelled a confirmed vulnerability.
+- The scanner is advisory and does not prove runtime reachability, caller authorization or exploitability.
+
+No tests, Ruff, mypy or scanner execution performed; those remain deferred to the final verification phase. No merge or deployment.
