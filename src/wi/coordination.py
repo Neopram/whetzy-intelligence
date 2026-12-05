@@ -107,6 +107,7 @@ class CoordinationFabric:
         digest=hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
         now=utc_now()
         with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("PRAGMA foreign_keys=ON")
             db.execute("BEGIN IMMEDIATE")
             existing=db.execute("""SELECT correlation_id,sender_id,recipient_id,message_type,priority,
                 subject,body,evidence_json,created_at,status,payload_digest,delivery_status
@@ -139,6 +140,7 @@ class CoordinationFabric:
         if not 1<=limit<=200:raise ValueError("limit must be 1–200")
         now=utc_now()
         with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("PRAGMA foreign_keys=ON")
             db.row_factory=sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             pending=db.execute("""SELECT message_id,correlation_id FROM coordination_messages
@@ -181,6 +183,7 @@ class CoordinationFabric:
     def acknowledge(self,*,token:str,message_id:str)->dict[str,str]:
         p=self._principal(token);now=utc_now()
         with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("PRAGMA foreign_keys=ON")
             db.execute("BEGIN IMMEDIATE")
             row=db.execute("""SELECT correlation_id,status,delivery_status FROM coordination_messages
                 WHERE message_id=? AND recipient_id=?""",(message_id,p["actor_id"])).fetchone()
