@@ -83,9 +83,10 @@ class AssetReviewService:
             raise AssetReviewUnavailable("Trusted reviewer and artifact-authorship authorities are required")
         if not isinstance(owner_id, str) or not owner_id.strip():
             raise ValueError("owner_id is required")
-        self.database = str(Path(database).resolve())
-        if self.database == ":memory:":
+        raw_database = str(database)
+        if raw_database == ":memory:":
             raise ValueError("Asset review requires a file-backed database")
+        self.database = str(Path(raw_database).resolve())
         authority_database = getattr(owner_sessions, "database", None)
         if authority_database is None or Path(authority_database).resolve() != Path(self.database).resolve():
             raise ValueError("AssetReviewService and OwnerSessionAuthority must share one canonical SQLite database")
