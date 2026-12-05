@@ -293,3 +293,5 @@ No tests, Ruff, mypy or final verification were run; no merge or deployment was 
 - The scanner is a static contract inventory only; it is not a security certification or substitute for tests, runtime evidence and independent review.
 
 Tests, Ruff, mypy and independent review remain deferred. No merge or deployment.
+
+- Tightened the authorizer itself: it rejects calls outside an active transaction and rejects a connection whose main SQLite file differs from the canonical WI database. The AST inventory now checks both fences.
