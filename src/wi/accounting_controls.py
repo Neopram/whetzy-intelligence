@@ -316,9 +316,10 @@ class AccountingControlService:
         return {"period":p,"status":status,"journal_posting_policy":"CLOSED_PERIOD_BLOCKED"}
 
     def list_openings(self, *, owner_session: str, limit: int = 50) -> list[dict[str, Any]]:
-        self._owner(owner_session)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200: raise AccountingControlError("limit must be 1..200")
         with sqlite3.connect(self.database) as db:
+            db.execute("BEGIN")
+            self._owner(owner_session,_connection=db)
             db.row_factory=sqlite3.Row
             rows=db.execute("SELECT opening_id,policy_id,template_id,effective_date,currency,source_evidence_ref,source_sha256,status,created_by,created_at,journal_id,reviewed_by,review_evidence_ref,fgt_evidence_ref FROM accounting_opening_balances ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()
             result=[]
