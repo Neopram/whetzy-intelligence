@@ -48,6 +48,11 @@ def build_service_authorizer(
 
     def authorize(db: sqlite3.Connection, actor_id: str, action: str,
                   session_token: str) -> None:
+        if not db.in_transaction:
+            raise PermissionError("Authorization must run inside the protected operation transaction")
+        main_path = next((str(row[2]) for row in db.execute("PRAGMA database_list") if row[1] == "main"), "")
+        if not main_path or Path(main_path).resolve() != canonical_database:
+            raise PermissionError("Authorization connection is not the canonical WI database")
         if not isinstance(actor_id, str) or not actor_id.strip():
             raise PermissionError("A verified actor identity is required")
         if not isinstance(action, str) or not action.strip():
