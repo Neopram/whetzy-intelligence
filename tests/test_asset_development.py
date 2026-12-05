@@ -9,7 +9,12 @@ from wi.asset_registry import AssetRegistry
 
 
 class Sessions:
-    def verify(self, token):
+    def __init__(self, database):
+        self.database = str(Path(database).resolve())
+
+    def verify(self, token, *, _connection=None):
+        if _connection is None or not _connection.in_transaction:
+            raise PermissionError("active transaction required")
         if token == "owner":
             return SimpleNamespace(owner_id="FGT")
         if token == "other":
@@ -34,7 +39,7 @@ class AssetDevelopmentTests(unittest.TestCase):
         self.asset = {"asset_id":"product:1","owner_id":"FGT","lifecycle_state":"APPROVED",
             "version":2,"metadata":{"permissions":{"network":False,"publication":False}}}
         self.engine = AssetDevelopmentEngine(self.db, registry=Registry(self.asset),
-            owner_sessions=Sessions(), owner_id="FGT")
+            owner_sessions=Sessions(self.db), owner_id="FGT")
 
     def create(self, token="owner"):
         return self.engine.create_plan(owner_session=token, asset_id="product:1",
@@ -74,6 +79,8 @@ class AssetDevelopmentTests(unittest.TestCase):
         self.assertEqual(stored["plan"]["asset_id"], "product:1")
         with self.assertRaises(PermissionError):
             self.engine.get_plan(owner_session="bad", plan_id=plan["plan_id"])
+        with self.assertRaises(PermissionError):
+            self.engine.get_plan(owner_session="other", plan_id=plan["plan_id"])
 
 
 if __name__ == "__main__":
