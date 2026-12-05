@@ -495,7 +495,7 @@ def project_runtime_host_public_status(host):
  if not isinstance(host,dict):
   raise TypeError("Runtime host registry must be a mapping")
  status=host.get("status")
- if status not in {"PREPARED_NOT_STARTED","RUNNING","STOPPING","STOPPED","FAILED"}:
+ if status not in {"PREPARED_NOT_STARTED","STARTING","READY","DEGRADED","STOPPING","STOPPED"}:
   raise RuntimeHostUnavailable("Runtime host status is unknown")
  boolean_fields=("agent_execution_ready","worker_execution_ready","provider_execution_ready",
   "headquarters_presence_ready")
