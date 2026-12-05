@@ -183,7 +183,9 @@ class AgentMemoryIndex:
         if artifact_hash!=event_artifact_hash or not artifact_ref:
             raise AgentMemoryDenied("Runtime event and run record artifact digests do not match")
         try:
-            artifact=self.artifact_vault.get_owner(artifact_ref,_connection=_connection)
+            artifact=self.artifact_vault.get_owner(
+                artifact_ref, owner_id=getattr(self.owner_sessions,"owner_id","FGT"),
+                _connection=_connection)
         except Exception as exc:
             raise AgentMemoryDenied("Runtime result artifact failed encrypted-vault verification") from exc
         if not isinstance(artifact,dict) or artifact.get("agent_id")!=author_agent_id or artifact.get("task_id")!=task_id:

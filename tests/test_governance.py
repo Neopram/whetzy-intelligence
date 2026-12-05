@@ -27,7 +27,7 @@ class GovernanceTests(unittest.TestCase):
         self.gov.ratify_director(challenge_id="e1",owner_id="owner",decision="RATIFY",rationale_ref="decision:owner")
     def test_nonmember_cannot_vote(self):
         self.gov.propose_director_challenge(challenge_id="e2",candidate_id="candidate-x",
-            evidence_refs=["artifact:portfolio"],actor_id="candidate-x")
+            assessment_ref="assessment:verified-e2",evidence_refs=["artifact:portfolio"],actor_id="candidate-x")
         with self.assertRaises(PermissionError):
             self.gov.vote(challenge_id="e2",council="whetzy",voter_id="unknown",vote="SUPPORT",rationale_ref="x")
 

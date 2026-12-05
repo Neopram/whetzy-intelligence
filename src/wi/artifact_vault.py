@@ -246,7 +246,10 @@ class EncryptedArtifactVault:
                           allowed_agents=[agent_id], data_class=data_class)
         return result["artifact_ref"], result["artifact_hash"]
 
-    def get_owner(self, artifact_ref: str, *, _connection: sqlite3.Connection | None = None) -> dict[str, Any]:
+    def get_owner(self, artifact_ref: str, *, owner_id: str | None = None,
+                  _connection: sqlite3.Connection | None = None) -> dict[str, Any]:
+        if owner_id is not None and owner_id != self.owner_id:
+            raise ArtifactAccessDenied("Canonical Owner identity required for artifact access")
         if not isinstance(artifact_ref, str) or not artifact_ref.startswith("sha256:"):
             raise ArtifactAccessDenied("Invalid artifact reference")
         digest = artifact_ref[7:]
