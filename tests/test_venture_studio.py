@@ -42,7 +42,7 @@ class VentureStudioTests(unittest.TestCase):
         self.token = self.sessions.issue()
         self.foundry = VentureFoundry(self.database, self.ledger, owner_id="FGT",
             owner_sessions=self.sessions, governance=FakeGovernance(self.token, self.database))
-        self.registry = AssetRegistry(self.database, owner_id="FGT")
+        self.registry = AssetRegistry(self.database, owner_id="FGT", owner_sessions=self.sessions)
         self.intake = VentureAssetIntake(
             foundry=self.foundry, registry=self.registry,
             owner_sessions=self.sessions, owner_id="FGT",
