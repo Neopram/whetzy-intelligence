@@ -549,7 +549,8 @@ class TaskScheduler:
                 payload={"agent_id":agent_id,"evidence_refs":evidence_refs,
                     "acceptance_passed":True,"agent_runtime_version":runtime_version,
                     "evaluator_qualification":evaluator_qualification})
-        return self.get(task_id) | {"event_id": event.event_id}
+        return self.get(task_id) | {"event_id": event.event_id,
+            "automatic_replay": False, "automatic_execution": False}
 
     def fail(self, *, task_id: str, agent_id: str, runtime_version: str,
              lease_token: str, error_code: str,
