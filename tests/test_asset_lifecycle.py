@@ -24,8 +24,9 @@ class Sessions:
 
 
 class Registry:
-    def __init__(self, asset):
+    def __init__(self, asset, database):
         self.asset = asset
+        self.database = str(Path(database).resolve())
     def get(self, asset_id):
         if asset_id != self.asset["asset_id"]:
             raise ValueError("unknown")
@@ -33,8 +34,9 @@ class Registry:
 
 
 class Development:
-    def __init__(self, plan):
+    def __init__(self, plan, database):
         self.plan = plan
+        self.database = str(Path(database).resolve())
     def get_plan(self, *, owner_session, plan_id):
         if owner_session != "owner":
             raise PermissionError("invalid")
@@ -54,8 +56,8 @@ class ProductLifecycleTests(unittest.TestCase):
         plan_raw = __import__("json").dumps(plan_data, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
         self.plan = {"plan_id":"dev-" + "a"*32,"asset_id":"product:one","asset_version":3,
             "status":"PLANNED","plan":plan_data,"plan_sha256":hashlib.sha256(plan_raw.encode("utf-8")).hexdigest()}
-        self.lifecycle = ProductLifecycle(self.db, registry=Registry(self.asset),
-            development=Development(self.plan), owner_sessions=Sessions(self.db), owner_id="FGT")
+        self.lifecycle = ProductLifecycle(self.db, registry=Registry(self.asset, self.db),
+            development=Development(self.plan, self.db), owner_sessions=Sessions(self.db), owner_id="FGT")
 
     def record(self, version="1.0.0"):
         return self.lifecycle.record_version(owner_session="owner", asset_id="product:one",
