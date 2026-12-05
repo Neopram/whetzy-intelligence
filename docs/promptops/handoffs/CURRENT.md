@@ -158,3 +158,16 @@ Remaining: direct construction without an injected ledger retains compatibility 
 
 Remaining: dynamic environment lookups, indirect wrappers, launchers and external deployment settings need further tracing. No tests/Ruff/mypy were run by explicit instruction; this inventory is not yet accepted as evidence.
 
+## Continuation — requirement traceability progress
+
+**Updated:** 2026-12-05  
+**Session record:** `docs/axiom/sessions/AXIOM-035-2026-12-05.md`
+
+The machine-readable registry now records 4 requirements as IMPLEMENTATION_IN_PROGRESS with concrete source/contract references:
+- W03-R02 — schema validation tooling and schemas.
+- W03-R04 — environment declaration/reference audit.
+- W06-R03 — CoordinationFabric and RuntimeHost AgentMailbox canonical ledger integration.
+- W09-R02 — trusted principal/session identity in the migrated event paths.
+
+Current registry totals: 66 DISCOVERED, 4 IMPLEMENTATION_IN_PROGRESS, 0 IMPLEMENTED, 0 INTEGRATED, 0 VERIFIED. This avoids treating code presence as acceptance evidence.
+
