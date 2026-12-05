@@ -118,7 +118,7 @@ class CouncilGovernance:
                                    assessment_ref: str, evidence_refs: list[str],
                                    actor_id: str, session_token: str) -> None:
         if not all(isinstance(x, str) and x.strip()
-                   for x in (challenge_id, candidate_id, assessment_ref, actor_id)): 
+                   for x in (challenge_id, candidate_id, assessment_ref, actor_id)):
             raise ValueError("Challenge requires IDs and evidence references")
         if not isinstance(evidence_refs, list) or not evidence_refs or any(
             not isinstance(x, str) or not x.strip() for x in evidence_refs
@@ -140,7 +140,7 @@ class CouncilGovernance:
     def vote(self, *, challenge_id: str, council: str, voter_id: str,
              vote: str, rationale_ref: str, session_token: str) -> None:
         self._validate_council(council)
-        if vote not in {"SUPPORT", "OPPOSE", "ABSTAIN"}:
+        if not isinstance(vote, str) or vote not in {"SUPPORT", "OPPOSE", "ABSTAIN"}:
             raise ValueError("Invalid vote")
         if not isinstance(rationale_ref, str) or not rationale_ref.strip():
             raise ValueError("Vote rationale reference required")
@@ -188,7 +188,7 @@ class CouncilGovernance:
                         decision: str, rationale_ref: str, session_token: str) -> None:
         if owner_id != self.owner_id:
             raise PermissionError("Only the configured owner can ratify WI Director")
-        if decision not in {"RATIFY", "REJECT", "REQUEST_REASSESSMENT"}:
+        if not isinstance(decision, str) or decision not in {"RATIFY", "REJECT", "REQUEST_REASSESSMENT"}:
             raise ValueError("Invalid owner decision")
         if not isinstance(rationale_ref, str) or not rationale_ref.strip():
             raise ValueError("Owner rationale reference required")
