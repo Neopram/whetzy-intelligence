@@ -1763,6 +1763,9 @@ class MissionControlHttpTests(unittest.TestCase):
 
 
     def test_whetzy_integration_status_http_endpoint_is_read_only_and_truthful(self) -> None:
+        with self.assertRaises(HTTPError) as unauthenticated:
+            self.request("/api/whetzy/integration-status")
+        self.assertEqual(unauthenticated.exception.code, 401)
         with self.request("/api/whetzy/integration-status",headers={"Authorization":"Bearer "+self.owner_session}) as response:
             status = json.loads(response.read())
         self.assertEqual(status["business_unit_id"], "whetzy")
