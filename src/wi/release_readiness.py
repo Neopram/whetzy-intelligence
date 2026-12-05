@@ -32,7 +32,16 @@ class ReleaseReadinessService:
             raise ValueError("Release readiness requires lifecycle, QA, Owner sessions, artifact store and institutional governance")
         if not callable(getattr(governance, "require_owner_ratified_resolution", None)):
             raise ValueError("Institutional governance ratification verifier is required")
-        self.database = str(database)
+        self.database = str(Path(database).resolve())
+        required_databases = {
+            "OwnerSessionAuthority": getattr(owner_sessions, "database", None),
+            "AssetReviewService": getattr(asset_review, "database", None),
+            "ProductLifecycle": getattr(product_lifecycle, "database", None),
+            "InstitutionalGovernance": getattr(governance, "database", None),
+        }
+        for component, component_database in required_databases.items():
+            if component_database is None or Path(component_database).resolve() != Path(self.database).resolve():
+                raise ValueError(f"ReleaseReadinessService and {component} must share one canonical SQLite database")
         self.product_lifecycle = product_lifecycle
         self.asset_review = asset_review
         self.owner_sessions = owner_sessions
