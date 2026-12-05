@@ -39,6 +39,12 @@ jobs:
         with:
           node-version: '24'
 
+      - name: Install offline JSON Schema validator
+        run: python -m pip install "jsonschema>=4.22,<5"
+
+      - name: Validate schema-backed configuration instances
+        run: python scripts/validate_config_schemas.py --pretty
+
       - name: Validate requirement-level traceability registry
         run: python scripts/wi_requirement_traceability.py --pretty
 
