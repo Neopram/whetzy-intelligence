@@ -28,6 +28,9 @@ REQUIRED_METHODS = {
     "AssetReviewService": {
         "open_case", "get_case", "submit_decision",
     },
+    "ReleaseReadinessService": {
+        "approve",
+    },
 }
 
 
@@ -80,9 +83,10 @@ def inventory(root: Path) -> dict[str, Any]:
                 continue
             args = {arg.arg for arg in method.args.args + method.args.kwonlyargs}
             calls = _calls(method)
-            owner_services = {"ChannelGovernanceService", "AssetReviewService"}
+            owner_services = {"ChannelGovernanceService", "AssetReviewService", "ReleaseReadinessService"}
             reviewer_method = class_name == "AssetReviewService" and method_name == "submit_decision"
             auth_method = ("verify_reviewer_in_transaction" if reviewer_method else
+                           "verify" if class_name == "ReleaseReadinessService" else
                            "_owner" if class_name in owner_services else "_authorize")
             token_parameter = ("reviewer_session" if reviewer_method else
                                "owner_session" if class_name in owner_services else "session_token")
