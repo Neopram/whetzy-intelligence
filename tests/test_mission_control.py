@@ -1218,7 +1218,11 @@ class MissionControlHttpTests(unittest.TestCase):
         with self.request("/api/agent/academy/curricula",headers={
             "Authorization":"Bearer "+self.agent_tokens["memory-agent"]}) as response:
             courses=json.loads(response.read())
-        self.assertEqual(summary["curricula"],len(courses))
+        with sqlite3.connect(self.database) as db:
+            curriculum_versions=db.execute(
+                "SELECT COUNT(*) FROM academy_curriculum_versions").fetchone()[0]
+        self.assertEqual(summary["curricula"],curriculum_versions)
+        self.assertEqual(len(courses),4)
         self.assertIn("WI-FOUNDATIONS",{item["curriculum_id"] for item in courses})
         with self.request_json("/api/agent/academy/enroll",{
             "enrollment_id":"http-enrollment-1","curriculum_id":"WI-FOUNDATIONS","version":1
