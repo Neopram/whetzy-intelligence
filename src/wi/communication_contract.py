@@ -7,6 +7,7 @@ authenticated by the service boundary before append_communication_event is calle
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import re
 from datetime import datetime
@@ -86,7 +87,7 @@ def validate_communication_envelope(value: Mapping[str, Any]) -> dict[str, Any]:
     ):
         raise CommunicationEnvelopeError("provenance_refs must be an array of bounded non-empty strings")
     expected = envelope_digest(envelope)
-    if not hashlib.compare_digest(envelope["content_hash"], expected):
+    if not hmac.compare_digest(envelope["content_hash"], expected):
         raise CommunicationEnvelopeError("content_hash does not match canonical envelope content")
     return envelope
 
