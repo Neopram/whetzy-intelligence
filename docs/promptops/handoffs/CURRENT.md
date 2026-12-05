@@ -567,3 +567,16 @@ Superseded status: VentureFoundry non-decision stage transitions now require tra
 - CommercialOrderService now requires its Owner authority to share the canonical database and verifies Owner inside every quote/order/settlement/fulfillment read or mutation transaction.
 - Verified payment-provider events now acquire `BEGIN IMMEDIATE` before order-state reads and atomically insert the immutable event plus transition order status, preserving idempotency under concurrent delivery.
 - Added the service to the CI-invoked privileged-service inventory and added Owner revocation/database-binding regression tests. Tests remain unexecuted in this phase.
+
+
+## Continuation — TaxObligationRegistry transaction-bound authorization
+
+**Updated:** 2026-12-05  
+**Session record:** `docs/axiom/sessions/AXIOM-066-2026-12-05.md`
+
+- Added TaxObligationRegistry to the privileged-service inventory; Owner draft creation, approval and listing plus reviewer source review now verify sessions inside their consuming transactions.
+- The registry requires OwnerSessionAuthority, RuntimeSessionAuthority and AccountingPolicyRegistry to share one canonical SQLite database. The approved WI_OPERATING policy and jurisdiction are read inside the same write transaction as obligation creation.
+- Reviewer identity, review insertion, status transition and immutable event append are atomic. Owner approval and its event are atomic.
+- Fixed TaxObligationTests authority doubles to declare their canonical database and require an active transaction; added Owner/reviewer revocation and database-binding regression cases.
+- Filing/payment remain disabled and tax treatment remains UNASSESSED. No tax calculation, determination, filing or payment is introduced.
+- The previous exact-SHA CI run failed in both Python versions with four test-fixture initialization errors. The fixes are committed after that run; current-HEAD CI and all final verification remain pending. No merge or deployment.
