@@ -405,3 +405,6 @@ No tests, Ruff, mypy, scanner execution, integration suite or independent securi
 - VentureAssetIntake forwards its Owner token into the registry operation, preserving the existing shared transaction.
 - Added AssetRegistry mutation checks to the privileged-service AST inventory and updated tests to use signed Owner sessions.
 - Health-monitor remains a narrowly scoped internal status actor; dedicated monitor authentication is still open. No tests or static checks run; no merge or deployment.
+
+- ProductLifecycle now also enforces that AssetRegistry and AssetDevelopmentEngine share its canonical SQLite database; AssetDevelopmentEngine similarly enforces the AssetRegistry binding. AXIOM-050/051 record these topology constraints.
+- AssetRegistry tests now include revoked Owner-session denial for registration/transitions and fail-closed behavior when no Owner authority is configured; tests remain unexecuted.
