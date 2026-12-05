@@ -1,0 +1,242 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://whetzy.local/schemas/communication_sync_contract.schema.json",
+  "title": "WI Communication Synchronization Contract",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "canonical_history",
+    "delivery",
+    "consumer_idempotency_required",
+    "durable_outbox_inbox",
+    "dead_letter_queue",
+    "bounded_retries",
+    "ordering",
+    "mission_graph",
+    "event_required_fields",
+    "projection_freshness_required",
+    "reconciliation_required",
+    "secrets_in_event_payloads",
+    "cross_compartment_requires_sanitized_artifact_approval",
+    "exactly_once_claim_permitted",
+    "event_envelope_schema",
+    "event_ledger_mapping"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "canonical_history": {
+      "const": "append_only_event_ledger"
+    },
+    "delivery": {
+      "const": "at_least_once"
+    },
+    "consumer_idempotency_required": {
+      "const": true
+    },
+    "durable_outbox_inbox": {
+      "type": "boolean"
+    },
+    "dead_letter_queue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "durable",
+        "table",
+        "payload_storage",
+        "message_transport_terminal_status",
+        "queue_disposition",
+        "recipient_scoped_read"
+      ],
+      "properties": {
+        "durable": {
+          "const": true
+        },
+        "table": {
+          "const": "agent_message_dead_letters"
+        },
+        "payload_storage": {
+          "const": "metadata_and_digest_only"
+        },
+        "message_transport_terminal_status": {
+          "const": "EXPIRED"
+        },
+        "queue_disposition": {
+          "const": "DEAD_LETTERED"
+        },
+        "recipient_scoped_read": {
+          "const": true
+        }
+      }
+    },
+    "bounded_retries": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "strategy",
+        "max_attempts",
+        "jitter",
+        "base_delay_seconds",
+        "max_delay_seconds"
+      ],
+      "properties": {
+        "strategy": {
+          "const": "exponential_backoff_with_deterministic_jitter"
+        },
+        "max_attempts": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "jitter": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "algorithm",
+            "multiplier_min",
+            "multiplier_max",
+            "deterministic_per_message_attempt"
+          ],
+          "properties": {
+            "algorithm": {
+              "const": "sha256_message_id_and_attempt"
+            },
+            "multiplier_min": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 1
+            },
+            "multiplier_max": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 2
+            },
+            "deterministic_per_message_attempt": {
+              "const": true
+            }
+          }
+        },
+        "base_delay_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 300
+        },
+        "max_delay_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3600
+        }
+      }
+    },
+    "ordering": {
+      "const": "per_aggregate_only"
+    },
+    "mission_graph": {
+      "const": "validated_dag"
+    },
+    "event_required_fields": {
+      "type": "array",
+      "minItems": 16,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "event_id",
+          "schema_version",
+          "event_type",
+          "occurred_at",
+          "recorded_at",
+          "actor_id",
+          "actor_runtime_version",
+          "mission_id",
+          "correlation_id",
+          "causation_id",
+          "department",
+          "compartment",
+          "classification",
+          "content_hash",
+          "idempotency_key",
+          "provenance_refs"
+        ]
+      }
+    },
+    "projection_freshness_required": {
+      "type": "boolean"
+    },
+    "reconciliation_required": {
+      "type": "boolean"
+    },
+    "secrets_in_event_payloads": {
+      "const": false
+    },
+    "cross_compartment_requires_sanitized_artifact_approval": {
+      "const": true
+    },
+    "exactly_once_claim_permitted": {
+      "const": false
+    },
+    "event_envelope_schema": {
+      "const": "schemas/communication_event_envelope.schema.json"
+    },
+    "event_ledger_mapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "implementation",
+        "append_api",
+        "canonical_storage",
+        "idempotency_index",
+        "actor_authentication",
+        "duplicate_policy",
+        "atomicity",
+        "active_writers",
+        "transactional_api",
+        "legacy_writer_migration_remaining"
+      ],
+      "properties": {
+        "implementation": {
+          "const": "src/wi/communication_contract.py"
+        },
+        "append_api": {
+          "const": "EventLedger.append_communication_event"
+        },
+        "canonical_storage": {
+          "const": "ledger_events.payload_json.communication_envelope"
+        },
+        "idempotency_index": {
+          "const": "communication_event_idempotency"
+        },
+        "actor_authentication": {
+          "const": "caller_must_authenticate_and_authorize_before_append"
+        },
+        "duplicate_policy": {
+          "type": "string",
+          "minLength": 1
+        },
+        "atomicity": {
+          "type": "string",
+          "minLength": 1
+        },
+        "active_writers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "transactional_api": {
+          "const": "EventLedger.append_communication_event_in_transaction"
+        },
+        "legacy_writer_migration_remaining": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}
