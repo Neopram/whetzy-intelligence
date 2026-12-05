@@ -382,7 +382,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json(self.server.learning_memory.summary()); return
         if path in {"/api/agent/academy/curricula","/api/agent/academy/certifications","/api/agent/academy/progress"}:
             header=self.headers.get("Authorization","")
-            if not header.startswith("Bearer "):
+            if not header.startswith("Bearer ") or not header[7:].strip():
                 self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
             host=getattr(self.server,"runtime_host",None);service=host.get("academy") if host else None
             if service is None:
@@ -3204,6 +3204,8 @@ class Handler(BaseHTTPRequestHandler):
             "/api/owner/economy/policies/suspend","/api/owner/economy/reward-simulation/policy",
             "/api/owner/business-studio/jobs","/api/owner/business-studio/jobs/approve",
             "/api/owner/business-studio/jobs/cancel",
+            "/api/owner/business-studio/assurance/submissions",
+            "/api/owner/runtime/reconcile-key-rotation",
             "/api/owner/academy/artifact-review-grants",
             "/api/owner/academy/artifact-review-grants/revoke",
             "/api/owner/resource-budgets/reconcile",

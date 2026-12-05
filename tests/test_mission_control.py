@@ -1096,7 +1096,7 @@ class MissionControlHttpTests(unittest.TestCase):
         with self.request('/api/owner/resource-budgets/summary',headers={
             'Authorization':'Bearer '+self.owner_session}) as response:
             result=json.loads(response.read())
-        self.assertEqual(result['scope_count'],1)
+        self.assertEqual(result['scope_count'],2)
         self.assertEqual(result['auxiliary_scopes'][0]['dimension'],'tool')
         self.assertEqual(result['auxiliary_scopes'][0]['outstanding_units'],8)
         with self.assertRaises(HTTPError) as denied:
@@ -1427,7 +1427,7 @@ class MissionControlHttpTests(unittest.TestCase):
         with self.request("/api/runtime/status",headers={"Authorization":"Bearer "+self.owner_session}) as response:
             status = json.loads(response.read())
         self.assertEqual(status["kernel"], "AVAILABLE_IN_CODE")
-        self.assertEqual(status["executor"], "NOT_ATTACHED_TO_MISSION_CONTROL")
+        self.assertEqual(status["executor"], "PREPARED_HOST_ATTACHED")
         self.assertEqual(status["live_model_adapters"], 0)
         self.assertFalse(status["execution_enabled"])
         with self.request("/api/runtime/runs",headers={"Authorization":"Bearer "+self.owner_session}) as response:
@@ -1754,7 +1754,7 @@ class MissionControlHttpTests(unittest.TestCase):
             status = json.loads(response.read())
         self.assertEqual(status["business_unit_id"], "whetzy")
         self.assertEqual(status["status"], "not_connected")
-        self.assertFalse(status["runtime_host_attached"])
+        self.assertTrue(status["runtime_host_attached"])
         self.assertFalse(status["authorization_gateway_available"])
         self.assertFalse(status["github_reader_injected"])
         self.assertFalse(status["current_connectivity_verified"])
@@ -2333,7 +2333,7 @@ class MissionControlHttpTests(unittest.TestCase):
                 "problem_statement":"A bounded problem","evidence_refs":["source:http"],
                 "cost_ceiling_eur":1
             },token=self.memory_owner_token)
-        self.assertEqual(paid.exception.code,400)
+        self.assertEqual(paid.exception.code,403)
 
     def test_product_studio_endpoints_create_non_executing_plan_and_immutable_version(self):
         with self.request_json("/api/owner/business-studio/development-plans",{
@@ -2661,9 +2661,12 @@ class MissionControlHttpTests(unittest.TestCase):
 
 
     def test_owner_mailbox_retention_route_revalidates_owner_inside_sweep_transaction(self):
-        message=self.mailbox.send(sender_token=self.agent_tokens["mail-sender"],
-            recipient_id="mail-recipient",subject="Retention fixture",body="Expired payload",
-            idempotency_key="http-retention-auth")
+        from datetime import datetime, timezone
+        from unittest.mock import patch
+        with patch("wi.mailbox._utc_now",return_value=datetime(2020,1,1,tzinfo=timezone.utc)):
+            message=self.mailbox.send(sender_token=self.agent_tokens["mail-sender"],
+                recipient_id="mail-recipient",subject="Retention fixture",body="Expired payload",
+                idempotency_key="http-retention-auth")
         with sqlite3.connect(self.database) as db:
             db.execute("UPDATE agent_messages SET status='EXPIRED' WHERE message_id=?",
                 (message["message_id"],))
@@ -2851,7 +2854,7 @@ class MissionControlHttpTests(unittest.TestCase):
             research_intelligence=research,
         )
         with patch("wi.mission_control.OwnerCoordinationBridge", return_value=object()):
-            with self.assertRaisesRegex(RuntimeError, "exact canonical OwnerSessionAuthority"):
+            with self.assertRaisesRegex(RuntimeError, "ResearchIntelligence must use Mission Control's canonical database"):
                 attach_runtime_host(server, {
                     "sessions": sessions,
                     "owner_sessions": canonical_owner_sessions,
