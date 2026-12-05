@@ -166,15 +166,14 @@ class AssetRegistry:
         )
 
     def register(
-        self, *, actor_id: str, asset_id: str, asset_type: str, name: str,
-        owner_id: str, purpose: str, license: str, cost_model: str,
+        self, *, actor_id: str, owner_session: str, asset_id: str,
+        asset_type: str, name: str, owner_id: str, purpose: str,
+        license: str, cost_model: str,
         quota: dict[str, Any], data_class: str, permissions: dict[str, Any],
         dependencies: list[str], sla: dict[str, Any], risk_level: str,
         evidence_refs: list[str], rollback_plan: str,
         _connection: sqlite3.Connection | None = None,
     ) -> dict[str, Any]:
-        if actor_id != self.owner_id:
-            raise PermissionError("Only the Owner can register institutional assets")
         kind = str(asset_type).upper()
         classification = str(data_class).upper()
         risk = str(risk_level).upper()
