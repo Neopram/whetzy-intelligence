@@ -6,19 +6,22 @@ from wi.external_provider_registry import ExternalProviderRegistry
 from wi.marketplace_job_contracts import MarketplaceJobContracts,MarketplaceJobError
 
 class Owner:
+ def __init__(self,database):self.database=str(Path(database).resolve())
  def verify(self,t,*,_connection=None):
   if t!="owner": raise PermissionError()
-  if _connection is not None and not _connection.in_transaction:
+  if _connection is None or not _connection.in_transaction:
    raise AssertionError("Owner verification must remain inside the consuming transaction")
   return SimpleNamespace(owner_id="FGT")
 class Runtime:
- def verify(self,t):
+ def __init__(self,database):self.database=str(Path(database).resolve())
+ def verify(self,t,*,_connection=None):
   if t!="reviewer": raise PermissionError()
+  if _connection is None or not _connection.in_transaction:raise AssertionError("Reviewer verification must remain inside the consuming transaction")
   return {},SimpleNamespace(agent_id="QA",departments=("quality-assurance",))
 class MarketplaceJobTests(unittest.TestCase):
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory();self.db=str(Path(self.tmp.name)/"wi.sqlite")
-  self.owner=Owner();self.runtime=Runtime()
+  self.owner=Owner(self.db);self.runtime=Runtime(self.db)
   self.providers=ExternalProviderRegistry(self.db,owner_sessions=self.owner,runtime_sessions=self.runtime)
   self.jobs=MarketplaceJobContracts(self.db,owner_sessions=self.owner,provider_registry=self.providers)
   p=self.providers.register_provider(owner_session="owner",display_label="Candidate",legal_entity_ref="legal:1",
