@@ -59,6 +59,7 @@ class OwnerChannelTests(unittest.TestCase):
             ).fetchone()[0]
         self.assertNotIn("Daily brief", payload)
         self.assertNotIn("Two decisions need review.", payload)
+        self.assertNotIn(self.agent_a_token, payload)
         self.assertEqual(json.loads(payload)["subject_sha256"], hashlib.sha256(
             b"Daily brief"
         ).hexdigest())
