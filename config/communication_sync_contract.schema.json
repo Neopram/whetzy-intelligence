@@ -37,7 +37,7 @@
       "const": true
     },
     "durable_outbox_inbox": {
-      "type": "boolean"
+      "const": true
     },
     "dead_letter_queue": {
       "type": "object",
@@ -163,10 +163,10 @@
       }
     },
     "projection_freshness_required": {
-      "type": "boolean"
+      "const": true
     },
     "reconciliation_required": {
-      "type": "boolean"
+      "const": true
     },
     "secrets_in_event_payloads": {
       "const": false
@@ -224,7 +224,8 @@
           "items": {
             "type": "string",
             "minLength": 1
-          }
+          },
+          "minItems": 1
         },
         "transactional_api": {
           "const": "EventLedger.append_communication_event_in_transaction"
@@ -234,7 +235,8 @@
           "items": {
             "type": "string",
             "minLength": 1
-          }
+          },
+          "minItems": 1
         }
       }
     }
