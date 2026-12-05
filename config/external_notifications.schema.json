@@ -1,0 +1,219 @@
+{
+  "type": "object",
+  "properties": {
+    "channels": {
+      "type": "object",
+      "properties": {
+        "EMAIL": {
+          "type": "object",
+          "properties": {
+            "destination_allowlist": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 0
+            },
+            "enabled": {
+              "const": false
+            }
+          },
+          "required": [
+            "destination_allowlist",
+            "enabled"
+          ],
+          "additionalProperties": false
+        },
+        "PUSH": {
+          "type": "object",
+          "properties": {
+            "destination_allowlist": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 0
+            },
+            "enabled": {
+              "const": false
+            }
+          },
+          "required": [
+            "destination_allowlist",
+            "enabled"
+          ],
+          "additionalProperties": false
+        },
+        "SMS": {
+          "type": "object",
+          "properties": {
+            "destination_allowlist": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 0
+            },
+            "enabled": {
+              "const": false
+            }
+          },
+          "required": [
+            "destination_allowlist",
+            "enabled"
+          ],
+          "additionalProperties": false
+        },
+        "THIRD_PARTY_CHAT": {
+          "type": "object",
+          "properties": {
+            "destination_allowlist": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 0
+            },
+            "enabled": {
+              "const": false
+            }
+          },
+          "required": [
+            "destination_allowlist",
+            "enabled"
+          ],
+          "additionalProperties": false
+        },
+        "WEBHOOK": {
+          "type": "object",
+          "properties": {
+            "destination_allowlist": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 0
+            },
+            "enabled": {
+              "const": false
+            }
+          },
+          "required": [
+            "destination_allowlist",
+            "enabled"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "EMAIL",
+        "PUSH",
+        "SMS",
+        "THIRD_PARTY_CHAT",
+        "WEBHOOK"
+      ],
+      "additionalProperties": false
+    },
+    "data_handling": {
+      "type": "object",
+      "properties": {
+        "store_destination": {
+          "const": false
+        },
+        "store_message_body": {
+          "const": false
+        },
+        "store_only_sha256_digests": {
+          "const": true
+        }
+      },
+      "required": [
+        "store_destination",
+        "store_message_body",
+        "store_only_sha256_digests"
+      ],
+      "additionalProperties": false
+    },
+    "default_deny": {
+      "const": true
+    },
+    "mode": {
+      "const": "DISABLED_IN_W2"
+    },
+    "note": {
+      "type": "string"
+    },
+    "owner_id": {
+      "const": "FGT"
+    },
+    "prerequisites_for_any_future_activation": {
+      "type": "object",
+      "properties": {
+        "approved_templates": {
+          "const": true
+        },
+        "content_classification": {
+          "const": true
+        },
+        "content_redaction": {
+          "const": true
+        },
+        "delivery_receipts_and_audit": {
+          "const": true
+        },
+        "destination_allowlist": {
+          "const": true
+        },
+        "exact_action_approval": {
+          "const": true
+        },
+        "explicit_fgt_approval": {
+          "const": true
+        },
+        "independent_security_review": {
+          "const": true
+        },
+        "legal_and_privacy_review": {
+          "const": true
+        },
+        "rate_limits": {
+          "const": true
+        },
+        "revocation_and_kill_switch": {
+          "const": true
+        }
+      },
+      "required": [
+        "approved_templates",
+        "content_classification",
+        "content_redaction",
+        "delivery_receipts_and_audit",
+        "destination_allowlist",
+        "exact_action_approval",
+        "explicit_fgt_approval",
+        "independent_security_review",
+        "legal_and_privacy_review",
+        "rate_limits",
+        "revocation_and_kill_switch"
+      ],
+      "additionalProperties": false
+    },
+    "schema_version": {
+      "const": "1.0.0"
+    }
+  },
+  "required": [
+    "channels",
+    "data_handling",
+    "default_deny",
+    "mode",
+    "note",
+    "owner_id",
+    "prerequisites_for_any_future_activation",
+    "schema_version"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:whetzy:wi:config:external_notifications:1.0.0",
+  "title": "WI external notifications configuration"
+}
