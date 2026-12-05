@@ -54,6 +54,21 @@ class SubscriptionTests(unittest.TestCase):
     d.execute("UPDATE subscription_owner_decisions SET evidence_ref='tampered' WHERE decision_id=?",(result["decision_id"],))
    with self.assertRaises(sqlite3.IntegrityError):
     d.execute("DELETE FROM subscription_owner_decisions WHERE decision_id=?",(result["decision_id"],))
+ def test_owner_decision_integrity_verifier_accepts_valid_evidence(self):
+  self.event("e-integrity","SUBSCRIPTION_ACTIVATED")
+  result=self.s.request_cancellation(owner_session="owner",subscription_id=self.sub["subscription_id"],owner_decision_ref="owner:integrity")
+  report=self.s.verify_owner_decisions()
+  self.assertEqual(report,{"valid":True,"checked":1,"first_invalid_decision_id":None})
+ def test_owner_decision_integrity_verifier_detects_digest_tampering(self):
+  self.event("e-integrity-tamper","SUBSCRIPTION_ACTIVATED")
+  result=self.s.request_cancellation(owner_session="owner",subscription_id=self.sub["subscription_id"],owner_decision_ref="owner:integrity")
+  with sqlite3.connect(self.db) as d:
+   d.execute("DROP TRIGGER subscription_owner_decisions_no_update")
+   d.execute("UPDATE subscription_owner_decisions SET evidence_ref='tampered' WHERE decision_id=?",(result["decision_id"],))
+  report=self.s.verify_owner_decisions()
+  self.assertFalse(report["valid"])
+  self.assertEqual(report["checked"],0)
+  self.assertEqual(report["first_invalid_decision_id"],result["decision_id"])
  def test_missing_verifier_fails_closed(self):
   with self.assertRaises(SubscriptionUnavailable):
    SubscriptionOperations(self.db,owner_sessions=self.owner,owner_id="FGT").receive_event(provider="p",raw_body=b"{}",signature="",headers={})
