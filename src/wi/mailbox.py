@@ -215,6 +215,13 @@ class AgentMailbox:
         digest = _digest(payload or {})
         event_id = str(uuid.uuid4())
         occurred_at = _iso(_utc_now())
+        # Preserve the per-message event chain. Read the predecessor before
+        # appending this event, so the first event correctly has no cause.
+        previous = db.execute(
+            "SELECT event_id FROM agent_message_events WHERE message_id=? ORDER BY occurred_at DESC,event_id DESC LIMIT 1",
+            (message_id,),
+        ).fetchone()
+        causation_id = previous["event_id"] if previous is not None else None
         db.execute(
             """INSERT INTO agent_message_events
                (event_id,message_id,actor_id,event_type,payload_sha256,occurred_at)
@@ -239,7 +246,7 @@ class AgentMailbox:
                 actor_runtime_version="agent-mailbox-v1",
                 mission_id=correlation_id,
                 correlation_id=correlation_id,
-                causation_id=None,
+                causation_id=causation_id,
                 department="coordination",
                 compartment="agent_mailbox",
                 classification="INTERNAL",
