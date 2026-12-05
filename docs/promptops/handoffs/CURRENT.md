@@ -280,3 +280,16 @@ No tests, Ruff, mypy or final verification were run; no merge or deployment was 
 - Updated communication synchronization contract and schema to record the exact action policy and transaction boundary.
 
 **Still open:** tests have not been executed; no Ruff, mypy, integration or independent verification. Existing external callers must be migrated to pass real session tokens. RuntimeHost must be provisioned with the canonical OwnerSessionAuthority for owner-only operations. No merge or deployment.
+
+
+## Continuation — council clearance and static authorization inventory
+
+**Updated:** 2026-12-05  
+**Session record:** `AXIOM-045-2026-12-05.md`
+
+- Council voting now requires authenticated C4 clearance and explicit `COUNCIL-SECRET` compartment membership, in addition to active voting membership in the selected council.
+- Added `scripts/wi_privileged_service_authorization_inventory.py`, a read-only AST inventory for protected service method parameters, local authorization calls, transaction-bound session verification, verified identity matching, deny-by-default behavior and RuntimeHost wiring.
+- Added the inventory as a CI report gate.
+- The scanner is a static contract inventory only; it is not a security certification or substitute for tests, runtime evidence and independent review.
+
+Tests, Ruff, mypy and independent review remain deferred. No merge or deployment.
