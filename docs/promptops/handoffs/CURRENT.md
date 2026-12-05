@@ -105,3 +105,16 @@ Boundary: this establishes the canonical append path but does not migrate all ex
 
 No unit/integration/E2E/Ruff/mypy suites were run in this implementation phase by explicit instruction. The feature is not marked verified and W06 remains open.
 
+## Continuation — canonical envelope and CoordinationFabric writer migration
+
+**Updated:** 2026-12-05  
+**Session records:** `docs/axiom/sessions/AXIOM-030-2026-12-05.md`, `docs/axiom/sessions/AXIOM-031-2026-12-05.md`
+
+- Added strict 16-field communication envelope schema and standard-library validator with UTC timestamps and canonical SHA-256 integrity.
+- Added EventLedger append methods for both ledger-owned and caller-owned transactions; idempotency is keyed by event ID and idempotency key, content-bound, and protected by immutable triggers.
+- Migrated `CoordinationFabric.send`, delivery and acknowledgement to canonical envelopes in the same SQLite transaction as domain mutations. Causation links the three events. Message body/subject are not copied into the central event payload.
+- Updated the machine-readable contract to list migrated CoordinationFabric writers and remaining legacy writer migrations.
+- Mailbox DLQ and jitter work is documented in AXIOM-030.
+
+Remaining: AgentMailbox's local event stream and other domain-local writers are not yet migrated; outbox/inbox completeness, consumer idempotency, ordering, freshness, reconciliation and replay governance remain open. No tests, Ruff or mypy were run by explicit instruction; no runtime behavior is marked verified. W06/W08/W09 remain open.
+
