@@ -40,7 +40,18 @@ class SubscriptionTests(unittest.TestCase):
   self.assertEqual("ACTIVE",self.event("e4","RENEWAL_PAID")["status"])
  def test_cancellation_is_only_a_recorded_request(self):
   self.event("e5","SUBSCRIPTION_ACTIVATED")
-  self.assertIn("NOT_SENT",self.s.request_cancellation(owner_session="owner",subscription_id=self.sub["subscription_id"],owner_decision_ref="owner:decision")["status"])
+  result=self.s.request_cancellation(owner_session="owner",subscription_id=self.sub["subscription_id"],owner_decision_ref="owner:decision")
+  self.assertIn("NOT_SENT",result["status"])
+  with sqlite3.connect(self.db) as d:
+   row=d.execute("SELECT owner_id,decision_type,evidence_ref,payload_sha256 FROM subscription_owner_decisions WHERE decision_id=?",
+    (result["decision_id"],)).fetchone()
+  self.assertEqual(row[:3],("FGT","CANCEL_AT_PERIOD_END_REQUESTED","owner:decision"))
+  self.assertEqual(len(row[3]),64)
+  with sqlite3.connect(self.db) as d:
+   with self.assertRaises(sqlite3.IntegrityError):
+    d.execute("UPDATE subscription_owner_decisions SET evidence_ref='tampered' WHERE decision_id=?",(result["decision_id"],))
+   with self.assertRaises(sqlite3.IntegrityError):
+    d.execute("DELETE FROM subscription_owner_decisions WHERE decision_id=?",(result["decision_id"],))
  def test_missing_verifier_fails_closed(self):
   with self.assertRaises(SubscriptionUnavailable):
    SubscriptionOperations(self.db,owner_sessions=self.owner,owner_id="FGT").receive_event(provider="p",raw_body=b"{}",signature="",headers={})
