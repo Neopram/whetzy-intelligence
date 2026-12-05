@@ -24,6 +24,9 @@ from .academy import AcademyService
 from .training import KnowledgeRegistry
 from .model_probes import LocalOllamaProbe, OpenRouterPublicCatalogProbe, ModelEvidenceArchive
 from .mailbox import AgentMailbox
+from .owner_channel import OwnerChannel
+from .governance import CouncilGovernance
+from .service_authorization import build_service_authorizer
 from .mailbox_worker import AgentMailboxWorker, AgentMailboxProcessingSupervisor
 from .asset_registry import AssetRegistry
 from .commercial_evidence import CommercialEvidenceLedger
@@ -559,6 +562,9 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
    tools["public-web-research"]=ToolDefinition("public_web_research","search","R1","KNOWLEDGE-SOURCE",search)
  except (ProviderUnavailable,OSError,json.JSONDecodeError):pass
  sessions=SessionAuthority(secret_bytes,principals,database=database)
+ service_authorizer=build_service_authorizer(owner_sessions=owner_sessions,runtime_sessions=sessions,owner_id=owner_id)
+ owner_channel=OwnerChannel(database,ledger,owner_id=owner_id,authorize=service_authorizer)
+ council_governance=CouncilGovernance(database,ledger,owner_id=owner_id,authorize=service_authorizer)
  # Task acceptance must resolve the reviewer from this live runtime authority.
  scheduler.runtime_sessions=sessions
  contribution_projection=(AgentContributionProjection(ledger=ledger,owner_sessions=owner_sessions,agent_ids=[p.agent_id for p in principals],owner_id=owner_id)
@@ -797,7 +803,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   watchdog=watchdog,schedule_poller=schedule_poller,mailbox=mailbox,
   artifact_vault=artifact_vault,context_registry=context_registry,owner_id=owner_id)
  host_result={"presence_service":presence_service,"headquarters_presence_ready":headquarters_presence_ready,"lifecycle":lifecycle,"operations":operations,"watchdog":watchdog,"key_rotation":key_rotation,"process_manager":process_manager_adapter,"model_probes":model_probes,"model_evidence_archive":model_evidence_archive,"provider_execution_ready":provider_execution_ready,"agent_execution_ready":agent_execution_ready,"worker_execution_ready":worker_execution_ready,"runtime":runtime,"sessions":sessions,"profile_store":profile_store,"scheduler":scheduler,"missions":missions,"plan_dispatcher":plan_dispatcher,"owner_id":owner_id,"runtime_administration":runtime_administration,"whetzy_governance_gateway":whetzy_governance_gateway,"whetzy_github_reader":whetzy_github_reader,
-  "institutional_governance":institutional_governance,"executive_authority":executive_authority,"executive_telemetry":executive_telemetry,"executive_alerts":executive_alerts,"executive_briefing":executive_briefing,"external_notifications":external_notifications,"mailbox":mailbox,"mailbox_workers":mailbox_workers,"mailbox_processing":mailbox_processing,
+  "owner_channel":owner_channel,"council_governance":council_governance,"service_authorizer":service_authorizer,"institutional_governance":institutional_governance,"executive_authority":executive_authority,"executive_telemetry":executive_telemetry,"executive_alerts":executive_alerts,"executive_briefing":executive_briefing,"external_notifications":external_notifications,"mailbox":mailbox,"mailbox_workers":mailbox_workers,"mailbox_processing":mailbox_processing,
   "supervisor":supervisor,"worker_heartbeat":worker_heartbeat,"worker_supervisor":worker_pool,"schedule_registry":schedule_registry,"schedule_poller":schedule_poller,"resource_budgets":resource_budgets,"action_reconciler":action_reconciler,"context_registry":context_registry,"agent_memory":agent_memory,"skill_candidates":skill_candidates,"artifact_vault":artifact_vault,"reflections":reflections,"evolution_evaluator":evolution_evaluator,"academy":academy,
   "knowledge_registry":knowledge_registry,"career_service":career_service,
   "merit_engine":merit_engine,"succession_registry":succession_registry,
