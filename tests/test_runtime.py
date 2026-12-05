@@ -582,8 +582,15 @@ class RuntimeTests(unittest.TestCase):
         token=self.sessions.issue("researcher")
         self.assertEqual(self.sessions.rotate_secret(b"y"*32),3)
         with self.assertRaises(RuntimeDenied): self.sessions.verify(token)
-        fresh=self.sessions.issue("researcher")
-        self.assertEqual(self.sessions.verify(fresh)[1].agent_id,"researcher")
+        # The old in-memory host must remain fail-closed after rotation.
+        with self.assertRaises(RuntimeDenied):
+            self.sessions.issue("researcher")
+        # Only a newly constructed authority loaded with the rotated secret may issue.
+        current=SessionAuthority(b"y"*32,[
+            AgentPrincipal("researcher","test:1",("research",),("research",))],
+            database=self.db)
+        fresh=current.issue("researcher")
+        self.assertEqual(current.verify(fresh)[1].agent_id,"researcher")
 
     def test_key_rotation_is_enforced_across_live_hosts_and_restarts(self):
         old_token=self.sessions.issue("researcher")
