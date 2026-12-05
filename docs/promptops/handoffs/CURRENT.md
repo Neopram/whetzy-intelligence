@@ -232,3 +232,16 @@ Not executed against production data; no tests/Ruff/mypy/final verification were
 - Extended W06-R03 with the canonical communication reconciliation API and its trust boundary.
 - Extended W09-R02 with canonical ledger and mailbox causal-lineage references.
 - Both remain `IMPLEMENTATION_IN_PROGRESS`; no evidence refs or acceptance status were fabricated.
+
+
+## Continuation — EventLedger writer inventory
+
+**Updated:** 2026-12-05  
+**Session record:** `docs/axiom/sessions/AXIOM-041-2026-12-05.md`
+
+- Added `scripts/wi_event_ledger_writer_inventory.py`, a read-only AST inventory for EventLedger constructors, append APIs, and verification APIs.
+- Added the inventory report step to CI.
+- Static review found legacy non-transactional writes in `src/wi/owner_channel.py` and `src/wi/governance.py`; both are now explicit migration candidates because domain writes and ledger writes are separate, and caller-supplied actor IDs do not prove authenticated authority.
+- The scanner reports locations and limitations; it does not claim authorization correctness or runtime reachability.
+
+No tests/Ruff/mypy/final verification were run. The two legacy writer modules remain open migration work.
