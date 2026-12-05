@@ -184,3 +184,16 @@ Current registry totals: 66 DISCOVERED, 4 IMPLEMENTATION_IN_PROGRESS, 0 IMPLEMEN
 - Updated `config/communication_sync_contract.json` to make the per-message causal-chain contract explicit.
 
 Boundary: response messages still have independent per-message chains. Cross-message causation from a reply to the original message is not inferred and remains a separate explicit relation to implement. No tests/Ruff/mypy/final verification were run; no merge or deployment was performed.
+
+
+## Continuation — cross-message causation for mailbox replies
+
+**Updated:** 2026-12-05  
+**Session record:** `docs/axiom/sessions/AXIOM-037-2026-12-05.md`
+
+- `MESSAGE_RESPONSE_SENT` now explicitly references the latest event of the original message through `causation_id`.
+- The source event is selected from the append-only local event projection inside the same transaction that inserts the response and transitions the original message to ANSWERED.
+- Same-message event chains remain intact; cross-message lineage is now an explicit stored edge rather than a timestamp inference.
+- Updated the communication contract accordingly.
+
+No tests/Ruff/mypy/final verification were run. No merge or deployment was performed.
