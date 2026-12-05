@@ -23,8 +23,9 @@ class Sessions:
 
 
 class Registry:
-    def __init__(self, asset):
+    def __init__(self, asset, database):
         self.asset = asset
+        self.database = str(Path(database).resolve())
     def get(self, asset_id):
         if asset_id != self.asset["asset_id"]:
             raise ValueError("unknown")
@@ -38,7 +39,7 @@ class AssetDevelopmentTests(unittest.TestCase):
         self.db = Path(self.tmp.name) / "wi.sqlite3"
         self.asset = {"asset_id":"product:1","owner_id":"FGT","lifecycle_state":"APPROVED",
             "version":2,"metadata":{"permissions":{"network":False,"publication":False}}}
-        self.engine = AssetDevelopmentEngine(self.db, registry=Registry(self.asset),
+        self.engine = AssetDevelopmentEngine(self.db, registry=Registry(self.asset, self.db),
             owner_sessions=Sessions(self.db), owner_id="FGT")
 
     def create(self, token="owner"):
