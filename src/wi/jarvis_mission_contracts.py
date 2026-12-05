@@ -137,7 +137,7 @@ class JarvisMissionContractService:
                     or event_payload.get("subject") != row["subject"]
                     or event_payload.get("evidence_count") != len(evidence_refs)):
                 raise JarvisMissionContractError(
-                    "Founder source message does not match the CoordinationFabric ledger payload")
+                    "Founder source message does not match the append-only CoordinationFabric ledger payload")
 
         try:
             proposal_digest = hashlib.sha256(canonical_json(proposal).encode("utf-8")).hexdigest()
