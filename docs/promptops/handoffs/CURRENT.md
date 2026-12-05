@@ -393,3 +393,15 @@ No tests, Ruff, mypy, scanner execution, integration suite or independent securi
 - Owner verification for plan creation and plan reads occurs on the same active transaction connection as the corresponding insert/query.
 - Added development-plan methods to the privileged-service AST inventory and updated tests to enforce transaction-bound verification.
 - Tests and static analysis remain deferred; no merge or deployment.
+
+
+## Continuation — authenticated AssetRegistry mutation boundary
+
+**Updated:** 2026-12-05  
+**Session record:** docs/axiom/sessions/AXIOM-052-2026-12-05.md
+
+- AssetRegistry registration and lifecycle transitions now require a live Owner session verified on the exact write transaction connection; caller-supplied actor IDs must match the verified identity.
+- RuntimeHost wires OwnerSessionAuthority into the registry; missing authority makes mutations fail closed.
+- VentureAssetIntake forwards its Owner token into the registry operation, preserving the existing shared transaction.
+- Added AssetRegistry mutation checks to the privileged-service AST inventory and updated tests to use signed Owner sessions.
+- Health-monitor remains a narrowly scoped internal status actor; dedicated monitor authentication is still open. No tests or static checks run; no merge or deployment.
