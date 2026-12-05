@@ -82,5 +82,24 @@
       "causation_reference_resolution"
     ],
     "reconciliation_mode": "read_only_report_no_automatic_repair"
+  },
+  "privileged_writer_migration": {
+    "owner_channel": {
+      "database": "must_equal_event_ledger_canonical_database",
+      "transaction": "domain_mutation_and_event_append_same_begin_immediate_transaction",
+      "authorizer": "injected_callback_authorize(connection,actor_id,action)",
+      "default": "deny",
+      "production_authorizer_wired": false,
+      "session_record": "AXIOM-042"
+    },
+    "council_governance": {
+      "database": "must_equal_event_ledger_canonical_database",
+      "transaction": "membership_challenge_vote_ratification_and_event_append_atomic",
+      "authorizer": "injected_callback_authorize(connection,actor_id,action)",
+      "default": "deny",
+      "production_authorizer_wired": false,
+      "session_record": "AXIOM-043"
+    },
+    "readiness": "NOT_READY_UNTIL_TRUSTED_AUTHORIZERS_ARE_WIRED_AND_INTEGRATION_VERIFIED"
   }
 }
