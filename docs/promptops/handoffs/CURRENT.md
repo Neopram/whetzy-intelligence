@@ -354,3 +354,16 @@ No tests, Ruff, mypy, scanner execution, integration suite or independent securi
 - Release approval now explicitly re-verifies OwnerSessionAuthority on the release commit connection and requires the session nonce to match the preflight identity before accepting the governance proof.
 
 - Updated the `ReviewerEligibilityAuthority` protocol itself to require `verify_reviewer_in_transaction(...)`, so the type contract matches the new fail-closed runtime API rather than advertising the weaker pre-transaction resolver.
+
+
+## Continuation — AQIL transaction-bound risk governance
+
+**Updated:** 2026-12-05  
+**Session record:** `docs/axiom/sessions/AXIOM-049-2026-12-05.md`
+
+- Closed AQIL Agent review TOCTOU: session verification, reviewer department qualification, immutable subject digest resolution and review insertion now use the same `BEGIN IMMEDIATE` connection.
+- Closed AQIL Owner decision TOCTOU: Owner verification, subject lookup, review aggregation, veto/approval threshold evaluation and immutable decision insertion now share one transaction.
+- Owner review summaries and snapshots authenticate on the same read transaction as their data query.
+- AQIL requires OwnerSessionAuthority and RuntimeSessionAuthority to share its canonical SQLite database.
+- Extended the privileged-service AST inventory and authored regression cases for shared database binding and transaction-required session verification.
+- Tests, Ruff, mypy, concurrency and independent review remain deferred; no verification claim, merge or deployment.
