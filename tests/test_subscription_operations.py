@@ -26,6 +26,8 @@ class SubscriptionTests(unittest.TestCase):
    INSERT INTO commercial_offers VALUES('of-1','MONTHLY');
    """)
   self.owner=Owner(self.db)
+  with sqlite3.connect(self.db) as d:
+   d.execute("INSERT INTO commercial_orders VALUES(?,?,?,?,?,?)",("ord-2","provider","of-1","EUR",1200,"SETTLED"))
   self.s=SubscriptionOperations(self.db,owner_sessions=self.owner,owner_id="FGT",event_verifier=Verify())
   self.sub=self.s.register_from_settled_order(owner_session="owner",order_id="ord-1",provider_subscription_ref="ps-1",current_period_end="2026-12-24")
  def tearDown(self): self.tmp.cleanup()
@@ -93,7 +95,7 @@ class SubscriptionTests(unittest.TestCase):
   authority=OwnerSessionAuthority(b"subscription-owner-session-test-secret-32-bytes",self.db,owner_id="FGT")
   token=authority.issue()
   service=SubscriptionOperations(self.db,owner_sessions=authority,owner_id="FGT",event_verifier=Verify())
-  sub=service.register_from_settled_order(owner_session=token,order_id="ord-1",
+  sub=service.register_from_settled_order(owner_session=token,order_id="ord-2",
    provider_subscription_ref="ps-real-cancel",current_period_end="2026-12-24")
   body=json.dumps({"provider_event_ref":"real-e1","provider_subscription_ref":"ps-real-cancel",
    "event_type":"SUBSCRIPTION_ACTIVATED","currency":"EUR","amount_minor":1200}).encode()
