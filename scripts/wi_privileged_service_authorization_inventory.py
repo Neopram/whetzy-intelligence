@@ -95,6 +95,16 @@ REQUIRED_METHODS = {
     "TaxObligationRegistry": {
         "create_draft", "review", "approve_tracking", "list_obligations",
     },
+    "ExternalProviderRegistry": {
+        "register_provider", "list_providers", "record_capability", "list_capabilities",
+        "review_capability", "approve_capability", "revoke_provider",
+    },
+    "MarketplaceJobContracts": {
+        "create_draft", "approve_draft", "list_jobs", "cancel_draft",
+    },
+    "MarketplaceDeliverableAssurance": {
+        "list_assurance", "record_submission", "review_submission", "open_dispute", "resolve_dispute",
+    },
 }
 
 
@@ -140,6 +150,9 @@ def inventory(root: Path) -> dict[str, Any]:
         "src/wi/accounting_document_registry.py": "AccountingDocumentRegistry",
         "src/wi/commercial_orders.py": "CommercialOrderService",
         "src/wi/tax_obligations.py": "TaxObligationRegistry",
+        "src/wi/external_provider_registry.py": "ExternalProviderRegistry",
+        "src/wi/marketplace_job_contracts.py": "MarketplaceJobContracts",
+        "src/wi/marketplace_deliverable_assurance.py": "MarketplaceDeliverableAssurance",
     }
     trees: dict[str, ast.Module] = {}
     errors: list[dict[str, str]] = []
@@ -179,7 +192,7 @@ def inventory(root: Path) -> dict[str, Any]:
                               "TreasuryCompartmentRegistry", "CashFlowForecastService",
                               "AccountingControlService", "AccountingPolicyRegistry",
                               "AccountingChartTemplateRegistry", "AccountingPeriodCloseService",
-                              "AccountingDocumentRegistry", "CommercialOrderService", "TaxObligationRegistry"}
+                              "AccountingDocumentRegistry", "CommercialOrderService", "TaxObligationRegistry", "ExternalProviderRegistry", "MarketplaceJobContracts", "MarketplaceDeliverableAssurance"}
             reviewer_method = (
                 (class_name == "AssetReviewService" and method_name == "submit_decision")
                 or (class_name == "AQILRiskGovernance" and method_name == "review")
@@ -189,6 +202,8 @@ def inventory(root: Path) -> dict[str, Any]:
                 or (class_name == "AccountingPeriodCloseService" and method_name == "review")
                 or (class_name == "AccountingDocumentRegistry" and method_name == "review_document")
                 or (class_name == "TaxObligationRegistry" and method_name == "review")
+                or (class_name == "ExternalProviderRegistry" and method_name == "review_capability")
+                or (class_name == "MarketplaceDeliverableAssurance" and method_name == "review_submission")
             )
             auth_method = ("_reviewer" if ((class_name == "TreasuryCompartmentRegistry" and method_name == "review")
                                             or (class_name == "AccountingControlService" and method_name == "review_opening_balance")
@@ -196,7 +211,9 @@ def inventory(root: Path) -> dict[str, Any]:
                                             or (class_name == "AccountingChartTemplateRegistry" and method_name == "review")
                                             or (class_name == "AccountingPeriodCloseService" and method_name == "review")
                                             or (class_name == "AccountingDocumentRegistry" and method_name == "review_document")
-                                            or (class_name == "TaxObligationRegistry" and method_name == "review")) else
+                                            or (class_name == "TaxObligationRegistry" and method_name == "review")
+                                            or (class_name == "ExternalProviderRegistry" and method_name == "review_capability")
+                                            or (class_name == "MarketplaceDeliverableAssurance" and method_name == "review_submission")) else
                            "_agent" if class_name == "CustomerSuccessService" and method_name == "open_case" else
                            "_actor" if class_name == "PrototypeDossierService" else
                            "_agent" if class_name == "VentureFoundry" else
@@ -212,7 +229,9 @@ def inventory(root: Path) -> dict[str, Any]:
                                   or (class_name == "AccountingChartTemplateRegistry" and method_name == "review")
                                   or (class_name == "AccountingPeriodCloseService" and method_name == "review")
                                   or (class_name == "AccountingDocumentRegistry" and method_name == "review_document")
-                                  or (class_name == "TaxObligationRegistry" and method_name == "review")) else
+                                  or (class_name == "TaxObligationRegistry" and method_name == "review")
+                                  or (class_name == "ExternalProviderRegistry" and method_name == "review_capability")
+                                  or (class_name == "MarketplaceDeliverableAssurance" and method_name == "review_submission")) else
                 "agent_token" if (class_name in {"VentureFoundry", "PrototypeDossierService"}
                                   or (class_name == "CustomerSuccessService" and method_name == "open_case")) else
                 "reviewer_session" if class_name == "AssetReviewService" and reviewer_method else
