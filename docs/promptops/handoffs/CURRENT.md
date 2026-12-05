@@ -301,3 +301,5 @@ Tests, Ruff, mypy and independent review remain deferred. No merge or deployment
 - Added rollback regression cases for both OwnerChannel and CouncilGovernance: simulated EventLedger append failure must leave no corresponding domain mutation committed. These tests are authored, not executed.
 
 - Added `docs/axiom/PRIVILEGED_SERVICE_API_MIGRATION.md` with the exact request-session calling contract for OwnerChannel and CouncilGovernance. The authorizer closure remains private to RuntimeHost composition and is no longer exposed in the returned host service registry.
+
+- Extended the static inventory to verify that RuntimeHost exposes OwnerChannel and CouncilGovernance but does not expose the authorizer closure itself.
