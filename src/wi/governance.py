@@ -16,7 +16,7 @@ from .ledger import EventLedger
 COUNCILS = ("whetzy", "financial")
 DIRECTOR_OFFICE = "WI_GLOBAL_DIRECTOR"
 PERMANENT_ADVISER = "WI"
-GovernanceAuthorizer = Callable[[sqlite3.Connection, str, str], None]
+GovernanceAuthorizer = Callable[[sqlite3.Connection, str, str, str], None]
 
 
 class CouncilGovernance:
@@ -52,10 +52,10 @@ class CouncilGovernance:
                 challenge_id TEXT PRIMARY KEY, owner_id TEXT NOT NULL,
                 decision TEXT NOT NULL, rationale_ref TEXT NOT NULL, decided_at TEXT NOT NULL)""")
 
-    def _authorize(self, db: sqlite3.Connection, actor_id: str, action: str) -> None:
+    def _authorize(self, db: sqlite3.Connection, actor_id: str, action: str, session_token: str) -> None:
         if self.authorize is None:
             raise PermissionError("CouncilGovernance requires a trusted authenticated-principal authorizer")
-        self.authorize(db, actor_id, action)
+        self.authorize(db, actor_id, action, session_token)
 
     def _append(self, db: sqlite3.Connection, *, actor_id: str, domain: str,
                 event_type: str, aggregate_id: str, payload: dict) -> None:
@@ -65,11 +65,11 @@ class CouncilGovernance:
             correlation_id=aggregate_id, payload=payload,
         )
 
-    def provision_permanent_seats(self, *, actor_id: str) -> None:
+    def provision_permanent_seats(self, *, actor_id: str, session_token: str) -> None:
         """Explicitly provision WI's constitutional seats with authorization and audit."""
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
-            self._authorize(db, actor_id, "governance.provision_permanent_seats")
+            self._authorize(db, actor_id, "governance.provision_permanent_seats", session_token)
             for council in COUNCILS:
                 db.execute("""INSERT INTO council_members(council,agent_id,seat_type,voting,active)
                     VALUES(?,?, 'permanent_adviser',1,1)
@@ -83,7 +83,7 @@ class CouncilGovernance:
                                       "active": True})
 
     def add_member(self, *, council: str, agent_id: str, seat_type: str,
-                   voting: bool, actor_id: str) -> None:
+                   voting: bool, actor_id: str, session_token: str) -> None:
         self._validate_council(council)
         if not all(isinstance(x, str) and x.strip() for x in (agent_id, seat_type, actor_id)):
             raise ValueError("member fields required")
@@ -93,20 +93,20 @@ class CouncilGovernance:
             raise ValueError("voting must be boolean")
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
-            self._authorize(db, actor_id, "governance.add_member")
+            self._authorize(db, actor_id, "governance.add_member", session_token)
             db.execute("INSERT INTO council_members VALUES(?,?,?,?,1)",
                        (council, agent_id, seat_type, int(voting)))
             self._append(db, actor_id=actor_id, domain=council,
                          event_type="council.member_added", aggregate_id=agent_id,
                          payload={"seat_type": seat_type, "voting": voting})
 
-    def remove_member(self, *, council: str, agent_id: str, actor_id: str) -> None:
+    def remove_member(self, *, council: str, agent_id: str, actor_id: str, session_token: str) -> None:
         self._validate_council(council)
         if agent_id == PERMANENT_ADVISER:
             raise PermissionError("WI is a permanent member of both councils")
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
-            self._authorize(db, actor_id, "governance.remove_member")
+            self._authorize(db, actor_id, "governance.remove_member", session_token)
             cursor = db.execute("""UPDATE council_members SET active=0
                 WHERE council=? AND agent_id=? AND active=1""", (council, agent_id))
             if cursor.rowcount == 0:
@@ -116,9 +116,9 @@ class CouncilGovernance:
 
     def propose_director_challenge(self, *, challenge_id: str, candidate_id: str,
                                    assessment_ref: str, evidence_refs: list[str],
-                                   actor_id: str) -> None:
+                                   actor_id: str, session_token: str) -> None:
         if not all(isinstance(x, str) and x.strip()
-                   for x in (challenge_id, candidate_id, assessment_ref, actor_id)):
+                   for x in (challenge_id, candidate_id, assessment_ref, actor_id)): 
             raise ValueError("Challenge requires IDs and evidence references")
         if not isinstance(evidence_refs, list) or not evidence_refs or any(
             not isinstance(x, str) or not x.strip() for x in evidence_refs
@@ -128,7 +128,7 @@ class CouncilGovernance:
         created_at = utc_now()
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
-            self._authorize(db, actor_id, "governance.propose_director_challenge")
+            self._authorize(db, actor_id, "governance.propose_director_challenge", session_token)
             db.execute("INSERT INTO director_challenges VALUES(?,?,?,?,'OPEN',?,?)",
                        (challenge_id, candidate_id, assessment_ref,
                         json.dumps(evidence_refs), actor_id, created_at))
@@ -138,7 +138,7 @@ class CouncilGovernance:
                                   "evidence_refs": evidence_refs})
 
     def vote(self, *, challenge_id: str, council: str, voter_id: str,
-             vote: str, rationale_ref: str) -> None:
+             vote: str, rationale_ref: str, session_token: str) -> None:
         self._validate_council(council)
         if vote not in {"SUPPORT", "OPPOSE", "ABSTAIN"}:
             raise ValueError("Invalid vote")
@@ -146,7 +146,7 @@ class CouncilGovernance:
             raise ValueError("Vote rationale reference required")
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
-            self._authorize(db, voter_id, "governance.vote")
+            self._authorize(db, voter_id, "governance.vote", session_token)
             challenge = db.execute("SELECT status FROM director_challenges WHERE challenge_id=?",
                                     (challenge_id,)).fetchone()
             member = db.execute("""SELECT voting,active FROM council_members
@@ -177,13 +177,15 @@ class CouncilGovernance:
         return {"eligible_voters": eligible, "support": support, "oppose": oppose,
                 "abstain": abstain, "two_thirds_reached": approved}
 
-    def council_result(self, challenge_id: str, council: str) -> dict:
+    def council_result(self, challenge_id: str, council: str, *, requester_id: str, session_token: str) -> dict:
         self._validate_council(council)
         with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            self._authorize(db, requester_id, "governance.council_result", session_token)
             return self._council_result(db, challenge_id, council)
 
     def ratify_director(self, *, challenge_id: str, owner_id: str,
-                        decision: str, rationale_ref: str) -> None:
+                        decision: str, rationale_ref: str, session_token: str) -> None:
         if owner_id != self.owner_id:
             raise PermissionError("Only the configured owner can ratify WI Director")
         if decision not in {"RATIFY", "REJECT", "REQUEST_REASSESSMENT"}:
@@ -193,7 +195,7 @@ class CouncilGovernance:
         from .ledger import utc_now
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
-            self._authorize(db, owner_id, "governance.ratify_director")
+            self._authorize(db, owner_id, "governance.ratify_director", session_token)
             row = db.execute("""SELECT status,candidate_id FROM director_challenges
                 WHERE challenge_id=?""", (challenge_id,)).fetchone()
             if row is None:
