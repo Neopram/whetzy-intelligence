@@ -168,13 +168,20 @@ class TreasuryCompartmentRegistry:
                 (str(uuid.uuid4()),compartment_id,self.owner_id,"TREASURY_COMPARTMENT_SUSPENDED",evidence,
                  json.dumps({"reason":note,"status":"SUSPENDED"},sort_keys=True),now))
         return {"compartment_id":compartment_id,"status":"SUSPENDED"}
-    def list_compartments(self,*,owner_session,limit=100):
+    def list_compartments(self,*,owner_session,limit=100,
+                          _connection:sqlite3.Connection|None=None):
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200: raise TreasuryCompartmentError("limit must be 1..200")
-        with sqlite3.connect(self.database) as db:
-            db.execute("BEGIN")
-            self._owner(owner_session,_connection=db)
-            db.row_factory=sqlite3.Row
-            rows=db.execute("SELECT compartment_id,compartment,version,currency,account_codes_json,max_exposure_minor,risk_limit_evidence_ref,classification_evidence_ref,risk_notes,status,created_at,updated_at FROM treasury_compartment_versions ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()
-            return [dict(x)|{"account_codes":json.loads(x["account_codes_json"]),
-                "execution":"DISABLED","custody":"DISABLED","withdrawals":"DISABLED",
-                "actual_balance":"NOT_COMPUTED","actual_exposure":"NOT_VERIFIED"} for x in rows]
+        if _connection is not None:
+            if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
+                raise PermissionError("Shared treasury reads require an active caller transaction")
+            self._owner(owner_session,_connection=_connection)
+            rows=_connection.execute("SELECT compartment_id,compartment,version,currency,account_codes_json,max_exposure_minor,risk_limit_evidence_ref,classification_evidence_ref,risk_notes,status,created_at,updated_at FROM treasury_compartment_versions ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()
+        else:
+            with sqlite3.connect(self.database) as db:
+                db.execute("BEGIN")
+                self._owner(owner_session,_connection=db)
+                db.row_factory=sqlite3.Row
+                rows=db.execute("SELECT compartment_id,compartment,version,currency,account_codes_json,max_exposure_minor,risk_limit_evidence_ref,classification_evidence_ref,risk_notes,status,created_at,updated_at FROM treasury_compartment_versions ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()
+        return [dict(x)|{"account_codes":json.loads(x["account_codes_json"]),
+            "execution":"DISABLED","custody":"DISABLED","withdrawals":"DISABLED",
+            "actual_balance":"NOT_COMPUTED","actual_exposure":"NOT_VERIFIED"} for x in rows]
