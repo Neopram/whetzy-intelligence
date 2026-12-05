@@ -325,7 +325,8 @@
         "tests/test_service_authorization.py",
         "tests/test_owner_channel.py",
         "tests/test_governance.py",
-        "scripts/wi_privileged_service_authorization_inventory.py"
+        "scripts/wi_privileged_service_authorization_inventory.py",
+        "docs/axiom/PRIVILEGED_SERVICE_API_MIGRATION.md"
       ],
       "contract_refs": [
         "schemas/communication_event_envelope.schema.json",
@@ -460,7 +461,8 @@
         "src/wi/governance.py",
         "src/wi/service_authorization.py",
         "tests/test_service_authorization.py",
-        "scripts/wi_privileged_service_authorization_inventory.py"
+        "scripts/wi_privileged_service_authorization_inventory.py",
+        "docs/axiom/PRIVILEGED_SERVICE_API_MIGRATION.md"
       ],
       "contract_refs": [
         "schemas/communication_event_envelope.schema.json",
