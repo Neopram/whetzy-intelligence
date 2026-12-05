@@ -315,6 +315,7 @@ class EventLedger:
             index_by_ledger_id = {int(row["ledger_event_id"]): row for row in index_rows}
             communication_ledger_ids = {int(row["event_id"]) for row in ledger_rows}
             seen_event_ids: set[str] = set()
+            causation_refs: list[tuple[int, str, str]] = []
             errors: list[dict[str, Any]] = []
             for row in ledger_rows:
                 ledger_id = int(row["event_id"])
@@ -334,6 +335,8 @@ class EventLedger:
                                    "event_id": event_id,
                                    "code": "DUPLICATE_ENVELOPE_EVENT_ID"})
                 seen_event_ids.add(event_id)
+                if normalized["causation_id"] is not None:
+                    causation_refs.append((ledger_id, event_id, normalized["causation_id"]))
                 if (normalized["recorded_at"] != row["timestamp_utc"]
                         or normalized["actor_id"] != row["actor_id"]
                         or normalized["actor_runtime_version"] != row["actor_version"]
@@ -355,6 +358,13 @@ class EventLedger:
                     errors.append({"ledger_event_id": ledger_id,
                                    "event_id": event_id,
                                    "code": "IDEMPOTENCY_INDEX_MISMATCH"})
+
+            for ledger_id, event_id, causation_id in causation_refs:
+                if causation_id not in seen_event_ids:
+                    errors.append({"ledger_event_id": ledger_id,
+                                   "event_id": event_id,
+                                   "code": "MISSING_CAUSATION_EVENT",
+                                   "causation_id": causation_id})
 
             for row in index_rows:
                 ledger_id = int(row["ledger_event_id"])
