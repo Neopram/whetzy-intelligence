@@ -48,5 +48,15 @@
   "reconciliation_required": true,
   "secrets_in_event_payloads": false,
   "cross_compartment_requires_sanitized_artifact_approval": true,
-  "exactly_once_claim_permitted": false
+  "exactly_once_claim_permitted": false,
+  "event_envelope_schema": "schemas/communication_event_envelope.schema.json",
+  "event_ledger_mapping": {
+    "implementation": "src/wi/communication_contract.py",
+    "append_api": "EventLedger.append_communication_event",
+    "canonical_storage": "ledger_events.payload_json.communication_envelope",
+    "idempotency_index": "communication_event_idempotency",
+    "actor_authentication": "caller_must_authenticate_and_authorize_before_append",
+    "duplicate_policy": "same_event_id_and_idempotency_key_and_content_hash_returns_original_event; any mismatch is rejected",
+    "atomicity": "ledger_event_and_idempotency_index_share_one_sqlite_transaction"
+  }
 }
