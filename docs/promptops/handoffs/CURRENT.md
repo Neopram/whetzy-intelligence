@@ -197,3 +197,16 @@ Boundary: response messages still have independent per-message chains. Cross-mes
 - Updated the communication contract accordingly.
 
 No tests/Ruff/mypy/final verification were run. No merge or deployment was performed.
+
+
+## Continuation — communication EventLedger reconciliation
+
+**Updated:** 2026-12-05  
+**Session record:** `docs/axiom/sessions/AXIOM-038-2026-12-05.md`
+
+- Added read-only `EventLedger.verify_communication_event_index()`.
+- Reconciles canonical envelope validity/content hashes, ledger-column agreement, idempotency index coverage and bindings, orphan index rows, and duplicate envelope event IDs.
+- Returns structured PASS/FAIL diagnostics without repairing or mutating data.
+- Added the reconciliation API and explicit no-auto-repair policy to the communication contract.
+
+This is authored code, not verified runtime behavior; it has not been run against a populated database. Tests/Ruff/mypy/final verification remain deferred.
