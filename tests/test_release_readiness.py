@@ -125,8 +125,8 @@ class ReleaseReadinessTests(unittest.TestCase):
         class PendingReview(FakeReview):
             def get_case(self, **kwargs):
                 return {"status":"PENDING_REVIEW"}
-        service=ReleaseReadinessService(self.db,product_lifecycle=FakeLifecycle(),
-            asset_review=PendingReview(),owner_sessions=FakeOwner(),owner_id="FGT",
+        service=ReleaseReadinessService(self.db,product_lifecycle=FakeLifecycle(self.db),
+            asset_review=PendingReview(self.db),owner_sessions=FakeOwner(self.db),owner_id="FGT",
             artifact_store=FakeArtifacts(),governance=FakeGovernance(self.db))
         with self.assertRaises(ReleaseReadinessError):
             service.approve(owner_session="owner",version_id="pv-"+"1"*32,
