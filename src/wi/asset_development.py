@@ -37,9 +37,16 @@ class AssetDevelopmentEngine:
                  owner_sessions: Any, owner_id: str):
         if not isinstance(owner_id, str) or not owner_id.strip():
             raise ValueError("owner_id is required")
-        self.database = str(database)
-        if self.database == ":memory:":
+        raw_database = str(database)
+        if raw_database == ":memory:":
             raise ValueError("Development plans require a file-backed database")
+        self.database = str(Path(raw_database).resolve())
+        authority_database = getattr(owner_sessions, "database", None)
+        if (authority_database is None
+                or Path(authority_database).resolve() != Path(self.database).resolve()):
+            raise ValueError(
+                "AssetDevelopmentEngine and OwnerSessionAuthority must share one canonical SQLite database"
+            )
         self.registry = registry
         self.owner_sessions = owner_sessions
         self.owner_id = owner_id
@@ -101,10 +108,13 @@ class AssetDevelopmentEngine:
         finally:
             db.close()
 
-    def _owner(self, token: str) -> None:
-        identity = self.owner_sessions.verify(token)
+    def _owner(self, token: str, *, _connection: sqlite3.Connection) -> Any:
+        if not isinstance(_connection, sqlite3.Connection) or not _connection.in_transaction:
+            raise PermissionError("Development-plan authorization requires the active caller transaction")
+        identity = self.owner_sessions.verify(token, _connection=_connection)
         if getattr(identity, "owner_id", None) != self.owner_id:
-            raise PermissionError("Only the authenticated configured Owner can create development plans")
+            raise PermissionError("Only the authenticated configured Owner can access development plans")
+        return identity
 
     @staticmethod
     def _bounded_text(value: Any, field: str, maximum: int = 1000) -> str:
@@ -115,7 +125,6 @@ class AssetDevelopmentEngine:
     def create_plan(self, *, owner_session: str, asset_id: str, objective: str,
                     scope: list[str], acceptance_criteria: list[str],
                     evidence_refs: list[str]) -> dict[str, Any]:
-        self._owner(owner_session)
         asset = self.registry.get(asset_id)
         if asset["owner_id"] != self.owner_id or asset["lifecycle_state"] != "APPROVED":
             raise AssetDevelopmentError("Only an Owner-owned APPROVED asset can receive a development plan")
@@ -147,6 +156,7 @@ class AssetDevelopmentEngine:
         now = _now()
         with self._connection() as db:
             db.execute("BEGIN IMMEDIATE")
+            self._owner(owner_session, _connection=db)
             db.execute("""INSERT INTO asset_development_plans
                 (plan_id,asset_id,asset_version,owner_id,status,plan_json,plan_sha256,created_at,updated_at)
                 VALUES (?,?,?,?,?,?,?,?,?)""",
@@ -165,10 +175,11 @@ class AssetDevelopmentEngine:
                 "created_at": now}
 
     def get_plan(self, *, owner_session: str, plan_id: str) -> dict[str, Any]:
-        self._owner(owner_session)
         if not isinstance(plan_id, str) or not re.fullmatch(r"dev-[0-9a-f]{32}", plan_id):
             raise AssetDevelopmentError("Invalid development plan ID")
-        with self._connect() as db:
+        with self._connection() as db:
+            db.execute("BEGIN")
+            self._owner(owner_session, _connection=db)
             row = db.execute("SELECT * FROM asset_development_plans WHERE plan_id=? AND owner_id=?",
                              (plan_id, self.owner_id)).fetchone()
         if row is None:
