@@ -263,3 +263,20 @@ No tests/Ruff/mypy/final verification were run. The two legacy writer modules re
 **Critical integration boundary:** no trusted authorizer implementation is wired into the production composition root yet. These services intentionally deny all protected operations until that integration is supplied. This is not a claim of production readiness. Existing separate-database callers are incompatible and require migration.
 
 No tests, Ruff, mypy or final verification were run; no merge or deployment was performed.
+
+
+## Continuation — cryptographic session binding for privileged services
+
+**Updated:** 2026-12-05  
+**Session record:** `AXIOM-044-2026-12-05.md`
+
+- Added `src/wi/service_authorization.py`: closed owner/agent action registry; verifies signed OwnerSessionAuthority or Runtime SessionAuthority tokens against the exact transaction connection.
+- Changed OwnerChannel and CouncilGovernance protected methods to require an explicit `session_token`; the caller-supplied actor ID must match the verified principal.
+- Owner actions and agent actions are separately allowlisted. Unknown actions and missing authorities deny by default.
+- Enforced that owner sessions, runtime sessions, OwnerChannel, CouncilGovernance and EventLedger use the same canonical SQLite database.
+- Added the service authorizer and both services to the `build_runtime_host` composition root and returned them in the host service registry.
+- Authorized inbox reads and council result reads now use a single SQLite read snapshot for session verification and domain reads.
+- Updated `tests/test_owner_channel.py` and `tests/test_governance.py` for signed owner/agent sessions; added `tests/test_service_authorization.py`.
+- Updated communication synchronization contract and schema to record the exact action policy and transaction boundary.
+
+**Still open:** tests have not been executed; no Ruff, mypy, integration or independent verification. Existing external callers must be migrated to pass real session tokens. RuntimeHost must be provisioned with the canonical OwnerSessionAuthority for owner-only operations. No merge or deployment.
