@@ -370,3 +370,15 @@ No tests, Ruff, mypy, scanner execution, integration suite or independent securi
 
 - Further hardened `OwnerGrantedReviewerAuthority`: Owner and runtime session authorities must have explicit matching database bindings, grant administration requires an active transaction, and legacy `resolve_reviewer` is explicitly preflight-only.
 - Updated reviewer-authority fixtures and added missing-database binding coverage; not executed.
+
+
+## Continuation — ProductLifecycle transaction-bound Owner authorization
+
+**Updated:** 2026-12-05  
+**Session record:** docs/axiom/sessions/AXIOM-050-2026-12-05.md
+
+- ProductLifecycle now requires OwnerSessionAuthority to share its canonical SQLite database.
+- Owner verification for version insertion, individual version reads and version listings occurs on the exact active transaction connection used by the protected operation.
+- Version insertion performs the final Owner check inside BEGIN IMMEDIATE before monotonicity checks and immutable inserts.
+- Added ProductLifecycle methods to the privileged-service AST inventory and updated test doubles to enforce transaction-bound verification.
+- Tests and static analysis remain deferred; no merge or deployment.
