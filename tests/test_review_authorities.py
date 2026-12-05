@@ -45,6 +45,11 @@ class ReviewAuthorityTests(unittest.TestCase):
             categories=categories or ["FUNCTIONAL"], asset_scopes=scopes or ["asset-1"],
             clearance="ASSURANCE-L1", approval_evidence_ref="owner-decision:42")
 
+    def test_missing_authority_database_is_rejected(self):
+        with self.assertRaises(ValueError):
+            OwnerGrantedReviewerAuthority(
+                self.db, owner_sessions=object(), runtime_sessions=FakeRuntime(self.db), owner_id="FGT")
+
     def test_owner_grant_and_live_session_resolve_reviewer(self):
         self.grant()
         resolved = self.auth.resolve_reviewer("agent-a")
