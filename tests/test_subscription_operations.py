@@ -3,8 +3,12 @@ from pathlib import Path
 from types import SimpleNamespace
 from wi.subscription_operations import SubscriptionOperations,SubscriptionError,SubscriptionUnavailable
 class Owner:
- def verify(self,t):
-  if t!="owner": raise PermissionError("bad owner session")
+ def __init__(self,database):
+  self.database=str(Path(database).resolve());self.revoked=False
+ def verify(self,t,*,_connection=None):
+  if _connection is None or not _connection.in_transaction:
+   raise AssertionError("Owner session must be verified inside the subscription transaction")
+  if t!="owner" or self.revoked: raise PermissionError("bad or revoked Owner session")
   return SimpleNamespace(owner_id="FGT")
 class Verify:
  def verify(self,*,provider,raw_body,signature,headers):
@@ -20,7 +24,8 @@ class SubscriptionTests(unittest.TestCase):
    INSERT INTO commercial_orders VALUES('ord-1','provider','of-1','EUR',1200,'SETTLED');
    INSERT INTO commercial_offers VALUES('of-1','MONTHLY');
    """)
-  self.s=SubscriptionOperations(self.db,owner_sessions=Owner(),owner_id="FGT",event_verifier=Verify())
+  self.owner=Owner(self.db)
+  self.s=SubscriptionOperations(self.db,owner_sessions=self.owner,owner_id="FGT",event_verifier=Verify())
   self.sub=self.s.register_from_settled_order(owner_session="owner",order_id="ord-1",provider_subscription_ref="ps-1",current_period_end="2026-12-24")
  def tearDown(self): self.tmp.cleanup()
  def event(self,ref,kind):
@@ -37,7 +42,30 @@ class SubscriptionTests(unittest.TestCase):
   self.assertIn("NOT_SENT",self.s.request_cancellation(owner_session="owner",subscription_id=self.sub["subscription_id"],owner_decision_ref="owner:decision")["status"])
  def test_missing_verifier_fails_closed(self):
   with self.assertRaises(SubscriptionUnavailable):
-   SubscriptionOperations(self.db,owner_sessions=Owner(),owner_id="FGT").receive_event(provider="p",raw_body=b"{}",signature="",headers={})
+   SubscriptionOperations(self.db,owner_sessions=self.owner,owner_id="FGT").receive_event(provider="p",raw_body=b"{}",signature="",headers={})
+ def test_owner_revocation_is_checked_inside_registration_transaction(self):
+  self.owner.revoked=True
+  with self.assertRaises(PermissionError):
+   self.s.register_from_settled_order(owner_session="owner",order_id="ord-1",
+    provider_subscription_ref="ps-revoked",current_period_end="2026-12-24")
+  with sqlite3.connect(self.db) as d:
+   self.assertEqual(0,d.execute("SELECT COUNT(*) FROM commercial_subscriptions WHERE provider_subscription_ref='ps-revoked'").fetchone()[0])
+ def test_owner_revocation_is_checked_inside_cancellation_transaction(self):
+  self.event("e-cancel","SUBSCRIPTION_ACTIVATED")
+  self.owner.revoked=True
+  with self.assertRaises(PermissionError):
+   self.s.request_cancellation(owner_session="owner",subscription_id=self.sub["subscription_id"],
+    owner_decision_ref="owner:decision")
+  with sqlite3.connect(self.db) as d:
+   status=d.execute("SELECT status FROM commercial_subscriptions WHERE subscription_id=?",
+    (self.sub["subscription_id"],)).fetchone()[0]
+  self.assertEqual(status,"ACTIVE")
+ def test_owner_authority_must_share_canonical_database(self):
+  class WrongOwner:
+   database=str(Path(self.db).with_name("other.sqlite").resolve())
+   def verify(self,t,*,_connection=None): return SimpleNamespace(owner_id="FGT")
+  with self.assertRaises(ValueError):
+   SubscriptionOperations(self.db,owner_sessions=WrongOwner(),owner_id="FGT")
  def test_nonrecurring_order_rejected(self):
   with sqlite3.connect(self.db) as d: d.execute("UPDATE commercial_offers SET billing_interval='ONE_TIME'")
   with self.assertRaises(SubscriptionError):
