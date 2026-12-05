@@ -61,7 +61,7 @@ After local reconciliation, finish WI-PO-02: canonical candidate selection, bran
 
 - All 70 records begin at `DISCOVERED`; none is represented as implemented, integrated or verified by virtue of being documented.
 - Empty implementation, contract and evidence references are intentional until each requirement is traced to actual code and exact-SHA evidence.
-- This continuation did not run unit, integration, E2E, Ruff or mypy checks, as directed. The new CI gate is authored but has not yet been executed on the resulting commit.
+- This continuation did not manually run unit, integration, E2E, Ruff or mypy checks, as directed. A push-triggered GitHub Actions workflow (run 4283, ID 47523238581) was automatically started by the repository's existing CI trigger; its outcome has not been used as acceptance evidence.
 - Existing CI failures and E2E configuration gaps remain open; no merge or deployment was performed.
 
 ### Next implementation work
