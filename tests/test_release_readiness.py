@@ -8,6 +8,9 @@ from wi.release_readiness import ReleaseReadinessService, ReleaseReadinessError
 
 
 class FakeOwner:
+    def __init__(self, database):
+        self.database = str(database)
+
     def verify(self, token):
         if token != "owner":
             raise PermissionError("bad owner")
@@ -15,6 +18,9 @@ class FakeOwner:
 
 
 class FakeReview:
+    def __init__(self, database):
+        self.database = str(database)
+
     def get_case(self, *, owner_session, case_id):
         return {"status":"READY_FOR_OWNER_RELEASE_APPROVAL","version_id":"pv-"+"1"*32,
                 "artifact_sha256":"a"*64,
@@ -23,6 +29,9 @@ class FakeReview:
 
 
 class FakeLifecycle:
+    def __init__(self, database):
+        self.database = str(database)
+
     def get_version(self, *, owner_session, version_id):
         return {"asset_id":"asset-1","artifact_ref":"sha256:"+"a"*64,
                 "artifact_sha256":"a"*64}
@@ -36,6 +45,9 @@ class FakeArtifacts:
 
 
 class FakeGovernance:
+    def __init__(self, database):
+        self.database = str(database)
+
     def require_owner_ratified_resolution(self, *, owner_token, docket_id, required_evidence_refs=None, _connection=None):
         if _connection is None or not _connection.in_transaction:
             raise AssertionError("Release governance proof must be checked inside the consuming transaction")
@@ -55,9 +67,9 @@ class ReleaseReadinessTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory()
         self.db=str(Path(self.tmp.name)/"wi.sqlite")
-        self.service=ReleaseReadinessService(self.db,product_lifecycle=FakeLifecycle(),
-            asset_review=FakeReview(),owner_sessions=FakeOwner(),owner_id="FGT",
-            artifact_store=FakeArtifacts(),governance=FakeGovernance())
+        self.service=ReleaseReadinessService(self.db,product_lifecycle=FakeLifecycle(self.db),
+            asset_review=FakeReview(self.db),owner_sessions=FakeOwner(self.db),owner_id="FGT",
+            artifact_store=FakeArtifacts(),governance=FakeGovernance(self.db))
         self.manifest={"distribution_unit":"product:1","package_ref":"package:1",
             "package_sha256":"b"*64,"dependency_manifest_sha256":"c"*64,
             "build_provenance_ref":"build:1","rollback_ref":"rollback:1",
