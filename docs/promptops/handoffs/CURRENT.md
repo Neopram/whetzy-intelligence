@@ -319,3 +319,18 @@ Tests, Ruff, mypy and independent review remain deferred. No merge or deployment
 - The scanner is advisory and does not prove runtime reachability, caller authorization or exploitability.
 
 No tests, Ruff, mypy or scanner execution performed; those remain deferred to the final verification phase. No merge or deployment.
+
+
+## Continuation — ChannelGovernance transaction-bound authorization
+
+**Updated:** 2026-12-05  
+**Session record:** `docs/axiom/sessions/AXIOM-047-2026-12-05.md`
+
+- Fixed a TOCTOU boundary in `ChannelGovernanceService`: Owner session verification now occurs on the exact SQLite connection and inside the transaction that reads or mutates channel state.
+- The service now requires the OwnerSessionAuthority and channel data to share one canonical SQLite database.
+- Write operations use `BEGIN IMMEDIATE`; read inventory uses a read transaction.
+- Channel registration and approval event metadata now include the verified Owner session nonce.
+- Added transaction-aware regression fixtures and same-database/transaction-binding tests (authored, not executed).
+- Expanded the focused static authorization inventory to include all four protected ChannelGovernanceService operations.
+
+No tests, Ruff, mypy or scanner execution performed; deferred to final verification. No merge or deployment.
