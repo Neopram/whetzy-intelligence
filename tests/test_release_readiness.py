@@ -181,9 +181,9 @@ class ReleaseReadinessTests(unittest.TestCase):
             db.execute("""INSERT INTO owner_release_approvals VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 ("legacy","asset","version","artifact","a"*64,"review","[]","{}","b"*64,
                  "FGT","nonce","2026-11-01T00:00:00Z","OWNER_RELEASE_APPROVED_NOT_PUBLISHED"))
-        ReleaseReadinessService(database=legacy_db,product_lifecycle=FakeLifecycle(),
-            asset_review=FakeReview(),owner_sessions=FakeOwner(),owner_id="FGT",
-            artifact_store=FakeArtifacts(),governance=FakeGovernance())
+        ReleaseReadinessService(database=legacy_db,product_lifecycle=FakeLifecycle(legacy_db),
+            asset_review=FakeReview(legacy_db),owner_sessions=FakeOwner(legacy_db),owner_id="FGT",
+            artifact_store=FakeArtifacts(),governance=FakeGovernance(legacy_db))
         with sqlite3.connect(legacy_db) as db:
             columns={row[1] for row in db.execute("PRAGMA table_info(owner_release_approvals)")}
             row=db.execute("SELECT approval_id,status FROM owner_release_approvals WHERE approval_id='legacy'").fetchone()
