@@ -562,7 +562,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
    tools["public-web-research"]=ToolDefinition("public_web_research","search","R1","KNOWLEDGE-SOURCE",search)
  except (ProviderUnavailable,OSError,json.JSONDecodeError):pass
  sessions=SessionAuthority(secret_bytes,principals,database=database)
- service_authorizer=build_service_authorizer(owner_sessions=owner_sessions,runtime_sessions=sessions,owner_id=owner_id)
+ service_authorizer=build_service_authorizer(owner_sessions=owner_sessions,runtime_sessions=sessions,owner_id=owner_id,database=str(database))
  owner_channel=OwnerChannel(database,ledger,owner_id=owner_id,authorize=service_authorizer)
  council_governance=CouncilGovernance(database,ledger,owner_id=owner_id,authorize=service_authorizer)
  # Task acceptance must resolve the reviewer from this live runtime authority.
