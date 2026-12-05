@@ -169,6 +169,9 @@ class TokenDisclosureRegistry:
                 raise TokenDisclosureError("Unknown disclosure draft")
             if row[0] != "PENDING_HUMAN_REVIEW":
                 raise TokenDisclosureError("Disclosure has already received a review decision")
+            if db.execute("SELECT 1 FROM token_disclosure_reviews WHERE disclosure_id=?",
+                          (disclosure_id,)).fetchone():
+                raise TokenDisclosureError("Disclosure has already received an immutable review decision")
             if decision == "APPROVE_INTERNAL_REFERENCE_ONLY" and json.loads(row[1]):
                 raise TokenDisclosureError("Risk flags must be remediated in a new immutable draft before approval")
             db.execute("INSERT INTO token_disclosure_reviews VALUES(?,?,?,?,?,?)",
