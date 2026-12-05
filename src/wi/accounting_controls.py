@@ -152,7 +152,6 @@ class AccountingControlService:
                                effective_date: str, currency: str, lines: list[dict[str, Any]],
                                source_evidence_ref: str, source_sha256: str,
                                idempotency_key: str) -> dict[str, Any]:
-        self._owner(owner_session)
         date = _ref(effective_date, "Effective date", 10)
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
             raise AccountingControlError("Effective date must use YYYY-MM-DD")
@@ -180,24 +179,25 @@ class AccountingControlService:
             else: credits+=amount
         if debits<=0 or debits!=credits or debits>DoubleEntryBook.MAX_MINOR_UNITS:
             raise AccountingControlError("Opening balance must balance exactly in one currency")
-        templates=self.charts.list_templates(owner_session=owner_session,limit=200)
-        template=next((x for x in templates if x["template_id"]==template_id),None)
-        if not template or template["policy_id"]!=policy_id or template["status"]!="APPROVED_TEMPLATE_NOT_APPLIED":
-            applied=sqlite3.connect(self.database)
-            try:
-                row=applied.execute("SELECT policy_id FROM accounting_applied_charts WHERE template_id=?",(template_id,)).fetchone()
-            finally: applied.close()
-            if not template or template["policy_id"]!=policy_id or not row:
-                raise AccountingControlError("Opening balances require the approved chart template to be applied")
-        policy=self.policies.get_policy(owner_session=owner_session,policy_id=policy_id)
-        if policy["entity_key"]!="WI_OPERATING" or policy["status"]!="APPROVED_FOR_INTERNAL_BOOKKEEPING_ONLY":
-            raise AccountingControlError("Approved WI_OPERATING policy required")
-        allowed={x["account_code"] for x in template["accounts"]}
-        if any(x["account_code"] not in allowed for x in clean):
-            raise AccountingControlError("Opening balance references an account outside the approved chart")
         opening_id="ob-"+uuid.uuid4().hex;now=_now()
         with sqlite3.connect(self.database) as db:
             db.execute("BEGIN IMMEDIATE")
+            self._owner(owner_session,_connection=db)
+            template=db.execute("""SELECT policy_id,accounts_json FROM accounting_chart_templates
+                WHERE template_id=?""",(template_id,)).fetchone()
+            if not template or template[0]!=policy_id:
+                raise AccountingControlError("Opening balances require the canonical approved chart template")
+            applied=db.execute("SELECT 1 FROM accounting_applied_charts WHERE template_id=? AND policy_id=?",
+                               (template_id,policy_id)).fetchone()
+            if not applied:
+                raise AccountingControlError("Opening balances require the approved chart template to be applied")
+            policy=db.execute("SELECT entity_key,status FROM accounting_entity_policies WHERE policy_id=?",
+                              (policy_id,)).fetchone()
+            if not policy or policy[0]!="WI_OPERATING" or policy[1]!="APPROVED_FOR_INTERNAL_BOOKKEEPING_ONLY":
+                raise AccountingControlError("Approved WI_OPERATING policy required")
+            allowed={x["account_code"] for x in json.loads(template[1])}
+            if any(x["account_code"] not in allowed for x in clean):
+                raise AccountingControlError("Opening balance references an account outside the approved chart")
             existing=db.execute("SELECT opening_id,policy_id,template_id,effective_date,currency,lines_json,source_evidence_ref,source_sha256,status FROM accounting_opening_balances WHERE idempotency_key=?",(key,)).fetchone()
             if existing:
                 expected=(policy_id,template_id,date,curr,json.dumps(clean,sort_keys=True),source,source_sha256)
