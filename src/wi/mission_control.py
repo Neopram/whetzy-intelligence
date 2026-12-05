@@ -272,16 +272,24 @@ class Handler(BaseHTTPRequestHandler):
         token=header[7:]
         client=self.client_address[0] if self.client_address else "unknown"
         now=time.monotonic()
+        # Keep throttle state on the serving instance. A module-global IP bucket
+        # leaks failed attempts across independent embedded/test servers that all
+        # originate from 127.0.0.1, and can lock a healthy new server out.
         with _OWNER_AUTH_LOCK:
-            attempts=[stamp for stamp in _OWNER_AUTH_FAILURES.get(client,[]) if now-stamp<60]
-            _OWNER_AUTH_FAILURES[client]=attempts
+            failures=getattr(self.server,"_owner_auth_failures",None)
+            if failures is None:
+                failures={}
+                setattr(self.server,"_owner_auth_failures",failures)
+            attempts=[stamp for stamp in failures.get(client,[]) if now-stamp<60]
+            failures[client]=attempts
             if len(attempts)>=20:
                 raise PermissionError("Owner authentication rate limit exceeded")
         try:
             self.server.verify_principal(token)
         except PermissionError:
             with _OWNER_AUTH_LOCK:
-                _OWNER_AUTH_FAILURES.setdefault(client,[]).append(now)
+                failures=getattr(self.server,"_owner_auth_failures",{})
+                failures.setdefault(client,[]).append(now)
             raise
         return token
 
