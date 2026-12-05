@@ -59,6 +59,9 @@ REQUIRED_METHODS = {
     "CommercialOpportunityWorkspace": {
         "snapshot",
     },
+    "BusinessStudioWorkspace": {
+        "snapshot",
+    },
 }
 
 
@@ -93,6 +96,7 @@ def inventory(root: Path) -> dict[str, Any]:
         "src/wi/subscription_operations.py": "SubscriptionOperations",
         "src/wi/customer_success.py": "CustomerSuccessService",
         "src/wi/commercial_workspace.py": "CommercialOpportunityWorkspace",
+        "src/wi/business_studio.py": "BusinessStudioWorkspace",
     }
     trees: dict[str, ast.Module] = {}
     errors: list[dict[str, str]] = []
@@ -127,7 +131,8 @@ def inventory(root: Path) -> dict[str, Any]:
                               "ReleaseReadinessService", "AQILRiskGovernance", "ProductLifecycle",
                               "AssetDevelopmentEngine", "AssetRegistry", "VentureFoundry",
                               "PrototypeDossierService", "SubscriptionOperations",
-                              "CustomerSuccessService", "CommercialOpportunityWorkspace"}
+                              "CustomerSuccessService", "CommercialOpportunityWorkspace",
+                              "BusinessStudioWorkspace"}
             reviewer_method = (
                 (class_name == "AssetReviewService" and method_name == "submit_decision")
                 or (class_name == "AQILRiskGovernance" and method_name == "review")
@@ -139,7 +144,7 @@ def inventory(root: Path) -> dict[str, Any]:
                            "verify" if reviewer_method or class_name == "ReleaseReadinessService" else
                            "_owner" if class_name in owner_services else "_authorize")
             token_parameter = (
-                "owner_token" if class_name == "CommercialOpportunityWorkspace" else
+                "owner_token" if class_name in {"CommercialOpportunityWorkspace", "BusinessStudioWorkspace"} else
                 "agent_token" if (class_name in {"VentureFoundry", "PrototypeDossierService"}
                                   or (class_name == "CustomerSuccessService" and method_name == "open_case")) else
                 "reviewer_session" if class_name == "AssetReviewService" and reviewer_method else
