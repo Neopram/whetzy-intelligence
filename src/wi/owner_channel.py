@@ -6,6 +6,7 @@ the authenticated principal on that same transaction; actor IDs are attribution 
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
 from pathlib import Path
@@ -48,6 +49,10 @@ class OwnerChannel:
         self.authorize(db, actor_id, action, session_token)
 
     @staticmethod
+    def _subject_digest(subject: str) -> str:
+        return hashlib.sha256(subject.encode("utf-8")).hexdigest()
+
+    @staticmethod
     def _validate_refs(evidence_refs: list[str] | None) -> list[str]:
         refs = evidence_refs or []
         if not isinstance(refs, list) or any(not isinstance(ref, str) or not ref.strip() for ref in refs):
@@ -88,7 +93,7 @@ class OwnerChannel:
             self._append(db, actor_id=sender_id, event_type="owner.message_queued",
                          message_id=message_id,
                          payload={"recipient_id": recipient_id, "priority": priority,
-                                  "subject": subject, "evidence_refs": refs})
+                                  "subject_sha256": self._subject_digest(subject), "evidence_refs": refs})
         return {"message_id": message_id, "sender_id": sender_id,
                 "recipient_id": recipient_id, "priority": priority,
                 "status": "UNREAD", "created_at": created_at}
