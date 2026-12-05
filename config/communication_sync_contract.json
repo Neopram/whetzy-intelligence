@@ -69,6 +69,7 @@
       "other domain-local event writers not yet individually migrated"
     ],
     "runtime_wiring": "src/wi/runtime_host.py passes the canonical EventLedger to AgentMailbox",
-    "local_mirror": "agent_message_events remains a local metadata projection; EventLedger receives the canonical envelope in the same transaction"
+    "local_mirror": "agent_message_events remains a local metadata projection; EventLedger receives the canonical envelope in the same transaction",
+    "mailbox_causation": "each subsequent event for one message references the preceding agent_message_events.event_id; first event has null causation_id; cross-message response causation remains a separate explicit relation"
   }
 }
