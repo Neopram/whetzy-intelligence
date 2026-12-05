@@ -185,7 +185,8 @@ class VentureFoundry:
                    evidence_ref: str | None = None,
                    governance_docket_id: str | None = None,
                    governance_decision_digest: str | None = None,
-                   owner_token: str | None = None) -> dict[str, Any]:
+                   owner_token: str | None = None,
+                   agent_token: str | None = None) -> dict[str, Any]:
         """Advance one stage; commercial decision stages require a persisted FGT ratification proof."""
         if not isinstance(target, str) or target not in VENTURE_STAGES:
             raise ValueError("Unknown venture stage")
@@ -204,8 +205,13 @@ class VentureFoundry:
                 raise PermissionError("Authenticated Owner sessions and institutional governance are required")
             if not isinstance(owner_token, str) or not owner_token:
                 raise PermissionError("A verified FGT Owner session is required for venture decision stages")
-        elif governance_docket_id is not None or governance_decision_digest is not None or owner_token is not None:
-            raise ValueError("Governance proof and Owner session are only accepted for decision stages")
+            if agent_token is not None:
+                raise ValueError("Decision stages use Owner ratification, not an agent session")
+        else:
+            if governance_docket_id is not None or governance_decision_digest is not None or owner_token is not None:
+                raise ValueError("Governance proof and Owner session are only accepted for decision stages")
+            if not isinstance(agent_token, str) or not agent_token:
+                raise PermissionError("A signed runtime agent or Owner session is required for venture stage transitions")
         if not isinstance(actor_id, str) or not actor_id.strip():
             raise ValueError("Venture transition actor is required")
         now = utc_now()
@@ -235,6 +241,8 @@ class VentureFoundry:
                     raise PermissionError("Venture transition requires a current FGT ratification bound to this exact venture and stage")
                 governance_docket_id = proof["docket_id"]
                 governance_decision_digest = proof["decision_digest"]
+            else:
+                actor_id = self._agent(agent_token, actor_id, _connection=db)
             row = db.execute("SELECT * FROM ventures WHERE venture_id=?", (venture_id,)).fetchone()
             if row is None:
                 raise KeyError(venture_id)
