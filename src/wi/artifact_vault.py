@@ -246,7 +246,7 @@ class EncryptedArtifactVault:
                           allowed_agents=[agent_id], data_class=data_class)
         return result["artifact_ref"], result["artifact_hash"]
 
-    def get_owner(self, artifact_ref: str) -> dict[str, Any]:
+    def get_owner(self, artifact_ref: str, *, _connection: sqlite3.Connection | None = None) -> dict[str, Any]:
         if not isinstance(artifact_ref, str) or not artifact_ref.startswith("sha256:"):
             raise ArtifactAccessDenied("Invalid artifact reference")
         digest = artifact_ref[7:]
@@ -256,12 +256,14 @@ class EncryptedArtifactVault:
         if row is None:
             raise ArtifactAccessDenied("Artifact is unavailable")
         return self._get_authorized(artifact_ref=artifact_ref, agent_id=self.owner_id,
-                        department=row[0], max_data_class="RESTRICTED", owner_id=self.owner_id)
+                        department=row[0], max_data_class="RESTRICTED", owner_id=self.owner_id,
+                        _connection=_connection)
 
     def _get_authorized(self, *, artifact_ref: str, agent_id: str, department: str,
             max_data_class: str = "INTERNAL", owner_id: str | None = None,
             review_grant_id: str | None = None, learner_id: str | None = None,
-            review_case_id: str | None = None) -> dict[str, Any]:
+            review_case_id: str | None = None,
+            _connection: sqlite3.Connection | None = None) -> dict[str, Any]:
         if not self.protection_ready:
             raise RuntimeError("Encrypted artifact reads are disabled: no approved encryption provider is configured")
         if max_data_class not in _CLASSES or not isinstance(artifact_ref, str) or not artifact_ref.startswith("sha256:"):
@@ -299,20 +301,31 @@ class EncryptedArtifactVault:
         payload={"data_class":row["data_class"],"byte_length":row["byte_length"],
             "review_grant_id":review_grant_id,"review_case_id":review_case_id}
         audit_error=None
-        with sqlite3.connect(self.database,timeout=10) as db:
-            db.execute("BEGIN IMMEDIATE")
+        if _connection is not None:
+            # Join the caller's write transaction. Opening a second IMMEDIATE
+            # transaction here deadlocks when a parent operation already owns
+            # the SQLite writer lock; the caller will roll back on audit failure.
             try:
-                self.ledger.append_in_transaction(db,actor_id=agent_id,actor_version="artifact-vault",
+                self.ledger.append_in_transaction(_connection,actor_id=agent_id,actor_version="artifact-vault",
                     domain=department,event_type="artifact.encrypted.read",aggregate_id=digest,
                     correlation_id=digest,payload=payload)
             except Exception as exc:
-                db.execute("""INSERT INTO artifact_audit_outbox
-                    (outbox_id,actor_id,actor_version,domain,event_type,aggregate_id,
-                     correlation_id,payload_json,status,created_at,reconciled_at,last_error)
-                    VALUES(?,?,? ,?,'artifact.encrypted.read',?,?,?,'PENDING',?,NULL,?)""",
-                    (uuid.uuid4().hex,agent_id,"artifact-vault",department,digest,digest,
-                     canonical_json(payload),utc_now(),str(exc)[:500]))
                 audit_error=exc
+        else:
+            with sqlite3.connect(self.database,timeout=10) as db:
+                db.execute("BEGIN IMMEDIATE")
+                try:
+                    self.ledger.append_in_transaction(db,actor_id=agent_id,actor_version="artifact-vault",
+                        domain=department,event_type="artifact.encrypted.read",aggregate_id=digest,
+                        correlation_id=digest,payload=payload)
+                except Exception as exc:
+                    db.execute("""INSERT INTO artifact_audit_outbox
+                        (outbox_id,actor_id,actor_version,domain,event_type,aggregate_id,
+                         correlation_id,payload_json,status,created_at,reconciled_at,last_error)
+                        VALUES(?,?,? ,?,'artifact.encrypted.read',?,?,?,'PENDING',?,NULL,?)""",
+                        (uuid.uuid4().hex,agent_id,"artifact-vault",department,digest,digest,
+                         canonical_json(payload),utc_now(),str(exc)[:500]))
+                    audit_error=exc
         # A read is fail-closed when its audit append fails: retain a durable outbox
         # record, but do not return plaintext until an Owner reconciles the event.
         if audit_error is not None:

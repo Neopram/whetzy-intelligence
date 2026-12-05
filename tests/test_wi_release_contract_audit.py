@@ -68,7 +68,7 @@ class ReleaseContractAuditTests(unittest.TestCase):
             source = source_dir / "mission_control.py"
             source.write_text(
                 'ASSETS = {"style.css": "text/css", "app.js": "text/javascript"}\n'
-                'def do_GET(self):\n    asset = "app.js"\\n',
+                'def do_GET(self):\n    asset = "app.js"\n',
                 encoding="utf-8",
             )
             (ui_dir / "index.html").write_text(

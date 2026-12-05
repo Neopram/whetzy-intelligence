@@ -270,6 +270,8 @@ class AssetRegistry:
                 raise AssetRegistryError("Unknown asset")
             current = row["lifecycle_state"]
             if current not in {"CONNECTED", "HEALTHY", "DEGRADED"}:
+                if actor_id == "system:health-monitor":
+                    raise PermissionError("Health monitor cannot connect or approve assets")
                 raise AssetRegistryError("Health checks require a connected asset")
             target = ("HEALTHY" if success else "DEGRADED")
             if target != current and target not in self.TRANSITIONS[current]:

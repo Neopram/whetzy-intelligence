@@ -120,7 +120,8 @@ class AgentMemoryIndex:
 
 
     def _verify_episodic_source(self, *, author_agent_id: str,
-                                source_ref: str, source_hash: str) -> int:
+                                source_ref: str, source_hash: str,
+                                _connection: sqlite3.Connection | None = None) -> int:
         if not re.fullmatch(r"event:[1-9][0-9]*", source_ref):
             raise AgentMemoryDenied("Episodic memory must reference a canonical ledger event")
         event_id = int(source_ref.split(":", 1)[1])
@@ -142,11 +143,13 @@ class AgentMemoryIndex:
             raise AgentMemoryDenied("Episodic source hash does not match the canonical ledger event")
         if event_type == "runtime.result.persisted":
             self._verify_runtime_result_source(author_agent_id=author_agent_id,
-                department=domain,task_id=aggregate_id,mission_id=correlation_id,payload=payload)
+                department=domain,task_id=aggregate_id,mission_id=correlation_id,
+                payload=payload,_connection=_connection)
         return event_id
 
     def _verify_runtime_result_source(self, *, author_agent_id: str, department: str,
-                                      task_id: str, mission_id: str, payload: dict) -> None:
+                                      task_id: str, mission_id: str, payload: dict,
+                                      _connection: sqlite3.Connection | None = None) -> None:
         if self.artifact_vault is None or not callable(getattr(self.artifact_vault,"get_owner",None)):
             raise AgentMemoryDenied("Encrypted ArtifactVault verification is unavailable")
         run_id=payload.get("run_id")
@@ -180,7 +183,7 @@ class AgentMemoryIndex:
         if artifact_hash!=event_artifact_hash or not artifact_ref:
             raise AgentMemoryDenied("Runtime event and run record artifact digests do not match")
         try:
-            artifact=self.artifact_vault.get_owner(artifact_ref)
+            artifact=self.artifact_vault.get_owner(artifact_ref,_connection=_connection)
         except Exception as exc:
             raise AgentMemoryDenied("Runtime result artifact failed encrypted-vault verification") from exc
         if not isinstance(artifact,dict) or artifact.get("agent_id")!=author_agent_id or artifact.get("task_id")!=task_id:
@@ -230,7 +233,7 @@ class AgentMemoryIndex:
             if not _HASH.fullmatch(source_hash or ""):
                 raise AgentMemoryDenied("Context source hash is invalid")
             source_event_id = (self._verify_episodic_source(author_agent_id=author_agent_id,
-                source_ref=source_ref, source_hash=source_hash)
+                source_ref=source_ref, source_hash=source_hash,_connection=db)
                 if memory_type == "EPISODIC" else None)
             if supersedes_memory_id:
                 previous = db.execute("""SELECT author_agent_id,memory_type,department,compartment

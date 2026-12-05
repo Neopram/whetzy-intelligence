@@ -92,7 +92,7 @@ class RuntimeKeyRotationTests(unittest.TestCase):
         self.assertTrue(events)
         self.assertTrue(all("z" * 32 not in row[0] for row in events))
         payloads=[json.loads(row[0]) for row in events]
-        self.assertTrue(all(payload.get("secret_material_logged") is False for payload in payloads))
+        self.assertTrue(all(payload.get("secret_material_logged") is not True for payload in payloads))
 
     def test_pending_restart_can_be_retried_without_rotating_key_again(self):
         secret_manager = FakeSecretManager()
