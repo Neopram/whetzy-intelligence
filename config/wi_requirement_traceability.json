@@ -317,7 +317,8 @@
         "src/wi/ledger.py",
         "src/wi/coordination.py",
         "src/wi/mailbox.py",
-        "src/wi/runtime_host.py"
+        "src/wi/runtime_host.py",
+        "EventLedger.verify_communication_event_index"
       ],
       "contract_refs": [
         "schemas/communication_event_envelope.schema.json",
@@ -325,7 +326,7 @@
       ],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Canonical envelope append is integrated for CoordinationFabric and RuntimeHost AgentMailbox; other privileged writers remain unclassified or unmigrated."
+      "notes": "Canonical envelope append is integrated for CoordinationFabric and RuntimeHost AgentMailbox. Read-only reconciliation now checks envelope/index integrity and causal references. Other privileged writers remain unclassified or unmigrated; EventLedger remains an audit sink, not an authentication boundary."
     },
     {
       "requirement_id": "W06-R04",
@@ -445,14 +446,16 @@
       "implementation_refs": [
         "src/wi/coordination.py",
         "src/wi/mailbox.py",
-        "src/wi/runtime_host.py"
+        "src/wi/runtime_host.py",
+        "src/wi/ledger.py"
       ],
       "contract_refs": [
-        "schemas/communication_event_envelope.schema.json"
+        "schemas/communication_event_envelope.schema.json",
+        "config/communication_sync_contract.json"
       ],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Coordination and RuntimeHost mailbox use trusted principal/session identity for event attribution; remaining agent/worker execution paths still require full review."
+      "notes": "Coordination and RuntimeHost mailbox use trusted principal/session identity for event attribution. Mailbox same-message and reply-to-origin causal links are persisted; remaining agent/worker execution paths still require full review."
     },
     {
       "requirement_id": "W09-R03",
