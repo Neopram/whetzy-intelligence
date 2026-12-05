@@ -51,7 +51,6 @@ class CouncilGovernance:
             db.execute("""CREATE TABLE IF NOT EXISTS owner_ratifications(
                 challenge_id TEXT PRIMARY KEY, owner_id TEXT NOT NULL,
                 decision TEXT NOT NULL, rationale_ref TEXT NOT NULL, decided_at TEXT NOT NULL)""")
-        self._ensure_permanent_seat()
 
     def _authorize(self, db: sqlite3.Connection, actor_id: str, action: str) -> None:
         if self.authorize is None:
@@ -66,15 +65,22 @@ class CouncilGovernance:
             correlation_id=aggregate_id, payload=payload,
         )
 
-    def _ensure_permanent_seat(self) -> None:
+    def provision_permanent_seats(self, *, actor_id: str) -> None:
+        """Explicitly provision WI's constitutional seats with authorization and audit."""
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            self._authorize(db, actor_id, "governance.provision_permanent_seats")
             for council in COUNCILS:
                 db.execute("""INSERT INTO council_members(council,agent_id,seat_type,voting,active)
                     VALUES(?,?, 'permanent_adviser',1,1)
                     ON CONFLICT(council,agent_id) DO UPDATE SET
                     seat_type='permanent_adviser',voting=1,active=1""",
                     (council, PERMANENT_ADVISER))
+                self._append(db, actor_id=actor_id, domain=council,
+                             event_type="council.permanent_seat_provisioned",
+                             aggregate_id=PERMANENT_ADVISER,
+                             payload={"seat_type": "permanent_adviser", "voting": True,
+                                      "active": True})
 
     def add_member(self, *, council: str, agent_id: str, seat_type: str,
                    voting: bool, actor_id: str) -> None:
