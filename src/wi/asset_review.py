@@ -49,7 +49,9 @@ class ArtifactAuthorIdentity:
 
 
 class ReviewerEligibilityAuthority(Protocol):
-    def resolve_reviewer(self, session_token: str) -> ReviewerIdentity: ...
+    def verify_reviewer_in_transaction(self, session_token: str, *, category: str,
+                                       scope: str,
+                                       _connection: sqlite3.Connection) -> ReviewerIdentity: ...
 
 
 class ArtifactAuthorshipAuthority(Protocol):
