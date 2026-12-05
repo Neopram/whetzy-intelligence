@@ -22,6 +22,9 @@ REQUIRED_METHODS = {
         "provision_permanent_seats", "add_member", "remove_member",
         "propose_director_challenge", "vote", "council_result", "ratify_director",
     },
+    "ChannelGovernanceService": {
+        "list_channels", "register_channel", "approve_configuration", "prepare_listing",
+    },
 }
 
 
@@ -74,13 +77,21 @@ def inventory(root: Path) -> dict[str, Any]:
                 continue
             args = {arg.arg for arg in method.args.args + method.args.kwonlyargs}
             calls = _calls(method)
-            authorized = any(isinstance(call.func, ast.Attribute) and call.func.attr == "_authorize"
+            auth_method = "_owner" if class_name == "ChannelGovernanceService" else "_authorize"
+            token_parameter = "owner_session" if class_name == "ChannelGovernanceService" else "session_token"
+            authorized = any(isinstance(call.func, ast.Attribute) and call.func.attr == auth_method
                              for call in calls)
+            connection_bound = class_name != "ChannelGovernanceService" or any(
+                isinstance(call.func, ast.Attribute) and call.func.attr == "_owner"
+                and any(keyword.arg == "_connection" for keyword in call.keywords)
+                for call in calls
+            )
             findings.append({
                 "control": f"{class_name}.{method_name}",
-                "status": "PASS" if "session_token" in args and authorized else "FAIL",
-                "session_token_parameter": "session_token" in args,
+                "status": "PASS" if token_parameter in args and authorized and connection_bound else "FAIL",
+                "session_parameter": token_parameter in args,
                 "authorization_call": authorized,
+                "transaction_connection_bound": connection_bound,
                 "line": method.lineno,
             })
 
