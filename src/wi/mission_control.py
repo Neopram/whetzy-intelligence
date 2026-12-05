@@ -2932,17 +2932,20 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/agent/business-studio/support/cases":
             header=self.headers.get("Authorization","")
-            if not header.startswith("Bearer "):
+            if not header.startswith("Bearer ") or not header[7:].strip():
                 self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            token=header[7:].strip()
+            try:
+                principal=self.server.verify_principal(token)
+            except PermissionError:
+                self._send(401,"Invalid or expired agent session","text/plain; charset=utf-8"); return
+            if not isinstance(principal,dict) or principal.get("role")!="AGENT":
+                self._send(403,"Verified internal Agent principal required","text/plain; charset=utf-8"); return
             host=getattr(self.server,"runtime_host",None)
             service=host.get("customer_success") if host else None
             if service is None:
                 self._send(503,"Customer Success service is not attached","text/plain; charset=utf-8"); return
             try:
-                token=header[7:]
-                principal=self.server.verify_principal(token)
-                if principal.get("role")!="AGENT":
-                    self._send(403,"Verified internal Agent principal required","text/plain; charset=utf-8"); return
                 length=int(self.headers.get("Content-Length","0"))
                 if not 1<=length<=8000: raise ValueError("Request body size is invalid")
                 payload=json.loads(self.rfile.read(length))
