@@ -624,7 +624,11 @@ class TaskScheduler:
             event_kwargs={"actor_id":owner_id,"actor_version":"owner","domain":task["department"],
                 "event_type":"task.cancelled","aggregate_id":task_id,"correlation_id":task["mission_id"],
                 "payload":{"reason_code":reason_code}},mutate=mutate)
-        return self.get(task_id) | {"event_id": event.event_id}
+        return self.get(task_id) | {
+            "event_id": event.event_id,
+            "automatic_replay": False,
+            "automatic_execution": False,
+        }
 
     def reap_expired(self) -> list[dict[str, Any]]:
         """Recover expired leases; bounded attempts prevent infinite crash loops."""
