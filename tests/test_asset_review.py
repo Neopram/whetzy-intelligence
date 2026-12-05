@@ -171,12 +171,15 @@ class AssetReviewTests(unittest.TestCase):
 
     def test_missing_or_untrusted_authorship_fails_closed(self):
         class MissingAuthor:
+            def __init__(self, database):
+                self.database = database
+
             def resolve_author(self, **kwargs):
                 return None
         service = AssetReviewService(
             self.db, product_lifecycle=FakeLifecycle(self.db), owner_sessions=self.owner_sessions,
             owner_id="FGT", reviewer_authority=FakeReviewerAuthority(self.db),
-            authorship_authority=MissingAuthor(),
+            authorship_authority=MissingAuthor(self.db),
         )
         with self.assertRaises(Exception):
             service.open_case(owner_session="owner-token", version_id="pv-" + "2" * 32,
