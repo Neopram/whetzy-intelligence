@@ -147,7 +147,7 @@ class AssetRegistryTests(unittest.TestCase):
             ("enterprise-operations",), ("service-management", "application-security"),
             True, "C3", ("OPERATIONS", "GLOBAL-SECURITY"),
         )
-        authority = SessionAuthority(b"z" * 32, [broad], database=self.database)
+        authority = SessionAuthority(b"r" * 32, [broad], database=self.database)
         token = authority.issue("system:health-monitor")
         registry = AssetRegistry(
             self.database, owner_id="owner", owner_sessions=self.owner_sessions,
@@ -195,7 +195,7 @@ class AssetRegistryTests(unittest.TestCase):
             "ordinary-agent", "ordinary-v1", ("enterprise-operations",),
             ("service-management",), True, "C2", ("OPERATIONS",),
         )
-        authority = SessionAuthority(b"x" * 32, [other], database=self.database)
+        authority = SessionAuthority(b"r" * 32, [other], database=self.database)
         token = authority.issue("ordinary-agent")
         registry = AssetRegistry(
             self.database, owner_id="owner", owner_sessions=self.owner_sessions,
