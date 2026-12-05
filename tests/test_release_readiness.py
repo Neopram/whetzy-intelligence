@@ -107,7 +107,7 @@ class ReleaseReadinessTests(unittest.TestCase):
                                            "release-manifest-sha256:"+"c"*64]}
         service=ReleaseReadinessService(self.db,product_lifecycle=FakeLifecycle(self.db),
             asset_review=FakeReview(self.db),owner_sessions=FakeOwner(self.db),owner_id="FGT",
-            artifact_store=FakeArtifacts(),governance=WrongBinding())
+            artifact_store=FakeArtifacts(),governance=WrongBinding(self.db))
         with self.assertRaises(PermissionError):
             service.approve(owner_session="owner",version_id="pv-"+"1"*32,
                 review_case_id="ar-1",rights_evidence_refs=["rights:1"],
