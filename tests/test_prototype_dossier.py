@@ -24,11 +24,11 @@ class PrototypeDossierTests(unittest.TestCase):
         )
         self.runtime_sessions = SessionAuthority(b"r" * 32, [principal], database=self.database)
         self.agent_token = self.runtime_sessions.issue("prototype-agent")
-        self.foundry = VentureFoundry(self.database, self.ledger, owner_id="FGT")
+        self.foundry = VentureFoundry(self.database, self.ledger, owner_id="FGT",\n            owner_sessions=self.owner_sessions, runtime_sessions=self.runtime_sessions)
         self.foundry.propose(
             venture_id="venture-prototype-1", title="Isolated prototype",
             problem_statement="Validate a public-data-only prototype",
-            evidence_refs=["evidence:problem"], cost_ceiling_eur=0, created_by="FGT",
+            evidence_refs=["evidence:problem"], cost_ceiling_eur=0, created_by="FGT",\n            agent_token=self.owner_token,
         )
         self.foundry.transition("venture-prototype-1", "EVIDENCE_DOSSIER", actor_id="FGT")
         self.foundry.transition("venture-prototype-1", "VALIDATION_DESIGNED", actor_id="FGT")
@@ -36,7 +36,7 @@ class PrototypeDossierTests(unittest.TestCase):
         self.artifact_sha = "a" * 64
         self.foundry.attach_prototype(
             venture_id="venture-prototype-1", prototype_ref="sha256:" + self.artifact_sha,
-            actor_id="FGT", cost_eur=0,
+            actor_id="FGT", agent_token=self.owner_token, cost_eur=0,
         )
         self.service = PrototypeDossierService(
             self.database, foundry=self.foundry, ledger=self.ledger,
