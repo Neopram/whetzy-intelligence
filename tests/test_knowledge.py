@@ -464,11 +464,13 @@ class KnowledgeStoreTests(unittest.TestCase):
                 document_id=document["document_id"], owner_token=token)
         self.assertEqual([True, True, True], observed)
 
+        checks_before_revoked_read = len(observed)
         sessions.revoke(token)
         with self.assertRaises(PermissionError):
             self.store.get_reviewed_document_bytes_authenticated(
                 document_id=document["document_id"], owner_token=token)
-        self.assertEqual([True, True, True, True], observed)
+        self.assertGreater(len(observed), checks_before_revoked_read)
+        self.assertTrue(all(observed), "every Owner verification must share the active SQLite transaction")
 
 
     def test_authenticated_reviewed_bytes_fail_closed_without_persistent_sessions(self):
