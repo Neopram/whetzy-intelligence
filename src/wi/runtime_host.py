@@ -175,10 +175,12 @@ class RuntimeHostLifecycle:
  def _open_process_session(self):
   """Atomically detect abandoned host sessions and register this process; never replay work."""
   with sqlite3.connect(self.database,timeout=10) as db:
-   db.execute("BEGIN IMMEDIATE")
+   # Persist the schema independently so an audit failure rolls back only the
+   # process registration, not the table needed to inspect the failed startup.
    db.execute("""CREATE TABLE IF NOT EXISTS runtime_host_sessions(
     session_id TEXT PRIMARY KEY,status TEXT NOT NULL,started_at TEXT NOT NULL,
     stopped_at TEXT,interrupted_by TEXT,process_id INTEGER)""")
+   db.execute("BEGIN IMMEDIATE")
    columns={row[1] for row in db.execute("PRAGMA table_info(runtime_host_sessions)")}
    if "process_id" not in columns:db.execute("ALTER TABLE runtime_host_sessions ADD COLUMN process_id INTEGER")
    required={"session_id","status","started_at","stopped_at","interrupted_by","process_id"}
@@ -497,6 +499,8 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  manifest=json.loads((root/"config"/"runtime_principals.json").read_text(encoding="utf-8"))
  entries=manifest.get("principals",[])
  if not isinstance(entries,list):raise RuntimeHostUnavailable("Runtime principals manifest must contain a list")
+ if not any(isinstance(item,dict) and item.get("enabled") is True for item in entries):
+  raise RuntimeHostUnavailable("Runtime host requires at least one explicitly enabled principal")
  department_catalog=json.loads((root/"config"/"departments.json").read_text(encoding="utf-8"))
  department_entries=department_catalog.get("departments",[])
  known_departments={item["id"] for item in department_entries}

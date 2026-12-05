@@ -653,7 +653,7 @@ class RuntimeTests(unittest.TestCase):
                 self.sessions.revoke_session(self.token)
                 return {"ok":True}
         tool=RevokingTool(self.sessions,self.worker)
-        self.runtime.tools["echo"]=ToolDefinition("local:echo","execute","R0","PUBLIC",tool)
+        self.runtime.tools["echo"]=ToolDefinition("local:echo","execute","R0","RESEARCH",tool)
         self.policy.grant_authenticated(grant_id="g-revoke-during-tool",
             agent_id="researcher",mission_id="m1",compartment="PUBLIC",
             resource="local:echo",operation="execute",risk="R0",max_calls=3,
@@ -705,7 +705,7 @@ class RuntimeTests(unittest.TestCase):
                 self.calls+=1
                 raise RuntimeError("simulated adapter interruption")
         failing=FailingTool()
-        self.runtime.tools["echo"]=ToolDefinition("local:echo","execute","R0","PUBLIC",failing)
+        self.runtime.tools["echo"]=ToolDefinition("local:echo","execute","R0","RESEARCH",failing)
         self.policy.grant_authenticated(grant_id="g-fail",agent_id="researcher",mission_id="m1",compartment="PUBLIC",
             resource="local:echo",operation="execute",risk="R0",max_calls=3,
             expires_at="2099-01-01T00:00:00+00:00",owner_token=self.owner_token)
@@ -821,10 +821,10 @@ class RuntimeTests(unittest.TestCase):
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=self.policy,gateway=self.runtime.gateway,
             sessions=self.sessions,model_adapters={},artifacts=self.runtime.artifacts,knowledge_registry=self.knowledge_registry,
-            tools={"echo":ToolDefinition("local:echo","execute","R0","PUBLIC",FakeTool(),budget_units=3)},
+            tools={"echo":ToolDefinition("local:echo","execute","R0","RESEARCH",FakeTool(),budget_units=3)},
             resource_budgets=budgets)
         self.policy.grant_authenticated(grant_id="tool-budget-grant",agent_id="researcher",mission_id="m1",
-            compartment="PUBLIC",resource="local:echo",operation="execute",risk="R0",
+            compartment="RESEARCH",resource="local:echo",operation="execute",risk="R0",
             max_calls=1,expires_at="2099-01-01T00:00:00+00:00",owner_token=self.owner_token)
         result=runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
             input={"x":1},idempotency_key="tool-budget-call-01")
@@ -843,10 +843,10 @@ class RuntimeTests(unittest.TestCase):
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=self.policy,gateway=self.runtime.gateway,
             sessions=self.sessions,model_adapters={},artifacts=self.runtime.artifacts,knowledge_registry=self.knowledge_registry,
-            tools={"echo":ToolDefinition("local:echo","execute","R0","PUBLIC",tool)},
+            tools={"echo":ToolDefinition("local:echo","execute","R0","RESEARCH",tool)},
             resource_budgets=budgets)
         self.policy.grant_authenticated(grant_id="tool-budget-deny-grant",agent_id="researcher",mission_id="m1",
-            compartment="PUBLIC",resource="local:echo",operation="execute",risk="R0",
+            compartment="RESEARCH",resource="local:echo",operation="execute",risk="R0",
             max_calls=1,expires_at="2099-01-01T00:00:00+00:00",owner_token=self.owner_token)
         with self.assertRaises(Exception):
             runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
@@ -910,7 +910,7 @@ class RuntimeTests(unittest.TestCase):
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=policy,gateway=self.runtime.gateway,
             sessions=self.sessions,model_adapters={},artifacts=self.runtime.artifacts,knowledge_registry=self.knowledge_registry,
-            tools={"echo":ToolDefinition("local:echo","execute","R0","PUBLIC",tool)},
+            tools={"echo":ToolDefinition("local:echo","execute","R0","RESEARCH",tool)},
             resource_budgets=budgets)
         with self.assertRaises(RuntimeDenied):
             runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
@@ -1062,9 +1062,9 @@ class RuntimeTests(unittest.TestCase):
                 self.calls+=1
                 return {"ok":True}
         tool=CountingTool()
-        self.runtime.tools["echo"]=ToolDefinition("local:echo","execute","R0","PUBLIC",tool)
+        self.runtime.tools["echo"]=ToolDefinition("local:echo","execute","R0","RESEARCH",tool)
         self.policy.grant_authenticated(grant_id="g-audit-fail",agent_id="researcher",mission_id="m1",
-            compartment="PUBLIC",resource="local:echo",operation="execute",risk="R0",max_calls=3,
+            compartment="RESEARCH",resource="local:echo",operation="execute",risk="R0",max_calls=3,
             expires_at="2099-01-01T00:00:00+00:00",owner_token=self.owner_token)
         original=self.ledger.append_in_transaction
         def fail_completed(db,**kwargs):
