@@ -430,3 +430,8 @@ Remaining: non-decision VentureFoundry stage transitions still accept caller-sup
 - Continued AXIOM-053: `PrototypeDossierService.record_dossier` and `get_dossier` now verify Owner/agent sessions inside the exact active write/read transaction. OwnerSessionAuthority and RuntimeSessionAuthority must share the dossier database; existing department and skill qualification checks remain active.
 - Expanded the focused privileged-service inventory to cover VentureFoundry proposal/validation/prototype writes and PrototypeDossierService read/write operations. Expanded the repository-wide inventory to detect instance-bound session-authority references.
 - Prototype dossier test fixtures now construct VentureFoundry with the shared Owner and Runtime authorities and pass a real signed Owner session for Owner-originated Foundry operations.
+
+
+- Final AXIOM-053 extension: every non-decision VentureFoundry stage transition now requires a transaction-bound signed Runtime agent or Owner session; sensitive decision stages remain Owner-only and require a persisted ratification bound to the exact venture, stage and evidence.
+- `PrototypeDossierService` now performs Owner/agent verification inside the exact dossier read/write transaction and enforces a shared canonical database for both authorities.
+- The focused privileged-service inventory now includes VentureFoundry transitions, PrototypeDossierService reads/writes and AssetRegistry Owner health-check writes.
