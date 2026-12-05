@@ -580,3 +580,16 @@ Superseded status: VentureFoundry non-decision stage transitions now require tra
 - Fixed TaxObligationTests authority doubles to declare their canonical database and require an active transaction; added Owner/reviewer revocation and database-binding regression cases.
 - Filing/payment remain disabled and tax treatment remains UNASSESSED. No tax calculation, determination, filing or payment is introduced.
 - The previous exact-SHA CI run failed in both Python versions with four test-fixture initialization errors. The fixes are committed after that run; current-HEAD CI and all final verification remain pending. No merge or deployment.
+
+
+## Continuation — external provider and marketplace transaction fencing
+
+**Updated:** 2026-12-05  
+**Session record:** `docs/axiom/sessions/AXIOM-067-2026-12-05.md`
+
+- ExternalProviderRegistry now binds Owner and Runtime authorities to its canonical SQLite database; Owner and reviewer sessions are verified inside the consuming transactions. Capability review serializes reviewer verification, provider/capability state checks, review insertion, status transition and immutable event append.
+- MarketplaceJobContracts now requires the Owner authority and provider registry to share one canonical database; draft, approval, listing and cancellation operations verify Owner inside their read/write transactions.
+- MarketplaceDeliverableAssurance now binds both authorities to its canonical database and verifies Owner/reviewer sessions inside submission, review, dispute and listing transactions.
+- Added all three services and protected methods to the CI-invoked privileged-service inventory; test doubles now require active transaction-bound identity verification.
+- Provider activation, marketplace execution, submission acceptance and payments remain disabled. No external calls, work dispatch or payment actions were introduced.
+- A previous workflow failed on a literal escaped newline in the inventory script; that syntax defect has been corrected. CI for the latest exact SHA is pending/in progress. No merge or deployment.
