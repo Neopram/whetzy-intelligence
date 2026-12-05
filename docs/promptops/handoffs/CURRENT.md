@@ -297,3 +297,5 @@ Tests, Ruff, mypy and independent review remain deferred. No merge or deployment
 - Tightened the authorizer itself: it rejects calls outside an active transaction and rejects a connection whose main SQLite file differs from the canonical WI database. The AST inventory now checks both fences.
 
 - Reduced owner-channel audit disclosure: ledger events now store only `subject_sha256` rather than raw subject text; message bodies remain excluded. Regression coverage asserts both strings are absent from canonical event payloads.
+
+- Added rollback regression cases for both OwnerChannel and CouncilGovernance: simulated EventLedger append failure must leave no corresponding domain mutation committed. These tests are authored, not executed.
