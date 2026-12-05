@@ -195,7 +195,11 @@
         "transactional_api",
         "legacy_writer_migration_remaining",
         "runtime_wiring",
-        "local_mirror"
+        "local_mirror",
+        "mailbox_causation",
+        "reconciliation_api",
+        "reconciliation_checks",
+        "reconciliation_mode"
       ],
       "properties": {
         "implementation": {
@@ -245,6 +249,26 @@
         },
         "local_mirror": {
           "const": "agent_message_events remains a local metadata projection; EventLedger receives the canonical envelope in the same transaction"
+        },
+        "mailbox_causation": {
+          "const": "each subsequent event for one message references the preceding agent_message_events.event_id; first event has null causation_id; MESSAGE_RESPONSE_SENT references the latest event of the original message as cross-message cause"
+        },
+        "reconciliation_api": {
+          "const": "EventLedger.verify_communication_event_index"
+        },
+        "reconciliation_checks": {
+          "const": [
+            "envelope_schema_and_content_hash",
+            "ledger_column_agreement",
+            "idempotency_index_coverage",
+            "idempotency_index_content_binding",
+            "orphan_index_rows",
+            "duplicate_envelope_event_ids",
+            "causation_reference_resolution"
+          ]
+        },
+        "reconciliation_mode": {
+          "const": "read_only_report_no_automatic_repair"
         }
       }
     }
