@@ -609,7 +609,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  mailbox=AgentMailbox(database,sessions,encryption_provider=artifact_encryption_provider,owner_id=owner_id,ledger=ledger)
  model_probes={"openrouter_public_catalog":OpenRouterPublicCatalogProbe(),"ollama_local":LocalOllamaProbe()}
  model_evidence_archive=ModelEvidenceArchive(database,ledger,owner_id=owner_id,encryption_provider=artifact_encryption_provider)
- asset_registry=AssetRegistry(database,owner_id=owner_id)
+ asset_registry=AssetRegistry(database,owner_id=owner_id,owner_sessions=owner_sessions)
  commercial_evidence_store=CommercialEvidenceLedger(database,owner_id=owner_id)
  commercial_evidence=(CommercialEvidenceService(commercial_evidence_store,
   owner_sessions=owner_sessions,runtime_sessions=sessions,owner_id=owner_id)
