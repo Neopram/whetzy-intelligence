@@ -62,6 +62,9 @@ REQUIRED_METHODS = {
     "BusinessStudioWorkspace": {
         "snapshot",
     },
+    "FinancialOperationsWorkspace": {
+        "snapshot",
+    },
 }
 
 
@@ -97,6 +100,7 @@ def inventory(root: Path) -> dict[str, Any]:
         "src/wi/customer_success.py": "CustomerSuccessService",
         "src/wi/commercial_workspace.py": "CommercialOpportunityWorkspace",
         "src/wi/business_studio.py": "BusinessStudioWorkspace",
+        "src/wi/financial_operations_workspace.py": "FinancialOperationsWorkspace",
     }
     trees: dict[str, ast.Module] = {}
     errors: list[dict[str, str]] = []
@@ -132,7 +136,7 @@ def inventory(root: Path) -> dict[str, Any]:
                               "AssetDevelopmentEngine", "AssetRegistry", "VentureFoundry",
                               "PrototypeDossierService", "SubscriptionOperations",
                               "CustomerSuccessService", "CommercialOpportunityWorkspace",
-                              "BusinessStudioWorkspace"}
+                              "BusinessStudioWorkspace", "FinancialOperationsWorkspace"}
             reviewer_method = (
                 (class_name == "AssetReviewService" and method_name == "submit_decision")
                 or (class_name == "AQILRiskGovernance" and method_name == "review")
