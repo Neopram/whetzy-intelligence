@@ -49,7 +49,7 @@ class AssetRegistry:
     }
 
     def __init__(self, database: str | Path, *, owner_id: str = "owner",
-                 owner_sessions: Any | None = None):
+                 owner_sessions: Any | None = None, runtime_sessions: Any | None = None):
         raw_database = str(database)
         if raw_database == ":memory:":
             raise ValueError("Asset registry requires a file-backed database")
@@ -58,6 +58,14 @@ class AssetRegistry:
             raise ValueError("owner_id must be non-empty")
         self.owner_id = owner_id
         self.owner_sessions = owner_sessions
+        self.runtime_sessions = runtime_sessions
+        if runtime_sessions is not None:
+            authority_database = getattr(runtime_sessions, "database", None)
+            if (authority_database is None
+                    or Path(authority_database).resolve() != Path(self.database).resolve()):
+                raise ValueError(
+                    "AssetRegistry and RuntimeSessionAuthority must share one canonical SQLite database"
+                )
         if owner_sessions is not None:
             authority_database = getattr(owner_sessions, "database", None)
             if (authority_database is None
@@ -284,14 +292,39 @@ class AssetRegistry:
             )
             return self._get(db, asset_id)
 
+    def _health_monitor(self, token: str, *, _connection: sqlite3.Connection) -> str:
+        if not isinstance(_connection, sqlite3.Connection) or not _connection.in_transaction:
+            raise PermissionError("Health-monitor authorization requires the active asset transaction")
+        if self.runtime_sessions is None:
+            raise PermissionError("A dedicated Runtime SessionAuthority is required for health-monitor writes")
+        if not isinstance(token, str) or not token:
+            raise PermissionError("A signed health-monitor session is required")
+        try:
+            _, principal = self.runtime_sessions.verify(token, _connection=_connection)
+        except Exception as exc:
+            raise PermissionError("Invalid, expired, revoked or unknown health-monitor session") from exc
+        if (not getattr(principal, "enabled", False)
+                or principal.agent_id != "system:health-monitor"
+                or set(principal.departments) != {"enterprise-operations"}
+                or set(principal.skills) != {"service-management"}
+                or principal.clearance_level != "C1"
+                or set(principal.compartments) != {"OPERATIONS"}):
+            raise PermissionError("Health monitor requires its exact least-privilege principal, department, skill and clearance")
+        return principal.agent_id
+
     def record_health_check(
         self, *, actor_id: str, asset_id: str, success: bool, evidence_ref: str,
         detail_code: str, owner_session: str | None = None,
+        monitor_session: str | None = None,
     ) -> dict[str, Any]:
-        if actor_id != self.owner_id:
-            raise PermissionError(
-                "Health-monitor writes are disabled until a dedicated authenticated monitor principal is provisioned"
-            )
+        owner_action = actor_id == self.owner_id
+        monitor_action = actor_id == "system:health-monitor"
+        if owner_action == monitor_action:
+            raise PermissionError("Health checks require exactly one configured Owner or dedicated health-monitor identity")
+        if owner_action and monitor_session is not None:
+            raise PermissionError("Owner health checks cannot carry a monitor session")
+        if monitor_action and owner_session is not None:
+            raise PermissionError("Health-monitor checks cannot carry an Owner session")
         if not isinstance(success, bool):
             raise AssetRegistryError("success must be boolean")
         if not isinstance(evidence_ref, str) or not evidence_ref.strip() or len(evidence_ref) > 500:
@@ -300,9 +333,12 @@ class AssetRegistry:
             raise AssetRegistryError("A bounded health detail code is required")
         with self._connection() as db:
             db.execute("BEGIN IMMEDIATE")
-            identity = self._owner(owner_session or "", _connection=db)
-            if actor_id != identity.owner_id:
-                raise PermissionError("Health-check actor must match the authenticated Owner")
+            if owner_action:
+                identity = self._owner(owner_session or "", _connection=db)
+                if actor_id != identity.owner_id:
+                    raise PermissionError("Health-check actor must match the authenticated Owner")
+            else:
+                self._health_monitor(monitor_session or "", _connection=db)
             row = db.execute(
                 "SELECT lifecycle_state FROM institutional_assets WHERE asset_id=?",
                 (asset_id,),
