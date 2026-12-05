@@ -320,7 +320,11 @@
         "src/wi/runtime_host.py",
         "EventLedger.verify_communication_event_index",
         "src/wi/owner_channel.py",
-        "src/wi/governance.py"
+        "src/wi/governance.py",
+        "src/wi/service_authorization.py",
+        "tests/test_service_authorization.py",
+        "tests/test_owner_channel.py",
+        "tests/test_governance.py"
       ],
       "contract_refs": [
         "schemas/communication_event_envelope.schema.json",
@@ -329,7 +333,7 @@
       ],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "EventLedger remains an audit sink, not an authentication boundary. OwnerChannel and CouncilGovernance now require injected trusted-principal authorizers, deny by default, enforce canonical shared DB and append domain+audit in one transaction. Their production authorizer wiring is NOT complete; these requirements remain in progress."
+      "notes": "EventLedger remains an audit sink, not an authentication boundary. OwnerChannel and CouncilGovernance now require request session tokens, verify OwnerSessionAuthority/Runtime SessionAuthority on the same connection, enforce canonical DB identity, and atomically commit domain+ledger changes. RuntimeHost wiring is present; tests are authored but not executed, external caller migration and integration verification remain open."
     },
     {
       "requirement_id": "W06-R04",
@@ -452,7 +456,9 @@
         "src/wi/runtime_host.py",
         "src/wi/ledger.py",
         "src/wi/owner_channel.py",
-        "src/wi/governance.py"
+        "src/wi/governance.py",
+        "src/wi/service_authorization.py",
+        "tests/test_service_authorization.py"
       ],
       "contract_refs": [
         "schemas/communication_event_envelope.schema.json",
@@ -461,7 +467,7 @@
       ],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "RuntimeHost-backed mailbox/coordination attribution is integrated. OwnerChannel and CouncilGovernance now expose fail-closed authorizer injection and atomic domain+ledger transactions, but no trusted production authorizer is wired into their composition path yet. Full agent/worker execution-path review remains open."
+      "notes": "RuntimeHost now binds OwnerChannel and CouncilGovernance to request-scoped cryptographic OwnerSessionAuthority/Runtime SessionAuthority verification. Actor IDs must match the verified principal; protected methods require session_token. Broader agent/worker execution-path review and integration verification remain open."
     },
     {
       "requirement_id": "W09-R03",
