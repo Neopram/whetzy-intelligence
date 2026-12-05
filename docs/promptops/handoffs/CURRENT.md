@@ -443,7 +443,7 @@ Superseded status: VentureFoundry non-decision stage transitions now require tra
 **Session record:** `docs/axiom/sessions/AXIOM-053-2026-12-05.md`
 
 - AssetRegistry now accepts a dedicated health-monitor session through the existing Runtime SessionAuthority, verified on the same active SQLite transaction as the health-state mutation.
-- The accepted principal is strictly bounded to `system:health-monitor`, `enterprise-operations`, `service-management`, C1, and sole `OPERATIONS` compartment. The monitor can only update health on already connected assets; no registration, approval, connection, or other lifecycle transition is granted.
+- The accepted principal is strictly bounded to `system:health-monitor`, `enterprise-operations`, `service-management`, C2, and sole `OPERATIONS` compartment. The monitor can only update health on already connected assets; no registration, approval, connection, or other lifecycle transition is granted.
 - RuntimeHost injects its existing SessionAuthority into AssetRegistry. Owner health-check writes remain transaction-bound and available.
 - The runtime-principal manifest currently has no enabled principals. Therefore no monitor session can currently be issued; the existing RuntimeHost provisioning gates (registered profile, assigned runtime version, Owner approval reference, clearance and independent skill assessment) remain mandatory. No name-only or unapproved principal was added.
 - AssetRegistry tests now cover successful signed monitor updates, absent/revoked sessions, actor spoofing, over-privileged monitor profiles and attempts to health-check unconnected assets. Tests were authored but not executed.
