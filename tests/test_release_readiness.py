@@ -10,10 +10,15 @@ from wi.release_readiness import ReleaseReadinessService, ReleaseReadinessError
 class FakeOwner:
     def __init__(self, database):
         self.database = str(database)
+        self.transaction_checks = 0
 
-    def verify(self, token):
+    def verify(self, token, *, _connection=None):
         if token != "owner":
             raise PermissionError("bad owner")
+        if _connection is not None:
+            if not _connection.in_transaction:
+                raise PermissionError("Owner verification must share release transaction")
+            self.transaction_checks += 1
         return SimpleNamespace(owner_id="FGT", nonce="n"*32)
 
 
@@ -77,6 +82,12 @@ class ReleaseReadinessTests(unittest.TestCase):
 
     def tearDown(self):
         self.tmp.cleanup()
+
+    def test_owner_session_is_reverified_inside_release_commit_transaction(self):
+        self.service.approve(owner_session="owner",version_id="pv-"+"1"*32,
+            review_case_id="ar-1",rights_evidence_refs=["rights:1"],release_manifest=self.manifest,
+            governance_docket_id="ratified:release-1")
+        self.assertEqual(1, self.service.owner_sessions.transaction_checks)
 
     def test_owner_approval_is_not_publication(self):
         result=self.service.approve(owner_session="owner",version_id="pv-"+"1"*32,
