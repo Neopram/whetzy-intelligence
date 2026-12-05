@@ -77,14 +77,14 @@ class VentureAssetIntakeTests(unittest.TestCase):
             owner_sessions=self.owner_sessions, owner_id="FGT")
         self.foundry.propose(venture_id="v1", title="Tool", problem_statement="Problem",
             evidence_refs=["research:1"], cost_ceiling_eur=0, created_by="agent", agent_token="agent-token")
-        self.foundry.transition("v1", "EVIDENCE_DOSSIER", actor_id="agent")
+        self.foundry.transition("v1", "EVIDENCE_DOSSIER", actor_id="agent", agent_token="agent-token")
         self.foundry.attach_validation(venture_id="v1", validation_plan="Falsifiable test",
             actor_id="agent", agent_token="agent-token", evidence_refs=["research:2"])
-        self.foundry.transition("v1", "VALIDATION_DESIGNED", actor_id="agent")
-        self.foundry.transition("v1", "SANDBOX_PROTOTYPE", actor_id="engineer")
+        self.foundry.transition("v1", "VALIDATION_DESIGNED", actor_id="agent", agent_token="agent-token")
+        self.foundry.transition("v1", "SANDBOX_PROTOTYPE", actor_id="engineer", agent_token="engineer-token")
         self.foundry.attach_prototype(venture_id="v1", prototype_ref="artifact:prototype",
             actor_id="engineer", agent_token="engineer-token", cost_eur=0)
-        self.foundry.transition("v1", "INDEPENDENT_REVIEW", actor_id="auditor")
+        self.foundry.transition("v1", "INDEPENDENT_REVIEW", actor_id="auditor", agent_token="auditor-token")
         self.foundry.transition("v1", "OWNER_DECISION", actor_id="auditor",
             evidence_ref="audit:independent", governance_docket_id="docket-owner",
             owner_token="valid-owner")
