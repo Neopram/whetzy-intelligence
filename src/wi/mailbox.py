@@ -103,6 +103,17 @@ class AgentMailbox:
                 );
                 CREATE INDEX IF NOT EXISTS idx_agent_message_events_message
                   ON agent_message_events(message_id,occurred_at);
+                CREATE TABLE IF NOT EXISTS agent_message_dead_letters (
+                    message_id TEXT PRIMARY KEY REFERENCES agent_messages(message_id),
+                    sender_id TEXT NOT NULL,
+                    recipient_id TEXT NOT NULL,
+                    reason_code TEXT NOT NULL,
+                    delivery_attempts INTEGER NOT NULL CHECK(delivery_attempts > 0),
+                    payload_sha256 TEXT NOT NULL,
+                    dead_lettered_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_agent_message_dead_letters_recipient
+                  ON agent_message_dead_letters(recipient_id,dead_lettered_at);
                 CREATE TRIGGER IF NOT EXISTS prevent_agent_message_payload_update
                 BEFORE UPDATE ON agent_messages
                 WHEN OLD.sender_id IS NOT NEW.sender_id
@@ -437,7 +448,7 @@ class AgentMailbox:
         now = _utc_now()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            row = db.execute("""SELECT recipient_id,status,claim_count,claim_generation,expires_at,lease_until
+            row = db.execute("""SELECT sender_id,recipient_id,status,claim_count,claim_generation,expires_at,lease_until,payload_sha256
                 FROM agent_messages WHERE message_id=?""", (message_id,)).fetchone()
             if row is None or row["recipient_id"] != recipient.agent_id:
                 raise RuntimeDenied("Only the addressed recipient can defer this message")
@@ -445,18 +456,36 @@ class AgentMailbox:
                 raise MailboxError("Only a claimed message can be deferred")
             if row["claim_generation"] != claim_generation or not row["lease_until"] or row["lease_until"] <= _iso(now):
                 raise MailboxError("Mailbox claim is stale or its lease has expired")
-            if row["expires_at"] <= _iso(now) or row["claim_count"] >= self.max_delivery_attempts:
+            if row["expires_at"] <= _iso(now):
                 db.execute("UPDATE agent_messages SET status='EXPIRED',lease_until=NULL WHERE message_id=?",
                            (message_id,))
-                event = "MESSAGE_RETRY_LIMIT_EXCEEDED" if row["claim_count"] >= self.max_delivery_attempts else "MESSAGE_EXPIRED"
                 self._record_event(db, message_id=message_id, actor_id=recipient.agent_id,
-                                   event_type=event, payload={"reason_code": reason_code,
-                                                              "claim_count": row["claim_count"]})
-                return {"message_id": message_id,
-                        "status": "DEAD_LETTERED" if event == "MESSAGE_RETRY_LIMIT_EXCEEDED" else "EXPIRED",
-                        "claim_count": row["claim_count"]}
-            delay = min(self.retry_max_backoff_seconds,
-                        self.retry_base_backoff_seconds * (2 ** max(0, row["claim_count"] - 1)))
+                                   event_type="MESSAGE_EXPIRED",
+                                   payload={"reason_code": reason_code, "claim_count": row["claim_count"]})
+                return {"message_id": message_id, "status": "EXPIRED",
+                        "message_status": "EXPIRED", "claim_count": row["claim_count"]}
+            if row["claim_count"] >= self.max_delivery_attempts:
+                dead_lettered_at = _iso(now)
+                db.execute("UPDATE agent_messages SET status='EXPIRED',lease_until=NULL WHERE message_id=?",
+                           (message_id,))
+                db.execute("""INSERT INTO agent_message_dead_letters
+                    (message_id,sender_id,recipient_id,reason_code,delivery_attempts,payload_sha256,dead_lettered_at)
+                    VALUES(?,?,?,?,?,?,?) ON CONFLICT(message_id) DO NOTHING""",
+                    (message_id,row["sender_id"],recipient.agent_id,reason_code,
+                     row["claim_count"],row["payload_sha256"],dead_lettered_at))
+                self._record_event(db, message_id=message_id, actor_id=recipient.agent_id,
+                                   event_type="MESSAGE_DEAD_LETTERED",
+                                   payload={"reason_code": reason_code,
+                                            "claim_count": row["claim_count"],
+                                            "dead_lettered_at": dead_lettered_at})
+                return {"message_id": message_id, "status": "DEAD_LETTERED",
+                        "message_status": "EXPIRED", "claim_count": row["claim_count"],
+                        "dead_lettered_at": dead_lettered_at}
+            exponential = self.retry_base_backoff_seconds * (2 ** max(0, row["claim_count"] - 1))
+            jitter_material = f"wi-mailbox-retry:{message_id}:{row['claim_count']}".encode("utf-8")
+            jitter_fraction = int.from_bytes(hashlib.sha256(jitter_material).digest()[:8], "big") / (2 ** 64)
+            jitter_multiplier = 0.5 + jitter_fraction
+            delay = min(self.retry_max_backoff_seconds, max(1, int(exponential * jitter_multiplier)))
             retry_at = now + timedelta(seconds=delay)
             if _iso(retry_at) >= row["expires_at"]:
                 db.execute("UPDATE agent_messages SET status='EXPIRED',lease_until=NULL WHERE message_id=?",
@@ -473,7 +502,8 @@ class AgentMailbox:
                                event_type="MESSAGE_RETRY_SCHEDULED",
                                payload={"reason_code": reason_code, "claim_count": row["claim_count"],
                                         "claim_generation": claim_generation + 1,
-                                        "retry_at": _iso(retry_at), "backoff_seconds": delay})
+                                        "retry_at": _iso(retry_at), "backoff_seconds": delay,
+                                        "backoff_strategy": "exponential_backoff_with_deterministic_jitter"})
             return {"message_id": message_id, "status": "RETRY_SCHEDULED",
                     "claim_count": row["claim_count"], "retry_at": _iso(retry_at),
                     "backoff_seconds": delay}
