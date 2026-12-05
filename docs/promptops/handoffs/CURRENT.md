@@ -548,3 +548,12 @@ Superseded status: VentureFoundry non-decision stage transitions now require tra
 - AccountingPeriodCloseService now verifies Owner and reviewer sessions inside the exact read/write transactions and enforces a shared canonical database for its authorities and accounting services.
 - Close preparation computes the integrity snapshot and inserts the package/event in one transaction. Final approval locks the period, recomputes and compares the snapshot, closes the package and appends its event in one transaction; failed revalidation rolls the lock back rather than reopening it in a second transaction.
 - DoubleEntryBook.verify now supports a caller-owned transaction. Period-close operations are included in the CI-invoked privileged-service inventory; revocation and rollback tests were authored but not executed.
+
+
+## Continuation — accounting document evidence fencing
+
+**Updated:** 2026-12-05  
+**Session record:** `docs/axiom/sessions/AXIOM-064-2026-12-05.md`
+
+- AccountingDocumentRegistry now verifies Owner and reviewer sessions inside the exact transactions for source recording, review, bookkeeping approval and payment-evidence recording; both authorities must share the canonical database.
+- Document and payment-evidence listings now share one Owner-authorized read snapshot. Added the service to the CI-invoked privileged-service inventory and added revocation/database-binding regression tests; not manually executed.
