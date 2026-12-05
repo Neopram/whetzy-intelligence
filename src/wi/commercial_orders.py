@@ -43,9 +43,10 @@ class CommercialOrderService:
 
     def __init__(self, database: str | Path, *, payment_verifier: PaymentEventVerifier | None = None,
                  owner_sessions: Any = None, owner_id: str = "FGT"):
-        self.database = str(Path(database).resolve())
-        if self.database == ":memory:":
+        raw_database = str(database)
+        if raw_database == ":memory:":
             raise ValueError("CommercialOrderService requires a file-backed SQLite database")
+        self.database = str(Path(raw_database).resolve())
         self.payment_verifier = payment_verifier
         if owner_sessions is not None:
             authority_database=getattr(owner_sessions,"database",None)
