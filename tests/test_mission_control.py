@@ -300,7 +300,9 @@ class MissionControlHttpTests(unittest.TestCase):
         self.reflections = ReflectionJournal(self.database,missions=self.missions,
             artifact_vault=self.artifact_vault,runtime_sessions=self.agent_sessions,
             owner_sessions=self.memory_owner_sessions,ledger=self.ledger)
-        self.venture_foundry = VentureFoundry(self.database,self.ledger,owner_id='FGT')
+        self.venture_foundry = VentureFoundry(self.database,self.ledger,owner_id='FGT',
+            owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,
+            governance=self.institutional_governance)
         self.asset_registry = AssetRegistry(self.database,owner_id='FGT',owner_sessions=self.memory_owner_sessions)
         self.asset_registry.register(actor_id='FGT',owner_session=self.memory_owner_token,
             asset_id='asset-studio-test',asset_type='PRODUCT',
