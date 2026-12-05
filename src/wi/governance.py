@@ -71,6 +71,10 @@ class CouncilGovernance:
             db.execute("BEGIN IMMEDIATE")
             self._authorize(db, actor_id, "governance.provision_permanent_seats", session_token)
             for council in COUNCILS:
+                current = db.execute("""SELECT seat_type,voting,active FROM council_members
+                    WHERE council=? AND agent_id=?""", (council, PERMANENT_ADVISER)).fetchone()
+                if current == ("permanent_adviser", 1, 1):
+                    continue
                 db.execute("""INSERT INTO council_members(council,agent_id,seat_type,voting,active)
                     VALUES(?,?, 'permanent_adviser',1,1)
                     ON CONFLICT(council,agent_id) DO UPDATE SET
