@@ -83,9 +83,12 @@ class AssetReviewService:
             raise AssetReviewUnavailable("Trusted reviewer and artifact-authorship authorities are required")
         if not isinstance(owner_id, str) or not owner_id.strip():
             raise ValueError("owner_id is required")
-        self.database = str(database)
+        self.database = str(Path(database).resolve())
         if self.database == ":memory:":
             raise ValueError("Asset review requires a file-backed database")
+        authority_database = getattr(owner_sessions, "database", None)
+        if authority_database is None or Path(authority_database).resolve() != Path(self.database).resolve():
+            raise ValueError("AssetReviewService and OwnerSessionAuthority must share one canonical SQLite database")
         self.product_lifecycle = product_lifecycle
         self.owner_sessions = owner_sessions
         self.owner_id = owner_id
@@ -173,12 +176,15 @@ class AssetReviewService:
         finally:
             db.close()
 
-    def _owner(self, token: str) -> None:
+    def _owner(self, token: str, *, _connection: sqlite3.Connection) -> Any:
         if self.owner_sessions is None:
             raise AssetReviewUnavailable("Owner session authority is unavailable")
-        identity = self.owner_sessions.verify(token)
+        if not isinstance(_connection, sqlite3.Connection) or not _connection.in_transaction:
+            raise PermissionError("Asset review Owner authorization requires the active caller transaction")
+        identity = self.owner_sessions.verify(token, _connection=_connection)
         if getattr(identity, "owner_id", None) != self.owner_id:
-            raise PermissionError("Only the configured authenticated Owner may open review cases")
+            raise PermissionError("Only the configured authenticated Owner may access review cases")
+        return identity
 
     @staticmethod
     def _text(value: Any, field: str, maximum: int = 1000) -> str:
@@ -197,7 +203,6 @@ class AssetReviewService:
 
     def open_case(self, *, owner_session: str, version_id: str,
                   opening_evidence_refs: list[str]) -> dict[str, Any]:
-        self._owner(owner_session)
         if not isinstance(version_id, str) or not self.VERSION_ID_RE.fullmatch(version_id):
             raise AssetReviewError("Invalid product version ID")
         version = self.product_lifecycle.get_version(owner_session=owner_session, version_id=version_id)
@@ -223,6 +228,9 @@ class AssetReviewService:
             "opening_evidence_refs": opening_refs, "status": "PENDING_REVIEW",
         }
         with self._connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            identity = self._owner(owner_session, _connection=db)
+            payload["owner_session_nonce"] = identity.nonce
             db.execute("""INSERT INTO asset_review_cases
                 (case_id,asset_id,version_id,product_version,artifact_ref,artifact_sha256,
                  author_id,authorship_evidence_json,source_metadata_sha256,opening_evidence_json,
@@ -310,8 +318,9 @@ class AssetReviewService:
         return {**payload, "created_at": created, "case_status": status}
 
     def get_case(self, *, owner_session: str, case_id: str) -> dict[str, Any]:
-        self._owner(owner_session)
         with self._connection() as db:
+            db.execute("BEGIN")
+            self._owner(owner_session, _connection=db)
             case = db.execute("SELECT * FROM asset_review_cases WHERE case_id=?", (case_id,)).fetchone()
             if case is None:
                 raise AssetReviewError("Unknown review case")
