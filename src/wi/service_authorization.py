@@ -7,7 +7,8 @@ never treated as credentials.
 from __future__ import annotations
 
 import sqlite3
-from typing import Callable, Any
+from pathlib import Path
+from typing import Callable
 
 from .owner_auth import OwnerSessionAuthority
 from .runtime import SessionAuthority
@@ -34,11 +35,15 @@ READ_ACTIONS = frozenset({"governance.council_result"})
 
 def build_service_authorizer(
     *, owner_sessions: OwnerSessionAuthority | None,
-    runtime_sessions: SessionAuthority | None, owner_id: str,
+    runtime_sessions: SessionAuthority | None, owner_id: str, database: str,
 ) -> Callable[[sqlite3.Connection, str, str, str], None]:
     """Build a deny-by-default authorizer for per-request owner/agent session tokens."""
     if not isinstance(owner_id, str) or not owner_id.strip():
         raise ValueError("owner_id is required")
+    canonical_database = Path(database).resolve()
+    for authority in (owner_sessions, runtime_sessions):
+        if authority is not None and Path(authority.database).resolve() != canonical_database:
+            raise ValueError("Session authority must share the privileged services canonical database")
 
     def authorize(db: sqlite3.Connection, actor_id: str, action: str,
                   session_token: str) -> None:
