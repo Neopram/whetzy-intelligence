@@ -308,7 +308,7 @@
               "const": "deny"
             },
             "production_authorizer_wired": {
-              "const": false
+              "const": true
             },
             "session_record": {
               "const": "AXIOM-042"
@@ -340,7 +340,7 @@
               "const": "deny"
             },
             "production_authorizer_wired": {
-              "const": false
+              "const": true
             },
             "session_record": {
               "const": "AXIOM-043"
