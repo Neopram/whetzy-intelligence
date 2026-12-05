@@ -598,7 +598,11 @@ class TaskScheduler:
                                "TERMINAL_FAILURE" if next_status=="FAILED" else "OWNER_RECONCILIATION_REQUIRED"}},
             mutate=mutate, extra_event_kwargs=runtime_failure_event,
             additional_event_kwargs=additional_event_kwargs)
-        return self.get(task_id) | {"event_id": event.event_id}
+        return self.get(task_id) | {
+            "event_id": event.event_id,
+            "automatic_replay": False,
+            "automatic_execution": False,
+        }
 
     def cancel(self, *, task_id: str, owner_id: str, reason_code: str) -> dict[str, Any]:
         """Allow only the configured owner to cancel a queued or running task."""
@@ -720,7 +724,10 @@ class TaskScheduler:
                 (task_id,)).fetchone()
             if prior and prior[0] == task["attempt_count"]:
                 if prior[1] == decision and prior[2] == uncertain_side_effects_disposition and prior[3] == evidence_json:
-                    return self.get(task_id)
+                    return self.get(task_id) | {
+                        "automatic_replay": False,
+                        "automatic_execution": False,
+                    }
                 raise ValueError("Expired-lease reconciliation is immutable once recorded")
             if task["status"] != "BLOCKED_RECONCILIATION":
                 raise ValueError("Task is not blocked for reconciliation")
