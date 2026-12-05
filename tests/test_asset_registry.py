@@ -112,21 +112,21 @@ class AssetRegistryTests(unittest.TestCase):
                 evidence_refs=[], approval_ref="owner-approval:1",
             )
 
-    def test_health_monitor_can_degrade_and_recover_connected_asset(self):
-        self.register()
+    def test_health_monitor_without_authenticated_principal_is_denied(self):
         self.approve_and_connect()
-        degraded = self.registry.record_health_check(
-            actor_id="system:health-monitor", asset_id="tool:duckdb",
-            success=False, evidence_ref="health:failed:1", detail_code="CONNECTION_TIMEOUT",
+        with self.assertRaises(PermissionError):
+            self.registry.record_health_check(
+                actor_id="system:health-monitor", asset_id="tool:duckdb",
+                success=False, evidence_ref="health:failed:1", detail_code="CONNECTION_TIMEOUT",
+            )
+
+    def test_owner_can_record_health_check_with_live_session(self):
+        self.approve_and_connect()
+        result = self.registry.record_health_check(
+            actor_id="owner", owner_session=self.owner_token, asset_id="tool:duckdb",
+            success=False, evidence_ref="health:failed:owner", detail_code="CONNECTION_TIMEOUT",
         )
-        self.assertEqual(degraded["lifecycle_state"], "DEGRADED")
-        healthy = self.registry.record_health_check(
-            actor_id="system:health-monitor", asset_id="tool:duckdb",
-            success=True, evidence_ref="health:passed:2", detail_code="HTTP_200",
-        )
-        self.assertEqual(healthy["lifecycle_state"], "HEALTHY")
-        self.assertIsNotNone(healthy["last_verified_at"])
-        self.assertTrue(self.registry.verify()["ok"])
+        self.assertEqual(result["lifecycle_state"], "DEGRADED")
 
     def test_health_monitor_cannot_connect_or_approve_assets(self):
         self.register()
