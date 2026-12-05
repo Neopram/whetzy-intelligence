@@ -24,6 +24,9 @@ class FakeOwnerSessions:
 
 
 class FakeLifecycle:
+    def __init__(self, database):
+        self.database = database
+
     def get_version(self, *, owner_session, version_id):
         if owner_session != "owner-token":
             raise PermissionError("invalid owner")
@@ -53,6 +56,9 @@ class FakeReviewerAuthority:
 
 
 class FakeAuthorshipAuthority:
+    def __init__(self, database):
+        self.database = database
+
     def resolve_author(self, **kwargs):
         return ArtifactAuthorIdentity("author-1", ("git-provenance:abc123",), True)
 
@@ -63,10 +69,10 @@ class AssetReviewTests(unittest.TestCase):
         self.db = str(Path(self.tmp.name) / "wi.sqlite")
         self.owner_sessions = FakeOwnerSessions(self.db)
         self.service = AssetReviewService(
-            self.db, product_lifecycle=FakeLifecycle(),
+            self.db, product_lifecycle=FakeLifecycle(self.db),
             owner_sessions=self.owner_sessions, owner_id="FGT",
             reviewer_authority=FakeReviewerAuthority(self.db),
-            authorship_authority=FakeAuthorshipAuthority(),
+            authorship_authority=FakeAuthorshipAuthority(self.db),
         )
         self.case = self.service.open_case(
             owner_session="owner-token", version_id="pv-" + "1" * 32,
@@ -102,10 +108,10 @@ class AssetReviewTests(unittest.TestCase):
         other = str(Path(self.tmp.name) / "other.sqlite")
         with self.assertRaisesRegex(ValueError, "share one canonical SQLite database"):
             AssetReviewService(
-                self.db, product_lifecycle=FakeLifecycle(),
+                self.db, product_lifecycle=FakeLifecycle(self.db),
                 owner_sessions=FakeOwnerSessions(other), owner_id="FGT",
                 reviewer_authority=FakeReviewerAuthority(self.db),
-                authorship_authority=FakeAuthorshipAuthority(),
+                authorship_authority=FakeAuthorshipAuthority(self.db),
             )
 
     def test_reviewer_session_and_grant_are_verified_inside_decision_transaction(self):
@@ -116,10 +122,10 @@ class AssetReviewTests(unittest.TestCase):
         other = str(Path(self.tmp.name) / "other-reviewers.sqlite")
         with self.assertRaisesRegex(ValueError, "ReviewerEligibilityAuthority must share"):
             AssetReviewService(
-                self.db, product_lifecycle=FakeLifecycle(),
+                self.db, product_lifecycle=FakeLifecycle(self.db),
                 owner_sessions=self.owner_sessions, owner_id="FGT",
                 reviewer_authority=FakeReviewerAuthority(other),
-                authorship_authority=FakeAuthorshipAuthority(),
+                authorship_authority=FakeAuthorshipAuthority(self.db),
             )
 
     def test_revoked_reviewer_grant_is_rejected_inside_decision_transaction(self):
@@ -151,7 +157,7 @@ class AssetReviewTests(unittest.TestCase):
             def resolve_author(self, **kwargs):
                 return None
         service = AssetReviewService(
-            self.db, product_lifecycle=FakeLifecycle(), owner_sessions=self.owner_sessions,
+            self.db, product_lifecycle=FakeLifecycle(self.db), owner_sessions=self.owner_sessions,
             owner_id="FGT", reviewer_authority=FakeReviewerAuthority(self.db),
             authorship_authority=MissingAuthor(),
         )
