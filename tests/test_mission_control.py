@@ -111,7 +111,9 @@ class HttpProcessManager:
         self.calls=0
     def status(self, *, timeout_seconds=10):
         self.calls+=1
-        return {"available":True,"manager":"test","state":"STOPPED","main_pid":None}
+        return {"available":True,"manager":"test","state":"STOPPED","main_pid":1234,
+                "access_token":"must-not-leak","environment":{"SECRET":"must-not-leak"},
+                "checks":{"database":True}}
 
 
 class HttpMailboxCipher:
@@ -2389,6 +2391,10 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertTrue(payload["read_only"])
         self.assertFalse(payload["service_control_commands_issued"])
         self.assertEqual(payload["process_manager"]["state"],"STOPPED")
+        self.assertNotIn("access_token",payload["process_manager"])
+        self.assertNotIn("environment",payload["process_manager"])
+        self.assertNotIn("checks",payload["process_manager"])
+        self.assertNotIn("main_pid",payload["process_manager"])
         self.assertEqual(manager.calls,1)
 
     def test_owner_retention_preview_endpoint_is_read_only_and_authenticated(self):
