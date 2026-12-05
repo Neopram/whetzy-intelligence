@@ -68,13 +68,21 @@ def audit(root: Path, *, require_all: bool) -> dict[str, Any]:
     for instance_path in config_paths:
         if instance_path.name.endswith(".schema.json"):
             continue
+        relative = instance_path.relative_to(root).as_posix()
+        try:
+            instance = _load(instance_path)
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            errors.append(
+                f"{relative}: invalid JSON: {type(exc).__name__}: {exc}"
+            )
+            continue
+
         schema_path = instance_path.with_name(instance_path.stem + ".schema.json").resolve()
         schema = schemas.get(schema_path)
         if schema is None:
-            unpaired.append(instance_path.relative_to(root).as_posix())
+            unpaired.append(relative)
             continue
         try:
-            instance = _load(instance_path)
             validator_type = validator_for(schema)
             resolver = RefResolver(
                 base_uri=schema_path.as_uri(),
@@ -87,14 +95,17 @@ def audit(root: Path, *, require_all: bool) -> dict[str, Any]:
             )
             for error in sorted(validator.iter_errors(instance),
                                 key=lambda item: (list(map(str, item.absolute_path)), item.message)):
-                location = "/".join(str(part) for part in error.absolute_path) or "$"
+                pointer = "/" + "/".join(
+                    str(part).replace("~", "~0").replace("/", "~1")
+                    for part in error.absolute_path
+                ) if error.absolute_path else ""
                 errors.append(
-                    f"{instance_path.relative_to(root).as_posix()}#{location}: {error.message}"
+                    f"{relative}#{pointer}: {error.message}"
                 )
             instance_count += 1
         except Exception as exc:
             errors.append(
-                f"{instance_path.relative_to(root).as_posix()}: validation error: {type(exc).__name__}: {exc}"
+                f"{relative}: validation error: {type(exc).__name__}: {exc}"
             )
 
     if unpaired:
