@@ -167,11 +167,10 @@ class WorkerSupervisor:
  def stop(self)->None:
   # Serialize stop with task-claiming: claimed calls are in-flight; queued calls skip.
   with self._lock:
+   # Before the runner starts, preserve STOP_REQUESTED as a pending terminal
+   # command. The first synchronous run-loop entry acknowledges it without
+   # claiming work; a background start remains prohibited by the stop event.
    self._stop.set()
-   if not self._background_started and not self._started:
-    self._finished=True
-    for agent in self.workers:self._status[agent]="STOPPED"
-    self._finished_event.set();self._started_event.set()
  def wait_stopped(self,*,timeout_seconds:float=30.0)->bool:
   if isinstance(timeout_seconds,bool) or not isinstance(timeout_seconds,(int,float)) or not 0<=timeout_seconds<=300:
    raise ValueError("timeout_seconds must be between 0 and 300")
@@ -236,7 +235,7 @@ class WorkerSupervisor:
    raise ValueError("max_tasks_per_agent must be a positive integer")
   self._register_with_lifecycle()
   with self._lock:
-   if self._started or self._finished or self._stop.is_set():
+   if self._started or self._finished:
     raise RuntimeError("WorkerSupervisor instances are single-use; construct a new instance to restart")
    self._started=True
    self._started_event.set()

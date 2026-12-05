@@ -34,7 +34,12 @@ class AccountingDocumentRegistry:
 
  def __init__(self,database:str|Path,*,owner_sessions:Any,runtime_sessions:Any,owner_id:str="FGT"):
   if owner_sessions is None or runtime_sessions is None or owner_id!="FGT": raise ValueError("FGT Owner and runtime authorities required")
-  self.database=str(database);self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions;self.owner_id=owner_id
+  self.database=str(Path(database).resolve())
+  for label,authority in (("OwnerSessionAuthority",owner_sessions),("RuntimeSessionAuthority",runtime_sessions)):
+   authority_database=getattr(authority,"database",None)
+   if authority_database is None or Path(authority_database).resolve()!=Path(self.database).resolve():
+    raise ValueError(f"AccountingDocumentRegistry and {label} must share one canonical SQLite database")
+  self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions;self.owner_id=owner_id
   Path(self.database).parent.mkdir(parents=True,exist_ok=True)
   with self._connect() as db:
    db.executescript("""BEGIN IMMEDIATE;
@@ -80,11 +85,21 @@ class AccountingDocumentRegistry:
    CREATE TRIGGER IF NOT EXISTS accounting_document_events_no_delete
    BEFORE DELETE ON accounting_document_events BEGIN SELECT RAISE(ABORT,'document events immutable'); END;
    """)
- def _owner(self,token):
-  ident=self.owner_sessions.verify(token)
+ def _owner(self,token,*,_connection:sqlite3.Connection):
+  if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
+   raise PermissionError("Accounting document Owner authorization requires the consuming transaction")
+  ident=self.owner_sessions.verify(token,_connection=_connection)
   if getattr(ident,"owner_id",None)!=self.owner_id: raise PermissionError("FGT Owner authorization required")
+ def _reviewer(self,token,*,_connection:sqlite3.Connection):
+  if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
+   raise PermissionError("Accounting document reviewer authorization requires the consuming transaction")
+  try: _,principal=self.runtime_sessions.verify(token,_connection=_connection)
+  except Exception as exc: raise PermissionError("Verified accounting reviewer session required") from exc
+  reviewer=getattr(principal,"agent_id",None);departments=set(getattr(principal,"departments",()) or ())
+  if not isinstance(reviewer,str) or not reviewer or not departments.intersection(self.REVIEW_DEPARTMENTS):
+   raise PermissionError("Qualified accounting/finance/audit reviewer required")
+  return reviewer
  def record_document(self,*,owner_session,entity_key,document_type,counterparty_ref_hash,document_reference,document_date,due_date,currency,source_stated_gross_minor,source_stated_tax_minor,expense_category,source_evidence_ref,source_document_sha256):
-  self._owner(owner_session)
   if entity_key!="WI_OPERATING": raise AccountingDocumentError("Only WI_OPERATING documents may enter this register; Whetzy and Founder-personal records are excluded")
   if not isinstance(document_type,str) or document_type not in self.TYPES: raise AccountingDocumentError("Unsupported document type")
   counterparty=_hash(counterparty_ref_hash,"Counterparty pseudonym")
@@ -102,6 +117,7 @@ class AccountingDocumentRegistry:
   did="fin-doc-"+uuid.uuid4().hex;now=_now()
   with self._connect() as db:
    db.execute("BEGIN IMMEDIATE")
+   self._owner(owner_session,_connection=db)
    db.execute("""INSERT INTO accounting_documents VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
     (did,entity_key,document_type,counterparty,reference,issued,due,currency.upper(),gross,tax,
      expense_category,evidence,digest,"UNASSESSED","UNASSESSED","RECORDED_UNCLASSIFIED",now,now))
@@ -111,10 +127,6 @@ class AccountingDocumentRegistry:
   return {"document_id":did,"status":"RECORDED_UNCLASSIFIED","tax_treatment":"UNASSESSED",
    "accounting_treatment":"UNASSESSED","journal_posted":False,"payment":"DISABLED","invoice_issued_or_sent":False}
  def review_document(self,*,agent_token,document_id,decision,rationale,evidence_ref,conflict_of_interest,conflict_declaration_ref):
-  try: _,principal=self.runtime_sessions.verify(agent_token)
-  except Exception as exc: raise PermissionError("Verified accounting reviewer session required") from exc
-  reviewer=getattr(principal,"agent_id",None);departments=set(getattr(principal,"departments",()) or ())
-  if not isinstance(reviewer,str) or not reviewer or not departments.intersection(self.REVIEW_DEPARTMENTS): raise PermissionError("Qualified accounting/finance/audit reviewer required")
   if not isinstance(decision,str) or decision not in {"REVIEW_SOURCE","REJECT_SOURCE"}: raise AccountingDocumentError("Unsupported document review decision")
   if not isinstance(conflict_of_interest,bool): raise AccountingDocumentError("Conflict declaration must be boolean")
   conflict_ref=_ref(conflict_declaration_ref,"Conflict declaration")
@@ -122,6 +134,7 @@ class AccountingDocumentRegistry:
   rationale=_ref(rationale,"Review rationale",1000);evidence=_ref(evidence_ref,"Review evidence");now=_now()
   with self._connect() as db:
    db.execute("BEGIN IMMEDIATE")
+   reviewer=self._reviewer(agent_token,_connection=db)
    row=db.execute("SELECT status FROM accounting_documents WHERE document_id=?",(document_id,)).fetchone()
    if not row or row[0]!="RECORDED_UNCLASSIFIED": raise AccountingDocumentError("Only unclassified documents may be reviewed")
    db.execute("INSERT INTO accounting_document_reviews VALUES(?,?,?,?,?,?,?,?,?)",
@@ -133,9 +146,10 @@ class AccountingDocumentRegistry:
      json.dumps({"decision":decision,"status":status,"conflict_of_interest":conflict_of_interest},sort_keys=True),now))
   return {"document_id":document_id,"status":status,"journal_posted":False}
  def approve_for_bookkeeping(self,*,owner_session,document_id,approval_evidence_ref):
-  self._owner(owner_session);evidence=_ref(approval_evidence_ref,"FGT approval evidence");now=_now()
+  evidence=_ref(approval_evidence_ref,"FGT approval evidence");now=_now()
   with self._connect() as db:
    db.execute("BEGIN IMMEDIATE")
+   self._owner(owner_session,_connection=db)
    row=db.execute("SELECT status FROM accounting_documents WHERE document_id=?",(document_id,)).fetchone()
    if not row or row[0]!="REVIEWED_NOT_FGT_APPROVED": raise AccountingDocumentError("Independent positive review required")
    db.execute("UPDATE accounting_documents SET status='APPROVED_FOR_INTERNAL_BOOKKEEPING_NOT_POSTED',updated_at=? WHERE document_id=?",(now,document_id))
@@ -145,7 +159,6 @@ class AccountingDocumentRegistry:
   return {"document_id":document_id,"status":"APPROVED_FOR_INTERNAL_BOOKKEEPING_NOT_POSTED","journal_posted":False,"tax_treatment":"UNASSESSED","payment":"DISABLED"}
  def record_payment_evidence(self,*,owner_session,document_id,payment_direction,payment_date,currency,
                             amount_minor,source_evidence_ref,source_document_sha256,idempotency_key):
-  self._owner(owner_session)
   if payment_direction not in {"SUPPLIER_PAYMENT","CUSTOMER_RECEIPT"}: raise AccountingDocumentError("Unsupported payment evidence direction")
   paid_on=_date(payment_date,"Payment evidence date");curr=_ref(currency,"Currency",3).upper()
   if not re.fullmatch(r"[A-Z]{3}",curr): raise AccountingDocumentError("Currency must be three letters")
@@ -154,6 +167,7 @@ class AccountingDocumentRegistry:
   key=_ref(idempotency_key,"Payment evidence idempotency key",160);now=_now()
   with self._connect() as db:
    db.execute("BEGIN IMMEDIATE")
+   self._owner(owner_session,_connection=db)
    doc=db.execute("SELECT document_type,currency,source_stated_gross_minor,status FROM accounting_documents WHERE document_id=?",(document_id,)).fetchone()
    if not doc or doc[3]!="APPROVED_FOR_INTERNAL_BOOKKEEPING_NOT_POSTED":
     raise AccountingDocumentError("Payment evidence requires an FGT-approved bookkeeping document")
@@ -179,21 +193,19 @@ class AccountingDocumentRegistry:
    "cash_movement":"NONE","accounting_journal":"NOT_CREATED"}
 
  def list_documents(self,*,owner_session,limit=100):
-  self._owner(owner_session)
   if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200: raise AccountingDocumentError("limit must be 1..200")
   with self._connect() as db:
+   db.execute("BEGIN")
+   self._owner(owner_session,_connection=db)
    db.row_factory=sqlite3.Row
    rows=db.execute("""SELECT document_id,entity_key,document_type,document_reference,document_date,due_date,
     currency,source_stated_gross_minor,source_stated_tax_minor,expense_category,source_document_sha256,
     tax_treatment,accounting_treatment,status,created_at,updated_at FROM accounting_documents
     ORDER BY created_at DESC LIMIT ?""",(limit,)).fetchall()
-  result=[]
-  with self._connect() as db:
-   db.row_factory=sqlite3.Row
+   result=[]
    for row in rows:
     payments=db.execute("SELECT payment_evidence_id,payment_direction,payment_date,currency,amount_minor,source_evidence_ref,source_document_sha256,status FROM accounting_document_payment_evidence WHERE document_id=? ORDER BY created_at",(row["document_id"],)).fetchall()
     result.append(dict(row)|{"counterparty_identity":"PSEUDONYMOUS_REFERENCE_NOT_EXPOSED",
      "journal_posted":False,"payment_execution":"DISABLED",
-     "payment_evidence":[dict(p) for p in payments],
-     "bank_verified":False})
+     "payment_evidence":[dict(p) for p in payments],"bank_verified":False})
   return result

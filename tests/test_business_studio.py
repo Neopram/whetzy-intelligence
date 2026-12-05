@@ -113,6 +113,18 @@ class BusinessStudioWorkspaceTests(unittest.TestCase):
             self.database, owner_sessions=self.sessions, owner_id="FGT",
         )
 
+    def test_revoked_owner_session_cannot_read_business_studio(self):
+        self.sessions.revoke(self.token)
+        with self.assertRaises(BusinessStudioDenied):
+            self.workspace.snapshot(owner_token=self.token)
+
+    def test_owner_authority_must_share_business_studio_database(self):
+        other = OwnerSessionAuthority(
+            b"x" * 32, Path(self.temp.name) / "other.sqlite", owner_id="FGT",
+        )
+        with self.assertRaises(ValueError):
+            BusinessStudioWorkspace(self.database, owner_sessions=other, owner_id="FGT")
+
     def test_owner_projection_reuses_canonical_studio_records_and_never_claims_publication(self):
         result = self.workspace.snapshot(owner_token=self.token)
         self.assertTrue(result["read_only"])

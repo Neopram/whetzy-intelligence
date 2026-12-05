@@ -1,5 +1,6 @@
 """Tests for authenticated task execution and independent review."""
-import hashlib,json,sqlite3,tempfile,unittest
+import hashlib,json,sqlite3,tempfile,time,unittest
+from datetime import datetime, timezone
 from pathlib import Path
 from wi.ledger import EventLedger
 from wi.missions import MissionStore
@@ -32,10 +33,17 @@ class RuntimeTests(unittest.TestCase):
         self.scheduler.enqueue(task_id="t1",mission_id="m1",title="Compare sources",department="research",
             assigned_agent_id="researcher",required_skill="research",payload={"objective":"Compare public sources","task_category":"research","data_class":"PUBLIC","compartment":"RESEARCH","risk_level":"R1","required_capabilities":["reasoning"]},actor_id="owner",actor_version="owner")
         self.catalog=self.root/"models.json"
+        observed_at = datetime.now(timezone.utc).isoformat()
+        evidence_hash = "a" * 64
         self.catalog.write_text(json.dumps({"schema_version":"1.0.0","selection_policy":{"require_terms_verified":True,"no_paid_fallback":True},
             "models":[{"provider":"fake","model_id":"test-model","enabled":True,"available":True,"price_per_million_tokens_eur":0,
-            "free_quota_remaining":10,"terms_verified":True,"context_window":8192,"allowed_data_classes":["PUBLIC"],
-            "capabilities":["reasoning"],"benchmark_version":"test:1","benchmarks":{"research":{"quality":.9,"reliability":.9,"latency_score":.9}}}]}))
+            "free_quota_remaining":10,"free_daily_limit":100,"free_requests_per_minute":20,
+            "terms_verified":True,"terms_verified_at":observed_at,"terms_evidence_ref":"https://synthetic.example/terms","terms_evidence_sha256":evidence_hash,
+            "quota_observed_at":observed_at,"quota_evidence_ref":"https://synthetic.example/quota","quota_evidence_sha256":evidence_hash,
+            "observed_at":observed_at,"benchmark_observed_at":observed_at,
+            "benchmark_evidence_ref":"https://synthetic.example/benchmark","benchmark_evidence_sha256":evidence_hash,
+            "context_window":8192,"allowed_data_classes":["PUBLIC"],
+            "capabilities":["reasoning"],"benchmark_version":"test:1","benchmarks":{"research":{"quality":.9,"reliability":.9,"latency_score":.9},"general":{"quality":.9,"reliability":.9,"latency_score":.9}}}]}))
         self.sessions=SessionAuthority(b"x"*32,[AgentPrincipal("researcher","test:1",("research",),("research",),True,"C2",("RESEARCH",)),
             AgentPrincipal("auditor","audit:1",("research",),("audit","independent-review"),True,"C2",("RESEARCH",))],database=self.db)
         with sqlite3.connect(self.db) as db:
@@ -68,7 +76,7 @@ class RuntimeTests(unittest.TestCase):
                 period=period,max_units=100000)
         self.runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,scheduler=self.scheduler,
             policy=self.policy,gateway=ModelGateway(self.catalog),sessions=self.sessions,model_adapters={"fake":FakeModel()},
-            artifacts=ArtifactStore(self.root/"artifacts"),knowledge_registry=self.knowledge_registry,tools={"echo":ToolDefinition("local:echo","execute","R0","PUBLIC",FakeTool())},
+            artifacts=ArtifactStore(self.root/"artifacts"),knowledge_registry=self.knowledge_registry,tools={"echo":ToolDefinition("local:echo","execute","R0","RESEARCH",FakeTool())},
             resource_budgets=self.budgets)
         self.worker=self.sessions.issue("researcher"); self.auditor=self.sessions.issue("auditor")
     def tearDown(self): self.tmp.cleanup()
@@ -255,7 +263,7 @@ class RuntimeTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.runtime.execute_one(session_token=self.worker,cancellation_event=cancellation)
         self.assertEqual(adapter.calls,0)
-        self.assertEqual(self.scheduler.get("t1")["status"],"QUEUED")
+        self.assertEqual(self.scheduler.get("t1")["status"],"FAILED")
         self.assertEqual(self.scheduler.get("t1")["attempt_count"],1)
         with sqlite3.connect(self.db) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM provider_daily_usage").fetchone()[0],0)
@@ -299,7 +307,7 @@ class RuntimeTests(unittest.TestCase):
         with self.assertRaises(RuntimeDenied):
             self.runtime.execute_one(session_token=self.worker)
         self.assertEqual(model.calls,1)
-        self.assertEqual(self.scheduler.get("t1")["status"],"FAILED")
+        self.assertEqual(self.scheduler.get("t1")["status"],"BLOCKED_RECONCILIATION")
         with sqlite3.connect(self.db) as db:
             self.assertEqual(db.execute(
                 "SELECT requests FROM provider_daily_usage WHERE provider='fake'").fetchone()[0],1)
@@ -564,7 +572,7 @@ class RuntimeTests(unittest.TestCase):
 
     def test_agent_revocation_invalidates_all_issued_sessions(self):
         first=self.sessions.issue("researcher"); second=self.sessions.issue("researcher")
-        self.assertEqual(self.sessions.revoke_agent("researcher",reason="security_test"),2)
+        self.assertEqual(self.sessions.revoke_agent("researcher",reason="security_test"),3)
         with self.assertRaises(RuntimeDenied): self.sessions.verify(first)
         with self.assertRaises(RuntimeDenied): self.sessions.verify(second)
         restarted=SessionAuthority(b"x"*32,[AgentPrincipal("researcher","test:1",("research",),("research",))],database=self.db)
@@ -572,14 +580,21 @@ class RuntimeTests(unittest.TestCase):
 
     def test_secret_rotation_revokes_existing_sessions_and_invalidates_signatures(self):
         token=self.sessions.issue("researcher")
-        self.assertEqual(self.sessions.rotate_secret(b"y"*32),2)
+        self.assertEqual(self.sessions.rotate_secret(b"y"*32),3)
         with self.assertRaises(RuntimeDenied): self.sessions.verify(token)
-        fresh=self.sessions.issue("researcher")
-        self.assertEqual(self.sessions.verify(fresh)[1].agent_id,"researcher")
+        # The old in-memory host must remain fail-closed after rotation.
+        with self.assertRaises(RuntimeDenied):
+            self.sessions.issue("researcher")
+        # Only a newly constructed authority loaded with the rotated secret may issue.
+        current=SessionAuthority(b"y"*32,[
+            AgentPrincipal("researcher","test:1",("research",),("research",))],
+            database=self.db)
+        fresh=current.issue("researcher")
+        self.assertEqual(current.verify(fresh)[1].agent_id,"researcher")
 
     def test_key_rotation_is_enforced_across_live_hosts_and_restarts(self):
         old_token=self.sessions.issue("researcher")
-        self.assertEqual(self.sessions.rotate_secret(b"y"*32),2)
+        self.assertEqual(self.sessions.rotate_secret(b"y"*32),3)
         # An already-running host with the old in-memory secret must fail closed.
         with self.assertRaises(RuntimeDenied):
             self.sessions.issue("researcher")
@@ -612,7 +627,7 @@ class RuntimeTests(unittest.TestCase):
     def test_session_revoked_during_tool_policy_check_blocks_adapter(self):
         tool = self.runtime.tools["echo"].adapter
         self.policy.grant_authenticated(grant_id="g-revoke-before-tool",
-            agent_id="researcher",mission_id="m1",compartment="PUBLIC",
+            agent_id="researcher",mission_id="m1",compartment="RESEARCH",
             resource="local:echo",operation="execute",risk="R0",max_calls=3,
             expires_at="2099-01-01T00:00:00+00:00",owner_token=self.owner_token)
         original_authorize = self.policy.authorize
@@ -645,9 +660,9 @@ class RuntimeTests(unittest.TestCase):
                 self.sessions.revoke_session(self.token)
                 return {"ok":True}
         tool=RevokingTool(self.sessions,self.worker)
-        self.runtime.tools["echo"]=ToolDefinition("local:echo","execute","R0","PUBLIC",tool)
+        self.runtime.tools["echo"]=ToolDefinition("local:echo","execute","R0","RESEARCH",tool)
         self.policy.grant_authenticated(grant_id="g-revoke-during-tool",
-            agent_id="researcher",mission_id="m1",compartment="PUBLIC",
+            agent_id="researcher",mission_id="m1",compartment="RESEARCH",
             resource="local:echo",operation="execute",risk="R0",max_calls=3,
             expires_at="2099-01-01T00:00:00+00:00",owner_token=self.owner_token)
         with self.assertRaises(RuntimeDenied):
@@ -664,7 +679,7 @@ class RuntimeTests(unittest.TestCase):
         self.assertTrue(self.ledger.verify_chain()[0])
 
     def test_tool_idempotency_returns_same_result_without_second_execution(self):
-        self.policy.grant_authenticated(grant_id="g-idem",agent_id="researcher",mission_id="m1",compartment="PUBLIC",
+        self.policy.grant_authenticated(grant_id="g-idem",agent_id="researcher",mission_id="m1",compartment="RESEARCH",
             resource="local:echo",operation="execute",risk="R0",max_calls=3,
             expires_at="2099-01-01T00:00:00+00:00",owner_token=self.owner_token)
         first=self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
@@ -697,8 +712,8 @@ class RuntimeTests(unittest.TestCase):
                 self.calls+=1
                 raise RuntimeError("simulated adapter interruption")
         failing=FailingTool()
-        self.runtime.tools["echo"]=ToolDefinition("local:echo","execute","R0","PUBLIC",failing)
-        self.policy.grant_authenticated(grant_id="g-fail",agent_id="researcher",mission_id="m1",compartment="PUBLIC",
+        self.runtime.tools["echo"]=ToolDefinition("local:echo","execute","R0","RESEARCH",failing)
+        self.policy.grant_authenticated(grant_id="g-fail",agent_id="researcher",mission_id="m1",compartment="RESEARCH",
             resource="local:echo",operation="execute",risk="R0",max_calls=3,
             expires_at="2099-01-01T00:00:00+00:00",owner_token=self.owner_token)
         with self.assertRaises(RuntimeError):
@@ -794,6 +809,8 @@ class RuntimeTests(unittest.TestCase):
         from wi.resource_budgets import ResourceBudgetLedger
         model=CountingModel()
         budgets=ResourceBudgetLedger(self.db,self.ledger,owner_id="owner")
+        with sqlite3.connect(self.db) as db:
+            db.execute("DELETE FROM resource_budget_limits")
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=self.policy,gateway=ModelGateway(self.catalog),
             sessions=self.sessions,model_adapters={"fake":model},
@@ -813,10 +830,10 @@ class RuntimeTests(unittest.TestCase):
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=self.policy,gateway=self.runtime.gateway,
             sessions=self.sessions,model_adapters={},artifacts=self.runtime.artifacts,knowledge_registry=self.knowledge_registry,
-            tools={"echo":ToolDefinition("local:echo","execute","R0","PUBLIC",FakeTool(),budget_units=3)},
+            tools={"echo":ToolDefinition("local:echo","execute","R0","RESEARCH",FakeTool(),budget_units=3)},
             resource_budgets=budgets)
         self.policy.grant_authenticated(grant_id="tool-budget-grant",agent_id="researcher",mission_id="m1",
-            compartment="PUBLIC",resource="local:echo",operation="execute",risk="R0",
+            compartment="RESEARCH",resource="local:echo",operation="execute",risk="R0",
             max_calls=1,expires_at="2099-01-01T00:00:00+00:00",owner_token=self.owner_token)
         result=runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
             input={"x":1},idempotency_key="tool-budget-call-01")
@@ -832,13 +849,15 @@ class RuntimeTests(unittest.TestCase):
             def execute(self,*,input): self.calls+=1; return {"ok":True}
         tool=CountingTool()
         budgets=ResourceBudgetLedger(self.db,self.ledger,owner_id="owner")
+        period=time.strftime("%Y-%m-%d",time.gmtime())
+        budgets.set_limit(owner_id="owner",dimension="tool",scope_id="echo",period=period,max_units=1)
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=self.policy,gateway=self.runtime.gateway,
             sessions=self.sessions,model_adapters={},artifacts=self.runtime.artifacts,knowledge_registry=self.knowledge_registry,
-            tools={"echo":ToolDefinition("local:echo","execute","R0","PUBLIC",tool)},
+            tools={"echo":ToolDefinition("local:echo","execute","R0","RESEARCH",tool,budget_units=3)},
             resource_budgets=budgets)
         self.policy.grant_authenticated(grant_id="tool-budget-deny-grant",agent_id="researcher",mission_id="m1",
-            compartment="PUBLIC",resource="local:echo",operation="execute",risk="R0",
+            compartment="RESEARCH",resource="local:echo",operation="execute",risk="R0",
             max_calls=1,expires_at="2099-01-01T00:00:00+00:00",owner_token=self.owner_token)
         with self.assertRaises(Exception):
             runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
@@ -865,6 +884,9 @@ class RuntimeTests(unittest.TestCase):
             def __init__(self): self.calls=0
             def execute(self,*,input): self.calls+=1; return {"ok":True}
         budgets=ResourceBudgetLedger(self.db,self.ledger,owner_id="owner")
+        import time
+        period=time.strftime("%Y-%m-%d",time.gmtime())
+        budgets.set_limit(owner_id="owner",dimension="tool",scope_id="echo",period=period,max_units=1)
         policy=PolicySpy()
         tool=CountingTool()
         high_clearance_sessions=SessionAuthority(b"x"*32,[
@@ -874,7 +896,7 @@ class RuntimeTests(unittest.TestCase):
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=policy,gateway=self.runtime.gateway,
             sessions=high_clearance_sessions,model_adapters={},artifacts=self.runtime.artifacts,knowledge_registry=self.knowledge_registry,
-            tools={"echo":ToolDefinition("local:echo","execute","R3","PUBLIC",tool)},
+            tools={"echo":ToolDefinition("local:echo","execute","R3","PUBLIC",tool,budget_units=3)},
             resource_budgets=budgets)
         with self.assertRaises(Exception):
             runtime.execute_tool(session_token=high_clearance_token,mission_id="m1",tool_name="echo",
@@ -902,7 +924,7 @@ class RuntimeTests(unittest.TestCase):
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=policy,gateway=self.runtime.gateway,
             sessions=self.sessions,model_adapters={},artifacts=self.runtime.artifacts,knowledge_registry=self.knowledge_registry,
-            tools={"echo":ToolDefinition("local:echo","execute","R0","PUBLIC",tool)},
+            tools={"echo":ToolDefinition("local:echo","execute","R0","RESEARCH",tool)},
             resource_budgets=budgets)
         with self.assertRaises(RuntimeDenied):
             runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
@@ -942,7 +964,7 @@ class RuntimeTests(unittest.TestCase):
     def test_tool_requires_owner_granted_exact_scope(self):
         with self.assertRaises(RuntimeDenied):
             self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",input={"x":1},idempotency_key="tool-call-0001")
-        self.policy.grant_authenticated(grant_id="g1",agent_id="researcher",mission_id="m1",compartment="PUBLIC",
+        self.policy.grant_authenticated(grant_id="g1",agent_id="researcher",mission_id="m1",compartment="RESEARCH",
             resource="local:echo",operation="execute",risk="R0",max_calls=1,
             expires_at="2099-01-01T00:00:00+00:00",owner_token=self.owner_token)
         result=self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
@@ -1016,7 +1038,7 @@ class RuntimeTests(unittest.TestCase):
             self.assertEqual(db.execute("SELECT COUNT(*) FROM task_submissions").fetchone()[0], 0)
             self.assertEqual(db.execute("""SELECT COUNT(*) FROM ledger_events
                 WHERE aggregate_id='t1' AND event_type='runtime.result.persisted'""").fetchone()[0], 0)
-        self.assertEqual(self.scheduler.get("t1")["status"], "QUEUED")
+        self.assertEqual(self.scheduler.get("t1")["status"], "BLOCKED_RECONCILIATION")
         self.assertEqual(self.ledger.verify_chain(), (True, None))
 
 
@@ -1054,9 +1076,9 @@ class RuntimeTests(unittest.TestCase):
                 self.calls+=1
                 return {"ok":True}
         tool=CountingTool()
-        self.runtime.tools["echo"]=ToolDefinition("local:echo","execute","R0","PUBLIC",tool)
+        self.runtime.tools["echo"]=ToolDefinition("local:echo","execute","R0","RESEARCH",tool)
         self.policy.grant_authenticated(grant_id="g-audit-fail",agent_id="researcher",mission_id="m1",
-            compartment="PUBLIC",resource="local:echo",operation="execute",risk="R0",max_calls=3,
+            compartment="RESEARCH",resource="local:echo",operation="execute",risk="R0",max_calls=3,
             expires_at="2099-01-01T00:00:00+00:00",owner_token=self.owner_token)
         original=self.ledger.append_in_transaction
         def fail_completed(db,**kwargs):
@@ -1194,7 +1216,7 @@ class RuntimeTests(unittest.TestCase):
         with sqlite3.connect(self.db) as db:
             state=db.execute("SELECT status,error_code FROM runtime_mailbox_replies WHERE agent_id='researcher' AND message_id=?",
                 (message["message_id"],)).fetchone()
-        self.assertEqual(state,("FAILED","RuntimeError"))
+        self.assertEqual(state,("FAILED","ResourceBudgetDenied"))
         events=[event.event_type for event in self.ledger.list_events(
             aggregate_id="researcher:mail-budget-fail-01")]
         self.assertEqual(events.count("runtime.mailbox.reply_started"),1)
@@ -1292,7 +1314,7 @@ class RuntimeTests(unittest.TestCase):
             with self.assertRaises(OSError):
                 runtime.execute_one(session_token=token)
         self.assertEqual(model.calls,0)
-        self.assertEqual(self.scheduler.get("t1")["status"],"RUNNING")
+        self.assertEqual(self.scheduler.get("t1")["status"],"QUEUED")
         events=self.ledger.list_events(aggregate_id="t1")
         self.assertFalse(any(e.event_type in {"security.clearance.denied","task.failed",
             "runtime.execution.failed"} for e in events))

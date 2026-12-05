@@ -55,6 +55,27 @@ class CommercialOrderTests(unittest.TestCase):
         return self.service.receive_payment_event(provider="test-provider",raw_body=body,
             signature="valid",headers={})
 
+    def test_owner_revocation_is_checked_inside_commercial_order_operations(self):
+        self.owner_sessions.revoke(self.owner_token)
+        with self.assertRaises(OrderServiceUnavailable):
+            self.service.list_orders(owner_token=self.owner_token)
+        with self.assertRaises(OrderServiceUnavailable):
+            self.service.list_quotes(owner_token=self.owner_token)
+        with self.assertRaises(OrderServiceUnavailable):
+            self.service.create_quote(owner_token=self.owner_token,offer_id="of-1",
+                buyer_ref_hash=self.buyer_hash,source_evidence_ref="quote:revoked",
+                source_sha256="a"*64,expires_at=(datetime.now(timezone.utc)+timedelta(days=1)).isoformat())
+        with self.assertRaises(OrderServiceUnavailable):
+            self.service.reconcile_settlement(owner_token=self.owner_token,order_id=self.order["order_id"],
+                provider="test-provider",payout_ref="payout:revoked",currency="EUR",
+                gross_minor=1999,fee_minor=100,net_minor=1899,evidence_ref="payout:revoked")
+
+    def test_owner_authority_must_share_commercial_order_database(self):
+        other_db=str(Path(self.tmp.name)/"other.sqlite")
+        other=OwnerSessionAuthority(b"x"*32,other_db,owner_id="FGT")
+        with self.assertRaises(ValueError):
+            CommercialOrderService(self.db,owner_sessions=other,owner_id="FGT")
+
     def test_quote_is_immutable_owner_approved_not_sent_and_bound_to_order(self):
         quote=self.service.create_quote(
             owner_token=self.owner_token,offer_id="of-1",

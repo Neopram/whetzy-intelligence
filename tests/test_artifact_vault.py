@@ -187,7 +187,9 @@ class ArtifactVaultTests(unittest.TestCase):
 
     def test_retention_preview_excludes_legal_holds_without_mutation(self):
         from datetime import datetime, timedelta, timezone
-        first=self.put();held=self.put()
+        first=self.put();held=self.vault.put({"result":"legally held evidence"},
+            actor_id="agent-a",department="research",allowed_agents=["agent-a"],
+            data_class="CONFIDENTIAL",retention_days=30)
         self.vault.set_legal_hold(owner_id="FGT",artifact_ref=held["artifact_ref"],
             held=True,reason_code="litigation_hold")
         expired=(datetime.now(timezone.utc)-timedelta(days=1)).isoformat().replace("+00:00","Z")

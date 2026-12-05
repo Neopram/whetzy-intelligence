@@ -381,7 +381,7 @@ class MissionPlanDispatcherTests(unittest.TestCase):
                 ("approval-owner-revoked",)).fetchone())
 
     def test_dispatch_rejects_split_owner_session_database(self):
-        other=self.root/"other-owner.sqlite3"
+        other=self.db.parent/"other-owner.sqlite3"
         sessions=OwnerSessionAuthority(b"mission-plan-other-owner-session-secret-32bytes",
             other,owner_id="owner",ttl_seconds=300)
         proposal=self.dispatcher.propose(mission_id="mission-owner-split",

@@ -91,7 +91,8 @@ class CommercialEvidenceLedger:
                       ('LEAD','QUALIFIED','PROPOSAL','SIGNED','INVOICED','COLLECTED','REFUNDED','LOST')),
                     currency TEXT NOT NULL,
                     created_at TEXT NOT NULL,
-                    updated_at TEXT NOT NULL
+                    updated_at TEXT NOT NULL,
+                    recorded_by TEXT NOT NULL DEFAULT 'legacy:unknown'
                 );
                 CREATE TABLE IF NOT EXISTS commercial_evidence (
                     evidence_id TEXT PRIMARY KEY,
@@ -203,6 +204,13 @@ class CommercialEvidenceLedger:
                 )
                 BEGIN SELECT RAISE(ABORT, 'invalid commercial buyer pipeline transition'); END;
             """)
+            buyer_columns = {row[1] for row in db.execute("PRAGMA table_info(commercial_buyers)")}
+            if "recorded_by" not in buyer_columns:
+                db.execute("ALTER TABLE commercial_buyers ADD COLUMN recorded_by TEXT NOT NULL DEFAULT 'legacy:unknown'")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS prevent_commercial_buyer_recorder_update
+                BEFORE UPDATE OF recorded_by ON commercial_buyers
+                WHEN OLD.recorded_by IS NOT NEW.recorded_by
+                BEGIN SELECT RAISE(ABORT, 'commercial buyer recorder is immutable'); END""")
 
     def _connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.database, timeout=10)
@@ -338,8 +346,10 @@ class CommercialEvidenceLedger:
             now = _now()
             try:
                 db.execute(
-                    "INSERT INTO commercial_buyers VALUES (?,?,?,'LEAD',?,?,?)",
-                    (buyer_ref, experiment_id, consent_ref, curr, now, now),
+                    """INSERT INTO commercial_buyers
+                       (buyer_ref,experiment_id,consent_ref,pipeline_state,currency,created_at,updated_at,recorded_by)
+                       VALUES (?,?,?,'LEAD',?,?,?,?)""",
+                    (buyer_ref, experiment_id, consent_ref, curr, now, now, actor_id),
                 )
             except sqlite3.IntegrityError as exc:
                 raise CommercialEvidenceError("Buyer reference already exists or is invalid") from exc

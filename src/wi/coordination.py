@@ -9,6 +9,7 @@ import hashlib,json,re,sqlite3
 from pathlib import Path
 from typing import Any,Callable
 from .ledger import EventLedger,canonical_json,utc_now
+from .communication_contract import build_communication_envelope
 
 _ID=re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._:@/-]{0,127}$")
 _PRIORITIES={"LOW","NORMAL","HIGH","URGENT","CRITICAL"}
@@ -50,6 +51,34 @@ class CoordinationFabric:
         if not isinstance(p,dict) or not isinstance(p.get("actor_id"),str) or p.get("role") not in {"AGENT","OWNER","DEPUTY"}:
             raise CoordinationDenied("Session has no recognized WI principal")
         return p
+    def _append_contract_event(self,db:sqlite3.Connection,*,principal:dict[str,Any],
+                               event_id:str,event_type:str,mission_id:str,
+                               correlation_id:str,causation_id:str|None,
+                               provenance_refs:list[str]|None=None)->None:
+        departments=principal.get("departments",[])
+        department=principal.get("department")
+        if not isinstance(department,str) or not department.strip():
+            department=departments[0] if isinstance(departments,list) and departments else "coordination"
+        compartments=principal.get("compartments",[])
+        if isinstance(compartments,list) and compartments:
+            compartment=",".join(sorted({item for item in compartments if isinstance(item,str) and item.strip()}))
+        elif isinstance(compartments,str) and compartments.strip():
+            compartment=compartments
+        else:
+            compartment="coordination"
+        classification=principal.get("classification")
+        if not isinstance(classification,str) or not classification.strip():
+            classification="INTERNAL"
+        recorded=utc_now()
+        envelope=build_communication_envelope(
+            event_id=event_id,schema_version="1.0.0",event_type=event_type,
+            occurred_at=recorded,recorded_at=recorded,actor_id=principal["actor_id"],
+            actor_runtime_version="coordination-v1",mission_id=mission_id,
+            correlation_id=correlation_id,causation_id=causation_id,
+            department=department,compartment=compartment,classification=classification,
+            idempotency_key=event_id,provenance_refs=provenance_refs or [])
+        self.ledger.append_communication_event_in_transaction(db,envelope)
+
     def _can_reach(self,principal:dict[str,Any],recipient:str,directory:dict[str,dict[str,Any]])->bool:
         if principal["role"] in {"OWNER","DEPUTY"}:return True
         if recipient==self.owner_id:return True
@@ -78,6 +107,7 @@ class CoordinationFabric:
         digest=hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
         now=utc_now()
         with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("PRAGMA foreign_keys=ON")
             db.execute("BEGIN IMMEDIATE")
             existing=db.execute("""SELECT correlation_id,sender_id,recipient_id,message_type,priority,
                 subject,body,evidence_json,created_at,status,payload_digest,delivery_status
@@ -99,12 +129,9 @@ class CoordinationFabric:
                 VALUES(?,?,?,?,?,?,?,?,?,?,'UNREAD',NULL,?,'QUEUED',NULL)""",
                 (message_id,thread,sender,recipient_id,message_type,priority,subject,body,
                  json.dumps(refs),now,digest))
-            self.ledger.append_in_transaction(db,actor_id=sender,actor_version="coordination-v1",
-                domain="coordination",event_type="coordination.message_sent",
-                aggregate_id=message_id,correlation_id=thread,
-                payload={"recipient_id":recipient_id,"message_type":message_type,
-                         "priority":priority,"subject":subject,"evidence_count":len(refs),
-                         "payload_digest":digest})
+            self._append_contract_event(db,principal=p,event_id=message_id+".sent",
+                event_type="coordination.message_sent",mission_id=thread,
+                correlation_id=thread,causation_id=None,provenance_refs=refs)
         return {"message_id":message_id,"correlation_id":thread,"sender_id":sender,
                 "recipient_id":recipient_id,"message_type":message_type,"priority":priority,
                 "status":"UNREAD","delivery_status":"QUEUED","created_at":now,"replayed":False}
@@ -113,6 +140,7 @@ class CoordinationFabric:
         if not 1<=limit<=200:raise ValueError("limit must be 1–200")
         now=utc_now()
         with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("PRAGMA foreign_keys=ON")
             db.row_factory=sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             pending=db.execute("""SELECT message_id,correlation_id FROM coordination_messages
@@ -123,11 +151,11 @@ class CoordinationFabric:
                     delivered_at=? WHERE message_id=? AND delivery_status='QUEUED'""",
                     (now,row["message_id"])).rowcount
                 if changed:
-                    self.ledger.append_in_transaction(db,actor_id=p["actor_id"],
-                        actor_version="coordination-v1",domain="coordination",
+                    self._append_contract_event(db,principal=p,
+                        event_id=row["message_id"]+".delivered",
                         event_type="coordination.message_delivered",
-                        aggregate_id=row["message_id"],correlation_id=row["correlation_id"],
-                        payload={"recipient_id":p["actor_id"]})
+                        mission_id=row["correlation_id"],correlation_id=row["correlation_id"],
+                        causation_id=row["message_id"]+".sent")
             rows=db.execute("""SELECT * FROM coordination_messages WHERE recipient_id=?
                 ORDER BY CASE priority WHEN 'CRITICAL' THEN 0 WHEN 'URGENT' THEN 1 WHEN 'HIGH' THEN 2 WHEN 'NORMAL' THEN 3 ELSE 4 END,
                 created_at DESC LIMIT ?""",(p["actor_id"],limit)).fetchall()
@@ -155,6 +183,7 @@ class CoordinationFabric:
     def acknowledge(self,*,token:str,message_id:str)->dict[str,str]:
         p=self._principal(token);now=utc_now()
         with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("PRAGMA foreign_keys=ON")
             db.execute("BEGIN IMMEDIATE")
             row=db.execute("""SELECT correlation_id,status,delivery_status FROM coordination_messages
                 WHERE message_id=? AND recipient_id=?""",(message_id,p["actor_id"])).fetchone()
@@ -166,9 +195,9 @@ class CoordinationFabric:
                 acknowledged_at=? WHERE message_id=? AND recipient_id=? AND status='UNREAD'""",
                 (now,now,message_id,p["actor_id"])).rowcount
             if changed!=1:raise ValueError("Message cannot be acknowledged")
-            self.ledger.append_in_transaction(db,actor_id=p["actor_id"],actor_version="coordination-v1",
-                domain="coordination",event_type="coordination.message_acknowledged",
-                aggregate_id=message_id,correlation_id=row[0],payload={})
+            self._append_contract_event(db,principal=p,event_id=message_id+".acknowledged",
+                event_type="coordination.message_acknowledged",mission_id=row[0],
+                correlation_id=row[0],causation_id=message_id+".delivered")
         return {"message_id":message_id,"status":"ACKNOWLEDGED",
                 "delivery_status":"ACKNOWLEDGED","acknowledged_at":now}
     def summary(self)->dict[str,int|str]:

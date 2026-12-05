@@ -60,8 +60,10 @@ class AgentMailboxWorker:
             deferred=self.mailbox.defer(recipient_token=token,message_id=message["message_id"],
                 claim_generation=claim_generation,reason_code=type(exc).__name__[:64])
             return {"agent_id":self.agent_id,"message_id":message["message_id"],
-                "status":deferred["status"],"retry_at":deferred.get("retry_at"),
+                "status":deferred["status"],"message_status":deferred.get("message_status"),
+                "retry_at":deferred.get("retry_at"),
                 "backoff_seconds":deferred.get("backoff_seconds"),
+                "dead_lettered_at":deferred.get("dead_lettered_at"),
                 "claim_count":deferred.get("claim_count")}
         return {"agent_id":self.agent_id,"message_id":message["message_id"],
             "response_message_id":response["message_id"],"correlation_id":response["correlation_id"],

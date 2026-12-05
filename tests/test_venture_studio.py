@@ -10,13 +10,22 @@ from wi.venture_asset_intake import VentureAssetIntake
 from wi.venture_studio import VentureStudioDenied, VentureStudioService
 
 
+class RejectingRuntimeSessions:
+    def __init__(self, database):
+        self.database = str(Path(database).resolve())
+
+    def verify(self, token, *, _connection=None):
+        raise PermissionError("No agent token expected in Owner-only studio test")
+
+
 class FakeGovernance:
-    def __init__(self, owner_token):
+    def __init__(self, owner_token, database):
         self.owner_token=owner_token
+        self.database=str(Path(database).resolve())
 
     def require_owner_ratified_resolution(self, *, owner_token, docket_id, required_evidence_refs=None, _connection=None):
         if owner_token != self.owner_token or docket_id not in {
-            "ratified:venture-owner-decision", "ratified:venture-pilot"
+            "ratified-venture-owner-decision", "ratified-venture-pilot"
         }:
             raise PermissionError("A ratified FGT governance docket is required")
         refs=set(required_evidence_refs or [])
@@ -39,14 +48,15 @@ class VentureStudioTests(unittest.TestCase):
         self.ledger = EventLedger(self.database)
         self.sessions = OwnerSessionAuthority(b"v" * 32, self.database, owner_id="FGT")
         self.token = self.sessions.issue()
+        self.runtime_sessions = RejectingRuntimeSessions(self.database)
         self.foundry = VentureFoundry(self.database, self.ledger, owner_id="FGT",
-            owner_sessions=self.sessions, governance=FakeGovernance(self.token))
-        self.registry = AssetRegistry(self.database, owner_id="FGT")
+            owner_sessions=self.sessions, runtime_sessions=self.runtime_sessions, governance=FakeGovernance(self.token, self.database))
+        self.registry = AssetRegistry(self.database, owner_id="FGT", owner_sessions=self.sessions)
         self.intake = VentureAssetIntake(
             foundry=self.foundry, registry=self.registry,
             owner_sessions=self.sessions, owner_id="FGT",
         )
-        self.governance = FakeGovernance(self.token)
+        self.governance = FakeGovernance(self.token, self.database)
         self.service = VentureStudioService(
             foundry=self.foundry, asset_intake=self.intake,
             owner_sessions=self.sessions, governance=self.governance, owner_id="FGT",
@@ -100,11 +110,11 @@ class VentureStudioTests(unittest.TestCase):
         })
         self.service.execute(owner_token=self.token, action="TRANSITION", payload={
             "venture_id":"venture-02","target":"OWNER_DECISION","evidence_ref":"audit:independent:1",
-            "governance_docket_id":"ratified:venture-owner-decision",
+            "governance_docket_id":"ratified-venture-owner-decision",
         })
         self.service.execute(owner_token=self.token, action="TRANSITION", payload={
             "venture_id":"venture-02","target":"APPROVED_PILOT","evidence_ref":"approval:fgt:1",
-            "governance_docket_id":"ratified:venture-pilot",
+            "governance_docket_id":"ratified-venture-pilot",
         })
         asset = self.service.execute(owner_token=self.token, action="REGISTER_APPROVED_ASSET", payload={
             "venture_id":"venture-02","asset_id":"asset-venture-02","name":"Local tool",

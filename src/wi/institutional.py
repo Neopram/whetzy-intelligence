@@ -237,16 +237,10 @@ class DecisionJournal:
         # RuntimeHost supplies the canonical authority object. A caller cannot replace it
         # with another authority that happens to point at the same SQLite file.
         self.runtime_sessions = runtime_sessions
+        self._initialize_schema()
 
-    def _require_runtime_authority(self, runtime_sessions: Any) -> None:
-        if self.runtime_sessions is None:
-            raise PermissionError("DecisionJournal is not bound to a canonical RuntimeHost SessionAuthority")
-        if runtime_sessions is not self.runtime_sessions:
-            raise PermissionError("DecisionJournal requires its canonical RuntimeHost SessionAuthority")
-        if not callable(getattr(self.runtime_sessions, "verify", None)):
-            raise PermissionError("Trusted SessionAuthority is required")
-        if Path(self.runtime_sessions.database).resolve() != Path(self.database).resolve():
-            raise ValueError("DecisionJournal and SessionAuthority must share one database")
+    def _initialize_schema(self) -> None:
+        """Create journal storage at construction, independent of optional auth facades."""
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
@@ -261,6 +255,16 @@ class DecisionJournal:
                 forecast_key TEXT NOT NULL, evidence_ref TEXT NOT NULL, created_at TEXT NOT NULL,
                 UNIQUE(decision_id, forecaster_id, forecast_key))""")
             db.execute("CREATE INDEX IF NOT EXISTS idx_forecasts_decision ON decision_forecasts(decision_id)")
+
+    def _require_runtime_authority(self, runtime_sessions: Any) -> None:
+        if self.runtime_sessions is None:
+            raise PermissionError("DecisionJournal is not bound to a canonical RuntimeHost SessionAuthority")
+        if not callable(getattr(runtime_sessions, "verify", None)):
+            raise PermissionError("Trusted SessionAuthority is required")
+        if Path(runtime_sessions.database).resolve() != Path(self.database).resolve():
+            raise ValueError("DecisionJournal and SessionAuthority must share one SQLite database")
+        if runtime_sessions is not self.runtime_sessions:
+            raise PermissionError("DecisionJournal requires its canonical RuntimeHost SessionAuthority")
 
     def create(self, *, decision_id: str, question: str, decision_owner: str,
                options: list[str], evidence_refs: list[str], assumptions: dict[str, Any]) -> dict[str, Any]:
@@ -319,7 +323,7 @@ class DecisionJournal:
                 actor_version=runtime_version, domain="CORE", event_type="decision.proposed",
                 aggregate_id=decision_id, correlation_id=decision_id,
                 payload={"question": question, "options": options, "evidence_refs": evidence_refs,
-                         "authorization": "transaction-bound-runtime-session"})
+                         "authorization_basis": "transaction-bound-runtime-session"})
         # Do not call the raw get() projection here: it includes every agent's
         # forecasts and is not an agent-scoped read facade.
         return {
@@ -426,7 +430,7 @@ class DecisionJournal:
                          "opinion_count": len(normalized["opinions"]),
                          "objection_count": len(normalized["objections"]),
                          "execution_authorized": False,
-                         "authorization": "transaction-bound-runtime-session"})
+                         "authorization_basis": "transaction-bound-runtime-session"})
         # Avoid raw get(): the projection contains forecasts from every agent.
         return {
             "decision_id": decision_id,
@@ -505,7 +509,7 @@ class DecisionJournal:
                 aggregate_id=decision_id, correlation_id=decision_id,
                 payload={"forecast_id": forecast_id, "probability": probability,
                          "forecast_key": forecast_key, "evidence_ref": evidence_ref,
-                         "authorization": "transaction-bound-runtime-session"})
+                         "authorization_basis": "transaction-bound-runtime-session"})
         return {"forecast_id": forecast_id, "decision_id": decision_id,
                 "forecaster_id": forecaster_id, "runtime_version": runtime_version,
                 "probability": probability, "forecast_key": forecast_key,

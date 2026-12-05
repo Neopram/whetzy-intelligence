@@ -48,13 +48,31 @@ class AssetRegistry:
         "RETIRED": set(),
     }
 
-    def __init__(self, database: str | Path, *, owner_id: str = "owner"):
-        self.database = str(database)
-        if self.database == ":memory:":
+    def __init__(self, database: str | Path, *, owner_id: str = "owner",
+                 owner_sessions: Any | None = None, runtime_sessions: Any | None = None):
+        raw_database = str(database)
+        if raw_database == ":memory:":
             raise ValueError("Asset registry requires a file-backed database")
+        self.database = str(Path(raw_database).resolve())
         if not isinstance(owner_id, str) or not owner_id.strip():
             raise ValueError("owner_id must be non-empty")
         self.owner_id = owner_id
+        self.owner_sessions = owner_sessions
+        self.runtime_sessions = runtime_sessions
+        if runtime_sessions is not None:
+            authority_database = getattr(runtime_sessions, "database", None)
+            if (authority_database is None
+                    or Path(authority_database).resolve() != Path(self.database).resolve()):
+                raise ValueError(
+                    "AssetRegistry and RuntimeSessionAuthority must share one canonical SQLite database"
+                )
+        if owner_sessions is not None:
+            authority_database = getattr(owner_sessions, "database", None)
+            if (authority_database is None
+                    or Path(authority_database).resolve() != Path(self.database).resolve()):
+                raise ValueError(
+                    "AssetRegistry and OwnerSessionAuthority must share one canonical SQLite database"
+                )
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with self._connection() as db:
             db.executescript("""BEGIN IMMEDIATE;
@@ -121,6 +139,16 @@ class AssetRegistry:
         finally:
             db.close()
 
+    def _owner(self, token: str, *, _connection: sqlite3.Connection) -> Any:
+        if self.owner_sessions is None:
+            raise PermissionError("Asset registry mutation requires OwnerSessionAuthority")
+        if not isinstance(_connection, sqlite3.Connection) or not _connection.in_transaction:
+            raise PermissionError("Asset registry authorization requires the active caller transaction")
+        identity = self.owner_sessions.verify(token, _connection=_connection)
+        if getattr(identity, "owner_id", None) != self.owner_id:
+            raise PermissionError("Only the configured authenticated Owner may mutate institutional assets")
+        return identity
+
     @staticmethod
     def _refs(value: Any, field: str) -> list[str]:
         if not isinstance(value, list) or len(value) > 100:
@@ -146,14 +174,14 @@ class AssetRegistry:
         )
 
     def register(
-        self, *, actor_id: str, asset_id: str, asset_type: str, name: str,
-        owner_id: str, purpose: str, license: str, cost_model: str,
+        self, *, actor_id: str, owner_session: str, asset_id: str,
+        asset_type: str, name: str, owner_id: str, purpose: str,
+        license: str, cost_model: str,
         quota: dict[str, Any], data_class: str, permissions: dict[str, Any],
         dependencies: list[str], sla: dict[str, Any], risk_level: str,
         evidence_refs: list[str], rollback_plan: str,
+        _connection: sqlite3.Connection | None = None,
     ) -> dict[str, Any]:
-        if actor_id != self.owner_id:
-            raise PermissionError("Only the Owner can register institutional assets")
         kind = str(asset_type).upper()
         classification = str(data_class).upper()
         risk = str(risk_level).upper()
@@ -180,24 +208,37 @@ class AssetRegistry:
         }
         metadata_json = _json(metadata)
         now = _now()
-        with self._connection() as db:
-            try:
-                db.execute(
-                    """INSERT INTO institutional_assets
-                    (asset_id,asset_type,name,owner_id,purpose,lifecycle_state,metadata_json,
-                     metadata_sha256,approval_ref,created_at,updated_at,last_verified_at,version)
-                    VALUES (?,?,?,?,?,'PROPOSED',?,?,NULL,?,?,NULL,1)""",
-                    (asset_id, kind, name.strip(), owner_id.strip(), purpose.strip(),
-                     metadata_json, _hash(metadata_json), now, now),
-                )
-            except sqlite3.IntegrityError as exc:
-                raise AssetRegistryError("Asset ID already exists or violates a registry constraint") from exc
-            self._record_event(
-                db, asset_id=asset_id, actor_id=actor_id, event_type="ASSET_REGISTERED",
-                from_state=None, to_state="PROPOSED", evidence_refs=refs,
-                payload={"asset_type": kind, "metadata_sha256": _hash(metadata_json)},
+        if _connection is None:
+            with self._connection() as db:
+                db.execute("BEGIN IMMEDIATE")
+                return self.register(
+                    actor_id=actor_id, owner_session=owner_session, asset_id=asset_id,
+                    asset_type=asset_type, name=name, owner_id=owner_id, purpose=purpose,
+                    license=license, cost_model=cost_model, quota=quota, data_class=data_class,
+                    permissions=permissions, dependencies=dependencies, sla=sla,
+                    risk_level=risk_level, evidence_refs=evidence_refs,
+                    rollback_plan=rollback_plan, _connection=db)
+        identity = self._owner(owner_session, _connection=_connection)
+        if actor_id != identity.owner_id:
+            raise PermissionError("Asset event actor must match the authenticated Owner")
+        _connection.row_factory = sqlite3.Row
+        try:
+            _connection.execute(
+                """INSERT INTO institutional_assets
+                (asset_id,asset_type,name,owner_id,purpose,lifecycle_state,metadata_json,
+                 metadata_sha256,approval_ref,created_at,updated_at,last_verified_at,version)
+                VALUES (?,?,?,?,?,'PROPOSED',?,?,NULL,?,?,NULL,1)""",
+                (asset_id, kind, name.strip(), owner_id.strip(), purpose.strip(),
+                 metadata_json, _hash(metadata_json), now, now),
             )
-            return self._get(db, asset_id)
+        except sqlite3.IntegrityError as exc:
+            raise AssetRegistryError("Asset ID already exists or violates a registry constraint") from exc
+        self._record_event(
+            _connection, asset_id=asset_id, actor_id=actor_id, event_type="ASSET_REGISTERED",
+            from_state=None, to_state="PROPOSED", evidence_refs=refs,
+            payload={"asset_type": kind, "metadata_sha256": _hash(metadata_json)},
+        )
+        return self._get(_connection, asset_id)
 
     @staticmethod
     def _get(db: sqlite3.Connection, asset_id: str) -> dict[str, Any]:
@@ -213,11 +254,9 @@ class AssetRegistry:
             return self._get(db, asset_id)
 
     def transition(
-        self, *, actor_id: str, asset_id: str, to_state: str,
+        self, *, actor_id: str, owner_session: str, asset_id: str, to_state: str,
         evidence_refs: list[str], approval_ref: str | None = None,
     ) -> dict[str, Any]:
-        if actor_id != self.owner_id:
-            raise PermissionError("Lifecycle transitions require Owner authorization")
         target = str(to_state).upper()
         refs = self._refs(evidence_refs, "evidence_refs")
         if target not in self.STATES:
@@ -226,6 +265,10 @@ class AssetRegistry:
             if not isinstance(approval_ref, str) or not approval_ref.strip():
                 raise AssetRegistryError("APPROVED and CONNECTED require an Owner approval reference")
         with self._connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            identity = self._owner(owner_session, _connection=db)
+            if actor_id != identity.owner_id:
+                raise PermissionError("Asset event actor must match the authenticated Owner")
             row = db.execute(
                 "SELECT lifecycle_state FROM institutional_assets WHERE asset_id=?",
                 (asset_id,),
@@ -249,12 +292,39 @@ class AssetRegistry:
             )
             return self._get(db, asset_id)
 
+    def _health_monitor(self, token: str, *, _connection: sqlite3.Connection) -> str:
+        if not isinstance(_connection, sqlite3.Connection) or not _connection.in_transaction:
+            raise PermissionError("Health-monitor authorization requires the active asset transaction")
+        if self.runtime_sessions is None:
+            raise PermissionError("A dedicated Runtime SessionAuthority is required for health-monitor writes")
+        if not isinstance(token, str) or not token:
+            raise PermissionError("A signed health-monitor session is required")
+        try:
+            _, principal = self.runtime_sessions.verify(token, _connection=_connection)
+        except Exception as exc:
+            raise PermissionError("Invalid, expired, revoked or unknown health-monitor session") from exc
+        if (not getattr(principal, "enabled", False)
+                or principal.agent_id != "system:health-monitor"
+                or set(principal.departments) != {"enterprise-operations"}
+                or set(principal.skills) != {"service-management"}
+                or principal.clearance_level != "C2"
+                or set(principal.compartments) != {"OPERATIONS"}):
+            raise PermissionError("Health monitor requires its exact least-privilege principal, department, skill and clearance")
+        return principal.agent_id
+
     def record_health_check(
         self, *, actor_id: str, asset_id: str, success: bool, evidence_ref: str,
-        detail_code: str,
+        detail_code: str, owner_session: str | None = None,
+        monitor_session: str | None = None,
     ) -> dict[str, Any]:
-        if actor_id not in {self.owner_id, "system:health-monitor"}:
-            raise PermissionError("Only Owner or the trusted health monitor can record health checks")
+        owner_action = actor_id == self.owner_id
+        monitor_action = actor_id == "system:health-monitor"
+        if owner_action == monitor_action:
+            raise PermissionError("Health checks require exactly one configured Owner or dedicated health-monitor identity")
+        if owner_action and monitor_session is not None:
+            raise PermissionError("Owner health checks cannot carry a monitor session")
+        if monitor_action and owner_session is not None:
+            raise PermissionError("Health-monitor checks cannot carry an Owner session")
         if not isinstance(success, bool):
             raise AssetRegistryError("success must be boolean")
         if not isinstance(evidence_ref, str) or not evidence_ref.strip() or len(evidence_ref) > 500:
@@ -262,6 +332,13 @@ class AssetRegistry:
         if not isinstance(detail_code, str) or not detail_code.strip() or len(detail_code) > 100:
             raise AssetRegistryError("A bounded health detail code is required")
         with self._connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            if owner_action:
+                identity = self._owner(owner_session or "", _connection=db)
+                if actor_id != identity.owner_id:
+                    raise PermissionError("Health-check actor must match the authenticated Owner")
+            else:
+                self._health_monitor(monitor_session or "", _connection=db)
             row = db.execute(
                 "SELECT lifecycle_state FROM institutional_assets WHERE asset_id=?",
                 (asset_id,),

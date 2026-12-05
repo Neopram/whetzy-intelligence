@@ -188,7 +188,8 @@ class TaskScheduler:
                 domain=department,event_type="task.queued",aggregate_id=task_id,correlation_id=mission_id,
                 payload={"mission_id":mission_id,"assigned_agent_id":assigned_agent_id,
                          "required_skill":required_skill,"max_attempts":max_attempts,"depends_on":dependencies})
-        return self.get(task_id) | {"event_id": event.event_id}
+        return self.get(task_id) | {"event_id": event.event_id,
+                                    "automatic_replay": False, "automatic_execution": False}
 
     def claim_next(self, *, agent_id: str, runtime_version: str, lease_seconds: int = 60) -> dict[str, Any] | None:
         """Atomically lease the oldest queued task assigned to the requesting agent."""
@@ -293,7 +294,8 @@ class TaskScheduler:
         event = self._atomic_transition(event_kwargs={"actor_id":agent_id,"actor_version":runtime_version,
             "domain":task["department"],"event_type":"task.checkpoint.saved","aggregate_id":task_id,
             "correlation_id":task["mission_id"],"payload":{"checkpoint_hash":digest}},mutate=mutate)
-        return self.get(task_id) | {"event_id": event.event_id}
+        return self.get(task_id) | {"event_id": event.event_id,
+            "automatic_replay": False, "automatic_execution": False}
 
 
     def submit_for_review(self, *, task_id: str, agent_id: str, runtime_version: str,
@@ -547,7 +549,8 @@ class TaskScheduler:
                 payload={"agent_id":agent_id,"evidence_refs":evidence_refs,
                     "acceptance_passed":True,"agent_runtime_version":runtime_version,
                     "evaluator_qualification":evaluator_qualification})
-        return self.get(task_id) | {"event_id": event.event_id}
+        return self.get(task_id) | {"event_id": event.event_id,
+            "automatic_replay": False, "automatic_execution": False}
 
     def fail(self, *, task_id: str, agent_id: str, runtime_version: str,
              lease_token: str, error_code: str,
@@ -595,7 +598,11 @@ class TaskScheduler:
                                "TERMINAL_FAILURE" if next_status=="FAILED" else "OWNER_RECONCILIATION_REQUIRED"}},
             mutate=mutate, extra_event_kwargs=runtime_failure_event,
             additional_event_kwargs=additional_event_kwargs)
-        return self.get(task_id) | {"event_id": event.event_id}
+        return self.get(task_id) | {
+            "event_id": event.event_id,
+            "automatic_replay": False,
+            "automatic_execution": False,
+        }
 
     def cancel(self, *, task_id: str, owner_id: str, reason_code: str) -> dict[str, Any]:
         """Allow only the configured owner to cancel a queued or running task."""
@@ -617,7 +624,11 @@ class TaskScheduler:
             event_kwargs={"actor_id":owner_id,"actor_version":"owner","domain":task["department"],
                 "event_type":"task.cancelled","aggregate_id":task_id,"correlation_id":task["mission_id"],
                 "payload":{"reason_code":reason_code}},mutate=mutate)
-        return self.get(task_id) | {"event_id": event.event_id}
+        return self.get(task_id) | {
+            "event_id": event.event_id,
+            "automatic_replay": False,
+            "automatic_execution": False,
+        }
 
     def reap_expired(self) -> list[dict[str, Any]]:
         """Recover expired leases; bounded attempts prevent infinite crash loops."""
@@ -717,7 +728,10 @@ class TaskScheduler:
                 (task_id,)).fetchone()
             if prior and prior[0] == task["attempt_count"]:
                 if prior[1] == decision and prior[2] == uncertain_side_effects_disposition and prior[3] == evidence_json:
-                    return self.get(task_id)
+                    return self.get(task_id) | {
+                        "automatic_replay": False,
+                        "automatic_execution": False,
+                    }
                 raise ValueError("Expired-lease reconciliation is immutable once recorded")
             if task["status"] != "BLOCKED_RECONCILIATION":
                 raise ValueError("Task is not blocked for reconciliation")
@@ -782,7 +796,11 @@ class TaskScheduler:
                 payload={"decision":decision,"evidence_refs":evidence_refs,
                          "uncertain_side_effects_disposition":uncertain_side_effects_disposition,
                          "automatic_replay":False,"automatic_execution":False})
-        return self.get(task_id) | {"event_id": event.event_id}
+        return self.get(task_id) | {
+            "event_id": event.event_id,
+            "automatic_replay": False,
+            "automatic_execution": False,
+        }
 
     def _get(self, task_id: str, *, include_lease_token: bool = False) -> dict[str, Any]:
         with sqlite3.connect(self.database) as db:

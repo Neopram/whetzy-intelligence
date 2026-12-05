@@ -21,13 +21,18 @@ class BusinessStudioWorkspace:
             raise ValueError("Business Studio is bound to constitutional Owner FGT")
         if owner_sessions is None or not callable(getattr(owner_sessions, "verify", None)):
             raise ValueError("Trusted OwnerSessionAuthority is required")
-        self.database = str(database)
+        self.database = str(Path(database).resolve())
+        authority_database = getattr(owner_sessions, "database", None)
+        if authority_database is None or Path(authority_database).resolve() != Path(self.database).resolve():
+            raise ValueError("Business Studio and OwnerSessionAuthority must share one canonical SQLite database")
         self.owner_sessions = owner_sessions
         self.owner_id = owner_id
 
-    def _owner(self, token: str) -> None:
+    def _owner(self, token: str, *, _connection: sqlite3.Connection) -> None:
+        if not isinstance(_connection, sqlite3.Connection) or not _connection.in_transaction:
+            raise BusinessStudioDenied("Business Studio authorization requires the consuming read transaction")
         try:
-            identity = self.owner_sessions.verify(token)
+            identity = self.owner_sessions.verify(token, _connection=_connection)
         except Exception as exc:
             raise BusinessStudioDenied("Authenticated FGT Owner session required") from exc
         if getattr(identity, "owner_id", None) != self.owner_id:
@@ -38,7 +43,6 @@ class BusinessStudioWorkspace:
         return {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
 
     def snapshot(self, *, owner_token: str, limit: int = 50) -> dict[str, Any]:
-        self._owner(owner_token)
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
             raise ValueError("limit must be between 1 and 200")
         as_of = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -51,6 +55,8 @@ class BusinessStudioWorkspace:
             "marketplace_submissions": [], "marketplace_disputes": [],
         }
         with sqlite3.connect(self.database) as db:
+            db.execute("BEGIN")
+            self._owner(owner_token, _connection=db)
             db.row_factory = sqlite3.Row
             tables = self._tables(db)
             total_counts: dict[str, int] = {}

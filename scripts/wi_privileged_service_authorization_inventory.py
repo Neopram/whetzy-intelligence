@@ -1,0 +1,402 @@
+#!/usr/bin/env python3
+"""Static contract inventory for privileged service session enforcement.
+
+This AST report does not execute application code and is not a substitute for tests,
+runtime integration or a security review.
+"""
+from __future__ import annotations
+
+import argparse
+import ast
+import json
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+REQUIRED_METHODS = {
+    "OwnerChannel": {
+        "send_to_owner", "send_from_owner", "list_for_agent",
+        "acknowledge_for_agent", "list_for_owner", "acknowledge",
+    },
+    "CouncilGovernance": {
+        "provision_permanent_seats", "add_member", "remove_member",
+        "propose_director_challenge", "vote", "council_result", "ratify_director",
+    },
+    "ChannelGovernanceService": {
+        "list_channels", "register_channel", "approve_configuration", "prepare_listing",
+    },
+    "AssetReviewService": {
+        "open_case", "get_case", "submit_decision",
+    },
+    "ReleaseReadinessService": {
+        "approve",
+    },
+    "AQILRiskGovernance": {
+        "review", "review_summary", "owner_decide", "snapshot",
+    },
+    "ProductLifecycle": {
+        "record_version", "get_version", "list_versions",
+    },
+    "AssetDevelopmentEngine": {
+        "create_plan", "get_plan",
+    },
+    "AssetRegistry": {
+        "register", "transition", "record_health_check",
+    },
+    "VentureFoundry": {
+        "propose", "attach_validation", "attach_prototype", "transition",
+    },
+    "PrototypeDossierService": {
+        "record_dossier", "get_dossier",
+    },
+    "SubscriptionOperations": {
+        "register_from_settled_order", "request_cancellation",
+    },
+    "CustomerSuccessService": {
+        "open_case", "list_cases", "update_case", "set_legal_hold",
+        "redact_case", "retention_preview", "redact_expired",
+    },
+    "CommercialOpportunityWorkspace": {
+        "snapshot",
+    },
+    "BusinessStudioWorkspace": {
+        "snapshot",
+    },
+    "FinancialOperationsWorkspace": {
+        "snapshot",
+    },
+    "TreasuryCompartmentRegistry": {
+        "create_draft", "review", "approve", "suspend", "list_compartments",
+    },
+    "CashFlowForecastService": {
+        "forecast",
+    },
+    "AccountingControlService": {
+        "apply_chart", "create_opening_balance", "review_opening_balance",
+        "approve_and_post_opening_balance", "set_period_lock", "list_openings", "list_periods",
+    },
+    "AccountingPolicyRegistry": {
+        "create_policy", "review_policy", "approve_internal_bookkeeping", "list_policies", "get_policy",
+    },
+    "AccountingChartTemplateRegistry": {
+        "create_draft", "review", "approve_template", "list_templates",
+    },
+    "AccountingPeriodCloseService": {
+        "prepare_close", "review", "approve_close", "list_packages", "get_package",
+    },
+    "AccountingDocumentRegistry": {
+        "record_document", "review_document", "approve_for_bookkeeping",
+        "record_payment_evidence", "list_documents",
+    },
+    "CommercialOrderService": {
+        "list_orders", "list_quotes", "create_quote", "approve_quote_not_sent",
+        "get_quote", "create_order", "reconcile_settlement", "prepare_fulfillment_intent",
+    },
+    "TaxObligationRegistry": {
+        "create_draft", "review", "approve_tracking", "list_obligations",
+    },
+    "ExternalProviderRegistry": {
+        "register_provider", "list_providers", "record_capability", "list_capabilities",
+        "review_capability", "approve_capability", "revoke_provider",
+    },
+    "MarketplaceJobContracts": {
+        "create_draft", "approve_draft", "list_jobs", "cancel_draft",
+    },
+    "MarketplaceDeliverableAssurance": {
+        "list_assurance", "record_submission", "review_submission", "open_dispute", "resolve_dispute",
+    },
+}
+
+
+def _calls(node: ast.AST) -> list[ast.Call]:
+    return [item for item in ast.walk(node) if isinstance(item, ast.Call)]
+
+
+def _attribute_chain(node: ast.AST) -> str:
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute):
+        prefix = _attribute_chain(node.value)
+        return f"{prefix}.{node.attr}" if prefix else node.attr
+    return ""
+
+
+def inventory(root: Path) -> dict[str, Any]:
+    targets = {
+        "src/wi/owner_channel.py": "OwnerChannel",
+        "src/wi/governance.py": "CouncilGovernance",
+        "src/wi/service_authorization.py": "build_service_authorizer",
+        "src/wi/runtime_host.py": "build_runtime_host",
+        "src/wi/channel_governance.py": "ChannelGovernanceService",
+        "src/wi/asset_review.py": "AssetReviewService",
+        "src/wi/release_readiness.py": "ReleaseReadinessService",
+        "src/wi/aqil_risk_governance.py": "AQILRiskGovernance",
+        "src/wi/asset_lifecycle.py": "ProductLifecycle",
+        "src/wi/asset_development.py": "AssetDevelopmentEngine",
+        "src/wi/asset_registry.py": "AssetRegistry",
+        "src/wi/venture.py": "VentureFoundry",
+        "src/wi/prototype_dossier.py": "PrototypeDossierService",
+        "src/wi/subscription_operations.py": "SubscriptionOperations",
+        "src/wi/customer_success.py": "CustomerSuccessService",
+        "src/wi/commercial_workspace.py": "CommercialOpportunityWorkspace",
+        "src/wi/business_studio.py": "BusinessStudioWorkspace",
+        "src/wi/financial_operations_workspace.py": "FinancialOperationsWorkspace",
+        "src/wi/treasury_compartments.py": "TreasuryCompartmentRegistry",
+        "src/wi/cash_flow_forecast.py": "CashFlowForecastService",
+        "src/wi/accounting_controls.py": "AccountingControlService",
+        "src/wi/accounting_policy_registry.py": "AccountingPolicyRegistry",
+        "src/wi/accounting_chart_templates.py": "AccountingChartTemplateRegistry",
+        "src/wi/accounting_period_close.py": "AccountingPeriodCloseService",
+        "src/wi/accounting_document_registry.py": "AccountingDocumentRegistry",
+        "src/wi/commercial_orders.py": "CommercialOrderService",
+        "src/wi/tax_obligations.py": "TaxObligationRegistry",
+        "src/wi/external_provider_registry.py": "ExternalProviderRegistry",
+        "src/wi/marketplace_job_contracts.py": "MarketplaceJobContracts",
+        "src/wi/marketplace_deliverable_assurance.py": "MarketplaceDeliverableAssurance",
+    }
+    trees: dict[str, ast.Module] = {}
+    errors: list[dict[str, str]] = []
+    for rel in targets:
+        path = root / rel
+        try:
+            trees[rel] = ast.parse(path.read_text(encoding="utf-8"), filename=rel)
+        except (OSError, UnicodeDecodeError, SyntaxError) as exc:
+            errors.append({"path": rel, "error": type(exc).__name__})
+
+    findings: list[dict[str, Any]] = []
+    classes: dict[str, ast.ClassDef] = {}
+    functions: dict[str, ast.FunctionDef | ast.AsyncFunctionDef] = {}
+    for rel, tree in trees.items():
+        for node in tree.body:
+            if isinstance(node, ast.ClassDef):
+                classes[node.name] = node
+            elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                functions[node.name] = node
+
+    for class_name, required in REQUIRED_METHODS.items():
+        cls = classes.get(class_name)
+        for method_name in sorted(required):
+            method = next((node for node in cls.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                           and node.name == method_name), None) if cls else None
+            if method is None:
+                findings.append({"control": f"{class_name}.{method_name}", "status": "MISSING_METHOD"})
+                continue
+            args = {arg.arg for arg in method.args.args + method.args.kwonlyargs}
+            calls = _calls(method)
+            owner_services = {"ChannelGovernanceService", "AssetReviewService",
+                              "ReleaseReadinessService", "AQILRiskGovernance", "ProductLifecycle",
+                              "AssetDevelopmentEngine", "AssetRegistry", "VentureFoundry",
+                              "PrototypeDossierService", "SubscriptionOperations",
+                              "CustomerSuccessService", "CommercialOpportunityWorkspace",
+                              "BusinessStudioWorkspace", "FinancialOperationsWorkspace",
+                              "TreasuryCompartmentRegistry", "CashFlowForecastService",
+                              "AccountingControlService", "AccountingPolicyRegistry",
+                              "AccountingChartTemplateRegistry", "AccountingPeriodCloseService",
+                              "AccountingDocumentRegistry", "CommercialOrderService", "TaxObligationRegistry", "ExternalProviderRegistry", "MarketplaceJobContracts", "MarketplaceDeliverableAssurance"}
+            reviewer_method = (
+                (class_name == "AssetReviewService" and method_name == "submit_decision")
+                or (class_name == "AQILRiskGovernance" and method_name == "review")
+                or (class_name == "AccountingControlService" and method_name == "review_opening_balance")
+                or (class_name == "AccountingPolicyRegistry" and method_name == "review_policy")
+                or (class_name == "AccountingChartTemplateRegistry" and method_name == "review")
+                or (class_name == "AccountingPeriodCloseService" and method_name == "review")
+                or (class_name == "AccountingDocumentRegistry" and method_name == "review_document")
+                or (class_name == "TaxObligationRegistry" and method_name == "review")
+                or (class_name == "ExternalProviderRegistry" and method_name == "review_capability")
+                or (class_name == "MarketplaceDeliverableAssurance" and method_name == "review_submission")
+            )
+            auth_method = ("_reviewer" if ((class_name == "TreasuryCompartmentRegistry" and method_name == "review")
+                                            or (class_name == "AccountingControlService" and method_name == "review_opening_balance")
+                                            or (class_name == "AccountingPolicyRegistry" and method_name == "review_policy")
+                                            or (class_name == "AccountingChartTemplateRegistry" and method_name == "review")
+                                            or (class_name == "AccountingPeriodCloseService" and method_name == "review")
+                                            or (class_name == "AccountingDocumentRegistry" and method_name == "review_document")
+                                            or (class_name == "TaxObligationRegistry" and method_name == "review")
+                                            or (class_name == "ExternalProviderRegistry" and method_name == "review_capability")
+                                            or (class_name == "MarketplaceDeliverableAssurance" and method_name == "review_submission")) else
+                           "_agent" if class_name == "CustomerSuccessService" and method_name == "open_case" else
+                           "_actor" if class_name == "PrototypeDossierService" else
+                           "_agent" if class_name == "VentureFoundry" else
+                           "verify_reviewer_in_transaction" if class_name == "AssetReviewService" and reviewer_method else
+                           "verify" if reviewer_method or class_name == "ReleaseReadinessService" else
+                           "_owner" if class_name in owner_services else "_authorize")
+            token_parameter = (
+                "owner_token" if class_name in {"CommercialOpportunityWorkspace", "BusinessStudioWorkspace",
+                                                "CommercialOrderService"} else
+                "agent_token" if ((class_name == "TreasuryCompartmentRegistry" and method_name == "review")
+                                  or (class_name == "AccountingControlService" and method_name == "review_opening_balance")
+                                  or (class_name == "AccountingPolicyRegistry" and method_name == "review_policy")
+                                  or (class_name == "AccountingChartTemplateRegistry" and method_name == "review")
+                                  or (class_name == "AccountingPeriodCloseService" and method_name == "review")
+                                  or (class_name == "AccountingDocumentRegistry" and method_name == "review_document")
+                                  or (class_name == "TaxObligationRegistry" and method_name == "review")
+                                  or (class_name == "ExternalProviderRegistry" and method_name == "review_capability")
+                                  or (class_name == "MarketplaceDeliverableAssurance" and method_name == "review_submission")) else
+                "agent_token" if (class_name in {"VentureFoundry", "PrototypeDossierService"}
+                                  or (class_name == "CustomerSuccessService" and method_name == "open_case")) else
+                "reviewer_session" if class_name == "AssetReviewService" and reviewer_method else
+                "agent_token" if class_name == "AQILRiskGovernance" and reviewer_method else
+                "owner_session" if class_name in owner_services else "session_token"
+            )
+            authorized = any(isinstance(call.func, ast.Attribute) and call.func.attr == auth_method
+                             for call in calls)
+            connection_bound = class_name not in owner_services or any(
+                isinstance(call.func, ast.Attribute) and call.func.attr == auth_method
+                and any(keyword.arg == "_connection" for keyword in call.keywords)
+                for call in calls
+            )
+            findings.append({
+                "control": f"{class_name}.{method_name}",
+                "status": "PASS" if token_parameter in args and authorized and connection_bound else "FAIL",
+                "session_parameter": token_parameter in args,
+                "authorization_call": authorized,
+                "transaction_connection_bound": connection_bound,
+                "line": method.lineno,
+            })
+
+    registry_class = classes.get("AssetRegistry")
+    monitor_method = next((node for node in registry_class.body
+                           if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                           and node.name == "_health_monitor"), None) if registry_class else None
+    if monitor_method is None:
+        findings.append({"control": "AssetRegistry._health_monitor", "status": "MISSING_METHOD"})
+    else:
+        monitor_calls = _calls(monitor_method)
+        monitor_verify_bound = any(
+            isinstance(call.func, ast.Attribute) and call.func.attr == "verify"
+            and any(keyword.arg == "_connection" for keyword in call.keywords)
+            for call in monitor_calls
+        )
+        monitor_requires_transaction = any(
+            isinstance(node, ast.Attribute) and node.attr == "in_transaction"
+            for node in ast.walk(monitor_method)
+        )
+        monitor_literals = {node.value for node in ast.walk(monitor_method)
+                            if isinstance(node, ast.Constant) and isinstance(node.value, str)}
+        exact_scope = {
+            "system:health-monitor", "enterprise-operations", "service-management",
+            "C2", "OPERATIONS",
+        }.issubset(monitor_literals)
+        findings.append({
+            "control": "AssetRegistry.health_monitor.transaction_bound_runtime_session",
+            "status": "PASS" if monitor_verify_bound and monitor_requires_transaction else "FAIL",
+        })
+        findings.append({
+            "control": "AssetRegistry.health_monitor.exact_least_privilege_scope",
+            "status": "PASS" if exact_scope else "FAIL",
+        })
+    health_method = next((node for node in registry_class.body
+                          if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                          and node.name == "record_health_check"), None) if registry_class else None
+    if health_method is not None:
+        health_calls = _calls(health_method)
+        monitor_helper_bound = any(
+            isinstance(call.func, ast.Attribute) and call.func.attr == "_health_monitor"
+            and any(keyword.arg == "_connection" for keyword in call.keywords)
+            for call in health_calls
+        )
+        monitor_token_present = any(arg.arg == "monitor_session"
+                                     for arg in health_method.args.args + health_method.args.kwonlyargs)
+        findings.append({
+            "control": "AssetRegistry.record_health_check.monitor_token_transaction_binding",
+            "status": "PASS" if monitor_helper_bound and monitor_token_present else "FAIL",
+        })
+
+    auth = functions.get("build_service_authorizer")
+    if auth is None:
+        findings.append({"control": "build_service_authorizer", "status": "MISSING_FUNCTION"})
+    else:
+        calls = _calls(auth)
+        verified_on_connection = any(
+            isinstance(call.func, ast.Attribute) and call.func.attr == "verify"
+            and any(keyword.arg == "_connection" and isinstance(keyword.value, ast.Name)
+                    and keyword.value.id == "db" for keyword in call.keywords)
+            for call in calls
+        )
+        compares_identity = any(
+            isinstance(node, ast.Compare) and any(
+                isinstance(part, ast.Attribute) and part.attr in {"owner_id", "agent_id"}
+                for part in ast.walk(node)
+            )
+            for node in ast.walk(auth)
+        )
+        denies_unknown = any(
+            isinstance(node, ast.Raise) and isinstance(node.exc, ast.Call)
+            and _attribute_chain(node.exc.func).endswith("PermissionError")
+            for node in ast.walk(auth)
+        )
+        requires_active_transaction = any(
+            isinstance(node, ast.Attribute) and node.attr == "in_transaction"
+            and isinstance(node.value, ast.Name) and node.value.id == "db"
+            for node in ast.walk(auth)
+        )
+        checks_canonical_connection = any(
+            isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "resolve"
+            and any(isinstance(child, ast.Name) and child.id == "main_path"
+                    for child in ast.walk(node))
+            for node in ast.walk(auth)
+        )
+        findings.append({"control": "authorizer.session_verification_on_transaction",
+                         "status": "PASS" if verified_on_connection else "FAIL"})
+        findings.append({"control": "authorizer.verified_identity_binding",
+                         "status": "PASS" if compares_identity else "FAIL"})
+        findings.append({"control": "authorizer.unknown_action_deny",
+                         "status": "PASS" if denies_unknown else "FAIL"})
+        findings.append({"control": "authorizer.active_transaction_required",
+                         "status": "PASS" if requires_active_transaction else "FAIL"})
+        findings.append({"control": "authorizer.canonical_database_connection",
+                         "status": "PASS" if checks_canonical_connection else "FAIL"})
+
+    host = functions.get("build_runtime_host")
+    host_calls = _calls(host) if host else []
+    wired = {
+        "service_authorizer": any(_attribute_chain(call.func).endswith("build_service_authorizer")
+                                  for call in host_calls),
+        "OwnerChannel": any(_attribute_chain(call.func).endswith("OwnerChannel") for call in host_calls),
+        "CouncilGovernance": any(_attribute_chain(call.func).endswith("CouncilGovernance") for call in host_calls),
+    }
+    for name, present in wired.items():
+        findings.append({"control": f"runtime_host.wiring.{name}", "status": "PASS" if present else "FAIL"})
+    host_registry_keys = {
+        key.value for node in ast.walk(host) if isinstance(node, ast.Dict)
+        for key in node.keys if isinstance(key, ast.Constant) and isinstance(key.value, str)
+    } if host else set()
+    for service_name in ("owner_channel", "council_governance"):
+        present = service_name in host_registry_keys
+        findings.append({"control": f"runtime_host.registry.{service_name}",
+                         "status": "PASS" if present else "FAIL"})
+    adapter_exposed = "service_authorizer" in host_registry_keys
+    findings.append({"control": "runtime_host.authorizer_not_exposed",
+                     "status": "FAIL" if adapter_exposed else "PASS"})
+
+    status = "PASS" if not errors and all(item["status"] == "PASS" for item in findings) else "FAIL"
+    return {
+        "status": status,
+        "scope": sorted(targets),
+        "findings": findings,
+        "parse_errors": errors,
+        "limitations": [
+            "Static AST checks cannot prove runtime reachability, caller token provenance or policy correctness.",
+            "Passing this inventory is not security certification and does not replace tests or independent review.",
+        ],
+        "summary": {
+            "control_count": len(findings),
+            "pass_count": sum(item["status"] == "PASS" for item in findings),
+            "fail_count": sum(item["status"] != "PASS" for item in findings),
+        },
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=ROOT)
+    parser.add_argument("--pretty", action="store_true")
+    args = parser.parse_args()
+    result = inventory(args.root)
+    print(json.dumps(result, indent=2 if args.pretty else None, ensure_ascii=False, sort_keys=True))
+    return 0 if result["status"] == "PASS" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

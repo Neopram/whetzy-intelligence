@@ -130,11 +130,13 @@ class TaskSchedulerTests(unittest.TestCase):
         acquired = [item for item in outcomes if item is not None]
         self.assertEqual(len(acquired), 1)
         self.assertEqual(sum(item is None for item in outcomes), 1)
-        task = self.scheduler.get("t1", include_lease_token=True)
+        task = self.scheduler.get("t1")
+        with sqlite3.connect(self.db) as db:
+            persisted_lease = db.execute("SELECT lease_token FROM task_queue WHERE task_id='t1'").fetchone()[0]
         self.assertEqual(task["status"], "RUNNING")
         self.assertEqual(task["attempt_count"], 1)
         self.assertEqual(task["lease_owner"], "agent-a")
-        self.assertEqual(task["lease_token"], acquired[0]["lease_token"])
+        self.assertEqual(persisted_lease, acquired[0]["lease_token"])
         self.assertEqual(self.ledger.verify_chain(), (True, None))
 
     def test_claim_rolls_back_lease_when_audit_append_fails(self):
@@ -367,7 +369,8 @@ class TaskSchedulerTests(unittest.TestCase):
         original = self._fail_atomic_ledger_event("task.reconciliation.owner_cancelled")
         with self.assertRaises(OSError):
             self.scheduler.owner_release_after_reconciliation(task_id="t1",owner_id="owner",
-                decision="CANCEL",evidence_refs=["reconciliation:reviewed"])
+                decision="CANCEL",evidence_refs=["reconciliation:reviewed"],
+                uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
         task = self.scheduler.get("t1")
         self.assertEqual(task["status"],"BLOCKED_RECONCILIATION")
         self.assertEqual(task["last_error"],"needs_review")
@@ -886,6 +889,20 @@ class TaskSchedulerTests(unittest.TestCase):
                 decision="CANCEL", evidence_refs=["owner-review:revoked"],
                 uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
         self.assertEqual(self.scheduler.get("t1")["status"], "BLOCKED_RECONCILIATION")
+
+    def test_owner_reconciliation_release_response_is_explicitly_non_automatic_and_idempotent(self):
+        with sqlite3.connect(self.db) as db:
+            db.execute("""UPDATE task_queue SET status='BLOCKED_RECONCILIATION',
+                lease_owner=NULL,lease_expires_at=NULL,lease_token=NULL WHERE task_id='t1'""")
+        kwargs = dict(task_id="t1", owner_id="owner", decision="CANCEL",
+            evidence_refs=["owner-review:idempotent"],
+            uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
+        first = self.scheduler.owner_release_after_reconciliation(**kwargs)
+        second = self.scheduler.owner_release_after_reconciliation(**kwargs)
+        for result in (first, second):
+            self.assertEqual(result["status"], "CANCELLED")
+            self.assertFalse(result["automatic_replay"])
+            self.assertFalse(result["automatic_execution"])
 
 if __name__ == "__main__":
     unittest.main()

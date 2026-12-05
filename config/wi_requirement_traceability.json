@@ -1,0 +1,851 @@
+{
+  "schema_version": "1.0.0",
+  "registry_id": "WI_REQUIREMENT_TRACEABILITY",
+  "repository": "Neopram/whetzy-intelligence",
+  "source_manifest": "config/wi_code_closure_workstreams.json",
+  "candidate_branch": "execution/wi-code-config-closure-2026-12-04",
+  "candidate_sha": "574d1d3045eb563acd4ad985359f10fbdd36bba5",
+  "status_vocabulary": [
+    "DISCOVERED",
+    "IMPLEMENTATION_IN_PROGRESS",
+    "IMPLEMENTED",
+    "INTEGRATED",
+    "VERIFIED",
+    "BLOCKED",
+    "DEFERRED",
+    "NOT_APPLICABLE"
+  ],
+  "evidence_policy": {
+    "verified_requires": [
+      "implementation_refs",
+      "contract_refs",
+      "evidence_refs"
+    ],
+    "evidence_must_bind_exact_sha": true,
+    "empty_refs_never_imply_completion": true,
+    "author_cannot_self_certify_high_risk": true
+  },
+  "summary": {
+    "requirement_count": 70,
+    "workstream_count": 18,
+    "status": "IMPLEMENTATION_IN_PROGRESS",
+    "status_counts": {
+      "DISCOVERED": 66,
+      "IMPLEMENTATION_IN_PROGRESS": 4
+    }
+  },
+  "requirements": [
+    {
+      "requirement_id": "W00-R01",
+      "workstream_id": "W00",
+      "statement": "Branch identity and candidate SHA are recorded.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W00-R02",
+      "workstream_id": "W00",
+      "statement": "Refs, PRs, ancestry and work provenance are mapped.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W00-R03",
+      "workstream_id": "W00",
+      "statement": "No divergent branch is merged by assumption.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W01-R01",
+      "workstream_id": "W01",
+      "statement": "Every artifact is classified.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W01-R02",
+      "workstream_id": "W01",
+      "statement": "Material entrypoints and writers are mapped.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W01-R03",
+      "workstream_id": "W01",
+      "statement": "Tests link to modules and requirements.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W01-R04",
+      "workstream_id": "W01",
+      "statement": "Static limits and gaps are stated.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W02-R01",
+      "workstream_id": "W02",
+      "statement": "Dependency graph and cycles are reviewed.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W02-R02",
+      "workstream_id": "W02",
+      "statement": "State ownership is explicit.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W02-R03",
+      "workstream_id": "W02",
+      "statement": "Fitness functions have positive and negative tests.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W03-R01",
+      "workstream_id": "W03",
+      "statement": "Config files parse.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W03-R02",
+      "workstream_id": "W03",
+      "statement": "Schema refs resolve and validate.",
+      "status": "IMPLEMENTATION_IN_PROGRESS",
+      "implementation_refs": [
+        "scripts/validate_config_schemas.py"
+      ],
+      "contract_refs": [
+        "config/communication_sync_contract.schema.json",
+        "schemas/communication_event_envelope.schema.json"
+      ],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Schema validator and strict communication contract schemas are implemented; full config schema coverage and execution evidence remain open."
+    },
+    {
+      "requirement_id": "W03-R03",
+      "workstream_id": "W03",
+      "statement": "Fields map to real consumers.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W03-R04",
+      "workstream_id": "W03",
+      "statement": "Environment variables have sensitivity and missing-value behavior.",
+      "status": "IMPLEMENTATION_IN_PROGRESS",
+      "implementation_refs": [
+        "scripts/wi_environment_contract_audit.py"
+      ],
+      "contract_refs": [
+        ".env.example"
+      ],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Literal environment declaration/reference inventory is implemented; dynamic lookups and deployment wrapper reconciliation remain open."
+    },
+    {
+      "requirement_id": "W04-R01",
+      "workstream_id": "W04",
+      "statement": "Privileged surfaces have authority contracts.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W04-R02",
+      "workstream_id": "W04",
+      "statement": "Forged, expired and revoked sessions fail closed.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W04-R03",
+      "workstream_id": "W04",
+      "statement": "Transactional authorization is tested where required.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W04-R04",
+      "workstream_id": "W04",
+      "statement": "No agent self-elevates.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W05-R01",
+      "workstream_id": "W05",
+      "statement": "All stores have owner and schema contract.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W05-R02",
+      "workstream_id": "W05",
+      "statement": "Migrations are repeatable and rollback-aware.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W05-R03",
+      "workstream_id": "W05",
+      "statement": "Domain and audit writes are atomic where required.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W05-R04",
+      "workstream_id": "W05",
+      "statement": "Synthetic restore drills pass.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W06-R01",
+      "workstream_id": "W06",
+      "statement": "Current writer inventory is regenerated.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W06-R02",
+      "workstream_id": "W06",
+      "statement": "Every writer is individually classified.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W06-R03",
+      "workstream_id": "W06",
+      "statement": "Privileged writers verify real authority.",
+      "status": "IMPLEMENTATION_IN_PROGRESS",
+      "implementation_refs": [
+        "src/wi/ledger.py",
+        "src/wi/coordination.py",
+        "src/wi/mailbox.py",
+        "src/wi/runtime_host.py",
+        "EventLedger.verify_communication_event_index",
+        "src/wi/owner_channel.py",
+        "src/wi/governance.py",
+        "src/wi/service_authorization.py",
+        "tests/test_service_authorization.py",
+        "tests/test_owner_channel.py",
+        "tests/test_governance.py",
+        "scripts/wi_privileged_service_authorization_inventory.py",
+        "docs/axiom/PRIVILEGED_SERVICE_API_MIGRATION.md"
+      ],
+      "contract_refs": [
+        "schemas/communication_event_envelope.schema.json",
+        "config/communication_sync_contract.json",
+        "config/communication_sync_contract.schema.json"
+      ],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "EventLedger remains an audit sink, not an authentication boundary. OwnerChannel and CouncilGovernance now require request session tokens, verify OwnerSessionAuthority/Runtime SessionAuthority on the same connection, enforce canonical DB identity, and atomically commit domain+ledger changes. RuntimeHost wiring is present; tests are authored but not executed, external caller migration and integration verification remain open. Council voting additionally requires C4 clearance and COUNCIL-SECRET membership. A read-only AST inventory now covers protected service APIs and RuntimeHost wiring and is included in CI; it does not replace runtime or independent verification."
+    },
+    {
+      "requirement_id": "W06-R04",
+      "workstream_id": "W06",
+      "statement": "Audit atomicity and rollback are tested.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W07-R01",
+      "workstream_id": "W07",
+      "statement": "Resource dimensions have explicit limits or rationale.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W07-R02",
+      "workstream_id": "W07",
+      "statement": "Missing limits deny gated operations.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W07-R03",
+      "workstream_id": "W07",
+      "statement": "Concurrency cannot oversubscribe budgets.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W07-R04",
+      "workstream_id": "W07",
+      "statement": "Settlement and recovery are idempotent and evidenced.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W08-R01",
+      "workstream_id": "W08",
+      "statement": "Scheduling and execution contracts are distinct.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W08-R02",
+      "workstream_id": "W08",
+      "statement": "Duplicate and stale-lease paths are tested.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W08-R03",
+      "workstream_id": "W08",
+      "statement": "Cancellation and shutdown propagate.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W08-R04",
+      "workstream_id": "W08",
+      "statement": "Uncertain outcomes require reconciliation.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W09-R01",
+      "workstream_id": "W09",
+      "statement": "Mission contracts validate.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W09-R02",
+      "workstream_id": "W09",
+      "statement": "Trusted host supplies identity.",
+      "status": "IMPLEMENTATION_IN_PROGRESS",
+      "implementation_refs": [
+        "src/wi/coordination.py",
+        "src/wi/mailbox.py",
+        "src/wi/runtime_host.py",
+        "src/wi/ledger.py",
+        "src/wi/owner_channel.py",
+        "src/wi/governance.py",
+        "src/wi/service_authorization.py",
+        "tests/test_service_authorization.py",
+        "scripts/wi_privileged_service_authorization_inventory.py",
+        "docs/axiom/PRIVILEGED_SERVICE_API_MIGRATION.md"
+      ],
+      "contract_refs": [
+        "schemas/communication_event_envelope.schema.json",
+        "config/communication_sync_contract.json",
+        "config/communication_sync_contract.schema.json"
+      ],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "RuntimeHost now binds OwnerChannel and CouncilGovernance to request-scoped cryptographic OwnerSessionAuthority/Runtime SessionAuthority verification. Actor IDs must match the verified principal; protected methods require session_token. Broader agent/worker execution-path review and integration verification remain open. Static CI inventory checks token parameters, authorizer calls, same-connection verification, identity binding and composition wiring; full execution-path review remains open."
+    },
+    {
+      "requirement_id": "W09-R03",
+      "workstream_id": "W09",
+      "statement": "Tool actions require exact grants.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W09-R04",
+      "workstream_id": "W09",
+      "statement": "Review is independent of authorship.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W10-R01",
+      "workstream_id": "W10",
+      "statement": "Claims trace to evidence or are marked unsupported.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W10-R02",
+      "workstream_id": "W10",
+      "statement": "External/model content is untrusted.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W10-R03",
+      "workstream_id": "W10",
+      "statement": "Providers are bounded and safely gated.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W10-R04",
+      "workstream_id": "W10",
+      "statement": "Local deterministic mode works without providers.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W11-R01",
+      "workstream_id": "W11",
+      "statement": "Every route has authorization mapping.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W11-R02",
+      "workstream_id": "W11",
+      "statement": "Server enforces all permissions independently of UI.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W11-R03",
+      "workstream_id": "W11",
+      "statement": "Error/retry/stale states are tested.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W11-R04",
+      "workstream_id": "W11",
+      "statement": "Security and accessibility gaps are recorded.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W12-R01",
+      "workstream_id": "W12",
+      "statement": "CI runs on execution and review branches.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W12-R02",
+      "workstream_id": "W12",
+      "statement": "Actions use verified full-SHA pins.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W12-R03",
+      "workstream_id": "W12",
+      "statement": "Python matrix runs full verifier.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W12-R04",
+      "workstream_id": "W12",
+      "statement": "Build and evidence artifacts link to exact SHA.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W13-R01",
+      "workstream_id": "W13",
+      "statement": "Critical crash points are mapped.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W13-R02",
+      "workstream_id": "W13",
+      "statement": "Synthetic backup/restore drills pass.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W13-R03",
+      "workstream_id": "W13",
+      "statement": "Post-restore integrity and ledger chain verify.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W13-R04",
+      "workstream_id": "W13",
+      "statement": "RPO/RTO is evidence-backed or unset.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W14-R01",
+      "workstream_id": "W14",
+      "statement": "Threat model covers privileged surfaces.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W14-R02",
+      "workstream_id": "W14",
+      "statement": "Critical abuse cases execute as tests.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W14-R03",
+      "workstream_id": "W14",
+      "statement": "P0/P1 findings are closed or blocking.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W14-R04",
+      "workstream_id": "W14",
+      "statement": "Reviewer independence is explicit.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W15-R01",
+      "workstream_id": "W15",
+      "statement": "Happy path executes on isolated synthetic data.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W15-R02",
+      "workstream_id": "W15",
+      "statement": "Denied path performs no mutation or spend.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W15-R03",
+      "workstream_id": "W15",
+      "statement": "Failure path recovers or enters explicit uncertain state.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W15-R04",
+      "workstream_id": "W15",
+      "statement": "E2E evidence binds to exact SHA.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W16-R01",
+      "workstream_id": "W16",
+      "statement": "Capability lifecycle labels match evidence.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W16-R02",
+      "workstream_id": "W16",
+      "statement": "Setup/failure/backup runbooks match code.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W16-R03",
+      "workstream_id": "W16",
+      "statement": "No production claim exceeds proof.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W16-R04",
+      "workstream_id": "W16",
+      "statement": "Handoff identifies exact next work package.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W17-R01",
+      "workstream_id": "W17",
+      "statement": "No in-scope requirement is unmapped or unknown.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W17-R02",
+      "workstream_id": "W17",
+      "statement": "Applicable requirements have exact-SHA PASS evidence.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W17-R03",
+      "workstream_id": "W17",
+      "statement": "P0/P1 findings are closed.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    },
+    {
+      "requirement_id": "W17-R04",
+      "workstream_id": "W17",
+      "statement": "High-risk work has independent acceptance.",
+      "status": "DISCOVERED",
+      "implementation_refs": [],
+      "contract_refs": [],
+      "evidence_refs": [],
+      "independent_review": "NOT_REQUIRED_YET",
+      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+    }
+  ]
+}

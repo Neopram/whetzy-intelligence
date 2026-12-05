@@ -14,7 +14,8 @@ class FounderWealthBoundary:
     INSTITUTIONAL = "WI_INSTITUTIONAL_RESEARCH"
 
     def __init__(self, *, owner_sessions: Any, owner_id: str = "FGT"):
-        if owner_sessions is None or owner_id != self.OWNER_ID:
+        if (owner_sessions is None or owner_id != self.OWNER_ID
+                or getattr(owner_sessions, "owner_id", None) != self.OWNER_ID):
             raise ValueError("Constitutional FGT Owner session authority is required")
         self.owner_sessions = owner_sessions
         self.owner_id = owner_id

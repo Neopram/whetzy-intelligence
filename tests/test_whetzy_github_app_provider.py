@@ -69,7 +69,7 @@ class GitHubAppInstallationTokenProviderTests(unittest.TestCase):
             timeout_seconds=7,
             clock=self.clock,
         )
-        self.provider._create_app_jwt = lambda: "synthetic.app.jwt"
+        self.provider._create_app_jwt = lambda: (self.secret_manager.get_secret("whetzy-github-app-private-key") and "synthetic.app.jwt")
 
     def test_requests_exact_repository_and_read_only_permissions(self):
         credential = self.provider.get_read_only_credential(repository="Neopram/whetzy")

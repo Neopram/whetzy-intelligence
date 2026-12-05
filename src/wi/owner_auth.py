@@ -13,6 +13,7 @@ import os
 import secrets
 import sqlite3
 import time
+from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -72,7 +73,10 @@ class OwnerSessionAuthority:
         self.ttl_seconds = ttl_seconds
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         fingerprint = hashlib.sha256(secret).hexdigest()
-        with sqlite3.connect(self.database) as db:
+        # sqlite3.Connection.__exit__ commits/rolls back but does not close the
+        # connection. Use closing explicitly so repeated authority construction does
+        # not leak file descriptors during large test suites or host reloads.
+        with closing(sqlite3.connect(self.database)) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS owner_session_key_states(
                 owner_id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, rotated_at TEXT NOT NULL)""")
             # The legacy singleton had no owner_id; preserve it under canonical FGT.
@@ -90,6 +94,7 @@ class OwnerSessionAuthority:
                 nonce TEXT PRIMARY KEY, owner_id TEXT NOT NULL, issued_at INTEGER NOT NULL,
                 expires_at INTEGER NOT NULL, created_at TEXT NOT NULL, revoked_at TEXT)""")
             db.execute("CREATE INDEX IF NOT EXISTS idx_owner_sessions_active ON owner_sessions(owner_id,revoked_at)")
+            db.commit()
 
     def _assert_key_current(self, db: sqlite3.Connection) -> None:
         row = db.execute("SELECT fingerprint FROM owner_session_key_states WHERE owner_id=?", (self.owner_id,)).fetchone()
@@ -157,8 +162,11 @@ class OwnerSessionAuthority:
             raise OwnerAuthenticationError("Invalid, expired, revoked, or unknown owner session") from exc
 
     def revoke(self, token: str) -> None:
-        identity = self.verify(token)
-        with sqlite3.connect(self.database, timeout=10) as db:
+        # Revalidate under the same IMMEDIATE transaction as the mutation so a
+        # concurrent revocation or key rotation cannot race the authorization.
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            identity = self.verify(token, _connection=db)
             changed = db.execute("""UPDATE owner_sessions SET revoked_at=?
                 WHERE nonce=? AND revoked_at IS NULL""", (utc_now(), identity.nonce)).rowcount
         if changed != 1:
@@ -182,5 +190,6 @@ class OwnerSessionAuthority:
                 WHERE owner_id=? AND revoked_at IS NULL""", (utc_now(), self.owner_id)).rowcount
             db.execute("""UPDATE owner_session_key_states SET fingerprint=?,rotated_at=?
                 WHERE owner_id=?""", (fingerprint, utc_now(), self.owner_id))
-        self._secret = new_secret
+        # Do not silently adopt a rotated key in this process. Restart/reload
+        # with the new secret so stale hosts fail closed.
         return revoked

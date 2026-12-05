@@ -43,6 +43,24 @@ _OWNER_AUTH_LOCK=threading.Lock()
 ASSETS={"index.html":"text/html; charset=utf-8","app.js":"text/javascript; charset=utf-8","office-3d.js":"text/javascript; charset=utf-8","wealth-capital.js":"text/javascript; charset=utf-8","style.css":"text/css; charset=utf-8","quant-lab.html":"text/html; charset=utf-8","quant-lab.js":"text/javascript; charset=utf-8","quant-lab.css":"text/css; charset=utf-8"}
 
 
+def project_process_manager_status(value):
+    """Expose only primitive operational flags from an untrusted process adapter."""
+    if not isinstance(value, dict):
+        raise TypeError("Process manager status must be an object")
+    result = {"available": True}
+    state = value.get("state")
+    if state in {"PREPARED_NOT_STARTED", "STARTING", "READY", "DEGRADED", "STOPPING", "STOPPED", "FAILED"}:
+        result["state"] = state
+    for key in ("live", "ready", "degraded"):
+        item = value.get(key)
+        if isinstance(item, bool):
+            result[key] = item
+    service_count = value.get("service_count")
+    if isinstance(service_count, int) and not isinstance(service_count, bool) and service_count >= 0:
+        result["service_count"] = service_count
+    return result
+
+
 def resolve_deployment_network_policy(bind_host: str, environ=None, port: int = 8765) -> dict:
     """Resolve loopback, trusted local-tunnel, or private-service ingress policies.
 
@@ -272,16 +290,24 @@ class Handler(BaseHTTPRequestHandler):
         token=header[7:]
         client=self.client_address[0] if self.client_address else "unknown"
         now=time.monotonic()
+        # Keep throttle state on the serving instance. A module-global IP bucket
+        # leaks failed attempts across independent embedded/test servers that all
+        # originate from 127.0.0.1, and can lock a healthy new server out.
         with _OWNER_AUTH_LOCK:
-            attempts=[stamp for stamp in _OWNER_AUTH_FAILURES.get(client,[]) if now-stamp<60]
-            _OWNER_AUTH_FAILURES[client]=attempts
+            failures=getattr(self.server,"_owner_auth_failures",None)
+            if failures is None:
+                failures={}
+                setattr(self.server,"_owner_auth_failures",failures)
+            attempts=[stamp for stamp in failures.get(client,[]) if now-stamp<60]
+            failures[client]=attempts
             if len(attempts)>=20:
                 raise PermissionError("Owner authentication rate limit exceeded")
         try:
             self.server.verify_principal(token)
         except PermissionError:
             with _OWNER_AUTH_LOCK:
-                _OWNER_AUTH_FAILURES.setdefault(client,[]).append(now)
+                failures=getattr(self.server,"_owner_auth_failures",{})
+                failures.setdefault(client,[]).append(now)
             raise
         return token
 
@@ -382,7 +408,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json(self.server.learning_memory.summary()); return
         if path in {"/api/agent/academy/curricula","/api/agent/academy/certifications","/api/agent/academy/progress"}:
             header=self.headers.get("Authorization","")
-            if not header.startswith("Bearer "):
+            if not header.startswith("Bearer ") or not header[7:].strip():
                 self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
             host=getattr(self.server,"runtime_host",None);service=host.get("academy") if host else None
             if service is None:
@@ -623,7 +649,7 @@ class Handler(BaseHTTPRequestHandler):
                 result=manager.status(timeout_seconds=10)
                 if not isinstance(result,dict):
                     raise TypeError("Process manager status must return an object")
-                self._json({"read_only":True,"service_control_commands_issued":False,"process_manager":result}); return
+                self._json({"read_only":True,"service_control_commands_issued":False,"process_manager":project_process_manager_status(result)}); return
             except Exception:
                 self._send(503,"Process manager status query failed","text/plain; charset=utf-8"); return
         if path == "/api/owner/runtime/clearance":
@@ -1816,8 +1842,11 @@ class Handler(BaseHTTPRequestHandler):
             raw_limit=query.get("limit",["500"])[0]
             try:
                 limit=int(raw_limit)
-                self._json(budgets.list_outstanding(owner_id=principal.get("actor_id"),
+                self._json(budgets.list_outstanding_authenticated(
+                    owner_sessions=self._owner_sessions_for(budgets.owner_id),owner_session=token,
                     period=period or None,limit=limit)); return
+            except PermissionError:
+                self._send(401,"Invalid, revoked or non-canonical Owner session","text/plain; charset=utf-8"); return
             except (ValueError,TypeError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path=="/api/owner/resource-budgets/alerts":
@@ -1836,7 +1865,11 @@ class Handler(BaseHTTPRequestHandler):
             if not period:
                 self._send(400,"period is required","text/plain; charset=utf-8"); return
             try:
-                self._json(budgets.evaluate_alerts(owner_id=principal.get("actor_id"),period=period)); return
+                self._json(budgets.evaluate_alerts_authenticated(
+                    owner_sessions=self._owner_sessions_for(budgets.owner_id),owner_session=token,
+                    period=period)); return
+            except PermissionError:
+                self._send(401,"Invalid, revoked or non-canonical Owner session","text/plain; charset=utf-8"); return
             except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path=="/api/owner/resource-budgets/summary":
@@ -1850,8 +1883,11 @@ class Handler(BaseHTTPRequestHandler):
             budgets=host.get("resource_budgets") if host else None
             if budgets is None:
                 self._send(503,"Prepared resource budget ledger is not attached","text/plain; charset=utf-8"); return
-            self._json(budgets.summary(owner_id=principal.get("actor_id")))
-            return
+            try:
+                self._json(budgets.summary_authenticated(
+                    owner_sessions=self._owner_sessions_for(budgets.owner_id),owner_session=token)); return
+            except PermissionError:
+                self._send(401,"Invalid, revoked or non-canonical Owner session","text/plain; charset=utf-8"); return
         if path=="/api/owner/models/evidence":
             try: token=self._owner_token()
             except PermissionError:
@@ -2922,17 +2958,20 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/agent/business-studio/support/cases":
             header=self.headers.get("Authorization","")
-            if not header.startswith("Bearer "):
+            if not header.startswith("Bearer ") or not header[7:].strip():
                 self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            token=header[7:].strip()
+            try:
+                principal=self.server.verify_principal(token)
+            except PermissionError:
+                self._send(401,"Invalid or expired agent session","text/plain; charset=utf-8"); return
+            if not isinstance(principal,dict) or principal.get("role")!="AGENT":
+                self._send(403,"Verified internal Agent principal required","text/plain; charset=utf-8"); return
             host=getattr(self.server,"runtime_host",None)
             service=host.get("customer_success") if host else None
             if service is None:
                 self._send(503,"Customer Success service is not attached","text/plain; charset=utf-8"); return
             try:
-                token=header[7:]
-                principal=self.server.verify_principal(token)
-                if principal.get("role")!="AGENT":
-                    self._send(403,"Verified internal Agent principal required","text/plain; charset=utf-8"); return
                 length=int(self.headers.get("Content-Length","0"))
                 if not 1<=length<=8000: raise ValueError("Request body size is invalid")
                 payload=json.loads(self.rfile.read(length))
@@ -3174,7 +3213,32 @@ class Handler(BaseHTTPRequestHandler):
             "/api/owner/token-readiness/proposals","/api/owner/token-readiness/decisions",
             "/api/owner/token-readiness/legal-dossiers","/api/owner/token-readiness/issuer-dossiers",
             "/api/owner/token-readiness/tokenomics-scenarios","/api/owner/token-readiness/contract-specs",
-            "/api/owner/token-readiness/paper-markets"}:
+            "/api/owner/token-readiness/paper-markets",
+            "/api/owner/finance/documents","/api/owner/finance/documents/approve",
+            "/api/owner/finance/documents/payment-evidence",
+            "/api/owner/finance/accounting-policies","/api/owner/finance/accounting-policies/approve",
+            "/api/owner/economy/reward-simulation",
+            "/api/owner/business-studio/providers",
+            "/api/owner/business-studio/providers/capabilities",
+            "/api/owner/business-studio/providers/capabilities/approve",
+            "/api/owner/business-studio/providers/revoke",
+            "/api/owner/finance/cash-flow/forecast",
+            "/api/owner/finance/chart-templates","/api/owner/finance/chart-templates/approve",
+            "/api/owner/finance/period-close","/api/owner/finance/period-close/approve",
+            "/api/owner/finance/accounting-controls/chart-apply",
+            "/api/owner/finance/accounting-controls/opening-balances",
+            "/api/owner/finance/accounting-controls/opening-balances/approve",
+            "/api/owner/finance/accounting-controls/period-locks",
+            "/api/owner/economy/policies","/api/owner/economy/policies/approve",
+            "/api/owner/economy/policies/suspend","/api/owner/economy/reward-simulation/policy",
+            "/api/owner/business-studio/jobs","/api/owner/business-studio/jobs/approve",
+            "/api/owner/business-studio/jobs/cancel",
+            "/api/owner/business-studio/assurance/submissions",
+            "/api/owner/runtime/reconcile-key-rotation",
+            "/api/owner/academy/artifact-review-grants",
+            "/api/owner/academy/artifact-review-grants/revoke",
+            "/api/owner/resource-budgets/reconcile",
+            "/api/owner/resource-budgets/alert-policy"}:
             self._send(405,"Mutation is not exposed","text/plain; charset=utf-8"); return
         try: token=self._owner_token()
         except PermissionError:

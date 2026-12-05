@@ -43,10 +43,15 @@ class CommercialOrderService:
 
     def __init__(self, database: str | Path, *, payment_verifier: PaymentEventVerifier | None = None,
                  owner_sessions: Any = None, owner_id: str = "FGT"):
-        self.database = str(database)
-        if self.database == ":memory:":
+        raw_database = str(database)
+        if raw_database == ":memory:":
             raise ValueError("CommercialOrderService requires a file-backed SQLite database")
+        self.database = str(Path(raw_database).resolve())
         self.payment_verifier = payment_verifier
+        if owner_sessions is not None:
+            authority_database=getattr(owner_sessions,"database",None)
+            if authority_database is None or Path(authority_database).resolve()!=Path(self.database).resolve():
+                raise ValueError("CommercialOrderService and OwnerSessionAuthority must share one canonical SQLite database")
         self.owner_sessions = owner_sessions
         self.owner_id = owner_id
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
@@ -148,11 +153,13 @@ class CommercialOrderService:
                   OR OLD.quote_id IS NOT NEW.quote_id
                 BEGIN SELECT RAISE(ABORT,'commercial order terms and quote binding are immutable'); END""")
 
-    def _owner(self, owner_token: str) -> str:
+    def _owner(self, owner_token: str, *, _connection: sqlite3.Connection) -> str:
+        if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
+            raise OrderServiceUnavailable("Commercial-order Owner authorization requires the consuming transaction")
         if self.owner_sessions is None or not isinstance(owner_token, str) or not owner_token:
             raise OrderServiceUnavailable("Authenticated FGT Owner authority is not configured")
         try:
-            identity = self.owner_sessions.verify(owner_token)
+            identity = self.owner_sessions.verify(owner_token,_connection=_connection)
         except Exception as exc:
             raise OrderServiceUnavailable("A valid FGT Owner session is required") from exc
         if getattr(identity, "owner_id", None) != self.owner_id or self.owner_id != "FGT":
@@ -172,10 +179,11 @@ class CommercialOrderService:
         return parsed.astimezone(timezone.utc).isoformat(timespec="seconds")
 
     def list_orders(self, *, owner_token: str, limit: int = 50) -> list[dict[str, Any]]:
-        self._owner(owner_token)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
             raise OrderIntegrityError("limit must be between 1 and 200")
         with self._connect() as db:
+            db.execute("BEGIN")
+            self._owner(owner_token,_connection=db)
             db.row_factory=sqlite3.Row
             rows=db.execute("""SELECT order_id,offer_id,offer_revision,asset_id,version_id,
                 provider,currency,amount_minor,status,created_at,updated_at,quote_id
@@ -183,10 +191,11 @@ class CommercialOrderService:
         return [dict(row) for row in rows]
 
     def list_quotes(self, *, owner_token: str, limit: int = 50) -> list[dict[str, Any]]:
-        self._owner(owner_token)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
             raise OrderIntegrityError("limit must be between 1 and 200")
         with self._connect() as db:
+            db.execute("BEGIN")
+            self._owner(owner_token,_connection=db)
             db.row_factory=sqlite3.Row
             rows=db.execute("""SELECT quote_id,offer_id,offer_revision,currency,amount_minor,
                 expires_at,source_evidence_ref,source_sha256,created_by,created_at
@@ -202,7 +211,6 @@ class CommercialOrderService:
     def create_quote(self, *, owner_token: str, offer_id: str, buyer_ref_hash: str,
                      source_evidence_ref: str, source_sha256: str,
                      expires_at: str) -> dict[str, Any]:
-        actor = self._owner(owner_token)
         if not isinstance(offer_id, str) or not offer_id.strip():
             raise OrderIntegrityError("An approved offer is required")
         if not isinstance(buyer_ref_hash, str) or not re.fullmatch(r"[0-9a-f]{64}", buyer_ref_hash):
@@ -216,6 +224,8 @@ class CommercialOrderService:
         if datetime.fromisoformat(expiry) <= now:
             raise OrderIntegrityError("Quote expiry must be in the future")
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            actor=self._owner(owner_token,_connection=db)
             offer = db.execute("""SELECT offer_revision,currency,amount_minor FROM commercial_offers
                 WHERE offer_id=?""", (offer_id,)).fetchone()
             approved = db.execute("""SELECT 1 FROM commercial_offer_events WHERE offer_id=?
@@ -240,10 +250,11 @@ class CommercialOrderService:
 
     def approve_quote_not_sent(self, *, owner_token: str, quote_id: str,
                                approval_evidence_ref: str) -> dict[str, Any]:
-        actor = self._owner(owner_token)
         if not isinstance(approval_evidence_ref, str) or not approval_evidence_ref.strip() or len(approval_evidence_ref) > 512:
             raise OrderIntegrityError("Owner quote-approval evidence reference is required")
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            actor=self._owner(owner_token,_connection=db)
             quote = db.execute("SELECT expires_at FROM commercial_quotes WHERE quote_id=?",
                                (quote_id,)).fetchone()
             if quote is None:
@@ -259,8 +270,9 @@ class CommercialOrderService:
         return self.get_quote(owner_token=owner_token, quote_id=quote_id)
 
     def get_quote(self, *, owner_token: str, quote_id: str) -> dict[str, Any]:
-        self._owner(owner_token)
         with self._connect() as db:
+            db.execute("BEGIN")
+            self._owner(owner_token,_connection=db)
             db.row_factory = sqlite3.Row
             quote = db.execute("SELECT * FROM commercial_quotes WHERE quote_id=?", (quote_id,)).fetchone()
             events = db.execute("""SELECT event_type,evidence_ref,actor_id,occurred_at
@@ -278,7 +290,6 @@ class CommercialOrderService:
     def create_order(self, *, owner_token: str, offer_id: str, provider: str,
                      provider_order_ref: str, buyer_ref_hash: str,
                      quote_id: str) -> dict[str, Any]:
-        self._owner(owner_token)
         if not isinstance(quote_id, str) or not quote_id.strip():
             raise OrderIntegrityError("Every commercial order must reference an Owner-approved quote")
         if not all(isinstance(x,str) and x.strip() for x in
@@ -287,6 +298,8 @@ class CommercialOrderService:
         if len(buyer_ref_hash) != 64 or any(c not in "0123456789abcdef" for c in buyer_ref_hash):
             raise OrderIntegrityError("Buyer reference must be a SHA-256 hash; raw personal data is not accepted")
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            self._owner(owner_token,_connection=db)
             quote = db.execute("""SELECT offer_id,offer_revision,buyer_ref_hash,currency,amount_minor,expires_at
                 FROM commercial_quotes WHERE quote_id=?""", (quote_id,)).fetchone()
             approved_quote = db.execute("""SELECT 1 FROM commercial_quote_events
@@ -338,6 +351,7 @@ class CommercialOrderService:
             raise OrderIntegrityError("Provider amount must be a non-negative integer")
         digest=hashlib.sha256(raw_body).hexdigest()
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
             order=db.execute("""SELECT order_id,currency,amount_minor,status FROM commercial_orders
                 WHERE provider=? AND provider_order_ref=?""",(provider,verified["provider_order_ref"])).fetchone()
             if not order:
@@ -373,7 +387,6 @@ class CommercialOrderService:
     def reconcile_settlement(self, *, owner_token: str, order_id: str, provider: str,
                              payout_ref: str, currency: str, gross_minor: int,
                              fee_minor: int, net_minor: int, evidence_ref: str) -> dict[str, Any]:
-        self._owner(owner_token)
         if not all(isinstance(x,str) and x.strip() for x in
                    (order_id,provider,payout_ref,currency,evidence_ref)):
             raise OrderIntegrityError("Settlement evidence references are required")
@@ -381,6 +394,8 @@ class CommercialOrderService:
                (gross_minor,fee_minor,net_minor)) or gross_minor-fee_minor!=net_minor:
             raise OrderIntegrityError("Settlement gross minus fee must equal net")
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            self._owner(owner_token,_connection=db)
             order=db.execute("SELECT provider,currency,amount_minor,status FROM commercial_orders WHERE order_id=?",
                              (order_id,)).fetchone()
             if not order or order[0]!=provider or order[1]!=currency or order[3]!="PAID_UNSETTLED":
@@ -399,8 +414,9 @@ class CommercialOrderService:
                 "bank_verified":False}
 
     def prepare_fulfillment_intent(self, *, owner_token: str, order_id: str) -> dict[str, Any]:
-        self._owner(owner_token)
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            self._owner(owner_token,_connection=db)
             order=db.execute("SELECT offer_id,status FROM commercial_orders WHERE order_id=?",
                              (order_id,)).fetchone()
             if not order or order[1]!="SETTLED":

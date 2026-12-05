@@ -1,6 +1,7 @@
 """Authenticated, policy-gated task execution kernel for WI."""
 from __future__ import annotations
 import base64,hashlib,hmac,json,os,secrets,sqlite3,time
+from contextlib import closing
 from concurrent.futures import ThreadPoolExecutor,as_completed
 from dataclasses import dataclass
 from pathlib import Path
@@ -55,7 +56,7 @@ class SessionAuthority:
         self.database=str(database)
         if len(self._principals)!=len(principals): raise ValueError("Duplicate agent identity")
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS runtime_sessions(
                 nonce TEXT PRIMARY KEY, agent_id TEXT NOT NULL, runtime_version TEXT NOT NULL,
@@ -163,7 +164,8 @@ class SessionAuthority:
             cursor=db.execute("UPDATE runtime_sessions SET revoked_at=? WHERE revoked_at IS NULL",(utc_now(),))
             db.execute("UPDATE runtime_signing_key_state SET fingerprint=?,rotated_at=? WHERE singleton_id=1",
                 (new_fingerprint,utc_now()))
-        self._secret=new_secret
+        # Keep this process bound to its original key; only a newly constructed
+        # authority using the rotated key may issue fresh sessions.
         return cursor.rowcount
 
 class ModelAdapter(Protocol):
@@ -450,6 +452,9 @@ class AgentRuntime:
             choice=self.gateway.select(task_category=payload.get("task_category","general"),
                 required_context=int(payload.get("required_context",4096)),data_class=payload.get("data_class","PUBLIC"),
                 required_capabilities=set(payload.get("required_capabilities",["reasoning"])))
+            # Revalidate after a potentially blocking model selector and immediately
+            # before adapter invocation to close the concurrent-revocation window.
+            self.sessions.verify(session_token)
             adapter=self.adapters.get(choice.provider)
             if adapter is None: raise NoEligibleModel("Selected provider has no configured adapter")
             allowed_data_classes=getattr(adapter,"allowed_data_classes",("PUBLIC",))

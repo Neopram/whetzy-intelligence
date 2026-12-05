@@ -10,21 +10,27 @@ from wi.treasury_compartments import TreasuryCompartmentRegistry, TreasuryCompar
 
 
 class Owner:
-    def verify(self, token):
-        if token != "owner": raise PermissionError()
+    def __init__(self,database): self.database=str(Path(database).resolve());self.revoked=False
+    def verify(self,token,*,_connection=None):
+        if _connection is not None and not _connection.in_transaction:
+            raise AssertionError("Owner verification must share treasury transaction")
+        if token!="owner" or self.revoked: raise PermissionError()
         return SimpleNamespace(owner_id="FGT")
 
 
 class Runtime:
-    def verify(self, token):
-        if token != "reviewer": raise PermissionError()
+    def __init__(self,database): self.database=str(Path(database).resolve());self.revoked=False
+    def verify(self,token,*,_connection=None):
+        if _connection is not None and not _connection.in_transaction:
+            raise AssertionError("Reviewer verification must share treasury transaction")
+        if token!="reviewer" or self.revoked: raise PermissionError()
         return {}, SimpleNamespace(agent_id="FINANCE_REVIEWER", departments=("accounting",))
 
 
 class TreasuryCompartmentTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.db=str(Path(self.tmp.name)/"wi.sqlite")
-        self.owner,self.runtime=Owner(),Runtime();self.book=DoubleEntryBook(self.db)
+        self.owner,self.runtime=Owner(self.db),Runtime(self.db);self.book=DoubleEntryBook(self.db)
         self.policies=AccountingPolicyRegistry(self.db,owner_sessions=self.owner,runtime_sessions=self.runtime,owner_id="FGT")
         policy=self.policies.create_policy(owner_session="owner",entity_key="WI_OPERATING",version=1,
             legal_entity_evidence_ref="entity:evidence",jurisdiction_code="GR",fiscal_year_start="01-01",
@@ -102,6 +108,33 @@ class TreasuryCompartmentTests(unittest.TestCase):
         states={x["version"]:x["status"] for x in rows}
         self.assertEqual("SUPERSEDED",states[1])
         self.assertEqual("APPROVED_READ_ONLY_CLASSIFICATION",states[2])
+
+    def test_owner_revocation_is_checked_inside_draft_and_approval_transactions(self):
+        self.owner.revoked=True
+        with self.assertRaises(PermissionError):
+            self.draft()
+        self.owner.revoked=False
+        draft=self.draft()
+        self.registry.review(agent_token="reviewer",compartment_id=draft["compartment_id"],
+            decision="APPROVE_CLASSIFICATION",rationale="Independent review",evidence_ref="review:evidence",
+            conflict_of_interest=False,conflict_declaration_ref="conflict:none")
+        self.owner.revoked=True
+        with self.assertRaises(PermissionError):
+            self.registry.approve(owner_session="owner",compartment_id=draft["compartment_id"],
+                approval_evidence_ref="FGT:treasury:approval")
+
+    def test_reviewer_revocation_is_checked_inside_review_transaction(self):
+        draft=self.draft()
+        self.runtime.revoked=True
+        with self.assertRaises(PermissionError):
+            self.registry.review(agent_token="reviewer",compartment_id=draft["compartment_id"],
+                decision="APPROVE_CLASSIFICATION",rationale="Independent review",evidence_ref="review:evidence",
+                conflict_of_interest=False,conflict_declaration_ref="conflict:none")
+
+    def test_owner_and_runtime_authorities_must_share_treasury_database(self):
+        wrong=Owner(Path(self.tmp.name)/"other.sqlite")
+        with self.assertRaises(ValueError):
+            TreasuryCompartmentRegistry(self.db,owner_sessions=wrong,runtime_sessions=self.runtime)
 
     def test_owner_authentication_is_required(self):
         with self.assertRaises(PermissionError):

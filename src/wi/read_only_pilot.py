@@ -24,10 +24,14 @@ class ReadOnlyPilot:
             raise ValueError("Canonical Owner identity is required")
         if Path(ledger.database).resolve() != Path(database).resolve():
             raise ValueError("Pilot registry and ledger must share one database")
-        if owner_sessions is not None and not callable(getattr(owner_sessions, "verify", None)):
-            raise ValueError("Trusted OwnerSessionAuthority is invalid")
+        if owner_sessions is None or not callable(getattr(owner_sessions, "verify", None)):
+            raise ValueError("Trusted OwnerSessionAuthority is required")
         if not callable(getattr(runtime_sessions, "verify", None)):
             raise ValueError("Trusted runtime SessionAuthority is required")
+        if Path(owner_sessions.database).resolve() != Path(database).resolve():
+            raise ValueError("OwnerSessionAuthority and pilot registry must share one database")
+        if Path(runtime_sessions.database).resolve() != Path(database).resolve():
+            raise ValueError("Runtime SessionAuthority and pilot registry must share one database")
         if not isinstance(registered_agent_ids, list) or any(
             not isinstance(agent_id, str) or not agent_id.strip() for agent_id in registered_agent_ids
         ):

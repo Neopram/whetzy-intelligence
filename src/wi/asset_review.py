@@ -49,7 +49,9 @@ class ArtifactAuthorIdentity:
 
 
 class ReviewerEligibilityAuthority(Protocol):
-    def resolve_reviewer(self, session_token: str) -> ReviewerIdentity: ...
+    def verify_reviewer_in_transaction(self, session_token: str, *, category: str,
+                                       scope: str,
+                                       _connection: sqlite3.Connection) -> ReviewerIdentity: ...
 
 
 class ArtifactAuthorshipAuthority(Protocol):
@@ -83,14 +85,29 @@ class AssetReviewService:
             raise AssetReviewUnavailable("Trusted reviewer and artifact-authorship authorities are required")
         if not isinstance(owner_id, str) or not owner_id.strip():
             raise ValueError("owner_id is required")
-        self.database = str(database)
-        if self.database == ":memory:":
+        raw_database = str(database)
+        if raw_database == ":memory:":
             raise ValueError("Asset review requires a file-backed database")
+        self.database = str(Path(raw_database).resolve())
+        authority_database = getattr(owner_sessions, "database", None)
+        if authority_database is None or Path(authority_database).resolve() != Path(self.database).resolve():
+            raise ValueError("AssetReviewService and OwnerSessionAuthority must share one canonical SQLite database")
         self.product_lifecycle = product_lifecycle
+        lifecycle_database = getattr(product_lifecycle, "database", None)
+        if lifecycle_database is None or Path(lifecycle_database).resolve() != Path(self.database).resolve():
+            raise ValueError("AssetReviewService and ProductLifecycle must share one canonical SQLite database")
         self.owner_sessions = owner_sessions
         self.owner_id = owner_id
+        reviewer_database = getattr(reviewer_authority, "database", None)
+        if reviewer_database is None or Path(reviewer_database).resolve() != Path(self.database).resolve():
+            raise ValueError("AssetReviewService and ReviewerEligibilityAuthority must share one canonical SQLite database")
+        if not callable(getattr(reviewer_authority, "verify_reviewer_in_transaction", None)):
+            raise AssetReviewUnavailable("Reviewer authority must support transaction-bound verification")
         self.reviewer_authority = reviewer_authority
         self.authorship_authority = authorship_authority
+        authorship_database = getattr(authorship_authority, "database", None)
+        if authorship_database is None or Path(authorship_database).resolve() != Path(self.database).resolve():
+            raise ValueError("AssetReviewService and ArtifactAuthorshipAuthority must share one canonical SQLite database")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with self._connection() as db:
             db.executescript("""BEGIN IMMEDIATE;
@@ -173,12 +190,15 @@ class AssetReviewService:
         finally:
             db.close()
 
-    def _owner(self, token: str) -> None:
+    def _owner(self, token: str, *, _connection: sqlite3.Connection) -> Any:
         if self.owner_sessions is None:
             raise AssetReviewUnavailable("Owner session authority is unavailable")
-        identity = self.owner_sessions.verify(token)
+        if not isinstance(_connection, sqlite3.Connection) or not _connection.in_transaction:
+            raise PermissionError("Asset review Owner authorization requires the active caller transaction")
+        identity = self.owner_sessions.verify(token, _connection=_connection)
         if getattr(identity, "owner_id", None) != self.owner_id:
-            raise PermissionError("Only the configured authenticated Owner may open review cases")
+            raise PermissionError("Only the configured authenticated Owner may access review cases")
+        return identity
 
     @staticmethod
     def _text(value: Any, field: str, maximum: int = 1000) -> str:
@@ -197,7 +217,6 @@ class AssetReviewService:
 
     def open_case(self, *, owner_session: str, version_id: str,
                   opening_evidence_refs: list[str]) -> dict[str, Any]:
-        self._owner(owner_session)
         if not isinstance(version_id, str) or not self.VERSION_ID_RE.fullmatch(version_id):
             raise AssetReviewError("Invalid product version ID")
         version = self.product_lifecycle.get_version(owner_session=owner_session, version_id=version_id)
@@ -223,6 +242,9 @@ class AssetReviewService:
             "opening_evidence_refs": opening_refs, "status": "PENDING_REVIEW",
         }
         with self._connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            identity = self._owner(owner_session, _connection=db)
+            payload["owner_session_nonce"] = identity.nonce
             db.execute("""INSERT INTO asset_review_cases
                 (case_id,asset_id,version_id,product_version,artifact_ref,artifact_sha256,
                  author_id,authorship_evidence_json,source_metadata_sha256,opening_evidence_json,
@@ -243,27 +265,29 @@ class AssetReviewService:
                         findings: list[str], rationale: str) -> dict[str, Any]:
         if not isinstance(reviewer_session, str) or not reviewer_session:
             raise AssetReviewUnavailable("A trusted reviewer session is required")
-        principal = self.reviewer_authority.resolve_reviewer(reviewer_session)
-        if not isinstance(principal, ReviewerIdentity) or principal.active is not True:
-            raise AssetReviewUnavailable("Reviewer identity or active status is not trusted")
-        reviewer_id = self._text(principal.reviewer_id, "reviewer_id", 200)
         category = self._text(category, "category", 32).upper()
         decision = self._text(decision, "decision", 32).upper()
         if category not in CATEGORIES or decision not in DECISIONS:
             raise AssetReviewError("Unsupported review category or decision")
-        if category not in principal.eligible_categories:
-            raise PermissionError("Reviewer is not authorized for this review category")
-        if not isinstance(principal.asset_scopes, tuple) or not principal.asset_scopes:
-            raise AssetReviewUnavailable("Reviewer has no authoritative asset scope")
         evidence = self._refs(evidence_refs, "evidence_refs")
         if not isinstance(findings, list) or len(findings) > 100:
             raise AssetReviewError("findings must be a list of at most 100 items")
         clean_findings = [self._text(item, "finding", 1000) for item in findings]
         rationale = self._text(rationale, "rationale", 4000)
         with self._connection() as db:
+            db.execute("BEGIN IMMEDIATE")
             case = db.execute("SELECT * FROM asset_review_cases WHERE case_id=?", (case_id,)).fetchone()
             if case is None:
                 raise AssetReviewError("Unknown review case")
+            principal = self.reviewer_authority.verify_reviewer_in_transaction(
+                reviewer_session, category=category, scope=case["asset_id"], _connection=db)
+            if not isinstance(principal, ReviewerIdentity) or principal.active is not True:
+                raise AssetReviewUnavailable("Reviewer identity or active status is not trusted")
+            reviewer_id = self._text(principal.reviewer_id, "reviewer_id", 200)
+            if not isinstance(principal.asset_scopes, tuple) or not principal.asset_scopes:
+                raise AssetReviewUnavailable("Reviewer has no authoritative asset scope")
+            if category not in principal.eligible_categories:
+                raise PermissionError("Reviewer is not authorized for this review category")
             if case["asset_id"] not in principal.asset_scopes and "*" not in principal.asset_scopes:
                 raise PermissionError("Reviewer scope does not cover this asset")
             if case["asset_id"] in principal.conflict_asset_ids:
@@ -310,8 +334,9 @@ class AssetReviewService:
         return {**payload, "created_at": created, "case_status": status}
 
     def get_case(self, *, owner_session: str, case_id: str) -> dict[str, Any]:
-        self._owner(owner_session)
         with self._connection() as db:
+            db.execute("BEGIN")
+            self._owner(owner_session, _connection=db)
             case = db.execute("SELECT * FROM asset_review_cases WHERE case_id=?", (case_id,)).fetchone()
             if case is None:
                 raise AssetReviewError("Unknown review case")

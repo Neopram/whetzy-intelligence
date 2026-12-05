@@ -19,7 +19,7 @@ RISK_PATTERNS = {
     "RETURN_PROMISE": re.compile(r"\b(guaranteed?\s+(?:profit|return)|risk[- ]free|稳赚|rentabilidad garantizada)\b", re.I),
     "PRICE_PREDICTION": re.compile(r"\b(will\s+(?:moon|double|10x|increase)|price\s+target|guaranteed\s+price)\b", re.I),
     "URGENCY_PRESSURE": re.compile(r"\b(last chance|buy now|limited time|don't miss out|act now)\b", re.I),
-    "SOLICITATION": re.compile(r"\b(invest now|send funds|subscribe now|purchase tokens|presale|public sale)\b", re.I),
+    "SOLICITATION": re.compile(r"\b(invest now|buy now|buy tokens?|send funds|subscribe now|purchase tokens?|presale|public sale)\b", re.I),
     "UNVERIFIED_ENDORSEMENT": re.compile(r"\b(approved by regulators|regulator[- ]approved|audited and safe|fully compliant)\b", re.I),
 }
 
@@ -169,6 +169,9 @@ class TokenDisclosureRegistry:
                 raise TokenDisclosureError("Unknown disclosure draft")
             if row[0] != "PENDING_HUMAN_REVIEW":
                 raise TokenDisclosureError("Disclosure has already received a review decision")
+            if db.execute("SELECT 1 FROM token_disclosure_reviews WHERE disclosure_id=?",
+                          (disclosure_id,)).fetchone():
+                raise TokenDisclosureError("Disclosure has already received an immutable review decision")
             if decision == "APPROVE_INTERNAL_REFERENCE_ONLY" and json.loads(row[1]):
                 raise TokenDisclosureError("Risk flags must be remediated in a new immutable draft before approval")
             db.execute("INSERT INTO token_disclosure_reviews VALUES(?,?,?,?,?,?)",

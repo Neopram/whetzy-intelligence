@@ -343,6 +343,17 @@ class InstitutionalGovernanceEngine:
                 event_type="governance.docket_created",aggregate_id=docket_id,correlation_id=docket_id,
                 payload={"title":title,"impact":impact,"evidence_refs":evidence_refs,
                          "requires_owner":bool(requires_owner)})
+            return {
+                "docket_id": docket_id,
+                "body_id": body_id,
+                "title": title.strip(),
+                "question": question.strip(),
+                "impact": impact,
+                "evidence_refs": list(evidence_refs),
+                "status": "DRAFT",
+                "requires_owner": bool(requires_owner or impact in {"HIGH", "CRITICAL"}),
+                "created_at": now,
+            }
 
     def convene(self, *, agent_token: str, docket_id: str) -> None:
         with self._connect() as db:

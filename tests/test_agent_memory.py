@@ -105,7 +105,7 @@ class AgentMemoryIndexTests(unittest.TestCase):
         with self.assertRaises(AgentMemoryDenied):
             self.memory.index_context(owner_token=self.owner_token, memory_id="scope-mismatch",
                 memory_type="SEMANTIC", author_agent_id="agent-a", department="finance",
-                compartment="PUBLIC", context_ref="ctx:memory-a")
+                compartment="PUBLIC", context_ref="ctx:memory-a", claim_kind="FACT")
 
     def test_owner_session_is_required_for_index_and_review(self):
         with self.assertRaises(AgentMemoryDenied):
@@ -196,7 +196,7 @@ class AgentMemoryIndexTests(unittest.TestCase):
     def test_runtime_result_memory_requires_mission_run_and_encrypted_artifact(self):
         class VerifiedVault:
             def __init__(self):self.calls=[]
-            def get_owner(self,artifact_ref,*,owner_id):
+            def get_owner(self,artifact_ref,*,owner_id,_connection=None):
                 self.calls.append((artifact_ref,owner_id))
                 return {"agent_id":"agent-a","task_id":"task-a","content":"persisted output"}
         self.memory.artifact_vault=VerifiedVault()
@@ -207,6 +207,10 @@ class AgentMemoryIndexTests(unittest.TestCase):
                 run_id TEXT PRIMARY KEY,task_id TEXT,agent_id TEXT,provider TEXT,model_id TEXT,
                 status TEXT,artifact_ref TEXT,artifact_hash TEXT,created_at TEXT)""")
             db.execute("INSERT INTO missions VALUES('mission-a','research')")
+            db.execute("""CREATE TABLE IF NOT EXISTS task_queue(
+                task_id TEXT PRIMARY KEY,mission_id TEXT,department TEXT,
+                assigned_agent_id TEXT,status TEXT)""")
+            db.execute("INSERT INTO task_queue VALUES('task-a','mission-a','research','agent-a','AWAITING_REVIEW')")
             db.execute("INSERT INTO runtime_runs VALUES('run-a','task-a','agent-a','local','test-model','AWAITING_REVIEW','artifact:run-a',?,'2026-11-25T00:00:00Z')",(digest,))
         event=self.ledger.append(actor_id="agent-a",actor_version="runtime-a",domain="research",
             event_type="runtime.result.persisted",aggregate_id="task-a",correlation_id="mission-a",
@@ -319,7 +323,7 @@ class AgentMemoryIndexTests(unittest.TestCase):
             content="A corrected research lesson")
         self.memory.index_context(owner_token=self.owner_token, memory_id="memory-b",
             memory_type="SEMANTIC", author_agent_id="agent-a", department="research",
-            compartment="PUBLIC", context_ref="ctx:memory-b", confidence=.9,
+            compartment="PUBLIC", context_ref="ctx:memory-b", confidence=.9, claim_kind="FACT",
             supersedes_memory_id="memory-a")
         self.memory.review(owner_token=self.owner_token, memory_id="memory-b",
             decision="APPROVE", reason_ref="owner-review:new")
@@ -343,8 +347,13 @@ class AgentMemoryIndexTests(unittest.TestCase):
             decision="APPROVE",reason_ref="owner-review:transaction-bound")
         self.memory.revoke(owner_token=self.owner_token,memory_id="memory-auth-review",
             reason_code="owner-revocation")
-        self.assertEqual(observed,[True,True])
-        self._index(memory_id="memory-auth-revoked")
+        self.assertEqual(observed,[True,True,True])
+        self.contexts.publish(owner_id="FGT", context_ref="ctx:memory-auth-revoked",
+            department="research", compartment="PUBLIC", data_class="INTERNAL",
+            allowed_agents=["agent-a"], source_ref="event:43", source_hash=self.source_hash,
+            provenance={"source_kind":"canonical_event","event_ref":"event:43"},
+            content="A second source-backed research lesson")
+        self._index(memory_id="memory-auth-revoked",context_ref="ctx:memory-auth-revoked")
         revoked=self.owner_sessions.issue()
         self.owner_sessions.revoke(revoked)
         with self.assertRaises(AgentMemoryDenied):

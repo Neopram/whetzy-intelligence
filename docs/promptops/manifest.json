@@ -1,0 +1,71 @@
+{
+  "schema_version": "1.0.0",
+  "program_id": "WI-AXIOM-PROMPTOPS",
+  "program_version": "1.0.0",
+  "created": "2026-12-04",
+  "repository": "Neopram/whetzy-intelligence",
+  "scope": "WI repository only; Neopram/whetzy is explicitly excluded",
+  "status": "PROMPT_SPECIFICATIONS_AUTHORED_BOOTSTRAP_RECORDED_RUNTIME_NOT_IMPLEMENTED",
+  "master_prompt": {
+    "id": "WI-PO-00",
+    "path": "docs/promptops/MASTER_PROMPT.md",
+    "role": "ORCHESTRATOR_CONSTITUTION"
+  },
+  "execution_order": [
+    "WI-PO-01",
+    "WI-PO-02",
+    "WI-PO-03",
+    "WI-PO-04",
+    "WI-PO-05",
+    "WI-PO-06",
+    "WI-PO-07",
+    "WI-PO-08",
+    "WI-PO-09"
+  ],
+  "prompts": [
+    {"id":"WI-PO-01","path":"docs/promptops/prompts/01_BOOTSTRAP_STATE_RECONCILIATION.md","phase":"BOOTSTRAP","mode":"READ_ONLY_INSPECTION","depends_on":[],"outputs":["state_report","current_handoff"]},
+    {"id":"WI-PO-02","path":"docs/promptops/prompts/02_F0_CANONICAL_BASELINE.md","phase":"F0","mode":"AUDIT_THEN_PLAN","depends_on":["WI-PO-01"],"outputs":["canonical_baseline","gap_ledger","dependency_graph"]},
+    {"id":"WI-PO-03","path":"docs/promptops/prompts/03_F1_SECURITY_AUTHORIZATION.md","phase":"F1","mode":"AUDIT_THEN_SCOPED_HARDENING","depends_on":["WI-PO-02"],"outputs":["threat_model","authorization_matrix","security_findings"]},
+    {"id":"WI-PO-04","path":"docs/promptops/prompts/04_F2_EVENTLEDGER_INTEGRITY.md","phase":"F2","mode":"INVENTORY_THEN_SCOPED_IMPLEMENTATION","depends_on":["WI-PO-03"],"outputs":["writer_inventory","actor_classification","integrity_evidence"]},
+    {"id":"WI-PO-05","path":"docs/promptops/prompts/05_F3_PERSISTENCE_RECOVERY.md","phase":"F3","mode":"AUDIT_THEN_ISOLATED_TESTING","depends_on":["WI-PO-04"],"outputs":["persistence_map","recovery_matrix","restore_evidence"]},
+    {"id":"WI-PO-06","path":"docs/promptops/prompts/06_F4_INTEGRATION_FUNCTIONALITY.md","phase":"F4","mode":"CONTRACT_TRACE_AND_IMPLEMENT","depends_on":["WI-PO-03","WI-PO-04","WI-PO-05"],"outputs":["end_to_end_graph","capability_matrix","workflow_tests"]},
+    {"id":"WI-PO-07","path":"docs/promptops/prompts/07_F5_QUALITY_VERIFICATION.md","phase":"F5","mode":"EXECUTE_AND_EVIDENCE","depends_on":["WI-PO-06"],"outputs":["test_matrix","raw_test_evidence","ci_report"]},
+    {"id":"WI-PO-08","path":"docs/promptops/prompts/08_F6_RELEASE_DEPLOYMENT_READINESS.md","phase":"F6","mode":"PREPARE_NOT_DEPLOY","depends_on":["WI-PO-07"],"outputs":["release_candidate","rollback_plan","readiness_matrix"]},
+    {"id":"WI-PO-09","path":"docs/promptops/prompts/09_F7_INDEPENDENT_CERTIFICATION.md","phase":"F7","mode":"READ_ONLY_CERTIFICATION","depends_on":["WI-PO-08"],"outputs":["independent_audit","owner_decision_dossier"]}
+  ],
+  "generation_policy": {
+    "dynamic_subprompts": true,
+    "arbitrary_global_prompt_count_limit": null,
+    "arbitrary_prompt_line_limit": null,
+    "decomposition_unit": "evidence_backed_atomic_work_package",
+    "each_package_requires": ["unique_id","exact_sha","scope_allowlist","acceptance_criteria","budgets","stop_conditions","rollback","handoff"],
+    "max_repair_iterations_per_package": 3,
+    "unbounded_autonomous_execution": false
+  },
+  "tool_policy": {
+    "default": "READ_ONLY",
+    "feature_branch_only": true,
+    "main_mutation": false,
+    "force_push": false,
+    "merge": false,
+    "production_deploy": false,
+    "live_external_side_effects": false,
+    "paid_fallback": false,
+    "secret_exposure": false,
+    "separate_whetzy_product_access": false
+  },
+  "evidence_statuses": ["PROPOSED","IMPLEMENTED","TEST_AUTHORED","TESTED","INTEGRATED","REVIEW_REQUIRED","VERIFIED","BLOCKED","DEFERRED"],
+  "integration_map": {
+    "existing_protocol": "docs/WI_AUTONOMOUS_GPT_PROMPT_LOOP_PROTOCOL.md",
+    "existing_manifest_contract": "docs/WI_AUTONOMOUS_PROMPT_MANIFEST_AND_LOOP_SCHEMA.md",
+    "axiom_method": "docs/WI_AXIOM_METHOD_2026-12-01.md",
+    "existing_axiom_phase_map": "AXIOM P01-P36; retain as lower-level phase taxonomy"
+  },
+  "first_run": {
+    "run_id": "BOOTSTRAP-001-2026-12-04",
+    "prompt_id": "WI-PO-01",
+    "report": "docs/promptops/runs/BOOTSTRAP-001-2026-12-04.md",
+    "handoff": "docs/promptops/handoffs/CURRENT.md",
+    "status": "PARTIAL_REMOTE_RECONCILIATION_LOCAL_CHECKOUT_UNVERIFIED"
+  }
+}

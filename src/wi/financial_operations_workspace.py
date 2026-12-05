@@ -17,13 +17,19 @@ class FinancialOperationsWorkspace:
                  revenue_assurance: Any, order_service: Any, owner_id: str = "FGT"):
         if owner_sessions is None or accounting is None or revenue_assurance is None or order_service is None or owner_id != "FGT":
             raise ValueError("FGT Owner, accounting, revenue and order services are required")
-        if Path(accounting.database).resolve() != Path(database).resolve():
+        canonical_database = str(Path(database).resolve())
+        if Path(accounting.database).resolve() != Path(canonical_database).resolve():
             raise ValueError("Financial workspace must reuse the canonical accounting database")
-        self.database=str(database);self.owner_sessions=owner_sessions
+        authority_database = getattr(owner_sessions, "database", None)
+        if authority_database is None or Path(authority_database).resolve() != Path(canonical_database).resolve():
+            raise ValueError("Financial workspace and OwnerSessionAuthority must share one canonical SQLite database")
+        self.database=canonical_database;self.owner_sessions=owner_sessions
         self.accounting=accounting;self.revenue=revenue_assurance;self.orders=order_service;self.owner_id=owner_id
 
-    def _owner(self, token: str) -> None:
-        identity=self.owner_sessions.verify(token)
+    def _owner(self, token: str, *, _connection: sqlite3.Connection) -> None:
+        if not isinstance(_connection, sqlite3.Connection) or not _connection.in_transaction:
+            raise PermissionError("Financial workspace authorization requires the consuming read transaction")
+        identity=self.owner_sessions.verify(token,_connection=_connection)
         if getattr(identity,"owner_id",None)!=self.owner_id:
             raise PermissionError("Constitutional FGT Owner authorization required")
 
@@ -32,10 +38,11 @@ class FinancialOperationsWorkspace:
         return db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone() is not None
 
     def snapshot(self, *, owner_session: str, limit: int = 100) -> dict[str, Any]:
-        self._owner(owner_session)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
             raise FinancialOperationsWorkspaceError("limit must be between 1 and 200")
         with sqlite3.connect(self.database) as db:
+            db.execute("BEGIN")
+            self._owner(owner_session,_connection=db)
             db.row_factory=sqlite3.Row
             accounts=[dict(x) for x in db.execute("SELECT account_code,name,account_type,normal_balance,active FROM accounts ORDER BY account_code LIMIT ?",(limit,)).fetchall()]
             journals=[dict(x) for x in db.execute("SELECT entry_id,currency,status,effective_date,created_at,posted_at,source_reference FROM journal_entries ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()]

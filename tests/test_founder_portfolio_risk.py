@@ -1,5 +1,6 @@
 from __future__ import annotations
 import unittest
+from decimal import Decimal
 from types import SimpleNamespace
 from wi.founder_portfolio_risk import FounderPortfolioRiskAnalytics, FounderPortfolioRiskError
 
@@ -36,7 +37,7 @@ class FounderPortfolioRiskTests(unittest.TestCase):
    {"scenario_id":"stress-1","dimension":"issuer_ref","group":"ISSUER-A","shock_pct":"-25"}])
   impact=result["stress_scenarios"][0]["currency_impacts"][0]
   self.assertEqual(impact["scenario_impact"],"-30.00")
-  self.assertEqual(impact["scenario_net_exposure"],"90.00")
+  self.assertEqual(Decimal(impact["scenario_net_exposure"]),Decimal("90.00"))
  def test_float_shock_and_out_of_bounds_shock_are_rejected(self):
   with self.assertRaises(FounderPortfolioRiskError):
    self.service.analyze(owner_session="owner",reconciliation_id="r1",scenarios=[

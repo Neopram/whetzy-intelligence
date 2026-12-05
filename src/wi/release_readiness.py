@@ -32,7 +32,16 @@ class ReleaseReadinessService:
             raise ValueError("Release readiness requires lifecycle, QA, Owner sessions, artifact store and institutional governance")
         if not callable(getattr(governance, "require_owner_ratified_resolution", None)):
             raise ValueError("Institutional governance ratification verifier is required")
-        self.database = str(database)
+        self.database = str(Path(database).resolve())
+        required_databases = {
+            "OwnerSessionAuthority": getattr(owner_sessions, "database", None),
+            "AssetReviewService": getattr(asset_review, "database", None),
+            "ProductLifecycle": getattr(product_lifecycle, "database", None),
+            "InstitutionalGovernance": getattr(governance, "database", None),
+        }
+        for component, component_database in required_databases.items():
+            if component_database is None or Path(component_database).resolve() != Path(self.database).resolve():
+                raise ValueError(f"ReleaseReadinessService and {component} must share one canonical SQLite database")
         self.product_lifecycle = product_lifecycle
         self.asset_review = asset_review
         self.owner_sessions = owner_sessions
@@ -123,6 +132,10 @@ class ReleaseReadinessService:
             with sqlite3.connect(self.database) as db:
                 db.row_factory = sqlite3.Row
                 db.execute("BEGIN IMMEDIATE")
+                transaction_identity = self.owner_sessions.verify(owner_session, _connection=db)
+                if (getattr(transaction_identity, "owner_id", None) != self.owner_id
+                        or getattr(transaction_identity, "nonce", None) != getattr(identity, "nonce", None)):
+                    raise PermissionError("Owner session changed or was revoked before release approval commit")
                 governance_proof = self.governance.require_owner_ratified_resolution(
                     owner_token=owner_session,
                     docket_id=governance_docket_id.strip(),

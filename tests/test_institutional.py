@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 from pathlib import Path
+from types import SimpleNamespace
 
 from wi.institutional import DecisionJournal, InstitutionalGraph, InstitutionalGraphOwnerAccess, OpportunityRegistry
 from wi.owner_auth import OwnerSessionAuthority
@@ -312,7 +313,7 @@ class DecisionJournalTests(unittest.TestCase):
             b"s" * 32, [principal], other_db, ttl_seconds=300
         )
         token = sessions.issue("research-agent")
-        with self.assertRaisesRegex(ValueError, "share one database"):
+        with self.assertRaisesRegex(ValueError, "share one (?:SQLite )?database"):
             self.journal.create_authenticated(
                 decision_id="d-split", question="Must not persist",
                 options=["yes"], evidence_refs=[], assumptions={},
@@ -342,13 +343,10 @@ class DecisionJournalTests(unittest.TestCase):
         journal = DecisionJournal(
             self.db, self.ledger, owner_id="owner", runtime_sessions=canonical
         )
-        attacker = SessionAuthority(
-            b"q" * 32,
-            [AgentPrincipal(agent_id="research-agent", runtime_version="runtime-v1",
-                            departments=("CORE",), skills=("research",))],
-            self.db, ttl_seconds=300,
-        )
-        attacker_token = attacker.issue("research-agent")
+        # A distinct wrapper over the same verifier proves that object identity,
+        # not merely database-path equality, is required by the canonical host.
+        attacker = SimpleNamespace(database=self.db, verify=canonical.verify)
+        attacker_token = canonical_token
         with self.assertRaisesRegex(PermissionError, "canonical RuntimeHost"):
             journal.create_authenticated(
                 decision_id="d-authority-substitution", question="Must be denied",
@@ -396,6 +394,8 @@ class OpportunityRegistryTests(unittest.TestCase):
             self.db,owner_id="owner",ttl_seconds=300)
         self.owner_token=self.owner_sessions.issue()
         self.registry = OpportunityRegistry(self.db, self.ledger, owner_id="owner")
+        self.graph = InstitutionalGraph(self.db, self.ledger)
+        self.journal = DecisionJournal(self.db, self.ledger, owner_id="owner")
         self.registry.create(opportunity_id="o1", title="Open-source bounty",
                              source_url="https://example.org/bounty", description="Research-only lead",
                              estimated_cost_eur=0, hidden_costs=["time"], probability=0.25,
@@ -477,7 +477,7 @@ class OpportunityRegistryTests(unittest.TestCase):
             access.neighbors(owner_token=token,node_id="owner:tx",compartment="FOUNDER_PERSONAL")
         finally:
             owner_sessions.verify=original
-        self.assertEqual(observed,[True,True,True])
+        self.assertEqual(observed,[True,True,True,True])
 
     def test_revoked_graph_owner_session_cannot_write_or_read(self):
         owner_sessions=OwnerSessionAuthority(b"i"*32,self.db,owner_id="FGT",ttl_seconds=300)
@@ -525,6 +525,8 @@ class OpportunityRegistryTests(unittest.TestCase):
         self.assertIsNone(self.journal.get("d-revoked")["outcome"])
 
     def test_opportunity_approval_verifies_owner_inside_write_transaction(self):
+        self.registry.transition("o1","UNDER_REVIEW",actor_id="owner")
+        self.registry.transition("o1","OWNER_REVIEW",actor_id="owner")
         original=self.owner_sessions.verify
         observed=[]
         def verify_in_transaction(value,*,_connection=None):
@@ -541,17 +543,19 @@ class OpportunityRegistryTests(unittest.TestCase):
 
     def test_revoked_owner_session_cannot_approve_opportunity(self):
         token=self.owner_sessions.issue()
+        self.registry.transition("o1","UNDER_REVIEW",actor_id="owner")
+        self.registry.transition("o1","OWNER_REVIEW",actor_id="owner")
         self.owner_sessions.revoke(token)
         with self.assertRaises(PermissionError):
             self.registry.transition("o1","APPROVED",
                 owner_sessions=self.owner_sessions,owner_session=token)
-        self.assertEqual(self.registry.get("o1")["status"],"DISCOVERED")
+        self.assertEqual(self.registry.get("o1")["status"],"OWNER_REVIEW")
 
     def test_opportunity_approval_rejects_split_owner_database(self):
         other=Path(self.temp.name)/"other-opportunity-owner.sqlite3"
         sessions=OwnerSessionAuthority(b"other-opportunity-owner-session-secret",
             other,owner_id="owner",ttl_seconds=300)
-        with self.assertRaisesRegex(ValueError,"same one database"):
+        with self.assertRaisesRegex(ValueError,"share one database"):
             self.registry.transition("o1","APPROVED",
                 owner_sessions=sessions,owner_session=sessions.issue())
         self.assertEqual(self.registry.get("o1")["status"],"DISCOVERED")

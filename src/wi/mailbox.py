@@ -19,6 +19,8 @@ from pathlib import Path
 from typing import Any
 
 from .runtime import RuntimeDenied, SessionAuthority
+from .ledger import EventLedger
+from .communication_contract import build_communication_envelope
 
 
 class MailboxError(ValueError):
@@ -41,8 +43,11 @@ def _digest(value: dict[str, Any]) -> str:
 class AgentMailbox:
     """SQLite-backed agent-to-agent inbox with idempotent sends and leased claims."""
 
-    def __init__(self, database: str | Path, sessions: SessionAuthority, *, encryption_provider=None, per_minute_limit: int = 30, per_day_limit: int = 500, owner_id: str | None = None, max_delivery_attempts: int = 5, retry_base_backoff_seconds: int = 15, retry_max_backoff_seconds: int = 900):
+    def __init__(self, database: str | Path, sessions: SessionAuthority, *, encryption_provider=None, per_minute_limit: int = 30, per_day_limit: int = 500, owner_id: str | None = None, max_delivery_attempts: int = 5, retry_base_backoff_seconds: int = 15, retry_max_backoff_seconds: int = 900, ledger: EventLedger | None = None):
         self.database = str(database)
+        self.ledger = ledger
+        if self.ledger is not None and Path(self.ledger.database).resolve() != Path(self.database).resolve():
+            raise ValueError("AgentMailbox and EventLedger must share one canonical database")
         if self.database == ":memory:":
             raise ValueError("Mailbox requires a file-backed database")
         self.sessions = sessions
@@ -103,6 +108,17 @@ class AgentMailbox:
                 );
                 CREATE INDEX IF NOT EXISTS idx_agent_message_events_message
                   ON agent_message_events(message_id,occurred_at);
+                CREATE TABLE IF NOT EXISTS agent_message_dead_letters (
+                    message_id TEXT PRIMARY KEY REFERENCES agent_messages(message_id),
+                    sender_id TEXT NOT NULL,
+                    recipient_id TEXT NOT NULL,
+                    reason_code TEXT NOT NULL,
+                    delivery_attempts INTEGER NOT NULL CHECK(delivery_attempts > 0),
+                    payload_sha256 TEXT NOT NULL,
+                    dead_lettered_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_agent_message_dead_letters_recipient
+                  ON agent_message_dead_letters(recipient_id,dead_lettered_at);
                 CREATE TRIGGER IF NOT EXISTS prevent_agent_message_payload_update
                 BEFORE UPDATE ON agent_messages
                 WHEN OLD.sender_id IS NOT NEW.sender_id
@@ -196,14 +212,52 @@ class AgentMailbox:
     def _record_event(
         db: sqlite3.Connection, *, message_id: str, actor_id: str,
         event_type: str, payload: dict[str, Any] | None = None,
+        ledger: EventLedger | None = None,
+        causation_id_override: str | None = None,
     ) -> None:
         digest = _digest(payload or {})
+        event_id = str(uuid.uuid4())
+        occurred_at = _iso(_utc_now())
+        # Preserve the per-message event chain. Read the predecessor before
+        # appending this event, so the first event correctly has no cause.
+        previous = db.execute(
+            "SELECT event_id FROM agent_message_events WHERE message_id=? ORDER BY occurred_at DESC,event_id DESC LIMIT 1",
+            (message_id,),
+        ).fetchone()
+        causation_id = (causation_id_override if causation_id_override is not None
+                        else previous["event_id"] if previous is not None else None)
         db.execute(
             """INSERT INTO agent_message_events
                (event_id,message_id,actor_id,event_type,payload_sha256,occurred_at)
                VALUES (?,?,?,?,?,?)""",
-            (str(uuid.uuid4()), message_id, actor_id, event_type, digest, _iso(_utc_now())),
+            (event_id, message_id, actor_id, event_type, digest, occurred_at),
         )
+        if ledger is not None:
+            message = db.execute(
+                "SELECT correlation_id FROM agent_messages WHERE message_id=?",
+                (message_id,),
+            ).fetchone()
+            if message is None:
+                raise MailboxError("Cannot append a mailbox event without its message record")
+            correlation_id = message["correlation_id"]
+            envelope = build_communication_envelope(
+                event_id=event_id,
+                schema_version="1.0.0",
+                event_type="agent_mailbox." + event_type.lower(),
+                occurred_at=occurred_at,
+                recorded_at=occurred_at,
+                actor_id=actor_id,
+                actor_runtime_version="agent-mailbox-v1",
+                mission_id=correlation_id,
+                correlation_id=correlation_id,
+                causation_id=causation_id,
+                department="coordination",
+                compartment="agent_mailbox",
+                classification="INTERNAL",
+                idempotency_key=event_id,
+                provenance_refs=[],
+            )
+            ledger.append_communication_event_in_transaction(db, envelope)
 
     @property
     def protection_ready(self) -> bool:
@@ -355,7 +409,7 @@ class AgentMailbox:
                  correlation, idempotency_key, payload_hash, _iso(created), _iso(expires)),
             )
             self._record_event(db, message_id=message_id, actor_id=sender.agent_id,
-                               event_type="MESSAGE_SENT", payload={"recipient_id":recipient_id,"correlation_id":correlation})
+                               event_type="MESSAGE_SENT", payload={"recipient_id":recipient_id,"correlation_id":correlation} , ledger=self.ledger)
             return self._get(db, message_id)
 
     def _get(self, db: sqlite3.Connection, message_id: str) -> dict[str, Any]:
@@ -377,7 +431,7 @@ class AgentMailbox:
         else:
             raise MailboxError("Legacy plaintext message is quarantined pending encrypted migration")
         result.pop("payload_encrypted", None)
-        result.pop("payload_erased_at", None)
+        # Erasure timestamp is non-sensitive audit metadata and remains visible.
         return result
 
     def claim_next(self, *, recipient_token: str, lease_seconds: int = 120) -> dict[str, Any] | None:
@@ -401,7 +455,7 @@ class AgentMailbox:
             )
             for expired in expired_rows:
                 self._record_event(db, message_id=expired["message_id"], actor_id=recipient.agent_id,
-                                   event_type="MESSAGE_EXPIRED")
+                                   event_type="MESSAGE_EXPIRED" , ledger=self.ledger)
             row = db.execute(
                 """SELECT message_id FROM agent_messages
                    WHERE recipient_id=? AND expires_at>?
@@ -420,7 +474,7 @@ class AgentMailbox:
             self._record_event(db, message_id=row["message_id"], actor_id=recipient.agent_id,
                                event_type="MESSAGE_CLAIMED", payload={"lease_until":lease_until,
                                    "claim_generation": db.execute("SELECT claim_generation FROM agent_messages WHERE message_id=?",
-                                       (row["message_id"],)).fetchone()["claim_generation"]})
+                                       (row["message_id"],)).fetchone()["claim_generation"]} , ledger=self.ledger)
             return self._get(db, row["message_id"])
 
 
@@ -437,7 +491,7 @@ class AgentMailbox:
         now = _utc_now()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            row = db.execute("""SELECT recipient_id,status,claim_count,claim_generation,expires_at,lease_until
+            row = db.execute("""SELECT sender_id,recipient_id,status,claim_count,claim_generation,expires_at,lease_until,payload_sha256
                 FROM agent_messages WHERE message_id=?""", (message_id,)).fetchone()
             if row is None or row["recipient_id"] != recipient.agent_id:
                 raise RuntimeDenied("Only the addressed recipient can defer this message")
@@ -445,25 +499,43 @@ class AgentMailbox:
                 raise MailboxError("Only a claimed message can be deferred")
             if row["claim_generation"] != claim_generation or not row["lease_until"] or row["lease_until"] <= _iso(now):
                 raise MailboxError("Mailbox claim is stale or its lease has expired")
-            if row["expires_at"] <= _iso(now) or row["claim_count"] >= self.max_delivery_attempts:
+            if row["expires_at"] <= _iso(now):
                 db.execute("UPDATE agent_messages SET status='EXPIRED',lease_until=NULL WHERE message_id=?",
                            (message_id,))
-                event = "MESSAGE_RETRY_LIMIT_EXCEEDED" if row["claim_count"] >= self.max_delivery_attempts else "MESSAGE_EXPIRED"
                 self._record_event(db, message_id=message_id, actor_id=recipient.agent_id,
-                                   event_type=event, payload={"reason_code": reason_code,
-                                                              "claim_count": row["claim_count"]})
-                return {"message_id": message_id,
-                        "status": "DEAD_LETTERED" if event == "MESSAGE_RETRY_LIMIT_EXCEEDED" else "EXPIRED",
-                        "claim_count": row["claim_count"]}
-            delay = min(self.retry_max_backoff_seconds,
-                        self.retry_base_backoff_seconds * (2 ** max(0, row["claim_count"] - 1)))
+                                   event_type="MESSAGE_EXPIRED",
+                                   payload={"reason_code": reason_code, "claim_count": row["claim_count"]} , ledger=self.ledger)
+                return {"message_id": message_id, "status": "EXPIRED",
+                        "message_status": "EXPIRED", "claim_count": row["claim_count"]}
+            if row["claim_count"] >= self.max_delivery_attempts:
+                dead_lettered_at = _iso(now)
+                db.execute("UPDATE agent_messages SET status='EXPIRED',lease_until=NULL WHERE message_id=?",
+                           (message_id,))
+                db.execute("""INSERT INTO agent_message_dead_letters
+                    (message_id,sender_id,recipient_id,reason_code,delivery_attempts,payload_sha256,dead_lettered_at)
+                    VALUES(?,?,?,?,?,?,?) ON CONFLICT(message_id) DO NOTHING""",
+                    (message_id,row["sender_id"],recipient.agent_id,reason_code,
+                     row["claim_count"],row["payload_sha256"],dead_lettered_at))
+                self._record_event(db, message_id=message_id, actor_id=recipient.agent_id,
+                                   event_type="MESSAGE_DEAD_LETTERED",
+                                   payload={"reason_code": reason_code,
+                                            "claim_count": row["claim_count"],
+                                            "dead_lettered_at": dead_lettered_at} , ledger=self.ledger)
+                return {"message_id": message_id, "status": "DEAD_LETTERED",
+                        "message_status": "EXPIRED", "claim_count": row["claim_count"],
+                        "dead_lettered_at": dead_lettered_at}
+            exponential = self.retry_base_backoff_seconds * (2 ** max(0, row["claim_count"] - 1))
+            jitter_material = f"wi-mailbox-retry:{message_id}:{row['claim_count']}".encode("utf-8")
+            jitter_fraction = int.from_bytes(hashlib.sha256(jitter_material).digest()[:8], "big") / (2 ** 64)
+            jitter_multiplier = 0.5 + jitter_fraction
+            delay = min(self.retry_max_backoff_seconds, max(1, int(exponential * jitter_multiplier)))
             retry_at = now + timedelta(seconds=delay)
             if _iso(retry_at) >= row["expires_at"]:
                 db.execute("UPDATE agent_messages SET status='EXPIRED',lease_until=NULL WHERE message_id=?",
                            (message_id,))
                 self._record_event(db, message_id=message_id, actor_id=recipient.agent_id,
                                    event_type="MESSAGE_EXPIRED",
-                                   payload={"reason_code": reason_code, "claim_count": row["claim_count"]})
+                                   payload={"reason_code": reason_code, "claim_count": row["claim_count"]} , ledger=self.ledger)
                 return {"message_id": message_id, "status": "EXPIRED",
                         "claim_count": row["claim_count"]}
             db.execute("""UPDATE agent_messages SET lease_until=?,claim_generation=claim_generation+1
@@ -473,10 +545,29 @@ class AgentMailbox:
                                event_type="MESSAGE_RETRY_SCHEDULED",
                                payload={"reason_code": reason_code, "claim_count": row["claim_count"],
                                         "claim_generation": claim_generation + 1,
-                                        "retry_at": _iso(retry_at), "backoff_seconds": delay})
+                                        "retry_at": _iso(retry_at), "backoff_seconds": delay,
+                                        "backoff_strategy": "exponential_backoff_with_deterministic_jitter"} , ledger=self.ledger)
             return {"message_id": message_id, "status": "RETRY_SCHEDULED",
                     "claim_count": row["claim_count"], "retry_at": _iso(retry_at),
                     "backoff_seconds": delay}
+
+    def list_dead_letters(self, *, recipient_token: str, limit: int = 100) -> list[dict[str, Any]]:
+        """List bounded dead-letter metadata for the authenticated recipient only.
+
+        Message bodies and subjects are deliberately excluded; the queue stores
+        immutable payload digests so review does not require decrypting message content.
+        """
+        self._require_protection()
+        recipient = self._principal(recipient_token)
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
+            raise MailboxError("Dead-letter limit must be between 1 and 500")
+        with self._connect() as db:
+            rows = db.execute("""SELECT message_id,sender_id,recipient_id,reason_code,
+                delivery_attempts,payload_sha256,dead_lettered_at
+                FROM agent_message_dead_letters
+                WHERE recipient_id=? ORDER BY dead_lettered_at DESC,message_id LIMIT ?""",
+                (recipient.agent_id, limit)).fetchall()
+            return [dict(row) for row in rows]
 
     def close_uncertain(self, *, recipient_token: str, message_id: str,
                          claim_generation: int, reason_code: str) -> dict[str, Any]:
@@ -512,7 +603,7 @@ class AgentMailbox:
                                event_type="MESSAGE_REPLY_UNCERTAIN",
                                payload={"reason_code": reason_code,
                                         "claim_generation": claim_generation,
-                                        "message_status": "EXPIRED"})
+                                        "message_status": "EXPIRED"} , ledger=self.ledger)
             return {"message_id": message_id, "status": "UNCERTAIN",
                     "message_status": "EXPIRED", "claim_generation": claim_generation}
 
@@ -540,7 +631,7 @@ class AgentMailbox:
                 (message_id,),
             )
             self._record_event(db, message_id=message_id, actor_id=recipient.agent_id,
-                               event_type="MESSAGE_READ")
+                               event_type="MESSAGE_READ" , ledger=self.ledger)
             return self._get(db, message_id)
 
     def respond(
@@ -616,10 +707,16 @@ class AgentMailbox:
                     "UPDATE agent_messages SET status='ANSWERED',lease_until=NULL WHERE message_id=?",
                     (message_id,),
                 )
+                original_event = db.execute(
+                    "SELECT event_id FROM agent_message_events WHERE message_id=? ORDER BY occurred_at DESC,event_id DESC LIMIT 1",
+                    (message_id,),
+                ).fetchone()
                 self._record_event(db, message_id=response_id, actor_id=recipient.agent_id,
-                                   event_type="MESSAGE_RESPONSE_SENT", payload={"response_to":message_id})
+                                   event_type="MESSAGE_RESPONSE_SENT", payload={"response_to":message_id},
+                                   ledger=self.ledger,
+                                   causation_id_override=original_event["event_id"] if original_event else None)
                 self._record_event(db, message_id=message_id, actor_id=recipient.agent_id,
-                                   event_type="MESSAGE_ANSWERED", payload={"response_id":response_id})
+                                   event_type="MESSAGE_ANSWERED", payload={"response_id":response_id} , ledger=self.ledger)
             except sqlite3.IntegrityError as exc:
                 raise MailboxError("Message has already been answered") from exc
             return self._get(db, response_id)
@@ -737,7 +834,7 @@ class AgentMailbox:
                     payload_erased_at=? WHERE message_id=? AND payload_erased_at IS NULL""",
                     (cutoff, row["message_id"]))
                 self._record_event(db, message_id=row["message_id"], actor_id="system:mailbox-retention",
-                                   event_type="MESSAGE_PAYLOAD_ERASED")
+                                   event_type="MESSAGE_PAYLOAD_ERASED" , ledger=self.ledger)
             db.execute("DELETE FROM agent_mailbox_rate_events WHERE occurred_at<=?",
                        (_iso(moment - timedelta(days=1)),))
             return len(rows)

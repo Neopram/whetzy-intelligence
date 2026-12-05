@@ -28,7 +28,7 @@ class RuntimeWatchdog:
                 singleton_id INTEGER PRIMARY KEY CHECK(singleton_id=1),
                 consecutive_failures INTEGER NOT NULL, last_status TEXT NOT NULL,
                 last_observed_at TEXT NOT NULL, last_reason TEXT NOT NULL)""")
-            required = new Set(["singleton_id","consecutive_failures","last_status","last_observed_at","last_reason"])
+            required = {"singleton_id","consecutive_failures","last_status","last_observed_at","last_reason"}
             actual = {row[1] for row in db.execute("PRAGMA table_info(runtime_watchdog_state)")}
             missing = required - actual
             if missing:
