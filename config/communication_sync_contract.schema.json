@@ -21,7 +21,8 @@
     "cross_compartment_requires_sanitized_artifact_approval",
     "exactly_once_claim_permitted",
     "event_envelope_schema",
-    "event_ledger_mapping"
+    "event_ledger_mapping",
+    "privileged_writer_migration"
   ],
   "properties": {
     "schema_version": {
@@ -269,6 +270,84 @@
         },
         "reconciliation_mode": {
           "const": "read_only_report_no_automatic_repair"
+        }
+      }
+    },
+    "privileged_writer_migration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "owner_channel",
+        "council_governance",
+        "readiness"
+      ],
+      "properties": {
+        "owner_channel": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "database",
+            "transaction",
+            "authorizer",
+            "default",
+            "production_authorizer_wired",
+            "session_record"
+          ],
+          "properties": {
+            "database": {
+              "const": "must_equal_event_ledger_canonical_database"
+            },
+            "transaction": {
+              "const": "domain_mutation_and_event_append_same_begin_immediate_transaction"
+            },
+            "authorizer": {
+              "const": "injected_callback_authorize(connection,actor_id,action)"
+            },
+            "default": {
+              "const": "deny"
+            },
+            "production_authorizer_wired": {
+              "const": false
+            },
+            "session_record": {
+              "const": "AXIOM-042"
+            }
+          }
+        },
+        "council_governance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "database",
+            "transaction",
+            "authorizer",
+            "default",
+            "production_authorizer_wired",
+            "session_record"
+          ],
+          "properties": {
+            "database": {
+              "const": "must_equal_event_ledger_canonical_database"
+            },
+            "transaction": {
+              "const": "membership_challenge_vote_ratification_and_event_append_atomic"
+            },
+            "authorizer": {
+              "const": "injected_callback_authorize(connection,actor_id,action)"
+            },
+            "default": {
+              "const": "deny"
+            },
+            "production_authorizer_wired": {
+              "const": false
+            },
+            "session_record": {
+              "const": "AXIOM-043"
+            }
+          }
+        },
+        "readiness": {
+          "const": "NOT_READY_UNTIL_TRUSTED_AUTHORIZERS_ARE_WIRED_AND_INTEGRATION_VERIFIED"
         }
       }
     }
