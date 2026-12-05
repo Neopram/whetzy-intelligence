@@ -43,7 +43,12 @@ def build_service_authorizer(
         raise ValueError("owner_id is required")
     canonical_database = Path(database).resolve()
     for authority in (owner_sessions, runtime_sessions):
-        if authority is not None and Path(authority.database).resolve() != canonical_database:
+        if authority is None:
+            continue
+        authority_database = getattr(authority, "database", None)
+        if not isinstance(authority_database, (str, Path)) or not str(authority_database).strip():
+            raise ValueError("Session authority must expose its canonical database path")
+        if Path(authority_database).resolve() != canonical_database:
             raise ValueError("Session authority must share the privileged services canonical database")
 
     def authorize(db: sqlite3.Connection, actor_id: str, action: str,
