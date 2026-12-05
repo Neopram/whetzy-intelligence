@@ -208,9 +208,11 @@ class AgentMailbox:
         finally:
             db.close()
 
+    @staticmethod
     def _record_event(
-        self, db: sqlite3.Connection, *, message_id: str, actor_id: str,
+        db: sqlite3.Connection, *, message_id: str, actor_id: str,
         event_type: str, payload: dict[str, Any] | None = None,
+        ledger: EventLedger | None = None,
     ) -> None:
         digest = _digest(payload or {})
         event_id = str(uuid.uuid4())
@@ -228,7 +230,7 @@ class AgentMailbox:
                VALUES (?,?,?,?,?,?)""",
             (event_id, message_id, actor_id, event_type, digest, occurred_at),
         )
-        if self.ledger is not None:
+        if ledger is not None:
             message = db.execute(
                 "SELECT correlation_id FROM agent_messages WHERE message_id=?",
                 (message_id,),
@@ -253,7 +255,7 @@ class AgentMailbox:
                 idempotency_key=event_id,
                 provenance_refs=[],
             )
-            self.ledger.append_communication_event_in_transaction(db, envelope)
+            ledger.append_communication_event_in_transaction(db, envelope)
 
     @property
     def protection_ready(self) -> bool:
@@ -405,7 +407,7 @@ class AgentMailbox:
                  correlation, idempotency_key, payload_hash, _iso(created), _iso(expires)),
             )
             self._record_event(db, message_id=message_id, actor_id=sender.agent_id,
-                               event_type="MESSAGE_SENT", payload={"recipient_id":recipient_id,"correlation_id":correlation})
+                               event_type="MESSAGE_SENT", payload={"recipient_id":recipient_id,"correlation_id":correlation} , ledger=self.ledger)
             return self._get(db, message_id)
 
     def _get(self, db: sqlite3.Connection, message_id: str) -> dict[str, Any]:
@@ -451,7 +453,7 @@ class AgentMailbox:
             )
             for expired in expired_rows:
                 self._record_event(db, message_id=expired["message_id"], actor_id=recipient.agent_id,
-                                   event_type="MESSAGE_EXPIRED")
+                                   event_type="MESSAGE_EXPIRED" , ledger=self.ledger)
             row = db.execute(
                 """SELECT message_id FROM agent_messages
                    WHERE recipient_id=? AND expires_at>?
@@ -470,7 +472,7 @@ class AgentMailbox:
             self._record_event(db, message_id=row["message_id"], actor_id=recipient.agent_id,
                                event_type="MESSAGE_CLAIMED", payload={"lease_until":lease_until,
                                    "claim_generation": db.execute("SELECT claim_generation FROM agent_messages WHERE message_id=?",
-                                       (row["message_id"],)).fetchone()["claim_generation"]})
+                                       (row["message_id"],)).fetchone()["claim_generation"]} , ledger=self.ledger)
             return self._get(db, row["message_id"])
 
 
@@ -500,7 +502,7 @@ class AgentMailbox:
                            (message_id,))
                 self._record_event(db, message_id=message_id, actor_id=recipient.agent_id,
                                    event_type="MESSAGE_EXPIRED",
-                                   payload={"reason_code": reason_code, "claim_count": row["claim_count"]})
+                                   payload={"reason_code": reason_code, "claim_count": row["claim_count"]} , ledger=self.ledger)
                 return {"message_id": message_id, "status": "EXPIRED",
                         "message_status": "EXPIRED", "claim_count": row["claim_count"]}
             if row["claim_count"] >= self.max_delivery_attempts:
@@ -516,7 +518,7 @@ class AgentMailbox:
                                    event_type="MESSAGE_DEAD_LETTERED",
                                    payload={"reason_code": reason_code,
                                             "claim_count": row["claim_count"],
-                                            "dead_lettered_at": dead_lettered_at})
+                                            "dead_lettered_at": dead_lettered_at} , ledger=self.ledger)
                 return {"message_id": message_id, "status": "DEAD_LETTERED",
                         "message_status": "EXPIRED", "claim_count": row["claim_count"],
                         "dead_lettered_at": dead_lettered_at}
@@ -531,7 +533,7 @@ class AgentMailbox:
                            (message_id,))
                 self._record_event(db, message_id=message_id, actor_id=recipient.agent_id,
                                    event_type="MESSAGE_EXPIRED",
-                                   payload={"reason_code": reason_code, "claim_count": row["claim_count"]})
+                                   payload={"reason_code": reason_code, "claim_count": row["claim_count"]} , ledger=self.ledger)
                 return {"message_id": message_id, "status": "EXPIRED",
                         "claim_count": row["claim_count"]}
             db.execute("""UPDATE agent_messages SET lease_until=?,claim_generation=claim_generation+1
@@ -542,7 +544,7 @@ class AgentMailbox:
                                payload={"reason_code": reason_code, "claim_count": row["claim_count"],
                                         "claim_generation": claim_generation + 1,
                                         "retry_at": _iso(retry_at), "backoff_seconds": delay,
-                                        "backoff_strategy": "exponential_backoff_with_deterministic_jitter"})
+                                        "backoff_strategy": "exponential_backoff_with_deterministic_jitter"} , ledger=self.ledger)
             return {"message_id": message_id, "status": "RETRY_SCHEDULED",
                     "claim_count": row["claim_count"], "retry_at": _iso(retry_at),
                     "backoff_seconds": delay}
@@ -599,7 +601,7 @@ class AgentMailbox:
                                event_type="MESSAGE_REPLY_UNCERTAIN",
                                payload={"reason_code": reason_code,
                                         "claim_generation": claim_generation,
-                                        "message_status": "EXPIRED"})
+                                        "message_status": "EXPIRED"} , ledger=self.ledger)
             return {"message_id": message_id, "status": "UNCERTAIN",
                     "message_status": "EXPIRED", "claim_generation": claim_generation}
 
@@ -627,7 +629,7 @@ class AgentMailbox:
                 (message_id,),
             )
             self._record_event(db, message_id=message_id, actor_id=recipient.agent_id,
-                               event_type="MESSAGE_READ")
+                               event_type="MESSAGE_READ" , ledger=self.ledger)
             return self._get(db, message_id)
 
     def respond(
@@ -704,9 +706,9 @@ class AgentMailbox:
                     (message_id,),
                 )
                 self._record_event(db, message_id=response_id, actor_id=recipient.agent_id,
-                                   event_type="MESSAGE_RESPONSE_SENT", payload={"response_to":message_id})
+                                   event_type="MESSAGE_RESPONSE_SENT", payload={"response_to":message_id} , ledger=self.ledger)
                 self._record_event(db, message_id=message_id, actor_id=recipient.agent_id,
-                                   event_type="MESSAGE_ANSWERED", payload={"response_id":response_id})
+                                   event_type="MESSAGE_ANSWERED", payload={"response_id":response_id} , ledger=self.ledger)
             except sqlite3.IntegrityError as exc:
                 raise MailboxError("Message has already been answered") from exc
             return self._get(db, response_id)
@@ -824,7 +826,7 @@ class AgentMailbox:
                     payload_erased_at=? WHERE message_id=? AND payload_erased_at IS NULL""",
                     (cutoff, row["message_id"]))
                 self._record_event(db, message_id=row["message_id"], actor_id="system:mailbox-retention",
-                                   event_type="MESSAGE_PAYLOAD_ERASED")
+                                   event_type="MESSAGE_PAYLOAD_ERASED" , ledger=self.ledger)
             db.execute("DELETE FROM agent_mailbox_rate_events WHERE occurred_at<=?",
                        (_iso(moment - timedelta(days=1)),))
             return len(rows)
