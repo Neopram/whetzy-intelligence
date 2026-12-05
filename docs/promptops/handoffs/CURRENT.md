@@ -71,3 +71,20 @@ After local reconciliation, finish WI-PO-02: canonical candidate selection, bran
 3. Continue through identity/authorization, persistence, EventLedger writers, budgets, runtime, orchestration, Knowledge Fabric and API/UI contracts.
 4. Keep each requirement at DISCOVERED / IMPLEMENTATION_IN_PROGRESS / IMPLEMENTED / INTEGRATED until its relevant evidence exists. Reserve VERIFIED for the final evidence phase.
 
+## Continuation — mailbox retry/DLQ implementation
+
+**Updated:** 2026-12-05  
+**Session record:** `docs/axiom/sessions/AXIOM-030-2026-12-05.md`
+
+Implemented on this branch:
+- Durable `agent_message_dead_letters` table with metadata and payload digest only.
+- Atomic dead-letter insert, terminal transport transition and append-only mailbox event on retry exhaustion.
+- Deterministic SHA-256-derived exponential retry jitter bounded to 0.5–1.5 and capped by configured maximum delay.
+- Authenticated recipient-scoped DLQ metadata listing; no body/subject exposure and no automatic replay.
+- Worker result propagation for queue disposition versus underlying transport status.
+- Machine-readable communication contract updated with retry/DLQ semantics.
+
+Compatibility decision: existing `agent_messages.status` CHECK values are preserved. A dead-lettered item retains transport status `EXPIRED`, while its durable queue disposition is `DEAD_LETTERED`. TTL expiry is not misclassified as retry exhaustion.
+
+Not closed: canonical 16-field event envelope / EventLedger mismatch (AXCFG-004), central ledger integration for mailbox events, outbox/inbox completeness, replay governance, and W06/W08/W09 acceptance. No test suites were run in this implementation phase by explicit instruction; this work is not marked verified.
+
