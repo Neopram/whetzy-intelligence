@@ -158,6 +158,14 @@ class VentureFoundryTests(unittest.TestCase):
             self.assertIsNone(db.execute(
                 "SELECT 1 FROM ventures WHERE venture_id='forged'").fetchone())
 
+    def test_stage_transition_rejects_actor_session_mismatch(self):
+        with self.assertRaises(PermissionError):
+            self.foundry.transition(
+                "v1", "EVIDENCE_DOSSIER", actor_id="engineer",
+                agent_token="research-token",
+            )
+        self.assertEqual(self.foundry.get("v1")["stage"], "DISCOVERED")
+
     def test_initial_proposal_rejects_nonzero_budget(self):
         with self.assertRaises(ValueError):
             self.foundry.propose(venture_id="v2", title="Paid idea",
