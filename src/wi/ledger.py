@@ -292,3 +292,76 @@ class EventLedger:
                 return False, int(row["event_id"])
             previous_hash = expected
         return True, None
+
+    def verify_communication_event_index(self) -> dict[str, Any]:
+        """Audit canonical communication envelopes against their immutable idempotency index.
+
+        This is a read-only reconciliation report. It checks envelope integrity,
+        ledger-column agreement, index coverage, and index content bindings; it does
+        not repair or mutate either source.
+        """
+        with closing(self._connect()) as db:
+            ledger_rows = db.execute(
+                """SELECT event_id,timestamp_utc,actor_id,actor_version,domain,event_type,
+                          aggregate_id,correlation_id,payload_json
+                   FROM ledger_events
+                   WHERE domain='communication' ORDER BY event_id"""
+            ).fetchall()
+            index_rows = db.execute(
+                """SELECT event_id,idempotency_key,content_hash,ledger_event_id,recorded_at
+                   FROM communication_event_idempotency ORDER BY ledger_event_id"""
+            ).fetchall()
+
+            index_by_ledger_id = {int(row["ledger_event_id"]): row for row in index_rows}
+            errors: list[dict[str, Any]] = []
+            envelope_event_ids: set[str] = set()
+            for row in ledger_rows:
+                ledger_id = int(row["event_id"])
+                try:
+                    payload = json.loads(row["payload_json"])
+                    envelope = payload.get("communication_envelope") if isinstance(payload, dict) else None
+                    normalized = validate_communication_envelope(envelope)
+                except Exception as exc:
+                    errors.append({"ledger_event_id": ledger_id,
+                                   "code": "INVALID_OR_MISSING_ENVELOPE",
+                                   "detail": type(exc).__name__})
+                    continue
+
+                event_id = normalized["event_id"]
+                envelope_event_ids.add(event_id)
+                if (normalized["recorded_at"] != row["timestamp_utc"]
+                        or normalized["actor_id"] != row["actor_id"]
+                        or normalized["actor_runtime_version"] != row["actor_version"]
+                        or normalized["event_type"] != row["event_type"]
+                        or normalized["mission_id"] != row["aggregate_id"]
+                        or normalized["correlation_id"] != row["correlation_id"]):
+                    errors.append({"ledger_event_id": ledger_id,
+                                   "event_id": event_id,
+                                   "code": "LEDGER_COLUMN_MISMATCH"})
+                index = index_by_ledger_id.get(ledger_id)
+                if index is None:
+                    errors.append({"ledger_event_id": ledger_id,
+                                   "event_id": event_id,
+                                   "code": "MISSING_IDEMPOTENCY_INDEX"})
+                elif (index["event_id"] != event_id
+                      or index["idempotency_key"] != normalized["idempotency_key"]
+                      or index["content_hash"] != normalized["content_hash"]
+                      or index["recorded_at"] != normalized["recorded_at"]):
+                    errors.append({"ledger_event_id": ledger_id,
+                                   "event_id": event_id,
+                                   "code": "IDEMPOTENCY_INDEX_MISMATCH"})
+
+            for row in index_rows:
+                ledger_id = int(row["ledger_event_id"])
+                if ledger_id not in {int(item["event_id"]) for item in ledger_rows}:
+                    errors.append({"ledger_event_id": ledger_id,
+                                   "event_id": row["event_id"],
+                                   "code": "ORPHAN_IDEMPOTENCY_INDEX"})
+
+            return {
+                "status": "PASS" if not errors else "FAIL",
+                "communication_ledger_events": len(ledger_rows),
+                "idempotency_index_rows": len(index_rows),
+                "errors": errors,
+                "read_only": True,
+            }
