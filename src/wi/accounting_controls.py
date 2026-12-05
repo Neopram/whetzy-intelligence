@@ -242,37 +242,48 @@ class AccountingControlService:
 
     def approve_and_post_opening_balance(self, *, owner_session: str, opening_id: str,
                                          approval_evidence_ref: str) -> dict[str, Any]:
-        self._owner(owner_session);evidence=_ref(approval_evidence_ref,"FGT approval evidence")
-        with sqlite3.connect(self.database) as db:
+        evidence=_ref(approval_evidence_ref,"FGT approval evidence")
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("PRAGMA busy_timeout=10000")
             db.execute("BEGIN IMMEDIATE")
-            row=db.execute("SELECT policy_id,template_id,effective_date,currency,lines_json,source_evidence_ref,source_sha256,idempotency_key,status,reviewed_by,journal_id FROM accounting_opening_balances WHERE opening_id=?",(opening_id,)).fetchone()
+            self._owner(owner_session,_connection=db)
+            row=db.execute("""SELECT policy_id,template_id,effective_date,currency,lines_json,
+                source_evidence_ref,source_sha256,idempotency_key,status,reviewed_by,journal_id
+                FROM accounting_opening_balances WHERE opening_id=?""",(opening_id,)).fetchone()
             if not row:
                 raise AccountingControlError("Unknown opening-balance record")
             if row[8]=="POSTED":
-                return {"opening_id":opening_id,"status":"POSTED","journal_id":row[10],"posted":True,"idempotent":True,
+                return {"opening_id":opening_id,"status":"POSTED","journal_id":row[10],
+                        "posted":True,"idempotent":True,
                         "bank_verification":"NOT_CLAIMED","statutory_accounting":"NOT_CERTIFIED"}
             if row[8]!="REVIEWED_NOT_FGT_APPROVED":
                 raise AccountingControlError("Independent positive review is required")
-            if row[9] is None: raise AccountingControlError("Independent reviewer identity is missing")
-            lock=db.execute("SELECT status FROM accounting_period_locks WHERE period=?",(row[2][:7],)).fetchone()
-            if lock and lock[0]=="CLOSED": raise AccountingControlError("Accounting period is closed")
-            journal_id=row[0]  # deterministic idempotency key below makes retry safe
-            db.execute("UPDATE accounting_opening_balances SET fgt_evidence_ref=?,updated_at=? WHERE opening_id=?",
-                       (evidence,_now(),opening_id))
-        journal_id=self.accounting.create_journal(currency=row[3],
-            description=f"Opening balance as at {row[2]}",source_reference=row[5],
-            source_sha256=row[6],idempotency_key="opening:"+row[7],lines=json.loads(row[4]),effective_date=row[2])
-        self.accounting.post_journal(journal_id)
-        now=_now()
-        with sqlite3.connect(self.database) as db:
-            db.execute("BEGIN IMMEDIATE")
-            db.execute("UPDATE accounting_opening_balances SET status='POSTED',journal_id=?,updated_at=? WHERE opening_id=?",
-                       (journal_id,now,opening_id))
+            if row[9] is None:
+                raise AccountingControlError("Independent reviewer identity is missing")
+            lock=db.execute("SELECT status FROM accounting_period_locks WHERE period=?",
+                            (row[2][:7],)).fetchone()
+            if lock and lock[0]=="CLOSED":
+                raise AccountingControlError("Accounting period is closed")
+            journal_id=self.accounting.create_journal(
+                currency=row[3],description=f"Opening balance as at {row[2]}",
+                source_reference=row[5],source_sha256=row[6],
+                idempotency_key="opening:"+row[7],lines=json.loads(row[4]),
+                effective_date=row[2],_connection=db,
+            )
+            self.accounting.post_journal(journal_id,_connection=db)
+            now=_now()
+            db.execute("""UPDATE accounting_opening_balances
+                SET status='POSTED',journal_id=?,fgt_evidence_ref=?,updated_at=?
+                WHERE opening_id=? AND status='REVIEWED_NOT_FGT_APPROVED'""",
+                (journal_id,evidence,now,opening_id))
             db.execute("INSERT INTO accounting_opening_events VALUES(?,?,?,?,?,?,?)",
-                       (str(uuid.uuid4()),opening_id,self.owner_id,"OPENING_BALANCE_FGT_APPROVED_AND_POSTED",evidence,
-                        json.dumps({"journal_id":journal_id,"status":"POSTED","bank_verification":"NOT_CLAIMED"},sort_keys=True),now))
-        return {"opening_id":opening_id,"status":"POSTED","journal_id":journal_id,"posted":True,
-                "bank_verification":"NOT_CLAIMED","statutory_accounting":"NOT_CERTIFIED"}
+                (str(uuid.uuid4()),opening_id,self.owner_id,
+                 "OPENING_BALANCE_FGT_APPROVED_AND_POSTED",evidence,
+                 json.dumps({"journal_id":journal_id,"status":"POSTED",
+                             "bank_verification":"NOT_CLAIMED"},sort_keys=True),now))
+        return {"opening_id":opening_id,"status":"POSTED","journal_id":journal_id,
+                "posted":True,"bank_verification":"NOT_CLAIMED",
+                "statutory_accounting":"NOT_CERTIFIED"}
 
     def set_period_lock(self, *, owner_session: str, period: str, closed: bool, evidence_ref: str) -> dict[str, Any]:
         self._owner(owner_session);p=_month(period);evidence=_ref(evidence_ref,"Period lock evidence")
