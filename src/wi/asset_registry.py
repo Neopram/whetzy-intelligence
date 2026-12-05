@@ -151,6 +151,7 @@ class AssetRegistry:
         quota: dict[str, Any], data_class: str, permissions: dict[str, Any],
         dependencies: list[str], sla: dict[str, Any], risk_level: str,
         evidence_refs: list[str], rollback_plan: str,
+        _connection: sqlite3.Connection | None = None,
     ) -> dict[str, Any]:
         if actor_id != self.owner_id:
             raise PermissionError("Only the Owner can register institutional assets")
@@ -180,24 +181,32 @@ class AssetRegistry:
         }
         metadata_json = _json(metadata)
         now = _now()
-        with self._connection() as db:
-            try:
-                db.execute(
-                    """INSERT INTO institutional_assets
-                    (asset_id,asset_type,name,owner_id,purpose,lifecycle_state,metadata_json,
-                     metadata_sha256,approval_ref,created_at,updated_at,last_verified_at,version)
-                    VALUES (?,?,?,?,?,'PROPOSED',?,?,NULL,?,?,NULL,1)""",
-                    (asset_id, kind, name.strip(), owner_id.strip(), purpose.strip(),
-                     metadata_json, _hash(metadata_json), now, now),
-                )
-            except sqlite3.IntegrityError as exc:
-                raise AssetRegistryError("Asset ID already exists or violates a registry constraint") from exc
-            self._record_event(
-                db, asset_id=asset_id, actor_id=actor_id, event_type="ASSET_REGISTERED",
-                from_state=None, to_state="PROPOSED", evidence_refs=refs,
-                payload={"asset_type": kind, "metadata_sha256": _hash(metadata_json)},
+        if _connection is None:
+            with self._connection() as db:
+                return self.register(
+                    actor_id=actor_id, asset_id=asset_id, asset_type=asset_type, name=name,
+                    owner_id=owner_id, purpose=purpose, license=license, cost_model=cost_model,
+                    quota=quota, data_class=data_class, permissions=permissions,
+                    dependencies=dependencies, sla=sla, risk_level=risk_level,
+                    evidence_refs=evidence_refs, rollback_plan=rollback_plan, _connection=db)
+        _connection.row_factory = sqlite3.Row
+        try:
+            _connection.execute(
+                """INSERT INTO institutional_assets
+                (asset_id,asset_type,name,owner_id,purpose,lifecycle_state,metadata_json,
+                 metadata_sha256,approval_ref,created_at,updated_at,last_verified_at,version)
+                VALUES (?,?,?,?,?,'PROPOSED',?,?,NULL,?,?,NULL,1)""",
+                (asset_id, kind, name.strip(), owner_id.strip(), purpose.strip(),
+                 metadata_json, _hash(metadata_json), now, now),
             )
-            return self._get(db, asset_id)
+        except sqlite3.IntegrityError as exc:
+            raise AssetRegistryError("Asset ID already exists or violates a registry constraint") from exc
+        self._record_event(
+            _connection, asset_id=asset_id, actor_id=actor_id, event_type="ASSET_REGISTERED",
+            from_state=None, to_state="PROPOSED", evidence_refs=refs,
+            payload={"asset_type": kind, "metadata_sha256": _hash(metadata_json)},
+        )
+        return self._get(_connection, asset_id)
 
     @staticmethod
     def _get(db: sqlite3.Connection, asset_id: str) -> dict[str, Any]:

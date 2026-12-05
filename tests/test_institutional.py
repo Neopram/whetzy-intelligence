@@ -381,6 +381,8 @@ class DecisionJournalTests(unittest.TestCase):
 
     def test_revoked_owner_session_cannot_read_decision_projection(self):
         token=self.owner_sessions.issue()
+        self.registry.transition("o1","UNDER_REVIEW",
+            owner_sessions=self.owner_sessions,owner_session=token)
         self.owner_sessions.revoke(token)
         with self.assertRaises(PermissionError):
             self.journal.get_authenticated("d1",owner_sessions=self.owner_sessions,owner_session=token)
@@ -525,6 +527,8 @@ class OpportunityRegistryTests(unittest.TestCase):
         self.assertIsNone(self.journal.get("d-revoked")["outcome"])
 
     def test_opportunity_approval_verifies_owner_inside_write_transaction(self):
+        self.registry.transition("o1","UNDER_REVIEW",
+            owner_sessions=self.owner_sessions,owner_session=self.owner_token)
         original=self.owner_sessions.verify
         observed=[]
         def verify_in_transaction(value,*,_connection=None):
@@ -551,7 +555,7 @@ class OpportunityRegistryTests(unittest.TestCase):
         other=Path(self.temp.name)/"other-opportunity-owner.sqlite3"
         sessions=OwnerSessionAuthority(b"other-opportunity-owner-session-secret",
             other,owner_id="owner",ttl_seconds=300)
-        with self.assertRaisesRegex(ValueError,"same one database"):
+        with self.assertRaisesRegex(ValueError,"share one database"):
             self.registry.transition("o1","APPROVED",
                 owner_sessions=sessions,owner_session=sessions.issue())
         self.assertEqual(self.registry.get("o1")["status"],"DISCOVERED")

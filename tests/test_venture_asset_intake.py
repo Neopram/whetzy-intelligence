@@ -25,6 +25,9 @@ class FakeOwnerSessions:
 
 
 class FakeGovernance:
+    def __init__(self, database):
+        self.database = str(Path(database).resolve())
+
     def require_owner_ratified_resolution(self, *, owner_token, docket_id,
                                           required_evidence_refs=None, _connection=None):
         if _connection is None or not _connection.in_transaction:
@@ -51,7 +54,7 @@ class VentureAssetIntakeTests(unittest.TestCase):
         db = Path(self.temp.name) / "wi.sqlite3"
         ledger = EventLedger(db)
         self.owner_sessions = FakeOwnerSessions(db)
-        self.governance = FakeGovernance()
+        self.governance = FakeGovernance(db)
         self.foundry = VentureFoundry(db, ledger, owner_id="FGT",
             owner_sessions=self.owner_sessions, governance=self.governance)
         self.registry = AssetRegistry(db, owner_id="FGT")
