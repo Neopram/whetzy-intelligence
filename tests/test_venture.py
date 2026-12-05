@@ -122,29 +122,41 @@ class VentureFoundryTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 self.foundry.attach_validation(venture_id="v1",
                     validation_plan="atomic validation", actor_id="research-agent",
-                    evidence_refs=["research:atomic"])
+                    agent_token="research-token", evidence_refs=["research:atomic"])
         self.assertIsNone(self.foundry.get("v1")["validation_plan"])
         self.foundry.attach_validation(venture_id="v1", validation_plan="test",
-            actor_id="research-agent", evidence_refs=["research:3"])
+            actor_id="research-agent", agent_token="research-token", evidence_refs=["research:3"])
         self.foundry.transition("v1", "VALIDATION_DESIGNED", actor_id="research-agent")
         self.foundry.transition("v1", "SANDBOX_PROTOTYPE", actor_id="engineer")
         with patch.object(self.ledger, "append_in_transaction",
                           side_effect=RuntimeError("injected ledger failure")):
             with self.assertRaises(RuntimeError):
                 self.foundry.attach_prototype(venture_id="v1",
-                    prototype_ref="artifact:atomic", actor_id="engineer", cost_eur=0)
+                    prototype_ref="artifact:atomic", actor_id="engineer", agent_token="engineer-token", cost_eur=0)
         self.assertIsNone(self.foundry.get("v1")["prototype_ref"])
         self.assertEqual(len(self.ledger.list_events()), before + 4)
 
     def test_paid_prototype_is_rejected(self):
         self.foundry.transition("v1", "EVIDENCE_DOSSIER", actor_id="research-agent")
         self.foundry.attach_validation(venture_id="v1", validation_plan="test",
-                                       actor_id="research-agent", evidence_refs=["evidence:1"])
+                                       actor_id="research-agent", agent_token="research-token", evidence_refs=["evidence:1"])
         self.foundry.transition("v1", "VALIDATION_DESIGNED", actor_id="research-agent")
         self.foundry.transition("v1", "SANDBOX_PROTOTYPE", actor_id="engineer")
         with self.assertRaises(ValueError):
             self.foundry.attach_prototype(venture_id="v1", prototype_ref="artifact:1",
                                           actor_id="engineer", agent_token="engineer-token", cost_eur=1)
+
+
+    def test_agent_token_must_match_proposal_actor(self):
+        with self.assertRaises(PermissionError):
+            self.foundry.propose(
+                venture_id="forged", title="Forged actor",
+                problem_statement="identity mismatch", evidence_refs=["research:forged"],
+                cost_ceiling_eur=0, created_by="engineer", agent_token="research-token",
+            )
+        with sqlite3.connect(self.db) as db:
+            self.assertIsNone(db.execute(
+                "SELECT 1 FROM ventures WHERE venture_id='forged'").fetchone())
 
     def test_initial_proposal_rejects_nonzero_budget(self):
         with self.assertRaises(ValueError):
