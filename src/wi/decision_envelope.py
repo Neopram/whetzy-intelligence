@@ -274,6 +274,9 @@ def validate_decision_envelope(value: Mapping[str, Any]) -> dict[str, Any]:
                       if item["severity"] in {"CRITICAL", "HIGH"} and item["resolution_status"] == "OPEN"]
         if unresolved:
             raise ValueError("Critical/high unresolved objections block policy review")
+        if not any(item["role"] == "RED_TEAM" and item["independence_status"] == "INDEPENDENT"
+                   for item in normalized_opinions):
+            raise ValueError("Policy readiness requires an independently evidenced red-team review")
 
     for item in normalized_opinions:
         if item["role"] in {"DOMAIN_REVIEWER", "RED_TEAM", "EVIDENCE_REVIEWER"}:
@@ -281,9 +284,6 @@ def validate_decision_envelope(value: Mapping[str, Any]) -> dict[str, Any]:
                 raise ValueError("Different-model-family independence claim does not match model metadata")
             if "different_provider" in item["independence_basis"] and item["model_provider"] == proposer["model_provider"]:
                 raise ValueError("Different-provider independence claim does not match provider metadata")
-        if not any(item["role"] == "RED_TEAM" and item["independence_status"] == "INDEPENDENT"
-                   for item in normalized_opinions):
-            raise ValueError("Policy readiness requires an independently evidenced red-team review")
 
     assumptions = _bounded_list(value.get("assumptions", []), "assumptions", maximum=100)
     unknowns = _bounded_list(value.get("unknowns", []), "unknowns", maximum=100)
