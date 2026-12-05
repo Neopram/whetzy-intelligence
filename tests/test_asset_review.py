@@ -114,6 +114,23 @@ class AssetReviewTests(unittest.TestCase):
                 authorship_authority=FakeAuthorshipAuthority(self.db),
             )
 
+    def test_lifecycle_and_authorship_must_share_the_canonical_database(self):
+        other = str(Path(self.tmp.name) / "other-provenance.sqlite")
+        with self.assertRaisesRegex(ValueError, "ProductLifecycle must share"):
+            AssetReviewService(
+                self.db, product_lifecycle=FakeLifecycle(other),
+                owner_sessions=self.owner_sessions, owner_id="FGT",
+                reviewer_authority=FakeReviewerAuthority(self.db),
+                authorship_authority=FakeAuthorshipAuthority(self.db),
+            )
+        with self.assertRaisesRegex(ValueError, "ArtifactAuthorshipAuthority must share"):
+            AssetReviewService(
+                self.db, product_lifecycle=FakeLifecycle(self.db),
+                owner_sessions=self.owner_sessions, owner_id="FGT",
+                reviewer_authority=FakeReviewerAuthority(self.db),
+                authorship_authority=FakeAuthorshipAuthority(other),
+            )
+
     def test_reviewer_session_and_grant_are_verified_inside_decision_transaction(self):
         self.submit("FUNCTIONAL", "reviewer-a")
         self.assertEqual(1, self.service.reviewer_authority.transaction_checks)
