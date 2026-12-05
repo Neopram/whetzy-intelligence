@@ -92,6 +92,9 @@ REQUIRED_METHODS = {
         "list_orders", "list_quotes", "create_quote", "approve_quote_not_sent",
         "get_quote", "create_order", "reconcile_settlement", "prepare_fulfillment_intent",
     },
+    "TaxObligationRegistry": {
+        "create_draft", "review", "approve_tracking", "list_obligations",
+    },
 }
 
 
