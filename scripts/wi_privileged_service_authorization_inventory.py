@@ -140,6 +140,17 @@ def inventory(root: Path) -> dict[str, Any]:
     }
     for name, present in wired.items():
         findings.append({"control": f"runtime_host.wiring.{name}", "status": "PASS" if present else "FAIL"})
+    host_registry_keys = {
+        key.value for node in ast.walk(host) if isinstance(node, ast.Dict)
+        for key in node.keys if isinstance(key, ast.Constant) and isinstance(key.value, str)
+    } if host else set()
+    for service_name in ("owner_channel", "council_governance"):
+        present = service_name in host_registry_keys
+        findings.append({"control": f"runtime_host.registry.{service_name}",
+                         "status": "PASS" if present else "FAIL"})
+    adapter_exposed = "service_authorizer" in host_registry_keys
+    findings.append({"control": "runtime_host.authorizer_not_exposed",
+                     "status": "FAIL" if adapter_exposed else "PASS"})
 
     status = "PASS" if not errors and all(item["status"] == "PASS" for item in findings) else "FAIL"
     return {
