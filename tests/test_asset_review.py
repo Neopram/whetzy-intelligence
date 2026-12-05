@@ -38,11 +38,14 @@ class FakeReviewerAuthority:
     def __init__(self, database):
         self.database = database
         self.transaction_checks = 0
+        self.revoked = False
 
     def verify_reviewer_in_transaction(self, token, *, category, scope, _connection):
         if not _connection.in_transaction:
             raise PermissionError("reviewer verification must share decision transaction")
         self.transaction_checks += 1
+        if self.revoked:
+            raise PermissionError("reviewer grant was revoked")
         reviewer_id, granted_category = token.split(":")
         if granted_category != category or scope != "asset-1":
             raise PermissionError("reviewer grant does not cover this decision")
@@ -118,6 +121,12 @@ class AssetReviewTests(unittest.TestCase):
                 reviewer_authority=FakeReviewerAuthority(other),
                 authorship_authority=FakeAuthorshipAuthority(),
             )
+
+    def test_revoked_reviewer_grant_is_rejected_inside_decision_transaction(self):
+        self.service.reviewer_authority.revoked = True
+        with self.assertRaises(PermissionError):
+            self.submit("FUNCTIONAL", "reviewer-a")
+        self.assertEqual(1, self.service.reviewer_authority.transaction_checks)
 
     def test_author_cannot_review_own_artifact(self):
         with self.assertRaises(PermissionError):
