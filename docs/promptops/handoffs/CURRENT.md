@@ -448,3 +448,7 @@ Superseded status: VentureFoundry non-decision stage transitions now require tra
 - The runtime-principal manifest currently has no enabled principals. Therefore no monitor session can currently be issued; the existing RuntimeHost provisioning gates (registered profile, assigned runtime version, Owner approval reference, clearance and independent skill assessment) remain mandatory. No name-only or unapproved principal was added.
 - AssetRegistry tests now cover successful signed monitor updates, absent/revoked sessions, actor spoofing, over-privileged monitor profiles and attempts to health-check unconnected assets. Tests were authored but not executed.
 - RuntimeHost's returned object graph exposes internal session authority and token-issuance capabilities. This is a trusted composition object, not a safe public/API payload; before changing its shape, audit all consumers and define a minimal external interface. No credential exports were removed in this pass.
+
+
+- Extended `wi_privileged_authority_surface_inventory.py` (already invoked by CI) to enumerate high-capability keys exported by RuntimeHost's returned composition registry: session authority, session issuer, live agent tokens, Owner authority and reviewer authority.
+- Marked the RuntimeHost return object explicitly as trusted in-process only; source now warns against serialization or direct API exposure. This is a trust-boundary finding, not proof of an externally reachable vulnerability. Its consumers must be mapped before removing/replacing keys.
