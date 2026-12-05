@@ -52,6 +52,10 @@ REQUIRED_METHODS = {
     "SubscriptionOperations": {
         "register_from_settled_order", "request_cancellation",
     },
+    "CustomerSuccessService": {
+        "open_case", "list_cases", "update_case", "set_legal_hold",
+        "redact_case", "retention_preview", "redact_expired",
+    },
 }
 
 
@@ -84,6 +88,7 @@ def inventory(root: Path) -> dict[str, Any]:
         "src/wi/venture.py": "VentureFoundry",
         "src/wi/prototype_dossier.py": "PrototypeDossierService",
         "src/wi/subscription_operations.py": "SubscriptionOperations",
+        "src/wi/customer_success.py": "CustomerSuccessService",
     }
     trees: dict[str, ast.Module] = {}
     errors: list[dict[str, str]] = []
@@ -117,18 +122,21 @@ def inventory(root: Path) -> dict[str, Any]:
             owner_services = {"ChannelGovernanceService", "AssetReviewService",
                               "ReleaseReadinessService", "AQILRiskGovernance", "ProductLifecycle",
                               "AssetDevelopmentEngine", "AssetRegistry", "VentureFoundry",
-                              "PrototypeDossierService", "SubscriptionOperations"}
+                              "PrototypeDossierService", "SubscriptionOperations",
+                              "CustomerSuccessService"}
             reviewer_method = (
                 (class_name == "AssetReviewService" and method_name == "submit_decision")
                 or (class_name == "AQILRiskGovernance" and method_name == "review")
             )
-            auth_method = ("_actor" if class_name == "PrototypeDossierService" else
+            auth_method = ("_agent" if class_name == "CustomerSuccessService" and method_name == "open_case" else
+                           "_actor" if class_name == "PrototypeDossierService" else
                            "_agent" if class_name == "VentureFoundry" else
                            "verify_reviewer_in_transaction" if class_name == "AssetReviewService" and reviewer_method else
                            "verify" if reviewer_method or class_name == "ReleaseReadinessService" else
                            "_owner" if class_name in owner_services else "_authorize")
             token_parameter = (
-                "agent_token" if class_name in {"VentureFoundry", "PrototypeDossierService"} else
+                "agent_token" if (class_name in {"VentureFoundry", "PrototypeDossierService"}
+                                  or (class_name == "CustomerSuccessService" and method_name == "open_case")) else
                 "reviewer_session" if class_name == "AssetReviewService" and reviewer_method else
                 "agent_token" if class_name == "AQILRiskGovernance" and reviewer_method else
                 "owner_session" if class_name in owner_services else "session_token"
