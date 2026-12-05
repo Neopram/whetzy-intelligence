@@ -321,7 +321,7 @@ class AgentMailboxTests(unittest.TestCase):
                 (message['message_id'],)).fetchall()]
         self.assertEqual(status,'EXPIRED')
         self.assertIn('MESSAGE_RETRY_SCHEDULED',events)
-        self.assertIn('MESSAGE_RETRY_LIMIT_EXCEEDED',events)
+        self.assertIn('MESSAGE_DEAD_LETTERED',events)
     def test_invalid_status_transition_is_rejected_by_database(self):
         message = self.send()
         with sqlite3.connect(self.database) as db:
