@@ -71,6 +71,10 @@ REQUIRED_METHODS = {
     "CashFlowForecastService": {
         "forecast",
     },
+    "AccountingControlService": {
+        "apply_chart", "create_opening_balance", "review_opening_balance",
+        "approve_and_post_opening_balance", "set_period_lock", "list_openings", "list_periods",
+    },
 }
 
 
@@ -109,6 +113,7 @@ def inventory(root: Path) -> dict[str, Any]:
         "src/wi/financial_operations_workspace.py": "FinancialOperationsWorkspace",
         "src/wi/treasury_compartments.py": "TreasuryCompartmentRegistry",
         "src/wi/cash_flow_forecast.py": "CashFlowForecastService",
+        "src/wi/accounting_controls.py": "AccountingControlService",
     }
     trees: dict[str, ast.Module] = {}
     errors: list[dict[str, str]] = []
@@ -145,12 +150,15 @@ def inventory(root: Path) -> dict[str, Any]:
                               "PrototypeDossierService", "SubscriptionOperations",
                               "CustomerSuccessService", "CommercialOpportunityWorkspace",
                               "BusinessStudioWorkspace", "FinancialOperationsWorkspace",
-                              "TreasuryCompartmentRegistry", "CashFlowForecastService"}
+                              "TreasuryCompartmentRegistry", "CashFlowForecastService",
+                              "AccountingControlService"}
             reviewer_method = (
                 (class_name == "AssetReviewService" and method_name == "submit_decision")
                 or (class_name == "AQILRiskGovernance" and method_name == "review")
+                or (class_name == "AccountingControlService" and method_name == "review_opening_balance")
             )
-            auth_method = ("_reviewer" if class_name == "TreasuryCompartmentRegistry" and method_name == "review" else
+            auth_method = ("_reviewer" if ((class_name == "TreasuryCompartmentRegistry" and method_name == "review")
+                                            or (class_name == "AccountingControlService" and method_name == "review_opening_balance")) else
                            "_agent" if class_name == "CustomerSuccessService" and method_name == "open_case" else
                            "_actor" if class_name == "PrototypeDossierService" else
                            "_agent" if class_name == "VentureFoundry" else
@@ -159,7 +167,8 @@ def inventory(root: Path) -> dict[str, Any]:
                            "_owner" if class_name in owner_services else "_authorize")
             token_parameter = (
                 "owner_token" if class_name in {"CommercialOpportunityWorkspace", "BusinessStudioWorkspace"} else
-                "agent_token" if class_name == "TreasuryCompartmentRegistry" and method_name == "review" else
+                "agent_token" if ((class_name == "TreasuryCompartmentRegistry" and method_name == "review")
+                                  or (class_name == "AccountingControlService" and method_name == "review_opening_balance")) else
                 "agent_token" if (class_name in {"VentureFoundry", "PrototypeDossierService"}
                                   or (class_name == "CustomerSuccessService" and method_name == "open_case")) else
                 "reviewer_session" if class_name == "AssetReviewService" and reviewer_method else
