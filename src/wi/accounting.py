@@ -364,15 +364,18 @@ class DoubleEntryBook:
         result["lines"] = [dict(line) for line in lines]
         return result
 
-    def trial_balance(self, *, currency: str) -> list[dict[str, Any]]:
-        """Return posted balances for one currency, aggregating safely in Python integers."""
+    def trial_balance(self, *, currency: str,
+                      _connection: sqlite3.Connection | None = None) -> list[dict[str, Any]]:
+        """Return posted balances; optionally reuse a caller-owned consistent read transaction."""
         curr = _currency(currency)
-        with self._connection() as db:
-            accounts = db.execute(
+        if _connection is not None:
+            if not isinstance(_connection, sqlite3.Connection) or not _connection.in_transaction:
+                raise AccountingError("Shared trial-balance reads require an active caller transaction")
+            accounts = _connection.execute(
                 """SELECT account_code,name,account_type,normal_balance,active
                    FROM accounts ORDER BY account_code"""
             ).fetchall()
-            lines = db.execute(
+            lines = _connection.execute(
                 """SELECT l.account_code,l.side,l.amount_minor
                    FROM journal_lines l
                    JOIN journal_entries e ON e.entry_id=l.entry_id
@@ -380,6 +383,20 @@ class DoubleEntryBook:
                    ORDER BY l.account_code,l.line_number""",
                 (curr,),
             ).fetchall()
+        else:
+            with self._connection() as db:
+                accounts = db.execute(
+                    """SELECT account_code,name,account_type,normal_balance,active
+                       FROM accounts ORDER BY account_code"""
+                ).fetchall()
+                lines = db.execute(
+                    """SELECT l.account_code,l.side,l.amount_minor
+                       FROM journal_lines l
+                       JOIN journal_entries e ON e.entry_id=l.entry_id
+                       WHERE e.status='POSTED' AND e.currency=?
+                       ORDER BY l.account_code,l.line_number""",
+                    (curr,),
+                ).fetchall()
         totals: dict[str, dict[str, int]] = {}
         for line in lines:
             bucket = totals.setdefault(line["account_code"], {"debits": 0, "credits": 0})
