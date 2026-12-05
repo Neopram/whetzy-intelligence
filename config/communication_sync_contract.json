@@ -57,6 +57,16 @@
     "idempotency_index": "communication_event_idempotency",
     "actor_authentication": "caller_must_authenticate_and_authorize_before_append",
     "duplicate_policy": "same_event_id_and_idempotency_key_and_content_hash_returns_original_event; any mismatch is rejected",
-    "atomicity": "ledger_event_and_idempotency_index_share_one_sqlite_transaction"
+    "atomicity": "ledger_event_and_idempotency_index_share_one_sqlite_transaction",
+    "active_writers": [
+      "src/wi/coordination.py::CoordinationFabric.send",
+      "src/wi/coordination.py::CoordinationFabric.inbox",
+      "src/wi/coordination.py::CoordinationFabric.acknowledge"
+    ],
+    "transactional_api": "EventLedger.append_communication_event_in_transaction",
+    "legacy_writer_migration_remaining": [
+      "AgentMailbox local agent_message_events stream",
+      "other domain-local event writers not yet individually migrated"
+    ]
   }
 }
