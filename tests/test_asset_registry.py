@@ -140,6 +140,27 @@ class AssetRegistryTests(unittest.TestCase):
         )
         self.assertEqual(result["lifecycle_state"], "DEGRADED")
 
+    def test_health_monitor_with_excess_privileges_is_denied(self):
+        from wi.runtime import AgentPrincipal, SessionAuthority
+        broad = AgentPrincipal(
+            "system:health-monitor", "health-monitor-v1",
+            ("enterprise-operations",), ("service-management", "application-security"),
+            True, "C2", ("OPERATIONS", "GLOBAL-SECURITY"),
+        )
+        authority = SessionAuthority(b"z" * 32, [broad], database=self.database)
+        token = authority.issue("system:health-monitor")
+        registry = AssetRegistry(
+            self.database, owner_id="owner", owner_sessions=self.owner_sessions,
+            runtime_sessions=authority,
+        )
+        self.approve_and_connect()
+        with self.assertRaises(PermissionError):
+            registry.record_health_check(
+                actor_id="system:health-monitor", monitor_session=token,
+                asset_id="tool:duckdb", success=False,
+                evidence_ref="health:overprivileged", detail_code="CONNECTION_TIMEOUT",
+            )
+
     def test_health_monitor_cannot_connect_or_approve_assets(self):
         self.register()
         with self.assertRaises(AssetRegistryError):
