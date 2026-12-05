@@ -477,7 +477,7 @@ class OpportunityRegistryTests(unittest.TestCase):
             access.neighbors(owner_token=token,node_id="owner:tx",compartment="FOUNDER_PERSONAL")
         finally:
             owner_sessions.verify=original
-        self.assertEqual(observed,[True,True,True])
+        self.assertEqual(observed,[True,True,True,True])
 
     def test_revoked_graph_owner_session_cannot_write_or_read(self):
         owner_sessions=OwnerSessionAuthority(b"i"*32,self.db,owner_id="FGT",ttl_seconds=300)

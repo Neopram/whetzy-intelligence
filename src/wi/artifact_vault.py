@@ -326,10 +326,10 @@ class EncryptedArtifactVault:
                         (uuid.uuid4().hex,agent_id,"artifact-vault",department,digest,digest,
                          canonical_json(payload),utc_now(),str(exc)[:500]))
                     audit_error=exc
-        # A read is fail-closed when its audit append fails: retain a durable outbox
-        # record, but do not return plaintext until an Owner reconciles the event.
+        # A read is fail-closed when its audit append fails. A caller-owned
+        # transaction rolls back its work; standalone reads retain an outbox item.
         if audit_error is not None:
-            raise ArtifactAccessDenied("Artifact read audit unavailable; read denied and audit queued") from audit_error
+            raise ArtifactAccessDenied("Artifact read audit unavailable; read denied") from audit_error
         return json.loads(plaintext.decode("utf-8"))
 
     def reconcile_audit_outbox(self, *, owner_token: str, limit: int = 100) -> dict[str, int]:
@@ -464,8 +464,9 @@ class EncryptedArtifactVault:
                 identity = self.owner_sessions.verify(owner_token, _connection=db)
                 if getattr(identity, "owner_id", None) != self.owner_id:
                     raise ArtifactAccessDenied("Constitutional Owner session required")
-                if db.execute("SELECT 1 FROM protected_artifacts WHERE relative_path=?",
-                              (relative,)).fetchone():
+                if db.execute("""SELECT 1 FROM protected_artifacts
+                    WHERE relative_path=? AND (enabled=1 OR legal_hold=1)""",
+                    (relative,)).fetchone():
                     continue
                 current = db.execute("""SELECT status,observed_size,observed_mtime_ns
                     FROM artifact_file_recovery WHERE recovery_id=?""",
@@ -640,9 +641,11 @@ class EncryptedArtifactVault:
         cutoff = moment.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
         with sqlite3.connect(self.database, timeout=10) as db:
             eligible = db.execute("""SELECT COUNT(*) FROM protected_artifacts
-                WHERE enabled=1 AND legal_hold=0 AND expires_at<=?""", (cutoff,)).fetchone()[0]
+                WHERE enabled=1 AND legal_hold=0 AND julianday(expires_at)<=julianday(?)""",
+                (cutoff,)).fetchone()[0]
             held = db.execute("""SELECT COUNT(*) FROM protected_artifacts
-                WHERE enabled=1 AND legal_hold=1 AND expires_at<=?""", (cutoff,)).fetchone()[0]
+                WHERE enabled=1 AND legal_hold=1 AND julianday(expires_at)<=julianday(?)""",
+                (cutoff,)).fetchone()[0]
         return {"artifacts_eligible": eligible, "artifacts_in_next_batch": min(eligible, limit),
                 "legal_hold_artifacts_excluded": held, "batch_limit": limit,
                 "read_only": True, "deletion_performed": False}
@@ -658,8 +661,9 @@ class EncryptedArtifactVault:
         with sqlite3.connect(self.database, timeout=10) as db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
-            rows = db.execute("SELECT * FROM protected_artifacts WHERE enabled=1 AND legal_hold=0 AND expires_at<=?",
-                              (cutoff,)).fetchall()
+            rows = db.execute("""SELECT * FROM protected_artifacts
+                WHERE enabled=1 AND legal_hold=0 AND julianday(expires_at)<=julianday(?)""",
+                (cutoff,)).fetchall()
             for row in rows:
                 db.execute("UPDATE protected_artifacts SET enabled=0 WHERE digest=?", (row["digest"],))
                 self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",

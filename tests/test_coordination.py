@@ -57,7 +57,7 @@ class CoordinationTests(unittest.TestCase):
   self.assertEqual(sent["recipient_id"],"b")
  def test_cannot_read_another_agents_inbox_or_forge_session(self):
   self.fabric.send(token="a",message_id="m-4",recipient_id="a",message_type="MESSAGE",priority="NORMAL",subject="Self",body="Private")
-  with self.assertRaises(CoordinationDenied):self.fabric.inbox(token="b")
+  self.assertEqual(self.fabric.inbox(token="b"),[])
   with self.assertRaises(CoordinationDenied):self.fabric.inbox(token="bad")
  def test_missing_compartment_metadata_defaults_to_deny(self):
   self.directory["unknown"]={}

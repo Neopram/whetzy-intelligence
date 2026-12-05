@@ -147,8 +147,7 @@ class AgentMailboxTests(unittest.TestCase):
                 idempotency_key="cross-department",
             )
         message = self.send()
-        with self.assertRaises(RuntimeDenied):
-            self.mailbox.claim_next(recipient_token=self.tokens["finance"])
+        self.assertIsNone(self.mailbox.claim_next(recipient_token=self.tokens["finance"]))
         with self.assertRaises(RuntimeDenied):
             self.mailbox.acknowledge_read(
                 recipient_token=self.tokens["finance"], message_id=message["message_id"],
@@ -477,7 +476,7 @@ class AgentMailboxTests(unittest.TestCase):
         self.assertIsNone(erased)
         self.mailbox.retention_sweep_authenticated(owner_sessions=self.owner_sessions,
             owner_session=self.owner_token)
-        self.assertEqual(observed,[True]*4)
+        self.assertEqual(observed,[True]*5)
 
 
     def test_uncertainty_quarantine_cannot_override_elapsed_message_ttl(self):

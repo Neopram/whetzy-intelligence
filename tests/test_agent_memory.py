@@ -343,7 +343,7 @@ class AgentMemoryIndexTests(unittest.TestCase):
             decision="APPROVE",reason_ref="owner-review:transaction-bound")
         self.memory.revoke(owner_token=self.owner_token,memory_id="memory-auth-review",
             reason_code="owner-revocation")
-        self.assertEqual(observed,[True,True])
+        self.assertEqual(observed,[True,True,True])
         self._index(memory_id="memory-auth-revoked")
         revoked=self.owner_sessions.issue()
         self.owner_sessions.revoke(revoked)

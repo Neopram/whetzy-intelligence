@@ -162,8 +162,11 @@ class OwnerSessionAuthority:
             raise OwnerAuthenticationError("Invalid, expired, revoked, or unknown owner session") from exc
 
     def revoke(self, token: str) -> None:
-        identity = self.verify(token)
-        with sqlite3.connect(self.database, timeout=10) as db:
+        # Revalidate under the same IMMEDIATE transaction as the mutation so a
+        # concurrent revocation or key rotation cannot race the authorization.
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            identity = self.verify(token, _connection=db)
             changed = db.execute("""UPDATE owner_sessions SET revoked_at=?
                 WHERE nonce=? AND revoked_at IS NULL""", (utc_now(), identity.nonce)).rowcount
         if changed != 1:

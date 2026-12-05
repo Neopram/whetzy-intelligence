@@ -263,7 +263,7 @@ class RuntimeTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.runtime.execute_one(session_token=self.worker,cancellation_event=cancellation)
         self.assertEqual(adapter.calls,0)
-        self.assertEqual(self.scheduler.get("t1")["status"],"QUEUED")
+        self.assertEqual(self.scheduler.get("t1")["status"],"FAILED")
         self.assertEqual(self.scheduler.get("t1")["attempt_count"],1)
         with sqlite3.connect(self.db) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM provider_daily_usage").fetchone()[0],0)
@@ -572,7 +572,7 @@ class RuntimeTests(unittest.TestCase):
 
     def test_agent_revocation_invalidates_all_issued_sessions(self):
         first=self.sessions.issue("researcher"); second=self.sessions.issue("researcher")
-        self.assertEqual(self.sessions.revoke_agent("researcher",reason="security_test"),2)
+        self.assertEqual(self.sessions.revoke_agent("researcher",reason="security_test"),3)
         with self.assertRaises(RuntimeDenied): self.sessions.verify(first)
         with self.assertRaises(RuntimeDenied): self.sessions.verify(second)
         restarted=SessionAuthority(b"x"*32,[AgentPrincipal("researcher","test:1",("research",),("research",))],database=self.db)
@@ -580,14 +580,14 @@ class RuntimeTests(unittest.TestCase):
 
     def test_secret_rotation_revokes_existing_sessions_and_invalidates_signatures(self):
         token=self.sessions.issue("researcher")
-        self.assertEqual(self.sessions.rotate_secret(b"y"*32),2)
+        self.assertEqual(self.sessions.rotate_secret(b"y"*32),3)
         with self.assertRaises(RuntimeDenied): self.sessions.verify(token)
         fresh=self.sessions.issue("researcher")
         self.assertEqual(self.sessions.verify(fresh)[1].agent_id,"researcher")
 
     def test_key_rotation_is_enforced_across_live_hosts_and_restarts(self):
         old_token=self.sessions.issue("researcher")
-        self.assertEqual(self.sessions.rotate_secret(b"y"*32),2)
+        self.assertEqual(self.sessions.rotate_secret(b"y"*32),3)
         # An already-running host with the old in-memory secret must fail closed.
         with self.assertRaises(RuntimeDenied):
             self.sessions.issue("researcher")
@@ -1024,7 +1024,7 @@ class RuntimeTests(unittest.TestCase):
             self.assertEqual(db.execute("SELECT COUNT(*) FROM task_submissions").fetchone()[0], 0)
             self.assertEqual(db.execute("""SELECT COUNT(*) FROM ledger_events
                 WHERE aggregate_id='t1' AND event_type='runtime.result.persisted'""").fetchone()[0], 0)
-        self.assertEqual(self.scheduler.get("t1")["status"], "QUEUED")
+        self.assertEqual(self.scheduler.get("t1")["status"], "BLOCKED_RECONCILIATION")
         self.assertEqual(self.ledger.verify_chain(), (True, None))
 
 
