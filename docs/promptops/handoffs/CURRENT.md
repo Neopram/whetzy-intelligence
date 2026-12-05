@@ -425,3 +425,8 @@ No tests, Ruff, mypy, scanner execution, integration suite or independent securi
 - Tests were authored/updated but not manually executed. No Ruff, mypy, integration, concurrency or independent review was performed.
 
 Remaining: non-decision VentureFoundry stage transitions still accept caller-supplied actor attribution; the health monitor has no configured signed principal; PrototypeDossierService agent session preflight should be moved into its consuming transaction. No merge or deployment.
+
+
+- Continued AXIOM-053: `PrototypeDossierService.record_dossier` and `get_dossier` now verify Owner/agent sessions inside the exact active write/read transaction. OwnerSessionAuthority and RuntimeSessionAuthority must share the dossier database; existing department and skill qualification checks remain active.
+- Expanded the focused privileged-service inventory to cover VentureFoundry proposal/validation/prototype writes and PrototypeDossierService read/write operations. Expanded the repository-wide inventory to detect instance-bound session-authority references.
+- Prototype dossier test fixtures now construct VentureFoundry with the shared Owner and Runtime authorities and pass a real signed Owner session for Owner-originated Foundry operations.
