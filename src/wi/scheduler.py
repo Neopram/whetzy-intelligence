@@ -188,7 +188,8 @@ class TaskScheduler:
                 domain=department,event_type="task.queued",aggregate_id=task_id,correlation_id=mission_id,
                 payload={"mission_id":mission_id,"assigned_agent_id":assigned_agent_id,
                          "required_skill":required_skill,"max_attempts":max_attempts,"depends_on":dependencies})
-        return self.get(task_id) | {"event_id": event.event_id}
+        return self.get(task_id) | {"event_id": event.event_id,
+                                    "automatic_replay": False, "automatic_execution": False}
 
     def claim_next(self, *, agent_id: str, runtime_version: str, lease_seconds: int = 60) -> dict[str, Any] | None:
         """Atomically lease the oldest queued task assigned to the requesting agent."""

@@ -263,7 +263,7 @@ class RuntimeTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.runtime.execute_one(session_token=self.worker,cancellation_event=cancellation)
         self.assertEqual(adapter.calls,0)
-        self.assertEqual(self.scheduler.get("t1")["status"],"FAILED")
+        self.assertEqual(self.scheduler.get("t1")["status"],"BLOCKED_RECONCILIATION")
         self.assertEqual(self.scheduler.get("t1")["attempt_count"],1)
         with sqlite3.connect(self.db) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM provider_daily_usage").fetchone()[0],0)
@@ -802,6 +802,8 @@ class RuntimeTests(unittest.TestCase):
         from wi.resource_budgets import ResourceBudgetLedger
         model=CountingModel()
         budgets=ResourceBudgetLedger(self.db,self.ledger,owner_id="owner")
+        with sqlite3.connect(self.db) as db:
+            db.execute("DELETE FROM resource_budget_limits")
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=self.policy,gateway=ModelGateway(self.catalog),
             sessions=self.sessions,model_adapters={"fake":model},
@@ -840,10 +842,12 @@ class RuntimeTests(unittest.TestCase):
             def execute(self,*,input): self.calls+=1; return {"ok":True}
         tool=CountingTool()
         budgets=ResourceBudgetLedger(self.db,self.ledger,owner_id="owner")
+        period=time.strftime("%Y-%m-%d",time.gmtime())
+        budgets.set_limit(owner_id="owner",dimension="tool",scope_id="echo",period=period,max_units=1)
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=self.policy,gateway=self.runtime.gateway,
             sessions=self.sessions,model_adapters={},artifacts=self.runtime.artifacts,knowledge_registry=self.knowledge_registry,
-            tools={"echo":ToolDefinition("local:echo","execute","R0","RESEARCH",tool)},
+            tools={"echo":ToolDefinition("local:echo","execute","R0","RESEARCH",tool,budget_units=3)},
             resource_budgets=budgets)
         self.policy.grant_authenticated(grant_id="tool-budget-deny-grant",agent_id="researcher",mission_id="m1",
             compartment="RESEARCH",resource="local:echo",operation="execute",risk="R0",
@@ -873,6 +877,9 @@ class RuntimeTests(unittest.TestCase):
             def __init__(self): self.calls=0
             def execute(self,*,input): self.calls+=1; return {"ok":True}
         budgets=ResourceBudgetLedger(self.db,self.ledger,owner_id="owner")
+        import time
+        period=time.strftime("%Y-%m-%d",time.gmtime())
+        budgets.set_limit(owner_id="owner",dimension="tool",scope_id="echo",period=period,max_units=1)
         policy=PolicySpy()
         tool=CountingTool()
         high_clearance_sessions=SessionAuthority(b"x"*32,[
@@ -882,7 +889,7 @@ class RuntimeTests(unittest.TestCase):
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=policy,gateway=self.runtime.gateway,
             sessions=high_clearance_sessions,model_adapters={},artifacts=self.runtime.artifacts,knowledge_registry=self.knowledge_registry,
-            tools={"echo":ToolDefinition("local:echo","execute","R3","PUBLIC",tool)},
+            tools={"echo":ToolDefinition("local:echo","execute","R3","PUBLIC",tool,budget_units=3)},
             resource_budgets=budgets)
         with self.assertRaises(Exception):
             runtime.execute_tool(session_token=high_clearance_token,mission_id="m1",tool_name="echo",
@@ -1202,7 +1209,7 @@ class RuntimeTests(unittest.TestCase):
         with sqlite3.connect(self.db) as db:
             state=db.execute("SELECT status,error_code FROM runtime_mailbox_replies WHERE agent_id='researcher' AND message_id=?",
                 (message["message_id"],)).fetchone()
-        self.assertEqual(state,("FAILED","RuntimeError"))
+        self.assertEqual(state,("FAILED","ResourceBudgetDenied"))
         events=[event.event_type for event in self.ledger.list_events(
             aggregate_id="researcher:mail-budget-fail-01")]
         self.assertEqual(events.count("runtime.mailbox.reply_started"),1)
@@ -1300,7 +1307,7 @@ class RuntimeTests(unittest.TestCase):
             with self.assertRaises(OSError):
                 runtime.execute_one(session_token=token)
         self.assertEqual(model.calls,0)
-        self.assertEqual(self.scheduler.get("t1")["status"],"RUNNING")
+        self.assertEqual(self.scheduler.get("t1")["status"],"QUEUED")
         events=self.ledger.list_events(aggregate_id="t1")
         self.assertFalse(any(e.event_type in {"security.clearance.denied","task.failed",
             "runtime.execution.failed"} for e in events))

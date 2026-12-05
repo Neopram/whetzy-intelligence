@@ -190,5 +190,6 @@ class OwnerSessionAuthority:
                 WHERE owner_id=? AND revoked_at IS NULL""", (utc_now(), self.owner_id)).rowcount
             db.execute("""UPDATE owner_session_key_states SET fingerprint=?,rotated_at=?
                 WHERE owner_id=?""", (fingerprint, utc_now(), self.owner_id))
-        self._secret = new_secret
+        # Do not silently adopt a rotated key in this process. Restart/reload
+        # with the new secret so stale hosts fail closed.
         return revoked

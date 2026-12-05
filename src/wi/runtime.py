@@ -164,7 +164,8 @@ class SessionAuthority:
             cursor=db.execute("UPDATE runtime_sessions SET revoked_at=? WHERE revoked_at IS NULL",(utc_now(),))
             db.execute("UPDATE runtime_signing_key_state SET fingerprint=?,rotated_at=? WHERE singleton_id=1",
                 (new_fingerprint,utc_now()))
-        self._secret=new_secret
+        # Keep this process bound to its original key; only a newly constructed
+        # authority using the rotated key may issue fresh sessions.
         return cursor.rowcount
 
 class ModelAdapter(Protocol):
