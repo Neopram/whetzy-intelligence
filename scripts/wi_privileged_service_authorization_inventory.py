@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""Static contract inventory for privileged service session enforcement.
+
+This AST report does not execute application code and is not a substitute for tests,
+runtime integration or a security review.
+"""
+from __future__ import annotations
+
+import argparse
+import ast
+import json
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+REQUIRED_METHODS = {
+    "OwnerChannel": {
+        "send_to_owner", "send_from_owner", "list_for_agent",
+        "acknowledge_for_agent", "list_for_owner", "acknowledge",
+    },
+    "CouncilGovernance": {
+        "provision_permanent_seats", "add_member", "remove_member",
+        "propose_director_challenge", "vote", "council_result", "ratify_director",
+    },
+}
+
+
+def _calls(node: ast.AST) -> list[ast.Call]:
+    return [item for item in ast.walk(node) if isinstance(item, ast.Call)]
+
+
+def _attribute_chain(node: ast.AST) -> str:
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute):
+        prefix = _attribute_chain(node.value)
+        return f"{prefix}.{node.attr}" if prefix else node.attr
+    return ""
+
+
+def inventory(root: Path) -> dict[str, Any]:
+    targets = {
+        "src/wi/owner_channel.py": "OwnerChannel",
+        "src/wi/governance.py": "CouncilGovernance",
+        "src/wi/service_authorization.py": "build_service_authorizer",
+        "src/wi/runtime_host.py": "build_runtime_host",
+    }
+    trees: dict[str, ast.Module] = {}
+    errors: list[dict[str, str]] = []
+    for rel in targets:
+        path = root / rel
+        try:
+            trees[rel] = ast.parse(path.read_text(encoding="utf-8"), filename=rel)
+        except (OSError, UnicodeDecodeError, SyntaxError) as exc:
+            errors.append({"path": rel, "error": type(exc).__name__})
+
+    findings: list[dict[str, Any]] = []
+    classes: dict[str, ast.ClassDef] = {}
+    functions: dict[str, ast.FunctionDef | ast.AsyncFunctionDef] = {}
+    for rel, tree in trees.items():
+        for node in tree.body:
+            if isinstance(node, ast.ClassDef):
+                classes[node.name] = node
+            elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                functions[node.name] = node
+
+    for class_name, required in REQUIRED_METHODS.items():
+        cls = classes.get(class_name)
+        for method_name in sorted(required):
+            method = next((node for node in cls.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                           and node.name == method_name), None) if cls else None
+            if method is None:
+                findings.append({"control": f"{class_name}.{method_name}", "status": "MISSING_METHOD"})
+                continue
+            args = {arg.arg for arg in method.args.args + method.args.kwonlyargs}
+            calls = _calls(method)
+            authorized = any(isinstance(call.func, ast.Attribute) and call.func.attr == "_authorize"
+                             for call in calls)
+            findings.append({
+                "control": f"{class_name}.{method_name}",
+                "status": "PASS" if "session_token" in args and authorized else "FAIL",
+                "session_token_parameter": "session_token" in args,
+                "authorization_call": authorized,
+                "line": method.lineno,
+            })
+
+    auth = functions.get("build_service_authorizer")
+    if auth is None:
+        findings.append({"control": "build_service_authorizer", "status": "MISSING_FUNCTION"})
+    else:
+        calls = _calls(auth)
+        verified_on_connection = any(
+            isinstance(call.func, ast.Attribute) and call.func.attr == "verify"
+            and any(keyword.arg == "_connection" and isinstance(keyword.value, ast.Name)
+                    and keyword.value.id == "db" for keyword in call.keywords)
+            for call in calls
+        )
+        compares_identity = any(
+            isinstance(node, ast.Compare) and any(
+                isinstance(part, ast.Attribute) and part.attr in {"owner_id", "agent_id"}
+                for part in ast.walk(node)
+            )
+            for node in ast.walk(auth)
+        )
+        denies_unknown = any(
+            isinstance(node, ast.Raise) and isinstance(node.exc, ast.Call)
+            and _attribute_chain(node.exc.func).endswith("PermissionError")
+            for node in ast.walk(auth)
+        )
+        findings.append({"control": "authorizer.session_verification_on_transaction",
+                         "status": "PASS" if verified_on_connection else "FAIL"})
+        findings.append({"control": "authorizer.verified_identity_binding",
+                         "status": "PASS" if compares_identity else "FAIL"})
+        findings.append({"control": "authorizer.unknown_action_deny",
+                         "status": "PASS" if denies_unknown else "FAIL"})
+
+    host = functions.get("build_runtime_host")
+    host_calls = _calls(host) if host else []
+    wired = {
+        "service_authorizer": any(_attribute_chain(call.func).endswith("build_service_authorizer")
+                                  for call in host_calls),
+        "OwnerChannel": any(_attribute_chain(call.func).endswith("OwnerChannel") for call in host_calls),
+        "CouncilGovernance": any(_attribute_chain(call.func).endswith("CouncilGovernance") for call in host_calls),
+    }
+    for name, present in wired.items():
+        findings.append({"control": f"runtime_host.wiring.{name}", "status": "PASS" if present else "FAIL"})
+
+    status = "PASS" if not errors and all(item["status"] == "PASS" for item in findings) else "FAIL"
+    return {
+        "status": status,
+        "scope": sorted(targets),
+        "findings": findings,
+        "parse_errors": errors,
+        "limitations": [
+            "Static AST checks cannot prove runtime reachability, caller token provenance or policy correctness.",
+            "Passing this inventory is not security certification and does not replace tests or independent review.",
+        ],
+        "summary": {
+            "control_count": len(findings),
+            "pass_count": sum(item["status"] == "PASS" for item in findings),
+            "fail_count": sum(item["status"] != "PASS" for item in findings),
+        },
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=ROOT)
+    parser.add_argument("--pretty", action="store_true")
+    args = parser.parse_args()
+    result = inventory(args.root)
+    print(json.dumps(result, indent=2 if args.pretty else None, ensure_ascii=False, sort_keys=True))
+    return 0 if result["status"] == "PASS" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
