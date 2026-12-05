@@ -28,7 +28,11 @@
   "summary": {
     "requirement_count": 70,
     "workstream_count": 18,
-    "status": "DISCOVERED"
+    "status": "IMPLEMENTATION_IN_PROGRESS",
+    "status_counts": {
+      "DISCOVERED": 66,
+      "IMPLEMENTATION_IN_PROGRESS": 4
+    }
   },
   "requirements": [
     {
@@ -156,12 +160,17 @@
       "requirement_id": "W03-R02",
       "workstream_id": "W03",
       "statement": "Schema refs resolve and validate.",
-      "status": "DISCOVERED",
-      "implementation_refs": [],
-      "contract_refs": [],
+      "status": "IMPLEMENTATION_IN_PROGRESS",
+      "implementation_refs": [
+        "scripts/validate_config_schemas.py"
+      ],
+      "contract_refs": [
+        "config/communication_sync_contract.schema.json",
+        "schemas/communication_event_envelope.schema.json"
+      ],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+      "notes": "Schema validator and strict communication contract schemas are implemented; full config schema coverage and execution evidence remain open."
     },
     {
       "requirement_id": "W03-R03",
@@ -178,12 +187,16 @@
       "requirement_id": "W03-R04",
       "workstream_id": "W03",
       "statement": "Environment variables have sensitivity and missing-value behavior.",
-      "status": "DISCOVERED",
-      "implementation_refs": [],
-      "contract_refs": [],
+      "status": "IMPLEMENTATION_IN_PROGRESS",
+      "implementation_refs": [
+        "scripts/wi_environment_contract_audit.py"
+      ],
+      "contract_refs": [
+        ".env.example"
+      ],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+      "notes": "Literal environment declaration/reference inventory is implemented; dynamic lookups and deployment wrapper reconciliation remain open."
     },
     {
       "requirement_id": "W04-R01",
@@ -299,12 +312,20 @@
       "requirement_id": "W06-R03",
       "workstream_id": "W06",
       "statement": "Privileged writers verify real authority.",
-      "status": "DISCOVERED",
-      "implementation_refs": [],
-      "contract_refs": [],
+      "status": "IMPLEMENTATION_IN_PROGRESS",
+      "implementation_refs": [
+        "src/wi/ledger.py",
+        "src/wi/coordination.py",
+        "src/wi/mailbox.py",
+        "src/wi/runtime_host.py"
+      ],
+      "contract_refs": [
+        "schemas/communication_event_envelope.schema.json",
+        "config/communication_sync_contract.json"
+      ],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+      "notes": "Canonical envelope append is integrated for CoordinationFabric and RuntimeHost AgentMailbox; other privileged writers remain unclassified or unmigrated."
     },
     {
       "requirement_id": "W06-R04",
@@ -420,12 +441,18 @@
       "requirement_id": "W09-R02",
       "workstream_id": "W09",
       "statement": "Trusted host supplies identity.",
-      "status": "DISCOVERED",
-      "implementation_refs": [],
-      "contract_refs": [],
+      "status": "IMPLEMENTATION_IN_PROGRESS",
+      "implementation_refs": [
+        "src/wi/coordination.py",
+        "src/wi/mailbox.py",
+        "src/wi/runtime_host.py"
+      ],
+      "contract_refs": [
+        "schemas/communication_event_envelope.schema.json"
+      ],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+      "notes": "Coordination and RuntimeHost mailbox use trusted principal/session identity for event attribution; remaining agent/worker execution paths still require full review."
     },
     {
       "requirement_id": "W09-R03",
