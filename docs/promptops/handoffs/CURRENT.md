@@ -452,3 +452,6 @@ Superseded status: VentureFoundry non-decision stage transitions now require tra
 
 - Extended `wi_privileged_authority_surface_inventory.py` (already invoked by CI) to enumerate high-capability keys exported by RuntimeHost's returned composition registry: session authority, session issuer, live agent tokens, Owner authority and reviewer authority.
 - Marked the RuntimeHost return object explicitly as trusted in-process only; source now warns against serialization or direct API exposure. This is a trust-boundary finding, not proof of an externally reachable vulnerability. Its consumers must be mapped before removing/replacing keys.
+
+
+- Extended the CI-invoked privileged-service inventory to require the health-monitor helper, a transaction-bound Runtime `verify`, the exact least-privilege scope (identity, department, skill, C2 clearance, OPERATIONS compartment), and forwarding of `monitor_session` into the active health-check transaction.
