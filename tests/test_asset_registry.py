@@ -31,15 +31,15 @@ class AssetRegistryTests(unittest.TestCase):
 
     def approve_and_connect(self, asset_id="tool:duckdb"):
         self.registry.transition(
-            actor_id="owner", asset_id=asset_id, to_state="UNDER_REVIEW",
+            actor_id="owner", owner_session=self.owner_token, asset_id=asset_id, to_state="UNDER_REVIEW",
             evidence_refs=["review:initial"],
         )
         self.registry.transition(
-            actor_id="owner", asset_id=asset_id, to_state="APPROVED",
+            actor_id="owner", owner_session=self.owner_token, asset_id=asset_id, to_state="APPROVED",
             evidence_refs=["review:approved"], approval_ref="owner-approval:001",
         )
         self.registry.transition(
-            actor_id="owner", asset_id=asset_id, to_state="CONNECTED",
+            actor_id="owner", owner_session=self.owner_token, asset_id=asset_id, to_state="CONNECTED",
             evidence_refs=["integration:test:001"], approval_ref="owner-approval:002",
         )
 
@@ -62,24 +62,24 @@ class AssetRegistryTests(unittest.TestCase):
         self.register()
         with self.assertRaises(PermissionError):
             self.registry.transition(
-                actor_id="agent:researcher", asset_id="tool:duckdb",
+                actor_id="agent:researcher", owner_session=self.owner_token, asset_id="tool:duckdb",
                 to_state="UNDER_REVIEW", evidence_refs=["evidence:1"],
             )
 
     def test_approval_and_connection_require_evidence_and_owner_reference(self):
         self.register()
         self.registry.transition(
-            actor_id="owner", asset_id="tool:duckdb", to_state="UNDER_REVIEW",
+            actor_id="owner", owner_session=self.owner_token, asset_id="tool:duckdb", to_state="UNDER_REVIEW",
             evidence_refs=["review:1"],
         )
         with self.assertRaises(AssetRegistryError):
             self.registry.transition(
-                actor_id="owner", asset_id="tool:duckdb", to_state="APPROVED",
+                actor_id="owner", owner_session=self.owner_token, asset_id="tool:duckdb", to_state="APPROVED",
                 evidence_refs=["review:2"],
             )
         with self.assertRaises(AssetRegistryError):
             self.registry.transition(
-                actor_id="owner", asset_id="tool:duckdb", to_state="APPROVED",
+                actor_id="owner", owner_session=self.owner_token, asset_id="tool:duckdb", to_state="APPROVED",
                 evidence_refs=[], approval_ref="owner-approval:1",
             )
 
@@ -110,24 +110,24 @@ class AssetRegistryTests(unittest.TestCase):
     def test_retired_asset_is_terminal_and_records_cannot_be_deleted(self):
         self.register()
         self.registry.transition(
-            actor_id="owner", asset_id="tool:duckdb", to_state="UNDER_REVIEW",
+            actor_id="owner", owner_session=self.owner_token, asset_id="tool:duckdb", to_state="UNDER_REVIEW",
             evidence_refs=["review:1"],
         )
         self.registry.transition(
-            actor_id="owner", asset_id="tool:duckdb", to_state="APPROVED",
+            actor_id="owner", owner_session=self.owner_token, asset_id="tool:duckdb", to_state="APPROVED",
             evidence_refs=["review:2"], approval_ref="owner-approval:1",
         )
         self.registry.transition(
-            actor_id="owner", asset_id="tool:duckdb", to_state="DISABLED",
+            actor_id="owner", owner_session=self.owner_token, asset_id="tool:duckdb", to_state="DISABLED",
             evidence_refs=["incident:1"],
         )
         self.registry.transition(
-            actor_id="owner", asset_id="tool:duckdb", to_state="RETIRED",
+            actor_id="owner", owner_session=self.owner_token, asset_id="tool:duckdb", to_state="RETIRED",
             evidence_refs=["decommission:1"],
         )
         with self.assertRaises(AssetRegistryError):
             self.registry.transition(
-                actor_id="owner", asset_id="tool:duckdb", to_state="APPROVED",
+                actor_id="owner", owner_session=self.owner_token, asset_id="tool:duckdb", to_state="APPROVED",
                 evidence_refs=["reopen:1"], approval_ref="owner-approval:2",
             )
         with sqlite3.connect(self.database) as db:
@@ -145,7 +145,7 @@ class AssetRegistryTests(unittest.TestCase):
     def test_invalid_asset_metadata_is_rejected(self):
         with self.assertRaises(AssetRegistryError):
             self.registry.register(
-                actor_id="owner", asset_id="bad", asset_type="UNKNOWN",
+                actor_id="owner", owner_session=self.owner_token, asset_id="bad", asset_type="UNKNOWN",
                 name="Bad", owner_id="owner", purpose="test", license="unknown",
                 cost_model="unknown", quota={}, data_class="PUBLIC", permissions={},
                 dependencies=[], sla={}, risk_level="R0", evidence_refs=[],
@@ -155,7 +155,7 @@ class AssetRegistryTests(unittest.TestCase):
     def test_listing_filters_by_type_and_lifecycle(self):
         self.register()
         self.registry.register(
-            actor_id="owner", asset_id="dataset:market", asset_type="DATASET",
+            actor_id="owner", owner_session=self.owner_token, asset_id="dataset:market", asset_type="DATASET",
             name="Market sample", owner_id="aqil", purpose="Offline test data",
             license="Synthetic", cost_model="EUR 0", quota={}, data_class="PUBLIC",
             permissions={"external": False}, dependencies=[], sla={},
