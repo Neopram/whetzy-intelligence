@@ -14,7 +14,7 @@ from typing import Callable
 from .ledger import EventLedger, utc_now
 
 PRIORITIES = {"INFO", "NORMAL", "IMPORTANT", "URGENT", "CRITICAL"}
-OwnerChannelAuthorizer = Callable[[sqlite3.Connection, str, str], None]
+OwnerChannelAuthorizer = Callable[[sqlite3.Connection, str, str, str], None]
 
 
 class OwnerChannel:
@@ -42,10 +42,10 @@ class OwnerChannel:
             db.execute("""CREATE INDEX IF NOT EXISTS idx_owner_messages
                 ON owner_messages(recipient_id,status,created_at)""")
 
-    def _authorize(self, db: sqlite3.Connection, actor_id: str, action: str) -> None:
+    def _authorize(self, db: sqlite3.Connection, actor_id: str, action: str, session_token: str) -> None:
         if self.authorize is None:
             raise PermissionError("OwnerChannel requires a trusted authenticated-principal authorizer")
-        self.authorize(db, actor_id, action)
+        self.authorize(db, actor_id, action, session_token)
 
     @staticmethod
     def _validate_refs(evidence_refs: list[str] | None) -> list[str]:
@@ -73,7 +73,7 @@ class OwnerChannel:
 
     def send_to_owner(self, *, message_id: str, sender_id: str, recipient_id: str,
                       priority: str, subject: str, body: str,
-                      evidence_refs: list[str] | None = None) -> dict:
+                      evidence_refs: list[str] | None = None, session_token: str) -> dict:
         self._validate_message(message_id, recipient_id, priority, subject, body)
         if recipient_id != self.owner_id:
             raise PermissionError("This direct channel is reserved for FGT")
@@ -81,7 +81,7 @@ class OwnerChannel:
         created_at = utc_now()
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
-            self._authorize(db, sender_id, "owner_channel.send_to_owner")
+            self._authorize(db, sender_id, "owner_channel.send_to_owner", session_token)
             db.execute("""INSERT INTO owner_messages VALUES(?,?,?,?,?,?,?,?, 'UNREAD', NULL)""",
                        (message_id, sender_id, recipient_id, priority, subject, body,
                         json.dumps(refs), created_at))
@@ -94,13 +94,13 @@ class OwnerChannel:
                 "status": "UNREAD", "created_at": created_at}
 
     def send_from_owner(self, *, message_id: str, recipient_id: str, priority: str,
-                        subject: str, body: str, evidence_refs: list[str] | None = None) -> dict:
+                        subject: str, body: str, evidence_refs: list[str] | None = None, session_token: str) -> dict:
         self._validate_message(message_id, recipient_id, priority, subject, body)
         refs = self._validate_refs(evidence_refs)
         created_at = utc_now()
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
-            self._authorize(db, self.owner_id, "owner_channel.send_from_owner")
+            self._authorize(db, self.owner_id, "owner_channel.send_from_owner", session_token)
             db.execute("""INSERT INTO owner_messages VALUES(?,?,?,?,?,?,?,?, 'UNREAD', NULL)""",
                        (message_id, self.owner_id, recipient_id, priority, subject, body,
                         json.dumps(refs), created_at))
@@ -112,14 +112,14 @@ class OwnerChannel:
                 "recipient_id": recipient_id, "priority": priority,
                 "status": "UNREAD", "created_at": created_at}
 
-    def list_for_agent(self, *, requester_id: str, limit: int = 100) -> list[dict]:
+    def list_for_agent(self, *, requester_id: str, session_token: str, limit: int = 100) -> list[dict]:
         if not isinstance(requester_id, str) or not requester_id.strip() or requester_id == self.owner_id:
             raise PermissionError("An agent identity is required")
         if not 1 <= limit <= 500:
             raise ValueError("limit must be between 1 and 500")
         with sqlite3.connect(self.database, timeout=10) as db:
             db.row_factory = sqlite3.Row
-            self._authorize(db, requester_id, "owner_channel.list_for_agent")
+            self._authorize(db, requester_id, "owner_channel.list_for_agent", session_token)
             rows = db.execute("""SELECT message_id,sender_id,priority,subject,body,
                 evidence_refs_json,created_at,status,acknowledged_at FROM owner_messages
                 WHERE recipient_id=? ORDER BY created_at DESC LIMIT ?""",
@@ -129,13 +129,13 @@ class OwnerChannel:
             row["evidence_refs"] = json.loads(row.pop("evidence_refs_json"))
         return results
 
-    def acknowledge_for_agent(self, *, message_id: str, actor_id: str) -> dict:
+    def acknowledge_for_agent(self, *, message_id: str, actor_id: str, session_token: str) -> dict:
         if not isinstance(actor_id, str) or not actor_id.strip() or actor_id == self.owner_id:
             raise PermissionError("An agent identity is required")
         acknowledged_at = utc_now()
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
-            self._authorize(db, actor_id, "owner_channel.acknowledge_for_agent")
+            self._authorize(db, actor_id, "owner_channel.acknowledge_for_agent", session_token)
             cursor = db.execute("""UPDATE owner_messages SET status='ACKNOWLEDGED',
                 acknowledged_at=? WHERE message_id=? AND recipient_id=? AND status='UNREAD'""",
                 (acknowledged_at, message_id, actor_id))
@@ -152,14 +152,14 @@ class OwnerChannel:
         return {"message_id": message_id, "status": "ACKNOWLEDGED",
                 "acknowledged_at": acknowledged_at}
 
-    def list_for_owner(self, *, requester_id: str, limit: int = 100) -> list[dict]:
+    def list_for_owner(self, *, requester_id: str, session_token: str, limit: int = 100) -> list[dict]:
         if requester_id != self.owner_id:
             raise PermissionError("Only FGT may read the owner inbox")
         if not 1 <= limit <= 500:
             raise ValueError("limit must be between 1 and 500")
         with sqlite3.connect(self.database, timeout=10) as db:
             db.row_factory = sqlite3.Row
-            self._authorize(db, requester_id, "owner_channel.list_for_owner")
+            self._authorize(db, requester_id, "owner_channel.list_for_owner", session_token)
             rows = db.execute("""SELECT message_id,sender_id,priority,subject,body,
                 evidence_refs_json,created_at,status,acknowledged_at FROM owner_messages
                 WHERE recipient_id=? ORDER BY created_at DESC LIMIT ?""",
@@ -169,13 +169,13 @@ class OwnerChannel:
             row["evidence_refs"] = json.loads(row.pop("evidence_refs_json"))
         return results
 
-    def acknowledge(self, *, message_id: str, actor_id: str) -> dict:
+    def acknowledge(self, *, message_id: str, actor_id: str, session_token: str) -> dict:
         if actor_id != self.owner_id:
             raise PermissionError("Only FGT may acknowledge owner messages")
         acknowledged_at = utc_now()
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
-            self._authorize(db, actor_id, "owner_channel.acknowledge")
+            self._authorize(db, actor_id, "owner_channel.acknowledge", session_token)
             cursor = db.execute("""UPDATE owner_messages SET status='ACKNOWLEDGED',
                 acknowledged_at=? WHERE message_id=? AND recipient_id=? AND status='UNREAD'""",
                 (acknowledged_at, message_id, self.owner_id))
