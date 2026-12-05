@@ -43,6 +43,9 @@ REQUIRED_METHODS = {
     "AssetRegistry": {
         "register", "transition",
     },
+    "VentureFoundry": {
+        "propose", "attach_validation", "attach_prototype",
+    },
 }
 
 
@@ -72,6 +75,7 @@ def inventory(root: Path) -> dict[str, Any]:
         "src/wi/asset_lifecycle.py": "ProductLifecycle",
         "src/wi/asset_development.py": "AssetDevelopmentEngine",
         "src/wi/asset_registry.py": "AssetRegistry",
+        "src/wi/venture.py": "VentureFoundry",
     }
     trees: dict[str, ast.Module] = {}
     errors: list[dict[str, str]] = []
@@ -103,15 +107,18 @@ def inventory(root: Path) -> dict[str, Any]:
             args = {arg.arg for arg in method.args.args + method.args.kwonlyargs}
             calls = _calls(method)
             owner_services = {"ChannelGovernanceService", "AssetReviewService",
-                              "ReleaseReadinessService", "AQILRiskGovernance", "ProductLifecycle", "AssetDevelopmentEngine", "AssetRegistry"}
+                              "ReleaseReadinessService", "AQILRiskGovernance", "ProductLifecycle",
+                              "AssetDevelopmentEngine", "AssetRegistry", "VentureFoundry"}
             reviewer_method = (
                 (class_name == "AssetReviewService" and method_name == "submit_decision")
                 or (class_name == "AQILRiskGovernance" and method_name == "review")
             )
-            auth_method = ("verify_reviewer_in_transaction" if class_name == "AssetReviewService" and reviewer_method else
+            auth_method = ("_agent" if class_name == "VentureFoundry" else
+                           "verify_reviewer_in_transaction" if class_name == "AssetReviewService" and reviewer_method else
                            "verify" if reviewer_method or class_name == "ReleaseReadinessService" else
                            "_owner" if class_name in owner_services else "_authorize")
             token_parameter = (
+                "agent_token" if class_name == "VentureFoundry" else
                 "reviewer_session" if class_name == "AssetReviewService" and reviewer_method else
                 "agent_token" if class_name == "AQILRiskGovernance" and reviewer_method else
                 "owner_session" if class_name in owner_services else "session_token"
