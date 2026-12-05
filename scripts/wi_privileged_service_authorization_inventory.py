@@ -145,6 +145,54 @@ def inventory(root: Path) -> dict[str, Any]:
                 "line": method.lineno,
             })
 
+    registry_class = classes.get("AssetRegistry")
+    monitor_method = next((node for node in registry_class.body
+                           if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                           and node.name == "_health_monitor"), None) if registry_class else None
+    if monitor_method is None:
+        findings.append({"control": "AssetRegistry._health_monitor", "status": "MISSING_METHOD"})
+    else:
+        monitor_calls = _calls(monitor_method)
+        monitor_verify_bound = any(
+            isinstance(call.func, ast.Attribute) and call.func.attr == "verify"
+            and any(keyword.arg == "_connection" for keyword in call.keywords)
+            for call in monitor_calls
+        )
+        monitor_requires_transaction = any(
+            isinstance(node, ast.Attribute) and node.attr == "in_transaction"
+            for node in ast.walk(monitor_method)
+        )
+        monitor_literals = {node.value for node in ast.walk(monitor_method)
+                            if isinstance(node, ast.Constant) and isinstance(node.value, str)}
+        exact_scope = {
+            "system:health-monitor", "enterprise-operations", "service-management",
+            "C2", "OPERATIONS",
+        }.issubset(monitor_literals)
+        findings.append({
+            "control": "AssetRegistry.health_monitor.transaction_bound_runtime_session",
+            "status": "PASS" if monitor_verify_bound and monitor_requires_transaction else "FAIL",
+        })
+        findings.append({
+            "control": "AssetRegistry.health_monitor.exact_least_privilege_scope",
+            "status": "PASS" if exact_scope else "FAIL",
+        })
+    health_method = next((node for node in registry_class.body
+                          if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                          and node.name == "record_health_check"), None) if registry_class else None
+    if health_method is not None:
+        health_calls = _calls(health_method)
+        monitor_helper_bound = any(
+            isinstance(call.func, ast.Attribute) and call.func.attr == "_health_monitor"
+            and any(keyword.arg == "_connection" for keyword in call.keywords)
+            for call in health_calls
+        )
+        monitor_token_present = any(arg.arg == "monitor_session"
+                                     for arg in health_method.args.args + health_method.args.kwonlyargs)
+        findings.append({
+            "control": "AssetRegistry.record_health_check.monitor_token_transaction_binding",
+            "status": "PASS" if monitor_helper_bound and monitor_token_present else "FAIL",
+        })
+
     auth = functions.get("build_service_authorizer")
     if auth is None:
         findings.append({"control": "build_service_authorizer", "status": "MISSING_FUNCTION"})
