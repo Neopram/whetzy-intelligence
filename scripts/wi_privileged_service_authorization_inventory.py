@@ -25,6 +25,9 @@ REQUIRED_METHODS = {
     "ChannelGovernanceService": {
         "list_channels", "register_channel", "approve_configuration", "prepare_listing",
     },
+    "AssetReviewService": {
+        "open_case", "get_case",
+    },
 }
 
 
@@ -77,11 +80,12 @@ def inventory(root: Path) -> dict[str, Any]:
                 continue
             args = {arg.arg for arg in method.args.args + method.args.kwonlyargs}
             calls = _calls(method)
-            auth_method = "_owner" if class_name == "ChannelGovernanceService" else "_authorize"
-            token_parameter = "owner_session" if class_name == "ChannelGovernanceService" else "session_token"
+            owner_services = {"ChannelGovernanceService", "AssetReviewService"}
+            auth_method = "_owner" if class_name in owner_services else "_authorize"
+            token_parameter = "owner_session" if class_name in owner_services else "session_token"
             authorized = any(isinstance(call.func, ast.Attribute) and call.func.attr == auth_method
                              for call in calls)
-            connection_bound = class_name != "ChannelGovernanceService" or any(
+            connection_bound = class_name not in owner_services or any(
                 isinstance(call.func, ast.Attribute) and call.func.attr == "_owner"
                 and any(keyword.arg == "_connection" for keyword in call.keywords)
                 for call in calls
