@@ -50,6 +50,8 @@ class AgentMailbox:
             raise ValueError("AgentMailbox and EventLedger must share one canonical database")
         if self.database == ":memory:":
             raise ValueError("Mailbox requires a file-backed database")
+        if Path(sessions.database).resolve() != Path(self.database).resolve():
+            raise ValueError("AgentMailbox and SessionAuthority must share one canonical database")
         self.sessions = sessions
         self.owner_id = owner_id
         self.encryption_provider = encryption_provider
