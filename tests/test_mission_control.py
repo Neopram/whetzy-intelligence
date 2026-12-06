@@ -2668,6 +2668,7 @@ class MissionControlHttpTests(unittest.TestCase):
     def test_owner_supervisor_run_history_filters_untrusted_persisted_fields(self):
         self.server.runtime_host["supervisor"] = SimpleNamespace(
             owner_id="owner",
+            agent_ids=("test-agent",),
             recent_runs=lambda *, limit, **kwargs: [{
                 "request_id": "tick-http-1",
                 "status": "COMPLETED",
@@ -2679,7 +2680,7 @@ class MissionControlHttpTests(unittest.TestCase):
                         "agent_id": "test-agent",
                         "status": "IDLE",
                         "task_id": None,
-                        "run_id": "run-http-1",
+                        "run_id": "a" * 32,
                         "artifact_hash": "a" * 64,
                         "access_token": "must-not-leak",
                     }],
@@ -2700,7 +2701,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertNotIn("access_token", payload[0]["result"])
         self.assertNotIn("environment", payload[0]["result"])
         self.assertNotIn("access_token", payload[0]["result"]["results"][0])
-        self.assertEqual(payload[0]["result"]["results"][0]["run_id"], "run-http-1")
+        self.assertEqual(payload[0]["result"]["results"][0]["run_id"], "a" * 32)
 
     def test_owner_executive_telemetry_http_filters_untrusted_nested_fields(self):
         self.server.runtime_host["executive_telemetry"] = SimpleNamespace(
