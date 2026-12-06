@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 from .ledger import EventLedger, canonical_json, utc_now
+from contextlib import closing
 
 _ID=re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$")
 _SEVERITIES={"INFO","NOTICE","WARNING","HIGH","CRITICAL"}
@@ -31,7 +32,7 @@ class ExecutiveAlertQueue:
         if owner_id!="FGT":raise ValueError("Executive alerts are bound to constitutional Owner FGT")
         self.database=str(database);self.owner_sessions=owner_sessions;self.ledger=ledger;self.owner_id=owner_id
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("""CREATE TABLE IF NOT EXISTS executive_alerts(
                 alert_id TEXT PRIMARY KEY,dedupe_key TEXT NOT NULL UNIQUE,alert_type TEXT NOT NULL,
                 severity TEXT NOT NULL,title TEXT NOT NULL,summary TEXT NOT NULL,
@@ -87,7 +88,7 @@ class ExecutiveAlertQueue:
         if escalation and escalation<=now_dt:raise ValueError("Escalation deadline must be in the future")
         dedupe=hashlib.sha256(canonical_json([source_id,source_ref,alert_type]).encode()).hexdigest()
         alert_id="al-"+secrets.token_hex(16)
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             existing=db.execute("""SELECT alert_id,status,created_at,escalation_level FROM executive_alerts
                 WHERE dedupe_key=?""",(dedupe,)).fetchone()
@@ -132,7 +133,7 @@ class ExecutiveAlertQueue:
         if status:clauses.append("status=?");params.append(status)
         if severity:clauses.append("severity=?");params.append(severity)
         where=(" WHERE "+" AND ".join(clauses)) if clauses else ""
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN")
             self._owner(owner_token,_connection=db)
             db.row_factory=sqlite3.Row
@@ -150,7 +151,7 @@ class ExecutiveAlertQueue:
 
     def acknowledge(self,*,owner_token:str,alert_id:str)->dict:
         now=utc_now()
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             actor=self._owner(owner_token,_connection=db)
             row=db.execute("SELECT status FROM executive_alerts WHERE alert_id=?",(alert_id,)).fetchone()
@@ -165,7 +166,7 @@ class ExecutiveAlertQueue:
     def assign(self,*,owner_token:str,alert_id:str,assigned_to:str)->dict:
         if assigned_to not in {"FGT","JARVIS"}:raise ValueError("Alert assignment must be FGT or JARVIS")
         now=utc_now()
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             actor=self._owner(owner_token,_connection=db)
             row=db.execute("SELECT status,assigned_to FROM executive_alerts WHERE alert_id=?",(alert_id,)).fetchone()
@@ -180,7 +181,7 @@ class ExecutiveAlertQueue:
     def resolve(self,*,owner_token:str,alert_id:str,resolution_ref:str)->dict:
         if not isinstance(resolution_ref,str) or not resolution_ref.strip():raise ValueError("Resolution evidence is required")
         now=utc_now()
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             actor=self._owner(owner_token,_connection=db)
             row=db.execute("SELECT status FROM executive_alerts WHERE alert_id=?",(alert_id,)).fetchone()
@@ -197,7 +198,7 @@ class ExecutiveAlertQueue:
         moment=now or datetime.now(timezone.utc)
         if moment.tzinfo is None:raise ValueError("Lifecycle time must be timezone-aware")
         stamp=_stamp(moment);escalated=expired=0
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             actor=self._owner(owner_token,_connection=db)
             rows=db.execute("""SELECT alert_id,status,expires_at,escalation_due_at,escalation_level,severity
@@ -219,7 +220,7 @@ class ExecutiveAlertQueue:
                 "external_delivery":"DISABLED","background_polling":False}
 
     def summary(self,*,owner_token:str)->dict:
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN")
             self._owner(owner_token,_connection=db)
             rows=db.execute("SELECT status,severity,COUNT(*) FROM executive_alerts GROUP BY status,severity").fetchall()
