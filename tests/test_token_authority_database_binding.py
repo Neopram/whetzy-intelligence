@@ -119,10 +119,15 @@ class TokenAuthorityDatabaseBindingTests(unittest.TestCase):
                     factory()
 
     def test_copied_authority_database_does_not_bypass_canonical_binding(self):
-        self.owners.issue()
-        self.agents.issue("reviewer")
+        owner_token = self.owners.issue()
+        agent_token = self.agents.issue("reviewer")
         copied_database = Path(self.temp.name) / "copied-authority.sqlite3"
         shutil.copy2(self.database, copied_database)
+
+        # Revocation updates only the canonical database; the copied snapshot
+        # still contains active rows and can verify both signed tokens.
+        self.owners.revoke(owner_token)
+        self.agents.revoke_session(agent_token)
 
         with sqlite3.connect(copied_database) as db:
             self.assertGreater(
@@ -131,6 +136,10 @@ class TokenAuthorityDatabaseBindingTests(unittest.TestCase):
             self.assertGreater(
                 db.execute("SELECT COUNT(*) FROM runtime_sessions").fetchone()[0], 0
             )
+            db.execute("BEGIN")
+            self.assertEqual(self.owners.verify(owner_token, _connection=db).owner_id, "FGT")
+            _, copied_principal = self.agents.verify(agent_token, _connection=db)
+            self.assertEqual(copied_principal.agent_id, "reviewer")
         factories = (
             lambda: TokenReadinessRegistry(copied_database, owner_sessions=self.owners),
             lambda: TokenomicsScenarioEngine(copied_database, owner_sessions=self.owners),
