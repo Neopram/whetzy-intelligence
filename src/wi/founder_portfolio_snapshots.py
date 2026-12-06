@@ -138,11 +138,6 @@ class FounderPortfolioSnapshotRegistry:
             BEGIN SELECT RAISE(ABORT,'Founder portfolio events are immutable'); END;
             """)
 
-    def _owner(self, token: str) -> None:
-        identity = self.owner_sessions.verify(token)
-        if getattr(identity, "owner_id", None) != self.OWNER_ID:
-            raise PermissionError("Constitutional FGT Owner authorization required")
-
     def create_snapshot(self, *, owner_session: str, source_payload: dict[str, Any],
                         source_as_of: str, currency: str, account_pseudonym: str,
                         retention_days: int = 365) -> dict[str, Any]:
@@ -206,7 +201,7 @@ class FounderPortfolioSnapshotRegistry:
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
             raise FounderPortfolioIntakeError("limit must be between 1 and 200")
         with closing(self._authorized_connection(write=False)) as db, db:
-            self._owner(owner_session, db=db)
+            self._owner(owner_session, _connection=db)
             db.row_factory = sqlite3.Row
             rows = [dict(row) for row in db.execute(
                 """SELECT snapshot_id,source_sha256,captured_at,source_as_of,currency,
