@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 from .accounting import DoubleEntryBook
 from .accounting_controls import AccountingControlService
+from contextlib import closing
 
 
 class PeriodCloseError(ValueError): pass
@@ -39,7 +40,7 @@ class AccountingPeriodCloseService:
         self.database=canonical_database;self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions
         self.accounting=accounting;self.controls=accounting_controls;self.owner_id=owner_id
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.executescript("""BEGIN IMMEDIATE;
             CREATE TABLE IF NOT EXISTS accounting_period_close_packages(
               package_id TEXT PRIMARY KEY,period TEXT NOT NULL,version INTEGER NOT NULL,
@@ -131,7 +132,7 @@ class AccountingPeriodCloseService:
     def prepare_close(self,*,owner_session,period,source_evidence_ref):
         p=_period(period);evidence=_ref(source_evidence_ref,"Period close source evidence")
         now=_now();pid="close-"+uuid.uuid4().hex
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.row_factory=sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             self._owner(owner_session,_connection=db)
@@ -156,7 +157,7 @@ class AccountingPeriodCloseService:
         if conflict_of_interest and decision=="APPROVE_CLOSE_PACKAGE": raise PeriodCloseError("Conflicted reviewer cannot approve close package")
         rationale=_ref(rationale,"Review rationale",1000);evidence=_ref(evidence_ref,"Review evidence")
         conflict_ref=_ref(conflict_declaration_ref,"Conflict declaration");now=_now()
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             reviewer=self._reviewer(agent_token,_connection=db)
             row=db.execute("SELECT snapshot_json,status FROM accounting_period_close_packages WHERE package_id=?",(package_id,)).fetchone()
@@ -177,7 +178,7 @@ class AccountingPeriodCloseService:
     def approve_close(self,*,owner_session,package_id,approval_evidence_ref):
         evidence=_ref(approval_evidence_ref,"FGT period close approval evidence")
         now=_now()
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.row_factory=sqlite3.Row
             db.execute("PRAGMA busy_timeout=10000")
             db.execute("BEGIN IMMEDIATE")
@@ -204,14 +205,14 @@ class AccountingPeriodCloseService:
             "bank_authenticity":"NOT_VERIFIED","statutory_accounting":"NOT_CERTIFIED"}
     def list_packages(self,*,owner_session,limit=50):
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200: raise PeriodCloseError("limit must be 1..200")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN")
             self._owner(owner_session,_connection=db)
             db.row_factory=sqlite3.Row
             rows=db.execute("SELECT package_id,period,version,snapshot_sha256,source_evidence_ref,status,created_at,updated_at,reviewed_by,review_evidence_ref,approval_evidence_ref FROM accounting_period_close_packages ORDER BY period DESC,version DESC LIMIT ?",(limit,)).fetchall()
         return [dict(x) for x in rows]
     def get_package(self,*,owner_session,package_id):
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN")
             self._owner(owner_session,_connection=db)
             db.row_factory=sqlite3.Row
