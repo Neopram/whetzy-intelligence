@@ -99,6 +99,25 @@ class TokenAuthorityDatabaseBindingTests(unittest.TestCase):
                     factory()
 
 
+    def test_dual_authority_services_reject_missing_database_identity(self):
+        class AuthorityWithoutDatabase:
+            def verify(self, token, *, _connection=None):
+                raise PermissionError("test double")
+
+        missing = AuthorityWithoutDatabase()
+        factories = (
+            lambda: TokenPaperMarketEngine(self.database, owner_sessions=missing, runtime_sessions=self.agents),
+            lambda: TokenParticipationRegistry(self.database, owner_sessions=missing, runtime_sessions=self.agents),
+            lambda: TokenReadinessReviewRegistry(self.database, owner_sessions=missing, runtime_sessions=self.agents),
+            lambda: TokenPaperMarketEngine(self.database, owner_sessions=self.owners, runtime_sessions=missing),
+            lambda: TokenParticipationRegistry(self.database, owner_sessions=self.owners, runtime_sessions=missing),
+            lambda: TokenReadinessReviewRegistry(self.database, owner_sessions=self.owners, runtime_sessions=missing),
+        )
+        for factory in factories:
+            with self.subTest(factory=factory):
+                with self.assertRaises(ValueError):
+                    factory()
+
     def test_copied_authority_database_does_not_bypass_canonical_binding(self):
         self.owners.issue()
         self.agents.issue("reviewer")
