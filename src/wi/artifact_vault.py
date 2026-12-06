@@ -359,12 +359,18 @@ class EncryptedArtifactVault:
                         and agent_id == self.owner_id)
         review_access=False
         if review_grant_id is not None:
-            with closing(sqlite3.connect(self.database)) as db, db:
+            def read_grant(db):
                 grant=db.execute("""SELECT digest,learner_id,assessor_id,department,review_case_id,
                     data_class,expires_at FROM artifact_review_grants WHERE grant_id=?""",
                     (review_grant_id,)).fetchone()
                 latest=db.execute("""SELECT event_type FROM artifact_review_grant_events
                     WHERE grant_id=? ORDER BY event_id DESC LIMIT 1""",(review_grant_id,)).fetchone()
+                return grant,latest
+            if _connection is not None:
+                grant,latest=read_grant(_connection)
+            else:
+                with closing(sqlite3.connect(self.database)) as db, db:
+                    grant,latest=read_grant(db)
             review_access=bool(grant and latest and latest[0]=="GRANTED"
                 and grant[0]==digest and grant[1]==learner_id and grant[2]==agent_id
                 and grant[3]==department and grant[4]==review_case_id
@@ -674,19 +680,42 @@ class EncryptedArtifactVault:
         return {"grant_id":grant_id,"status":"REVOKED","read_only":True}
 
     def get_for_review(self, *, artifact_ref: str, assessor_id: str, department: str,
-                       learner_id: str, review_case_id: str) -> dict[str, Any]:
+                       learner_id: str, review_case_id: str,
+                       assessor_token: str | None = None,
+                       owner_token: str | None = None) -> dict[str, Any]:
+        """Read a delegated review artifact under one live authority/grant transaction.
+
+        An assessor must present their live runtime session. Owner-driven certificate
+        revalidation may instead present the canonical Owner session. The grant,
+        artifact ACL and read-audit event are checked/appended on the same connection.
+        """
         if not all(isinstance(x,str) and x.strip() for x in
                    (artifact_ref,assessor_id,department,learner_id,review_case_id)):
             raise ArtifactAccessDenied("Review access identity is incomplete")
+        if (assessor_token is None) == (owner_token is None):
+            raise ArtifactAccessDenied("Exactly one live assessor or Owner session is required")
         if self.runtime_sessions is None:
             raise ArtifactAccessDenied("Trusted runtime session authority is required")
-        principal=self.runtime_sessions.get_principal(assessor_id)
-        if (department not in principal.departments
-                or not ({"academy-assessor","review","audit"} & set(principal.skills))):
-            raise ArtifactAccessDenied("Assessor is no longer an enabled, qualified reviewer")
-        digest=artifact_ref[7:] if artifact_ref.startswith("sha256:") else ""
-        now=utc_now()
-        with closing(sqlite3.connect(self.database)) as db, db:
+        if Path(self.runtime_sessions.database).resolve() != Path(self.database).resolve():
+            raise ArtifactAccessDenied("Runtime session authority must use the vault's canonical database")
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
+            db.row_factory=sqlite3.Row
+            db.execute("BEGIN IMMEDIATE")
+            if assessor_token is not None:
+                _,principal=self.runtime_sessions.verify(assessor_token,_connection=db)
+                if principal.agent_id != assessor_id:
+                    raise ArtifactAccessDenied("Live assessor session does not match the requested reviewer")
+            else:
+                if self.owner_sessions is None:
+                    raise ArtifactAccessDenied("Trusted Owner session authority is required")
+                identity=self.owner_sessions.verify(owner_token,_connection=db)
+                if getattr(identity,"owner_id",None)!=self.owner_id:
+                    raise ArtifactAccessDenied("Constitutional Owner session required")
+                principal=self.runtime_sessions.get_principal(assessor_id)
+            if (department not in principal.departments
+                    or not ({"academy-assessor","review","audit"} & set(principal.skills))):
+                raise ArtifactAccessDenied("Assessor is no longer an enabled, qualified reviewer")
+            digest=artifact_ref[7:] if artifact_ref.startswith("sha256:") else ""
             rows=db.execute("""SELECT g.grant_id,g.expires_at,e.event_type
                 FROM artifact_review_grants g JOIN artifact_review_grant_events e
                   ON e.event_id=(SELECT MAX(e2.event_id) FROM artifact_review_grant_events e2
@@ -694,14 +723,16 @@ class EncryptedArtifactVault:
                 WHERE g.digest=? AND g.assessor_id=? AND g.learner_id=? AND g.department=?
                   AND g.review_case_id=? ORDER BY g.rowid DESC""",
                 (digest,assessor_id,learner_id,department,review_case_id)).fetchall()
-        # Only the newest grant governs this exact scope. A revoked newest grant
-        # must not fall back to an older grant record.
-        grant=rows[0] if rows else None
-        if grant is None or grant[2]!="GRANTED" or grant[1]<=now:
-            raise ArtifactAccessDenied("No active Owner-authorized grant exists for this exact review")
-        return self._get_authorized(artifact_ref=artifact_ref,agent_id=assessor_id,
-            department=department,max_data_class="INTERNAL",
-            review_grant_id=grant[0],learner_id=learner_id,review_case_id=review_case_id)
+            # Only the newest grant governs this exact scope; revocation never falls
+            # back to an older grant. BEGIN IMMEDIATE prevents a concurrent revoke
+            # from committing between this decision and the encrypted artifact read.
+            grant=rows[0] if rows else None
+            if grant is None or grant[2]!="GRANTED" or grant[1]<=utc_now():
+                raise ArtifactAccessDenied("No active Owner-authorized grant exists for this exact review")
+            return self._get_authorized(artifact_ref=artifact_ref,agent_id=assessor_id,
+                department=department,max_data_class="INTERNAL",
+                review_grant_id=grant[0],learner_id=learner_id,
+                review_case_id=review_case_id,_connection=db)
 
     def get(self, artifact_ref: str, agent_id: str | None = None,
             department: str | None = None, max_data_class: str = "INTERNAL",
