@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 from wi.context_registry import ContextAccessDenied, ContextRegistry
 from wi.ledger import EventLedger
+from wi.owner_auth import OwnerSessionAuthority
 
 
 class TestCipher:
@@ -19,9 +20,13 @@ class ContextRegistryTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.db = Path(self.tmp.name) / "wi.sqlite3"
         self.ledger = EventLedger(self.db)
+        self.owner_sessions = OwnerSessionAuthority(
+            b"context-registry-owner-session-secret-32bytes", self.db, owner_id="FGT", ttl_seconds=300)
+        self.owner_token = self.owner_sessions.issue()
         self.registry = ContextRegistry(self.db, self.ledger, owner_id="FGT", encryption_provider=TestCipher())
         self.content = "Source-backed internal research"
-        self.registry.publish(owner_id="FGT", context_ref="ctx:one",
+        self.registry.publish_authenticated(owner_sessions=self.owner_sessions,
+            owner_session=self.owner_token, context_ref="ctx:one",
             department="research", compartment="PUBLIC", data_class="INTERNAL",
             allowed_agents=["agent-a"], source_ref="sha256:source",
             source_hash=hashlib.sha256(b"source").hexdigest(),
@@ -49,7 +54,7 @@ class ContextRegistryTests(unittest.TestCase):
         self.assertEqual(retrieved[-1].payload["acl_policy_hash"],digest)
 
     def test_acl_fingerprint_binds_requested_class_and_freshness_scope(self):
-        self.registry.publish(owner_id="FGT",context_ref="ctx:public",
+        self.registry.publish_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token,context_ref="ctx:public",
             department="research",compartment="PUBLIC",data_class="PUBLIC",
             allowed_agents=["agent-a"],source_ref="sha256:public-source",
             source_hash=hashlib.sha256(b"public-source").hexdigest(),
@@ -81,20 +86,20 @@ class ContextRegistryTests(unittest.TestCase):
                 provenance={"origin":"x"}, content="content")
         with self.assertRaises(ContextAccessDenied):
             self.registry.disable(owner_id="agent-a", context_ref="ctx:one", reason_code="revoke")
-        self.registry.disable(owner_id="FGT", context_ref="ctx:one", reason_code="revoke")
+        self.registry.disable_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token, context_ref="ctx:one", reason_code="revoke")
         with self.assertRaises(ContextAccessDenied):
             self.registry.retrieve(agent_id="agent-a", department="research",
                 compartment="PUBLIC", max_data_class="INTERNAL", context_refs=["ctx:one"])
 
     def test_requires_source_hash_and_explicit_allowlist(self):
         with self.assertRaises(ValueError):
-            self.registry.publish(owner_id="FGT", context_ref="ctx:bad",
+            self.registry.publish_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token, context_ref="ctx:bad",
                 department="research", compartment="PUBLIC", data_class="PUBLIC",
                 allowed_agents=[], source_ref="source", source_hash="bad",
                 provenance={"origin":"x"}, content="content")
 
     def test_owner_export_decrypts_verifies_and_audits(self):
-        exported=self.registry.export_owner(owner_id="FGT",context_ref="ctx:one")
+        exported=self.registry.export_owner_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token,context_ref="ctx:one")
         self.assertEqual(exported["content"],self.content)
         self.assertEqual(exported["trust"],"UNTRUSTED_EVIDENCE")
         with self.assertRaises(ContextAccessDenied):
@@ -102,20 +107,20 @@ class ContextRegistryTests(unittest.TestCase):
 
     def test_legal_hold_excludes_expired_context_from_retention_until_release(self):
         from datetime import datetime,timedelta,timezone
-        self.registry.publish(owner_id="FGT",context_ref="ctx:held",
+        self.registry.publish_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token,context_ref="ctx:held",
             department="research",compartment="PUBLIC",data_class="PUBLIC",
             allowed_agents=["agent-a"],source_ref="sha256:held",
             source_hash=hashlib.sha256(b"held").hexdigest(),
             provenance={"origin":"approved-source"},content="held content",retention_days=1)
         future=datetime.now(timezone.utc)+timedelta(days=2)
-        self.registry.place_legal_hold(owner_id="FGT",context_ref="ctx:held",
+        self.registry.place_legal_hold_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token,context_ref="ctx:held",
             hold_ref="legal:case-1",reason_ref="case-evidence:1")
-        preview=self.registry.retention_preview(owner_id="FGT",now=future)
+        preview=self.registry.retention_preview_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token,now=future)
         self.assertEqual(preview["contexts_on_legal_hold"],1)
-        self.assertEqual(self.registry.retention_sweep(owner_id="FGT",now=future),0)
-        self.registry.release_legal_hold(owner_id="FGT",context_ref="ctx:held",
+        self.assertEqual(self.registry.retention_sweep_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token,now=future),0)
+        self.registry.release_legal_hold_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token,context_ref="ctx:held",
             hold_ref="legal:case-1",release_ref="case-closed:1")
-        self.assertEqual(self.registry.retention_sweep(owner_id="FGT",now=future),1)
+        self.assertEqual(self.registry.retention_sweep_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token,now=future),1)
 
     def test_missing_encryption_provider_fails_closed(self):
         registry = ContextRegistry(self.db, self.ledger, owner_id="FGT")
@@ -132,14 +137,14 @@ class ContextRegistryTests(unittest.TestCase):
 
     def test_context_retention_disables_expired_records_with_audit_event(self):
         from datetime import datetime, timedelta, timezone
-        published = self.registry.publish(owner_id="FGT", context_ref="ctx:short",
+        published = self.registry.publish_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token, context_ref="ctx:short",
             department="research", compartment="PUBLIC", data_class="PUBLIC",
             allowed_agents=["agent-a"], source_ref="sha256:source",
             source_hash=hashlib.sha256(b"source").hexdigest(),
             provenance={"origin":"approved-source"}, content="short lived",
             retention_days=1)
         future = datetime.now(timezone.utc) + timedelta(days=2)
-        self.assertEqual(self.registry.retention_sweep(owner_id="FGT", now=future), 1)
+        self.assertEqual(self.registry.retention_sweep_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token, now=future), 1)
         with self.assertRaises(ContextAccessDenied):
             self.registry.retrieve(agent_id="agent-a", department="research",
                 compartment="PUBLIC", max_data_class="INTERNAL",
@@ -153,7 +158,7 @@ class ContextRegistryTests(unittest.TestCase):
         with self.assertRaises(ContextAccessDenied):
             self.registry.retention_sweep(owner_id="agent-a")
         with self.assertRaises(ValueError):
-            self.registry.retention_sweep(owner_id="FGT", now=datetime(2026, 11, 25))
+            self.registry.retention_sweep_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token, now=datetime(2026, 11, 25))
 
     def test_rejects_duplicate_context_refs(self):
         with self.assertRaises(ValueError):
@@ -172,7 +177,7 @@ class ContextRegistryTests(unittest.TestCase):
         self.assertEqual(inventory["legacy_count"],1)
         self.assertEqual(inventory["records"][0]["context_ref"],"ctx:one")
         self.assertEqual(inventory["policy_effect"],"NONE; inventory does not assign expiry or disable records")
-        migrated=self.registry.migrate_legacy_expiry(owner_id="FGT",
+        migrated=self.registry.migrate_legacy_expiry_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token,
             retention_days=30,context_refs=["ctx:one"])
         self.assertEqual(migrated["migrated_count"],1)
         self.assertEqual(self.registry.legacy_expiry_inventory(owner_id="FGT")["legacy_count"],0)
@@ -180,23 +185,23 @@ class ContextRegistryTests(unittest.TestCase):
         self.assertTrue(any(event.event_type=="context.retention.legacy_migrated"
             and event.aggregate_id=="ctx:one" for event in events))
         with self.assertRaises(ValueError):
-            self.registry.migrate_legacy_expiry(owner_id="FGT",
+            self.registry.migrate_legacy_expiry_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token,
                 retention_days=30,context_refs=["ctx:one"])
 
     def test_legacy_expiry_migration_rejects_naive_timestamp_and_duplicate_refs(self):
         with sqlite3.connect(self.db) as db:
             db.execute("UPDATE institutional_context SET expires_at=NULL,published_at='2026-11-25T10:00:00' WHERE context_ref='ctx:one'")
         with self.assertRaises(ValueError):
-            self.registry.migrate_legacy_expiry(owner_id="FGT",
+            self.registry.migrate_legacy_expiry_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token,
                 retention_days=30,context_refs=["ctx:one"])
         with self.assertRaises(ValueError):
-            self.registry.migrate_legacy_expiry(owner_id="FGT",
+            self.registry.migrate_legacy_expiry_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token,
                 retention_days=30,context_refs=["ctx:one","ctx:one"])
 
 
     def test_context_retrieval_can_rank_by_freshness_and_enforce_max_age(self):
         from datetime import datetime, timedelta, timezone
-        self.registry.publish(owner_id="FGT",context_ref="ctx:newer",
+        self.registry.publish_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token,context_ref="ctx:newer",
             department="research",compartment="PUBLIC",data_class="PUBLIC",
             allowed_agents=["agent-a"],source_ref="sha256:newer",
             source_hash=hashlib.sha256(b"newer").hexdigest(),
@@ -234,13 +239,13 @@ class ContextRegistryTests(unittest.TestCase):
 
 
     def test_owner_compartment_policy_adds_agent_and_data_class_boundaries(self):
-        self.registry.set_compartment_policy(owner_id="FGT",department="research",
+        self.registry.set_compartment_policy_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token,department="research",
             compartment="PUBLIC",allowed_agents=["agent-a"],
             allowed_data_classes=["PUBLIC"],enabled=True)
         with self.assertRaises(ContextAccessDenied):
             self.registry.retrieve(agent_id="agent-a",department="research",
                 compartment="PUBLIC",max_data_class="INTERNAL",context_refs=["ctx:one"])
-        self.registry.publish(owner_id="FGT",context_ref="ctx:policy",
+        self.registry.publish_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token,context_ref="ctx:policy",
             department="research",compartment="PUBLIC",data_class="PUBLIC",
             allowed_agents=["agent-a"],source_ref="sha256:policy",
             source_hash=hashlib.sha256(b"policy").hexdigest(),
@@ -249,14 +254,14 @@ class ContextRegistryTests(unittest.TestCase):
             compartment="PUBLIC",max_data_class="PUBLIC",context_refs=["ctx:policy"])
         self.assertEqual(rows[0]["content"],"policy constrained")
         with self.assertRaises(ContextAccessDenied):
-            self.registry.publish(owner_id="FGT",context_ref="ctx:denied",
+            self.registry.publish_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token,context_ref="ctx:denied",
                 department="research",compartment="PUBLIC",data_class="PUBLIC",
                 allowed_agents=["agent-b"],source_ref="sha256:denied",
                 source_hash=hashlib.sha256(b"denied").hexdigest(),
                 provenance={"origin":"approved-source"},content="must be denied")
 
     def test_disabled_compartment_policy_denies_retrieval(self):
-        self.registry.set_compartment_policy(owner_id="FGT",department="research",
+        self.registry.set_compartment_policy_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token,department="research",
             compartment="PUBLIC",allowed_agents=["agent-a"],
             allowed_data_classes=["INTERNAL"],enabled=False)
         with self.assertRaises(ContextAccessDenied):
@@ -269,7 +274,7 @@ class ContextRegistryTests(unittest.TestCase):
                 compartment="PUBLIC",allowed_agents=["agent-a"],
                 allowed_data_classes=["PUBLIC"])
         with self.assertRaises(ValueError):
-            self.registry.set_compartment_policy(owner_id="FGT",department="research",
+            self.registry.set_compartment_policy_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token,department="research",
                 compartment="PUBLIC",allowed_agents=[],
                 allowed_data_classes=["PUBLIC"])
 
@@ -278,7 +283,7 @@ class ContextRegistryTests(unittest.TestCase):
         from datetime import datetime, timezone
         with sqlite3.connect(self.db) as db:
             db.execute("UPDATE institutional_context SET expires_at='2020-01-01T00:00:00Z' WHERE context_ref='ctx:one'")
-        preview=self.registry.retention_preview(owner_id="FGT",
+        preview=self.registry.retention_preview_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token,
             now=datetime(2026,11,25,tzinfo=timezone.utc),limit=1)
         self.assertEqual(preview["contexts_eligible"],1)
         self.assertEqual(preview["contexts_in_next_batch"],1)
@@ -292,9 +297,8 @@ class ContextRegistryTests(unittest.TestCase):
 
     def test_authenticated_publish_and_disable_verify_owner_inside_write_transaction(self):
         from wi.owner_auth import OwnerAuthenticationError,OwnerSessionAuthority
-        auth=OwnerSessionAuthority(b"context-registry-owner-auth-secret-32-bytes",
-            self.db,owner_id="FGT",ttl_seconds=300)
-        token=auth.issue()
+        auth=self.owner_sessions
+        token=self.owner_token
         original=auth.verify
         observed=[]
         def verify_in_transaction(value,*,_connection=None):
@@ -309,7 +313,7 @@ class ContextRegistryTests(unittest.TestCase):
         self.registry.disable_authenticated(owner_sessions=auth,owner_session=token,
             context_ref="ctx:authenticated",reason_code="owner-disable")
         self.assertEqual(observed,[True,True])
-        self.registry.publish(owner_id="FGT",context_ref="ctx:revoked",
+        self.registry.publish_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token,context_ref="ctx:revoked",
             department="research",compartment="PUBLIC",data_class="INTERNAL",
             allowed_agents=["agent-a"],source_ref="source:revoked",
             source_hash=hashlib.sha256(b"revoked-source").hexdigest(),
@@ -328,9 +332,8 @@ class ContextRegistryTests(unittest.TestCase):
 
     def test_owner_retention_policy_legal_hold_and_export_verify_inside_transactions(self):
         from wi.owner_auth import OwnerAuthenticationError,OwnerSessionAuthority
-        auth=OwnerSessionAuthority(b"context-owner-auth-secret-32-bytes-long",
-            self.db,owner_id="FGT",ttl_seconds=300)
-        token=auth.issue()
+        auth=self.owner_sessions
+        token=self.owner_token
         original=auth.verify
         observed=[]
         def verify_in_transaction(value,*,_connection=None):
