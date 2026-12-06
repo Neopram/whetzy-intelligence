@@ -1807,6 +1807,20 @@ class MissionControlHttpTests(unittest.TestCase):
         with self.assertRaises(HTTPError) as unauthenticated:
             self.request("/api/owner/models/evidence")
         self.assertEqual(unauthenticated.exception.code, 401)
+        fgt_headers = {"Authorization": "Bearer " + self.memory_owner_token}
+        with self.assertRaises(HTTPError) as noncanonical_owner:
+            self.request("/api/owner/models/evidence", headers=fgt_headers)
+        self.assertEqual(noncanonical_owner.exception.code, 403)
+        with self.assertRaises(HTTPError) as noncanonical_probe:
+            self.request_json("/api/owner/models/probe",
+                {"probe": "openrouter_public_catalog"}, token=self.memory_owner_token)
+        self.assertEqual(noncanonical_probe.exception.code, 403)
+        with self.assertRaises(HTTPError) as noncanonical_policy:
+            self.request_json("/api/owner/models/policy-evidence",
+                {"evidence_type": "terms", "source_ref": "https://provider.example/terms",
+                 "observed_at": "2026-11-25T00:00:00+00:00",
+                 "snapshot_content_b64": "dGVybXM="}, token=self.memory_owner_token)
+        self.assertEqual(noncanonical_policy.exception.code, 403)
         headers = {"Authorization": "Bearer " + self.owner_session}
         raw = b'{"data":[]}'
         digest = hashlib.sha256(raw).hexdigest()
