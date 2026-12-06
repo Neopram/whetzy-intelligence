@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -34,7 +35,7 @@ class ReflectionJournal:
         if runtime_sessions is None or owner_sessions is None:
             raise ValueError("Trusted runtime and Owner session authorities are required")
         self.agent_data_class_ceilings = dict(agent_data_class_ceilings or {})
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("""CREATE TABLE IF NOT EXISTS agent_reflections(
                 reflection_id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, mission_id TEXT NOT NULL,
                 task_id TEXT NOT NULL, run_id TEXT NOT NULL, content_ref TEXT NOT NULL,
@@ -92,7 +93,7 @@ class ReflectionJournal:
                 raise ValueError(f"{name} must be a bounded list of non-empty strings")
         if not evidence_refs:
             raise ValueError("At least one canonical evidence reference is required")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             row = db.execute("""SELECT r.task_id,r.agent_id,r.status,r.artifact_ref,r.artifact_hash,
                 q.mission_id,q.department,q.assigned_agent_id,q.status,m.status
                 FROM runtime_runs r JOIN task_queue q ON q.task_id=r.task_id
@@ -139,7 +140,7 @@ class ReflectionJournal:
         content_ref,content_hash=self.artifact_vault.put_runtime(content,actor_id=principal.agent_id,
             department=department,agent_id=principal.agent_id,data_class="INTERNAL")
         now=utc_now()
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""INSERT INTO agent_reflections
                 (reflection_id,agent_id,mission_id,task_id,run_id,content_ref,content_hash,
@@ -170,7 +171,7 @@ class ReflectionJournal:
             raise ValueError("decision must be ACCEPT or REJECT")
         if not isinstance(evidence_ref,str) or not evidence_ref.strip() or len(evidence_ref)>512:
             raise ValueError("Independent review evidence reference is required")
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             row=db.execute("SELECT agent_id,mission_id FROM agent_reflections WHERE reflection_id=?",
                 (reflection_id,)).fetchone()
@@ -195,7 +196,7 @@ class ReflectionJournal:
         return {"reflection_id":reflection_id,"state":state,"mission_mutated":False}
 
     def get(self, *, owner_token: str, reflection_id: str) -> dict[str, Any]:
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory=sqlite3.Row
             db.execute("BEGIN")
             identity=self._owner(owner_token,_connection=db)
@@ -218,7 +219,7 @@ class ReflectionJournal:
         self._owner(owner_token)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
             raise ValueError("limit must be between 1 and 200")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             rows=db.execute("""SELECT r.reflection_id,r.agent_id,r.mission_id,r.task_id,r.run_id,
                 r.mission_status,r.task_status,r.run_status,r.created_at,e.state
                 FROM agent_reflections r JOIN agent_reflection_events e
