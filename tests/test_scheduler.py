@@ -71,6 +71,7 @@ class TaskSchedulerTests(unittest.TestCase):
                 return ({},principals[token])
             revoked = set()
         self.scheduler.runtime_sessions = Sessions()
+        self.scheduler.runtime_sessions.database = str(self.db)
         with sqlite3.connect(self.db) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS skill_assessments(
                 assessment_id TEXT PRIMARY KEY, learner_id TEXT NOT NULL, skill_id TEXT NOT NULL,
