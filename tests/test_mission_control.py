@@ -1302,6 +1302,34 @@ class MissionControlHttpTests(unittest.TestCase):
             },token=self.memory_owner_token)
         self.assertEqual(unavailable.exception.code,503)
 
+    def test_evolution_evaluator_http_status_never_serializes_adapter_secrets(self):
+        class SecretBearingSandbox:
+            def preflight(self,limits):
+                return {"network_access":False,"filesystem_scope":"temporary_scratch",
+                    "process_limit":1,"memory_limit_mb":256,"cpu_seconds":5,"wall_seconds":20,
+                    "isolation_provider":"wasmtime","deterministic":True,
+                    "access_token":"AXIOM_HTTP_SENTINEL_TOKEN",
+                    "environment":{"SECRET":"AXIOM_HTTP_SENTINEL_ENV"},
+                    "internal_adapter_object":{"private":True}}
+            def verify_attestation(self,attestation):
+                return True
+            def run_candidate(self,**kwargs):
+                raise AssertionError("Status inspection must not execute a candidate")
+
+        self.evolution_evaluator.sandbox_adapter=SecretBearingSandbox()
+        with self.request("/api/owner/evolution/evaluator",headers={
+            "Authorization":"Bearer "+self.memory_owner_token}) as response:
+            body=response.read().decode("utf-8")
+            status=json.loads(body)
+        self.assertTrue(status["execution_enabled"])
+        self.assertEqual(status["preflight_attestation"],{
+            "network_access":False,"filesystem_scope":"temporary_scratch",
+            "process_limit":1,"memory_limit_mb":256,"cpu_seconds":5,"wall_seconds":20,
+            "isolation_provider":"wasmtime","deterministic":True})
+        self.assertNotIn("AXIOM_HTTP_SENTINEL_TOKEN",body)
+        self.assertNotIn("AXIOM_HTTP_SENTINEL_ENV",body)
+        self.assertNotIn("internal_adapter_object",body)
+
     def test_agent_skill_candidate_submission_is_session_bound(self):
         with self.request_json("/api/agent/skill-candidates/propose",{
             "candidate_id":"analysis-candidate-1","skill_id":"analysis",
