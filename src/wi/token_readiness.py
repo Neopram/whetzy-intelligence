@@ -304,7 +304,6 @@ class TokenReadinessRegistry:
                               legal_entity_evidence_sha256: str | None = None,
                               beneficial_ownership_evidence_sha256: str | None = None,
                               governance_evidence_sha256: str | None = None) -> dict[str, Any]:
-        actor=self._owner(owner_session)
         if issuer_type not in {"WI_ENTITY_CANDIDATE","EXTERNAL_ENTITY_CANDIDATE","NO_ISSUER"}:
             raise TokenReadinessError("Issuer type must be a legal-entity hypothesis or NO_ISSUER; AI agents are never issuers")
         party=_text(accountable_party_ref,"accountable_party_ref",256)
@@ -343,7 +342,6 @@ class TokenReadinessRegistry:
 
     def list_issuer_dossiers(self, *, owner_session: str, proposal_id: str | None = None,
                              limit: int = 50) -> list[dict[str, Any]]:
-        self._owner(owner_session)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
             raise TokenReadinessError("limit must be between 1 and 200")
         with self._connect() as db:
@@ -367,7 +365,6 @@ class TokenReadinessRegistry:
 
     def record_decision(self, *, owner_session: str, proposal_id: str, decision: str,
                         rationale: str, evidence_ref: str) -> dict[str, Any]:
-        actor = self._owner(owner_session)
         if decision not in self.DECISIONS:
             raise TokenReadinessError("Decision must be NO_GO, DEFER or DESIGN_ONLY")
         rationale = _text(rationale,"rationale",1600)
@@ -395,7 +392,6 @@ class TokenReadinessRegistry:
             "decision":decision,"status":status,"issuance":"DISABLED","financial_rights":"NONE"}
 
     def list_proposals(self, *, owner_session: str, limit: int = 50) -> list[dict[str, Any]]:
-        self._owner(owner_session)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1 <= limit <= 200:
             raise TokenReadinessError("limit must be between 1 and 200")
         with self._connect() as db:
