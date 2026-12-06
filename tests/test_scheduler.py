@@ -72,6 +72,7 @@ class TaskSchedulerTests(unittest.TestCase):
             revoked = set()
         self.scheduler.runtime_sessions = Sessions()
         self.scheduler.runtime_sessions.database = str(self.db)
+        self.scheduler.runtime_sessions.database = str(self.db)
         with sqlite3.connect(self.db) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS skill_assessments(
                 assessment_id TEXT PRIMARY KEY, learner_id TEXT NOT NULL, skill_id TEXT NOT NULL,
@@ -724,7 +725,7 @@ class TaskSchedulerTests(unittest.TestCase):
             db.execute("UPDATE task_queue SET lease_expires_at='2000-01-01T00:00:00Z' WHERE task_id='t1'")
         expired = self.scheduler.reap_expired()
         self.assertEqual(expired[0]["status"], "BLOCKED_RECONCILIATION")
-        decision = dict(task_id="t1", owner_id="owner", owner_sessions=self.owner_sessions, owner_session=self.owner_session, decision="CANCEL",
+        decision = dict(task_id="t1", owner_id="owner", decision="CANCEL",
             evidence_refs=["incident:reviewed"],
             uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
         first = self.scheduler.owner_release_after_reconciliation(owner_sessions=self.owner_sessions, owner_session=self.owner_session, **decision)
@@ -793,6 +794,7 @@ class TaskSchedulerTests(unittest.TestCase):
                     skills=("audit","independent-review"),clearance_level="C0",
                     compartments=("PUBLIC",)))
         self.scheduler.runtime_sessions = Sessions()
+        self.scheduler.runtime_sessions.database = str(self.db)
         with sqlite3.connect(self.db) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS skill_assessments(
                 assessment_id TEXT PRIMARY KEY, learner_id TEXT NOT NULL, skill_id TEXT NOT NULL,
@@ -842,6 +844,7 @@ class TaskSchedulerTests(unittest.TestCase):
                         clearance_level="C0",compartments=("PUBLIC",)))
                 raise PermissionError("invalid session")
         self.scheduler.runtime_sessions = Sessions()
+        self.scheduler.runtime_sessions.database = str(self.db)
         with sqlite3.connect(self.db) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS skill_assessments(
                 assessment_id TEXT PRIMARY KEY, learner_id TEXT NOT NULL, skill_id TEXT NOT NULL,
@@ -851,7 +854,7 @@ class TaskSchedulerTests(unittest.TestCase):
             db.execute("INSERT INTO skill_assessments VALUES(?,?,?,?,?,?,?,?,?,datetime('now'))",
                 ("assess-2","reviewer-b","audit","owner","rubric:v1",0.95,5,
                  "evidence:independent-reviewer","reviewer:v1"))
-        claim = self.scheduler.claim_next(agent_id="agent-a",runtime_version="agent:v1", session_token="agent-session-agent-v1")
+        claim = self.scheduler.claim_next(agent_id="agent-a",runtime_version="agent:v1", session_token="agent-session")
         with self.assertRaisesRegex(PermissionError,"author cannot"):
             self.scheduler.complete(task_id="t1",agent_id="agent-a",runtime_version="agent:v1",
                 lease_token=claim["lease_token"],evaluator_session="author-session",
@@ -873,7 +876,8 @@ class TaskSchedulerTests(unittest.TestCase):
                     departments=("whetzy",),skills=("audit","independent-review"),
                     clearance_level="C0",compartments=("PUBLIC",)))
         self.scheduler.runtime_sessions = Sessions()
-        claim = self.scheduler.claim_next(agent_id="agent-a",runtime_version="agent:v1", session_token="agent-session-agent-v1")
+        self.scheduler.runtime_sessions.database = str(self.db)
+        claim = self.scheduler.claim_next(agent_id="agent-a",runtime_version="agent:v1", session_token="agent-session")
         self.scheduler.submit_for_review(session_token="agent-session",task_id="t1",agent_id="agent-a",runtime_version="agent:v1",
             lease_token=claim["lease_token"],artifact_ref="artifact:unqualified",artifact_hash="c"*64,
             evidence_refs=["evidence:submission"])
@@ -934,7 +938,8 @@ class TaskSchedulerTests(unittest.TestCase):
                     departments=("whetzy",),skills=("audit","independent-review"),
                     clearance_level="C0",compartments=("PUBLIC",)))
         self.scheduler.runtime_sessions=Sessions()
-        claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="agent:v1", session_token="agent-session-agent-v1")
+        self.scheduler.runtime_sessions.database=str(self.db)
+        claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="agent:v1", session_token="agent-session")
         self.scheduler.submit_for_review(session_token="agent-session",task_id="t1",agent_id="agent-a",runtime_version="agent:v1",
             lease_token=claim["lease_token"],artifact_ref="artifact:stale-review",
             artifact_hash="d"*64,evidence_refs=["evidence:submission"])
@@ -970,7 +975,7 @@ class TaskSchedulerTests(unittest.TestCase):
                 request_id TEXT PRIMARY KEY, correlation_id TEXT NOT NULL, status TEXT NOT NULL)""")
             db.execute("INSERT INTO resource_budget_reservations VALUES('primary-1','t1','RESERVED')")
             db.execute("INSERT INTO resource_dimension_reservations VALUES('aux-1','m1','SETTLED')")
-        kwargs = dict(task_id="t1", owner_id="owner", owner_sessions=self.owner_sessions, owner_session=self.owner_session, decision="REQUEUE_AFTER_RECONCILIATION",
+        kwargs = dict(task_id="t1", owner_id="owner", decision="REQUEUE_AFTER_RECONCILIATION",
             evidence_refs=["owner-review:primary"], uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
         with self.assertRaisesRegex(ValueError, "outstanding primary"):
             self.scheduler.owner_release_after_reconciliation(owner_sessions=self.owner_sessions, owner_session=self.owner_session, **kwargs)
@@ -1005,7 +1010,7 @@ class TaskSchedulerTests(unittest.TestCase):
         with sqlite3.connect(self.db) as db:
             db.execute("""UPDATE task_queue SET status='BLOCKED_RECONCILIATION',
                 lease_owner=NULL,lease_expires_at=NULL,lease_token=NULL WHERE task_id='t1'""")
-        kwargs = dict(task_id="t1", owner_id="owner", owner_sessions=self.owner_sessions, owner_session=self.owner_session, decision="CANCEL",
+        kwargs = dict(task_id="t1", owner_id="owner", decision="CANCEL",
             evidence_refs=["owner-review:idempotent"],
             uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
         first = self.scheduler.owner_release_after_reconciliation(owner_sessions=self.owner_sessions, owner_session=self.owner_session, **kwargs)
