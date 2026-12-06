@@ -106,6 +106,7 @@ from .external_notifications import ExternalNotificationPolicy
 from .runtime_administration import RuntimeAdministration
 from .whetzy_gateway import WhetzyGovernanceGateway
 from .whetzy_github_reader import GitHubRESTContentsClient, WhetzyGitHubReadAdapter
+from contextlib import closing
 
 class RuntimeHostUnavailable(RuntimeError):pass
 
@@ -177,7 +178,7 @@ class RuntimeHostLifecycle:
    return True
  def _open_process_session(self):
   """Atomically detect abandoned host sessions and register this process; never replay work."""
-  with sqlite3.connect(self.database,timeout=10) as db:
+  with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
    # Persist the schema independently so an audit failure rolls back only the
    # process registration, not the table needed to inspect the failed startup.
    db.execute("""CREATE TABLE IF NOT EXISTS runtime_host_sessions(
@@ -227,7 +228,7 @@ class RuntimeHostLifecycle:
    # Unknown OS errors are treated as alive: fail closed rather than steal a live lease.
    return getattr(exc,"errno",None)!=errno.ESRCH
  def _close_process_session(self):
-  with sqlite3.connect(self.database,timeout=10) as db:
+  with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
    db.execute("BEGIN IMMEDIATE")
    changed=db.execute("""UPDATE runtime_host_sessions SET status='STOPPED',stopped_at=?
     WHERE session_id=? AND status='RUNNING'""",(utc_now(),self.process_session_id)).rowcount
@@ -244,7 +245,7 @@ class RuntimeHostLifecycle:
    raise RuntimeHostUnavailable("Host lifecycle cannot start from its current state")
   self.state="STARTING";self.started_at=utc_now()
   try:
-   with sqlite3.connect(self.database,timeout=5) as db:
+   with closing(sqlite3.connect(self.database,timeout=5)) as db, db:
     db.execute("SELECT 1").fetchone()
    self.last_checks["database"]="PASS"
    valid,bad_event=self.ledger.verify_chain()
@@ -537,7 +538,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  ledger=EventLedger(database);profile_store=ProfileStore(database,ledger,owner_sessions=owner_sessions)
  knowledge_registry=KnowledgeRegistry(database,ledger);career_service=CareerService(ledger)
  merit_engine=MeritEngine(ledger,root/"config"/"merit_rubric.json");principals=[]
- with sqlite3.connect(database) as db:
+ with closing(sqlite3.connect(database)) as db, db:
   profiles={r[0]:(r[1],r[2]) for r in db.execute("SELECT p.agent_id,p.department,p.runtime_version FROM agent_profiles p JOIN (SELECT agent_id,MAX(profile_version) AS v FROM agent_profiles GROUP BY agent_id) latest ON latest.agent_id=p.agent_id AND latest.v=p.profile_version")}
   for item in entries:
    if item.get("enabled") is not True:continue
