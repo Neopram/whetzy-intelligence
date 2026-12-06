@@ -12,6 +12,7 @@ import sqlite3
 import uuid
 from datetime import date, datetime, timezone
 from pathlib import Path
+from .service_authorization import require_canonical_authority_database
 from typing import Any
 
 
@@ -60,7 +61,7 @@ class TokenReadinessRegistry:
     def __init__(self, database: str | Path, *, owner_sessions: Any, owner_id: str = "FGT"):
         if owner_sessions is None:
             raise ValueError("FGT Owner session authority is required")
-        self.database = str(database)
+        self.database = require_canonical_authority_database(database, OwnerSessionAuthority=owner_sessions)
         self.owner_sessions = owner_sessions
         self.owner_id = _text(owner_id, "owner_id", 128)
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)

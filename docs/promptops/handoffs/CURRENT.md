@@ -669,3 +669,15 @@ Superseded status: VentureFoundry non-decision stage transitions now require tra
 - `TokenLaunchAgent` is a legacy offline compatibility sandbox that trusts caller-supplied actor labels. It is not a production-authenticated service and is not wired into RuntimeHost or Mission Control. The privileged authorization AST inventory now fails if direct imports, symbol references or obvious dynamic references are introduced in either composition surface.
 - The exclusion guard and AXIOM-072 documentation were added after the passing run; exact-HEAD CI must be rerun before claiming that final guard is verified.
 - PR #66 remains Draft, unmerged and undeployed.
+
+
+## Continuation — canonical token authority database binding (AXIOM-073)
+
+**Updated:** 2026-12-06  
+**Session record:** docs/axiom/sessions/AXIOM-073-2026-12-06.md
+
+- Corrected the AXIOM-072 constructor contract: all eight token services now require a canonical database path from every Owner/Runtime authority and reject mismatches or missing database identity.
+- Added shared require_canonical_authority_database and reused it in the central service authorizer.
+- Added adversarial constructor regressions for mismatched Owner DB, mismatched Runtime DB and authorities without database identity.
+- Extended the CI AST inventory to enforce the helper in all eight constructors.
+- Exact-HEAD CI is required; no merge or deployment.

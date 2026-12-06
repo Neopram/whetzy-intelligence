@@ -4,6 +4,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
+from .service_authorization import require_canonical_authority_database
 from typing import Any
 
 
@@ -46,12 +47,9 @@ class TokenReadinessOverview:
     def __init__(self, database: str | Path, *, owner_sessions: Any, owner_id: str = "FGT"):
         if owner_sessions is None:
             raise ValueError("FGT Owner session authority is required")
-        self.database = str(Path(database).resolve())
+        self.database = require_canonical_authority_database(database, OwnerSessionAuthority=owner_sessions)
         self.owner_sessions = owner_sessions
         self.owner_id = owner_id
-        authority_database = getattr(owner_sessions, "database", None)
-        if authority_database is not None and Path(authority_database).resolve() != Path(self.database).resolve():
-            raise ValueError("Token readiness overview and OwnerSessionAuthority must share one canonical database")
 
     def _owner(self, token: str, *, _connection: sqlite3.Connection) -> None:
         if not isinstance(_connection, sqlite3.Connection) or not _connection.in_transaction:

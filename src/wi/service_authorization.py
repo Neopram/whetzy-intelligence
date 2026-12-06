@@ -34,6 +34,20 @@ AGENT_ONLY_ACTIONS = frozenset({
 READ_ACTIONS = frozenset({"governance.council_result"})
 
 
+def require_canonical_authority_database(database: str | Path, **authorities: object) -> str:
+    """Require every supplied session authority to share one canonical SQLite file."""
+    canonical_database = Path(database).expanduser().resolve()
+    for label, authority in authorities.items():
+        if authority is None:
+            raise ValueError(f"{label} is required")
+        authority_database = getattr(authority, "database", None)
+        if not isinstance(authority_database, (str, Path)) or not str(authority_database).strip():
+            raise ValueError(f"{label} must expose its canonical database path")
+        if Path(authority_database).expanduser().resolve() != canonical_database:
+            raise ValueError(f"{label} must share the privileged services canonical database")
+    return str(canonical_database)
+
+
 def build_service_authorizer(
     *, owner_sessions: OwnerSessionAuthority | None,
     runtime_sessions: SessionAuthority | None, owner_id: str, database: str,
@@ -41,15 +55,8 @@ def build_service_authorizer(
     """Build a deny-by-default authorizer for per-request owner/agent session tokens."""
     if not isinstance(owner_id, str) or not owner_id.strip():
         raise ValueError("owner_id is required")
-    canonical_database = Path(database).resolve()
-    for authority in (owner_sessions, runtime_sessions):
-        if authority is None:
-            continue
-        authority_database = getattr(authority, "database", None)
-        if not isinstance(authority_database, (str, Path)) or not str(authority_database).strip():
-            raise ValueError("Session authority must expose its canonical database path")
-        if Path(authority_database).resolve() != canonical_database:
-            raise ValueError("Session authority must share the privileged services canonical database")
+    supplied_authorities = {label: authority for label, authority in (("OwnerSessionAuthority", owner_sessions), ("RuntimeSessionAuthority", runtime_sessions)) if authority is not None}
+    canonical_database = Path(require_canonical_authority_database(database, **supplied_authorities))
 
     def authorize(db: sqlite3.Connection, actor_id: str, action: str,
                   session_token: str) -> None:

@@ -1,0 +1,101 @@
+from __future__ import annotations
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from wi.owner_auth import OwnerSessionAuthority
+from wi.runtime import AgentPrincipal, SessionAuthority
+from wi.token_contract_specs import TokenContractSpecRegistry
+from wi.token_disclosures import TokenDisclosureRegistry
+from wi.token_paper_market import TokenPaperMarketEngine
+from wi.token_participation import TokenParticipationRegistry
+from wi.token_readiness import TokenReadinessRegistry
+from wi.token_readiness_overview import TokenReadinessOverview
+from wi.token_readiness_reviews import TokenReadinessReviewRegistry
+from wi.tokenomics_scenarios import TokenomicsScenarioEngine
+
+
+class TokenAuthorityDatabaseBindingTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        root = Path(self.temp.name)
+        self.database = root / "canonical.sqlite3"
+        self.other_database = root / "other.sqlite3"
+        self.owners = OwnerSessionAuthority(
+            b"token-database-binding-owner-secret-32bytes",
+            self.database, owner_id="FGT", ttl_seconds=300,
+        )
+        self.agents = SessionAuthority(
+            b"token-database-binding-agent-secret-32bytes",
+            [AgentPrincipal("reviewer", "v1", ("research",), ("read",))],
+            database=self.database,
+        )
+        self.other_agents = SessionAuthority(
+            b"token-database-binding-other-agent-secret-32bytes",
+            [AgentPrincipal("reviewer", "v1", ("research",), ("read",))],
+            database=self.other_database,
+        )
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_owner_only_token_services_reject_a_different_database(self):
+        factories = (
+            lambda: TokenReadinessRegistry(self.other_database, owner_sessions=self.owners),
+            lambda: TokenomicsScenarioEngine(self.other_database, owner_sessions=self.owners),
+            lambda: TokenDisclosureRegistry(self.other_database, owner_sessions=self.owners),
+            lambda: TokenContractSpecRegistry(self.other_database, owner_sessions=self.owners),
+            lambda: TokenReadinessOverview(self.other_database, owner_sessions=self.owners),
+        )
+        for factory in factories:
+            with self.subTest(factory=factory):
+                with self.assertRaises(ValueError):
+                    factory()
+
+    def test_owner_only_token_services_reject_authorities_without_database_identity(self):
+        class AuthorityWithoutDatabase:
+            def verify(self, token, *, _connection=None):
+                raise PermissionError("test double")
+
+        factories = (
+            lambda: TokenReadinessRegistry(self.database, owner_sessions=AuthorityWithoutDatabase()),
+            lambda: TokenomicsScenarioEngine(self.database, owner_sessions=AuthorityWithoutDatabase()),
+            lambda: TokenDisclosureRegistry(self.database, owner_sessions=AuthorityWithoutDatabase()),
+            lambda: TokenContractSpecRegistry(self.database, owner_sessions=AuthorityWithoutDatabase()),
+            lambda: TokenReadinessOverview(self.database, owner_sessions=AuthorityWithoutDatabase()),
+        )
+        for factory in factories:
+            with self.subTest(factory=factory):
+                with self.assertRaises(ValueError):
+                    factory()
+
+    def test_owner_and_agent_token_services_reject_a_different_runtime_database(self):
+        factories = (
+            lambda: TokenPaperMarketEngine(self.database, owner_sessions=self.owners, runtime_sessions=self.other_agents),
+            lambda: TokenParticipationRegistry(self.database, owner_sessions=self.owners, runtime_sessions=self.other_agents),
+            lambda: TokenReadinessReviewRegistry(self.database, owner_sessions=self.owners, runtime_sessions=self.other_agents),
+        )
+        for factory in factories:
+            with self.subTest(factory=factory):
+                with self.assertRaises(ValueError):
+                    factory()
+
+    def test_owner_and_agent_token_services_reject_a_different_owner_database(self):
+        other_owners = OwnerSessionAuthority(
+            b"token-database-binding-other-owner-secret-32bytes",
+            self.other_database, owner_id="FGT", ttl_seconds=300,
+        )
+        factories = (
+            lambda: TokenPaperMarketEngine(self.database, owner_sessions=other_owners, runtime_sessions=self.agents),
+            lambda: TokenParticipationRegistry(self.database, owner_sessions=other_owners, runtime_sessions=self.agents),
+            lambda: TokenReadinessReviewRegistry(self.database, owner_sessions=other_owners, runtime_sessions=self.agents),
+        )
+        for factory in factories:
+            with self.subTest(factory=factory):
+                with self.assertRaises(ValueError):
+                    factory()
+
+
+if __name__ == "__main__":
+    unittest.main()

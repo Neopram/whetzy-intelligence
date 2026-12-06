@@ -584,6 +584,25 @@ def inventory(root: Path) -> dict[str, Any]:
         "parse_errors": legacy_parse_errors,
     })
 
+    # Token readiness services must reject missing or mismatched authority database identity.
+    token_service_classes = (
+        "TokenReadinessRegistry", "TokenomicsScenarioEngine", "TokenDisclosureRegistry",
+        "TokenContractSpecRegistry", "TokenReadinessOverview", "TokenPaperMarketEngine",
+        "TokenParticipationRegistry", "TokenReadinessReviewRegistry",
+    )
+    for class_name in token_service_classes:
+        cls = classes.get(class_name)
+        constructor = next((node for node in cls.body if isinstance(node, ast.FunctionDef)
+                            and node.name == "__init__"), None) if cls else None
+        uses_canonical_binding = bool(constructor and any(
+            isinstance(call.func, ast.Name) and call.func.id == "require_canonical_authority_database"
+            for call in _calls(constructor)
+        ))
+        findings.append({
+            "control": f"{class_name}.canonical_authority_database_binding",
+            "status": "PASS" if uses_canonical_binding else "FAIL",
+        })
+
     status = "PASS" if not errors and all(item["status"] == "PASS" for item in findings) else "FAIL"
     return {
         "status": status,

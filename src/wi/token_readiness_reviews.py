@@ -10,6 +10,7 @@ import sqlite3
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
+from .service_authorization import require_canonical_authority_database
 from typing import Any
 
 
@@ -35,12 +36,8 @@ class TokenReadinessReviewRegistry:
     def __init__(self,database: str|Path,*,owner_sessions: Any,runtime_sessions: Any,owner_id: str="FGT"):
         if owner_sessions is None or runtime_sessions is None:
             raise ValueError("Owner and runtime session authorities are required")
-        self.database=str(Path(database).resolve());self.owner_sessions=owner_sessions
-        self.runtime_sessions=runtime_sessions;self.owner_id=owner_id
-        for label,authority in (("OwnerSessionAuthority",owner_sessions),("RuntimeSessionAuthority",runtime_sessions)):
-            authority_database=getattr(authority,"database",None)
-            if authority_database is not None and Path(authority_database).resolve()!=Path(self.database).resolve():
-                raise ValueError(f"Token readiness review and {label} must share one canonical SQLite database")
+        self.database=require_canonical_authority_database(database,OwnerSessionAuthority=owner_sessions,RuntimeSessionAuthority=runtime_sessions)
+        self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions;self.owner_id=owner_id
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
         with sqlite3.connect(self.database) as db:
             db.executescript("""BEGIN IMMEDIATE;
