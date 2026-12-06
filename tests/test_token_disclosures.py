@@ -113,6 +113,17 @@ class TokenDisclosureRegistryTests(unittest.TestCase):
                 db.execute("UPDATE token_disclosure_drafts SET title='mutated' WHERE disclosure_id=?",
                            (first["disclosure_id"],))
 
+    def test_owner_revocation_is_checked_inside_disclosure_transactions(self):
+        draft=self.service.create_draft(owner_session=self.owner,**self.payload())
+        self.owners.revoke(self.owner)
+        with self.assertRaises(PermissionError):
+            self.service.create_draft(owner_session=self.owner,**self.payload(title="Revoked"))
+        with self.assertRaises(PermissionError):
+            self.service.review(owner_session=self.owner,disclosure_id=draft["disclosure_id"],
+                decision="REJECT",rationale="Revoked Owner")
+        with self.assertRaises(PermissionError):
+            self.service.list_drafts(owner_session=self.owner)
+
     def test_owner_inventory_is_bounded_and_reflects_review_projection(self):
         draft = self.service.create_draft(owner_session=self.owner, **self.payload())
         self.service.review(
