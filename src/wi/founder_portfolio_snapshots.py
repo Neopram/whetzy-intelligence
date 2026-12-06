@@ -57,7 +57,7 @@ class FounderPortfolioSnapshotRegistry:
         try:
             db.execute("ATTACH DATABASE ? AS wi_owner_auth", (self.operational_database,))
             shadow = db.execute(
-                "SELECT name FROM main.sqlite_master WHERE type='table' "
+                "SELECT name FROM main.sqlite_master WHERE type IN ('table','view') "
                 "AND name IN ('owner_sessions','owner_session_key_states')"
             ).fetchall()
             if shadow:
