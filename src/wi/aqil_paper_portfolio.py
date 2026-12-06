@@ -117,7 +117,7 @@ class AQILPaperPortfolio:
   with localcontext() as ctx:
    ctx.prec=60
    with closing(self._authorized_connection(write=True)) as db, db:
-     self._owner(owner_session,_connection=db)
+    self._owner(owner_session,_connection=db)
     prior=db.execute("SELECT order_id,request_sha256,status,filled_quantity,fill_price,fee_amount FROM aqil_paper_orders WHERE portfolio_id=? AND idempotency_key=?",
      (portfolio_id,idempotency_key)).fetchone()
     if prior:
