@@ -941,19 +941,31 @@ class AgentRuntime:
         if not ({"audit","independent-review"}&set(reviewer.skills)): raise RuntimeDenied("Reviewer lacks audit skill")
         return self.scheduler.review_submission(task_id=task_id,reviewer_session=reviewer_token,
             decision=decision,evidence_refs=evidence_refs)
-    def _assert_mission_tool_allowed(self, *, mission_id: str, tool_name: str) -> None:
-        """Enforce the persisted MissionContract tool allowlist at the runtime boundary."""
+    def _assert_mission_tool_allowed(self, *, mission_id: str, tool_name: str,
+                                     _connection: sqlite3.Connection | None = None) -> None:
+        """Enforce the persisted MissionContract tool allowlist.
+
+        When a caller supplies a connection, the plan integrity check is performed
+        inside that caller's transaction so the plan cannot change before dispatch.
+        """
         if (not isinstance(mission_id, str) or not mission_id.strip()
                 or not isinstance(tool_name, str) or not tool_name.strip()):
             raise RuntimeDenied("Mission/tool identity is invalid")
-        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
+
+        def read_plan(db):
             tables = {row[0] for row in db.execute(
                 "SELECT name FROM sqlite_master WHERE type='table' AND name='mission_plans'")}
             if not tables:
-                return
-            row = db.execute(
+                return None
+            return db.execute(
                 "SELECT plan_json,plan_digest,status FROM mission_plans WHERE mission_id=?",
                 (mission_id,)).fetchone()
+
+        if _connection is None:
+            with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
+                row = read_plan(db)
+        else:
+            row = read_plan(_connection)
         if row is None:
             return  # Legacy missions not created by MissionPlanDispatcher.
         try:
@@ -1102,9 +1114,10 @@ class AgentRuntime:
                 # dispatch authorization event and transition to the adapter boundary
                 # share one IMMEDIATE transaction. A revocation committed first wins;
                 # a dispatch authorization committed first is already authorized.
-                self._assert_mission_tool_allowed(mission_id=mission_id,tool_name=tool_name)
                 with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
                     db.execute("BEGIN IMMEDIATE")
+                    self._assert_mission_tool_allowed(
+                        mission_id=mission_id, tool_name=tool_name, _connection=db)
                     _, dispatch_principal = self.sessions.verify(session_token, _connection=db)
                     if (dispatch_principal.agent_id != principal.agent_id
                             or dispatch_principal.runtime_version != principal.runtime_version):
