@@ -1802,6 +1802,29 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(invalid.exception.code,400)
 
 
+    def test_model_evidence_http_detail_is_owner_only_and_maps_invalid_records(self) -> None:
+        with self.assertRaises(HTTPError) as unauthenticated:
+            self.request("/api/owner/models/evidence")
+        self.assertEqual(unauthenticated.exception.code, 401)
+        headers = {"Authorization": "Bearer " + self.owner_session}
+        with self.request("/api/owner/models/evidence", headers=headers) as response:
+            inventory = json.loads(response.read())
+        self.assertEqual(inventory, [])
+        with self.assertRaises(HTTPError) as missing:
+            self.request("/api/owner/models/evidence/not-a-real-record", headers=headers)
+        self.assertEqual(missing.exception.code, 404)
+        with self.assertRaises(HTTPError) as missing_policy:
+            self.request("/api/owner/models/policy-evidence/not-a-real-record", headers=headers)
+        self.assertEqual(missing_policy.exception.code, 404)
+
+        archive = self.server.runtime_host["model_evidence_archive"]
+        def invalid_inventory(*, owner_id, limit):
+            raise RuntimeError("corrupt evidence metadata")
+        archive.list_evidence = invalid_inventory
+        with self.assertRaises(HTTPError) as unavailable:
+            self.request("/api/owner/models/evidence", headers=headers)
+        self.assertEqual(unavailable.exception.code, 503)
+
     def test_read_only_pilot_inventory_and_detail_are_owner_only(self):
         pilot=self.server.runtime_host["read_only_pilot"]
         pilot.prepare(owner_token=self.owner_session,pilot_id="pilot-http",
