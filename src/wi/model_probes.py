@@ -241,8 +241,9 @@ class ModelEvidenceArchive:
         if probe_name == "ollama_local" and source != (
                 LocalOllamaProbe.BASE_URL + "/api/tags + /api/version"):
             raise ValueError("Local probe source must match the fixed Ollama loopback endpoint")
-        if not isinstance(observed_at, str) or not observed_at.strip():
-            raise ValueError("Probe observation timestamp is required")
+        if (not isinstance(observed_at, str) or not observed_at.strip()
+                or len(observed_at) > 64 or any(ord(char) < 32 for char in observed_at)):
+            raise ValueError("Probe observation timestamp is required and must be bounded")
         try:
             observed = datetime.fromisoformat(observed_at.replace("Z", "+00:00"))
         except ValueError as exc:
@@ -309,8 +310,9 @@ class ModelEvidenceArchive:
         elif (parsed.scheme != "https" or not hostname or parsed.username is not None
               or parsed.password is not None or parsed.query or parsed.fragment):
             raise ValueError("Remote policy evidence must use a credential-free HTTPS source")
-        if not isinstance(observed_at, str) or not observed_at.strip():
-            raise ValueError("Evidence observation timestamp is required")
+        if (not isinstance(observed_at, str) or not observed_at.strip()
+                or len(observed_at) > 64 or any(ord(char) < 32 for char in observed_at)):
+            raise ValueError("Evidence observation timestamp is required and must be bounded")
         try:
             observed = datetime.fromisoformat(observed_at.replace("Z", "+00:00"))
         except ValueError:
@@ -372,7 +374,9 @@ class ModelEvidenceArchive:
                 policy = db.execute("""SELECT snapshot_bytes,snapshot_sha256 FROM model_policy_evidence
                     WHERE source_ref=? AND snapshot_sha256=?""", (reference, digest)).fetchone()
             if probe:
-                return hashlib.sha256(bytes(probe[0])).hexdigest() == probe[1] == digest
+                raw = bytes(probe[0])
+                return (0 < len(raw) <= 512 * 1024
+                        and hashlib.sha256(raw).hexdigest() == probe[1] == digest)
             if policy and self.encryption_provider is not None:
                 try:
                     ciphertext = bytes(policy[0])
