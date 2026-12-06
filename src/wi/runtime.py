@@ -101,7 +101,7 @@ class SessionAuthority:
         now=int(time.time()); nonce=secrets.token_hex(16); expires=now+self.ttl
         payload={"agent_id":p.agent_id,"runtime_version":p.runtime_version,"expires_at":expires,"nonce":nonce}
         raw=canonical_json(payload).encode(); sig=hmac.new(self._secret,raw,hashlib.sha256).hexdigest()
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             self._assert_key_current(db)
             if db.execute("SELECT 1 FROM runtime_agent_revocations WHERE agent_id=?",(agent_id,)).fetchone():
@@ -119,7 +119,7 @@ class SessionAuthority:
             if (not isinstance(nonce,str) or len(nonce)!=32 or not p.enabled or
                 p.runtime_version!=data["runtime_version"] or expires<=int(time.time())): raise ValueError()
             if _connection is None:
-                with sqlite3.connect(self.database) as db:
+                with closing(sqlite3.connect(self.database)) as db, db:
                     self._assert_key_current(db)
                     row=db.execute("SELECT agent_id,runtime_version,expires_at,revoked_at FROM runtime_sessions WHERE nonce=?",(nonce,)).fetchone()
                     agent_revoked=db.execute("SELECT 1 FROM runtime_agent_revocations WHERE agent_id=?",(p.agent_id,)).fetchone()
@@ -133,7 +133,7 @@ class SessionAuthority:
 
     def revoke_session(self,token:str,*,_connection:sqlite3.Connection|None=None)->None:
         if _connection is None:
-            with sqlite3.connect(self.database,timeout=10) as db:
+            with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
                 db.execute("BEGIN IMMEDIATE")
                 self.revoke_session(token,_connection=db)
             return
@@ -146,7 +146,7 @@ class SessionAuthority:
         if agent_id not in self._principals: raise RuntimeDenied("Unknown agent identity")
         if not isinstance(reason,str) or not reason.strip() or len(reason)>240: raise ValueError("A concise revocation reason is required")
         if _connection is None:
-            with sqlite3.connect(self.database,timeout=10) as db:
+            with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
                 db.execute("BEGIN IMMEDIATE")
                 return self.revoke_agent(agent_id,reason,_connection=db)
         now=utc_now()
@@ -158,7 +158,7 @@ class SessionAuthority:
     def rotate_secret(self,new_secret:bytes)->int:
         if not isinstance(new_secret,bytes) or len(new_secret)<32: raise ValueError("Signing secret must contain at least 32 bytes")
         new_fingerprint=hashlib.sha256(new_secret).hexdigest()
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             self._assert_key_current(db)
             cursor=db.execute("UPDATE runtime_sessions SET revoked_at=? WHERE revoked_at IS NULL",(utc_now(),))
@@ -273,7 +273,7 @@ class AgentRuntime:
         payload=task.get("payload")
         if not isinstance(payload,dict):
             raise RuntimeQualificationChanged("Task payload is unavailable for skill-evidence validation")
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             self.sessions.verify(session_token,_connection=db)
             evidence=self.knowledge_registry.latest_assessment_in_transaction(
@@ -506,7 +506,7 @@ class AgentRuntime:
                     raise
             usage_date=time.strftime("%Y-%m-%d",time.gmtime())
             try:
-                with sqlite3.connect(self.database) as db:
+                with closing(sqlite3.connect(self.database)) as db, db:
                     db.execute("BEGIN IMMEDIATE")
                     used=db.execute("SELECT requests FROM provider_daily_usage WHERE provider=? AND usage_date=?",(choice.provider,usage_date)).fetchone()
                     if used and used[0]>=daily_limit:
@@ -533,7 +533,7 @@ class AgentRuntime:
             except Exception:
                 # Any failed final-boundary check occurs before adapter invocation.
                 # Release both reservations and undo the local provider-request count.
-                with sqlite3.connect(self.database) as db:
+                with closing(sqlite3.connect(self.database)) as db, db:
                     db.execute("UPDATE provider_daily_usage SET requests=MAX(requests-1,0) WHERE provider=? AND usage_date=?",
                         (choice.provider,usage_date))
                 if self.resource_budgets is not None:
@@ -661,7 +661,7 @@ class AgentRuntime:
                              correlation_id:str,status:str,event_type:str,payload:dict[str,Any],
                              response:dict[str,Any]|None=None,error_code:str|None=None)->None:
         """Atomically persist mailbox terminal/uncertain state and its audit event."""
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             response_json=canonical_json(response) if response is not None else None
             changed=db.execute("""UPDATE runtime_mailbox_replies SET status=?,artifact_ref=?,artifact_hash=?,
@@ -685,7 +685,7 @@ class AgentRuntime:
         if not all(isinstance(value,str) and value.strip()
                    for value in (agent_id,message_id,resolution_ref)):
             raise ValueError("Agent, message and resolution evidence reference are required")
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             identity=owner_sessions.verify(owner_token,_connection=db)
             if identity.owner_id!=self.policy.owner_id:
@@ -780,7 +780,7 @@ class AgentRuntime:
         message_hash=hashlib.sha256(canonical_json({
             "sender_id":sender,"recipient_id":principal.agent_id,"subject":subject,
             "body":body,"correlation_id":correlation_id}).encode("utf-8")).hexdigest()
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             _,live_principal=self.sessions.verify(session_token,_connection=db)
             if live_principal.agent_id!=principal.agent_id:
@@ -821,7 +821,7 @@ class AgentRuntime:
                     reason_code="mailbox_compute_budget_denied")
                 raise
             try:
-                with sqlite3.connect(self.database) as db:
+                with closing(sqlite3.connect(self.database)) as db, db:
                     db.execute("BEGIN IMMEDIATE")
                     used=db.execute("SELECT requests FROM provider_daily_usage WHERE provider=? AND usage_date=?",
                         (choice.provider,usage_date)).fetchone()
