@@ -4965,7 +4965,7 @@ class Handler(BaseHTTPRequestHandler):
                         probe_name=probe_name,result=result)
                     projected["archive"]=project_model_probe_archive(
                         archived,digest=projected["snapshot_sha256"])
-                except (TypeError, ValueError, RuntimeError):
+                except (KeyError, TypeError, ValueError, RuntimeError, sqlite3.Error):
                     self._send(503,"Model probe is unavailable or invalid","text/plain; charset=utf-8"); return
                 self._json(projected)
                 return
