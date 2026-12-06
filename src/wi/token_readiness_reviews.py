@@ -7,6 +7,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+from contextlib import closing
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -39,7 +40,7 @@ class TokenReadinessReviewRegistry:
         self.database=require_canonical_authority_database(database,OwnerSessionAuthority=owner_sessions,RuntimeSessionAuthority=runtime_sessions)
         self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions;self.owner_id=owner_id
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.executescript("""BEGIN IMMEDIATE;
             CREATE TABLE IF NOT EXISTS token_readiness_reviews(
                 review_id TEXT PRIMARY KEY,artifact_type TEXT NOT NULL,artifact_id TEXT NOT NULL,
@@ -106,7 +107,7 @@ class TokenReadinessReviewRegistry:
             raise TokenReadinessReviewError("artifact_sha256 must be lowercase SHA-256")
         review_id="trv-"+uuid.uuid4().hex
         now=datetime.now(timezone.utc).isoformat(timespec="seconds")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             reviewer=self._agent(agent_token,departments,_connection=db)
             actual=self._artifact_digest(artifact_type,artifact_id,db=db)
@@ -126,7 +127,7 @@ class TokenReadinessReviewRegistry:
     def list_reviews(self,*,owner_session: str,artifact_id: str|None=None,limit: int=100)->list[dict[str,Any]]:
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=300:
             raise TokenReadinessReviewError("limit must be between 1 and 300")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN")
             self._owner(owner_session,_connection=db)
             db.row_factory=sqlite3.Row
