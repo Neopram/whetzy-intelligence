@@ -2421,6 +2421,38 @@ class MissionControlHttpTests(unittest.TestCase):
                     self.request(path)
                 self.assertEqual(raised.exception.code, 401)
 
+    def test_owner_supervisor_run_history_filters_untrusted_persisted_fields(self):
+        self.server.runtime_host["supervisor"] = SimpleNamespace(
+            recent_runs=lambda *, limit: [{
+                "request_id": "tick-http-1",
+                "status": "COMPLETED",
+                "started_at": "2026-12-06T00:00:00Z",
+                "result": {
+                    "request_id": "tick-http-1",
+                    "status": "COMPLETED",
+                    "results": [{
+                        "agent_id": "test-agent",
+                        "status": "IDLE",
+                        "task_id": None,
+                        "run_id": "run-http-1",
+                        "artifact_hash": "a" * 64,
+                        "access_token": "must-not-leak",
+                    }],
+                    "access_token": "must-not-leak",
+                    "environment": {"SECRET": "must-not-leak"},
+                },
+                "access_token": "must-not-leak",
+            }])
+        headers = {"Authorization": "Bearer " + self.owner_session}
+        with self.request("/api/owner/runtime/supervisor/runs", headers=headers) as response:
+            payload = json.loads(response.read())
+        self.assertEqual(payload[0]["request_id"], "tick-http-1")
+        self.assertNotIn("access_token", payload[0])
+        self.assertNotIn("access_token", payload[0]["result"])
+        self.assertNotIn("environment", payload[0]["result"])
+        self.assertNotIn("access_token", payload[0]["result"]["results"][0])
+        self.assertEqual(payload[0]["result"]["results"][0]["run_id"], "run-http-1")
+
     def test_owner_service_status_endpoint_is_read_only_and_authenticated(self):
         manager=self.server.runtime_host["process_manager"]
         with self.assertRaises(HTTPError) as unauthenticated:
