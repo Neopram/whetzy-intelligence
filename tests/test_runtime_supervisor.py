@@ -477,7 +477,7 @@ class RuntimeSupervisorTests(unittest.TestCase):
             runtime=self.runtime,session_issuer=lambda agent:"token-"+agent,
             agent_ids=["agent-a"],owner_id="owner",owner_sessions=self.owner_sessions,lifecycle=lifecycle)
         with self.assertRaises(PermissionError):
-            supervisor.run_once(owner_principal={"actor_id":"agent-a","role":"AGENT"},
+            supervisor.run_once(owner_session="not-an-owner-token",
                 request_id="tick-denied-before-admission",max_agents=1)
         self.assertEqual(lifecycle.admissions,0)
         self.assertEqual(self.runtime.calls,[])
@@ -485,7 +485,7 @@ class RuntimeSupervisorTests(unittest.TestCase):
 
     def test_authenticated_interrupted_tick_reconciliation_binds_owner_to_write_transaction(self):
         import sqlite3
-        from wi.owner_auth import OwnerAuthenticationError,OwnerSessionAuthority
+        from wi.owner_auth import OwnerAuthenticationError
         with sqlite3.connect(self.database) as db:
             db.execute("INSERT INTO runtime_supervisor_runs VALUES (?,?,?,?,?)",
                 ("tick-authenticated","RUNNING",None,"2026-11-24T00:00:00Z",None))
