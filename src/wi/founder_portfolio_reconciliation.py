@@ -198,13 +198,13 @@ class FounderPortfolioReconciliationRegistry:
     ORDER BY created_at DESC LIMIT ?""",(limit,)).fetchall()]
   return {"compartment":"FOUNDER_PERSONAL","read_only":True,"reports":rows,"raw_records_included":False}
  def read_reconciliation(self,*,owner_session,reconciliation_id):
-  with closing(self.snapshots._authorized_connection(write=False)) as db, db:
+  with closing(self.snapshots._authorized_connection(write=True)) as db, db:
    self._owner(owner_session,_connection=db)
    row=db.execute("SELECT artifact_ref,report_sha256 FROM founder_portfolio_reconciliations WHERE reconciliation_id=?",
     (reconciliation_id,)).fetchone()
    if row is None:raise FounderPortfolioReconciliationError("Founder reconciliation is unavailable")
    # Keep the Owner read snapshot open through retrieval and integrity validation.
-   report=self.vault.get_owner(row[0])
+   report=self.vault.get_owner(row[0],_connection=db)
    if hashlib.sha256(_canonical(report).encode()).hexdigest()!=row[1]:
     raise FounderPortfolioReconciliationError("Reconciliation report integrity check failed")
    return report
