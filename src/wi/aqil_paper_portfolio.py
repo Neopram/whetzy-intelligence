@@ -1,10 +1,12 @@
 """W10.8 general-purpose Decimal paper portfolio; no external execution."""
 from __future__ import annotations
 import hashlib,json,re,sqlite3,uuid
+from contextlib import closing
 from datetime import datetime,timezone
 from decimal import Decimal,InvalidOperation,localcontext
 from typing import Any
 from pathlib import Path
+from .aqil_authorization import canonical_authority_database, connect_aqil_authorized
 
 class AQILPaperPortfolioError(ValueError):pass
 _DEC=re.compile(r"(?:0|[1-9][0-9]{0,37})(?:\.[0-9]{1,18})?")
@@ -35,8 +37,7 @@ class AQILPaperPortfolio:
  def __init__(self,database:str,*,owner_sessions:Any,owner_id="FGT"):
   if owner_sessions is None or owner_id!=self.OWNER_ID:raise ValueError("FGT Owner session authority is required")
   self.database=str(Path(database).resolve());self.owner_sessions=owner_sessions
-  if hasattr(owner_sessions,"database") and Path(owner_sessions.database).resolve()!=Path(self.database).resolve():
-   raise ValueError("AQIL paper portfolio and OwnerSessionAuthority must share one canonical database")
+  self.operational_database=canonical_authority_database(owner_sessions,fallback=self.database)
   with self._connect() as db:
    db.executescript("""BEGIN IMMEDIATE;
    CREATE TABLE IF NOT EXISTS aqil_paper_portfolios(
@@ -66,6 +67,8 @@ class AQILPaperPortfolio:
     for action in ("UPDATE","DELETE"):
      name=f"{table}_no_{action.lower()}"
      db.execute(f"CREATE TRIGGER IF NOT EXISTS {name} BEFORE {action} ON {table} BEGIN SELECT RAISE(ABORT,'paper records are immutable'); END")
+ def _authorized_connection(self,*,write):
+  return connect_aqil_authorized(self.database,owner_sessions=self.owner_sessions,write=write)
  def _owner(self,token,*,_connection):
   if not _connection.in_transaction:raise RuntimeError("Owner authorization requires the consuming paper-portfolio transaction")
   identity=self.owner_sessions.verify(token,_connection=_connection)
@@ -78,8 +81,7 @@ class AQILPaperPortfolio:
   if not isinstance(base_currency,str) or not re.fullmatch(r"[A-Za-z]{3}",base_currency):raise AQILPaperPortfolioError("base_currency must be a three-letter code")
   cash=_decimal(initial_cash,"initial_cash")
   pid="aqil-paper-"+uuid.uuid4().hex;now=datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z")
-  with self._connect() as db:
-   db.execute("BEGIN IMMEDIATE")
+  with closing(self._authorized_connection(write=True)) as db, db:
    self._owner(owner_session,_connection=db)
    db.execute("INSERT INTO aqil_paper_portfolios VALUES(?,?,?,?,?,'PAPER_ONLY')",(pid,name.strip(),base_currency.upper(),_fmt(cash),now))
    self._event(db,"PAPER_PORTFOLIO_CREATED",pid,{"base_currency":base_currency.upper(),"initial_cash":_fmt(cash)},now)
@@ -90,8 +92,7 @@ class AQILPaperPortfolio:
   if not isinstance(source_data_sha256,str) or not _SHA.fullmatch(source_data_sha256):raise AQILPaperPortfolioError("source_data_sha256 must be lowercase SHA-256")
   timestamp=_time(as_of);sid="aqil-paper-market-"+uuid.uuid4().hex
   now=datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z")
-  with self._connect() as db:
-   db.execute("BEGIN IMMEDIATE")
+  with closing(self._authorized_connection(write=True)) as db, db:
    self._owner(owner_session,_connection=db)
    instrument=db.execute("SELECT currency FROM aqil_instruments WHERE instrument_id=?",(instrument_id,)).fetchone()
    if instrument is None:raise AQILPaperPortfolioError("Instrument must exist in the AQIL catalog")
@@ -115,9 +116,8 @@ class AQILPaperPortfolio:
   now=datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z")
   with localcontext() as ctx:
    ctx.prec=60
-   with self._connect() as db:
-    db.execute("BEGIN IMMEDIATE")
-    self._owner(owner_session,_connection=db)
+   with closing(self._authorized_connection(write=True)) as db, db:
+     self._owner(owner_session,_connection=db)
     prior=db.execute("SELECT order_id,request_sha256,status,filled_quantity,fill_price,fee_amount FROM aqil_paper_orders WHERE portfolio_id=? AND idempotency_key=?",
      (portfolio_id,idempotency_key)).fetchone()
     if prior:
@@ -160,8 +160,7 @@ class AQILPaperPortfolio:
  def snapshot(self,*,owner_session,limit=100):
   if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:raise AQILPaperPortfolioError("limit must be between 1 and 200")
   positions=[]
-  with self._connect() as db:
-   db.execute("BEGIN")
+  with closing(self._authorized_connection(write=False)) as db, db:
    self._owner(owner_session,_connection=db)
    db.row_factory=sqlite3.Row
    portfolios=[dict(x) for x in db.execute("SELECT portfolio_id,name,base_currency,initial_cash,created_at,status FROM aqil_paper_portfolios ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()]
