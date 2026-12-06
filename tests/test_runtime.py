@@ -181,6 +181,7 @@ class RuntimeTests(unittest.TestCase):
             def generate(self,**kwargs):
                 self.calls+=1
                 self.scheduler.cancel(task_id="t1",owner_id="owner",
+                    owner_sessions=self.owner_sessions,owner_session=self.owner_token,
                     reason_code="owner_cancelled_during_provider_call")
                 raise TimeoutError("provider timed out after concurrent owner cancellation")
         model=CancelThenTimeoutModel(self.scheduler)
@@ -239,7 +240,7 @@ class RuntimeTests(unittest.TestCase):
                 (compute_request_id,)).fetchone()
         self.assertEqual(provider_budget,("SETTLED",1))
         self.assertEqual(compute_budget,("SETTLED",1))
-        self.assertIsNone(self.scheduler.claim_next(agent_id="researcher",runtime_version="test:2"))
+        self.assertIsNone(self.scheduler.claim_next(agent_id="researcher",runtime_version="test:1",session_token=self.worker))
         events = [event.event_type for event in self.ledger.list_events(aggregate_id="t1")]
         self.assertEqual(events.count("task.failed"), 1)
         self.assertEqual(events.count("runtime.execution.failed"), 1)
@@ -285,7 +286,12 @@ class RuntimeTests(unittest.TestCase):
         with self.assertRaises(RuntimeDenied):
             self.runtime.execute_one(session_token=self.worker)
         self.assertEqual(model.calls,0)
-        self.assertEqual(self.scheduler.get("t1")["status"],"FAILED")
+        # Revoked sessions cannot persist lease failure transitions. Let the
+        # lease expire and use the system reconciliation reaper instead.
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE task_queue SET lease_expires_at='2000-01-01T00:00:00Z' WHERE task_id='t1'")
+        self.scheduler.reap_expired()
+        self.assertEqual(self.scheduler.get("t1")["status"],"BLOCKED_RECONCILIATION")
         with sqlite3.connect(self.db) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM provider_daily_usage").fetchone()[0],0)
         self.assertTrue(self.ledger.verify_chain()[0])
@@ -307,6 +313,11 @@ class RuntimeTests(unittest.TestCase):
         with self.assertRaises(RuntimeDenied):
             self.runtime.execute_one(session_token=self.worker)
         self.assertEqual(model.calls,1)
+        # A revoked session cannot finalize the queue transition. The existing
+        # expiry reaper performs the conservative non-retryable reconciliation.
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE task_queue SET lease_expires_at='2000-01-01T00:00:00Z' WHERE task_id='t1'")
+        self.scheduler.reap_expired()
         self.assertEqual(self.scheduler.get("t1")["status"],"BLOCKED_RECONCILIATION")
         with sqlite3.connect(self.db) as db:
             self.assertEqual(db.execute(
@@ -1405,7 +1416,7 @@ class RuntimeTests(unittest.TestCase):
                 (compute_request_id,)).fetchone()
         self.assertEqual(provider_budget,("SETTLED",1))
         self.assertEqual(compute_budget,("SETTLED",1))
-        self.assertIsNone(self.scheduler.claim_next(agent_id="researcher",runtime_version="test:1"))
+        self.assertIsNone(self.scheduler.claim_next(agent_id="researcher",runtime_version="test:1",session_token=self.worker))
         events=self.ledger.list_events(aggregate_id="t1")
         failure=[event for event in events if event.event_type=="runtime.execution.failed"]
         self.assertEqual(len(failure),1)
@@ -1430,7 +1441,7 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(model.calls,1)
         self.assertEqual(task["status"],"BLOCKED_RECONCILIATION")
         self.assertEqual(task["last_error"],"provider_outcome_unknown")
-        self.assertIsNone(self.scheduler.claim_next(agent_id="researcher",runtime_version="test:1"))
+        self.assertIsNone(self.scheduler.claim_next(agent_id="researcher",runtime_version="test:1",session_token=self.worker))
         with sqlite3.connect(self.db) as db:
             provider_budget=db.execute(
                 "SELECT status,actual_is_estimate FROM resource_budget_reservations WHERE request_id=?",
@@ -1473,6 +1484,6 @@ class RuntimeTests(unittest.TestCase):
                 (compute_request_id,)).fetchone()
         self.assertEqual(provider_budget,("SETTLED",1))
         self.assertEqual(compute_budget,("SETTLED",1))
-        self.assertIsNone(self.scheduler.claim_next(agent_id="researcher",runtime_version="test:1"))
+        self.assertIsNone(self.scheduler.claim_next(agent_id="researcher",runtime_version="test:1",session_token=self.worker))
 
 if __name__=="__main__": unittest.main()
