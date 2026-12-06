@@ -355,6 +355,8 @@ class AcademyService:
         with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             _,assessor=self._agent(assessor_token,_connection=db)
+            if not (self.ASSESSOR_SKILLS & set(assessor.skills)) or course["department"] not in assessor.departments:
+                raise AcademyDenied("Assessor authority or department scope changed before assessment commit")
             db.execute("""INSERT INTO academy_assessment_attempts
                 (assessment_id,enrollment_id,agent_id,assessor_id,skill_id,score,sample_size,
                  rubric_version,benchmark_version,evidence_refs_json,state,assessor_runtime_version,
@@ -605,6 +607,8 @@ class AcademyService:
         with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             _,agent=self._agent(agent_token,_connection=db)
+            if department not in agent.departments:
+                raise AcademyDenied("Agent department scope changed before promotion proposal commit")
             db.execute("INSERT INTO academy_promotion_proposals VALUES(?,?,?,?,?,?,?)",
                 (proposal_id,agent.agent_id,department,proposed_state,rationale,canonical_json(evidence_refs),now))
             db.execute("""INSERT INTO academy_promotion_events(proposal_id,state,actor_id,reason_ref,created_at)
@@ -690,6 +694,8 @@ class AcademyService:
         with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             _,assessor=self._agent(assessor_token,_connection=db)
+            if not (self.ASSESSOR_SKILLS & set(assessor.skills)) or role["department"] not in assessor.departments:
+                raise AcademyDenied("Assessor authority or department scope changed before succession assessment commit")
             assessment=self.succession_registry.assess_readiness_in_transaction(
                 db,role_id=role_id,candidate_agent_id=candidate_agent_id,evidence_refs=evidence_refs,
                 sample_size=sample_size,assessor_id=assessor.agent_id,
@@ -738,6 +744,8 @@ class AcademyService:
         with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             _,assessor=self._agent(assessor_token,_connection=db)
+            if not (self.ASSESSOR_SKILLS & set(assessor.skills)) or assessor.agent_id==agent_id or department not in assessor.departments:
+                raise AcademyDenied("Merit assessor authority or department scope changed before commit")
             result=self.merit_engine.assess(agent_id=agent_id,evaluator_id=assessor.agent_id,
                 actor_version=assessor.runtime_version,department=department,evidence_refs=evidence_refs,
                 sample_size=sample_size,dimensions=dimensions,integrity_flags=integrity_flags,
