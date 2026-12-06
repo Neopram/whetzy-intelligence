@@ -7,6 +7,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 from typing import Any
+from contextlib import closing
 
 
 class CashFlowForecastError(ValueError): pass
@@ -50,7 +51,7 @@ class CashFlowForecastService:
         ob=self._bps(outflow_best_bps,"Best outflow factor");om=self._bps(outflow_base_bps,"Base outflow factor");ow=self._bps(outflow_worst_bps,"Worst outflow factor")
         if not ib>=im>=iw or ib>10000: raise CashFlowForecastError("Inflow factors must satisfy 10000 >= best >= base >= worst >= 0")
         if not 10000<=ob<=om<=ow<=20000: raise CashFlowForecastError("Outflow factors must satisfy 10000 <= best <= base <= worst <= 20000")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN")
             db.row_factory=sqlite3.Row
             self._owner(owner_session,_connection=db)
