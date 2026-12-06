@@ -143,12 +143,13 @@ class EvolutionEvaluator:
         state=("VERIFIED_PASS" if verified and valid_shape and raw.get("passed") is True and tests_failed==0
             else "VERIFIED_FAIL" if verified and valid_shape and (raw.get("passed") is False or tests_failed>0)
             else "UNVERIFIED")
+        public_attestation=(self._public_attestation(attestation) if valid_shape
+            else {"state":"INVALID_OR_MISSING"})
         safe_result={"candidate_id":candidate_id,"suite_id":suite_id,"state":state,
             "passed":raw.get("passed") is True,"tests_run":tests_run,"tests_failed":tests_failed,
-            "attestation":attestation if valid_shape else {"state":"INVALID_OR_MISSING"},
-            "adapter_result_ref":raw.get("result_ref")}
+            "attestation":public_attestation}
         result_digest=hashlib.sha256(canonical_json(safe_result).encode("utf-8")).hexdigest()
-        attestation_digest=(hashlib.sha256(canonical_json(attestation).encode("utf-8")).hexdigest()
+        attestation_digest=(hashlib.sha256(canonical_json(public_attestation).encode("utf-8")).hexdigest()
             if valid_shape else None)
         isolation_provider=attestation.get("isolation_provider") if valid_shape else None
         now=utc_now()
