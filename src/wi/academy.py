@@ -217,10 +217,13 @@ class AcademyService:
         return json.loads(row[0])
 
     def list_curricula(self,*,agent_token:str|None=None,owner_token:str|None=None)->list[dict[str,Any]]:
-        if owner_token:self._owner(owner_token);departments=None
+        if owner_token:departments=None
         elif agent_token:_,principal=self._agent(agent_token);departments=set(principal.departments)
         else:raise AcademyDenied("Owner or agent session required")
         with closing(sqlite3.connect(self.database)) as db, db:
+            if owner_token:
+                db.execute("BEGIN")
+                self._owner(owner_token,_connection=db)
             rows=db.execute("""SELECT curriculum_id,version,title,department,definition_hash,created_at
                 FROM academy_curriculum_versions ORDER BY curriculum_id,version DESC""").fetchall()
         result=[];seen=set()
@@ -405,6 +408,13 @@ class AcademyService:
         with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             owner=self._owner(owner_token,_connection=db)
+            existing=db.execute("""SELECT c.expires_at FROM academy_certifications c
+                JOIN academy_certification_events e ON e.event_id=(SELECT MAX(e2.event_id)
+                    FROM academy_certification_events e2 WHERE e2.certificate_record_id=c.certificate_record_id)
+                WHERE c.agent_id=? AND c.certification_id=? AND e.state='ISSUED'""",
+                (agent_id,course["certification_id"])).fetchall()
+            if any(not self._expired(item[0]) for item in existing):
+                raise AcademyDenied("Agent already holds an active certificate for this curriculum")
             db.execute("INSERT INTO academy_certifications VALUES(?,?,?,?,?,?,?,?,?,?,?)",
                 (certificate_record_id,agent_id,course["certification_id"],curriculum_id,version,
                  canonical_json(course["skill_ids"]),course["certification_level"],assessment_id,
@@ -534,6 +544,13 @@ class AcademyService:
         with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             owner=self._owner(owner_token,_connection=db)
+            certificate_state=db.execute("""SELECT e.state,c.expires_at FROM academy_certifications c
+                JOIN academy_certification_events e ON e.event_id=(SELECT MAX(e2.event_id)
+                    FROM academy_certification_events e2 WHERE e2.certificate_record_id=c.certificate_record_id)
+                WHERE c.certificate_record_id=? AND c.agent_id=? AND c.certification_id=?""",
+                (certificate["certificate_record_id"],mentor_id,certificate["certification_id"])).fetchone()
+            if certificate_state is None or certificate_state[0]!="ISSUED" or self._expired(certificate_state[1]):
+                raise AcademyDenied("Mentor certificate was revoked or expired before assignment")
             learner_active=db.execute("SELECT COUNT(*) FROM mentorship_assignments WHERE learner_id=? AND status='ACTIVE'",
                 (learner_id,)).fetchone()[0]
             mentor_active=db.execute("SELECT COUNT(*) FROM mentorship_assignments WHERE mentor_id=? AND status='ACTIVE'",
