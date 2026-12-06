@@ -460,7 +460,8 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(400,unknown_field.exception.code)
         value=self.artifact_vault.get_for_review(artifact_ref=artifact["artifact_ref"],
             assessor_id="academy-assessor",department=department,learner_id="learner",
-            review_case_id="assessment-http-01")
+            review_case_id="assessment-http-01",
+            assessor_token=self.agent_tokens["academy-assessor"])
         self.assertEqual(value,{"work":"learner output"})
         with self.assertRaises(HTTPError) as wrong_case:
             self.request_json("/api/owner/academy/artifact-review-grants/revoke",

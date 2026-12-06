@@ -199,6 +199,10 @@ class RuntimeTests(unittest.TestCase):
                     raise AssertionError("Dispatch authorization must commit before adapter invocation")
                 sessions.revoke_session(token)
                 return {"ok": True, "input": input}
+        self.policy.grant_authenticated(grant_id="g-dispatch-revoke-during-adapter",
+            agent_id="researcher",mission_id="m1",compartment="RESEARCH",
+            resource="local:echo",operation="execute",risk="R0",max_calls=3,
+            expires_at="2099-01-01T00:00:00+00:00",owner_token=self.owner_token)
         adapter = RevokingTool()
         self.runtime.tools["echo"] = ToolDefinition("local:echo","execute","R0","RESEARCH",adapter)
         with self.assertRaises(RuntimeDenied):
@@ -789,7 +793,7 @@ class RuntimeTests(unittest.TestCase):
             identity=original(token,_connection=_connection)
             if _connection is None:
                 outside_checks+=1
-                if outside_checks==3:
+                if outside_checks==2:
                     self.sessions.revoke_session(token)
             return identity
         self.sessions.verify=revoke_after_last_precommit_check

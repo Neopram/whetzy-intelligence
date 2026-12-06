@@ -79,7 +79,7 @@ class AcademyTests(unittest.TestCase):
             curriculum_id="WI-FOUNDATIONS",version=1)
         assessment_id="delegated-assessment"
         refs=self.evidence(prefix=assessment_id,delegated=True)
-        for ref in [item[8:] for item in refs if item.startswith("artifact:")]:
+        for ref in [item[9:] for item in refs if item.startswith("artifact:")]:
             self.vault.grant_review_access(owner_token=self.owner_token,
                 artifact_ref=ref,learner_id="learner",assessor_id="assessor",
                 department="core",review_case_id=assessment_id,
