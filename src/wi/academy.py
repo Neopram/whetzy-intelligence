@@ -495,10 +495,11 @@ class AcademyService:
         return {"certificate_record_id":certificate_record_id,"state":"REVOKED","permissions_changed":False}
 
     def list_certifications(self,*,owner_token:str|None=None,agent_token:str|None=None)->list[dict[str,Any]]:
-        if owner_token:self._owner(owner_token);agent_id=None
+        if owner_token:agent_id=None
         elif agent_token:_,p=self._agent(agent_token);agent_id=p.agent_id
         else:raise AcademyDenied("Owner or agent session required")
         with closing(sqlite3.connect(self.database)) as db, db:
+            if owner_token:self._owner(owner_token,_connection=db)
             query="""SELECT c.certificate_record_id,c.agent_id,c.certification_id,c.curriculum_id,
                 c.curriculum_version,c.level,c.expires_at,e.state FROM academy_certifications c
                 JOIN academy_certification_events e ON e.event_id=(SELECT MAX(e2.event_id)
@@ -763,9 +764,9 @@ class AcademyService:
             "permissions_changed":False}
 
     def list_enrollments(self,*,owner_token:str,limit:int=200)->list[dict[str,Any]]:
-        self._owner(owner_token)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=500:raise ValueError("limit must be 1..500")
         with closing(sqlite3.connect(self.database)) as db, db:
+            self._owner(owner_token,_connection=db)
             rows=db.execute("""SELECT e.enrollment_id,e.agent_id,e.curriculum_id,e.curriculum_version,
                 e.created_at,v.state FROM academy_enrollments e JOIN academy_enrollment_events v
                 ON v.event_id=(SELECT MAX(v2.event_id) FROM academy_enrollment_events v2
@@ -774,9 +775,9 @@ class AcademyService:
         return [dict(zip(keys,r)) for r in rows]
 
     def list_assessments(self,*,owner_token:str,limit:int=200)->list[dict[str,Any]]:
-        self._owner(owner_token)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=500:raise ValueError("limit must be 1..500")
         with closing(sqlite3.connect(self.database)) as db, db:
+            self._owner(owner_token,_connection=db)
             rows=db.execute("""SELECT assessment_id,enrollment_id,agent_id,assessor_id,skill_id,score,
                 sample_size,rubric_version,benchmark_version,state,created_at,rubric_scores_json
                 FROM academy_assessment_attempts ORDER BY created_at DESC LIMIT ?""",(limit,)).fetchall()
@@ -785,9 +786,9 @@ class AcademyService:
         return [dict(zip(keys,r))|{"rubric_scores":json.loads(r[11]),"rubric_scores_json":None} for r in rows]
 
     def list_promotions(self,*,owner_token:str,limit:int=200)->list[dict[str,Any]]:
-        self._owner(owner_token)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=500:raise ValueError("limit must be 1..500")
         with closing(sqlite3.connect(self.database)) as db, db:
+            self._owner(owner_token,_connection=db)
             rows=db.execute("""SELECT p.proposal_id,p.agent_id,p.department,p.proposed_state,p.rationale,
                 p.evidence_refs_json,p.created_at,e.state FROM academy_promotion_proposals p
                 JOIN academy_promotion_events e ON e.event_id=(SELECT MAX(e2.event_id)
@@ -797,9 +798,9 @@ class AcademyService:
         return [dict(zip(keys,r))|{"evidence_refs":json.loads(r[5]),"evidence_refs_json":None} for r in rows]
 
     def list_mentorships(self,*,owner_token:str,limit:int=200)->list[dict[str,Any]]:
-        self._owner(owner_token)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=500:raise ValueError("limit must be 1..500")
         with closing(sqlite3.connect(self.database)) as db, db:
+            self._owner(owner_token,_connection=db)
             rows=db.execute("""SELECT assignment_id,learner_id,mentor_id,department,goal,
                 mentor_evidence_ref,status,created_at FROM mentorship_assignments
                 ORDER BY created_at DESC LIMIT ?""",(limit,)).fetchall()
@@ -807,15 +808,15 @@ class AcademyService:
         return [dict(zip(keys,r)) for r in rows]
 
     def list_succession_roles(self,*,owner_token:str,limit:int=100)->list[dict[str,Any]]:
-        self._owner(owner_token)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:raise ValueError("limit must be 1..200")
         with closing(sqlite3.connect(self.database)) as db, db:
+            self._owner(owner_token,_connection=db)
             ids=[r[0] for r in db.execute("SELECT role_id FROM succession_roles ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()]
         return [self.succession_registry.get_role(role_id)|{"permissions_changed":False} for role_id in ids]
 
     def summary(self,*,owner_token:str)->dict[str,int]:
-        self._owner(owner_token)
         with closing(sqlite3.connect(self.database)) as db, db:
+            self._owner(owner_token,_connection=db)
             counts={
                 "curricula":db.execute("SELECT COUNT(*) FROM academy_curriculum_versions").fetchone()[0],
                 "enrollments":db.execute("SELECT COUNT(*) FROM academy_enrollments").fetchone()[0],
