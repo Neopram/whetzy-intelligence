@@ -95,8 +95,9 @@ class FinancialRecoveryControlPlane:
                 "plaintext_fallback":"FORBIDDEN"}
         backup_id="fin-backup-"+uuid.uuid4().hex
         now=_now()
-        # Hold the canonical write reservation from session verification through
-        # snapshot serialization, encrypted vault write and durable evidence commit.
+        # Phase 1: authenticate and serialize the canonical DB under one reserved
+        # transaction. Release it before vault.put(), which writes to this same DB
+        # through its own connection and therefore must not run under our DB lock.
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("PRAGMA busy_timeout=10000")
             db.execute("BEGIN IMMEDIATE")
@@ -104,38 +105,47 @@ class FinancialRecoveryControlPlane:
             raw=db.serialize()
             if not isinstance(raw,bytes) or not raw:
                 raise FinancialRecoveryError("Canonical SQLite snapshot serialization failed")
-            db_digest=hashlib.sha256(raw).hexdigest()
-            compressed=zlib.compress(raw,level=9)
-            payload={"format":"WI_SQLITE_BACKUP_V1","database_sha256":db_digest,
-                "compressed_database_base64":base64.b64encode(compressed).decode("ascii"),
-                "created_at":now,"source_evidence_ref":evidence_ref.strip()}
-            if len(json.dumps(payload,separators=(",",":")).encode("utf-8"))>1_900_000:
-                raise FinancialRecoveryError("Encrypted backup exceeds the current protected-artifact size ceiling; use a separately reviewed external backup target")
-            artifact=self.vault.put(payload,actor_id=self.owner_id,department="finance-operations",
-                allowed_agents=[self.owner_id],data_class="RESTRICTED",retention_days=365)
-            if not isinstance(artifact,dict) or not isinstance(artifact.get("artifact_ref"),str) or not isinstance(artifact.get("artifact_hash"),str):
-                raise FinancialRecoveryError("Encrypted artifact vault returned an invalid artifact receipt")
-            manifest_available=False
-            vault_root=getattr(self.vault,"root",None)
-            if vault_root is not None:
-                root=Path(vault_root)/"financial-backup-manifests"
-                root.mkdir(parents=True,exist_ok=True)
-                manifest={"backup_id":backup_id,"artifact_ref":artifact["artifact_ref"],
-                    "artifact_sha256":artifact["artifact_hash"],"database_sha256":db_digest,
-                    "created_at":now,"encryption_state":"ENCRYPTED","format":"WI_SQLITE_BACKUP_V1"}
-                target=root/(artifact["artifact_hash"]+".json")
-                temporary=root/(artifact["artifact_hash"]+"."+uuid.uuid4().hex+".tmp")
-                temporary.write_text(json.dumps(manifest,sort_keys=True),encoding="utf-8")
-                try: os.chmod(temporary,0o600)
-                except OSError: pass
-                os.replace(temporary,target)
-                manifest_available=True
+        db_digest=hashlib.sha256(raw).hexdigest()
+        compressed=zlib.compress(raw,level=9)
+        payload={"format":"WI_SQLITE_BACKUP_V1","database_sha256":db_digest,
+            "compressed_database_base64":base64.b64encode(compressed).decode("ascii"),
+            "created_at":now,"source_evidence_ref":evidence_ref.strip()}
+        if len(json.dumps(payload,separators=(",",":")).encode("utf-8"))>1_900_000:
+            raise FinancialRecoveryError("Encrypted backup exceeds the current protected-artifact size ceiling; use a separately reviewed external backup target")
+        # Phase 2: the vault performs its own encrypted file + metadata transaction.
+        # If Owner revocation happens during this external write, phase 3 below
+        # refuses to record the backup; the resulting encrypted orphan is safe and
+        # remains discoverable by the vault's existing orphan-reconciliation path.
+        artifact=self.vault.put(payload,actor_id=self.owner_id,department="finance-operations",
+            allowed_agents=[self.owner_id],data_class="RESTRICTED",retention_days=365)
+        if not isinstance(artifact,dict) or not isinstance(artifact.get("artifact_ref"),str) or not isinstance(artifact.get("artifact_hash"),str):
+            raise FinancialRecoveryError("Encrypted artifact vault returned an invalid artifact receipt")
+        # Phase 3: revalidate the session and atomically record the receipt/event.
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("PRAGMA busy_timeout=10000")
+            db.execute("BEGIN IMMEDIATE")
+            self._owner(owner_session,_connection=db)
             db.execute("INSERT INTO financial_backup_records VALUES(?,?,?,?,?,?,'ENCRYPTED_BACKUP_RECORDED')",
                 (backup_id,artifact["artifact_ref"],db_digest,artifact["artifact_hash"],len(compressed),now))
             db.execute("INSERT INTO financial_recovery_events VALUES(?,?,?,?,?,?,?)",
                 (str(uuid.uuid4()),self.owner_id,"FINANCIAL_DATABASE_BACKUP_CREATED",backup_id,evidence_ref.strip(),
                  json.dumps({"database_sha256":db_digest,"artifact_ref":artifact["artifact_ref"],
                   "encryption_state":"ENCRYPTED","restore":"PREVIEW_ONLY"},sort_keys=True),now))
+        manifest_available=False
+        vault_root=getattr(self.vault,"root",None)
+        if vault_root is not None:
+            root=Path(vault_root)/"financial-backup-manifests"
+            root.mkdir(parents=True,exist_ok=True)
+            manifest={"backup_id":backup_id,"artifact_ref":artifact["artifact_ref"],
+                "artifact_sha256":artifact["artifact_hash"],"database_sha256":db_digest,
+                "created_at":now,"encryption_state":"ENCRYPTED","format":"WI_SQLITE_BACKUP_V1"}
+            target=root/(artifact["artifact_hash"]+".json")
+            temporary=root/(artifact["artifact_hash"]+"."+uuid.uuid4().hex+".tmp")
+            temporary.write_text(json.dumps(manifest,sort_keys=True),encoding="utf-8")
+            try: os.chmod(temporary,0o600)
+            except OSError: pass
+            os.replace(temporary,target)
+            manifest_available=True
         return {"backup_id":backup_id,"artifact_ref":artifact["artifact_ref"],
             "database_sha256":db_digest,"artifact_sha256":artifact["artifact_hash"],
             "encryption_state":"ENCRYPTED","status":"ENCRYPTED_BACKUP_RECORDED",
