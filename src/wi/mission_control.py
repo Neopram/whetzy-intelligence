@@ -2334,9 +2334,17 @@ class Handler(BaseHTTPRequestHandler):
             supervisor=host.get("supervisor") if host else None
             if supervisor is None:
                 self._send(503,"Prepared runtime supervisor is not attached","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if (principal.get("role")!="OWNER"
+                    or principal.get("actor_id")!=getattr(supervisor,"owner_id",None)):
+                self._send(403,"Canonical supervisor Owner principal required","text/plain; charset=utf-8"); return
             try:
-                self._json(project_supervisor_runs(supervisor.recent_runs(limit=50))); return
-            except (TypeError, ValueError):
+                sessions=self._owner_sessions_for(supervisor.owner_id,owner_session=token)
+                self._json(project_supervisor_runs(supervisor.recent_runs(
+                    limit=50,owner_sessions=sessions,owner_session=token))); return
+            except PermissionError:
+                self._send(401,"Invalid, revoked or non-canonical Owner session","text/plain; charset=utf-8"); return
+            except (TypeError, ValueError, RuntimeError, sqlite3.Error):
                 self._send(503,"Supervisor run history is unavailable or invalid","text/plain; charset=utf-8"); return
         if path.startswith("/api/owner/governance/decisions/") and path.endswith("/journal"):
             try: token=self._owner_token()
