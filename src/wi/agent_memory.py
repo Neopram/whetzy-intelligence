@@ -119,7 +119,7 @@ class AgentMemoryIndex:
         return row[0] if row else None
 
 
-    def _verify_episodic_source(self, *, author_agent_id: str,
+    def _verify_episodic_source(self, *, owner_token: str, author_agent_id: str,
                                 source_ref: str, source_hash: str,
                                 _connection: sqlite3.Connection | None = None) -> int:
         if not re.fullmatch(r"event:[1-9][0-9]*", source_ref):
@@ -142,12 +142,12 @@ class AgentMemoryIndex:
         if source_hash != event_hash:
             raise AgentMemoryDenied("Episodic source hash does not match the canonical ledger event")
         if event_type == "runtime.result.persisted":
-            self._verify_runtime_result_source(author_agent_id=author_agent_id,
+            self._verify_runtime_result_source(owner_token=owner_token,author_agent_id=author_agent_id,
                 department=domain,task_id=aggregate_id,mission_id=correlation_id,
                 payload=payload,_connection=_connection)
         return event_id
 
-    def _verify_runtime_result_source(self, *, author_agent_id: str, department: str,
+    def _verify_runtime_result_source(self, *, owner_token: str, author_agent_id: str, department: str,
                                       task_id: str, mission_id: str, payload: dict,
                                       _connection: sqlite3.Connection | None = None) -> None:
         if self.artifact_vault is None or not callable(getattr(self.artifact_vault,"get_owner",None)):
@@ -185,7 +185,7 @@ class AgentMemoryIndex:
         try:
             artifact=self.artifact_vault.get_owner(
                 artifact_ref, owner_id=getattr(self.owner_sessions,"owner_id","FGT"),
-                _connection=_connection)
+                owner_token=owner_token, _connection=_connection)
         except Exception as exc:
             raise AgentMemoryDenied("Runtime result artifact failed encrypted-vault verification") from exc
         if not isinstance(artifact,dict) or artifact.get("agent_id")!=author_agent_id or artifact.get("task_id")!=task_id:
@@ -234,8 +234,8 @@ class AgentMemoryIndex:
                 raise AgentMemoryDenied("Context record must have a future retention expiry")
             if not _HASH.fullmatch(source_hash or ""):
                 raise AgentMemoryDenied("Context source hash is invalid")
-            source_event_id = (self._verify_episodic_source(author_agent_id=author_agent_id,
-                source_ref=source_ref, source_hash=source_hash,_connection=db)
+            source_event_id = (self._verify_episodic_source(owner_token=owner_token,
+                author_agent_id=author_agent_id,source_ref=source_ref, source_hash=source_hash,_connection=db)
                 if memory_type == "EPISODIC" else None)
             if supersedes_memory_id:
                 previous = db.execute("""SELECT author_agent_id,memory_type,department,compartment
