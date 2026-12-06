@@ -11,6 +11,7 @@ Do not expose raw methods as HTTP, agent or worker capabilities.
 """
 from __future__ import annotations
 import hashlib,json,re,sqlite3
+from contextlib import closing
 from pathlib import Path
 from urllib.parse import urlsplit
 from .ledger import EventLedger,canonical_json,utc_now
@@ -26,7 +27,7 @@ class ResearchIntelligence:
         if Path(ledger.database).resolve()!=Path(self.database).resolve():
             raise ValueError("ResearchIntelligence and EventLedger must share one database")
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("""CREATE TABLE IF NOT EXISTS research_sources(
                 source_id TEXT PRIMARY KEY,url TEXT NOT NULL,title TEXT NOT NULL,publisher TEXT NOT NULL,
                 published_at TEXT,perspective_json TEXT NOT NULL,methodology_json TEXT NOT NULL,
@@ -75,7 +76,7 @@ class ResearchIntelligence:
         if len(canonical_json(perspective)) > 3000 or len(canonical_json(methodology)) > 3000:
             raise ValueError("Source metadata too large")
         now = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             owner_id = self._authenticated_owner_id(db, owner_token)
             db.execute("INSERT INTO research_sources VALUES (?,?,?,?,?,?,?,?,?,?,?)",
@@ -98,7 +99,7 @@ class ResearchIntelligence:
         if len(statement) > 4000:
             raise ValueError("Claim exceeds 4,000 characters")
         now = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             owner_id = self._authenticated_owner_id(db, owner_token)
             db.execute("INSERT INTO research_claims VALUES (?,?,?,?,?,?,?)",
@@ -121,7 +122,7 @@ class ResearchIntelligence:
             raise ValueError("Evidence excerpt or locator invalid")
         now = utc_now()
         digest = hashlib.sha256(excerpt.encode()).hexdigest()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             owner_id = self._authenticated_owner_id(db, owner_token)
             if db.execute("SELECT 1 FROM research_claims WHERE claim_id=?", (claim_id,)).fetchone() is None:
@@ -153,7 +154,7 @@ class ResearchIntelligence:
         # Keep source characterization bounded and descriptive; never use it as a credibility score.
         if len(canonical_json(perspective))>3000 or len(canonical_json(methodology))>3000:raise ValueError("Source metadata too large")
         now=utc_now()
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("INSERT INTO research_sources VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                 (source_id,url,title,publisher,published_at,canonical_json(perspective),canonical_json(methodology),
@@ -165,7 +166,7 @@ class ResearchIntelligence:
         return self.get_source(source_id)
 
     def get_source(self,source_id:str)->dict:
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             r=db.execute("SELECT source_id,url,title,publisher,published_at,perspective_json,methodology_json,content_hash,source_group,registered_by,created_at FROM research_sources WHERE source_id=?",(source_id,)).fetchone()
         if not r:raise KeyError(source_id)
         return {"id":r[0],"url":r[1],"title":r[2],"publisher":r[3],"published_at":r[4],
@@ -178,7 +179,7 @@ class ResearchIntelligence:
             raise ValueError("Invalid claim")
         if len(statement)>4000:raise ValueError("Claim exceeds 4,000 characters")
         now=utc_now()
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("INSERT INTO research_claims VALUES (?,?,?,?,?,?,?)",
                 (claim_id,statement,domain,created_by,"UNVERIFIED",now,now))
@@ -193,7 +194,7 @@ class ResearchIntelligence:
         if not _ID.fullmatch(evidence_id) or relation not in _REL:raise ValueError("Invalid evidence identity or relation")
         if len(excerpt)>5000 or not excerpt.strip() or len(locator)>1000 or not locator.strip():raise ValueError("Evidence excerpt or locator invalid")
         now=utc_now();digest=hashlib.sha256(excerpt.encode()).hexdigest()
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             if db.execute("SELECT 1 FROM research_claims WHERE claim_id=?",(claim_id,)).fetchone() is None:
                 raise KeyError(claim_id)
@@ -210,7 +211,7 @@ class ResearchIntelligence:
 
     def review_evidence(self,*,evidence_id:str,reviewer_id:str,accept:bool)->dict:
         """Legacy review primitive; reviewer_id is not authenticated. Use the session facade."""
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             r=db.execute("SELECT claim_id,reviewer_id,review_status FROM claim_evidence WHERE evidence_id=?",(evidence_id,)).fetchone()
             if not r:raise KeyError(evidence_id)
@@ -232,7 +233,7 @@ class ResearchIntelligence:
         verify_reviewer = getattr(authority, "verify_reviewer_in_transaction", None)
         if not callable(verify_reviewer):
             raise PermissionError("Transaction-bound research reviewer authority is unavailable")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute(
                 "SELECT claim_id,reviewer_id,review_status FROM claim_evidence WHERE evidence_id=?",
@@ -264,7 +265,7 @@ class ResearchIntelligence:
 
     def assess_claim(self,claim_id:str)->dict:
         """Deterministic rules assessment; not an authenticated reviewer decision."""
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             claim=db.execute("SELECT domain FROM research_claims WHERE claim_id=?",(claim_id,)).fetchone()
             if claim is None:raise KeyError(claim_id)
@@ -296,7 +297,7 @@ class ResearchIntelligence:
         if not knowledge_ref.strip() or owner_id==independent_reviewer_id:raise ValueError("An independent reviewer and knowledge reference are required")
         self.assess_claim(claim_id)
         now=utc_now()
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             row=db.execute("SELECT domain,status FROM research_claims WHERE claim_id=?",(claim_id,)).fetchone()
             if row is None:raise KeyError(claim_id)
@@ -327,7 +328,7 @@ class ResearchIntelligence:
         if not callable(verify_reviewer):
             raise PermissionError("Transaction-bound qualified reviewer authority is unavailable")
         now = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             owner = self.owner_sessions.verify(owner_token, _connection=db)
             owner_id = getattr(owner, "owner_id", None)
@@ -376,13 +377,13 @@ class ResearchIntelligence:
                 "knowledge_ref":knowledge_ref.strip(),"independent_reviewer_id":reviewer_id}
 
     def get_claim(self,claim_id:str)->dict:
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             r=db.execute("SELECT claim_id,statement,domain,created_by,status,created_at,updated_at FROM research_claims WHERE claim_id=?",(claim_id,)).fetchone()
         if not r:raise KeyError(claim_id)
         return {"id":r[0],"statement":r[1],"domain":r[2],"created_by":r[3],"status":r[4],"created_at":r[5],"updated_at":r[6]}
 
     def summary_authenticated(self, *, owner_token: str)->dict:
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN")
             if self.owner_sessions is None:
                 from .owner_auth import verify_owner_token
@@ -401,7 +402,7 @@ class ResearchIntelligence:
 
     def summary(self)->dict:
         """Unauthenticated internal projection; external readers use summary_authenticated."""
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             sources=db.execute("SELECT COUNT(*) FROM research_sources").fetchone()[0]
             claims=db.execute("SELECT status,COUNT(*) FROM research_claims GROUP BY status").fetchall()
             pending=db.execute("SELECT COUNT(*) FROM claim_evidence WHERE review_status='PENDING'").fetchone()[0]
