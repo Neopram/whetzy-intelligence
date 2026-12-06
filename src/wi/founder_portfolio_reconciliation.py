@@ -191,7 +191,7 @@ class FounderPortfolioReconciliationRegistry:
   if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
    raise FounderPortfolioReconciliationError("limit must be between 1 and 200")
   with closing(self.snapshots._authorized_connection(write=False)) as db, db:
-   self._owner(owner_session,db=db)
+   self._owner(owner_session,_connection=db)
    db.row_factory=sqlite3.Row
    rows=[dict(x) for x in db.execute("""SELECT reconciliation_id,snapshot_id,source_sha256,
     report_sha256,record_count,unknown_count,status,created_at FROM founder_portfolio_reconciliations
