@@ -284,6 +284,59 @@ def inventory(root: Path) -> dict[str, Any]:
                 "line": method.lineno,
             })
 
+    aqil_auth_path = root / "src/wi/aqil_authorization.py"
+    try:
+        aqil_auth_tree = ast.parse(aqil_auth_path.read_text(encoding="utf-8"),
+                                   filename="src/wi/aqil_authorization.py")
+    except (OSError, UnicodeDecodeError, SyntaxError):
+        aqil_auth_tree = None
+    aqil_auth_functions = {
+        node.name: node for node in aqil_auth_tree.body
+        if aqil_auth_tree is not None and isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+    }
+    aqil_connector = aqil_auth_functions.get("connect_aqil_authorized")
+    aqil_connector_text = {
+        node.value for node in ast.walk(aqil_connector)
+        if isinstance(node, ast.Constant) and isinstance(node.value, str)
+    } if aqil_connector else set()
+    aqil_authority_resolver = aqil_auth_functions.get("canonical_authority_database")
+    resolver_has_conflict_guard = bool(aqil_authority_resolver and any(
+        isinstance(node, ast.Raise) and isinstance(node.exc, ast.Call)
+        and _attribute_chain(node.exc.func).endswith("ValueError")
+        for node in ast.walk(aqil_authority_resolver)
+    ) and any(isinstance(node, ast.Compare) for node in ast.walk(aqil_authority_resolver)))
+    aqil_connector_controls = {
+        "attached_operational_database": "ATTACH DATABASE ? AS wi_operating_auth" in aqil_connector_text,
+        "authority_shadow_guard": "type IN ('table','view')" in aqil_connector_text,
+        "attached_authority_schema_validation": "wi_operating_auth.sqlite_master" in aqil_connector_text,
+        "write_and_read_transaction_modes": "BEGIN IMMEDIATE" in aqil_connector_text and "BEGIN" in aqil_connector_text,
+    }
+    findings.append({
+        "control": "AQIL.authorization.canonical_operational_database_binding",
+        "status": "PASS" if resolver_has_conflict_guard else "FAIL",
+    })
+    for control, passed in aqil_connector_controls.items():
+        findings.append({
+            "control": f"AQIL.authorization.{control}",
+            "status": "PASS" if passed else "FAIL",
+        })
+    for aqil_class_name in (
+        "InstitutionalMarketDataCatalog", "AQILExperimentRegistry",
+        "AQILResearchPipeline", "AQILPaperPortfolio", "AQILRiskGovernance",
+    ):
+        aqil_class = classes.get(aqil_class_name)
+        connection_factory = next((node for node in aqil_class.body
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and node.name == "_authorized_connection"), None) if aqil_class else None
+        delegates_to_shared_connector = bool(connection_factory and any(
+            isinstance(call.func, ast.Name) and call.func.id == "connect_aqil_authorized"
+            for call in _calls(connection_factory)
+        ))
+        findings.append({
+            "control": f"AQIL.{aqil_class_name}.shared_attached_authority_connector",
+            "status": "PASS" if delegates_to_shared_connector else "FAIL",
+        })
+
     registry_class = classes.get("AssetRegistry")
     monitor_method = next((node for node in registry_class.body
                            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
