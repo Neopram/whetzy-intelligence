@@ -263,10 +263,20 @@ class RuntimeSupervisor:
             "uncertain_side_effects_review_required":bool(uncertain_agent),
             "automatic_replay": False, "idempotent_replay": False}
 
-    def recent_runs(self, *, limit: int = 20) -> list[dict[str, Any]]:
+    def recent_runs(self, *, limit: int = 20, owner_sessions=None,
+                    owner_session: str | None = None) -> list[dict[str, Any]]:
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
             raise ValueError("limit must be 1–100")
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN")
+            if owner_sessions is not None or owner_session is not None:
+                if owner_sessions is None or not callable(getattr(owner_sessions, "verify", None)):
+                    raise PermissionError("Trusted OwnerSessionAuthority is required")
+                if Path(owner_sessions.database).resolve() != Path(self.database).resolve():
+                    raise ValueError("OwnerSessionAuthority and RuntimeSupervisor must share one database")
+                identity = owner_sessions.verify(owner_session, _connection=db)
+                if identity.owner_id != self.owner_id:
+                    raise PermissionError("Authenticated session is not the configured Owner")
             rows = db.execute("""SELECT request_id,status,result_json,started_at,completed_at
                 FROM runtime_supervisor_runs ORDER BY started_at DESC LIMIT ?""", (limit,)).fetchall()
         return [{"request_id": row[0], "status": row[1],
