@@ -42,6 +42,9 @@ class TaskSchedulerTests(unittest.TestCase):
                     "no-compartment-reviewer-session": SimpleNamespace(agent_id="no-compartment-reviewer",runtime_version="reviewer:v1",
                         departments=("whetzy",),skills=("audit","independent-review"),
                         clearance_level="C0",compartments=()),
+                    "agent-session": SimpleNamespace(agent_id="agent-a",runtime_version="model:v1",
+                        departments=("whetzy",),skills=("engineering",),
+                        clearance_level="C0",compartments=("PUBLIC",)),
                     "author-session": SimpleNamespace(agent_id="agent-a",runtime_version="model:v1",
                         departments=("whetzy",),skills=("engineering",),
                         clearance_level="C0",compartments=("PUBLIC",)),
@@ -210,7 +213,7 @@ class TaskSchedulerTests(unittest.TestCase):
         claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
         original = self._fail_atomic_ledger_event("task.submitted_for_review")
         with self.assertRaises(OSError):
-            self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+            self.scheduler.submit_for_review(session_token="agent-session",task_id="t1",agent_id="agent-a",runtime_version="model:v1",
                 lease_token=claim["lease_token"],artifact_ref="artifact:one",artifact_hash="a"*64,
                 evidence_refs=["evidence:one"])
         task = self.scheduler._get("t1",include_lease_token=True)
@@ -223,7 +226,7 @@ class TaskSchedulerTests(unittest.TestCase):
 
     def test_review_submission_rolls_back_both_records_when_audit_fails(self):
         claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
-        self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+        self.scheduler.submit_for_review(session_token="agent-session",task_id="t1",agent_id="agent-a",runtime_version="model:v1",
             lease_token=claim["lease_token"],artifact_ref="artifact:one",artifact_hash="a"*64,
             evidence_refs=["evidence:one"])
         original = self._fail_atomic_ledger_event("task.independent_review.accept")
@@ -237,7 +240,7 @@ class TaskSchedulerTests(unittest.TestCase):
 
     def test_task_author_cannot_certify_the_reviewer_for_the_same_task(self):
         claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1")
-        self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+        self.scheduler.submit_for_review(session_token="agent-session",task_id="t1",agent_id="agent-a",runtime_version="model:v1",
             lease_token=claim["lease_token"],artifact_ref="artifact:reviewer-conflict",
             artifact_hash="c"*64,evidence_refs=["evidence:submission"])
         with sqlite3.connect(self.db) as db:
@@ -263,7 +266,7 @@ class TaskSchedulerTests(unittest.TestCase):
 
     def test_reviewer_without_task_compartment_is_denied_before_acceptance(self):
         claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
-        self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+        self.scheduler.submit_for_review(session_token="agent-session",task_id="t1",agent_id="agent-a",runtime_version="model:v1",
             lease_token=claim["lease_token"],artifact_ref="artifact:restricted-review",
             artifact_hash="b"*64,evidence_refs=["evidence:submission"])
         with self.assertRaisesRegex(PermissionError,"clearance or compartment"):
@@ -659,7 +662,7 @@ class TaskSchedulerTests(unittest.TestCase):
         self.assertEqual(first["task_id"],"t1")
         self.assertEqual(self.scheduler.get("t2")["depends_on"],["t1"])
         self.assertIsNone(self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1"))
-        self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+        self.scheduler.submit_for_review(session_token="agent-session",task_id="t1",agent_id="agent-a",runtime_version="model:v1",
             lease_token=first["lease_token"],artifact_ref="artifact:t1",artifact_hash="a"*64,
             evidence_refs=["evidence:t1"])
         self.scheduler.review_submission(task_id="t1",reviewer_id="independent-reviewer",
@@ -683,6 +686,10 @@ class TaskSchedulerTests(unittest.TestCase):
         from types import SimpleNamespace
         class Sessions:
             def verify(self, token, *, _connection=None):
+                if token == "agent-session":
+                    return ({}, SimpleNamespace(agent_id="agent-a",runtime_version="model:v1",
+                        departments=("whetzy",),skills=("engineering",),
+                        clearance_level="C0",compartments=("PUBLIC",)))
                 if token != "signed-reviewer-session":
                     raise PermissionError("invalid session")
                 return ({"nonce":"live"}, SimpleNamespace(agent_id="reviewer-b",
@@ -700,7 +707,7 @@ class TaskSchedulerTests(unittest.TestCase):
                 ("assess-1","reviewer-b","audit","owner","rubric:v1",0.95,5,
                  "evidence:independent-reviewer","reviewer:v1"))
         claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
-        self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+        self.scheduler.submit_for_review(session_token="agent-session",task_id="t1",agent_id="agent-a",runtime_version="model:v1",
             lease_token=claim["lease_token"],artifact_ref="artifact:review",artifact_hash="b"*64,
             evidence_refs=["evidence:submission"])
         with self.assertRaisesRegex(PermissionError,"live authenticated"):
@@ -729,7 +736,7 @@ class TaskSchedulerTests(unittest.TestCase):
         from types import SimpleNamespace
         class Sessions:
             def verify(self, token, *, _connection=None):
-                if token == "author-session":
+                if token in {"author-session","agent-session"}:
                     return ({}, SimpleNamespace(agent_id="agent-a",runtime_version="agent:v1",
                         departments=("whetzy",),skills=("engineering",),
                         clearance_level="C0",compartments=("PUBLIC",)))
@@ -762,12 +769,16 @@ class TaskSchedulerTests(unittest.TestCase):
         from types import SimpleNamespace
         class Sessions:
             def verify(self, token, *, _connection=None):
+                if token == "agent-session":
+                    return ({}, SimpleNamespace(agent_id="agent-a",runtime_version="agent:v1",
+                        departments=("whetzy",),skills=("engineering",),
+                        clearance_level="C0",compartments=("PUBLIC",)))
                 return ({}, SimpleNamespace(agent_id="reviewer-b",runtime_version="reviewer:v1",
                     departments=("whetzy",),skills=("audit","independent-review"),
                     clearance_level="C0",compartments=("PUBLIC",)))
         self.scheduler.runtime_sessions = Sessions()
         claim = self.scheduler.claim_next(agent_id="agent-a",runtime_version="agent:v1")
-        self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="agent:v1",
+        self.scheduler.submit_for_review(session_token="agent-session",task_id="t1",agent_id="agent-a",runtime_version="agent:v1",
             lease_token=claim["lease_token"],artifact_ref="artifact:unqualified",artifact_hash="c"*64,
             evidence_refs=["evidence:submission"])
         with self.assertRaisesRegex(PermissionError,"qualification is missing"):
@@ -776,7 +787,7 @@ class TaskSchedulerTests(unittest.TestCase):
 
     def test_staled_reviewer_skill_blocks_independent_acceptance(self):
         claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1")
-        self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+        self.scheduler.submit_for_review(session_token="agent-session",task_id="t1",agent_id="agent-a",runtime_version="model:v1",
             lease_token=claim["lease_token"],artifact_ref="artifact:reviewer-stale",
             artifact_hash="e"*64,evidence_refs=["evidence:submission"])
         self.ledger.append(actor_id="owner",actor_version="owner",domain="ACADEMY",
@@ -799,7 +810,7 @@ class TaskSchedulerTests(unittest.TestCase):
             score=0.93,sample_size=6,evidence_ref="artifact:reviewer-independent-review",
             runtime_version="reviewer:v1",actor_id="owner")
         claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1")
-        self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+        self.scheduler.submit_for_review(session_token="agent-session",task_id="t1",agent_id="agent-a",runtime_version="model:v1",
             lease_token=claim["lease_token"],artifact_ref="artifact:reviewer-alt-skill",
             artifact_hash="f"*64,evidence_refs=["evidence:submission"])
         self.ledger.append(actor_id="owner",actor_version="owner",domain="ACADEMY",
@@ -819,12 +830,16 @@ class TaskSchedulerTests(unittest.TestCase):
         from types import SimpleNamespace
         class Sessions:
             def verify(self, token, *, _connection=None):
+                if token == "agent-session":
+                    return ({}, SimpleNamespace(agent_id="agent-a",runtime_version="agent:v1",
+                        departments=("whetzy",),skills=("engineering",),
+                        clearance_level="C0",compartments=("PUBLIC",)))
                 return ({}, SimpleNamespace(agent_id="reviewer",runtime_version="reviewer:v2",
                     departments=("whetzy",),skills=("audit","independent-review"),
                     clearance_level="C0",compartments=("PUBLIC",)))
         self.scheduler.runtime_sessions=Sessions()
         claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="agent:v1")
-        self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="agent:v1",
+        self.scheduler.submit_for_review(session_token="agent-session",task_id="t1",agent_id="agent-a",runtime_version="agent:v1",
             lease_token=claim["lease_token"],artifact_ref="artifact:stale-review",
             artifact_hash="d"*64,evidence_refs=["evidence:submission"])
         with self.assertRaisesRegex(PermissionError,"version-mismatched"):
