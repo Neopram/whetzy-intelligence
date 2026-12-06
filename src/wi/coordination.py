@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any,Callable
 from .ledger import EventLedger,canonical_json,utc_now
 from .communication_contract import build_communication_envelope
+from contextlib import closing
 
 _ID=re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._:@/-]{0,127}$")
 _PRIORITIES={"LOW","NORMAL","HIGH","URGENT","CRITICAL"}
@@ -27,7 +28,7 @@ class CoordinationFabric:
         self.agent_directory=agent_directory;self.owner_id=owner_id
         self.max_body_chars=max_body_chars;self.retention_days=retention_days
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("""CREATE TABLE IF NOT EXISTS coordination_messages(
               message_id TEXT PRIMARY KEY,correlation_id TEXT NOT NULL,sender_id TEXT NOT NULL,
               recipient_id TEXT NOT NULL,message_type TEXT NOT NULL,priority TEXT NOT NULL,
@@ -106,7 +107,7 @@ class CoordinationFabric:
             "evidence_refs":refs}
         digest=hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
         now=utc_now()
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("PRAGMA foreign_keys=ON")
             db.execute("BEGIN IMMEDIATE")
             existing=db.execute("""SELECT correlation_id,sender_id,recipient_id,message_type,priority,
@@ -139,7 +140,7 @@ class CoordinationFabric:
         p=self._principal(token)
         if not 1<=limit<=200:raise ValueError("limit must be 1–200")
         now=utc_now()
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("PRAGMA foreign_keys=ON")
             db.row_factory=sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
@@ -169,7 +170,7 @@ class CoordinationFabric:
         # Compartment reachability permits sending, not reading another agent's
         # conversation. A thread is visible only to principals who actually sent
         # or received at least one message in that correlation.
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.row_factory=sqlite3.Row
             rows=db.execute("""SELECT * FROM coordination_messages
                 WHERE correlation_id=? AND (sender_id=? OR recipient_id=?)
@@ -182,7 +183,7 @@ class CoordinationFabric:
         return out
     def acknowledge(self,*,token:str,message_id:str)->dict[str,str]:
         p=self._principal(token);now=utc_now()
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("PRAGMA foreign_keys=ON")
             db.execute("BEGIN IMMEDIATE")
             row=db.execute("""SELECT correlation_id,status,delivery_status FROM coordination_messages
@@ -201,7 +202,7 @@ class CoordinationFabric:
         return {"message_id":message_id,"status":"ACKNOWLEDGED",
                 "delivery_status":"ACKNOWLEDGED","acknowledged_at":now}
     def summary(self)->dict[str,int|str]:
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             total=db.execute("SELECT COUNT(*) FROM coordination_messages").fetchone()[0]
             unread=db.execute("SELECT COUNT(*) FROM coordination_messages WHERE status='UNREAD'").fetchone()[0]
             threads=db.execute("SELECT COUNT(DISTINCT correlation_id) FROM coordination_messages").fetchone()[0]
