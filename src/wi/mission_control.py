@@ -61,6 +61,87 @@ def project_process_manager_status(value):
     return result
 
 
+def project_model_probe_result(probe_name, value):
+    """Expose a bounded provider-specific model-probe DTO, never adapter passthrough data."""
+    if not isinstance(value, dict):
+        raise TypeError("Model probe result must be an object")
+    if probe_name == "openrouter_public_catalog":
+        expected_source = "https://openrouter.ai/api/v1/models"
+        expected_provider = "OpenRouter"
+    elif probe_name == "ollama_local":
+        expected_source = "http://127.0.0.1:11434/api/tags + /api/version"
+        expected_provider = "Ollama Local"
+    else:
+        raise ValueError("Unsupported model probe")
+
+    source = value.get("source")
+    provider = value.get("provider")
+    digest = value.get("snapshot_sha256")
+    observed_at = value.get("observed_at")
+    evidence_ref = value.get("evidence_ref")
+    if source != expected_source or provider != expected_provider:
+        raise ValueError("Model probe provenance does not match its configured adapter")
+    if (not isinstance(digest, str) or len(digest) != 64
+            or any(char not in "0123456789abcdef" for char in digest)
+            or evidence_ref != "sha256:" + digest):
+        raise ValueError("Model probe content address is invalid")
+    if (not isinstance(observed_at, str) or not observed_at or len(observed_at) > 64
+            or any(ord(char) < 32 for char in observed_at)):
+        raise ValueError("Model probe observation timestamp is invalid")
+
+    projected = {
+        "provider": expected_provider,
+        "source": expected_source,
+        "evidence_ref": evidence_ref,
+        "snapshot_sha256": digest,
+        "observed_at": observed_at,
+    }
+    boolean_fields = ("read_only", "prompt_sent", "credentials_sent",
+                      "candidate_enablement_allowed")
+    if probe_name == "openrouter_public_catalog":
+        boolean_fields += ("account_quota_verified", "terms_verified", "benchmark_verified")
+        count = value.get("public_catalog_entries")
+        if isinstance(count, int) and not isinstance(count, bool) and 0 <= count <= 1000000:
+            projected["public_catalog_entries"] = count
+        candidates = value.get("public_zero_price_candidates")
+        if isinstance(candidates, list):
+            projected["public_zero_price_candidates"] = [
+                item for item in candidates[:32]
+                if isinstance(item, str) and 0 < len(item) <= 128
+                and not any(ord(char) < 32 for char in item)
+            ]
+    else:
+        boolean_fields += ("local_host_verified", "model_generation_invoked")
+        version = value.get("version")
+        if isinstance(version, str) and len(version) <= 80 and not any(ord(char) < 32 for char in version):
+            projected["version"] = version
+        models = value.get("installed_models")
+        if isinstance(models, list):
+            projected["installed_models"] = [
+                item for item in models[:32]
+                if isinstance(item, str) and 0 < len(item) <= 128
+                and not any(ord(char) < 32 for char in item)
+            ]
+    for key in boolean_fields:
+        if isinstance(value.get(key), bool):
+            projected[key] = value[key]
+    return projected
+
+
+def project_model_probe_archive(value, *, digest):
+    if not isinstance(value, dict):
+        raise TypeError("Model probe archive receipt must be an object")
+    evidence_id = value.get("evidence_id")
+    evidence_ref = value.get("evidence_ref")
+    if (not isinstance(evidence_id, str) or not evidence_id or len(evidence_id) > 64
+            or value.get("snapshot_sha256") != digest
+            or evidence_ref != "sha256:" + digest
+            or not isinstance(value.get("idempotent"), bool)):
+        raise ValueError("Model probe archive receipt is invalid")
+    return {"evidence_id": evidence_id, "snapshot_sha256": digest,
+            "evidence_ref": evidence_ref, "idempotent": value["idempotent"]}
+
+
 def project_supervisor_runs(value):
     """Project persisted supervisor history onto a bounded, credential-free DTO."""
     if not isinstance(value, list):
@@ -4878,11 +4959,12 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(probe_name,str) or probe_name not in {"openrouter_public_catalog","ollama_local"}:
                     raise ValueError("Unsupported read-only model probe")
                 result=probes[probe_name].probe()
+                projected=project_model_probe_result(probe_name,result)
                 archived=archive.record_probe(owner_id=principal.get("actor_id"),
                     probe_name=probe_name,result=result)
-                result.pop("snapshot_content_b64",None)
-                result["archive"]=archived
-                self._json(result)
+                projected["archive"]=project_model_probe_archive(
+                    archived,digest=projected["snapshot_sha256"])
+                self._json(projected)
                 return
             if request_path=="/api/owner/models/policy-evidence":
                 host=getattr(self.server,"runtime_host",None)
