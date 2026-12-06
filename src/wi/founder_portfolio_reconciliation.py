@@ -87,9 +87,9 @@ class FounderPortfolioReconciliationRegistry:
    CREATE TRIGGER IF NOT EXISTS founder_portfolio_reconciliation_events_no_delete BEFORE DELETE ON founder_portfolio_reconciliation_events
     BEGIN SELECT RAISE(ABORT,'Founder portfolio reconciliation events are immutable'); END;
    """)
- def _owner(self,token,*,db):
-  if not db.in_transaction:raise RuntimeError("Owner authorization requires the consuming personal-data transaction")
-  identity=self.owner_sessions.verify(token,_connection=db)
+ def _owner(self,token,*,_connection):
+  if not _connection.in_transaction:raise RuntimeError("Owner authorization requires the consuming personal-data transaction")
+  identity=self.owner_sessions.verify(token,_connection=_connection)
   if getattr(identity,"owner_id",None)!=self.OWNER_ID:raise PermissionError("Constitutional FGT Owner authorization required")
  def _normalize(self,source,records):
   if not isinstance(records,list) or not 1<=len(records)<=500:
@@ -154,7 +154,7 @@ class FounderPortfolioReconciliationRegistry:
   return normalized
  def create_reconciliation(self,*,owner_session,snapshot_id,records,retention_days=365):
   with closing(self.snapshots._authorized_connection(write=True)) as auth_db, auth_db:
-   self._owner(owner_session,db=auth_db)
+   self._owner(owner_session,_connection=auth_db)
   if not self.vault.protection_ready:
    return {"status":"DISABLED_NO_APPROVED_ENCRYPTION_PROVIDER","reconciliation_created":False}
   snapshot=self.snapshots.read_snapshot(owner_session=owner_session,snapshot_id=snapshot_id)
@@ -176,7 +176,7 @@ class FounderPortfolioReconciliationRegistry:
   # Vault writes happen outside the attached-DB transaction; revalidate before
   # committing the personal receipt/event to close the revocation race.
   with closing(self.snapshots._authorized_connection(write=True)) as db, db:
-   self._owner(owner_session,db=db)
+   self._owner(owner_session,_connection=db)
    db.execute("INSERT INTO founder_portfolio_reconciliations VALUES(?,?,?,?,?,?,?,?,?)",
     (report["reconciliation_id"],snapshot_id,artifact["artifact_ref"],snapshot["source_sha256"],
      report_sha,len(normalized),unknown_count,report["status"],now))
