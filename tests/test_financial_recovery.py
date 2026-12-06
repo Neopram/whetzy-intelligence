@@ -21,7 +21,7 @@ class Cipher:
   return value[len(b"test-cipher:"):][::-1]
 class Vault:
  def __init__(self,ready=True,root=None):
-  self.protection_ready=ready;self.items={};self.root=Path(root) if root else None
+  self.protection_ready=ready;self.items={};self.root=Path(root) if root else None;self.on_put=None
   self.encryption_provider=Cipher() if self.root else None;self.metadata_available=True
  def put(self,value,**kwargs):
   raw=json.dumps(value,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode()
@@ -29,6 +29,7 @@ class Vault:
   if self.root:
    folder=self.root/digest[:2];folder.mkdir(parents=True,exist_ok=True)
    (folder/(digest[2:]+".enc")).write_bytes(self.encryption_provider.encrypt(raw))
+  if self.on_put is not None:self.on_put()
   return {"artifact_ref":ref,"artifact_hash":digest}
  def get_owner(self,ref):
   if not self.metadata_available:raise RuntimeError("metadata unavailable")
@@ -77,6 +78,17 @@ class RecoveryTests(unittest.TestCase):
   self.owner.revoked=True
   with self.assertRaises(PermissionError):
    service.create_encrypted_backup(owner_session="owner",evidence_ref="FGT:revoked")
+ def test_revocation_during_vault_write_prevents_backup_record_commit(self):
+  vault=Vault()
+  service=FinancialRecoveryControlPlane(self.db,owner_sessions=self.owner,runtime_sessions=self.runtime,
+   artifact_vault=vault,principals=self.principals)
+  vault.on_put=lambda:setattr(self.owner,"revoked",True)
+  with self.assertRaises(PermissionError):
+   service.create_encrypted_backup(owner_session="owner",evidence_ref="FGT:revoked-mid-flight")
+  self.assertEqual(1,len(vault.items))
+  with sqlite3.connect(self.db) as db:
+   self.assertEqual(0,db.execute("SELECT COUNT(*) FROM financial_backup_records").fetchone()[0])
+   self.assertEqual(0,db.execute("SELECT COUNT(*) FROM financial_recovery_events").fetchone()[0])
  def test_authorities_must_share_the_canonical_database(self):
   other=Owner(str(Path(self.tmp.name)/"other.sqlite"))
   with self.assertRaises(ValueError):
