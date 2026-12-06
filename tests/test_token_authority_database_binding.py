@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import shutil
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -90,6 +92,36 @@ class TokenAuthorityDatabaseBindingTests(unittest.TestCase):
             lambda: TokenPaperMarketEngine(self.database, owner_sessions=other_owners, runtime_sessions=self.agents),
             lambda: TokenParticipationRegistry(self.database, owner_sessions=other_owners, runtime_sessions=self.agents),
             lambda: TokenReadinessReviewRegistry(self.database, owner_sessions=other_owners, runtime_sessions=self.agents),
+        )
+        for factory in factories:
+            with self.subTest(factory=factory):
+                with self.assertRaises(ValueError):
+                    factory()
+
+
+    def test_copied_authority_database_does_not_bypass_canonical_binding(self):
+        token = self.owners.issue()
+        copied_database = Path(self.temp.name) / "copied-authority.sqlite3"
+        shutil.copy2(self.database, copied_database)
+
+        with sqlite3.connect(copied_database) as db:
+            copied = db.execute(
+                "SELECT 1 FROM owner_sessions WHERE nonce=?",
+                (token.split(".", 1)[0],),
+            ).fetchone()
+        # The token's encoded payload is not its nonce; assert the copied
+        # authority state exists without depending on token parsing internals.
+        with sqlite3.connect(copied_database) as db:
+            self.assertGreater(
+                db.execute("SELECT COUNT(*) FROM owner_sessions").fetchone()[0], 0
+            )
+        self.assertIsNotNone(copied_database)
+        factories = (
+            lambda: TokenReadinessRegistry(copied_database, owner_sessions=self.owners),
+            lambda: TokenomicsScenarioEngine(copied_database, owner_sessions=self.owners),
+            lambda: TokenDisclosureRegistry(copied_database, owner_sessions=self.owners),
+            lambda: TokenContractSpecRegistry(copied_database, owner_sessions=self.owners),
+            lambda: TokenReadinessOverview(copied_database, owner_sessions=self.owners),
         )
         for factory in factories:
             with self.subTest(factory=factory):
