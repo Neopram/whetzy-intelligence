@@ -131,6 +131,36 @@ class AcademyTests(unittest.TestCase):
         with self.assertRaises(AcademyDenied):
             self.academy.summary(owner_token=self.owner_token)
 
+
+    def test_revoked_mentor_certificate_cannot_be_used_after_preflight(self):
+        self.enroll_and_assess()
+        self.academy.issue_certificate(owner_token=self.owner_token,
+            certificate_record_id="mentor-cert-race",assessment_id="assessment-1",
+            approval_ref="fgt-approval:mentor-cert")
+        original=self.academy._active_certifications
+        revoked=False
+        def revoke_after_certificate_lookup(agent_id):
+            nonlocal revoked
+            certificates=original(agent_id)
+            if agent_id=="assessor" and not revoked:
+                revoked=True
+                self.academy.revoke_certificate(owner_token=self.owner_token,
+                    certificate_record_id="mentor-cert-race",reason_ref="fgt-reason:mentor-cert-race")
+            return certificates
+        self.academy._active_certifications=revoke_after_certificate_lookup
+        with self.assertRaises(AcademyDenied):
+            self.academy.assign_mentor(owner_token=self.owner_token,
+                assignment_id="mentor-assignment-race",learner_id="learner",mentor_id="assessor",
+                skill_id="evidence-synthesis",department="core",compartment="PUBLIC",
+                goal="Verify certificate revocation fence")
+        with sqlite3.connect(self.db) as db:
+            count=db.execute("SELECT COUNT(*) FROM mentorship_assignments WHERE assignment_id=?",
+                ("mentor-assignment-race",)).fetchone()[0]
+            ledger=db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='academy.mentor.assigned' AND aggregate_id=?",
+                ("mentor-assignment-race",)).fetchone()[0]
+        self.assertEqual(count,0)
+        self.assertEqual(ledger,0)
+
     def test_curriculum_manifest_cannot_rewrite_an_existing_version(self):
         manifest=json.loads(self.academy.curriculum_path.read_text(encoding="utf-8"))
         manifest["curricula"][0]["title"]="Tampered same-version curriculum"
