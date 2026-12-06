@@ -323,7 +323,6 @@ class ContextRegistryTests(unittest.TestCase):
             self.registry.retention_preview(owner_id="not-owner")
 
     def test_authenticated_publish_and_disable_verify_owner_inside_write_transaction(self):
-        from wi.owner_auth import OwnerAuthenticationError,OwnerSessionAuthority
         auth=self.owner_sessions
         token=self.owner_token
         original=auth.verify
