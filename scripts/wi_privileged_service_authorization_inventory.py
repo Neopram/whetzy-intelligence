@@ -105,6 +105,9 @@ REQUIRED_METHODS = {
     "MarketplaceDeliverableAssurance": {
         "list_assurance", "record_submission", "review_submission", "open_dispute", "resolve_dispute",
     },
+    "FinancialRecoveryControlPlane": {
+        "snapshot", "create_encrypted_backup", "preview_restore", "retention_preview",
+    },
 }
 
 
@@ -153,6 +156,7 @@ def inventory(root: Path) -> dict[str, Any]:
         "src/wi/external_provider_registry.py": "ExternalProviderRegistry",
         "src/wi/marketplace_job_contracts.py": "MarketplaceJobContracts",
         "src/wi/marketplace_deliverable_assurance.py": "MarketplaceDeliverableAssurance",
+        "src/wi/financial_recovery.py": "FinancialRecoveryControlPlane",
     }
     trees: dict[str, ast.Module] = {}
     errors: list[dict[str, str]] = []
@@ -192,7 +196,7 @@ def inventory(root: Path) -> dict[str, Any]:
                               "TreasuryCompartmentRegistry", "CashFlowForecastService",
                               "AccountingControlService", "AccountingPolicyRegistry",
                               "AccountingChartTemplateRegistry", "AccountingPeriodCloseService",
-                              "AccountingDocumentRegistry", "CommercialOrderService", "TaxObligationRegistry", "ExternalProviderRegistry", "MarketplaceJobContracts", "MarketplaceDeliverableAssurance"}
+                              "AccountingDocumentRegistry", "CommercialOrderService", "TaxObligationRegistry", "ExternalProviderRegistry", "MarketplaceJobContracts", "MarketplaceDeliverableAssurance", "FinancialRecoveryControlPlane"}
             reviewer_method = (
                 (class_name == "AssetReviewService" and method_name == "submit_decision")
                 or (class_name == "AQILRiskGovernance" and method_name == "review")
