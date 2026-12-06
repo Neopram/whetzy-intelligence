@@ -75,6 +75,18 @@ class InstitutionalMarketDataCatalogTests(unittest.TestCase):
   with self.assertRaises(PermissionError):
    catalog.snapshot(owner_session=token)
 
+ def test_attached_write_transaction_serializes_owner_revocation(self):
+  operational=Path(self.temp.name)/"lock-wi-operating.sqlite3"
+  authority=OwnerSessionAuthority(b"aqil-lock-owner-authority-secret-32bytes",operational)
+  catalog=InstitutionalMarketDataCatalog(self.db,owner_sessions=authority)
+  connection=catalog._authorized_connection(write=True)
+  contender=sqlite3.connect(operational,timeout=0)
+  try:
+   with self.assertRaises(sqlite3.OperationalError):
+    contender.execute("BEGIN IMMEDIATE")
+  finally:
+   contender.close();connection.rollback();connection.close()
+
  def test_aqil_database_cannot_shadow_attached_owner_tables(self):
   operational=Path(self.temp.name)/"separate-wi.sqlite3"
   authority=OwnerSessionAuthority(b"aqil-shadow-owner-secret-32bytes",operational)
