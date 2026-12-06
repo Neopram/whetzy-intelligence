@@ -300,7 +300,8 @@ class TaskScheduler:
 
     def submit_for_review(self, *, task_id: str, agent_id: str, runtime_version: str,
                           lease_token: str, artifact_ref: str, artifact_hash: str,
-                          evidence_refs: list[str], runtime_run: dict[str, Any] | None = None) -> dict[str, Any]:
+                          evidence_refs: list[str], runtime_run: dict[str, Any] | None = None,
+                          session_token: str | None = None) -> dict[str, Any]:
         """Atomically release the lease, create the submission/run record and append audit events."""
         task = self._get(task_id, include_lease_token=True)
         if task["status"] != "RUNNING" or not _lease_matches(task, agent_id, lease_token):
@@ -331,6 +332,11 @@ class TaskScheduler:
         now = utc_now()
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            if self.runtime_sessions is None or not isinstance(session_token,str) or not session_token:
+                raise PermissionError("A live authenticated Agent session is required for task submission")
+            _, principal = self.runtime_sessions.verify(session_token,_connection=db)
+            if principal.agent_id != agent_id or principal.runtime_version != runtime_version:
+                raise PermissionError("Task submission session does not match the leased Agent identity")
             db.execute("INSERT INTO task_submissions VALUES (?,?,?,?,?,?,?)",
                        (task_id, task["attempt_count"], agent_id, artifact_ref, artifact_hash, now, "PENDING"))
             changed = db.execute("""UPDATE task_queue SET status='AWAITING_REVIEW', lease_owner=NULL,
