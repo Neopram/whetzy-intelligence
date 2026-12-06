@@ -61,6 +61,98 @@ def project_process_manager_status(value):
     return result
 
 
+def project_supervisor_runs(value):
+    """Project persisted supervisor history onto a bounded, credential-free DTO."""
+    if not isinstance(value, list):
+        raise TypeError("Supervisor run history must be a list")
+
+    def safe_text(item, maximum):
+        if (not isinstance(item, str) or len(item) > maximum
+                or any(ord(character) < 32 for character in item)):
+            return None
+        return item
+
+    def safe_integer(item):
+        return item if isinstance(item, int) and not isinstance(item, bool) and item >= 0 else None
+
+    def safe_agent_result(item):
+        if not isinstance(item, dict):
+            return None
+        projected = {}
+        for key, maximum in (("agent_id", 128), ("status", 64), ("task_id", 160),
+                             ("run_id", 160), ("artifact_hash", 128), ("error", 64)):
+            if key not in item:
+                continue
+            raw = item[key]
+            if raw is None and key in {"task_id", "run_id", "artifact_hash", "error"}:
+                projected[key] = None
+                continue
+            value = safe_text(raw, maximum)
+            if value is not None:
+                projected[key] = value
+        return projected
+
+    projected_rows = []
+    for row in value[:50]:
+        if not isinstance(row, dict):
+            raise TypeError("Supervisor run record must be an object")
+        projected = {}
+        for key, maximum in (("request_id", 128), ("status", 64),
+                             ("started_at", 64), ("completed_at", 64)):
+            if key not in row:
+                continue
+            raw = row[key]
+            if raw is None and key == "completed_at":
+                projected[key] = None
+                continue
+            item = safe_text(raw, maximum)
+            if item is not None:
+                projected[key] = item
+
+        raw_result = row.get("result")
+        if isinstance(raw_result, dict):
+            result = {}
+            for key, maximum in (("request_id", 128), ("status", 64),
+                                 ("agent_in_flight", 128),
+                                 ("reconciliation_decision", 128),
+                                 ("uncertain_side_effects_disposition", 64)):
+                if key not in raw_result:
+                    continue
+                raw = raw_result[key]
+                if raw is None and key == "agent_in_flight":
+                    result[key] = None
+                    continue
+                item = safe_text(raw, maximum)
+                if item is not None:
+                    result[key] = item
+            for key in ("agents_considered", "completed_agents"):
+                if key in raw_result:
+                    item = safe_integer(raw_result[key])
+                    if item is not None:
+                        result[key] = item
+            for key in ("continuous_supervision", "automatic_replay",
+                        "idempotent_replay", "uncertain_side_effects_review_required"):
+                if isinstance(raw_result.get(key), bool):
+                    result[key] = raw_result[key]
+            for key in ("results", "partial_results"):
+                records = raw_result.get(key)
+                if isinstance(records, list):
+                    result[key] = [item for item in
+                                   (safe_agent_result(record) for record in records[:50])
+                                   if item is not None]
+            refs = raw_result.get("reconciliation_evidence_refs")
+            if isinstance(refs, list):
+                result["reconciliation_evidence_refs"] = [
+                    item for item in (safe_text(ref, 256) for ref in refs[:50])
+                    if item is not None
+                ]
+            projected["result"] = result
+        elif raw_result is None:
+            projected["result"] = None
+        projected_rows.append(projected)
+    return projected_rows
+
+
 def resolve_deployment_network_policy(bind_host: str, environ=None, port: int = 8765) -> dict:
     """Resolve loopback, trusted local-tunnel, or private-service ingress policies.
 
@@ -1937,7 +2029,10 @@ class Handler(BaseHTTPRequestHandler):
             supervisor=host.get("supervisor") if host else None
             if supervisor is None:
                 self._send(503,"Prepared runtime supervisor is not attached","text/plain; charset=utf-8"); return
-            self._json(supervisor.recent_runs(limit=50)); return
+            try:
+                self._json(project_supervisor_runs(supervisor.recent_runs(limit=50))); return
+            except (TypeError, ValueError):
+                self._send(503,"Supervisor run history is unavailable or invalid","text/plain; charset=utf-8"); return
         if path.startswith("/api/owner/governance/decisions/") and path.endswith("/journal"):
             try: token=self._owner_token()
             except PermissionError:
