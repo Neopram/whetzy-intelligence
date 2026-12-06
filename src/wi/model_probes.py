@@ -142,7 +142,11 @@ def _bounded_evidence_metadata(value: Any) -> dict[str, Any]:
         budget[0] -= 1
         if budget[0] < 0 or depth > 4:
             raise ValueError("Evidence metadata exceeds its structural limits")
-        if item is None or isinstance(item, (bool, int)):
+        if item is None or isinstance(item, bool):
+            return item
+        if isinstance(item, int):
+            if not -(2 ** 63) <= item < 2 ** 63:
+                raise ValueError("Evidence metadata integer is out of range")
             return item
         if isinstance(item, float):
             import math
@@ -174,9 +178,11 @@ def _bounded_evidence_metadata(value: Any) -> dict[str, Any]:
 
 
 def _probe_metadata(result: dict[str, Any]) -> dict[str, Any]:
-    return _bounded_evidence_metadata({
-        key: result[key] for key in _PROBE_METADATA_FIELDS if key in result
-    })
+    selected = {key: result[key] for key in _PROBE_METADATA_FIELDS if key in result}
+    for key in ("public_zero_price_candidates", "installed_models"):
+        if isinstance(selected.get(key), list):
+            selected[key] = selected[key][:32]
+    return _bounded_evidence_metadata(selected)
 
 
 class ModelEvidenceArchive:
@@ -293,7 +299,7 @@ class ModelEvidenceArchive:
         try:
             parsed = urlsplit(source_ref)
             hostname = parsed.hostname
-            parsed_port = parsed.port
+            _ = parsed.port
         except ValueError as exc:
             raise ValueError("Evidence source reference is malformed") from exc
         if evidence_type == "local_host":
@@ -384,7 +390,8 @@ class ModelEvidenceArchive:
         """Owner-only metadata inventory; ciphertext/content is never returned here."""
         if owner_id != self.owner_id:
             raise PermissionError("Canonical Owner identity required to list model policy evidence")
-        if evidence_type is not None and evidence_type not in {"terms", "quota", "benchmark", "region", "local_host"}:
+        if evidence_type is not None and (not isinstance(evidence_type, str)
+                or evidence_type not in {"terms", "quota", "benchmark", "region", "local_host"}):
             raise ValueError("Unsupported model policy evidence type")
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
             raise ValueError("Evidence limit must be between 1 and 500")
