@@ -1101,6 +1101,22 @@ class MissionControlHttpTests(unittest.TestCase):
             snapshot=json.loads(response.read())
         self.assertEqual(snapshot['snapshot_sha256'],result['snapshot_sha256'])
 
+    def test_model_probe_rechecks_owner_session_inside_archive_transaction(self):
+        original_verify = self.server.verify_principal
+        calls = {"count": 0}
+        def revoke_after_route_principal_check(token):
+            principal = original_verify(token)
+            calls["count"] += 1
+            if calls["count"] == 2:
+                self.server.owner_sessions.revoke(token)
+            return principal
+        self.server.verify_principal = revoke_after_route_principal_check
+        with self.assertRaises(HTTPError) as revoked:
+            self.request_json("/api/owner/models/probe",
+                {"probe": "openrouter_public_catalog"}, token=self.owner_session)
+        self.assertEqual(revoked.exception.code, 401)
+        self.assertEqual(self.model_evidence_archive.list_evidence(owner_id="owner"), [])
+
     def test_owner_resource_budget_summary_http_is_authenticated_and_aggregated(self):
         self.resource_budgets.set_limit(owner_id='owner',dimension='tool',
             scope_id='web-search',period='2026-11-25',max_units=20)
