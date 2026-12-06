@@ -2559,6 +2559,10 @@ class MissionControlHttpTests(unittest.TestCase):
                 },
                 "access_token": "must-not-leak",
             }])
+        with self.assertRaises(HTTPError) as noncanonical:
+            self.request("/api/owner/runtime/supervisor/runs", headers={
+                "Authorization": "Bearer " + self.memory_owner_token})
+        self.assertEqual(noncanonical.exception.code, 403)
         headers = {"Authorization": "Bearer " + self.owner_session}
         with self.request("/api/owner/runtime/supervisor/runs", headers=headers) as response:
             payload = json.loads(response.read())
