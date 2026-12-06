@@ -92,11 +92,18 @@ class EvolutionEvaluator:
         except Exception:
             return False,None
 
+    @staticmethod
+    def _public_attestation(attestation:dict[str,Any])->dict[str,Any]:
+        """Project only the documented, non-secret sandbox attestation contract."""
+        public_fields=("network_access","filesystem_scope","process_limit","memory_limit_mb",
+            "cpu_seconds","wall_seconds","isolation_provider","deterministic")
+        return {key:attestation[key] for key in public_fields if key in attestation}
+
     def status(self)->dict[str,Any]:
         ready,attestation=self._preflight()
         return {"adapter_configured":self.sandbox_adapter is not None,
             "execution_enabled":ready,"default_state":"READY" if ready else "UNAVAILABLE",
-            "preflight_attestation":attestation if ready else None,
+            "preflight_attestation":self._public_attestation(attestation) if ready else None,
             "limits":dict(self.DEFAULT_LIMITS),
             "allowed_isolation_providers":sorted(self.ALLOWED_ISOLATION_PROVIDERS),
             "promotion_enabled":False,"runtime_activation_enabled":False}
