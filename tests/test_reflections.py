@@ -61,7 +61,8 @@ class ReflectionJournalTests(unittest.TestCase):
             payload={"objective":"Collect evidence","compartment":"PUBLIC",
                 "risk_level":"R0","data_class":"PUBLIC"},
             actor_id="FGT",actor_version="owner")
-        task=self.scheduler.claim_next(agent_id="agent-a",runtime_version="runtime-a")
+        task=self.scheduler.claim_next(agent_id="agent-a",runtime_version="runtime-a",
+            session_token=self.agent_token)
         artifact={"result":"Source-backed result","citations":["source:1"]}
         artifact_ref,artifact_hash=self.vault.put_runtime(artifact,actor_id="agent-a",
             department="research",agent_id="agent-a",data_class="PUBLIC")
