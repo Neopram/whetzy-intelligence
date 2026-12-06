@@ -1803,13 +1803,32 @@ class MissionControlHttpTests(unittest.TestCase):
 
 
     def test_model_evidence_http_detail_is_owner_only_and_maps_invalid_records(self) -> None:
+        import base64, hashlib
         with self.assertRaises(HTTPError) as unauthenticated:
             self.request("/api/owner/models/evidence")
         self.assertEqual(unauthenticated.exception.code, 401)
         headers = {"Authorization": "Bearer " + self.owner_session}
+        raw = b'{"data":[]}'
+        digest = hashlib.sha256(raw).hexdigest()
+        recorded = self.model_evidence_archive.record_probe(owner_id="owner",
+            probe_name="openrouter_public_catalog", result={
+                "source": "https://openrouter.ai/api/v1/models",
+                "observed_at": "2026-11-25T00:00:00+00:00",
+                "snapshot_sha256": digest,
+                "snapshot_content_b64": base64.b64encode(raw).decode("ascii"),
+                "provider": "OpenRouter",
+                "access_token": "must-not-leak",
+            })
         with self.request("/api/owner/models/evidence", headers=headers) as response:
             inventory = json.loads(response.read())
-        self.assertEqual(inventory, [])
+        self.assertEqual(len(inventory), 1)
+        self.assertNotIn("metadata_json", inventory[0])
+        self.assertNotIn("access_token", inventory[0]["metadata"])
+        with self.request("/api/owner/models/evidence/" + recorded["evidence_id"],
+                          headers=headers) as response:
+            detail = json.loads(response.read())
+        self.assertEqual(base64.b64decode(detail["snapshot_content_b64"]), raw)
+        self.assertNotIn("access_token", detail["metadata"])
         with self.assertRaises(HTTPError) as missing:
             self.request("/api/owner/models/evidence/not-a-real-record", headers=headers)
         self.assertEqual(missing.exception.code, 404)
