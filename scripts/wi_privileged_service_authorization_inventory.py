@@ -108,6 +108,12 @@ REQUIRED_METHODS = {
     "FinancialRecoveryControlPlane": {
         "snapshot", "create_encrypted_backup", "preview_restore", "retention_preview",
     },
+    "FounderPortfolioSnapshotRegistry": {
+        "create_snapshot", "list_snapshots", "read_snapshot",
+    },
+    "FounderPortfolioReconciliationRegistry": {
+        "create_reconciliation", "list_reconciliations", "read_reconciliation",
+    },
 }
 
 
