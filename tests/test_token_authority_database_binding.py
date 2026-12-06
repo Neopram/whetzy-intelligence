@@ -6,8 +6,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from wi.owner_auth import OwnerSessionAuthority
-from wi.runtime import AgentPrincipal, SessionAuthority
+from wi.owner_auth import OwnerAuthenticationError, OwnerSessionAuthority
+from wi.runtime import AgentPrincipal, RuntimeDenied, SessionAuthority
 from wi.token_contract_specs import TokenContractSpecRegistry
 from wi.token_disclosures import TokenDisclosureRegistry
 from wi.token_paper_market import TokenPaperMarketEngine
@@ -98,6 +98,31 @@ class TokenAuthorityDatabaseBindingTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     factory()
 
+
+    def test_owner_and_runtime_revocation_serialize_behind_active_authorization_transaction(self):
+        owner_token = self.owners.issue()
+        agent_token = self.agents.issue("reviewer")
+
+        with sqlite3.connect(self.database) as authorized:
+            authorized.execute("BEGIN IMMEDIATE")
+            self.owners.verify(owner_token, _connection=authorized)
+            self.agents.verify(agent_token, _connection=authorized)
+
+            # A competing writer cannot revoke either session while the
+            # protected operation holds its SQLite write transaction.
+            with sqlite3.connect(self.database, timeout=0) as competing:
+                with self.assertRaises(sqlite3.OperationalError):
+                    competing.execute("BEGIN IMMEDIATE")
+            authorized.commit()
+
+        self.owners.revoke(owner_token)
+        self.agents.revoke_session(agent_token)
+        with sqlite3.connect(self.database) as verification:
+            verification.execute("BEGIN")
+            with self.assertRaises(OwnerAuthenticationError):
+                self.owners.verify(owner_token, _connection=verification)
+            with self.assertRaises(RuntimeDenied):
+                self.agents.verify(agent_token, _connection=verification)
 
     def test_dual_authority_services_reject_missing_database_identity(self):
         class AuthorityWithoutDatabase:
