@@ -215,7 +215,7 @@ class FounderPortfolioSnapshotRegistry:
         if not isinstance(snapshot_id, str) or not snapshot_id.startswith("founder-snapshot-"):
             raise FounderPortfolioIntakeError("Invalid snapshot identifier")
         with closing(self._authorized_connection(write=False)) as db, db:
-            self._owner(owner_session, db=db)
+            self._owner(owner_session, _connection=db)
             row = db.execute("SELECT artifact_ref,source_sha256 FROM founder_portfolio_snapshots WHERE snapshot_id=?",
                              (snapshot_id,)).fetchone()
             if row is None:
