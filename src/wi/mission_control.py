@@ -220,13 +220,14 @@ def project_supervisor_runs(value, *, allowed_agent_ids=None):
         if isinstance(status, str) and status in {
                 "RUNNING", "COMPLETED", "CANCELLED", "RECONCILED_NO_REPLAY"}:
             projected["status"] = status
-        for key in ("started_at", "completed_at"):
-            raw = row.get(key)
-            if raw is None and key == "completed_at":
-                projected[key] = None
-            elif (isinstance(raw, str) and re.fullmatch(
-                    r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z", raw)):
-                projected[key] = raw
+        if request_id_matches:
+            for key in ("started_at", "completed_at"):
+                raw = row.get(key)
+                if raw is None and key == "completed_at":
+                    projected[key] = None
+                elif (isinstance(raw, str) and re.fullmatch(
+                        r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z", raw)):
+                    projected[key] = raw
 
         if isinstance(raw_result, dict):
             result = {}
