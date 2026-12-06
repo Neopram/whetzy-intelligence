@@ -37,7 +37,8 @@ class RevenueAssurance:
         return value.upper()
 
     def order_summary(
-        self, *, order_id: str, cost_items: list[dict[str, Any]] | None = None
+        self, *, order_id: str, cost_items: list[dict[str, Any]] | None = None,
+        _connection: sqlite3.Connection | None = None
     ) -> dict[str, Any]:
         if not isinstance(order_id, str) or not order_id.strip() or len(order_id) > 128:
             raise RevenueAssuranceError("A bounded order identifier is required")
@@ -46,8 +47,10 @@ class RevenueAssurance:
         if not isinstance(cost_items, list) or len(cost_items) > self.MAX_COST_ITEMS:
             raise RevenueAssuranceError("Cost items must be a bounded list")
 
-        with sqlite3.connect(self.database) as db:
-            row = db.execute(
+        if _connection is not None:
+            if not isinstance(_connection, sqlite3.Connection) or not _connection.in_transaction:
+                raise RevenueAssuranceError("Shared order summaries require an active caller transaction")
+            row = _connection.execute(
                 """SELECT o.currency,o.amount_minor,o.status,
                           s.gross_minor,s.fee_minor,s.net_minor,s.evidence_ref
                    FROM commercial_orders o
@@ -55,6 +58,16 @@ class RevenueAssurance:
                    WHERE o.order_id=?""",
                 (order_id,),
             ).fetchone()
+        else:
+            with sqlite3.connect(self.database) as db:
+                row = db.execute(
+                    """SELECT o.currency,o.amount_minor,o.status,
+                              s.gross_minor,s.fee_minor,s.net_minor,s.evidence_ref
+                       FROM commercial_orders o
+                       LEFT JOIN commercial_settlements s ON s.order_id=o.order_id
+                       WHERE o.order_id=?""",
+                    (order_id,),
+                ).fetchone()
         if row is None:
             raise RevenueAssuranceError("Unknown order")
 
