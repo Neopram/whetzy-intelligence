@@ -60,6 +60,11 @@ class AQILRiskGovernanceTests(unittest.TestCase):
   with self.assertRaises(PermissionError):
    gov.review_summary(owner_session=owner_token,subject_type="EXPERIMENT",subject_id="exp-1")
 
+ def test_owner_and_runtime_authorities_must_share_operational_database(self):
+  other=str(Path(self.temp.name)/"other-operational.sqlite3")
+  with self.assertRaises(ValueError):
+   AQILRiskGovernance(self.db,owner_sessions=Owner(self.db),runtime_sessions=Agents(other))
+
  def test_veto_blocks_owner_external_review_recommendation(self):
   self._review("audit","DATA_LINEAGE","VETO")
   summary=self.gov.review_summary(owner_session="owner",subject_type="EXPERIMENT",subject_id="exp-1")
