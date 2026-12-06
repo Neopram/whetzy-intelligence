@@ -204,7 +204,8 @@ class FounderPortfolioReconciliationRegistry:
     (reconciliation_id,)).fetchone()
    if row is None:raise FounderPortfolioReconciliationError("Founder reconciliation is unavailable")
    # Keep the Owner read snapshot open through retrieval and integrity validation.
-   report=self.vault.get_owner(row[0],owner_id=self.OWNER_ID,_connection=db)
+   report=self.vault.get_owner(row[0],owner_id=self.OWNER_ID,owner_token=owner_session,
+    owner_sessions=self.owner_sessions,_connection=db)
    if hashlib.sha256(_canonical(report).encode()).hexdigest()!=row[1]:
     raise FounderPortfolioReconciliationError("Reconciliation report integrity check failed")
    return report
