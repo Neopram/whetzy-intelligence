@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -40,7 +41,11 @@ class EvolutionEvaluator:
             raise ValueError("Evolution evaluator and EventLedger must share one database")
         if owner_sessions is None or not callable(getattr(owner_sessions,"verify",None)):
             raise ValueError("Trusted OwnerSessionAuthority is required")
-        with sqlite3.connect(self.database) as db:
+        if Path(owner_sessions.database).resolve() != Path(self.database).resolve():
+            raise ValueError("OwnerSessionAuthority and EvolutionEvaluator must share one canonical database")
+        if getattr(owner_sessions,"owner_id",None) != "FGT":
+            raise ValueError("Evolution evaluator requires the canonical FGT Owner authority")
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("""CREATE TABLE IF NOT EXISTS evolution_evaluations(
                 evaluation_id TEXT PRIMARY KEY,candidate_id TEXT NOT NULL,suite_id TEXT NOT NULL,
                 state TEXT NOT NULL,result_digest TEXT NOT NULL,attestation_digest TEXT,
@@ -53,8 +58,8 @@ class EvolutionEvaluator:
                 BEFORE DELETE ON evolution_evaluations
                 BEGIN SELECT RAISE(ABORT,'evolution evaluations are append-only'); END""")
 
-    def _owner(self,token:str):
-        try:identity=self.owner_sessions.verify(token)
+    def _owner(self,token:str,*,_connection:sqlite3.Connection|None=None):
+        try:identity=self.owner_sessions.verify(token,_connection=_connection)
         except Exception as exc:raise EvaluationDenied("Authenticated FGT Owner session required") from exc
         if identity.owner_id!="FGT":raise EvaluationDenied("Only FGT may request candidate evaluation")
         return identity
@@ -147,8 +152,9 @@ class EvolutionEvaluator:
             if valid_shape else None)
         isolation_provider=attestation.get("isolation_provider") if valid_shape else None
         now=utc_now()
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            owner=self._owner(owner_token,_connection=db)
             db.execute("""INSERT INTO evolution_evaluations
                 (evaluation_id,candidate_id,suite_id,state,result_digest,attestation_digest,
                  isolation_provider,tests_run,tests_failed,created_at)
@@ -172,7 +178,9 @@ class EvolutionEvaluator:
         self._owner(owner_token)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
             raise ValueError("limit must be between 1 and 200")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute("BEGIN")
+            self._owner(owner_token,_connection=db)
             rows=db.execute("""SELECT evaluation_id,candidate_id,suite_id,state,result_digest,
                 attestation_digest,isolation_provider,tests_run,tests_failed,created_at
                 FROM evolution_evaluations ORDER BY created_at DESC LIMIT ?""",(limit,)).fetchall()
