@@ -4,6 +4,7 @@ These services record knowledge and proposals; they do not execute external acti
 The append-only WI event ledger remains the audit source. SQLite tables are query projections.
 """
 from __future__ import annotations
+from contextlib import closing
 
 import json
 import sqlite3
@@ -636,7 +637,7 @@ class OpportunityRegistry:
         self.ledger = ledger
         self.owner_id = _required(owner_id, "owner_id")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS opportunities (
                 opportunity_id TEXT PRIMARY KEY, title TEXT NOT NULL, source_url TEXT NOT NULL,
@@ -666,7 +667,7 @@ class OpportunityRegistry:
         if not isinstance(terms_reviewed, bool):
             raise ValueError("terms_reviewed must be boolean")
         created = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("INSERT INTO opportunities VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (opportunity_id, title, source_url, created, description, float(estimated_cost_eur),
@@ -690,7 +691,7 @@ class OpportunityRegistry:
         else:
             actor_id = _required(actor_id, "actor_id")
         now = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             if target == "APPROVED":
@@ -728,7 +729,7 @@ class OpportunityRegistry:
             raise PermissionError("Trusted OwnerSessionAuthority is required")
         if Path(owner_sessions.database).resolve() != Path(self.database).resolve():
             raise ValueError("OpportunityRegistry and OwnerSessionAuthority must share one database")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN")
             identity = owner_sessions.verify(owner_session, _connection=db)
             if identity.owner_id != self.owner_id:
@@ -743,7 +744,7 @@ class OpportunityRegistry:
 
     def get(self, opportunity_id: str) -> dict[str, Any]:
         """Return a research record with decoded hidden-cost list (internal projection)."""
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.row_factory = sqlite3.Row
             row = db.execute("SELECT * FROM opportunities WHERE opportunity_id=?", (opportunity_id,)).fetchone()
         if row is None:
