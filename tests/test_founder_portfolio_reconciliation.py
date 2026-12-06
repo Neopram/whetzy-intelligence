@@ -10,6 +10,7 @@ from wi.ledger import EventLedger
 class OwnerSessions:
     def __init__(self, database):
         self.database=str(Path(database).resolve())
+        self.revoked=False
         import sqlite3
         with sqlite3.connect(self.database) as db:
             db.executescript("""
@@ -19,7 +20,7 @@ class OwnerSessions:
                     expires_at INTEGER, created_at TEXT, revoked_at TEXT);
             """)
     def verify(self, token, *, _connection=None):
-        if token!="owner":raise PermissionError("invalid owner")
+        if token!="owner" or self.revoked:raise PermissionError("invalid or revoked owner")
         if _connection is None or not _connection.in_transaction:raise RuntimeError("transaction-bound verification required")
         return SimpleNamespace(owner_id="FGT")
 
@@ -64,6 +65,29 @@ class FounderPortfolioReconciliationTests(unittest.TestCase):
             reconciliation_id=result["reconciliation_id"])
         self.assertTrue(report["unknowns_preserved"]);self.assertFalse(report["ownership_verified"])
         self.assertEqual(report["records"][1]["provenance_state"],"UNKNOWN")
+
+    def test_revocation_during_vault_write_prevents_reconciliation_receipt(self):
+        original_put=self.vault.put
+        def revoke_after_encryption(*args,**kwargs):
+            artifact=original_put(*args,**kwargs)
+            self.owner_sessions.revoked=True
+            return artifact
+        self.vault.put=revoke_after_encryption
+        records=[{"record_id":"unknown-1","record_type":"POSITION","provenance_state":"UNKNOWN",
+            "unknown_reason":"No verified data"}]
+        with self.assertRaises(PermissionError):
+            self.registry.create_reconciliation(owner_session="owner",
+                snapshot_id=self.snapshot["snapshot_id"],records=records)
+        import sqlite3
+        with sqlite3.connect(self.personal_db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM founder_portfolio_reconciliations").fetchone()[0],0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM founder_portfolio_reconciliation_events").fetchone()[0],0)
+
+    def test_reconciliation_requires_same_owner_authority_as_snapshot_registry(self):
+        other=OwnerSessions(self.root/"other.sqlite3")
+        with self.assertRaises(ValueError):
+            FounderPortfolioReconciliationRegistry(str(self.personal_db),owner_sessions=other,
+                snapshot_registry=self.snapshots,artifact_vault=self.vault)
 
     def test_mismatched_source_digest_is_rejected(self):
         records=[{"record_id":"p1","record_type":"POSITION","provenance_state":"SOURCE_REPORTED",
