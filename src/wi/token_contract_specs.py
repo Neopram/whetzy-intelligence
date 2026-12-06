@@ -5,6 +5,7 @@ import hashlib
 import json
 import re
 import sqlite3
+from contextlib import closing
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -56,7 +57,7 @@ class TokenContractSpecRegistry:
         if owner_sessions is None: raise ValueError("FGT Owner session authority is required")
         self.database=require_canonical_authority_database(database,OwnerSessionAuthority=owner_sessions);self.owner_sessions=owner_sessions;self.owner_id=owner_id
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.executescript("""BEGIN IMMEDIATE;
             CREATE TABLE IF NOT EXISTS token_contract_specs(
                 spec_id TEXT PRIMARY KEY,proposal_id TEXT NOT NULL,spec_version INTEGER NOT NULL,
@@ -114,7 +115,7 @@ class TokenContractSpecRegistry:
             "source_spec_sha256":source,"invariant_test_plan_sha256":test_plan}
         canonical=json.dumps(payload,sort_keys=True,separators=(",",":"))
         digest=hashlib.sha256(canonical.encode()).hexdigest()
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             actor=self._owner(owner_session,_connection=db)
             proposal=db.execute("SELECT status FROM token_readiness_proposals WHERE proposal_id=?",(proposal_id,)).fetchone()
@@ -134,7 +135,7 @@ class TokenContractSpecRegistry:
     def list_specs(self,*,owner_session: str,proposal_id: str|None=None,limit: int=50)->list[dict[str,Any]]:
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
             raise TokenContractSpecError("limit must be between 1 and 200")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN")
             self._owner(owner_session,_connection=db)
             db.row_factory=sqlite3.Row
