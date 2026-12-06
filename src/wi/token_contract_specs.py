@@ -53,7 +53,10 @@ class TokenContractSpecRegistry:
 
     def __init__(self,database: str|Path,*,owner_sessions: Any,owner_id: str="FGT"):
         if owner_sessions is None: raise ValueError("FGT Owner session authority is required")
-        self.database=str(database);self.owner_sessions=owner_sessions;self.owner_id=owner_id
+        self.database=str(Path(database).resolve());self.owner_sessions=owner_sessions;self.owner_id=owner_id
+        authority_database=getattr(owner_sessions,"database",None)
+        if authority_database is not None and Path(authority_database).resolve()!=Path(self.database).resolve():
+            raise ValueError("Token contract specs and OwnerSessionAuthority must share one canonical database")
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
         with sqlite3.connect(self.database) as db:
             db.executescript("""BEGIN IMMEDIATE;
@@ -71,8 +74,10 @@ class TokenContractSpecRegistry:
             CREATE TRIGGER IF NOT EXISTS token_contract_specs_no_delete
             BEFORE DELETE ON token_contract_specs BEGIN SELECT RAISE(ABORT,'contract specifications are immutable'); END;
             """)
-    def _owner(self,token: str)->str:
-        try: identity=self.owner_sessions.verify(token)
+    def _owner(self,token: str,*,_connection:sqlite3.Connection)->str:
+        if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
+            raise PermissionError("Owner authorization requires the active contract-spec transaction")
+        try: identity=self.owner_sessions.verify(token,_connection=_connection)
         except Exception as exc: raise PermissionError("Valid FGT Owner session required") from exc
         if getattr(identity,"owner_id",None)!=self.owner_id:
             raise PermissionError("Constitutional FGT Owner authorization required")
@@ -84,7 +89,6 @@ class TokenContractSpecRegistry:
                     emergency_controls: str,recovery_model: str,threats: list[str],
                     invariants: list[str],source_spec_sha256: str,
                     invariant_test_plan_sha256: str)->dict[str,Any]:
-        actor=self._owner(owner_session)
         if isinstance(spec_version,bool) or not isinstance(spec_version,int) or not 1<=spec_version<=10000:
             raise TokenContractSpecError("spec_version must be a positive bounded integer")
         if chain_family not in self.CHAINS or token_standard not in self.STANDARDS:
@@ -114,6 +118,7 @@ class TokenContractSpecRegistry:
         digest=hashlib.sha256(canonical.encode()).hexdigest()
         with sqlite3.connect(self.database) as db:
             db.execute("BEGIN IMMEDIATE")
+            actor=self._owner(owner_session,_connection=db)
             proposal=db.execute("SELECT status FROM token_readiness_proposals WHERE proposal_id=?",(proposal_id,)).fetchone()
             if proposal is None: raise TokenContractSpecError("Unknown token proposal")
             if proposal[0]=="NO_GO": raise TokenContractSpecError("A NO_GO proposal cannot receive a contract specification")
@@ -129,10 +134,11 @@ class TokenContractSpecRegistry:
             "signing":"DISABLED","wallets":"DISABLED","security_review":"NOT_REVIEWED"}
 
     def list_specs(self,*,owner_session: str,proposal_id: str|None=None,limit: int=50)->list[dict[str,Any]]:
-        self._owner(owner_session)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
             raise TokenContractSpecError("limit must be between 1 and 200")
         with sqlite3.connect(self.database) as db:
+            db.execute("BEGIN")
+            self._owner(owner_session,_connection=db)
             db.row_factory=sqlite3.Row
             if proposal_id is None:
                 rows=db.execute("SELECT * FROM token_contract_specs ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()
