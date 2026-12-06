@@ -34,6 +34,7 @@ from .resource_telemetry import resource_snapshot
 from .whetzy_integration_status import whetzy_integration_status
 from .clearance import RISK_MINIMUM_CLEARANCE, COMPARTMENT_MINIMUM_CLEARANCE
 from .policy import Action
+from contextlib import closing
 
 ROOT=Path(__file__).resolve().parents[2]
 UI_ROOT=ROOT/"ui"
@@ -2556,7 +2557,7 @@ class Handler(BaseHTTPRequestHandler):
             try: token=self._owner_token()
             except PermissionError:
                 self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
-            with sqlite3.connect(self.server.database) as db:
+            with closing(sqlite3.connect(self.server.database)) as db, db:
                 counts={}
                 for table,key in (("missions","missions"),("task_queue","tasks"),("runtime_runs","runtime_runs")):
                     try: counts[key]=db.execute("SELECT COUNT(*) FROM "+table).fetchone()[0]
@@ -2586,7 +2587,7 @@ class Handler(BaseHTTPRequestHandler):
                 enabled=[x for x in models if x.get("enabled") is True and x.get("available") is True]
             except (OSError,json.JSONDecodeError):
                 enabled=[]
-            with sqlite3.connect(self.server.database) as db:
+            with closing(sqlite3.connect(self.server.database)) as db, db:
                 tables={r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
                 runs=0; pending=0
                 if "runtime_runs" in tables:
@@ -2631,7 +2632,7 @@ class Handler(BaseHTTPRequestHandler):
                 "note":"Host is prepared but dormant until Owner activation. Activation does not start background workers, periodic operations, or provider calls." if attached and not ready else "Host lifecycle is READY; bounded Owner-invoked ticks are available. Worker-pool state is reported separately." if ready else "The runtime kernel is implemented, but no runtime host is attached or agent worker activated."})
             return
         if path=="/api/runtime/runs":
-            with sqlite3.connect(self.server.database) as db:
+            with closing(sqlite3.connect(self.server.database)) as db, db:
                 try:
                     rows=db.execute("SELECT run_id,task_id,agent_id,provider,model_id,status,artifact_hash,created_at FROM runtime_runs ORDER BY created_at DESC LIMIT 50").fetchall()
                 except sqlite3.OperationalError: rows=[]
@@ -2701,7 +2702,7 @@ class Handler(BaseHTTPRequestHandler):
                 "hash":e.event_hash} for e in events])
             return
         if path=="/api/agents":
-            with sqlite3.connect(self.server.database) as db:
+            with closing(sqlite3.connect(self.server.database)) as db, db:
                 try:
                     rows=db.execute("""SELECT p.agent_id,p.display_name,p.department,p.role,
                         p.runtime_version,p.profile_version,COALESCE(m.metadata_json,'{}'),
@@ -2723,7 +2724,7 @@ class Handler(BaseHTTPRequestHandler):
                 "metadata_version":r[7]} for r in rows])
             return
         if path=="/api/tasks":
-            with sqlite3.connect(self.server.database) as db:
+            with closing(sqlite3.connect(self.server.database)) as db, db:
                 try:
                     rows = db.execute("""SELECT task_id, mission_id, title, department,
                         assigned_agent_id, required_skill, status, attempt_count, max_attempts,
@@ -2739,7 +2740,7 @@ class Handler(BaseHTTPRequestHandler):
                 for r in rows])
             return
         if path=="/api/missions":
-            with sqlite3.connect(self.server.database) as db:
+            with closing(sqlite3.connect(self.server.database)) as db, db:
                 try:
                     rows=db.execute("SELECT mission_id,title,department,status,acceptance_json,owner_approval_required,approval_ref FROM missions ORDER BY updated_at DESC LIMIT 100").fetchall()
                 except sqlite3.OperationalError: rows=[]
@@ -5394,7 +5395,7 @@ def main():
         department_catalog=ROOT/"config"/"departments.json")
     httpd.research_intelligence=ResearchIntelligence(database,httpd.ledger,owner_id=owner_id)
     def agent_directory():
-        with sqlite3.connect(database) as db:
+        with closing(sqlite3.connect(database)) as db, db:
             try:
                 rows=db.execute("SELECT p.agent_id,COALESCE(m.metadata_json,'{}') FROM agent_profiles p LEFT JOIN agent_profile_metadata m ON m.agent_id=p.agent_id AND m.metadata_version=(SELECT MAX(m2.metadata_version) FROM agent_profile_metadata m2 WHERE m2.agent_id=p.agent_id)").fetchall()
             except sqlite3.OperationalError:
