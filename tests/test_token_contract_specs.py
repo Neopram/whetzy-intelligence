@@ -70,6 +70,13 @@ class TokenContractSpecRegistryTests(unittest.TestCase):
         with self.assertRaises(TokenContractSpecError):
             self.service.record_spec(owner_session=self.token,**payload)
 
+    def test_owner_revocation_is_checked_inside_spec_write_and_read(self):
+        self.sessions.revoke(self.token)
+        with self.assertRaises(PermissionError):
+            self.service.record_spec(owner_session=self.token,**self.payload())
+        with self.assertRaises(PermissionError):
+            self.service.list_specs(owner_session=self.token)
+
     def test_unauthorized_owner_is_rejected(self):
         with self.assertRaises(PermissionError):
             self.service.list_specs(owner_session="invalid")
