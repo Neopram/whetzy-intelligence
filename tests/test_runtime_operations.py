@@ -166,8 +166,10 @@ class RuntimeOperationsSupervisorTests(unittest.TestCase):
 
     def test_retention_preview_rejects_identity_only_and_revoked_sessions(self):
         now = datetime(2026, 11, 25, 12, 0, tzinfo=timezone.utc)
-        with self.assertRaises(PermissionError):
+        with self.assertRaises(TypeError):
             self.operations.retention_preview(owner_id="FGT", now=now)
+        with self.assertRaises(PermissionError):
+            self.operations.retention_preview(owner_session="", now=now)
         self.owner_sessions.revoke(self.preview_token)
         with self.assertRaises(PermissionError):
             self.operations.retention_preview(owner_session=self.preview_token, now=now)
