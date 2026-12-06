@@ -53,6 +53,8 @@ class InstitutionalMarketDataCatalog:
               BEGIN SELECT RAISE(ABORT,'AQIL datasets are immutable'); END;
             """)
     def _owner(self, token, *, _connection=None):
+        if not isinstance(_connection, sqlite3.Connection) or not _connection.in_transaction:
+            raise PermissionError("AQIL Owner authorization requires the active caller transaction")
         identity = self.owner_sessions.verify(token, _connection=_connection)
         if getattr(identity, "owner_id", None) != self.OWNER_ID:
             raise PermissionError("Constitutional FGT Owner authorization required")
