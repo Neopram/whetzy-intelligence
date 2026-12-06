@@ -9,6 +9,7 @@ class ExecutiveTelemetryProjectionTests(unittest.TestCase):
             "principal_id": "JARVIS",
             "owner_id": "FGT",
             "observed_at": "2026-12-06T00:00:00Z",
+            "freshness_seconds": 60,
             "access_token": "must-not-leak",
             "sources": {
                 "runtime": {
@@ -77,6 +78,7 @@ class ExecutiveTelemetryProjectionTests(unittest.TestCase):
             "principal_id": "JARVIS",
             "owner_id": "FGT",
             "observed_at": "now",
+            "freshness_seconds": 60,
             "sources": {
                 "workers": {
                     "source": "WorkerSupervisor.status",
@@ -95,14 +97,36 @@ class ExecutiveTelemetryProjectionTests(unittest.TestCase):
                 "principal_id": "ATTACKER", "owner_id": "FGT", "sources": {},
             })
 
+    def test_source_provenance_and_envelope_freshness_fail_closed(self):
+        projected = project_executive_telemetry({
+            "principal_id": "JARVIS",
+            "owner_id": "FGT",
+            "observed_at": "now",
+            "freshness_seconds": 60,
+            "sources": {
+                "untrusted": {"source": "EventLedger.verify_chain+ledger_events",
+                              "status": "VERIFIED", "value": {"chain_valid": True}},
+                "ledger": {"source": "forged-source", "status": "VERIFIED",
+                           "value": {"chain_valid": True}},
+            },
+        })
+        self.assertNotIn("ledger", projected["sources"])
+        self.assertEqual(projected["sources"], {})
+        with self.assertRaises(ValueError):
+            project_executive_telemetry({
+                "principal_id": "JARVIS", "owner_id": "FGT",
+                "observed_at": "now", "freshness_seconds": True, "sources": {},
+            })
+
     def test_wrong_types_and_unknown_statuses_are_not_exposed(self):
         projected = project_executive_telemetry({
             "principal_id": "JARVIS",
             "owner_id": "FGT",
             "observed_at": "now",
+            "freshness_seconds": 60,
             "sources": {
                 "ledger": {
-                    "source": "ledger",
+                    "source": "EventLedger.verify_chain+ledger_events",
                     "status": "COMPROMISED",
                     "value": {"chain_valid": "true", "event_count": True,
                               "latest_event_at": {"secret": "x"}},
