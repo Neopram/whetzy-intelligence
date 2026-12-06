@@ -12,6 +12,7 @@ from typing import Any
 from .accounting import DoubleEntryBook, AccountingError
 from .accounting_chart_templates import AccountingChartTemplateRegistry
 from .accounting_policy_registry import AccountingPolicyRegistry
+from contextlib import closing
 
 
 class AccountingControlError(ValueError): pass
@@ -57,7 +58,7 @@ class AccountingControlService:
         self.owner_sessions, self.runtime_sessions = owner_sessions, runtime_sessions
         self.accounting, self.charts, self.policies, self.owner_id = accounting, chart_templates, policy_registry, owner_id
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.executescript("""BEGIN IMMEDIATE;
             CREATE TABLE IF NOT EXISTS accounting_applied_charts(
               template_id TEXT PRIMARY KEY, policy_id TEXT NOT NULL, applied_by TEXT NOT NULL,
@@ -117,7 +118,7 @@ class AccountingControlService:
     def apply_chart(self, *, owner_session: str, template_id: str, evidence_ref: str) -> dict[str, Any]:
         evidence = _ref(evidence_ref, "Chart application evidence")
         now = _now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("PRAGMA busy_timeout=10000")
             db.execute("BEGIN IMMEDIATE")
             self._owner(owner_session,_connection=db)
@@ -182,7 +183,7 @@ class AccountingControlService:
         if debits<=0 or debits!=credits or debits>DoubleEntryBook.MAX_MINOR_UNITS:
             raise AccountingControlError("Opening balance must balance exactly in one currency")
         opening_id="ob-"+uuid.uuid4().hex;now=_now()
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             self._owner(owner_session,_connection=db)
             template=db.execute("""SELECT policy_id,accounts_json,status FROM accounting_chart_templates
@@ -226,7 +227,7 @@ class AccountingControlService:
             raise AccountingControlError("Conflicted reviewer cannot approve opening balances")
         rationale=_ref(rationale,"Review rationale",1000);evidence=_ref(evidence_ref,"Review evidence")
         conflict_ref=_ref(conflict_declaration_ref,"Conflict declaration");now=_now()
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             reviewer=self._reviewer(agent_token,_connection=db)
             row=db.execute("SELECT status,created_by,effective_date FROM accounting_opening_balances WHERE opening_id=?",(opening_id,)).fetchone()
@@ -245,7 +246,7 @@ class AccountingControlService:
     def approve_and_post_opening_balance(self, *, owner_session: str, opening_id: str,
                                          approval_evidence_ref: str) -> dict[str, Any]:
         evidence=_ref(approval_evidence_ref,"FGT approval evidence")
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.row_factory=sqlite3.Row
             db.execute("PRAGMA busy_timeout=10000")
             db.execute("BEGIN IMMEDIATE")
@@ -328,7 +329,7 @@ class AccountingControlService:
 
     def list_openings(self, *, owner_session: str, limit: int = 50) -> list[dict[str, Any]]:
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200: raise AccountingControlError("limit must be 1..200")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN")
             self._owner(owner_session,_connection=db)
             db.row_factory=sqlite3.Row
@@ -343,7 +344,7 @@ class AccountingControlService:
     def list_periods(self, *, owner_session: str, limit: int = 60) -> list[dict[str, Any]]:
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
             raise AccountingControlError("limit must be 1..200")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN")
             self._owner(owner_session,_connection=db)
             db.row_factory=sqlite3.Row
