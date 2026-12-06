@@ -232,8 +232,8 @@ class ModelEvidenceArchive:
             raise ValueError("Probe snapshot is missing its content or SHA-256 digest")
         if probe_name == "openrouter_public_catalog" and source != OpenRouterPublicCatalogProbe.ENDPOINT:
             raise ValueError("OpenRouter probe source must match the fixed public catalog endpoint")
-        if probe_name == "ollama_local" and (not isinstance(source, str)
-                or not source.startswith(LocalOllamaProbe.BASE_URL + "/")):
+        if probe_name == "ollama_local" and source != (
+                LocalOllamaProbe.BASE_URL + "/api/tags + /api/version"):
             raise ValueError("Local probe source must match the fixed Ollama loopback endpoint")
         if not isinstance(observed_at, str) or not observed_at.strip():
             raise ValueError("Probe observation timestamp is required")
@@ -283,16 +283,25 @@ class ModelEvidenceArchive:
         """Archive Owner-supplied terms/quota/benchmark/routing evidence immutably."""
         if owner_id != self.owner_id:
             raise PermissionError("Canonical Owner identity required to archive model policy evidence")
-        if evidence_type not in {"terms", "quota", "benchmark", "region", "local_host"}:
+        if not isinstance(evidence_type, str) or evidence_type not in {
+                "terms", "quota", "benchmark", "region", "local_host"}:
             raise ValueError("Unsupported model policy evidence type")
         if not isinstance(source_ref, str) or not source_ref.strip() or len(source_ref) > 2048:
             raise ValueError("A bounded evidence source reference is required")
-        parsed = urlsplit(source_ref)
+        if any(ord(char) < 33 for char in source_ref):
+            raise ValueError("Evidence source reference contains invalid whitespace")
+        try:
+            parsed = urlsplit(source_ref)
+            hostname = parsed.hostname
+            parsed_port = parsed.port
+        except ValueError as exc:
+            raise ValueError("Evidence source reference is malformed") from exc
         if evidence_type == "local_host":
-            if parsed.scheme != "local" or not parsed.netloc:
-                raise ValueError("Local host evidence must use a local:// reference")
-        elif (parsed.scheme != "https" or not parsed.hostname or parsed.username is not None
-              or parsed.password is not None or parsed.fragment):
+            if (parsed.scheme != "local" or not hostname or parsed.username is not None
+                    or parsed.password is not None or parsed.query or parsed.fragment):
+                raise ValueError("Local host evidence must use a credential-free local:// reference")
+        elif (parsed.scheme != "https" or not hostname or parsed.username is not None
+              or parsed.password is not None or parsed.query or parsed.fragment):
             raise ValueError("Remote policy evidence must use a credential-free HTTPS source")
         if not isinstance(observed_at, str) or not observed_at.strip():
             raise ValueError("Evidence observation timestamp is required")
@@ -313,8 +322,11 @@ class ModelEvidenceArchive:
         metadata = _bounded_evidence_metadata(metadata)
         if self.encryption_provider is None or not callable(getattr(self.encryption_provider, "encrypt", None)):
             raise ProbeUnavailable("Policy evidence archival requires an approved encryption provider")
-        ciphertext = self.encryption_provider.encrypt(raw)
-        if not isinstance(ciphertext, bytes) or not ciphertext:
+        try:
+            ciphertext = self.encryption_provider.encrypt(raw)
+        except Exception as exc:
+            raise ProbeUnavailable("Policy evidence encryption failed") from exc
+        if not isinstance(ciphertext, bytes) or not ciphertext or len(ciphertext) > 1024 * 1024:
             raise ProbeUnavailable("Policy evidence encryption provider returned invalid ciphertext")
         digest = hashlib.sha256(raw).hexdigest()
         evidence_id = str(uuid.uuid4())
@@ -340,7 +352,8 @@ class ModelEvidenceArchive:
 
     def verify_reference(self, *, reference: str, digest: str) -> bool:
         """Return true only when the exact digest/source is present in immutable archive."""
-        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+        if (not isinstance(reference, str) or not isinstance(digest, str)
+                or not re.fullmatch(r"[0-9a-f]{64}", digest)):
             return False
         with sqlite3.connect(self.database) as db:
             if reference == "sha256:" + digest:
@@ -356,10 +369,14 @@ class ModelEvidenceArchive:
                 return hashlib.sha256(bytes(probe[0])).hexdigest() == probe[1] == digest
             if policy and self.encryption_provider is not None:
                 try:
-                    plaintext = self.encryption_provider.decrypt(bytes(policy[0]))
+                    ciphertext = bytes(policy[0])
+                    if not ciphertext or len(ciphertext) > 1024 * 1024:
+                        return False
+                    plaintext = self.encryption_provider.decrypt(ciphertext)
                 except Exception:
                     return False
-                return hashlib.sha256(plaintext).hexdigest() == policy[1] == digest
+                return (isinstance(plaintext, bytes) and 0 < len(plaintext) <= 512 * 1024
+                        and hashlib.sha256(plaintext).hexdigest() == policy[1] == digest)
             return False
 
     def list_policy_evidence(self, *, owner_id: str, evidence_type: str | None = None,
@@ -391,6 +408,8 @@ class ModelEvidenceArchive:
     def get_policy_evidence(self, *, owner_id: str, evidence_id: str) -> dict[str, Any]:
         if owner_id != self.owner_id:
             raise PermissionError("Canonical Owner identity required to read model policy evidence")
+        if not isinstance(evidence_id, str) or not evidence_id.strip() or len(evidence_id) > 64:
+            raise ValueError("A bounded evidence ID is required")
         with sqlite3.connect(self.database, timeout=10) as db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
@@ -399,13 +418,16 @@ class ModelEvidenceArchive:
             if row is None:
                 raise KeyError(evidence_id)
             ciphertext = bytes(row["snapshot_bytes"])
+            if not ciphertext or len(ciphertext) > 1024 * 1024:
+                raise ProbeUnavailable("Archived policy evidence exceeds its integrity bounds")
             if self.encryption_provider is None:
                 raise ProbeUnavailable("Model policy evidence encryption provider is unavailable")
             try:
                 raw = self.encryption_provider.decrypt(ciphertext)
             except Exception as exc:
                 raise ProbeUnavailable("Archived model policy evidence cannot be decrypted") from exc
-            if hashlib.sha256(raw).hexdigest() != row["snapshot_sha256"]:
+            if (not isinstance(raw, bytes) or not raw or len(raw) > 512 * 1024
+                    or hashlib.sha256(raw).hexdigest() != row["snapshot_sha256"]):
                 raise ProbeUnavailable("Archived model policy evidence failed integrity verification")
             self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
                 domain="models", event_type="model.policy_evidence_read",
