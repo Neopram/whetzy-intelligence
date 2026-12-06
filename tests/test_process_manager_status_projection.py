@@ -44,6 +44,9 @@ class ProcessManagerStatusProjectionTests(unittest.TestCase):
             "service_count": -1,
         }), {"available": True})
 
+    def test_unhashable_lifecycle_state_is_omitted(self):
+        self.assertEqual(project_process_manager_status({"state": ["READY"]}), {"available": True})
+
     def test_non_mapping_adapter_result_fails_closed(self):
         with self.assertRaises(TypeError):
             project_process_manager_status(["READY", "token"])
