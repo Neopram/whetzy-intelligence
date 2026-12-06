@@ -162,9 +162,7 @@ class AQILRiskGovernance:
 
         now = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
         review_id = "aqil-risk-review-" + uuid.uuid4().hex
-        with sqlite3.connect(self.database, timeout=10) as db:
-            db.execute("PRAGMA busy_timeout=10000")
-            db.execute("BEGIN IMMEDIATE")
+        with closing(self._authorized_connection(write=True)) as db, db:
             try:
                 # Agent revocation/expiry, subject digest and review insert share one DB snapshot.
                 _, principal = self.runtime_sessions.verify(agent_token, _connection=db)
@@ -204,9 +202,7 @@ class AQILRiskGovernance:
         }
 
     def review_summary(self, *, owner_session, subject_type, subject_id):
-        with sqlite3.connect(self.database, timeout=10) as db:
-            db.execute("PRAGMA busy_timeout=10000")
-            db.execute("BEGIN")
+        with closing(self._authorized_connection(write=False)) as db, db:
             self._owner(owner_session, _connection=db)
             return self._summary_from_connection(db, subject_type, subject_id)
 
@@ -223,9 +219,7 @@ class AQILRiskGovernance:
         self._validate_digest(evidence_sha256, "evidence_sha256")
         now = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
         decision_id = "aqil-owner-risk-decision-" + uuid.uuid4().hex
-        with sqlite3.connect(self.database, timeout=10) as db:
-            db.execute("PRAGMA busy_timeout=10000")
-            db.execute("BEGIN IMMEDIATE")
+        with closing(self._authorized_connection(write=True)) as db, db:
             try:
                 self._owner(owner_session, _connection=db)
                 self._subject_digest(subject_type, subject_id, _connection=db)
@@ -268,9 +262,7 @@ class AQILRiskGovernance:
     def snapshot(self, *, owner_session, limit=100):
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 300:
             raise AQILRiskGovernanceError("limit must be between 1 and 300")
-        with sqlite3.connect(self.database, timeout=10) as db:
-            db.execute("PRAGMA busy_timeout=10000")
-            db.execute("BEGIN")
+        with closing(self._authorized_connection(write=False)) as db, db:
             self._owner(owner_session, _connection=db)
             db.row_factory = sqlite3.Row
             reviews = [dict(row) for row in db.execute(
