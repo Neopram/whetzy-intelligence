@@ -5,6 +5,7 @@ operations supervisor. No provider, agent or external side effect is activated
 by importing this module or building the runtime host.
 """
 from __future__ import annotations
+from contextlib import closing
 
 import sqlite3
 import threading
@@ -64,7 +65,7 @@ class RuntimeOperationsSupervisor:
         self._last_watchdog = None
         self._last_retention = None
         self._last_error = None
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS runtime_maintenance_state (
                 maintenance_id TEXT PRIMARY KEY, last_success_at TEXT,
@@ -86,7 +87,7 @@ class RuntimeOperationsSupervisor:
                     + ", ".join(sorted(missing)))
 
     def status(self) -> dict:
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             row = db.execute("""SELECT last_success_at,last_status,
                 last_mailbox_erased,last_artifacts_expired,last_contexts_expired FROM runtime_maintenance_state
                 WHERE maintenance_id='daily-retention'""").fetchone()
@@ -115,7 +116,7 @@ class RuntimeOperationsSupervisor:
         moment = now or datetime.now(timezone.utc)
         if moment.tzinfo is None:
             raise ValueError("Retention preview timestamp must be timezone-aware")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN")
             try:
                 identity = self.owner_sessions.verify(owner_session, _connection=db)
@@ -162,7 +163,7 @@ class RuntimeOperationsSupervisor:
                 or (self.context_registry is not None and not getattr(self.context_registry, "protection_ready", False))):
             return {"status": "BLOCKED_PROTECTION_NOT_READY",
                     "mailbox": "NOT_RUN", "artifacts": "NOT_RUN"}
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             row = db.execute("""SELECT last_success_at FROM runtime_maintenance_state
                 WHERE maintenance_id='daily-retention'""").fetchone()
         if row and row[0]:
@@ -182,7 +183,7 @@ class RuntimeOperationsSupervisor:
                 owner_sessions=self.owner_sessions, owner_session=owner_session, now=now)
                 if self.context_registry is not None else 0)
             stamp = now.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-            with sqlite3.connect(self.database, timeout=10) as db:
+            with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
                 db.execute("BEGIN IMMEDIATE")
                 db.execute("""UPDATE runtime_maintenance_state SET last_success_at=?,
                     last_status='SUCCEEDED',last_mailbox_erased=?,last_artifacts_expired=?,
