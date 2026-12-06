@@ -58,26 +58,27 @@ class FinancialOperationsWorkspace:
             policy_counts=[dict(x) for x in db.execute("SELECT status,COUNT(*) AS count FROM accounting_entity_policies GROUP BY status").fetchall()] if self._exists(db,"accounting_entity_policies") else []
             chart_counts=[dict(x) for x in db.execute("SELECT status,COUNT(*) AS count FROM accounting_chart_templates GROUP BY status").fetchall()] if self._exists(db,"accounting_chart_templates") else []
             applied_charts=db.execute("SELECT COUNT(*) FROM accounting_applied_charts").fetchone()[0] if self._exists(db,"accounting_applied_charts") else 0
-        currency_codes=sorted({x["currency"] for x in journals if x.get("currency")})
-        trial_balances={currency:self.accounting.trial_balance(currency=currency) for currency in currency_codes}
-        verification=self.accounting.verify()
-        order_summaries=[]
-        for order in orders:
-            try:
-                summary=self.revenue.order_summary(order_id=order["order_id"])
-                order_summaries.append({
-                    "order_id":order["order_id"],"currency":summary["currency"],
-                    "order_amount_minor":summary["order_amount_minor"],
-                    "settlement_recorded":summary["settlement_recorded"],
-                    "captured_or_settled_gross_minor":summary["captured_or_settled_gross_minor"],
-                    "provider_fee_minor":summary["provider_fee_minor"],
-                    "reconciled_net_minor":summary["reconciled_net_minor"],
-                    "reconciliation_status":summary["reconciliation_status"],
-                    "bank_match_state":summary["bank_match_state"],
-                    "accounting_transfer_state":summary["accounting_transfer_state"],
-                    "verified_settlement":False,"bank_verified":False})
-            except Exception:
-                order_summaries.append({"order_id":order["order_id"],"projection_state":"UNAVAILABLE_NOT_INFERRED"})
+            currency_codes=sorted({x["currency"] for x in journals if x.get("currency")})
+            trial_balances={currency:self.accounting.trial_balance(
+                currency=currency,_connection=db) for currency in currency_codes}
+            verification=self.accounting.verify(_connection=db)
+            order_summaries=[]
+            for order in orders:
+                try:
+                    summary=self.revenue.order_summary(order_id=order["order_id"],_connection=db)
+                    order_summaries.append({
+                        "order_id":order["order_id"],"currency":summary["currency"],
+                        "order_amount_minor":summary["order_amount_minor"],
+                        "settlement_recorded":summary["settlement_recorded"],
+                        "captured_or_settled_gross_minor":summary["captured_or_settled_gross_minor"],
+                        "provider_fee_minor":summary["provider_fee_minor"],
+                        "reconciled_net_minor":summary["reconciled_net_minor"],
+                        "reconciliation_status":summary["reconciliation_status"],
+                        "bank_match_state":summary["bank_match_state"],
+                        "accounting_transfer_state":summary["accounting_transfer_state"],
+                        "verified_settlement":False,"bank_verified":False})
+                except Exception:
+                    order_summaries.append({"order_id":order["order_id"],"projection_state":"UNAVAILABLE_NOT_INFERRED"})
         return {
             "read_only":True,"entity_compartment":"WI_OPERATING_ONLY",
             "accounts":accounts,"journal_entries":journals,"journal_counts":journal_counts,
