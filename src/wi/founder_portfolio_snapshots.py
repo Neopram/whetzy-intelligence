@@ -214,14 +214,14 @@ class FounderPortfolioSnapshotRegistry:
     def read_snapshot(self, *, owner_session: str, snapshot_id: str) -> dict[str, Any]:
         if not isinstance(snapshot_id, str) or not snapshot_id.startswith("founder-snapshot-"):
             raise FounderPortfolioIntakeError("Invalid snapshot identifier")
-        with closing(self._authorized_connection(write=False)) as db, db:
+        with closing(self._authorized_connection(write=True)) as db, db:
             self._owner(owner_session, _connection=db)
             row = db.execute("SELECT artifact_ref,source_sha256 FROM founder_portfolio_snapshots WHERE snapshot_id=?",
                              (snapshot_id,)).fetchone()
             if row is None:
                 raise FounderPortfolioIntakeError("Founder portfolio snapshot is unavailable")
             # Keep the authorization snapshot open through the encrypted artifact read.
-            payload = self.vault.get_owner(row[0])
+            payload = self.vault.get_owner(row[0], _connection=db)
             if payload.get("format") != "WI_FOUNDER_PORTFOLIO_SNAPSHOT_V1":
                 raise FounderPortfolioIntakeError("Snapshot artifact format is invalid")
             source_json = _canonical(payload.get("source_payload"))
