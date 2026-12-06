@@ -132,6 +132,58 @@ class RuntimeTests(unittest.TestCase):
             db.execute("INSERT INTO mission_plans VALUES(?,?,?,'DISPATCHED')",
                 ("m1", plan_json, plan_digest))
 
+    def test_session_revoked_during_policy_authorization_never_reaches_tool_adapter(self):
+        from types import SimpleNamespace
+        adapter = self.runtime.tools["echo"].adapter
+        def revoke_during_policy(_action):
+            self.sessions.revoke_session(self.worker)
+            return SimpleNamespace(allowed=True, reason="test policy allows")
+        with patch.object(self.policy, "authorize", side_effect=revoke_during_policy):
+            with self.assertRaises(RuntimeDenied):
+                self.runtime.execute_tool(session_token=self.worker, mission_id="m1",
+                    tool_name="echo", input={"x": 1}, idempotency_key="dispatch-revoke-before")
+        self.assertEqual(adapter.calls, 0)
+        with sqlite3.connect(self.db) as db:
+            status = db.execute("SELECT status FROM runtime_action_requests WHERE idempotency_key=?",
+                ("dispatch-revoke-before",)).fetchone()[0]
+            authorized = db.execute("""SELECT COUNT(*) FROM ledger_events
+                WHERE event_type='runtime.tool.action.dispatch_authorized'
+                  AND aggregate_id LIKE '%dispatch-revoke-before'""").fetchone()[0]
+        self.assertEqual(status, "FAILED")
+        self.assertEqual(authorized, 0)
+
+    def test_tool_dispatch_authorization_is_committed_before_adapter_invocation(self):
+        sessions = self.sessions
+        token = self.worker
+        database = self.db
+        class RevokingTool:
+            def __init__(self):
+                self.calls = 0
+            def execute(inner_self, *, input):
+                inner_self.calls += 1
+                with sqlite3.connect(database) as db:
+                    event = db.execute("""SELECT COUNT(*) FROM ledger_events
+                        WHERE event_type='runtime.tool.action.dispatch_authorized'
+                          AND aggregate_id LIKE '%dispatch-revoke-during-adapter'""").fetchone()[0]
+                if event != 1:
+                    raise AssertionError("Dispatch authorization must commit before adapter invocation")
+                sessions.revoke_session(token)
+                return {"ok": True, "input": input}
+        adapter = RevokingTool()
+        self.runtime.tools["echo"].adapter = adapter
+        with self.assertRaises(RuntimeDenied):
+            self.runtime.execute_tool(session_token=token, mission_id="m1",
+                tool_name="echo", input={"x": 1}, idempotency_key="dispatch-revoke-during-adapter")
+        self.assertEqual(adapter.calls, 1)
+        with sqlite3.connect(self.db) as db:
+            status = db.execute("SELECT status FROM runtime_action_requests WHERE idempotency_key=?",
+                ("dispatch-revoke-during-adapter",)).fetchone()[0]
+            authorized = db.execute("""SELECT COUNT(*) FROM ledger_events
+                WHERE event_type='runtime.tool.action.dispatch_authorized'
+                  AND aggregate_id LIKE '%dispatch-revoke-during-adapter'""").fetchone()[0]
+        self.assertEqual(status, "UNCERTAIN")
+        self.assertEqual(authorized, 1)
+
     def test_contract_bound_mission_denies_tools_outside_allowlist_before_adapter(self):
         tool = self.runtime.tools["echo"].adapter
         self._install_contract_bound_mission_plan([])
