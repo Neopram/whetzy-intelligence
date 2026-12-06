@@ -63,6 +63,32 @@ class ArtifactVaultTests(unittest.TestCase):
                 department="research", max_data_class="RESTRICTED")
 
 
+    def test_configured_runtime_authority_requires_live_session_for_agent_reads(self):
+        runtime=SessionAuthority(b"artifact-live-agent-session-secret-32bytes",
+            [AgentPrincipal("agent-a","runtime-1",("research",),("research",))],self.db)
+        vault=EncryptedArtifactVault(self.db,self.root/"live-agent-vault",self.ledger,
+            owner_id="FGT",encryption_provider=TestCipher(),owner_sessions=self.owner_sessions,
+            runtime_sessions=runtime)
+        item=vault.put({"answer":"private agent evidence"},actor_id="agent-a",
+            department="research",allowed_agents=["agent-a"],data_class="INTERNAL")
+        with self.assertRaises(ArtifactAccessDenied):
+            vault.get(item["artifact_ref"],agent_id="agent-a",department="research")
+        token=runtime.issue("agent-a")
+        original_verify=runtime.verify
+        observed=[]
+        def verify_in_transaction(value,*,_connection=None):
+            observed.append(bool(_connection and _connection.in_transaction))
+            return original_verify(value,_connection=_connection)
+        with patch.object(runtime,"verify",side_effect=verify_in_transaction):
+            value=vault.get(item["artifact_ref"],agent_id="agent-a",department="research",
+                agent_token=token)
+        self.assertEqual(value,{"answer":"private agent evidence"})
+        self.assertEqual(observed,[True])
+        runtime.revoke_session(token)
+        with self.assertRaises(ArtifactAccessDenied):
+            vault.get(item["artifact_ref"],agent_id="agent-a",department="research",
+                agent_token=token)
+
     def test_owner_grants_scoped_expiring_and_revocable_academy_review_access(self):
         owner=self.owner_sessions
         owner_token=self.owner_token
