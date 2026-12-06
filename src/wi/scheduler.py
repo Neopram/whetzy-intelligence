@@ -191,10 +191,14 @@ class TaskScheduler:
         return self.get(task_id) | {"event_id": event.event_id,
                                     "automatic_replay": False, "automatic_execution": False}
 
-    def claim_next(self, *, agent_id: str, runtime_version: str, lease_seconds: int = 60) -> dict[str, Any] | None:
-        """Atomically lease the oldest queued task assigned to the requesting agent."""
-        if not agent_id.strip():
+    def claim_next(self, *, agent_id: str, runtime_version: str,
+                   session_token: str | None = None,
+                   lease_seconds: int = 60) -> dict[str, Any] | None:
+        """Atomically authenticate the Agent and lease its next eligible task."""
+        if not isinstance(agent_id, str) or not agent_id.strip():
             raise ValueError("agent_id is required")
+        if not isinstance(runtime_version, str) or not runtime_version.strip():
+            raise ValueError("runtime_version is required")
         if isinstance(lease_seconds, bool) or not isinstance(lease_seconds, int) or not 5 <= lease_seconds <= 3600:
             raise ValueError("lease_seconds must be between 5 and 3600")
         now_dt = datetime.now(timezone.utc)
@@ -203,10 +207,15 @@ class TaskScheduler:
         lease_token = secrets.token_urlsafe(32)
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            if self.runtime_sessions is None or not isinstance(session_token, str) or not session_token:
+                raise PermissionError("A live authenticated Agent session is required before claiming a task")
+            _, principal = self.runtime_sessions.verify(session_token, _connection=db)
+            if principal.agent_id != agent_id or principal.runtime_version != runtime_version:
+                raise PermissionError("Task claim session does not match the requested Agent identity")
             candidates = db.execute("""SELECT task_id, mission_id, department, attempt_count, depends_on_json
                 FROM task_queue WHERE status='QUEUED' AND assigned_agent_id=?
                 AND (next_attempt_at IS NULL OR next_attempt_at<=?)
-                ORDER BY created_at, task_id""", (agent_id, now)).fetchall()
+                ORDER BY created_at, task_id""", (principal.agent_id, now)).fetchall()
             row = None
             for candidate in candidates:
                 dependencies=json.loads(candidate[4] or "[]")
