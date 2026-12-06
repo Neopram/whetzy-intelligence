@@ -1902,7 +1902,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(missing_policy.exception.code, 404)
 
         archive = self.server.runtime_host["model_evidence_archive"]
-        def invalid_inventory(*, owner_id, limit):
+        def invalid_inventory(**kwargs):
             raise RuntimeError("corrupt evidence metadata")
         archive.list_evidence = invalid_inventory
         with self.assertRaises(HTTPError) as unavailable:
