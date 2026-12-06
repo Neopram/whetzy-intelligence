@@ -218,6 +218,20 @@ class AcademyTests(unittest.TestCase):
             count=db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='merit.assessed' AND aggregate_id='learner'").fetchone()[0]
         self.assertEqual(count,0)
 
+
+    def test_agent_revocation_is_checked_inside_progress_read_snapshot(self):
+        original=self.academy._agent
+        revoked=False
+        def revoke_at_read_snapshot(token,*,_connection=None):
+            nonlocal revoked
+            if _connection is not None and not revoked:
+                revoked=True
+                self.sessions.revoke_session(token)
+            return original(token,_connection=_connection)
+        self.academy._agent=revoke_at_read_snapshot
+        with self.assertRaises(AcademyDenied):
+            self.academy.my_progress(agent_token=self.learner)
+
     def test_curriculum_manifest_cannot_rewrite_an_existing_version(self):
         manifest=json.loads(self.academy.curriculum_path.read_text(encoding="utf-8"))
         manifest["curricula"][0]["title"]="Tampered same-version curriculum"
