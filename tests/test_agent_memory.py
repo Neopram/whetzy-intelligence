@@ -38,9 +38,9 @@ class AgentMemoryIndexTests(unittest.TestCase):
             encryption_provider=TestCipher())
         self.artifact_vault = EncryptedArtifactVault(self.database,
             Path(self.tmp.name) / "protected-artifacts", self.ledger,
-            owner_id="FGT", encryption_provider=TestCipher())
+            owner_id="FGT", encryption_provider=TestCipher(),owner_sessions=self.owner_sessions)
         self.source_hash = hashlib.sha256(b"canonical-source").hexdigest()
-        self.contexts.publish(owner_id="FGT", context_ref="ctx:memory-a",
+        self.contexts.publish_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token, context_ref="ctx:memory-a",
             department="research", compartment="PUBLIC", data_class="INTERNAL",
             allowed_agents=["agent-a"], source_ref="event:42", source_hash=self.source_hash,
             provenance={"source_kind":"canonical_event","event_ref":"event:42"},
@@ -64,7 +64,7 @@ class AgentMemoryIndexTests(unittest.TestCase):
         ledger = EventLedger(database)
         owner = OwnerSessionAuthority(b"l" * 32, database, owner_id="FGT")
         sessions = SessionAuthority(b"s" * 32, [], database=database)
-        contexts = ContextRegistry(database, ledger, owner_id="FGT", encryption_provider=TestCipher())
+        contexts = ContextRegistry(database, ledger, owner_id="FGT", encryption_provider=TestCipher(),owner_sessions=owner)
         vault = EncryptedArtifactVault(database, Path(self.tmp.name) / "legacy-vault",
             ledger, owner_id="FGT", encryption_provider=TestCipher())
         with sqlite3.connect(database) as db:
