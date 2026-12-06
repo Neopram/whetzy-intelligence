@@ -63,6 +63,32 @@ class RuntimeSupervisorTests(unittest.TestCase):
         self.assertFalse(result["continuous_supervision"])
         self.assertEqual(self.supervisor.recent_runs(owner_session=self.owner_token)[0]["status"],"COMPLETED")
 
+    def test_owner_revocation_during_agent_call_leaves_tick_interrupted(self):
+        import sqlite3
+        calls=[]
+        def execute_then_revoke(*, session_token):
+            calls.append(session_token)
+            self.owner_sessions.revoke(self.owner_token)
+            return {"run_id":"run-revoked","task_id":"task-revoked",
+                    "status":"AWAITING_REVIEW","artifact_hash":"c"*64}
+        self.runtime.execute_one=execute_then_revoke
+        with self.assertRaises(PermissionError):
+            self.supervisor.run_once(owner_session=self.owner_token,
+                request_id="tick-owner-revoked-midflight",max_agents=3)
+        self.assertEqual(calls,["token-agent-a"])
+        with sqlite3.connect(self.database) as db:
+            row=db.execute("SELECT status,result_json FROM runtime_supervisor_runs WHERE request_id=?",
+                ("tick-owner-revoked-midflight",)).fetchone()
+            events=[x[0] for x in db.execute(
+                "SELECT event_type FROM ledger_events WHERE aggregate_id=? ORDER BY event_id",
+                ("tick-owner-revoked-midflight",))]
+        self.assertEqual(row[0],"RUNNING")
+        payload=json.loads(row[1])
+        self.assertEqual(payload["agent_in_flight"],"agent-a")
+        self.assertEqual(payload["results"],[])
+        self.assertNotIn("runtime.supervisor.agent_finished",events)
+        self.assertNotIn("runtime.supervisor.tick_completed",events)
+
     def test_owner_session_is_revalidated_inside_supervisor_write_transactions(self):
         observed=[]
         original=self.owner_sessions.verify
@@ -318,9 +344,9 @@ class RuntimeSupervisorTests(unittest.TestCase):
             status=db.execute("SELECT status FROM runtime_supervisor_runs WHERE request_id='tick-reconcile-invalid'").fetchone()[0]
         self.assertEqual(status,"RUNNING")
 
-    def test_non_owner_is_rejected(self):
+    def test_invalid_non_owner_session_is_rejected(self):
         with self.assertRaises(PermissionError):
-            self.supervisor.run_once(owner_principal={"actor_id":"agent-a","role":"AGENT"},
+            self.supervisor.run_once(owner_session="agent-session-not-owner",
                 request_id="tick-denied",max_agents=1)
         self.assertEqual(self.runtime.calls,[])
 
