@@ -36,6 +36,26 @@ class ContextRegistryTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def test_sqlite_connection_contexts_are_closed_deterministically(self):
+        import ast
+        import inspect
+
+        tree = ast.parse(inspect.getsource(ContextRegistry))
+        unclosed_contexts = []
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.With, ast.AsyncWith)):
+                for item in node.items:
+                    expression = item.context_expr
+                    if (isinstance(expression, ast.Call)
+                            and isinstance(expression.func, ast.Attribute)
+                            and isinstance(expression.func.value, ast.Name)
+                            and expression.func.value.id == "sqlite3"
+                            and expression.func.attr == "connect"):
+                        unclosed_contexts.append(node.lineno)
+        self.assertEqual(unclosed_contexts, [],
+            "ContextRegistry must wrap sqlite3 connections in closing()")
+
+
     def test_allowed_agent_receives_content_and_provenance(self):
         rows = self.registry.retrieve(agent_id="agent-a", department="research",
             compartment="PUBLIC", max_data_class="INTERNAL", context_refs=["ctx:one"])
