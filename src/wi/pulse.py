@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -28,7 +29,7 @@ class InstitutionalPulse:
         self.ledger = ledger
         self.owner_id = owner_id
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("""CREATE TABLE IF NOT EXISTS pulse_surveys(
                 survey_id TEXT PRIMARY KEY, subject_type TEXT NOT NULL, subject_id TEXT NOT NULL,
                 created_by TEXT NOT NULL, question TEXT NOT NULL, purpose TEXT NOT NULL,
@@ -59,7 +60,7 @@ class InstitutionalPulse:
                 raise ValueError("closes_at must be an ISO-8601 timestamp") from None
             if close_dt.tzinfo is None or close_dt <= datetime.now(timezone.utc):
                 raise ValueError("closes_at must be a future timezone-aware timestamp")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("INSERT INTO pulse_surveys VALUES(?,?,?,?,?,?,?,'OPEN',?,?)",
                        (survey_id, subject_type, subject_id, created_by, question,
                         purpose, audience, created_at, closes_at))
@@ -87,7 +88,7 @@ class InstitutionalPulse:
         refs = evidence_refs or []
         if any(not isinstance(ref, str) or not ref.strip() for ref in refs):
             raise ValueError("Evidence references must be non-empty strings")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             survey = db.execute("SELECT status,subject_type,closes_at FROM pulse_surveys WHERE survey_id=?",
                                 (survey_id,)).fetchone()
             if survey is None:
@@ -110,7 +111,7 @@ class InstitutionalPulse:
 
     def close_survey(self, *, survey_id: str, actor_id: str) -> dict:
         """Close a survey without deleting its negative, positive or mixed responses."""
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             row = db.execute("SELECT created_by,status FROM pulse_surveys WHERE survey_id=?",
                              (survey_id,)).fetchone()
             if row is None:
@@ -129,7 +130,7 @@ class InstitutionalPulse:
         """Return counts and mean only when sample size meets the configured threshold."""
         if isinstance(minimum_sample, bool) or not isinstance(minimum_sample, int) or minimum_sample < 1:
             raise ValueError("minimum_sample must be a positive integer")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             survey = db.execute("SELECT subject_type,subject_id,status FROM pulse_surveys WHERE survey_id=?",
                                 (survey_id,)).fetchone()
             if survey is None:
