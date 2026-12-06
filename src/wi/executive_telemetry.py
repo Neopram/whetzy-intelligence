@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 from .ledger import EventLedger
+from contextlib import closing
 
 class ExecutiveTelemetry:
     """Build bounded, source-labelled projections; never polls or mutates services."""
@@ -58,7 +59,7 @@ class ExecutiveTelemetry:
 
         # Owner identity, ledger verification and core SQLite projections share one
         # read transaction so revocation cannot race the protected database snapshot.
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN")
             owner = self._owner(owner_token, _connection=db)
