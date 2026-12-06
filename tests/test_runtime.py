@@ -85,7 +85,8 @@ class RuntimeTests(unittest.TestCase):
             def encrypt(self,value): return bytes(item ^ 0x35 for item in value)
             def decrypt(self,value): return bytes(item ^ 0x35 for item in value)
         registry=ContextRegistry(self.db,self.ledger,owner_id="owner",encryption_provider=TestCipher())
-        registry.publish(owner_id="owner",context_ref=context_ref,department="research",
+        registry.publish_authenticated(owner_sessions=self.owner_sessions,
+            owner_session=self.owner_token,context_ref=context_ref,department="research",
             compartment="RESEARCH",data_class="PUBLIC",allowed_agents=["researcher"],
             source_ref="source:runtime-context",
             source_hash=hashlib.sha256(b"runtime-context-source").hexdigest(),
