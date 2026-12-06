@@ -1,5 +1,6 @@
 """Trusted, Owner-granted reviewer authority and runtime artifact authorship provenance."""
 from __future__ import annotations
+from contextlib import closing
 
 import json
 import sqlite3
@@ -188,7 +189,7 @@ class RuntimeArtifactAuthorshipAuthority:
             raise AssetReviewUnavailable("Artifact hash is invalid")
         if artifact_ref != "sha256:" + artifact_sha256:
             raise AssetReviewUnavailable("Artifact reference and SHA-256 do not match")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             columns = {row[1] for row in db.execute("PRAGMA table_info(runtime_runs)")}
             if not {"run_id", "agent_id", "artifact_ref", "artifact_hash"} <= columns:
                 raise AssetReviewUnavailable("Runtime authorship ledger is unavailable")
