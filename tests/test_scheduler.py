@@ -224,6 +224,26 @@ class TaskSchedulerTests(unittest.TestCase):
             self.assertEqual(db.execute("SELECT COUNT(*) FROM task_submissions WHERE task_id='t1'").fetchone()[0],0)
         self.ledger.append_in_transaction = original
 
+
+    def test_submit_for_review_requires_live_agent_session_inside_write_transaction(self):
+        claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1")
+        original=self.scheduler.runtime_sessions.verify
+        transaction_states=[]
+        def revoked_verify(token,*,_connection=None):
+            transaction_states.append(bool(_connection and _connection.in_transaction))
+            if token=="agent-session":
+                raise PermissionError("Agent session revoked before submission")
+            return original(token,_connection=_connection)
+        self.scheduler.runtime_sessions.verify=revoked_verify
+        with self.assertRaisesRegex(PermissionError,"revoked before submission"):
+            self.scheduler.submit_for_review(session_token="agent-session",task_id="t1",
+                agent_id="agent-a",runtime_version="model:v1",lease_token=claim["lease_token"],
+                artifact_ref="artifact:revoked",artifact_hash="f"*64,evidence_refs=["evidence:revoked"])
+        self.assertEqual(transaction_states,[True])
+        self.assertEqual(self.scheduler.get("t1")["status"],"RUNNING")
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM task_submissions WHERE task_id='t1'").fetchone()[0],0)
+
     def test_review_submission_rolls_back_both_records_when_audit_fails(self):
         claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
         self.scheduler.submit_for_review(session_token="agent-session",task_id="t1",agent_id="agent-a",runtime_version="model:v1",
