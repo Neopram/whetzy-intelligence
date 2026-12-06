@@ -4551,14 +4551,14 @@ class Handler(BaseHTTPRequestHandler):
                 if request_path=="/api/owner/runtime/start":
                     if payload:
                         raise ValueError("Runtime start accepts an empty JSON object")
-                    result=lifecycle.start()
+                    result=_project_runtime_lifecycle_status(lifecycle.start())
                     self._json({"operation":"START","status":result,"workers_started":False,
                         "operations_started":False,"providers_called":False}); return
                 allowed={"timeout_seconds"}
                 if not set(payload).issubset(allowed):
                     raise ValueError("Runtime stop accepts only timeout_seconds")
                 timeout_seconds=payload.get("timeout_seconds",30)
-                result=lifecycle.shutdown(timeout_seconds=timeout_seconds)
+                result=_project_runtime_lifecycle_status(lifecycle.shutdown(timeout_seconds=timeout_seconds))
                 if result.get("state")!="STOPPED":
                     self._send(503,json.dumps({"operation":"STOP","status":result,
                         "shutdown_complete":False}),"application/json; charset=utf-8"); return
@@ -4585,7 +4585,8 @@ class Handler(BaseHTTPRequestHandler):
                     limit=payload.get("max_tasks_per_agent",1)
                     if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=3:
                         raise ValueError("max_tasks_per_agent must be between 1 and 3")
-                    self._json({"operation":"WORKERS_START","status":worker.start(max_tasks_per_agent=limit),
+                    worker_result=_project_runtime_worker_status(worker.start(max_tasks_per_agent=limit))
+                    self._json({"operation":"WORKERS_START","status":worker_result,
                         "max_tasks_per_agent":limit,"provider_calls_possible":True,
                         "note":"Only eligible zero-cost models and configured resource budgets can be selected by AgentRuntime."}); return
                 if request_path=="/api/owner/runtime/workers/stop":
@@ -4599,7 +4600,7 @@ class Handler(BaseHTTPRequestHandler):
                         self._send(503,"Worker supervisor is not attached","text/plain; charset=utf-8"); return
                     worker.stop()
                     stopped=worker.wait_stopped(timeout_seconds=timeout)
-                    status=worker.status()
+                    status=_project_runtime_worker_status(worker.status())
                     if not stopped:
                         self._send(503,json.dumps({"operation":"WORKERS_STOP","status":status,
                             "shutdown_complete":False}),"application/json; charset=utf-8"); return
@@ -4612,8 +4613,9 @@ class Handler(BaseHTTPRequestHandler):
                         self._send(503,"Mailbox processing prerequisites are not ready","text/plain; charset=utf-8"); return
                     if mailbox_processing not in getattr(lifecycle,"managed_services",[]):
                         lifecycle.attach_managed_service(mailbox_processing)
+                    mailbox_result=_project_runtime_mailbox_status(mailbox_processing.start())
                     self._json({"operation":"MAILBOX_PROCESSING_START",
-                        "status":mailbox_processing.start(),
+                        "status":mailbox_result,
                         "max_messages_per_cycle":mailbox_processing.max_messages_per_cycle,
                         "note":"Starts bounded internal agent message processing. Model calls may occur under the configured AgentRuntime policy."}); return
                 if request_path=="/api/owner/runtime/mailbox/stop":
@@ -4626,7 +4628,7 @@ class Handler(BaseHTTPRequestHandler):
                         self._send(503,"Mailbox processing supervisor is not attached","text/plain; charset=utf-8"); return
                     mailbox_processing.stop()
                     stopped=mailbox_processing.wait_stopped(timeout_seconds=timeout)
-                    status=mailbox_processing.status()
+                    status=_project_runtime_mailbox_status(mailbox_processing.status())
                     if not stopped:
                         self._send(503,json.dumps({"operation":"MAILBOX_PROCESSING_STOP",
                             "status":status,"shutdown_complete":False}),"application/json; charset=utf-8"); return
@@ -4640,7 +4642,8 @@ class Handler(BaseHTTPRequestHandler):
                         raise ValueError("Operations start accepts an empty JSON object")
                     if operations not in getattr(lifecycle,"managed_services",[]):
                         lifecycle.attach_managed_service(operations)
-                    self._json({"operation":"OPERATIONS_START","status":operations.start(),
+                    operations_result=_project_runtime_operations_status(operations.start())
+                    self._json({"operation":"OPERATIONS_START","status":operations_result,
                         "automatic_provider_calls":False,"note":"Starts watchdog, schedule polling and bounded retention maintenance."}); return
                 if set(payload)-{"timeout_seconds"}:
                     raise ValueError("Operations stop accepts only timeout_seconds")
@@ -4649,7 +4652,7 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("timeout_seconds must be between 0 and 300")
                 operations.stop()
                 stopped=operations.wait_stopped(timeout_seconds=timeout)
-                status=operations.status()
+                status=_project_runtime_operations_status(operations.status())
                 if not stopped:
                     self._send(503,json.dumps({"operation":"OPERATIONS_STOP","status":status,
                         "shutdown_complete":False}),"application/json; charset=utf-8"); return
