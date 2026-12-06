@@ -118,7 +118,7 @@ class OwnerSessionAuthority:
                    "nonce": nonce, "aud": "wi-owner"}
         raw = canonical_json(payload).encode("utf-8")
         signature = hmac.new(self._secret, raw, hashlib.sha256).hexdigest()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             self._assert_key_current(db)
             db.execute("""INSERT INTO owner_sessions
@@ -147,7 +147,7 @@ class OwnerSessionAuthority:
                     or expires - issued > self.ttl_seconds):
                 raise ValueError("invalid claims")
             if _connection is None:
-                with sqlite3.connect(self.database, timeout=10) as db:
+                with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
                     self._assert_key_current(db)
                     row = db.execute("""SELECT owner_id,issued_at,expires_at,revoked_at
                         FROM owner_sessions WHERE nonce=?""", (nonce,)).fetchone()
@@ -173,7 +173,7 @@ class OwnerSessionAuthority:
             raise OwnerAuthenticationError("Owner session is already revoked")
 
     def revoke_all(self) -> int:
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             self._assert_key_current(db)
             return db.execute("""UPDATE owner_sessions SET revoked_at=?
@@ -183,7 +183,7 @@ class OwnerSessionAuthority:
         if not isinstance(new_secret, bytes) or len(new_secret) < 32:
             raise ValueError("Owner signing secret must contain at least 32 bytes")
         fingerprint = hashlib.sha256(new_secret).hexdigest()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             self._assert_key_current(db)
             revoked = db.execute("""UPDATE owner_sessions SET revoked_at=?
