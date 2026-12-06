@@ -117,6 +117,68 @@ class LocalOllamaProbe(_FixedReadOnlyProbe):
                 "model_generation_invoked": False, "candidate_enablement_allowed": False}
 
 
+_PROBE_METADATA_FIELDS = {
+    "provider", "public_catalog_entries", "public_zero_price_candidates",
+    "account_quota_verified", "terms_verified", "benchmark_verified",
+    "candidate_enablement_allowed", "version", "installed_models",
+    "local_host_verified", "model_generation_invoked", "read_only",
+    "prompt_sent", "credentials_sent",
+}
+_SENSITIVE_METADATA_KEY = re.compile(
+    r"(?:secret|token|password|credential|authorization|cookie|private.?key|api.?key|"
+    r"session|bearer|access.?key|client.?secret)", re.IGNORECASE
+)
+
+
+def _bounded_evidence_metadata(value: Any) -> dict[str, Any]:
+    """Validate metadata as a small JSON tree and reject credential-shaped fields."""
+    if value is None:
+        return {}
+    if not isinstance(value, dict) or len(value) > 64:
+        raise ValueError("Evidence metadata must be a bounded object")
+    budget = [256]
+
+    def visit(item: Any, depth: int) -> Any:
+        budget[0] -= 1
+        if budget[0] < 0 or depth > 4:
+            raise ValueError("Evidence metadata exceeds its structural limits")
+        if item is None or isinstance(item, (bool, int)):
+            return item
+        if isinstance(item, float):
+            import math
+            if not math.isfinite(item):
+                raise ValueError("Evidence metadata numbers must be finite")
+            return item
+        if isinstance(item, str):
+            if len(item) > 1024 or any(ord(char) < 32 for char in item):
+                raise ValueError("Evidence metadata text is invalid or too long")
+            return item
+        if isinstance(item, list):
+            if len(item) > 32:
+                raise ValueError("Evidence metadata list is too large")
+            return [visit(child, depth + 1) for child in item]
+        if isinstance(item, dict):
+            if len(item) > 32:
+                raise ValueError("Evidence metadata object is too large")
+            projected = {}
+            for key, child in item.items():
+                if (not isinstance(key, str) or not key or len(key) > 64
+                        or any(ord(char) < 32 for char in key)
+                        or _SENSITIVE_METADATA_KEY.search(key)):
+                    raise ValueError("Evidence metadata contains an unsafe field name")
+                projected[key] = visit(child, depth + 1)
+            return projected
+        raise ValueError("Evidence metadata must contain only JSON values")
+
+    return visit(value, 0)
+
+
+def _probe_metadata(result: dict[str, Any]) -> dict[str, Any]:
+    return _bounded_evidence_metadata({
+        key: result[key] for key in _PROBE_METADATA_FIELDS if key in result
+    })
+
+
 class ModelEvidenceArchive:
     """Append-only archive for raw, content-addressed public/local probe snapshots."""
 
@@ -190,8 +252,7 @@ class ModelEvidenceArchive:
         actual = hashlib.sha256(raw).hexdigest()
         if actual != digest:
             raise ValueError("Probe snapshot digest does not match archived bytes")
-        metadata = {key: value for key, value in result.items()
-                    if key != "snapshot_content_b64"}
+        metadata = _probe_metadata(result)
         evidence_id = str(uuid.uuid4())
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
@@ -249,8 +310,7 @@ class ModelEvidenceArchive:
             raise ValueError("Evidence snapshot base64 is invalid") from None
         if not raw or len(raw) > 512 * 1024:
             raise ValueError("Evidence snapshot must be between 1 byte and 512 KiB")
-        if metadata is not None and (not isinstance(metadata, dict) or len(metadata) > 64):
-            raise ValueError("Evidence metadata must be a bounded object")
+        metadata = _bounded_evidence_metadata(metadata)
         if self.encryption_provider is None or not callable(getattr(self.encryption_provider, "encrypt", None)):
             raise ProbeUnavailable("Policy evidence archival requires an approved encryption provider")
         ciphertext = self.encryption_provider.encrypt(raw)
@@ -322,7 +382,11 @@ class ModelEvidenceArchive:
                     snapshot_sha256,length(snapshot_bytes) AS snapshot_bytes,metadata_json,created_at
                     FROM model_policy_evidence WHERE evidence_type=? ORDER BY created_at DESC LIMIT ?""",
                     (evidence_type, limit)).fetchall()
-        return [{**dict(row), "metadata": json.loads(row["metadata_json"])} for row in rows]
+        try:
+            return [{**dict(row), "metadata": _bounded_evidence_metadata(
+                json.loads(row["metadata_json"]))} for row in rows]
+        except (TypeError, ValueError, json.JSONDecodeError) as exc:
+            raise ProbeUnavailable("Archived policy evidence metadata is invalid") from exc
 
     def get_policy_evidence(self, *, owner_id: str, evidence_id: str) -> dict[str, Any]:
         if owner_id != self.owner_id:
@@ -348,11 +412,15 @@ class ModelEvidenceArchive:
                 aggregate_id=evidence_id, correlation_id=evidence_id,
                 payload={"evidence_type": row["evidence_type"],
                          "snapshot_sha256": row["snapshot_sha256"]})
+            try:
+                metadata = _bounded_evidence_metadata(json.loads(row["metadata_json"]))
+            except (TypeError, ValueError, json.JSONDecodeError) as exc:
+                raise ProbeUnavailable("Archived policy evidence metadata is invalid") from exc
             return {"evidence_id": row["evidence_id"], "evidence_type": row["evidence_type"],
                     "source_ref": row["source_ref"], "observed_at": row["observed_at"],
                     "snapshot_sha256": row["snapshot_sha256"],
                     "snapshot_content_b64": base64.b64encode(raw).decode("ascii"),
-                    "metadata": json.loads(row["metadata_json"])}
+                    "metadata": metadata}
 
     def list_evidence(self, *, owner_id: str, limit: int = 100) -> list[dict[str, Any]]:
         if owner_id != self.owner_id:
@@ -364,7 +432,16 @@ class ModelEvidenceArchive:
             rows = db.execute("""SELECT evidence_id,probe_name,source,observed_at,
                 snapshot_sha256,length(snapshot_bytes) AS snapshot_bytes,metadata_json,created_at
                 FROM model_probe_evidence ORDER BY created_at DESC LIMIT ?""", (limit,)).fetchall()
-        return [dict(row) for row in rows]
+        projected = []
+        for row in rows:
+            item = dict(row)
+            try:
+                metadata = json.loads(item.pop("metadata_json"))
+                item["metadata"] = _probe_metadata(metadata)
+            except (TypeError, ValueError, json.JSONDecodeError) as exc:
+                raise ProbeUnavailable("Archived model evidence metadata is invalid") from exc
+            projected.append(item)
+        return projected
 
     def get_snapshot(self, *, owner_id: str, evidence_id: str) -> dict[str, Any]:
         if owner_id != self.owner_id:
@@ -380,15 +457,21 @@ class ModelEvidenceArchive:
             if row is None:
                 raise KeyError(evidence_id)
             raw = bytes(row["snapshot_bytes"])
+            if not raw or len(raw) > 512 * 1024:
+                raise ProbeUnavailable("Archived model evidence exceeds its integrity bounds")
             if hashlib.sha256(raw).hexdigest() != row["snapshot_sha256"]:
                 raise ProbeUnavailable("Archived model evidence failed its integrity check")
             self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
                 domain="models", event_type="model.probe_snapshot_read",
                 aggregate_id=evidence_id, correlation_id=evidence_id,
                 payload={"snapshot_sha256": row["snapshot_sha256"]})
+            try:
+                metadata = _probe_metadata(json.loads(row["metadata_json"]))
+            except (TypeError, ValueError, json.JSONDecodeError) as exc:
+                raise ProbeUnavailable("Archived model evidence metadata is invalid") from exc
             return {"evidence_id": row["evidence_id"], "probe_name": row["probe_name"],
                     "source": row["source"], "observed_at": row["observed_at"],
                     "snapshot_sha256": row["snapshot_sha256"],
                     "snapshot_content_b64": base64.b64encode(raw).decode("ascii"),
-                    "metadata": json.loads(row["metadata_json"])}
+                    "metadata": metadata}
 
