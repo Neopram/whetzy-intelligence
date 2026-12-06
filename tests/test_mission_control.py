@@ -2382,6 +2382,45 @@ class MissionControlHttpTests(unittest.TestCase):
             self.request("/api/agent/business-studio/reviews/decision",method="POST")
         self.assertEqual(agent_required.exception.code,401)
 
+    def test_sensitive_get_route_inventory_rejects_unauthenticated_callers(self):
+        protected_paths = (
+            "/api/knowledge/summary",
+            "/api/whetzy/integration-status",
+            "/api/whetzy/summary",
+            "/api/whetzy/proposals",
+            "/api/institution/roadmap",
+            "/api/institution/departments",
+            "/api/operations/plans",
+            "/api/ventures",
+            "/api/research/summary",
+            "/api/research/providers/status",
+            "/api/providers/status",
+            "/api/academy/competency-audit",
+            "/api/wallet/readiness",
+            "/api/learning/summary",
+            "/api/coordination/summary",
+            "/api/runtime/resources",
+            "/api/runtime/status",
+            "/api/runtime/runs",
+            "/api/office-layout",
+            "/api/presence",
+            "/api/events",
+            "/api/agents",
+            "/api/tasks",
+            "/api/missions",
+            "/api/owner/runtime/clearance",
+            "/api/owner/runtime/supervisor/runs",
+            "/api/owner/models/evidence",
+            "/api/owner/models/policy-evidence",
+            "/api/owner/executive/telemetry",
+            "/api/owner/jarvis/authority",
+        )
+        for path in protected_paths:
+            with self.subTest(path=path):
+                with self.assertRaises(HTTPError) as raised:
+                    self.request(path)
+                self.assertEqual(raised.exception.code, 401)
+
     def test_owner_service_status_endpoint_is_read_only_and_authenticated(self):
         manager=self.server.runtime_host["process_manager"]
         with self.assertRaises(HTTPError) as unauthenticated:
