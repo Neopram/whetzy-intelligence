@@ -28,7 +28,8 @@ class AcademyTests(unittest.TestCase):
         self.learner=self.sessions.issue("learner");self.assessor=self.sessions.issue("assessor")
         self.mentor=self.sessions.issue("mentor")
         self.vault=EncryptedArtifactVault(self.db,Path(self.tmp.name)/"vault",self.ledger,
-            owner_id="FGT",encryption_provider=Cipher())
+            owner_id="FGT",encryption_provider=Cipher(),owner_sessions=self.owner,
+            runtime_sessions=self.sessions)
         self.knowledge=KnowledgeRegistry(self.db,self.ledger);self.career=CareerService(self.ledger)
         self.merit=MeritEngine(self.ledger);self.succession=SuccessionRegistry(self.db,self.ledger,owner_id="FGT")
         self.academy=AcademyService(self.db,ledger=self.ledger,owner_sessions=self.owner,
@@ -37,7 +38,8 @@ class AcademyTests(unittest.TestCase):
 
     def tearDown(self):self.tmp.cleanup()
 
-    def evidence(self,prefix="ev",learner="learner",assessor="assessor",department="core",count=3):
+    def evidence(self,prefix="ev",learner="learner",assessor="assessor",department="core",count=3,
+                 delegated=False):
         with sqlite3.connect(self.db) as db:
             db.execute("CREATE TABLE IF NOT EXISTS missions(mission_id TEXT PRIMARY KEY,department TEXT NOT NULL)")
             db.execute("""CREATE TABLE IF NOT EXISTS task_queue(task_id TEXT PRIMARY KEY,mission_id TEXT NOT NULL,
@@ -69,6 +71,24 @@ class AcademyTests(unittest.TestCase):
             skill_id="evidence-synthesis",rubric_scores={d:score for d in ("accuracy","provenance","reasoning","policy","handoff")},
             evidence_refs=refs)
 
+
+    def test_delegated_assessment_reads_require_live_assessor_and_owner_grants(self):
+        self.academy.enroll(agent_token=self.learner,enrollment_id="delegated-enroll",
+            curriculum_id="WI-FOUNDATIONS",version=1)
+        assessment_id="delegated-assessment"
+        refs=self.evidence(prefix=assessment_id,delegated=True)
+        for ref in [item[8:] for item in refs if item.startswith("artifact:")]:
+            self.vault.grant_review_access(owner_token=self.owner_token,
+                artifact_ref=ref,learner_id="learner",assessor_id="assessor",
+                department="core",review_case_id=assessment_id,
+                reason_ref="owner-review:delegated-assessment")
+        result=self.academy.record_assessment(assessor_token=self.assessor,
+            assessment_id=assessment_id,enrollment_id="delegated-enroll",
+            skill_id="evidence-synthesis",
+            rubric_scores={d:.92 for d in ("accuracy","provenance","reasoning","policy","handoff")},
+            evidence_refs=refs)
+        self.assertEqual(result["state"],"PASSED")
+        self.assertEqual(result["verified_evidence_count"],3)
 
     def test_owner_revocation_inside_certificate_issue_transaction_blocks_commit(self):
         self.enroll_and_assess()
