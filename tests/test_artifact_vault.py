@@ -175,6 +175,32 @@ class ArtifactVaultTests(unittest.TestCase):
         with self.assertRaises(ArtifactAccessDenied):
             self.vault.get(item["artifact_ref"],agent_id="FGT",department="research",owner_id="FGT")
 
+    def test_owner_read_accepts_only_explicitly_attached_external_authority(self):
+        personal_db = self.root / "personal-owner-read.sqlite3"
+        operating_db = self.root / "operating-owner-read.sqlite3"
+        personal_ledger = EventLedger(personal_db)
+        authority = OwnerSessionAuthority(
+            b"separate-operating-owner-secret-32bytes", operating_db, owner_id="FGT")
+        token = authority.issue()
+        personal_vault = EncryptedArtifactVault(personal_db, self.root / "personal-vault",
+            personal_ledger, owner_id="FGT", encryption_provider=TestCipher())
+        item = personal_vault.put({"private":"portfolio"}, actor_id="FGT",
+            department="FOUNDER_PERSONAL", allowed_agents=["FGT"], data_class="RESTRICTED")
+        with sqlite3.connect(personal_db, timeout=10) as unattached:
+            unattached.row_factory = sqlite3.Row
+            unattached.execute("BEGIN IMMEDIATE")
+            with self.assertRaises(ArtifactAccessDenied):
+                personal_vault.get_owner(item["artifact_ref"], owner_id="FGT",
+                    owner_token=token, owner_sessions=authority, _connection=unattached)
+        with sqlite3.connect(personal_db, timeout=10) as attached:
+            attached.row_factory = sqlite3.Row
+            attached.execute("ATTACH DATABASE ? AS wi_owner_auth", (str(operating_db),))
+            attached.execute("BEGIN IMMEDIATE")
+            result = personal_vault.get_owner(item["artifact_ref"], owner_id="FGT",
+                owner_token=token, owner_sessions=authority, _connection=attached)
+            self.assertEqual(result, {"private":"portfolio"})
+        self.assertTrue(personal_ledger.verify_chain()[0])
+
     def test_missing_encryption_provider_fails_closed(self):
         vault = EncryptedArtifactVault(self.db, self.root / "no-key",
             self.ledger, owner_id="FGT")
