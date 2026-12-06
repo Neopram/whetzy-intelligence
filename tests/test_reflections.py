@@ -40,7 +40,8 @@ class ReflectionJournalTests(unittest.TestCase):
         self.scheduler=TaskScheduler(self.database,self.ledger,self.missions,owner_id="FGT")
         self.scheduler.runtime_sessions=self.sessions
         self.vault=EncryptedArtifactVault(self.database,Path(self.tmp.name)/"vault",
-            self.ledger,owner_id="FGT",encryption_provider=TestCipher(),owner_sessions=self.owner_sessions)
+            self.ledger,owner_id="FGT",encryption_provider=TestCipher(),
+            owner_sessions=self.owner_sessions,runtime_sessions=self.sessions)
         self.journal=ReflectionJournal(self.database,missions=self.missions,
             artifact_vault=self.vault,runtime_sessions=self.sessions,
             owner_sessions=self.owner_sessions,ledger=self.ledger,
