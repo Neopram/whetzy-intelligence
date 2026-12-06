@@ -3,9 +3,11 @@ import unittest
 from pathlib import Path
 
 import sqlite3
+import hashlib
+import json
 
 from wi.evolution_evaluator import EvaluationDenied, EvaluationSandboxUnavailable, EvolutionEvaluator
-from wi.ledger import EventLedger
+from wi.ledger import EventLedger, canonical_json
 from wi.owner_auth import OwnerSessionAuthority
 
 
@@ -97,6 +99,38 @@ class EvolutionEvaluatorTests(unittest.TestCase):
             owner_sessions=self.owner,ledger=self.ledger)
         self.assertEqual(evaluator.list(owner_token=self.token),[])
         self.assertEqual(observed,[True])
+
+
+    def test_evaluation_digests_exclude_unapproved_adapter_attestation_fields(self):
+        public_attestation={"network_access":False,"filesystem_scope":"temporary_scratch",
+            "process_limit":1,"memory_limit_mb":256,"cpu_seconds":5,"wall_seconds":20,
+            "isolation_provider":"wasmtime","deterministic":True}
+        class SecretBearingVerifiedSandbox:
+            def preflight(self,limits):
+                return public_attestation|{"stage":"preflight","access_token":"AXIOM_SECRET_TOKEN",
+                    "environment":{"SECRET":"AXIOM_SECRET_ENV"},"internal_object":{"private":True}}
+            def run_candidate(self,**kwargs):
+                return {"passed":True,"tests_run":3,"tests_failed":0,
+                    "attestation":public_attestation|{"stage":"run","access_token":"AXIOM_SECRET_TOKEN",
+                        "environment":{"SECRET":"AXIOM_SECRET_ENV"},"internal_object":{"private":True}},
+                    "result_ref":"adapter-secret-bearing-freeform-value"}
+            def verify_attestation(self,attestation):
+                return attestation.get("stage") in {"preflight","run"}
+        evaluator=EvolutionEvaluator(self.database,candidate_registry=CandidateStub(),
+            owner_sessions=self.owner,ledger=self.ledger,sandbox_adapter=SecretBearingVerifiedSandbox())
+        result=evaluator.evaluate(owner_token=self.token,evaluation_id="eval-public-digest",
+            candidate_id="candidate-1")
+        self.assertEqual(result["state"],"VERIFIED_PASS")
+        expected_attestation_digest=hashlib.sha256(canonical_json(public_attestation).encode()).hexdigest()
+        self.assertEqual(result["attestation_digest"],expected_attestation_digest)
+        expected_result={"candidate_id":"candidate-1","suite_id":"skill-procedure-v1",
+            "state":"VERIFIED_PASS","passed":True,"tests_run":3,"tests_failed":0,
+            "attestation":public_attestation}
+        self.assertEqual(result["result_digest"],
+            hashlib.sha256(canonical_json(expected_result).encode()).hexdigest())
+        serialized=json.dumps(result,sort_keys=True)
+        for marker in ("AXIOM_SECRET_TOKEN","AXIOM_SECRET_ENV","adapter-secret-bearing-freeform-value"):
+            self.assertNotIn(marker,serialized)
 
     def test_default_evaluator_fails_closed_without_sandbox_adapter(self):
         evaluator=EvolutionEvaluator(self.database,candidate_registry=CandidateStub(),
