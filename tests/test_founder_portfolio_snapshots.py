@@ -143,7 +143,7 @@ class FounderPortfolioSnapshotTests(unittest.TestCase):
         disabled_vault = SimpleNamespace(database=str(self.personal_db),
             owner_id="FGT", protection_ready=False)
         registry = FounderPortfolioSnapshotRegistry(self.personal_db,
-            operational_database=self.operational_db, owner_sessions=OwnerSessions(),
+            operational_database=self.operational_db, owner_sessions=self.owner_sessions,
             artifact_vault=disabled_vault)
         result = registry.create_snapshot(owner_session="owner", source_payload={"x": 1},
             source_as_of="2026-11-24T12:00:00Z", currency="EUR", account_pseudonym="alias")
