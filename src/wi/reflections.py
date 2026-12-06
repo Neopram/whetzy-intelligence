@@ -58,9 +58,9 @@ class ReflectionJournal:
         except Exception as exc:
             raise ReflectionDenied("A valid runtime agent session is required") from exc
 
-    def _owner(self, token: str):
+    def _owner(self, token: str, *, _connection: sqlite3.Connection | None = None):
         try:
-            identity = self.owner_sessions.verify(token)
+            identity = self.owner_sessions.verify(token, _connection=_connection)
         except Exception as exc:
             raise ReflectionDenied("A valid FGT Owner session is required") from exc
         if identity.owner_id != "FGT":
@@ -192,16 +192,19 @@ class ReflectionJournal:
         return {"reflection_id":reflection_id,"state":state,"mission_mutated":False}
 
     def get(self, *, owner_token: str, reflection_id: str) -> dict[str, Any]:
-        self._owner(owner_token)
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
             db.row_factory=sqlite3.Row
+            db.execute("BEGIN")
+            identity=self._owner(owner_token,_connection=db)
             row=db.execute("SELECT * FROM agent_reflections WHERE reflection_id=?",
                 (reflection_id,)).fetchone()
             events=db.execute("""SELECT state,actor_id,actor_kind,evidence_ref,created_at
                 FROM agent_reflection_events WHERE reflection_id=? ORDER BY event_id""",
                 (reflection_id,)).fetchall()
-        if row is None:raise KeyError(reflection_id)
-        content=self.artifact_vault.get_owner(row["content_ref"])
+            if row is None:raise KeyError(reflection_id)
+            content=self.artifact_vault.get_owner(row["content_ref"],
+                owner_id=identity.owner_id,owner_token=owner_token,
+                owner_sessions=self.owner_sessions,_connection=db)
         digest=hashlib.sha256(canonical_json(content).encode("utf-8")).hexdigest()
         if digest!=row["content_hash"]:
             raise RuntimeError("Reflection content integrity verification failed")
