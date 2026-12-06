@@ -225,7 +225,7 @@ def project_supervisor_runs(value, *, allowed_agent_ids=None):
             if raw is None and key == "completed_at":
                 projected[key] = None
             elif (isinstance(raw, str) and re.fullmatch(
-                    r"\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?Z", raw)):
+                    r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z", raw)):
                 projected[key] = raw
 
         if isinstance(raw_result, dict):
