@@ -1,6 +1,7 @@
 """Fail-closed provider-neutral LLM routing, quota, fallback and workload primitives."""
 from __future__ import annotations
 import os, re, sqlite3, time, uuid
+from contextlib import closing
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -128,7 +129,7 @@ class QuotaManager:
     def __init__(self, database: str | Path, policy: QuotaPolicy):
         self.database, self.policy = str(database), policy
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("PRAGMA busy_timeout=10000")
             db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS quota_reservations(
@@ -168,7 +169,7 @@ class QuotaManager:
         ]
         emergency = task.emergency and task.urgency in self.policy.emergency_urgencies
         reservation_group, day = str(uuid.uuid4()), _day()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("PRAGMA busy_timeout=10000")
             db.execute("BEGIN IMMEDIATE")
             for scope, key, limit in scopes:
@@ -206,7 +207,7 @@ class QuotaManager:
             raise ValueError("Invalid settlement")
         if not isinstance(reservation_id, str) or not reservation_id.strip():
             raise ValueError("reservation_id is required")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("PRAGMA busy_timeout=10000")
             db.execute("BEGIN IMMEDIATE")
             changed = db.execute(
@@ -227,7 +228,7 @@ class InferenceUsageLedger:
     """Stores operational metadata only: never prompts, completions, keys or raw provider errors."""
     def __init__(self,database:str|Path):
         self.database=str(database); Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS inference_usage(
               request_id TEXT PRIMARY KEY,occurred_at TEXT,day TEXT,agent_id TEXT,department_id TEXT,
@@ -240,14 +241,14 @@ class InferenceUsageLedger:
         nums=(attempts,input_tokens,output_tokens,cost_micros,latency_ms)
         if any(isinstance(x,bool) or not isinstance(x,int) or x<0 for x in nums): raise ValueError("Usage values must be non-negative integers")
         if status not in {"SUCCEEDED","FAILED","DEFERRED"}: raise ValueError("Invalid status")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("INSERT INTO inference_usage VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
               (request_id,datetime.now(timezone.utc).isoformat(),_day(),task.agent_id,task.department_id,task.project_id,task.task_id,task.urgency,task.importance,provider_id,model_id,input_tokens,output_tokens,cost_micros,latency_ms,status,attempts,(fallback_reason or "")[:80] or None,quality_score,int(cost_is_estimate)))
     def aggregate(self,group_by:str="department_id",since_day:str|None=None)->list[dict[str,Any]]:
         allowed={"agent_id","department_id","project_id","provider_id","model_id","urgency","importance","day","status"}
         if group_by not in allowed: raise ValueError("Unsupported aggregation dimension")
         where="WHERE day>=?" if since_day else ""; args=(since_day,) if since_day else ()
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             rows=db.execute(f"SELECT {group_by},COUNT(*),SUM(input_tokens),SUM(output_tokens),SUM(cost_micros),SUM(latency_ms),SUM(attempts) FROM inference_usage {where} GROUP BY {group_by} ORDER BY COUNT(*) DESC",args).fetchall()
         return [{"group":r[0],"requests":r[1],"input_tokens":r[2] or 0,"output_tokens":r[3] or 0,"cost_micros":r[4] or 0,"latency_ms_total":r[5] or 0,"attempts_total":r[6] or 0} for r in rows]
 
