@@ -34,6 +34,12 @@ class AcademyService:
             raise ValueError("Academy and SuccessionRegistry must share one database")
         if owner_sessions is None or runtime_sessions is None or artifact_vault is None:
             raise ValueError("Trusted Owner, runtime and encrypted artifact authorities are required")
+        if Path(owner_sessions.database).resolve()!=Path(self.database).resolve():
+            raise ValueError("Academy and OwnerSessionAuthority must share one canonical database")
+        if Path(runtime_sessions.database).resolve()!=Path(self.database).resolve():
+            raise ValueError("Academy and RuntimeSessionAuthority must share one canonical database")
+        if getattr(owner_sessions,"owner_id",None)!="FGT":
+            raise ValueError("Academy requires the canonical FGT Owner authority")
         root=Path(__file__).resolve().parents[2]
         self.curriculum_path=Path(curriculum_path) if curriculum_path else root/"config"/"academy_curriculum.json"
         self.mentorship_policy_path=Path(mentorship_policy_path) if mentorship_policy_path else root/"config"/"mentorship_policy.json"
@@ -94,8 +100,8 @@ class AcademyService:
                 db.execute(f"CREATE TRIGGER IF NOT EXISTS {table}_no_update BEFORE UPDATE ON {table} BEGIN SELECT RAISE(ABORT,'{table} is append-only'); END")
                 db.execute(f"CREATE TRIGGER IF NOT EXISTS {table}_no_delete BEFORE DELETE ON {table} BEGIN SELECT RAISE(ABORT,'{table} is append-only'); END")
 
-    def _owner(self,token:str):
-        try:identity=self.owner_sessions.verify(token)
+    def _owner(self,token:str,*,_connection:sqlite3.Connection|None=None):
+        try:identity=self.owner_sessions.verify(token,_connection=_connection)
         except Exception as exc:raise AcademyDenied("Authenticated FGT Owner session required") from exc
         if identity.owner_id!="FGT":raise AcademyDenied("Only FGT may perform this Academy action")
         return identity
@@ -587,6 +593,7 @@ class AcademyService:
             raise ValueError("Review reason reference required and bounded")
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            owner=self._owner(owner_token,_connection=db)
             row=db.execute("SELECT agent_id,department,proposed_state FROM academy_promotion_proposals WHERE proposal_id=?",
                 (proposal_id,)).fetchone()
             if row is None:raise KeyError(proposal_id)
