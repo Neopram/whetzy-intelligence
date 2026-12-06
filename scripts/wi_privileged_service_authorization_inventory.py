@@ -148,6 +148,9 @@ REQUIRED_METHODS = {
     "TokenContractSpecRegistry": {
         "record_spec", "list_specs",
     },
+    "TokenReadinessOverview": {
+        "snapshot",
+    },
 }
 
 
@@ -210,6 +213,7 @@ def inventory(root: Path) -> dict[str, Any]:
         "src/wi/token_readiness.py": "TokenReadinessRegistry",
         "src/wi/tokenomics_scenarios.py": "TokenomicsScenarioEngine",
         "src/wi/token_contract_specs.py": "TokenContractSpecRegistry",
+        "src/wi/token_readiness_overview.py": "TokenReadinessOverview",
     }
     trees: dict[str, ast.Module] = {}
     errors: list[dict[str, str]] = []
@@ -252,7 +256,7 @@ def inventory(root: Path) -> dict[str, Any]:
                               "AccountingDocumentRegistry", "CommercialOrderService", "TaxObligationRegistry", "ExternalProviderRegistry", "MarketplaceJobContracts", "MarketplaceDeliverableAssurance", "FinancialRecoveryControlPlane",
                               "FounderPortfolioSnapshotRegistry", "FounderPortfolioReconciliationRegistry", "AQILPaperPortfolio",
                               "InstitutionalMarketDataCatalog", "AQILExperimentRegistry", "AQILResearchPipeline",
-                              "TokenPaperMarketEngine", "TokenParticipationRegistry", "TokenDisclosureRegistry", "TokenReadinessReviewRegistry", "TokenReadinessRegistry", "TokenomicsScenarioEngine", "TokenContractSpecRegistry"}
+                              "TokenPaperMarketEngine", "TokenParticipationRegistry", "TokenDisclosureRegistry", "TokenReadinessReviewRegistry", "TokenReadinessRegistry", "TokenomicsScenarioEngine", "TokenContractSpecRegistry", "TokenReadinessOverview"}
             reviewer_method = (
                 (class_name == "AssetReviewService" and method_name == "submit_decision")
                 or (class_name == "AQILRiskGovernance" and method_name == "review")
