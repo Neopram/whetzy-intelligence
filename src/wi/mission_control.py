@@ -657,12 +657,22 @@ class Handler(BaseHTTPRequestHandler):
             raise
         return token
 
-    def _owner_sessions_for(self, owner_id: str):
-        """Resolve the attached OwnerSessionAuthority matching a service's configured identity."""
-        for authority in (getattr(self.server,"owner_sessions",None),
-                          getattr(self.server,"memory_owner_sessions",None)):
-            if getattr(authority,"owner_id",None)==owner_id:
-                return authority
+    def _owner_sessions_for(self, owner_id: str, owner_session: str | None = None):
+        """Resolve the authority for this Owner identity and, when supplied, this token."""
+        candidates = [authority for authority in (
+            getattr(self.server,"owner_sessions",None),
+            getattr(self.server,"memory_owner_sessions",None))
+            if getattr(authority,"owner_id",None)==owner_id]
+        if owner_session is not None:
+            for authority in candidates:
+                try:
+                    authority.verify(owner_session)
+                    return authority
+                except PermissionError:
+                    continue
+            raise PermissionError("No attached OwnerSessionAuthority accepts this session")
+        if candidates:
+            return candidates[0]
         raise PermissionError("Matching OwnerSessionAuthority is not attached")
 
     def _owner_principal(self):
@@ -961,7 +971,7 @@ class Handler(BaseHTTPRequestHandler):
             evidence_id=unquote(path[len("/api/owner/models/evidence/"):])
             try:
                 self._json(archive.get_snapshot(owner_id=principal.get("actor_id"),evidence_id=evidence_id,
-                    owner_sessions=self._owner_sessions_for(archive.owner_id),owner_session=token)); return
+                    owner_sessions=self._owner_sessions_for(archive.owner_id,owner_session=token),owner_session=token)); return
             except PermissionError:
                 self._send(401,"Invalid, revoked or non-canonical Owner session","text/plain; charset=utf-8"); return
             except KeyError:
