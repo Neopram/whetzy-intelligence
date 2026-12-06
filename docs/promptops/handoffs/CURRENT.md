@@ -661,3 +661,11 @@ Superseded status: VentureFoundry non-decision stage transitions now require tra
 - Added revocation regressions across the eight services and expanded the CI-invoked privileged authorization inventory with explicit Agent-transaction checks.
 - No issuance, minting, transfers, wallet/custody, contract compilation/deployment, exchange, public sale, fundraising, publication or investor solicitation was enabled. Paper markets remain simulation-only.
 - Exact-HEAD CI and independent review remain pending. No merge or deployment.
+
+
+## Follow-up — exact-HEAD verification and legacy token-launch exclusion
+
+- Exact HEAD `5e2f7557107209f5a293e8e6e9a8a166b7ef1ca1` passed the private Docker image build and unified WI verification on Python 3.12 and 3.13. This supersedes the earlier failing runs on `48326e173714234a20962d56f0885520d2e7c7f8`, which exposed missing `contextlib.closing` imports in AQIL registries and an outdated HTTP test call to the transaction-bound artifact digest API; both were fixed before the passing run.
+- `TokenLaunchAgent` is a legacy offline compatibility sandbox that trusts caller-supplied actor labels. It is not a production-authenticated service and is not wired into RuntimeHost or Mission Control. The privileged authorization AST inventory now fails if direct imports, symbol references or obvious dynamic references are introduced in either composition surface.
+- The exclusion guard and AXIOM-072 documentation were added after the passing run; exact-HEAD CI must be rerun before claiming that final guard is verified.
+- PR #66 remains Draft, unmerged and undeployed.
