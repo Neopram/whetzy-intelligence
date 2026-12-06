@@ -65,8 +65,10 @@ class TokenomicsScenarioEngine:
             BEFORE DELETE ON tokenomics_scenarios BEGIN SELECT RAISE(ABORT,'tokenomics scenarios are immutable'); END;
             """)
 
-    def _owner(self,token: str)->str:
-        try: identity=self.owner_sessions.verify(token)
+    def _owner(self,token: str,*,_connection:sqlite3.Connection)->str:
+        if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
+            raise PermissionError("Owner authorization requires the active tokenomics transaction")
+        try: identity=self.owner_sessions.verify(token,_connection=_connection)
         except Exception as exc: raise PermissionError("Valid FGT Owner session required") from exc
         if getattr(identity,"owner_id",None)!=self.owner_id:
             raise PermissionError("Constitutional FGT Owner authorization required")
@@ -75,7 +77,6 @@ class TokenomicsScenarioEngine:
     def create_scenario(self,*,owner_session: str,proposal_id: str,scenario_name: str,
                         max_supply: str,decimals: int,allocation_percentages: dict[str,str],
                         vesting_schedule: dict[str,dict[str,Any]])->dict[str,Any]:
-        actor=self._owner(owner_session)
         if not isinstance(scenario_name,str) or not scenario_name.strip() or len(scenario_name)>120:
             raise TokenomicsScenarioError("scenario_name is required and bounded")
         if isinstance(decimals,bool) or not isinstance(decimals,int) or not 0<=decimals<=18:
@@ -169,10 +170,11 @@ class TokenomicsScenarioEngine:
             "issuance":"DISABLED","wallets":"DISABLED"}
 
     def list_scenarios(self,*,owner_session: str,proposal_id: str | None=None,limit: int=50)->list[dict[str,Any]]:
-        self._owner(owner_session)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
             raise TokenomicsScenarioError("limit must be between 1 and 200")
         with self._connect() as db:
+            db.execute("BEGIN")
+            self._owner(owner_session,_connection=db)
             db.row_factory=sqlite3.Row
             if proposal_id is None:
                 rows=db.execute("SELECT * FROM tokenomics_scenarios ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()
