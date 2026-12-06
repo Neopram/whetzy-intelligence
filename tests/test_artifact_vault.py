@@ -157,16 +157,23 @@ class ArtifactVaultTests(unittest.TestCase):
         self.assertEqual([x[0] for x in events],["GRANTED"])
 
 
-    def test_owner_compatibility_read_requires_explicit_canonical_identity(self):
+    def test_owner_compatibility_read_requires_owner_session_and_explicit_identity(self):
         item=self.put()
         with self.assertRaises(ArtifactAccessDenied):
             self.vault.get_owner(item["artifact_ref"])
         with self.assertRaises(ArtifactAccessDenied):
             self.vault.get(item["artifact_ref"])
-        value=self.vault.get_owner(item["artifact_ref"],owner_id="FGT")
+        with self.assertRaises(ArtifactAccessDenied):
+            self.vault.get_owner(item["artifact_ref"],owner_id="FGT")
+        value=self.vault.get_owner(item["artifact_ref"],owner_id="FGT",
+            owner_token=self.owner_token)
         self.assertEqual(value,{"result":"classified evidence"})
-        value=self.vault.get(item["artifact_ref"],owner_id="FGT")
+        with self.assertRaises(ArtifactAccessDenied):
+            self.vault.get(item["artifact_ref"],owner_id="FGT")
+        value=self.vault.get(item["artifact_ref"],owner_id="FGT",owner_token=self.owner_token)
         self.assertEqual(value,{"result":"classified evidence"})
+        with self.assertRaises(ArtifactAccessDenied):
+            self.vault.get(item["artifact_ref"],agent_id="FGT",department="research",owner_id="FGT")
 
     def test_missing_encryption_provider_fails_closed(self):
         vault = EncryptedArtifactVault(self.db, self.root / "no-key",
