@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+from contextlib import closing
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -49,7 +50,7 @@ class ReleaseReadinessService:
         self.artifact_store = artifact_store
         self.governance = governance
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.executescript("""BEGIN IMMEDIATE;
                 CREATE TABLE IF NOT EXISTS owner_release_approvals(
                     approval_id TEXT PRIMARY KEY, asset_id TEXT NOT NULL, version_id TEXT NOT NULL UNIQUE,
@@ -129,7 +130,7 @@ class ReleaseReadinessService:
         approval_id = "ra-" + uuid.uuid4().hex
         approved_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
         try:
-            with sqlite3.connect(self.database) as db:
+            with closing(sqlite3.connect(self.database)) as db, db:
                 db.row_factory = sqlite3.Row
                 db.execute("BEGIN IMMEDIATE")
                 transaction_identity = self.owner_sessions.verify(owner_session, _connection=db)
