@@ -1706,6 +1706,49 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(status["worker_pool"]["supervisor"],"READY_NOT_STARTED")
         self.assertEqual(status["supervisor_mode"],"BLOCKED_UNTIL_READY")
 
+    def test_runtime_status_projects_component_telemetry_and_never_serializes_secrets(self):
+        class Lifecycle:
+            def status(self):
+                return {"state":"PREPARED_NOT_STARTED","ready":False,"active_ticks":0,
+                    "process_session_id":"must-not-leak","access_token":"must-not-leak",
+                    "checks":{"database":"OK","ledger":"OK","environment":{"SECRET":"must-not-leak"}}}
+        class WorkerPool:
+            def status(self):
+                return {"supervisor":"READY_NOT_STARTED","active_workers":0,
+                    "access_token":"must-not-leak","workers":[
+                        {"agent_id":"test-agent","status":"IDLE","completed_runs":1,
+                         "access_token":"must-not-leak"}]}
+        class Operations:
+            def status(self):
+                return {"state":"PREPARED","started":False,"last_error_code":None,
+                    "environment":{"SECRET":"must-not-leak"},
+                    "schedule_poller":{"access_token":"must-not-leak"},
+                    "retention":{"status":"NEVER_RUN","artifacts_expired":0,
+                                 "credential":"must-not-leak"}}
+        class MailboxProcessing:
+            def status(self):
+                return {"state":"PREPARED_NOT_STARTED","worker_count":1,
+                    "external_actions_enabled":False,"session_token":"must-not-leak"}
+
+        self.server.runtime_host={"lifecycle":Lifecycle(),"supervisor":object(),
+            "worker_supervisor":WorkerPool(),"operations":Operations(),
+            "mailbox_processing":MailboxProcessing(),"model_adapters":[],
+            "mailbox_workers":{}}
+        with self.request("/api/runtime/status",
+                headers={"Authorization":"Bearer "+self.owner_session}) as response:
+            payload=response.read().decode("utf-8")
+            status=json.loads(payload)
+        self.assertNotIn("must-not-leak",payload)
+        self.assertEqual(status["lifecycle"]["state"],"PREPARED_NOT_STARTED")
+        self.assertEqual(status["lifecycle"]["checks"],{"database":"OK","ledger":"OK"})
+        self.assertEqual(status["worker_pool"]["supervisor"],"READY_NOT_STARTED")
+        self.assertEqual(status["worker_pool"]["workers"][0]["agent_id"],"test-agent")
+        self.assertEqual(status["operations"]["state"],"PREPARED")
+        self.assertEqual(status["operations"]["retention"]["status"],"NEVER_RUN")
+        self.assertEqual(status["mailbox_processing"]["state"],"PREPARED_NOT_STARTED")
+        self.assertFalse(status["execution_enabled"])
+
+
     def test_knowledge_observatory_endpoints_are_owner_authenticated_read_only_and_empty_by_default(self) -> None:
         with self.request("/api/knowledge/summary", headers={"Authorization":"Bearer "+self.owner_session}) as response:
             summary = json.loads(response.read())
