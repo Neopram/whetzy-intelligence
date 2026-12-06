@@ -18,7 +18,7 @@ class InstitutionalMarketDataCatalog:
         self.owner_sessions = owner_sessions
         self.operational_database = canonical_authority_database(owner_sessions, fallback=self.database)
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.executescript("""BEGIN IMMEDIATE;
             CREATE TABLE IF NOT EXISTS aqil_data_providers(
               provider_id TEXT PRIMARY KEY, provider_name TEXT NOT NULL, domain TEXT NOT NULL,
