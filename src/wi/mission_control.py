@@ -960,7 +960,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(403,"Canonical model archive Owner principal required","text/plain; charset=utf-8"); return
             evidence_id=unquote(path[len("/api/owner/models/evidence/"):])
             try:
-                self._json(archive.get_snapshot(owner_id=principal.get("actor_id"),evidence_id=evidence_id)); return
+                self._json(archive.get_snapshot(owner_id=principal.get("actor_id"),evidence_id=evidence_id,
+                    owner_sessions=self._owner_sessions_for(archive.owner_id),owner_session=token)); return
             except KeyError:
                 self._send(404,"Model evidence not found","text/plain; charset=utf-8"); return
             except ValueError as exc:
@@ -2102,7 +2103,8 @@ class Handler(BaseHTTPRequestHandler):
                 if not raw_limit.isdigit(): raise ValueError("limit must be an integer")
                 limit=int(raw_limit)
                 self._json(archive.list_policy_evidence(owner_id=principal.get("actor_id"),
-                    evidence_type=evidence_type,limit=limit)); return
+                    evidence_type=evidence_type,limit=limit,
+                    owner_sessions=self._owner_sessions_for(archive.owner_id),owner_session=token)); return
             except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
             except RuntimeError:
@@ -2122,7 +2124,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(403,"Canonical model archive Owner principal required","text/plain; charset=utf-8"); return
             evidence_id=unquote(path[len("/api/owner/models/policy-evidence/"):])
             try:
-                self._json(archive.get_policy_evidence(owner_id=principal.get("actor_id"),evidence_id=evidence_id)); return
+                self._json(archive.get_policy_evidence(owner_id=principal.get("actor_id"),evidence_id=evidence_id,
+                    owner_sessions=self._owner_sessions_for(archive.owner_id),owner_session=token)); return
             except KeyError:
                 self._send(404,"Model policy evidence not found","text/plain; charset=utf-8"); return
             except ValueError as exc:
@@ -2270,7 +2273,8 @@ class Handler(BaseHTTPRequestHandler):
             if principal.get("actor_id") != getattr(archive,"owner_id",None):
                 self._send(403,"Canonical model archive Owner principal required","text/plain; charset=utf-8"); return
             try:
-                self._json(archive.list_evidence(owner_id=principal.get("actor_id"),limit=100)); return
+                self._json(archive.list_evidence(owner_id=principal.get("actor_id"),limit=100,
+                    owner_sessions=self._owner_sessions_for(archive.owner_id),owner_session=token)); return
             except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
             except RuntimeError:
@@ -4963,7 +4967,8 @@ class Handler(BaseHTTPRequestHandler):
                     result=probes[probe_name].probe()
                     projected=project_model_probe_result(probe_name,result)
                     archived=archive.record_probe(owner_id=principal.get("actor_id"),
-                        probe_name=probe_name,result=result)
+                        probe_name=probe_name,result=result,
+                        owner_sessions=self._owner_sessions_for(archive.owner_id),owner_session=token)
                     projected["archive"]=project_model_probe_archive(
                         archived,digest=projected["snapshot_sha256"])
                 except (KeyError, TypeError, ValueError, RuntimeError, sqlite3.Error):
@@ -4984,6 +4989,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not required.issubset(payload) or not set(payload).issubset(required | {"metadata"}):
                     raise ValueError("Policy evidence requires exactly the documented fields and optional metadata")
                 result=archive.record_policy_evidence(owner_id=principal.get("actor_id"),
+                    owner_sessions=self._owner_sessions_for(archive.owner_id),owner_session=token,
                     evidence_type=payload["evidence_type"],
                     source_ref=payload["source_ref"],
                     observed_at=payload["observed_at"],
