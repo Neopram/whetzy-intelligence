@@ -176,6 +176,32 @@ class EncryptedArtifactVault:
             raise ArtifactAccessDenied("Canonical vault Owner session required")
         return identity
 
+    def _verify_owner_read_session(self, owner_token: str,
+                                   owner_sessions: Any,
+                                   db: sqlite3.Connection):
+        """Verify Owner authority from the same or an explicitly attached auth database."""
+        if owner_sessions is None:
+            raise ArtifactAccessDenied("Trusted Owner session authority is required")
+        if not isinstance(owner_token, str) or not owner_token:
+            raise ArtifactAccessDenied("A live Owner session is required")
+        if not db.in_transaction:
+            raise RuntimeError("Owner artifact reads require the caller's active transaction")
+        authority_path = Path(getattr(owner_sessions, "database", "")).resolve()
+        attached_paths = {
+            Path(row[2]).resolve()
+            for row in db.execute("PRAGMA database_list").fetchall()
+            if isinstance(row[2], str) and row[2]
+        }
+        if authority_path not in attached_paths:
+            raise ArtifactAccessDenied("Owner authority database is not attached to the artifact read transaction")
+        try:
+            identity = owner_sessions.verify(owner_token, _connection=db)
+        except Exception:
+            raise ArtifactAccessDenied("Invalid, expired, revoked or unknown Owner session") from None
+        if getattr(identity, "owner_id", None) != self.owner_id:
+            raise ArtifactAccessDenied("Canonical vault Owner session required")
+        return identity
+
     def put(self, value: dict[str, Any], *, actor_id: str, department: str,
             allowed_agents: list[str], data_class: str = "INTERNAL",
             retention_days: int = 90) -> dict[str, Any]:
@@ -268,25 +294,44 @@ class EncryptedArtifactVault:
         return result["artifact_ref"], result["artifact_hash"]
 
     def get_owner(self, artifact_ref: str, *, owner_id: str | None = None,
+                  owner_token: str | None = None, owner_sessions: Any = None,
                   _connection: sqlite3.Connection | None = None) -> dict[str, Any]:
+        """Read a private Owner artifact only under a live Owner-authenticated transaction."""
         if owner_id != self.owner_id:
             raise ArtifactAccessDenied("Explicit canonical Owner identity required for artifact access")
         if not isinstance(artifact_ref, str) or not artifact_ref.startswith("sha256:"):
             raise ArtifactAccessDenied("Invalid artifact reference")
         digest = artifact_ref[7:]
-        with closing(sqlite3.connect(self.database)) as db, db:
-            row = db.execute("SELECT department FROM protected_artifacts WHERE digest=? AND enabled=1",
-                             (digest,)).fetchone()
-        if row is None:
-            raise ArtifactAccessDenied("Artifact is unavailable")
-        return self._get_authorized(artifact_ref=artifact_ref, agent_id=self.owner_id,
-                        department=row[0], max_data_class="RESTRICTED", owner_id=self.owner_id,
-                        _connection=_connection)
+        authority = owner_sessions if owner_sessions is not None else self.owner_sessions
+        if _connection is not None:
+            identity = self._verify_owner_read_session(owner_token, authority, _connection)
+            row = _connection.execute(
+                "SELECT department FROM protected_artifacts WHERE digest=? AND enabled=1",
+                (digest,)).fetchone()
+            if row is None:
+                raise ArtifactAccessDenied("Artifact is unavailable")
+            return self._get_authorized(artifact_ref=artifact_ref, agent_id=self.owner_id,
+                department=row[0], max_data_class="RESTRICTED", owner_id=self.owner_id,
+                _owner_identity=identity, _connection=_connection)
+        if authority is None or Path(getattr(authority, "database", "")).resolve() != Path(self.database).resolve():
+            raise ArtifactAccessDenied("An attached Owner transaction is required for external Owner authority")
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
+            db.row_factory = sqlite3.Row
+            db.execute("BEGIN IMMEDIATE")
+            identity = self._verify_owner_read_session(owner_token, authority, db)
+            row = db.execute(
+                "SELECT department FROM protected_artifacts WHERE digest=? AND enabled=1",
+                (digest,)).fetchone()
+            if row is None:
+                raise ArtifactAccessDenied("Artifact is unavailable")
+            return self._get_authorized(artifact_ref=artifact_ref, agent_id=self.owner_id,
+                department=row["department"], max_data_class="RESTRICTED", owner_id=self.owner_id,
+                _owner_identity=identity, _connection=db)
 
     def _get_authorized(self, *, artifact_ref: str, agent_id: str, department: str,
             max_data_class: str = "INTERNAL", owner_id: str | None = None,
             review_grant_id: str | None = None, learner_id: str | None = None,
-            review_case_id: str | None = None,
+            review_case_id: str | None = None, _owner_identity: Any = None,
             _connection: sqlite3.Connection | None = None) -> dict[str, Any]:
         if not self.protection_ready:
             raise RuntimeError("Encrypted artifact reads are disabled: no approved encryption provider is configured")
@@ -295,13 +340,21 @@ class EncryptedArtifactVault:
         digest = artifact_ref[7:]
         if len(digest) != 64 or any(ch not in "0123456789abcdef" for ch in digest):
             raise ArtifactAccessDenied("Invalid artifact reference")
-        with closing(sqlite3.connect(self.database)) as db, db:
-            db.row_factory = sqlite3.Row
-            row = db.execute("SELECT * FROM protected_artifacts WHERE digest=? AND enabled=1",
-                             (digest,)).fetchone()
+        if _connection is not None:
+            if not _connection.in_transaction:
+                raise RuntimeError("Caller-owned artifact reads require an active transaction")
+            row = _connection.execute(
+                "SELECT * FROM protected_artifacts WHERE digest=? AND enabled=1",
+                (digest,)).fetchone()
+        else:
+            with closing(sqlite3.connect(self.database)) as db, db:
+                db.row_factory = sqlite3.Row
+                row = db.execute("SELECT * FROM protected_artifacts WHERE digest=? AND enabled=1",
+                                 (digest,)).fetchone()
         if row is None or row["expires_at"] <= utc_now():
             raise ArtifactAccessDenied("Artifact is unavailable or expired")
-        owner_access = owner_id == self.owner_id and agent_id == self.owner_id
+        owner_access = (getattr(_owner_identity, "owner_id", None) == self.owner_id
+                        and agent_id == self.owner_id)
         review_access=False
         if review_grant_id is not None:
             with closing(sqlite3.connect(self.database)) as db, db:
@@ -650,14 +703,18 @@ class EncryptedArtifactVault:
 
     def get(self, artifact_ref: str, agent_id: str | None = None,
             department: str | None = None, max_data_class: str = "INTERNAL",
-            owner_id: str | None = None) -> dict[str, Any]:
-        """ACL-checked agent read, or Owner-only compatibility read when no agent is supplied."""
+            owner_id: str | None = None, owner_token: str | None = None,
+            owner_sessions: Any = None,
+            _connection: sqlite3.Connection | None = None) -> dict[str, Any]:
+        """ACL-checked Agent read, or authenticated Owner read when no Agent is supplied."""
         if agent_id is None and department is None:
-            return self.get_owner(artifact_ref,owner_id=owner_id)
+            return self.get_owner(artifact_ref, owner_id=owner_id, owner_token=owner_token,
+                owner_sessions=owner_sessions, _connection=_connection)
         if not agent_id or not department:
             raise ArtifactAccessDenied("Agent and department must be supplied together")
         return self._get_authorized(artifact_ref=artifact_ref, agent_id=agent_id,
-            department=department, max_data_class=max_data_class, owner_id=owner_id)
+            department=department, max_data_class=max_data_class, owner_id=owner_id,
+            _connection=_connection)
 
     def retention_preview(self, *, owner_token: str,
                           now: datetime | None = None, limit: int = 500) -> dict:
