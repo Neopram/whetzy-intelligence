@@ -81,6 +81,13 @@ class TokenomicsScenarioEngineTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             self.engine.list_scenarios(owner_session="invalid")
 
+    def test_owner_revocation_is_checked_inside_scenario_write_and_read(self):
+        self.sessions.revoke(self.token)
+        with self.assertRaises(PermissionError):
+            self.engine.create_scenario(owner_session=self.token,**self.payload())
+        with self.assertRaises(PermissionError):
+            self.engine.list_scenarios(owner_session=self.token)
+
     def test_scenarios_are_bounded_and_listed(self):
         created=self.engine.create_scenario(owner_session=self.token,**self.payload())
         rows=self.engine.list_scenarios(owner_session=self.token,proposal_id=self.proposal_id)
