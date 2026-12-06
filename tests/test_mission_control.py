@@ -1825,6 +1825,21 @@ class MissionControlHttpTests(unittest.TestCase):
             self.request("/api/owner/models/evidence", headers=headers)
         self.assertEqual(unavailable.exception.code, 503)
 
+    def test_model_evidence_post_contract_rejects_unknown_fields(self) -> None:
+        headers = {"Authorization": "Bearer " + self.owner_session}
+        with self.assertRaises(HTTPError) as probe:
+            self.request_json("/api/owner/models/probe",
+                {"probe": "openrouter_public_catalog", "api_key": "must-not-be-accepted"},
+                token=self.owner_session)
+        self.assertEqual(probe.exception.code, 400)
+        with self.assertRaises(HTTPError) as policy:
+            self.request_json("/api/owner/models/policy-evidence",
+                {"evidence_type": "terms", "source_ref": "https://provider.example/terms",
+                 "observed_at": "2026-11-25T00:00:00+00:00",
+                 "snapshot_content_b64": "dGVybXM=", "unexpected": "must-not-be-accepted"},
+                token=self.owner_session)
+        self.assertEqual(policy.exception.code, 400)
+
     def test_read_only_pilot_inventory_and_detail_are_owner_only(self):
         pilot=self.server.runtime_host["read_only_pilot"]
         pilot.prepare(owner_token=self.owner_session,pilot_id="pilot-http",
