@@ -219,7 +219,7 @@ class AgentRuntime:
         # The scheduler and runtime must share the same live session verifier.
         self.scheduler.runtime_sessions=self.sessions
         self.scheduler.knowledge_registry=self.knowledge_registry
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS runtime_runs(
                 run_id TEXT PRIMARY KEY,task_id TEXT NOT NULL,agent_id TEXT NOT NULL,provider TEXT NOT NULL,
@@ -652,7 +652,7 @@ class AgentRuntime:
                             "correlation_id":task["mission_id"],"payload":failure_payload},
                         additional_event_kwargs=[security_denial_event] if security_denial_event else None)
                 else:
-                    with sqlite3.connect(self.database, timeout=10) as db:
+                    with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
                         db.execute("BEGIN IMMEDIATE")
                         _, current_principal = self.sessions.verify(session_token, _connection=db)
                         if (current_principal.agent_id != principal.agent_id
@@ -946,7 +946,7 @@ class AgentRuntime:
         if (not isinstance(mission_id, str) or not mission_id.strip()
                 or not isinstance(tool_name, str) or not tool_name.strip()):
             raise RuntimeDenied("Mission/tool identity is invalid")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             tables = {row[0] for row in db.execute(
                 "SELECT name FROM sqlite_master WHERE type='table' AND name='mission_plans'")}
             if not tables:
@@ -1004,7 +1004,7 @@ class AgentRuntime:
             compartments=principal.compartments, required_compartment=definition.compartment,
             risk=definition.risk)
         if not clearance.allowed:
-            with sqlite3.connect(self.database, timeout=10) as db:
+            with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
                 db.execute("BEGIN IMMEDIATE")
                 _, transaction_principal = self.sessions.verify(session_token, _connection=db)
                 if transaction_principal.agent_id != principal.agent_id:
@@ -1029,7 +1029,7 @@ class AgentRuntime:
             raise ValueError("Exact-action approval metadata must be non-empty strings when supplied")
         request_hash=hashlib.sha256(canonical_json({"mission_id":mission_id,"tool_name":tool_name,
             "input":input,"approval_context":approval_context}).encode()).hexdigest()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             # Bind the live session check to the durable idempotency claim. A concurrent
             # revocation cannot slip between this check and request registration.
@@ -1064,7 +1064,7 @@ class AgentRuntime:
                         correlation_id=mission_id,period=time.strftime("%Y-%m-%d",time.gmtime()),
                         estimated_units=definition.budget_units)
                 except Exception:
-                    with sqlite3.connect(self.database, timeout=10) as db:
+                    with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
                         db.execute("BEGIN IMMEDIATE")
                         db.execute("DELETE FROM runtime_action_requests WHERE agent_id=? AND idempotency_key=? AND status='IN_PROGRESS'",
                             (principal.agent_id,idempotency_key))
@@ -1088,7 +1088,7 @@ class AgentRuntime:
                 if budget_request_id is not None:
                     self.resource_budgets.release_auxiliary(request_id=budget_request_id,
                         actor_id=principal.agent_id,reason_code="policy_denied")
-                with sqlite3.connect(self.database, timeout=10) as db:
+                with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
                     db.execute("BEGIN IMMEDIATE")
                     db.execute("DELETE FROM runtime_action_requests WHERE agent_id=? AND idempotency_key=? AND status='IN_PROGRESS'",
                         (principal.agent_id,idempotency_key))
@@ -1124,7 +1124,7 @@ class AgentRuntime:
             # external outcome is uncertain: do not persist a success or replay it.
             self.sessions.verify(session_token)
             result_json=canonical_json(result)
-            with sqlite3.connect(self.database, timeout=10) as db:
+            with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
                 db.execute("BEGIN IMMEDIATE")
                 _, transaction_principal = self.sessions.verify(session_token,_connection=db)
                 if (transaction_principal.agent_id != principal.agent_id
@@ -1139,7 +1139,7 @@ class AgentRuntime:
                     payload={"tool":tool_name,"result_hash":hashlib.sha256(result_json.encode("utf-8")).hexdigest()})
             return json.loads(result_json)
         except Exception:
-            with sqlite3.connect(self.database, timeout=10) as db:
+            with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
                 db.execute("BEGIN IMMEDIATE")
                 outcome_status="UNCERTAIN" if adapter_invoked else "FAILED"
                 outcome_event="runtime.tool.action.uncertain" if adapter_invoked else "runtime.tool.action.failed"
