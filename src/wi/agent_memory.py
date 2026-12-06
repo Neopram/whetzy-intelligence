@@ -185,7 +185,8 @@ class AgentMemoryIndex:
         try:
             artifact=self.artifact_vault.get_owner(
                 artifact_ref, owner_id=getattr(self.owner_sessions,"owner_id","FGT"),
-                owner_token=owner_token, _connection=_connection)
+                owner_token=owner_token, owner_sessions=self.owner_sessions,
+                _connection=_connection)
         except Exception as exc:
             raise AgentMemoryDenied("Runtime result artifact failed encrypted-vault verification") from exc
         if not isinstance(artifact,dict) or artifact.get("agent_id")!=author_agent_id or artifact.get("task_id")!=task_id:
