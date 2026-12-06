@@ -610,28 +610,39 @@ class TaskScheduler:
             "automatic_execution": False,
         }
 
-    def cancel(self, *, task_id: str, owner_id: str, reason_code: str) -> dict[str, Any]:
-        """Allow only the configured owner to cancel a queued or running task."""
+    def cancel(self, *, task_id: str, owner_id: str,
+               owner_sessions: Any, owner_session: str,
+               reason_code: str) -> dict[str, Any]:
+        """Cancel work only with a live canonical Owner session, fenced to the write transaction."""
+        if owner_sessions is None or not isinstance(owner_session, str) or not owner_session:
+            raise PermissionError("A live authenticated Owner session is required to cancel a task")
+        if Path(getattr(owner_sessions, "database", "")).resolve() != Path(self.database).resolve():
+            raise PermissionError("OwnerSessionAuthority must use the scheduler's canonical database")
         if owner_id != self.owner_id:
-            raise PermissionError("Only the owner can cancel a task")
+            raise PermissionError("Only the configured Owner can cancel a task")
         reason_code = _safe_code(reason_code, "reason_code")
-        task = self._get(task_id, include_lease_token=True)
-        if task["status"] not in {"QUEUED", "RUNNING", "AWAITING_REVIEW"}:
-            raise ValueError("Task cannot be cancelled from its current state")
         cancelled_at = utc_now()
-        def mutate(db):
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.row_factory = sqlite3.Row
+            db.execute("BEGIN IMMEDIATE")
+            identity = owner_sessions.verify(owner_session, _connection=db)
+            if identity.owner_id != self.owner_id or identity.owner_id != owner_id:
+                raise PermissionError("Authenticated session is not the configured Owner")
+            task = db.execute("SELECT * FROM task_queue WHERE task_id=?", (task_id,)).fetchone()
+            if task is None:
+                raise KeyError(task_id)
+            if task["status"] not in {"QUEUED", "RUNNING", "AWAITING_REVIEW"}:
+                raise ValueError("Task cannot be cancelled from its current state")
             changed = db.execute("""UPDATE task_queue SET status='CANCELLED', lease_owner=NULL,
                 lease_expires_at=NULL, lease_token=NULL, last_error=?, updated_at=?
                 WHERE task_id=? AND updated_at=? AND status IN ('QUEUED','RUNNING','AWAITING_REVIEW')""",
                 (reason_code, cancelled_at, task_id, task["updated_at"])).rowcount
             if changed != 1:
                 raise ValueError("Task state changed concurrently during cancellation")
-        event = self._atomic_transition(
-            event_kwargs={"actor_id":owner_id,"actor_version":"owner","domain":task["department"],
-                "event_type":"task.cancelled","aggregate_id":task_id,"correlation_id":task["mission_id"],
-                "payload":{"reason_code":reason_code}},mutate=mutate)
+            self.ledger.append_in_transaction(db, actor_id=identity.owner_id, actor_version="owner",
+                domain=task["department"], event_type="task.cancelled", aggregate_id=task_id,
+                correlation_id=task["mission_id"], payload={"reason_code": reason_code})
         return self.get(task_id) | {
-            "event_id": event.event_id,
             "automatic_replay": False,
             "automatic_execution": False,
         }
@@ -691,21 +702,24 @@ class TaskScheduler:
         # Verification is repeated under the same BEGIN IMMEDIATE transaction as the
         # queue transition, so a concurrent revoke cannot race between auth and commit.
         return self.owner_release_after_reconciliation(task_id=task_id,
-            owner_id=self.owner_id, decision=decision, evidence_refs=evidence_refs,
-            uncertain_side_effects_disposition=uncertain_side_effects_disposition,
-            _owner_sessions=owner_sessions, _owner_session=owner_session)
+            owner_id=self.owner_id, owner_sessions=owner_sessions, owner_session=owner_session,
+            decision=decision, evidence_refs=evidence_refs,
+            uncertain_side_effects_disposition=uncertain_side_effects_disposition)
 
     def owner_release_after_reconciliation(self, *, task_id: str, owner_id: str,
+                                            owner_sessions: Any, owner_session: str,
                                             decision: str, evidence_refs: list[str],
-                                            uncertain_side_effects_disposition: str | None = None,
-                                            _owner_sessions: Any = None,
-                                            _owner_session: str | None = None) -> dict[str, Any]:
+                                            uncertain_side_effects_disposition: str | None = None) -> dict[str, Any]:
         """Owner explicitly cancels or requeues a reconciliation-blocked task.
 
         Requeue is never automatic: the owner must explicitly request it, supply
         evidence, and all mission-scoped external actions must already be terminal.
         This method only changes queue state; it never invokes a model or tool.
         """
+        if owner_sessions is None or not isinstance(owner_session, str) or not owner_session:
+            raise PermissionError("A live authenticated Owner session is required for reconciliation release")
+        if Path(getattr(owner_sessions, "database", "")).resolve() != Path(self.database).resolve():
+            raise PermissionError("OwnerSessionAuthority must use the scheduler's canonical database")
         if owner_id != self.owner_id:
             raise PermissionError("Only the configured owner may release reconciliation-blocked work")
         if decision not in {"CANCEL", "REQUEUE_AFTER_RECONCILIATION"}:
@@ -721,10 +735,9 @@ class TaskScheduler:
         with sqlite3.connect(self.database, timeout=10) as db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
-            if _owner_sessions is not None:
-                identity = _owner_sessions.verify(_owner_session, _connection=db)
-                if identity.owner_id != self.owner_id:
-                    raise PermissionError("Authenticated session is not the configured Owner")
+            identity = owner_sessions.verify(owner_session, _connection=db)
+            if identity.owner_id != self.owner_id or identity.owner_id != owner_id:
+                raise PermissionError("Authenticated session is not the configured Owner")
             task = db.execute("SELECT * FROM task_queue WHERE task_id=?", (task_id,)).fetchone()
             if task is None:
                 raise KeyError(task_id)
@@ -796,7 +809,7 @@ class TaskScheduler:
             db.execute("INSERT INTO task_lease_reconciliations VALUES(?,?,?,?,?,?)",
                 (task_id, task["attempt_count"], decision, uncertain_side_effects_disposition,
                  evidence_json, now))
-            event = self.ledger.append_in_transaction(db,actor_id=owner_id,actor_version="owner",
+            event = self.ledger.append_in_transaction(db,actor_id=identity.owner_id,actor_version="owner",
                 domain=task["department"],event_type=event_type,aggregate_id=task_id,
                 correlation_id=task["mission_id"],
                 payload={"decision":decision,"evidence_refs":evidence_refs,
