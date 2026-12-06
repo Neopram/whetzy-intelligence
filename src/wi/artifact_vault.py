@@ -156,6 +156,26 @@ class EncryptedArtifactVault:
                 and callable(getattr(self.encryption_provider, "encrypt", None))
                 and callable(getattr(self.encryption_provider, "decrypt", None)))
 
+
+    def _verify_owner_admin_session(self, owner_token: str,
+                                    db: sqlite3.Connection):
+        """Verify canonical Owner authority on the active vault transaction."""
+        if self.owner_sessions is None:
+            raise ArtifactAccessDenied("Trusted Owner session authority is required")
+        if Path(getattr(self.owner_sessions, "database", "")).resolve() != Path(self.database).resolve():
+            raise ArtifactAccessDenied("OwnerSessionAuthority must use the vault's canonical database")
+        if not isinstance(owner_token, str) or not owner_token:
+            raise ArtifactAccessDenied("A live Owner session is required")
+        if not db.in_transaction:
+            raise RuntimeError("Owner authorization requires the consuming vault transaction")
+        try:
+            identity = self.owner_sessions.verify(owner_token, _connection=db)
+        except Exception:
+            raise ArtifactAccessDenied("Invalid, expired, revoked or unknown Owner session") from None
+        if getattr(identity, "owner_id", None) != self.owner_id:
+            raise ArtifactAccessDenied("Canonical vault Owner session required")
+        return identity
+
     def put(self, value: dict[str, Any], *, actor_id: str, department: str,
             allowed_agents: list[str], data_class: str = "INTERNAL",
             retention_days: int = 90) -> dict[str, Any]:
@@ -639,10 +659,9 @@ class EncryptedArtifactVault:
         return self._get_authorized(artifact_ref=artifact_ref, agent_id=agent_id,
             department=department, max_data_class=max_data_class, owner_id=owner_id)
 
-    def retention_preview(self, *, owner_id: str, now: datetime | None = None, limit: int = 500) -> dict:
-        """Owner-only dry run; legal holds are excluded and no files or metadata are changed."""
-        if owner_id != self.owner_id:
-            raise PermissionError("Only the canonical Owner may inspect artifact retention")
+    def retention_preview(self, *, owner_token: str,
+                          now: datetime | None = None, limit: int = 500) -> dict:
+        """Owner-authenticated dry run; legal holds are excluded and nothing is changed."""
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 5000:
             raise ValueError("Artifact retention preview limit must be between 1 and 5000")
         moment = now or datetime.now(timezone.utc)
@@ -650,6 +669,8 @@ class EncryptedArtifactVault:
             raise ValueError("Retention preview time must be timezone-aware")
         cutoff = moment.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
         with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
+            db.execute("BEGIN")
+            self._verify_owner_admin_session(owner_token, db)
             eligible = db.execute("""SELECT COUNT(*) FROM protected_artifacts
                 WHERE enabled=1 AND legal_hold=0 AND julianday(expires_at)<=julianday(?)""",
                 (cutoff,)).fetchone()[0]
@@ -660,9 +681,8 @@ class EncryptedArtifactVault:
                 "legal_hold_artifacts_excluded": held, "batch_limit": limit,
                 "read_only": True, "deletion_performed": False}
 
-    def retention_sweep(self, *, owner_id: str, now: datetime | None = None) -> int:
-        if owner_id != self.owner_id:
-            raise PermissionError("Only the canonical Owner may run artifact retention")
+    def retention_sweep(self, *, owner_token: str, now: datetime | None = None) -> int:
+        """Disable expired artifacts under Owner authority; recheck before deleting ciphertext."""
         now = now or datetime.now(timezone.utc)
         if now.tzinfo is None:
             raise ValueError("Retention time must be timezone-aware")
@@ -671,31 +691,38 @@ class EncryptedArtifactVault:
         with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
+            identity = self._verify_owner_admin_session(owner_token, db)
             rows = db.execute("""SELECT * FROM protected_artifacts
                 WHERE enabled=1 AND legal_hold=0 AND julianday(expires_at)<=julianday(?)""",
                 (cutoff,)).fetchall()
             for row in rows:
-                db.execute("UPDATE protected_artifacts SET enabled=0 WHERE digest=?", (row["digest"],))
-                self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
+                changed = db.execute("UPDATE protected_artifacts SET enabled=0 WHERE digest=? AND enabled=1 AND legal_hold=0",
+                                     (row["digest"],)).rowcount
+                if changed != 1:
+                    raise RuntimeError("Artifact retention state changed during its transaction")
+                self.ledger.append_in_transaction(db, actor_id=identity.owner_id, actor_version="owner-session",
                     domain=row["department"], event_type="artifact.retention.expired",
                     aggregate_id=row["digest"], correlation_id=row["digest"],
                     payload={"expires_at": row["expires_at"], "encryption_state": row["encryption_state"]})
                 expired_paths.append(self.root / row["relative_path"])
-        # Filesystem deletion occurs only after metadata and audit commit. If deletion fails,
-        # the artifact remains inaccessible because its metadata is already disabled.
-        for path in expired_paths:
-            try:
-                if path.exists():
-                    path.unlink()
-            except OSError:
-                continue
+        # The metadata/audit decision is already committed. Revalidate on a second
+        # write transaction before irreversible filesystem deletion. If revocation
+        # wins between phases, ciphertext remains inaccessible and orphan cleanup
+        # can remove it later under a fresh Owner session.
+        if expired_paths:
+            with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
+                db.execute("BEGIN IMMEDIATE")
+                self._verify_owner_admin_session(owner_token, db)
+                for path in expired_paths:
+                    try:
+                        if path.exists() and not path.is_symlink() and path.is_file():
+                            path.unlink()
+                    except OSError:
+                        continue
         return len(expired_paths)
 
-
-    def set_legal_hold(self, *, owner_id: str, artifact_ref: str,
+    def set_legal_hold(self, *, owner_token: str, artifact_ref: str,
                        held: bool, reason_code: str) -> dict[str, Any]:
-        if owner_id != self.owner_id:
-            raise PermissionError("Only the canonical Owner may change artifact legal holds")
         if not isinstance(held, bool):
             raise ValueError("held must be a boolean")
         if not isinstance(artifact_ref, str) or not artifact_ref.startswith("sha256:"):
@@ -707,108 +734,122 @@ class EncryptedArtifactVault:
             raise ValueError("A sanitized legal-hold reason code is required")
         with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            identity = self._verify_owner_admin_session(owner_token, db)
             row = db.execute("SELECT department,legal_hold FROM protected_artifacts WHERE digest=? AND enabled=1",
                              (digest,)).fetchone()
             if row is None:
                 raise KeyError(artifact_ref)
             if bool(row[1]) == held:
                 return {"artifact_ref": artifact_ref, "legal_hold": held, "idempotent": True}
-            db.execute("UPDATE protected_artifacts SET legal_hold=? WHERE digest=?",
+            db.execute("UPDATE protected_artifacts SET legal_hold=? WHERE digest=? AND enabled=1",
                        (int(held), digest))
-            self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
+            self.ledger.append_in_transaction(db, actor_id=identity.owner_id, actor_version="owner-session",
                 domain=row[0], event_type="artifact.legal_hold.changed",
                 aggregate_id=digest, correlation_id=digest,
                 payload={"legal_hold": held, "reason_code": reason_code})
         return {"artifact_ref": artifact_ref, "legal_hold": held, "idempotent": False}
 
-    def backup(self, destination: str | Path) -> dict[str, Any]:
+    def backup(self, *, owner_token: str, destination: str | Path) -> dict[str, Any]:
+        """Copy enabled ciphertext only while a live Owner session is transaction-fenced."""
         if not self.protection_ready:
             raise RuntimeError("Artifact backup is disabled until encryption is configured")
         destination = Path(destination)
+        if destination.is_symlink():
+            raise ValueError("Backup destination must not be a symlink")
         destination.mkdir(parents=True, exist_ok=True)
-        with closing(sqlite3.connect(self.database)) as db, db:
-            db.row_factory = sqlite3.Row
-            rows = db.execute("SELECT * FROM protected_artifacts WHERE enabled=1 ORDER BY digest").fetchall()
-        manifest_rows = []
-        for row in rows:
-            source = _artifact_file_path(self.root, row["relative_path"], row["digest"])
-            if not source.is_file():
-                raise FileNotFoundError("Enabled artifact ciphertext is missing")
-            payload = source.read_bytes()
-            cipher_hash = hashlib.sha256(payload).hexdigest()
-            target = _artifact_file_path(destination, row["relative_path"], row["digest"],
-                                         create_parent=True)
-            temp = target.with_name(target.name + "." + uuid.uuid4().hex + ".tmp")
-            try:
-                shutil.copy2(source, temp)
-                os.replace(temp, target)
-            finally:
-                temp.unlink(missing_ok=True)
-            manifest_rows.append({"digest": row["digest"], "relative_path": row["relative_path"],
-                "ciphertext_sha256": cipher_hash, "department": row["department"],
-                "data_class": row["data_class"], "allowed_agents_json": row["allowed_agents_json"],
-                "created_at": row["created_at"], "expires_at": row["expires_at"],
-                "byte_length": row["byte_length"], "encryption_state": row["encryption_state"],
-                "legal_hold": bool(row["legal_hold"])})
-        manifest = {"format": "WI-ENCRYPTED-ARTIFACT-BACKUP-V1", "created_at": utc_now(),
-                    "artifacts": manifest_rows}
-        encoded = canonical_json(manifest).encode("utf-8")
-        manifest_path = destination / "manifest.json"
-        if manifest_path.is_symlink() or (manifest_path.exists() and not manifest_path.is_file()):
-            raise ValueError("Backup manifest path must be a regular non-symlink file")
-        manifest_temp = destination / ("manifest.json." + uuid.uuid4().hex + ".tmp")
+        if any(destination.iterdir()):
+            raise ValueError("Backup destination must be empty")
+        created_paths: list[Path] = []
         try:
-            manifest_temp.write_bytes(encoded)
-            os.replace(manifest_temp, manifest_path)
-        finally:
-            manifest_temp.unlink(missing_ok=True)
-        return {"manifest_sha256": hashlib.sha256(encoded).hexdigest(),
-                "artifact_count": len(manifest_rows), "destination": str(destination)}
+            with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
+                db.row_factory = sqlite3.Row
+                db.execute("BEGIN IMMEDIATE")
+                identity = self._verify_owner_admin_session(owner_token, db)
+                rows = db.execute("SELECT * FROM protected_artifacts WHERE enabled=1 ORDER BY digest").fetchall()
+                manifest_rows = []
+                for row in rows:
+                    source = _artifact_file_path(self.root, row["relative_path"], row["digest"])
+                    if not source.is_file() or source.is_symlink():
+                        raise FileNotFoundError("Enabled artifact ciphertext is missing or unsafe")
+                    payload = source.read_bytes()
+                    cipher_hash = hashlib.sha256(payload).hexdigest()
+                    target = _artifact_file_path(destination, row["relative_path"], row["digest"],
+                                                 create_parent=True)
+                    temp = target.with_name(target.name + "." + uuid.uuid4().hex + ".tmp")
+                    try:
+                        shutil.copy2(source, temp)
+                        if hashlib.sha256(temp.read_bytes()).hexdigest() != cipher_hash:
+                            raise RuntimeError("Backup ciphertext failed integrity verification")
+                        os.replace(temp, target)
+                        created_paths.append(target)
+                    finally:
+                        temp.unlink(missing_ok=True)
+                    manifest_rows.append({"digest": row["digest"], "relative_path": row["relative_path"],
+                        "ciphertext_sha256": cipher_hash, "department": row["department"],
+                        "data_class": row["data_class"], "allowed_agents_json": row["allowed_agents_json"],
+                        "created_at": row["created_at"], "expires_at": row["expires_at"],
+                        "byte_length": row["byte_length"], "encryption_state": row["encryption_state"],
+                        "legal_hold": bool(row["legal_hold"])})
+                manifest = {"format": "WI-ENCRYPTED-ARTIFACT-BACKUP-V1", "created_at": utc_now(),
+                            "artifacts": manifest_rows}
+                encoded = canonical_json(manifest).encode("utf-8")
+                manifest_path = destination / "manifest.json"
+                if manifest_path.is_symlink() or (manifest_path.exists() and not manifest_path.is_file()):
+                    raise ValueError("Backup manifest path must be a regular non-symlink file")
+                manifest_temp = destination / ("manifest.json." + uuid.uuid4().hex + ".tmp")
+                try:
+                    manifest_temp.write_bytes(encoded)
+                    os.replace(manifest_temp, manifest_path)
+                    created_paths.append(manifest_path)
+                finally:
+                    manifest_temp.unlink(missing_ok=True)
+                manifest_sha = hashlib.sha256(encoded).hexdigest()
+                self.ledger.append_in_transaction(db, actor_id=identity.owner_id, actor_version="owner-session",
+                    domain="artifact-vault", event_type="artifact.backup.created",
+                    aggregate_id=manifest_sha, correlation_id=manifest_sha,
+                    payload={"manifest_sha256": manifest_sha, "artifact_count": len(manifest_rows)})
+            return {"manifest_sha256": manifest_sha, "artifact_count": len(manifest_rows),
+                    "destination": str(destination)}
+        except Exception:
+            for path in reversed(created_paths):
+                try:
+                    path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+            raise
 
-    def restore_backup(self, *, owner_id: str, source: str | Path) -> dict[str, Any]:
-        if owner_id != self.owner_id:
-            raise PermissionError("Only the canonical Owner may restore artifact backups")
+    def restore_backup(self, *, owner_token: str, source: str | Path) -> dict[str, Any]:
+        """Restore verified ciphertext and metadata only under a live Owner transaction."""
         if not self.protection_ready:
             raise RuntimeError("Artifact restore is disabled until encryption is configured")
         source = Path(source)
         verified = self.verify_backup(source)
         manifest = json.loads((source / "manifest.json").read_text("utf-8"))
         restored = 0
-        prepared = []
+        created_paths: list[Path] = []
+        temp_paths: list[Path] = []
         try:
-            # Stage ciphertext under ignored .tmp names first. The final content-
-            # addressed path is created only while the metadata transaction holds
-            # BEGIN IMMEDIATE, fencing the concurrent orphan reconciler.
-            for item in manifest["artifacts"]:
-                digest = item["digest"]
-                src = _artifact_file_path(source, item["relative_path"], digest)
-                target = _artifact_file_path(self.root, item["relative_path"], digest,
-                                             create_parent=True)
-                if not src.is_file():
-                    raise FileNotFoundError("Backup artifact ciphertext is missing")
-                temp = None
-                if not target.exists():
-                    temp = target.with_name(target.name + "." + uuid.uuid4().hex + ".tmp")
-                    prepared.append((item, target, temp))
-                    shutil.copy2(src, temp)
-                    if hashlib.sha256(temp.read_bytes()).hexdigest() != item["ciphertext_sha256"]:
-                        raise RuntimeError("Copied restore ciphertext failed integrity verification")
-                else:
-                    if hashlib.sha256(target.read_bytes()).hexdigest() != item["ciphertext_sha256"]:
-                        raise RuntimeError("Existing vault ciphertext conflicts with verified backup")
-                    prepared.append((item, target, None))
             with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
                 db.execute("BEGIN IMMEDIATE")
-                for item, staged_target, temp in prepared:
-                    target = _artifact_file_path(self.root, item["relative_path"], item["digest"],
+                identity = self._verify_owner_admin_session(owner_token, db)
+                for item in manifest["artifacts"]:
+                    digest = item["digest"]
+                    src = _artifact_file_path(source, item["relative_path"], digest)
+                    target = _artifact_file_path(self.root, item["relative_path"], digest,
                                                  create_parent=True)
-                    if target.exists():
-                        if hashlib.sha256(target.read_bytes()).hexdigest() != item["ciphertext_sha256"]:
-                            raise RuntimeError("Existing vault ciphertext conflicts with verified backup")
-                    elif temp is not None:
+                    if not src.is_file() or src.is_symlink():
+                        raise FileNotFoundError("Backup artifact ciphertext is missing or unsafe")
+                    if not target.exists():
+                        temp = target.with_name(target.name + "." + uuid.uuid4().hex + ".tmp")
+                        temp_paths.append(temp)
+                        shutil.copy2(src, temp)
+                        if hashlib.sha256(temp.read_bytes()).hexdigest() != item["ciphertext_sha256"]:
+                            raise RuntimeError("Copied restore ciphertext failed integrity verification")
                         os.replace(temp, target)
-                    else:
-                        raise FileNotFoundError("Staged restore target disappeared before metadata commit")
+                        temp_paths.remove(temp)
+                        created_paths.append(target)
+                    elif target.is_symlink() or hashlib.sha256(target.read_bytes()).hexdigest() != item["ciphertext_sha256"]:
+                        raise RuntimeError("Existing vault ciphertext conflicts with verified backup")
                     db.execute("""INSERT INTO protected_artifacts
                         (digest,relative_path,department,data_class,allowed_agents_json,created_at,
                          expires_at,byte_length,encryption_state,enabled,legal_hold)
@@ -817,17 +858,26 @@ class EncryptedArtifactVault:
                         (item["digest"], item["relative_path"], item["department"], item["data_class"],
                          item["allowed_agents_json"], item["created_at"], item["expires_at"],
                          item["byte_length"], item["encryption_state"], int(bool(item.get("legal_hold", False)))))
-                    self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
+                    self.ledger.append_in_transaction(db, actor_id=identity.owner_id, actor_version="owner-session",
                         domain=item["department"], event_type="artifact.backup.restored",
                         aggregate_id=item["digest"], correlation_id=item["digest"],
                         payload={"backup_manifest_sha256": verified["manifest_sha256"],
                                  "ciphertext_sha256": item["ciphertext_sha256"]})
                     restored += 1
+            return {"restored": restored, "manifest_sha256": verified["manifest_sha256"]}
+        except Exception:
+            for path in reversed(created_paths):
+                try:
+                    path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+            raise
         finally:
-            for _, _, temp in prepared:
-                if temp is not None:
-                    temp.unlink(missing_ok=True)
-        return {"restored": restored, "manifest_sha256": verified["manifest_sha256"]}
+            for path in temp_paths:
+                try:
+                    path.unlink(missing_ok=True)
+                except OSError:
+                    pass
 
     def verify_backup(self, source: str | Path) -> dict[str, Any]:
         source = Path(source)
