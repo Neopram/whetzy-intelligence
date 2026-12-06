@@ -6,6 +6,7 @@ enforce allowlists, scan content and pass policy checks before calling these ser
 The registry stores provenance and review state; it is not a license oracle.
 """
 from __future__ import annotations
+from contextlib import closing
 
 import ipaddress
 import json
@@ -53,7 +54,7 @@ class KnowledgeRegistry:
         if Path(ledger.database).resolve() != Path(self.database).resolve():
             raise ValueError("KnowledgeRegistry and EventLedger must share one database")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("""CREATE TABLE IF NOT EXISTS knowledge_sources(
                 source_id TEXT PRIMARY KEY, url TEXT NOT NULL, title TEXT NOT NULL,
                 publisher TEXT NOT NULL, source_kind TEXT NOT NULL, compartment TEXT NOT NULL,
@@ -172,7 +173,7 @@ class KnowledgeRegistry:
             raise ValueError("metadata must be an object")
         status = "QUARANTINE"
         created_at = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""INSERT INTO knowledge_sources VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (source_id, url, title, publisher, source_kind, compartment, published_at,
@@ -200,7 +201,7 @@ class KnowledgeRegistry:
             raise ValueError("Review and redistribution flags must be booleans")
         if decision not in {"APPROVE_INTERNAL_RETRIEVAL", "RESTRICT", "REJECT"}:
             raise ValueError("Invalid source review decision")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT compartment,license_status FROM knowledge_sources WHERE source_id=?",
                              (source_id,)).fetchone()
@@ -229,7 +230,7 @@ class KnowledgeRegistry:
 
     def get_source(self, source_id: str) -> dict:
         """Return source metadata without downloading or exposing document contents."""
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.row_factory = sqlite3.Row
             row = db.execute("SELECT * FROM knowledge_sources WHERE source_id=?", (source_id,)).fetchone()
         if row is None:
@@ -279,7 +280,7 @@ class KnowledgeRegistry:
                       clearance_compatible: bool, mentor_evidence_verified: bool,
                       actor_id: str) -> dict:
         """Standalone atomic write for trusted internal callers."""
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             return self.assign_mentor_in_transaction(db, assignment_id=assignment_id,
                 learner_id=learner_id, mentor_id=mentor_id, department=department, goal=goal,
@@ -327,7 +328,7 @@ class KnowledgeRegistry:
                           sample_size: int, evidence_ref: str, runtime_version: str,
                           actor_id: str) -> dict:
         """Standalone atomic write for trusted internal callers."""
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             return self.record_assessment_in_transaction(db, assessment_id=assessment_id,
                 learner_id=learner_id, skill_id=skill_id, evaluator_id=evaluator_id,
