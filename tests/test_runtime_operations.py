@@ -159,7 +159,6 @@ class RuntimeOperationsSupervisorTests(unittest.TestCase):
         result = self.operations.run_once(now=now)
         self.assertEqual(result["retention"]["status"], "SUCCEEDED")
         # The service-issued session used by all three stores is revoked after use.
-        rows = self.owner_sessions._database if hasattr(self.owner_sessions, "_database") else None
         with sqlite3.connect(self.db) as db:
             active = db.execute("SELECT COUNT(*) FROM owner_sessions WHERE revoked_at IS NULL").fetchone()[0]
         self.assertEqual(active, 0)
