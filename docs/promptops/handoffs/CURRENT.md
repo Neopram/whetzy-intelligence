@@ -607,3 +607,18 @@ Superseded status: VentureFoundry non-decision stage transitions now require tra
 - Added FinancialRecoveryControlPlane and snapshot/create_encrypted_backup/preview_restore/retention_preview to the CI-invoked privileged authorization inventory. Updated regression fixtures and added revocation/database mismatch tests.
 - No plaintext backup, live restore, automatic rollback, schedule or external backup target was enabled.
 - Workflows 5086/5087 passed on the preceding SHA only. CI for the AXIOM-068 HEAD is pending; no merge or deployment.
+
+
+## Continuation — Founder personal portfolio authorization fencing
+
+**Updated:** 2026-12-06  
+**Session record:** docs/axiom/sessions/AXIOM-069-2026-12-06.md
+
+- FounderPortfolioSnapshotRegistry now binds Owner verification to a transaction that attaches the canonical WI_OPERATING database while keeping the personal portfolio database separate. It rejects authority-table shadowing in the personal database and requires the canonical Owner schema in the attached database.
+- Snapshot reads keep the Owner-authorized read transaction open through encrypted artifact retrieval and source-integrity verification. Snapshot creation uses a three-stage encrypted-artifact saga: Owner authorization, vault write outside the SQLite write lock, then Owner revalidation plus atomic receipt/event commit.
+- FounderPortfolioReconciliationRegistry now requires the exact same Owner authority instance, operational database, personal database and vault as the snapshot registry. Reconciliation reads and writes are transaction-bound; encrypted report reads remain inside the authorized read transaction, and writes revalidate after the vault operation.
+- FounderPortfolioRiskAnalytics removed its redundant Owner preflight and relies on the protected reconciliation read, avoiding a second check detached from the sensitive data transaction.
+- Added real OwnerSessionAuthority attached-database coverage, transaction-bound fixture checks, authority/database mismatch and table-shadow regressions, and revocation-during-vault-write cases proving no receipt/event commit.
+- Added snapshot and reconciliation operations to the CI-invoked privileged-service authorization inventory.
+- Personal data remains compartmentalized and encrypted. Trading, external brokerage, agent access, FX conversion, tax determination, valuation certification and investment recommendations remain disabled.
+- Tests and static inventory are authored; exact-HEAD CI, local quality checks, concurrency stress and independent review remain pending. No merge or deployment.
