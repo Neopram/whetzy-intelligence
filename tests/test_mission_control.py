@@ -1826,7 +1826,6 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(unavailable.exception.code, 503)
 
     def test_model_evidence_post_contract_rejects_unknown_fields(self) -> None:
-        headers = {"Authorization": "Bearer " + self.owner_session}
         with self.assertRaises(HTTPError) as probe:
             self.request_json("/api/owner/models/probe",
                 {"probe": "openrouter_public_catalog", "api_key": "must-not-be-accepted"},
