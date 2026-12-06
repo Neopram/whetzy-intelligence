@@ -207,24 +207,32 @@ def project_supervisor_runs(value, *, allowed_agent_ids=None):
     for row in value[:50]:
         if not isinstance(row, dict):
             raise TypeError("Supervisor run record must be an object")
+        raw_result = row.get("result")
+        row_request_id = safe_identifier(row.get("request_id"), 128)
+        result_request_id = (safe_identifier(raw_result.get("request_id"), 128)
+                             if isinstance(raw_result, dict) else None)
+        request_id_matches = (row_request_id is not None
+                              and row_request_id == result_request_id)
         projected = {}
-        for key, maximum in (("request_id", 128), ("status", 64),
-                             ("started_at", 64), ("completed_at", 64)):
-            if key not in row:
-                continue
-            raw = row[key]
+        if request_id_matches:
+            projected["request_id"] = row_request_id
+        status = row.get("status")
+        if isinstance(status, str) and status in {
+                "RUNNING", "COMPLETED", "CANCELLED", "RECONCILED_NO_REPLAY"}:
+            projected["status"] = status
+        for key in ("started_at", "completed_at"):
+            raw = row.get(key)
             if raw is None and key == "completed_at":
                 projected[key] = None
-                continue
-            item = safe_text(raw, maximum)
-            if item is not None:
-                projected[key] = item
+            elif (isinstance(raw, str) and re.fullmatch(
+                    r"\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?Z", raw)):
+                projected[key] = raw
 
-        raw_result = row.get("result")
         if isinstance(raw_result, dict):
             result = {}
-            for key, maximum in (("request_id", 128),
-                                 ("reconciliation_decision", 128),
+            if request_id_matches:
+                result["request_id"] = result_request_id
+            for key, maximum in (("reconciliation_decision", 128),
                                  ("uncertain_side_effects_disposition", 64)):
                 if key not in raw_result:
                     continue
@@ -260,7 +268,7 @@ def project_supervisor_runs(value, *, allowed_agent_ids=None):
             refs = raw_result.get("reconciliation_evidence_refs")
             if isinstance(refs, list):
                 result["reconciliation_evidence_refs"] = [
-                    item for item in (safe_text(ref, 256) for ref in refs[:50])
+                    item for item in (safe_identifier(ref, 256) for ref in refs[:50])
                     if item is not None
                 ]
             projected["result"] = result
