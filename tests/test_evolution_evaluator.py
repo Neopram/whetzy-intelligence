@@ -2,7 +2,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from wi.evolution_evaluator import EvaluationSandboxUnavailable, EvolutionEvaluator
+import sqlite3
+
+from wi.evolution_evaluator import EvaluationDenied, EvaluationSandboxUnavailable, EvolutionEvaluator
 from wi.ledger import EventLedger
 from wi.owner_auth import OwnerSessionAuthority
 
@@ -46,6 +48,55 @@ class EvolutionEvaluatorTests(unittest.TestCase):
 
     def tearDown(self):
         self.tmp.cleanup()
+
+
+    def test_owner_authority_must_share_the_evaluator_canonical_database(self):
+        other_database=Path(self.tmp.name)/"other-owner.db"
+        other_owner=OwnerSessionAuthority(b"x"*32,other_database,owner_id="FGT")
+        with self.assertRaisesRegex(ValueError,"share one canonical database"):
+            EvolutionEvaluator(self.database,candidate_registry=CandidateStub(),
+                owner_sessions=other_owner,ledger=self.ledger)
+
+    def test_evaluation_revalidates_owner_inside_persistence_transaction(self):
+        observed=[]
+        original=self.owner.verify
+        def verify(token,*,_connection=None):
+            observed.append(_connection is not None and _connection.in_transaction)
+            return original(token,_connection=_connection)
+        self.owner.verify=verify
+        evaluator=EvolutionEvaluator(self.database,candidate_registry=CandidateStub(),
+            owner_sessions=self.owner,ledger=self.ledger,sandbox_adapter=VerifiedPreflightUnverifiedRun())
+        evaluator.evaluate(owner_token=self.token,evaluation_id="eval-tx",candidate_id="candidate-1")
+        self.assertEqual(observed,[False,True])
+
+    def test_revocation_during_sandbox_run_prevents_persisted_evaluation_and_ledger_event(self):
+        owner=self.owner
+        token=self.token
+        class RevokingSandbox(VerifiedPreflightUnverifiedRun):
+            def run_candidate(self,**kwargs):
+                owner.revoke(token)
+                return super().run_candidate(**kwargs)
+        evaluator=EvolutionEvaluator(self.database,candidate_registry=CandidateStub(),
+            owner_sessions=self.owner,ledger=self.ledger,sandbox_adapter=RevokingSandbox())
+        with self.assertRaises(EvaluationDenied):
+            evaluator.evaluate(owner_token=self.token,evaluation_id="eval-revoked",candidate_id="candidate-1")
+        with sqlite3.connect(self.database) as db:
+            evaluations=db.execute("SELECT COUNT(*) FROM evolution_evaluations").fetchone()[0]
+            events=db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='evolution.candidate.evaluated'").fetchone()[0]
+        self.assertEqual(evaluations,0)
+        self.assertEqual(events,0)
+
+    def test_evaluation_history_verifies_owner_inside_read_transaction(self):
+        observed=[]
+        original=self.owner.verify
+        def verify(token,*,_connection=None):
+            observed.append(_connection is not None and _connection.in_transaction)
+            return original(token,_connection=_connection)
+        self.owner.verify=verify
+        evaluator=EvolutionEvaluator(self.database,candidate_registry=CandidateStub(),
+            owner_sessions=self.owner,ledger=self.ledger)
+        self.assertEqual(evaluator.list(owner_token=self.token),[])
+        self.assertEqual(observed,[True])
 
     def test_default_evaluator_fails_closed_without_sandbox_adapter(self):
         evaluator=EvolutionEvaluator(self.database,candidate_registry=CandidateStub(),
