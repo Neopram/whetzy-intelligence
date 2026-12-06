@@ -4848,6 +4848,8 @@ class Handler(BaseHTTPRequestHandler):
                 principal=self.server.verify_principal(token)
                 if principal.get("role")!="OWNER":
                     self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                if set(payload) != {"probe"}:
+                    raise ValueError("Model probe accepts exactly one probe field")
                 probe_name=payload.get("probe")
                 if not isinstance(probe_name,str) or probe_name not in {"openrouter_public_catalog","ollama_local"}:
                     raise ValueError("Unsupported read-only model probe")
@@ -4869,11 +4871,14 @@ class Handler(BaseHTTPRequestHandler):
                 principal=self.server.verify_principal(token)
                 if principal.get("role")!="OWNER":
                     self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                required={"evidence_type","source_ref","observed_at","snapshot_content_b64"}
+                if not required.issubset(payload) or not set(payload).issubset(required | {"metadata"}):
+                    raise ValueError("Policy evidence requires exactly the documented fields and optional metadata")
                 result=archive.record_policy_evidence(owner_id=principal.get("actor_id"),
-                    evidence_type=payload.get("evidence_type"),
-                    source_ref=payload.get("source_ref"),
-                    observed_at=payload.get("observed_at"),
-                    snapshot_content_b64=payload.get("snapshot_content_b64"),
+                    evidence_type=payload["evidence_type"],
+                    source_ref=payload["source_ref"],
+                    observed_at=payload["observed_at"],
+                    snapshot_content_b64=payload["snapshot_content_b64"],
                     metadata=payload.get("metadata"))
                 self._json(result)
                 return
