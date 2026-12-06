@@ -622,3 +622,16 @@ Superseded status: VentureFoundry non-decision stage transitions now require tra
 - Added snapshot and reconciliation operations to the CI-invoked privileged-service authorization inventory.
 - Personal data remains compartmentalized and encrypted. Trading, external brokerage, agent access, FX conversion, tax determination, valuation certification and investment recommendations remain disabled.
 - Tests and static inventory are authored; exact-HEAD CI, local quality checks, concurrency stress and independent review remain pending. No merge or deployment.
+
+
+## Continuation — AQIL paper portfolio transaction fencing
+
+**Updated:** 2026-12-06  
+**Session record:** docs/axiom/sessions/AXIOM-070-2026-12-06.md
+
+- AQILPaperPortfolio now requires the Owner authority to use its canonical database. Portfolio creation, paper market-snapshot recording and paper-order simulation verify Owner inside the exact BEGIN IMMEDIATE transaction that consumes or mutates the domain state; idempotent replay is authorized before reading the prior order.
+- Paper portfolio snapshots now read portfolios, orders and fills through one Owner-authorized read transaction and one SQLite connection, eliminating the prior preflight race and cross-connection mixed snapshot.
+- InstitutionalMarketDataCatalog, AQILExperimentRegistry and AQILResearchPipeline now fail closed unless Owner verification receives an active transaction connection. AQILRiskGovernance already enforced this condition.
+- Added AQILPaperPortfolio and its four protected methods to the CI-invoked privileged-service authorization inventory. Added revocation, transaction-bound fixture and canonical database mismatch regressions.
+- No live trading, brokerage, wallet, custody, paid provider access, network data acquisition, holdout access or research execution was enabled. Paper fills remain simulation-only and source data unverified.
+- Exact-HEAD CI and independent review remain pending. No merge or deployment.
