@@ -593,3 +593,17 @@ Superseded status: VentureFoundry non-decision stage transitions now require tra
 - Added all three services and protected methods to the CI-invoked privileged-service inventory; test doubles now require active transaction-bound identity verification.
 - Provider activation, marketplace execution, submission acceptance and payments remain disabled. No external calls, work dispatch or payment actions were introduced.
 - A previous workflow failed on a literal escaped newline in the inventory script; that syntax defect has been corrected. CI for the latest exact SHA is pending/in progress. No merge or deployment.
+
+
+## Continuation — FinancialRecoveryControlPlane transaction fencing
+
+**Updated:** 2026-12-06  
+**Session record:** `docs/axiom/sessions/AXIOM-068-2026-12-06.md`
+
+- FinancialRecoveryControlPlane now binds Owner and Runtime authorities to its canonical SQLite database.
+- Snapshot, restore preview and retention preview verify Owner on the exact active read transaction. Retention preview executes while the authorized snapshot transaction remains open.
+- Encrypted backup creation holds `BEGIN IMMEDIATE` from Owner verification through canonical-connection serialization, encrypted vault write, backup receipt and recovery event commit. This serializes the operation against Owner revocation.
+- No-provider backup requests remain fail-closed and still require an authenticated Owner session in a transaction.
+- Added FinancialRecoveryControlPlane and snapshot/create_encrypted_backup/preview_restore/retention_preview to the CI-invoked privileged authorization inventory. Updated regression fixtures and added revocation/database mismatch tests.
+- No plaintext backup, live restore, automatic rollback, schedule or external backup target was enabled.
+- Workflows 5086/5087 passed on the preceding SHA only. CI for the AXIOM-068 HEAD is pending; no merge or deployment.
