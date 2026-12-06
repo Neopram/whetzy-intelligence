@@ -93,6 +93,7 @@ class HttpModelProbe:
         digest=hashlib.sha256(raw).hexdigest()
         return {'provider':'OpenRouter','source':'https://openrouter.ai/api/v1/models',
             'observed_at':'2026-11-25T00:00:00+00:00','snapshot_sha256':digest,
+            'evidence_ref':'sha256:'+digest,
             'snapshot_content_b64':base64.b64encode(raw).decode('ascii'),
             'public_zero_price_candidates':[],'candidate_enablement_allowed':False,
             'access_token':'must-not-leak','environment':{'SECRET':'must-not-leak'},
