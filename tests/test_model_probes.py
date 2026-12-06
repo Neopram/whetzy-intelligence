@@ -237,6 +237,7 @@ class ModelProbeTests(unittest.TestCase):
                 snapshot_content_b64=base64.b64encode(b"terms").decode("ascii"),
                 metadata={"redacted": True})
             with sqlite3.connect(database) as db:
+                db.execute("DROP TRIGGER prevent_model_policy_evidence_update")
                 db.execute("UPDATE model_policy_evidence SET metadata_json=? WHERE evidence_id=?",
                     (json.dumps({"access_token": "tampered"}), recorded["evidence_id"]))
             with self.assertRaises(ProbeUnavailable):
