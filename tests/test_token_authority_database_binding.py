@@ -101,6 +101,7 @@ class TokenAuthorityDatabaseBindingTests(unittest.TestCase):
 
     def test_copied_authority_database_does_not_bypass_canonical_binding(self):
         self.owners.issue()
+        self.agents.issue("reviewer")
         copied_database = Path(self.temp.name) / "copied-authority.sqlite3"
         shutil.copy2(self.database, copied_database)
 
@@ -108,12 +109,18 @@ class TokenAuthorityDatabaseBindingTests(unittest.TestCase):
             self.assertGreater(
                 db.execute("SELECT COUNT(*) FROM owner_sessions").fetchone()[0], 0
             )
+            self.assertGreater(
+                db.execute("SELECT COUNT(*) FROM runtime_sessions").fetchone()[0], 0
+            )
         factories = (
             lambda: TokenReadinessRegistry(copied_database, owner_sessions=self.owners),
             lambda: TokenomicsScenarioEngine(copied_database, owner_sessions=self.owners),
             lambda: TokenDisclosureRegistry(copied_database, owner_sessions=self.owners),
             lambda: TokenContractSpecRegistry(copied_database, owner_sessions=self.owners),
             lambda: TokenReadinessOverview(copied_database, owner_sessions=self.owners),
+            lambda: TokenPaperMarketEngine(copied_database, owner_sessions=self.owners, runtime_sessions=self.agents),
+            lambda: TokenParticipationRegistry(copied_database, owner_sessions=self.owners, runtime_sessions=self.agents),
+            lambda: TokenReadinessReviewRegistry(copied_database, owner_sessions=self.owners, runtime_sessions=self.agents),
         )
         for factory in factories:
             with self.subTest(factory=factory):
