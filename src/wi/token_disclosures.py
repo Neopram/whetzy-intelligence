@@ -57,9 +57,12 @@ class TokenDisclosureRegistry:
     def __init__(self, database: str | Path, *, owner_sessions: Any, owner_id: str = "FGT"):
         if owner_sessions is None:
             raise ValueError("FGT Owner session authority is required")
-        self.database = str(database)
+        self.database = str(Path(database).resolve())
         self.owner_sessions = owner_sessions
         self.owner_id = owner_id
+        authority_database = getattr(owner_sessions, "database", None)
+        if authority_database is not None and Path(authority_database).resolve() != Path(self.database).resolve():
+            raise ValueError("Token disclosure registry and OwnerSessionAuthority must share one canonical database")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as db:
             db.execute("PRAGMA foreign_keys=ON")
@@ -101,9 +104,11 @@ class TokenDisclosureRegistry:
             BEFORE DELETE ON token_disclosure_reviews BEGIN SELECT RAISE(ABORT,'disclosure reviews are immutable'); END;
             """)
 
-    def _owner(self, token: str) -> str:
+    def _owner(self, token: str, *, _connection: sqlite3.Connection) -> str:
+        if not isinstance(_connection, sqlite3.Connection) or not _connection.in_transaction:
+            raise PermissionError("Owner authorization requires the active disclosure transaction")
         try:
-            identity = self.owner_sessions.verify(token)
+            identity = self.owner_sessions.verify(token, _connection=_connection)
         except Exception as exc:
             raise PermissionError("Valid FGT Owner session required") from exc
         if getattr(identity, "owner_id", None) != self.owner_id:
@@ -114,7 +119,6 @@ class TokenDisclosureRegistry:
                      title: str, audience: str, channel_hypothesis: str, body: str,
                      source_digests: list[str], conflict_statement: str,
                      claims: list[str]) -> dict[str, Any]:
-        actor = self._owner(owner_session)
         if isinstance(revision, bool) or not isinstance(revision, int) or revision < 1:
             raise TokenDisclosureError("revision must be a positive integer")
         title = _text(title, "title", 160)
@@ -138,6 +142,7 @@ class TokenDisclosureRegistry:
         with self._connect() as db:
             db.execute("PRAGMA foreign_keys=ON")
             db.execute("BEGIN IMMEDIATE")
+            actor = self._owner(owner_session,_connection=db)
             exists = db.execute("SELECT 1 FROM token_readiness_revisions WHERE proposal_id=? AND revision=?",
                                 (proposal_id, revision)).fetchone()
             if not exists:
@@ -163,6 +168,7 @@ class TokenDisclosureRegistry:
         review_id = "tdr-" + uuid.uuid4().hex
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            actor = self._owner(owner_session,_connection=db)
             row = db.execute("SELECT status,risk_flags_json FROM token_disclosure_drafts WHERE disclosure_id=?",
                              (disclosure_id,)).fetchone()
             if row is None:
@@ -184,10 +190,11 @@ class TokenDisclosureRegistry:
                 "launch_eligibility": "BLOCKED"}
 
     def list_drafts(self, *, owner_session: str, limit: int = 100) -> list[dict[str, Any]]:
-        self._owner(owner_session)
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
             raise TokenDisclosureError("limit must be between 1 and 200")
         with self._connect() as db:
+            db.execute("BEGIN")
+            self._owner(owner_session,_connection=db)
             db.row_factory = sqlite3.Row
             rows = db.execute("""
                 SELECT d.*, r.decision, r.rationale, r.reviewer_id
