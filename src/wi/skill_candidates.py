@@ -9,6 +9,7 @@ import hashlib
 import json
 import re
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -56,7 +57,7 @@ class SkillCandidateRegistry:
         if not callable(getattr(artifact_store, "put", None)) or not callable(getattr(artifact_store, "get", None)):
             raise ValueError("Immutable ArtifactStore is required")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("""CREATE TABLE IF NOT EXISTS skill_candidates(
                 candidate_id TEXT PRIMARY KEY, skill_id TEXT NOT NULL, author_agent_id TEXT NOT NULL,
                 parent_candidate_id TEXT, rollback_candidate_id TEXT, artifact_ref TEXT NOT NULL,
@@ -147,7 +148,7 @@ class SkillCandidateRegistry:
             raise ValueError("Evidence references must be bounded non-empty strings")
         if len(set(evidence_refs)) != len(evidence_refs):
             raise ValueError("Evidence references must be unique")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             for related_id in (parent_candidate_id, rollback_candidate_id):
                 if related_id:
                     row = db.execute("SELECT candidate_kind,COALESCE(NULLIF(target_id,''),skill_id) FROM skill_candidates WHERE candidate_id=?",
@@ -158,7 +159,7 @@ class SkillCandidateRegistry:
         if not _HASH.fullmatch(artifact_hash):
             raise RuntimeError("ArtifactStore returned an invalid candidate digest")
         now = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""INSERT INTO skill_candidates
                 (candidate_id,skill_id,author_agent_id,parent_candidate_id,rollback_candidate_id,
@@ -193,7 +194,7 @@ class SkillCandidateRegistry:
             raise ValueError("Evaluation and security-review evidence references are required")
         if not isinstance(result_digest,str) or not _HASH.fullmatch(result_digest):
             raise ValueError("A SHA-256 evaluation result digest is required")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT author_agent_id,skill_id FROM skill_candidates WHERE candidate_id=?",
                 (candidate_id,)).fetchone()
@@ -222,7 +223,7 @@ class SkillCandidateRegistry:
 
     def get(self, *, owner_token: str, candidate_id: str) -> dict[str, Any]:
         self._owner(owner_token)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.row_factory = sqlite3.Row
             row = db.execute("SELECT * FROM skill_candidates WHERE candidate_id=?",
                 (candidate_id,)).fetchone()
@@ -246,7 +247,7 @@ class SkillCandidateRegistry:
         self._owner(owner_token)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
             raise ValueError("limit must be between 1 and 200")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             rows = db.execute("""SELECT c.candidate_id,c.skill_id,c.author_agent_id,c.parent_candidate_id,
                 c.rollback_candidate_id,c.artifact_ref,c.artifact_hash,c.risk_class,c.created_at,e.state,
                 c.candidate_kind,COALESCE(NULLIF(c.target_id,''),c.skill_id)
@@ -260,7 +261,7 @@ class SkillCandidateRegistry:
 
     def summary(self, *, owner_token: str) -> dict[str, int]:
         self._owner(owner_token)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             counts=db.execute("""SELECT e.state,COUNT(*) FROM skill_candidate_events e
                 JOIN (SELECT candidate_id,MAX(event_id) event_id FROM skill_candidate_events GROUP BY candidate_id) latest
                 ON latest.event_id=e.event_id GROUP BY e.state""").fetchall()
