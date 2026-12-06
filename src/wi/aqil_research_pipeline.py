@@ -5,8 +5,10 @@ run a backtest, inspect holdouts or promote a strategy.
 """
 from __future__ import annotations
 import hashlib,json,sqlite3,uuid
+from contextlib import closing
 from datetime import datetime,timezone,timedelta
 from pathlib import Path
+from .aqil_authorization import canonical_authority_database, connect_aqil_authorized
 from typing import Any
 from pathlib import Path
 
@@ -30,8 +32,7 @@ class AQILResearchPipeline:
  def __init__(self,database:str,*,owner_sessions:Any,owner_id="FGT"):
   if owner_sessions is None or owner_id!=self.OWNER_ID:raise ValueError("FGT Owner session authority is required")
   self.database=str(Path(database).resolve());self.owner_sessions=owner_sessions
-  if hasattr(owner_sessions,"database") and Path(owner_sessions.database).resolve()!=Path(self.database).resolve():
-   raise ValueError("AQIL research pipeline and OwnerSessionAuthority must share one database")
+  self.operational_database=canonical_authority_database(owner_sessions,fallback=self.database)
   with self._connect() as db:
    db.executescript("""BEGIN IMMEDIATE;
    CREATE TABLE IF NOT EXISTS aqil_research_run_plans(
@@ -54,6 +55,8 @@ class AQILResearchPipeline:
    CREATE TRIGGER IF NOT EXISTS aqil_run_events_no_delete BEFORE DELETE ON aqil_research_run_events
     BEGIN SELECT RAISE(ABORT,'AQIL research run events are immutable'); END;
    """)
+ def _authorized_connection(self,*,write):
+  return connect_aqil_authorized(self.database,owner_sessions=self.owner_sessions,write=write)
  def _owner(self,token,*,_connection=None):
   if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
    raise PermissionError("AQIL Owner authorization requires the active caller transaction")
@@ -93,8 +96,7 @@ class AQILResearchPipeline:
     "validation_start":vs.isoformat(),"validation_end":ve.isoformat()})
    previous_validation_end=ve
   if not folds[-1]["validation_end"]:raise AQILResearchPipelineError("At least one validation fold is required")
-  with self._connect() as db:
-   db.execute("BEGIN")
+  with closing(self._authorized_connection(write=False)) as db, db:
    self._owner(owner_session,_connection=db)
    db.row_factory=sqlite3.Row
    row=db.execute("SELECT manifest_json,manifest_sha256,status FROM aqil_experiment_manifests WHERE experiment_id=?",(experiment_id,)).fetchone()
@@ -136,8 +138,7 @@ class AQILResearchPipeline:
    "blockers":blockers,"created_at":now}
   raw=json.dumps(manifest,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False)
   digest=hashlib.sha256(raw.encode()).hexdigest()
-  with self._connect() as db:
-   db.execute("BEGIN IMMEDIATE")
+  with closing(self._authorized_connection(write=True)) as db, db:
    self._owner(owner_session,_connection=db)
    db.execute("INSERT INTO aqil_research_run_plans VALUES(?,?,?,?,?,'BLOCKED_NOT_EXECUTED_DATA_RIGHTS_UNVERIFIED',0,'NOT_ACCESSED',?)",
     (run_id,experiment_id,row["manifest_sha256"],raw,digest,now))
@@ -147,8 +148,7 @@ class AQILResearchPipeline:
    "status":"BLOCKED_NOT_EXECUTED_DATA_RIGHTS_UNVERIFIED","execution_enabled":False,
    "holdout_access":"NOT_ACCESSED","blockers":blockers}
  def execute_run(self,*,owner_session,run_id):
-  with self._connect() as db:
-   db.execute("BEGIN")
+  with closing(self._authorized_connection(write=False)) as db, db:
    self._owner(owner_session,_connection=db)
    row=db.execute("SELECT status,execution_enabled FROM aqil_research_run_plans WHERE run_id=?",(run_id,)).fetchone()
   if row is None:raise AQILResearchPipelineError("Research run plan is unavailable")
@@ -156,8 +156,7 @@ class AQILResearchPipeline:
    "executed":False,"reason":"Research execution remains disabled until independent rights, data, model-risk and holdout gates are accepted."}
  def snapshot(self,*,owner_session,limit=100):
   if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:raise AQILResearchPipelineError("limit must be between 1 and 200")
-  with self._connect() as db:
-   db.execute("BEGIN")
+  with closing(self._authorized_connection(write=False)) as db, db:
    self._owner(owner_session,_connection=db)
    db.row_factory=sqlite3.Row
    rows=[dict(x) for x in db.execute("SELECT run_id,experiment_id,experiment_manifest_sha256,run_manifest_sha256,status,execution_enabled,holdout_access,created_at FROM aqil_research_run_plans ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()]
