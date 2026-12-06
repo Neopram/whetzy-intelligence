@@ -209,6 +209,8 @@ class TaskScheduler:
             db.execute("BEGIN IMMEDIATE")
             if self.runtime_sessions is None or not isinstance(session_token, str) or not session_token:
                 raise PermissionError("A live authenticated Agent session is required before claiming a task")
+            if Path(getattr(self.runtime_sessions, "database", "")).resolve() != Path(self.database).resolve():
+                raise PermissionError("RuntimeSessionAuthority must use the scheduler's canonical database")
             _, principal = self.runtime_sessions.verify(session_token, _connection=db)
             if principal.agent_id != agent_id or principal.runtime_version != runtime_version:
                 raise PermissionError("Task claim session does not match the requested Agent identity")
