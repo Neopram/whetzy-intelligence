@@ -135,6 +135,9 @@ REQUIRED_METHODS = {
     "TokenDisclosureRegistry": {
         "create_draft", "review", "list_drafts",
     },
+    "TokenReadinessReviewRegistry": {
+        "list_reviews",
+    },
 }
 
 
@@ -193,6 +196,7 @@ def inventory(root: Path) -> dict[str, Any]:
         "src/wi/token_paper_market.py": "TokenPaperMarketEngine",
         "src/wi/token_participation.py": "TokenParticipationRegistry",
         "src/wi/token_disclosures.py": "TokenDisclosureRegistry",
+        "src/wi/token_readiness_reviews.py": "TokenReadinessReviewRegistry",
     }
     trees: dict[str, ast.Module] = {}
     errors: list[dict[str, str]] = []
@@ -235,7 +239,7 @@ def inventory(root: Path) -> dict[str, Any]:
                               "AccountingDocumentRegistry", "CommercialOrderService", "TaxObligationRegistry", "ExternalProviderRegistry", "MarketplaceJobContracts", "MarketplaceDeliverableAssurance", "FinancialRecoveryControlPlane",
                               "FounderPortfolioSnapshotRegistry", "FounderPortfolioReconciliationRegistry", "AQILPaperPortfolio",
                               "InstitutionalMarketDataCatalog", "AQILExperimentRegistry", "AQILResearchPipeline",
-                              "TokenPaperMarketEngine", "TokenParticipationRegistry", "TokenDisclosureRegistry"}
+                              "TokenPaperMarketEngine", "TokenParticipationRegistry", "TokenDisclosureRegistry", "TokenReadinessReviewRegistry"}
             reviewer_method = (
                 (class_name == "AssetReviewService" and method_name == "submit_decision")
                 or (class_name == "AQILRiskGovernance" and method_name == "review")
@@ -396,6 +400,27 @@ def inventory(root: Path) -> dict[str, Any]:
             "agent_helper_transaction_bound": helper_bound,
             "method_transaction_bound": method_bound,
         })
+
+    token_review = classes.get("TokenReadinessReviewRegistry")
+    token_review_agent_helper = next((node for node in token_review.body
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == "_agent"), None) if token_review else None
+    token_review_method = next((node for node in token_review.body
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == "review"), None) if token_review else None
+    token_review_helper_bound = bool(token_review_agent_helper and any(
+        isinstance(call.func, ast.Attribute) and call.func.attr == "verify"
+        and any(keyword.arg == "_connection" for keyword in call.keywords)
+        for call in _calls(token_review_agent_helper)))
+    token_review_call_bound = bool(token_review_method
+        and any(arg.arg == "agent_token" for arg in token_review_method.args.args + token_review_method.args.kwonlyargs)
+        and any(isinstance(call.func, ast.Attribute) and call.func.attr == "_agent"
+            and any(keyword.arg == "_connection" for keyword in call.keywords)
+            for call in _calls(token_review_method)))
+    findings.append({
+        "control": "TokenReadinessReviewRegistry.review.agent_transaction_authorization",
+        "status": "PASS" if token_review_helper_bound and token_review_call_bound else "FAIL",
+        "agent_helper_transaction_bound": token_review_helper_bound,
+        "review_transaction_bound": token_review_call_bound,
+    })
 
     registry_class = classes.get("AssetRegistry")
     monitor_method = next((node for node in registry_class.body
