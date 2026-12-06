@@ -204,6 +204,24 @@ class ArtifactVaultTests(unittest.TestCase):
             self.vault.backup(owner_token=other_token, destination=self.root / "wrong-owner-backup")
         self.assertFalse((self.root / "wrong-owner-backup").exists())
 
+    def test_revoked_owner_session_cannot_run_vault_administration(self):
+        item = self.put()
+        backup = self.root / "revocation-backup"
+        self.vault.backup(owner_token=self.owner_token, destination=backup)
+        self.owner_sessions.revoke(self.owner_token)
+        with self.assertRaises(PermissionError):
+            self.vault.retention_preview(owner_token=self.owner_token)
+        with self.assertRaises(PermissionError):
+            self.vault.retention_sweep(owner_token=self.owner_token)
+        with self.assertRaises(PermissionError):
+            self.vault.set_legal_hold(owner_token=self.owner_token,
+                artifact_ref=item["artifact_ref"], held=True, reason_code="revoked_owner")
+        with self.assertRaises(PermissionError):
+            self.vault.backup(owner_token=self.owner_token, destination=self.root / "revoked-backup")
+        self.assertFalse((self.root / "revoked-backup").exists())
+        with self.assertRaises(PermissionError):
+            self.vault.restore_backup(owner_token=self.owner_token, source=backup)
+
     def test_backup_verification_and_owner_restore(self):
         item = self.put()
         backup = self.root / "backup"
