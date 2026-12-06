@@ -583,6 +583,73 @@ def attach_runtime_host(server, runtime_host):
         "owner_bridge":"ATTACHED","workers_started":False}
 
 
+def _project_runtime_component_status(value, fields):
+    """Project component telemetry through an explicit scalar-field allowlist."""
+    if not isinstance(value, dict):
+        return {}
+    projected = {}
+    for field in fields:
+        if field not in value:
+            continue
+        item = value[field]
+        if item is None or type(item) in (str, bool, int, float):
+            projected[field] = item
+    return projected
+
+
+def _project_runtime_lifecycle_status(value):
+    projected = _project_runtime_component_status(value, (
+        "state", "live", "ready", "started_at", "stopped_at",
+        "workers_started", "providers_called", "shutdown_requested",
+        "automatic_replay", "worker_supervisors", "managed_services",
+        "active_ticks", "workers_drained",
+    ))
+    checks = value.get("checks") if isinstance(value, dict) else None
+    if isinstance(checks, dict):
+        projected["checks"] = _project_runtime_component_status(
+            checks, ("database", "ledger"))
+    return projected
+
+
+def _project_runtime_worker_status(value):
+    projected = _project_runtime_component_status(value, (
+        "supervisor", "background_thread_alive", "runner_error_code",
+        "active_workers", "heartbeat_errors",
+    ))
+    workers = value.get("workers") if isinstance(value, dict) else None
+    if isinstance(workers, list):
+        projected["workers"] = [
+            _project_runtime_component_status(worker, (
+                "agent_id", "status", "completed_runs", "errors", "cancelled_runs"))
+            for worker in workers[:32] if isinstance(worker, dict)
+        ]
+    return projected
+
+
+def _project_runtime_operations_status(value):
+    projected = _project_runtime_component_status(value, (
+        "state", "started", "watchdog_interval_seconds",
+        "retention_interval_seconds", "last_watchdog",
+        "last_error_code", "external_effects_enabled",
+    ))
+    retention = value.get("retention") if isinstance(value, dict) else None
+    if isinstance(retention, dict):
+        projected["retention"] = _project_runtime_component_status(
+            retention, ("last_success_at", "status", "mailbox_payloads_erased",
+                        "artifacts_expired", "contexts_expired"))
+    return projected
+
+
+def _project_runtime_mailbox_status(value):
+    return _project_runtime_component_status(value, (
+        "state", "started", "worker_count", "poll_interval_seconds",
+        "max_messages_per_cycle", "processed_messages", "failed_messages",
+        "attempted_messages", "empty_cycles", "error_count",
+        "last_error_code", "last_activity_at", "model_calls_possible",
+        "external_actions_enabled",
+    ))
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version="WI-MissionControl/0.1"
     def log_message(self,fmt,*args):
@@ -2482,19 +2549,23 @@ class Handler(BaseHTTPRequestHandler):
                     pending=db.execute("SELECT COUNT(*) FROM runtime_runs WHERE status='AWAITING_REVIEW'").fetchone()[0]
             attached=getattr(self.server,"runtime_host",None)
             lifecycle=attached.get("lifecycle") if isinstance(attached,dict) else None
-            lifecycle_status=lifecycle.status() if lifecycle is not None else {"state":"NOT_ATTACHED","ready":False}
+            lifecycle_raw=lifecycle.status() if lifecycle is not None else {"state":"NOT_ATTACHED","ready":False}
+            lifecycle_status=_project_runtime_lifecycle_status(lifecycle_raw)
             supervisor=attached.get("supervisor") if attached else None
             worker_pool=attached.get("worker_supervisor") if attached else None
-            worker_status=worker_pool.status() if worker_pool is not None else {"supervisor":"NOT_CONFIGURED","active_workers":0}
+            worker_raw=worker_pool.status() if worker_pool is not None else {"supervisor":"NOT_CONFIGURED","active_workers":0}
+            worker_status=_project_runtime_worker_status(worker_raw)
             worker_state=worker_status.get("supervisor")
             workers_started=worker_state in {"RUNNING","STOPPING"}
             operations=attached.get("operations") if attached else None
-            operations_status=(operations.status() if operations is not None and callable(getattr(operations,"status",None))
+            operations_raw=(operations.status() if operations is not None and callable(getattr(operations,"status",None))
                 else {"state":"STATUS_UNAVAILABLE" if operations is not None else "NOT_CONFIGURED"})
+            operations_status=_project_runtime_operations_status(operations_raw)
             mailbox_processing=attached.get("mailbox_processing") if attached else None
-            mailbox_processing_status=(mailbox_processing.status() if mailbox_processing is not None
+            mailbox_raw=(mailbox_processing.status() if mailbox_processing is not None
                 and callable(getattr(mailbox_processing,"status",None))
                 else {"state":"NOT_CONFIGURED"})
+            mailbox_processing_status=_project_runtime_mailbox_status(mailbox_raw)
             ready=lifecycle_status.get("state")=="READY"
             self._json({"kernel":"AVAILABLE_IN_CODE",
                 "executor":"PREPARED_HOST_ATTACHED" if attached else "NOT_ATTACHED_TO_MISSION_CONTROL",
