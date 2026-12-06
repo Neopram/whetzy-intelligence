@@ -708,6 +708,8 @@ class EncryptedArtifactVault:
             else:
                 if self.owner_sessions is None:
                     raise ArtifactAccessDenied("Trusted Owner session authority is required")
+                if Path(self.owner_sessions.database).resolve() != Path(self.database).resolve():
+                    raise ArtifactAccessDenied("Owner session authority must use the vault's canonical database")
                 identity=self.owner_sessions.verify(owner_token,_connection=db)
                 if getattr(identity,"owner_id",None)!=self.owner_id:
                     raise ArtifactAccessDenied("Constitutional Owner session required")
