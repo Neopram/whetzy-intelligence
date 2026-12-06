@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 from wi.model_probes import LocalOllamaProbe, OpenRouterPublicCatalogProbe, ProbeUnavailable, ModelEvidenceArchive
 from wi.ledger import EventLedger
+from wi.owner_auth import OwnerSessionAuthority
 
 class TestCipher:
     def encrypt(self, value):
@@ -173,6 +174,41 @@ class ModelProbeTests(unittest.TestCase):
                 encryption_provider=EncryptOnly())
             with self.assertRaises(ProbeUnavailable):
                 one_way.record_policy_evidence(owner_id="FGT", **args)
+
+    def test_archive_http_paths_can_fence_revoked_owner_sessions_in_transaction(self):
+        with tempfile.TemporaryDirectory() as temp:
+            database = Path(temp) / "wi.sqlite3"
+            ledger = EventLedger(database)
+            archive = ModelEvidenceArchive(database, ledger, owner_id="FGT")
+            authority = OwnerSessionAuthority(
+                b"model-evidence-owner-session-secret-32bytes", database,
+                owner_id="FGT", ttl_seconds=300)
+            token = authority.issue()
+            authority.revoke(token)
+            raw = b'{"data":[]}'
+            digest = hashlib.sha256(raw).hexdigest()
+            result = {
+                "source": OpenRouterPublicCatalogProbe.ENDPOINT,
+                "observed_at": "2026-11-25T00:00:00+00:00",
+                "snapshot_sha256": digest,
+                "snapshot_content_b64": base64.b64encode(raw).decode("ascii"),
+            }
+            with self.assertRaises(PermissionError):
+                archive.record_probe(owner_id="FGT", probe_name="openrouter_public_catalog",
+                    result=result, owner_sessions=authority, owner_session=token)
+            with self.assertRaises(PermissionError):
+                archive.list_evidence(owner_id="FGT",
+                    owner_sessions=authority, owner_session=token)
+            self.assertEqual(archive.list_evidence(owner_id="FGT"), [])
+
+            other_database = Path(temp) / "other.sqlite3"
+            other_authority = OwnerSessionAuthority(
+                b"other-model-evidence-owner-session-secret-32", other_database,
+                owner_id="FGT", ttl_seconds=300)
+            other_token = other_authority.issue()
+            with self.assertRaises(ValueError):
+                archive.list_evidence(owner_id="FGT",
+                    owner_sessions=other_authority, owner_session=other_token)
 
     def test_probe_archive_metadata_is_allowlisted_and_bounded(self):
         with tempfile.TemporaryDirectory() as temp:
