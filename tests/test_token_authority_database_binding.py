@@ -105,17 +105,9 @@ class TokenAuthorityDatabaseBindingTests(unittest.TestCase):
         shutil.copy2(self.database, copied_database)
 
         with sqlite3.connect(copied_database) as db:
-            copied = db.execute(
-                "SELECT 1 FROM owner_sessions WHERE nonce=?",
-                (token.split(".", 1)[0],),
-            ).fetchone()
-        # The token's encoded payload is not its nonce; assert the copied
-        # authority state exists without depending on token parsing internals.
-        with sqlite3.connect(copied_database) as db:
             self.assertGreater(
                 db.execute("SELECT COUNT(*) FROM owner_sessions").fetchone()[0], 0
             )
-        self.assertIsNotNone(copied_database)
         factories = (
             lambda: TokenReadinessRegistry(copied_database, owner_sessions=self.owners),
             lambda: TokenomicsScenarioEngine(copied_database, owner_sessions=self.owners),
