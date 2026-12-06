@@ -217,13 +217,14 @@ class AcademyService:
         return json.loads(row[0])
 
     def list_curricula(self,*,agent_token:str|None=None,owner_token:str|None=None)->list[dict[str,Any]]:
-        if owner_token:departments=None
-        elif agent_token:_,principal=self._agent(agent_token);departments=set(principal.departments)
-        else:raise AcademyDenied("Owner or agent session required")
+        if not owner_token and not agent_token:raise AcademyDenied("Owner or agent session required")
+        departments=None
         with closing(sqlite3.connect(self.database)) as db, db:
-            if owner_token:
-                db.execute("BEGIN")
-                self._owner(owner_token,_connection=db)
+            db.execute("BEGIN")
+            if owner_token:self._owner(owner_token,_connection=db)
+            else:
+                _,principal=self._agent(agent_token,_connection=db)
+                departments=set(principal.departments)
             rows=db.execute("""SELECT curriculum_id,version,title,department,definition_hash,created_at
                 FROM academy_curriculum_versions ORDER BY curriculum_id,version DESC""").fetchall()
         result=[];seen=set()
@@ -506,12 +507,14 @@ class AcademyService:
         return {"certificate_record_id":certificate_record_id,"state":"REVOKED","permissions_changed":False}
 
     def list_certifications(self,*,owner_token:str|None=None,agent_token:str|None=None)->list[dict[str,Any]]:
-        if owner_token:agent_id=None
-        elif agent_token:_,p=self._agent(agent_token);agent_id=p.agent_id
-        else:raise AcademyDenied("Owner or agent session required")
+        if not owner_token and not agent_token:raise AcademyDenied("Owner or agent session required")
+        agent_id=None
         with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN")
             if owner_token:self._owner(owner_token,_connection=db)
+            else:
+                _,principal=self._agent(agent_token,_connection=db)
+                agent_id=principal.agent_id
             query="""SELECT c.certificate_record_id,c.agent_id,c.certification_id,c.curriculum_id,
                 c.curriculum_version,c.level,c.expires_at,e.state FROM academy_certifications c
                 JOIN academy_certification_events e ON e.event_id=(SELECT MAX(e2.event_id)
@@ -742,8 +745,9 @@ class AcademyService:
         return result|{"permissions_changed":False}
 
     def my_progress(self,*,agent_token:str)->dict[str,Any]:
-        _,principal=self._agent(agent_token)
         with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute("BEGIN")
+            _,principal=self._agent(agent_token,_connection=db)
             enrollments=db.execute("""SELECT e.enrollment_id,e.curriculum_id,e.curriculum_version,
                 e.created_at,v.state FROM academy_enrollments e JOIN academy_enrollment_events v
                 ON v.event_id=(SELECT MAX(v2.event_id) FROM academy_enrollment_events v2
