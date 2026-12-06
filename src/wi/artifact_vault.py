@@ -249,8 +249,8 @@ class EncryptedArtifactVault:
 
     def get_owner(self, artifact_ref: str, *, owner_id: str | None = None,
                   _connection: sqlite3.Connection | None = None) -> dict[str, Any]:
-        if owner_id is not None and owner_id != self.owner_id:
-            raise ArtifactAccessDenied("Canonical Owner identity required for artifact access")
+        if owner_id != self.owner_id:
+            raise ArtifactAccessDenied("Explicit canonical Owner identity required for artifact access")
         if not isinstance(artifact_ref, str) or not artifact_ref.startswith("sha256:"):
             raise ArtifactAccessDenied("Invalid artifact reference")
         digest = artifact_ref[7:]
@@ -633,7 +633,7 @@ class EncryptedArtifactVault:
             owner_id: str | None = None) -> dict[str, Any]:
         """ACL-checked agent read, or Owner-only compatibility read when no agent is supplied."""
         if agent_id is None and department is None:
-            return self.get_owner(artifact_ref)
+            return self.get_owner(artifact_ref,owner_id=owner_id)
         if not agent_id or not department:
             raise ArtifactAccessDenied("Agent and department must be supplied together")
         return self._get_authorized(artifact_ref=artifact_ref, agent_id=agent_id,
