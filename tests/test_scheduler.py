@@ -11,6 +11,26 @@ from wi.scheduler import TaskScheduler
 
 
 class TaskSchedulerTests(unittest.TestCase):
+    def test_scheduler_sqlite_contexts_close_connections_deterministically(self):
+        import ast
+        import inspect
+        import wi.scheduler as scheduler_module
+
+        tree = ast.parse(inspect.getsource(scheduler_module.TaskScheduler))
+        direct_contexts = []
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.With, ast.AsyncWith)):
+                for item in node.items:
+                    expression = item.context_expr
+                    if (isinstance(expression, ast.Call)
+                            and isinstance(expression.func, ast.Attribute)
+                            and isinstance(expression.func.value, ast.Name)
+                            and expression.func.value.id == "sqlite3"
+                            and expression.func.attr == "connect"):
+                        direct_contexts.append(node.lineno)
+        self.assertEqual(direct_contexts, [],
+            "TaskScheduler must close every SQLite connection explicitly")
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.db = Path(self.temp.name) / "wi.sqlite3"
