@@ -194,6 +194,7 @@ class AcademyService:
         encoded=canonical_json(course);digest=hashlib.sha256(encoded.encode()).hexdigest();now=utc_now()
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            owner=self._owner(owner_token,_connection=db)
             current=db.execute("SELECT MAX(version) FROM academy_curriculum_versions WHERE curriculum_id=?",
                 (course["curriculum_id"],)).fetchone()[0] or 0
             if course["version"]!=current+1:raise AcademyDenied("Curriculum changes require the next immutable version")
@@ -402,6 +403,7 @@ class AcademyService:
         now=datetime.now(timezone.utc);expires=(now+timedelta(days=course["validity_days"])).isoformat()
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            owner=self._owner(owner_token,_connection=db)
             db.execute("INSERT INTO academy_certifications VALUES(?,?,?,?,?,?,?,?,?,?,?)",
                 (certificate_record_id,agent_id,course["certification_id"],curriculum_id,version,
                  canonical_json(course["skill_ids"]),course["certification_level"],assessment_id,
@@ -461,6 +463,7 @@ class AcademyService:
             raise ValueError("Revocation reason reference required and bounded")
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            owner=self._owner(owner_token,_connection=db)
             row=db.execute("SELECT agent_id,curriculum_id,curriculum_version,skill_ids_json,assessment_id FROM academy_certifications WHERE certificate_record_id=?",
                 (certificate_record_id,)).fetchone()
             if row is None:raise KeyError(certificate_record_id)
@@ -527,6 +530,7 @@ class AcademyService:
         if certificate is None:raise AcademyDenied("Mentor lacks an active certificate for the requested skill")
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            owner=self._owner(owner_token,_connection=db)
             learner_active=db.execute("SELECT COUNT(*) FROM mentorship_assignments WHERE learner_id=? AND status='ACTIVE'",
                 (learner_id,)).fetchone()[0]
             mentor_active=db.execute("SELECT COUNT(*) FROM mentorship_assignments WHERE mentor_id=? AND status='ACTIVE'",
@@ -623,6 +627,7 @@ class AcademyService:
             raise AcademyDenied("Incumbent is outside role department")
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            owner=self._owner(owner_token,_connection=db)
             result=self.succession_registry.create_role_in_transaction(
                 db,role_id=role_id,title=title,department=department,
                 incumbent_agent_id=incumbent_agent_id,criticality=criticality,
@@ -638,6 +643,7 @@ class AcademyService:
             raise AcademyDenied("Candidate is outside role department")
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            owner=self._owner(owner_token,_connection=db)
             result=self.succession_registry.add_candidate_in_transaction(
                 db,role_id=role_id,candidate_agent_id=candidate_agent_id,actor_id=owner.owner_id)
             self._succession_event(db,role_id,"CANDIDATE_ADDED",owner.owner_id,candidate_agent_id,result)
@@ -671,6 +677,7 @@ class AcademyService:
         owner=self._owner(owner_token)
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            owner=self._owner(owner_token,_connection=db)
             result=self.succession_registry.appoint_successor_in_transaction(
                 db,role_id=role_id,candidate_agent_id=candidate_agent_id,
                 owner_id=owner.owner_id,approval_ref=approval_ref)
