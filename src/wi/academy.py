@@ -732,10 +732,14 @@ class AcademyService:
             department=department,evidence_refs=evidence_refs,minimum_samples=1,
             review_case_id=review_case_id)
         sample_size=len(verified)
-        return self.merit_engine.assess(agent_id=agent_id,evaluator_id=assessor.agent_id,
-            actor_version=assessor.runtime_version,department=department,evidence_refs=evidence_refs,
-            sample_size=sample_size,dimensions=dimensions,integrity_flags=integrity_flags)|{
-                "permissions_changed":False}
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            _,assessor=self._agent(assessor_token,_connection=db)
+            result=self.merit_engine.assess(agent_id=agent_id,evaluator_id=assessor.agent_id,
+                actor_version=assessor.runtime_version,department=department,evidence_refs=evidence_refs,
+                sample_size=sample_size,dimensions=dimensions,integrity_flags=integrity_flags,
+                _connection=db)
+        return result|{"permissions_changed":False}
 
     def my_progress(self,*,agent_token:str)->dict[str,Any]:
         _,principal=self._agent(agent_token)
