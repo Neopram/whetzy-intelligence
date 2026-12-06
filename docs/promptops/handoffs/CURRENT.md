@@ -629,9 +629,22 @@ Superseded status: VentureFoundry non-decision stage transitions now require tra
 **Updated:** 2026-12-06  
 **Session record:** docs/axiom/sessions/AXIOM-070-2026-12-06.md
 
-- AQILPaperPortfolio now requires the Owner authority to use its canonical database. Portfolio creation, paper market-snapshot recording and paper-order simulation verify Owner inside the exact BEGIN IMMEDIATE transaction that consumes or mutates the domain state; idempotent replay is authorized before reading the prior order.
+- AQILPaperPortfolio now attaches the canonical WI_OPERATING authority database while preserving the separate AQIL research database. Portfolio creation, paper market-snapshot recording and paper-order simulation verify Owner inside the exact BEGIN IMMEDIATE transaction that consumes or mutates the domain state; idempotent replay is authorized before reading the prior order.
 - Paper portfolio snapshots now read portfolios, orders and fills through one Owner-authorized read transaction and one SQLite connection, eliminating the prior preflight race and cross-connection mixed snapshot.
 - InstitutionalMarketDataCatalog, AQILExperimentRegistry and AQILResearchPipeline now fail closed unless Owner verification receives an active transaction connection. AQILRiskGovernance already enforced this condition.
 - Added AQILPaperPortfolio and its four protected methods to the CI-invoked privileged-service authorization inventory. Added revocation, transaction-bound fixture and canonical database mismatch regressions.
 - No live trading, brokerage, wallet, custody, paid provider access, network data acquisition, holdout access or research execution was enabled. Paper fills remain simulation-only and source data unverified.
 - Exact-HEAD CI and independent review remain pending. No merge or deployment.
+
+
+## Continuation — AQIL authority database compartment binding
+
+**Updated:** 2026-12-06  
+**Session record:** docs/axiom/sessions/AXIOM-071-2026-12-06.md
+
+- Added shared AQIL authorization connector: it attaches canonical WI_OPERATING to the dedicated AQIL database, rejects authority-table shadowing, validates required Owner/Runtime schemas and starts the caller's read/write transaction before session verification.
+- InstitutionalMarketDataCatalog, AQILExperimentRegistry, AQILResearchPipeline, AQILPaperPortfolio and AQILRiskGovernance now verify Owner/Runtime sessions against the attached operational database on the exact AQIL data transaction. The AQIL research database remains physically separate.
+- RuntimeHost's AQIL composition can now use its existing operational Owner and Runtime authorities without moving institutional-research data into WI_OPERATING. Experiment registry and catalog enforce consistent authority wiring.
+- Added real OwnerSessionAuthority and Runtime SessionAuthority attached-database tests, including revocation, and added AQIL catalog/experiment/research/paper operations to the CI-invoked privileged authorization inventory.
+- Market acquisition, paid data, research execution, holdout access, live trading, brokerage, wallet, custody and investment recommendations remain disabled.
+- Exact-HEAD CI, local quality checks, concurrency stress and independent review remain pending. No merge or deployment.
