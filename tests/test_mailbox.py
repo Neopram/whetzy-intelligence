@@ -1,3 +1,5 @@
+import ast
+import inspect
 import multiprocessing
 import os
 import sqlite3
@@ -75,6 +77,24 @@ class AgentMailboxTests(unittest.TestCase):
             subject="Review source set", body="Please independently check these claims.",
             idempotency_key=key, correlation_id="mission-42", ttl_seconds=ttl_seconds,
         )
+
+    def test_all_mailbox_connection_scopes_close_deterministically(self):
+        import wi.mailbox as mailbox_module
+
+        tree = ast.parse(inspect.getsource(mailbox_module.AgentMailbox))
+        direct_contexts = []
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.With, ast.AsyncWith)):
+                for item in node.items:
+                    expression = item.context_expr
+                    if (isinstance(expression, ast.Call)
+                            and isinstance(expression.func, ast.Attribute)
+                            and isinstance(expression.func.value, ast.Name)
+                            and expression.func.value.id == "self"
+                            and expression.func.attr == "_connect"):
+                        direct_contexts.append(node.lineno)
+        self.assertEqual(direct_contexts, [],
+            "Mailbox methods must use the closing _connection() context manager")
 
     def test_authenticated_send_claim_read_and_reply(self):
         message = self.send()
