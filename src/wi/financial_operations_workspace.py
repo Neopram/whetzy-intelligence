@@ -7,6 +7,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 from typing import Any
+from contextlib import closing
 
 
 class FinancialOperationsWorkspaceError(ValueError): pass
@@ -40,7 +41,7 @@ class FinancialOperationsWorkspace:
     def snapshot(self, *, owner_session: str, limit: int = 100) -> dict[str, Any]:
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
             raise FinancialOperationsWorkspaceError("limit must be between 1 and 200")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN")
             self._owner(owner_session,_connection=db)
             db.row_factory=sqlite3.Row
