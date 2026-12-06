@@ -823,7 +823,8 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  schedule_poller=SchedulePoller(schedule_registry,min_interval_seconds=15,max_lookback_days=366)
  operations=RuntimeOperationsSupervisor(database=database,ledger=ledger,lifecycle=lifecycle,
   watchdog=watchdog,schedule_poller=schedule_poller,mailbox=mailbox,
-  artifact_vault=artifact_vault,context_registry=context_registry,owner_id=owner_id)
+  artifact_vault=artifact_vault,context_registry=context_registry,owner_id=owner_id,
+  owner_sessions=owner_sessions,owner_session_issuer=owner_sessions.issue)
  # This registry is a trusted in-process composition object. It contains authority
  # objects, a token issuer and live agent bearer tokens; never serialize it or expose
  # it directly through an HTTP/API boundary. Public adapters must project safe DTOs.
