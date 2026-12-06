@@ -52,7 +52,7 @@ class RecoveryTests(unittest.TestCase):
   self.assertEqual("NOT_PERFORMED",preview["restore_execution"])
  def test_sidecar_and_encrypted_blob_support_preview_if_database_metadata_is_lost(self):
   vault=Vault(root=self.tmp.name)
-  service=FinancialRecoveryControlPlane(self.db,owner_sessions=self.owner,runtime_sessions=object(),
+  service=FinancialRecoveryControlPlane(self.db,owner_sessions=self.owner,runtime_sessions=self.runtime,
    artifact_vault=vault,principals=self.principals)
   backup=service.create_encrypted_backup(owner_session="owner",evidence_ref="FGT:backup:sidecar")
   vault.metadata_available=False
@@ -60,7 +60,7 @@ class RecoveryTests(unittest.TestCase):
   self.assertTrue(preview["preview_valid"])
   self.assertEqual("DISABLED",preview["live_restore"])
  def test_missing_encryption_provider_fails_closed_without_plaintext_backup(self):
-  service=FinancialRecoveryControlPlane(self.db,owner_sessions=self.owner,runtime_sessions=object(),
+  service=FinancialRecoveryControlPlane(self.db,owner_sessions=self.owner,runtime_sessions=self.runtime,
    artifact_vault=Vault(False),principals=self.principals)
   result=service.create_encrypted_backup(owner_session="owner",evidence_ref="FGT:backup")
   self.assertEqual("DISABLED_NO_APPROVED_ENCRYPTION_PROVIDER",result["status"])
@@ -68,7 +68,7 @@ class RecoveryTests(unittest.TestCase):
   snapshot=service.snapshot(owner_session="owner")
   self.assertEqual("FORBIDDEN",snapshot["encrypted_backup"]["plaintext_fallback"])
  def test_owner_authentication_required(self):
-  service=FinancialRecoveryControlPlane(self.db,owner_sessions=self.owner,runtime_sessions=object(),
+  service=FinancialRecoveryControlPlane(self.db,owner_sessions=self.owner,runtime_sessions=self.runtime,
    artifact_vault=Vault(),principals=self.principals)
   with self.assertRaises(PermissionError):service.snapshot(owner_session="forged")
  def test_owner_revocation_is_checked_inside_backup_transaction(self):
@@ -85,8 +85,7 @@ class RecoveryTests(unittest.TestCase):
  def test_retention_and_restore_preview_require_transaction_bound_owner(self):
   service=FinancialRecoveryControlPlane(self.db,owner_sessions=self.owner,runtime_sessions=self.runtime,
    artifact_vault=Vault(False),principals=self.principals)
-  with self.assertRaises(FinancialRecoveryError):
-   service.retention_preview(owner_session="owner")
+  self.assertTrue(service.retention_preview(owner_session="owner")["read_only"])
   with self.assertRaises(PermissionError):
    service.retention_preview(owner_session="forged")
 if __name__=="__main__":unittest.main()
