@@ -49,7 +49,8 @@ def project_process_manager_status(value):
         raise TypeError("Process manager status must be an object")
     result = {"available": True}
     state = value.get("state")
-    if state in {"PREPARED_NOT_STARTED", "STARTING", "READY", "DEGRADED", "STOPPING", "STOPPED", "FAILED"}:
+    if isinstance(state, str) and state in {
+            "PREPARED_NOT_STARTED", "STARTING", "READY", "DEGRADED", "STOPPING", "STOPPED", "FAILED"}:
         result["state"] = state
     for key in ("live", "ready", "degraded"):
         item = value.get(key)
@@ -380,7 +381,7 @@ def project_executive_telemetry(value):
             continue
         projected = {"source": expected_source}
         status = source.get("status")
-        if status in {"VERIFIED", "UNAVAILABLE", "MISSING", "STALE", "ERROR"}:
+        if isinstance(status, str) and status in {"VERIFIED", "UNAVAILABLE", "MISSING", "STALE", "ERROR"}:
             projected["status"] = status
         for key in ("observed_at", "expires_at"):
             item = text_value(source.get(key), 64)
