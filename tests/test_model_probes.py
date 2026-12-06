@@ -104,6 +104,10 @@ class ModelProbeTests(unittest.TestCase):
                 archive.record_probe(owner_id='intruder',probe_name='openrouter_public_catalog',result=result)
             with self.assertRaises(ValueError):
                 archive.record_probe(owner_id='FGT',probe_name='openrouter_public_catalog',result=result)
+            oversized = result | {"snapshot_content_b64": "A" * 699053}
+            with self.assertRaisesRegex(ValueError, "encoded size"):
+                archive.record_probe(owner_id="FGT",
+                    probe_name="openrouter_public_catalog", result=oversized)
 
     def test_owner_policy_evidence_is_encrypted_immutable_and_verifiable(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -157,6 +161,18 @@ class ModelProbeTests(unittest.TestCase):
                 encryption_provider=TestCipher())
             with self.assertRaises(ValueError):
                 encrypted.record_policy_evidence(owner_id="FGT", **(args | {"source_ref":"http://insecure.example"}))
+            with self.assertRaises(ValueError):
+                encrypted.record_policy_evidence(owner_id="FGT", **(args | {
+                    "snapshot_content_b64": "A" * 699053
+                }))
+
+            class EncryptOnly:
+                def encrypt(self, value):
+                    return b"ciphertext"
+            one_way = ModelEvidenceArchive(database, EventLedger(database), owner_id="FGT",
+                encryption_provider=EncryptOnly())
+            with self.assertRaises(ProbeUnavailable):
+                one_way.record_policy_evidence(owner_id="FGT", **args)
 
     def test_probe_archive_metadata_is_allowlisted_and_bounded(self):
         with tempfile.TemporaryDirectory() as temp:
