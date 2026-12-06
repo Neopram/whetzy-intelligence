@@ -15,6 +15,11 @@ class SQLiteConnectionLifecycleTests(unittest.TestCase):
             "runtime_key_rotation.py",
             "financial_recovery.py",
             "owner_channel.py",
+            "mission_control.py",
+            "operations.py",
+            "resource_budgets.py",
+            "worker_supervisor.py",
+            "institutional.py",
             "scheduler.py",
             "mailbox.py",
         )
