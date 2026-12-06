@@ -47,6 +47,18 @@ class TokenParticipationRegistryTests(unittest.TestCase):
         rows=self.service.list_declarations(owner_session=self.owner,proposal_id=self.proposal_id)
         self.assertEqual(1,len(rows));self.assertFalse(rows[0]["interested"])
 
+    def test_owner_revocation_is_checked_inside_declaration_listing(self):
+        self.owners.revoke(self.owner)
+        with self.assertRaises(PermissionError):
+            self.service.list_declarations(owner_session=self.owner)
+
+    def test_agent_revocation_is_checked_inside_declaration_transaction(self):
+        self.agents.revoke_session(self.agent)
+        with self.assertRaises(PermissionError):
+            self.service.declare(agent_token=self.agent,proposal_id=self.proposal_id,
+                interested=True,scope="RESEARCH",conflict_disclosure_sha256="e"*64,
+                declaration_sha256="f"*64)
+
     def test_whetzy_domain_agent_is_excluded(self):
         with self.assertRaises(PermissionError):
             self.service.declare(agent_token=self.whetzy,proposal_id=self.proposal_id,
