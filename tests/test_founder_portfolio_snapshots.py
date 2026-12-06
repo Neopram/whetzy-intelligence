@@ -114,6 +114,17 @@ class FounderPortfolioSnapshotTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.registry.list_snapshots(owner_session="owner")
 
+    def test_personal_write_transaction_serializes_operational_owner_revocation(self):
+        connection = self.registry._authorized_connection(write=True)
+        contender = sqlite3.connect(self.operational_db, timeout=0)
+        try:
+            with self.assertRaises(sqlite3.OperationalError):
+                contender.execute("BEGIN IMMEDIATE")
+        finally:
+            contender.close()
+            connection.rollback()
+            connection.close()
+
     def test_owner_authority_database_must_match_declared_operational_database(self):
         other = self.root / "other.sqlite3"
         mismatched = OwnerSessions(other)
