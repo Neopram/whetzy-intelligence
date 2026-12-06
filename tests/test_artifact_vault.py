@@ -23,8 +23,12 @@ class ArtifactVaultTests(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.db = self.root / "wi.sqlite3"
         self.ledger = EventLedger(self.db)
+        self.owner_sessions = OwnerSessionAuthority(
+            b"artifact-admin-owner-session-secret-32bytes", self.db, owner_id="FGT")
+        self.owner_token = self.owner_sessions.issue()
         self.vault = EncryptedArtifactVault(self.db, self.root / "vault",
-            self.ledger, owner_id="FGT", encryption_provider=TestCipher())
+            self.ledger, owner_id="FGT", encryption_provider=TestCipher(),
+            owner_sessions=self.owner_sessions)
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -172,21 +176,49 @@ class ArtifactVaultTests(unittest.TestCase):
             vault.put({"x":1}, actor_id="agent-a", department="research",
                 allowed_agents=["agent-a"])
 
+    def test_vault_admin_methods_fail_closed_without_owner_session(self):
+        item = self.put()
+        with self.assertRaises(PermissionError):
+            self.vault.retention_preview(owner_token="")
+        with self.assertRaises(PermissionError):
+            self.vault.retention_sweep(owner_token="")
+        with self.assertRaises(PermissionError):
+            self.vault.set_legal_hold(owner_token="", artifact_ref=item["artifact_ref"],
+                held=True, reason_code="missing_owner")
+        with self.assertRaises(PermissionError):
+            self.vault.backup(owner_token="", destination=self.root / "unauthorized-backup")
+        with self.assertRaises(PermissionError):
+            self.vault.restore_backup(owner_token="", source=self.root / "missing-backup")
+
+    def test_vault_admin_methods_reject_noncanonical_owner_session(self):
+        other = OwnerSessionAuthority(
+            b"artifact-admin-other-owner-secret-32bytes", self.db, owner_id="NOT_FGT")
+        other_token = other.issue()
+        item = self.put()
+        with self.assertRaises(PermissionError):
+            self.vault.retention_preview(owner_token=other_token)
+        with self.assertRaises(PermissionError):
+            self.vault.set_legal_hold(owner_token=other_token, artifact_ref=item["artifact_ref"],
+                held=True, reason_code="wrong_owner")
+        with self.assertRaises(PermissionError):
+            self.vault.backup(owner_token=other_token, destination=self.root / "wrong-owner-backup")
+        self.assertFalse((self.root / "wrong-owner-backup").exists())
+
     def test_backup_verification_and_owner_restore(self):
         item = self.put()
         backup = self.root / "backup"
-        self.vault.backup(backup)
+        self.vault.backup(owner_token=self.owner_token, destination=backup)
         verified = self.vault.verify_backup(backup)
         self.assertTrue(verified["valid"])
         with self.assertRaises(PermissionError):
-            self.vault.restore_backup(owner_id="agent-a", source=backup)
-        restored = self.vault.restore_backup(owner_id="FGT", source=backup)
+            self.vault.restore_backup(owner_token="invalid-owner-token", source=backup)
+        restored = self.vault.restore_backup(owner_token=self.owner_token, source=backup)
         self.assertEqual(restored["restored"], 1)
 
     def test_tampered_backup_is_rejected(self):
         self.put()
         backup = self.root / "backup"
-        self.vault.backup(backup)
+        self.vault.backup(owner_token=self.owner_token, destination=backup)
         manifest = __import__("json").loads((backup / "manifest.json").read_text())
         artifact = backup / manifest["artifacts"][0]["relative_path"]
         artifact.write_bytes(b"tampered")
@@ -230,26 +262,26 @@ class ArtifactVaultTests(unittest.TestCase):
         result = self.vault.put({"record":"legal hold"}, actor_id="agent-a",
             department="research", allowed_agents=["agent-a"], retention_days=1)
         with self.assertRaises(PermissionError):
-            self.vault.set_legal_hold(owner_id="agent-a",
+            self.vault.set_legal_hold(owner_token="invalid-owner-token",
                 artifact_ref=result["artifact_ref"], held=True, reason_code="legal_case")
-        held = self.vault.set_legal_hold(owner_id="FGT",
+        held = self.vault.set_legal_hold(owner_token=self.owner_token,
             artifact_ref=result["artifact_ref"], held=True, reason_code="legal_case")
         self.assertTrue(held["legal_hold"])
         future = datetime.now(timezone.utc) + timedelta(days=2)
-        self.assertEqual(self.vault.retention_sweep(owner_id="FGT", now=future), 0)
-        released = self.vault.set_legal_hold(owner_id="FGT",
+        self.assertEqual(self.vault.retention_sweep(owner_token=self.owner_token, now=future), 0)
+        released = self.vault.set_legal_hold(owner_token=self.owner_token,
             artifact_ref=result["artifact_ref"], held=False, reason_code="hold_released")
         self.assertFalse(released["legal_hold"])
-        self.assertEqual(self.vault.retention_sweep(owner_id="FGT", now=future), 1)
+        self.assertEqual(self.vault.retention_sweep(owner_token=self.owner_token, now=future), 1)
 
     def test_retention_is_owner_gated_and_removes_expired_files(self):
         item = self.vault.put({"x":1}, actor_id="agent-a", department="research",
             allowed_agents=["agent-a"], retention_days=1)
         with self.assertRaises(PermissionError):
-            self.vault.retention_sweep(owner_id="agent-a")
+            self.vault.retention_sweep(owner_token="invalid-owner-token")
         from datetime import datetime, timedelta, timezone
         now = datetime.now(timezone.utc) + timedelta(days=2)
-        self.assertEqual(self.vault.retention_sweep(owner_id="FGT", now=now), 1)
+        self.assertEqual(self.vault.retention_sweep(owner_token=self.owner_token, now=now), 1)
         with self.assertRaises(ArtifactAccessDenied):
             self.vault.get(artifact_ref=item["artifact_ref"], agent_id="agent-a",
                 department="research", max_data_class="INTERNAL")
@@ -260,12 +292,12 @@ class ArtifactVaultTests(unittest.TestCase):
         first=self.put();held=self.vault.put({"result":"legally held evidence"},
             actor_id="agent-a",department="research",allowed_agents=["agent-a"],
             data_class="CONFIDENTIAL",retention_days=30)
-        self.vault.set_legal_hold(owner_id="FGT",artifact_ref=held["artifact_ref"],
+        self.vault.set_legal_hold(owner_token=self.owner_token,artifact_ref=held["artifact_ref"],
             held=True,reason_code="litigation_hold")
         expired=(datetime.now(timezone.utc)-timedelta(days=1)).isoformat().replace("+00:00","Z")
         with sqlite3.connect(self.db) as db:
             db.execute("UPDATE protected_artifacts SET expires_at=?",(expired,))
-        preview=self.vault.retention_preview(owner_id="FGT",
+        preview=self.vault.retention_preview(owner_token=self.owner_token,
             now=datetime.now(timezone.utc),limit=1)
         self.assertEqual(preview["artifacts_eligible"],1)
         self.assertEqual(preview["artifacts_in_next_batch"],1)
@@ -355,7 +387,7 @@ class ArtifactVaultTests(unittest.TestCase):
         import json
         self.put()
         backup = self.root / "unsafe-backup"
-        self.vault.backup(backup)
+        self.vault.backup(owner_token=self.owner_token, destination=backup)
         manifest_path = backup / "manifest.json"
         manifest = json.loads(manifest_path.read_text("utf-8"))
         manifest["artifacts"][0]["relative_path"] = "../../outside.enc"
@@ -368,7 +400,7 @@ class ArtifactVaultTests(unittest.TestCase):
         from wi.owner_auth import OwnerSessionAuthority
         item = self.put()
         backup = self.root / "restore-source"
-        self.vault.backup(backup)
+        self.vault.backup(owner_token=self.owner_token, destination=backup)
         restore_db = self.root / "restore-target.sqlite3"
         restore_ledger = EventLedger(restore_db)
         owner = OwnerSessionAuthority(
@@ -381,7 +413,7 @@ class ArtifactVaultTests(unittest.TestCase):
         with patch.object(restore_ledger, "append_in_transaction",
                           side_effect=OSError("restore audit unavailable")):
             with self.assertRaises(OSError):
-                restored_vault.restore_backup(owner_id="FGT", source=backup)
+                restored_vault.restore_backup(owner_token=token, source=backup)
         digest = item["artifact_hash"]
         restored_file = restored_root / digest[:2] / (digest[2:] + ".enc")
         self.assertTrue(restored_file.exists())
