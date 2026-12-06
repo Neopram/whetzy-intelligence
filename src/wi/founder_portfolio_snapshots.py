@@ -6,6 +6,7 @@ and artifact root, separate from WI_OPERATING. Metadata is intentionally minimal
 from __future__ import annotations
 
 import hashlib
+from contextlib import closing
 import json
 import re
 import sqlite3
@@ -50,6 +51,36 @@ class FounderPortfolioSnapshotRegistry:
         db.execute("PRAGMA busy_timeout=10000")
         return db
 
+    def _authorized_connection(self, *, write: bool) -> sqlite3.Connection:
+        """Attach WI_OPERATING and fence Owner verification to this personal-data transaction."""
+        db = self._connect()
+        try:
+            db.execute("ATTACH DATABASE ? AS wi_owner_auth", (self.operational_database,))
+            shadow = db.execute(
+                "SELECT name FROM main.sqlite_master WHERE type='table' "
+                "AND name IN ('owner_sessions','owner_session_key_states')"
+            ).fetchall()
+            if shadow:
+                raise RuntimeError("Personal database cannot shadow WI_OPERATING Owner authority tables")
+            auth_tables = {row[0] for row in db.execute(
+                "SELECT name FROM wi_owner_auth.sqlite_master WHERE type='table' "
+                "AND name IN ('owner_sessions','owner_session_key_states')"
+            )}
+            if auth_tables != {"owner_sessions", "owner_session_key_states"}:
+                raise RuntimeError("Canonical WI_OPERATING Owner authority schema is unavailable")
+            db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
+            return db
+        except Exception:
+            db.close()
+            raise
+
+    def _owner(self, token: str, *, db: sqlite3.Connection) -> None:
+        if not db.in_transaction:
+            raise RuntimeError("Owner authorization requires the consuming personal-data transaction")
+        identity = self.owner_sessions.verify(token, _connection=db)
+        if getattr(identity, "owner_id", None) != self.OWNER_ID:
+            raise PermissionError("Constitutional FGT Owner authorization required")
+
     def __init__(self, database: str | Path, *, operational_database: str | Path,
                  owner_sessions: Any, artifact_vault: Any, owner_id: str = "FGT"):
         personal_path = Path(database).resolve()
@@ -58,6 +89,8 @@ class FounderPortfolioSnapshotRegistry:
             raise ValueError("Founder personal portfolio database must be separate from WI_OPERATING")
         if owner_sessions is None or artifact_vault is None or owner_id != self.OWNER_ID:
             raise ValueError("FGT Owner sessions and a dedicated encrypted artifact vault are required")
+        if Path(getattr(owner_sessions, "database", "")).resolve() != operational_path:
+            raise ValueError("Founder portfolio Owner authority must use canonical WI_OPERATING")
         if Path(artifact_vault.database).resolve() != personal_path:
             raise ValueError("Founder personal artifact vault must use the dedicated personal database")
         if getattr(artifact_vault, "owner_id", None) != self.OWNER_ID:
@@ -113,7 +146,9 @@ class FounderPortfolioSnapshotRegistry:
     def create_snapshot(self, *, owner_session: str, source_payload: dict[str, Any],
                         source_as_of: str, currency: str, account_pseudonym: str,
                         retention_days: int = 365) -> dict[str, Any]:
-        self._owner(owner_session)
+        # Phase 1: serialize against Owner revocation before preparing the encrypted artifact.
+        with closing(self._authorized_connection(write=True)) as auth_db, auth_db:
+            self._owner(owner_session, db=auth_db)
         if not self.vault.protection_ready:
             return {"status": "DISABLED_NO_APPROVED_ENCRYPTION_PROVIDER",
                     "snapshot_created": False, "plaintext_fallback": "FORBIDDEN"}
@@ -148,8 +183,10 @@ class FounderPortfolioSnapshotRegistry:
             data_class="RESTRICTED", retention_days=retention_days)
         snapshot_id = "founder-snapshot-" + uuid.uuid4().hex
         now = captured_at
-        with self._connect() as db:
-            db.execute("BEGIN IMMEDIATE")
+        # Phase 2: vault writes use their own connection, so never hold the attached
+        # WI_OPERATING write lock across EncryptedArtifactVault.put().
+        with closing(self._authorized_connection(write=True)) as db, db:
+            self._owner(owner_session, db=db)
             db.execute("""INSERT INTO founder_portfolio_snapshots VALUES(?,?,?,?,?,?,?,?,?,?)""",
                 (snapshot_id, artifact["artifact_ref"], source_digest, captured_at, as_of,
                  currency.upper(), pseudonym_digest, artifact["expires_at"],
@@ -166,10 +203,10 @@ class FounderPortfolioSnapshotRegistry:
             "agent_access": "DENIED", "plaintext_fallback": "FORBIDDEN"}
 
     def list_snapshots(self, *, owner_session: str, limit: int = 100) -> dict[str, Any]:
-        self._owner(owner_session)
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
             raise FounderPortfolioIntakeError("limit must be between 1 and 200")
-        with self._connect() as db:
+        with closing(self._authorized_connection(write=False)) as db, db:
+            self._owner(owner_session, db=db)
             db.row_factory = sqlite3.Row
             rows = [dict(row) for row in db.execute(
                 """SELECT snapshot_id,source_sha256,captured_at,source_as_of,currency,
@@ -180,10 +217,10 @@ class FounderPortfolioSnapshotRegistry:
                 "snapshots": rows, "raw_source_included": False}
 
     def read_snapshot(self, *, owner_session: str, snapshot_id: str) -> dict[str, Any]:
-        self._owner(owner_session)
         if not isinstance(snapshot_id, str) or not snapshot_id.startswith("founder-snapshot-"):
             raise FounderPortfolioIntakeError("Invalid snapshot identifier")
-        with self._connect() as db:
+        with closing(self._authorized_connection(write=False)) as db, db:
+            self._owner(owner_session, db=db)
             row = db.execute("SELECT artifact_ref,source_sha256 FROM founder_portfolio_snapshots WHERE snapshot_id=?",
                              (snapshot_id,)).fetchone()
         if row is None:
