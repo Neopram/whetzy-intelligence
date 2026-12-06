@@ -223,12 +223,13 @@ class FounderPortfolioSnapshotRegistry:
             self._owner(owner_session, db=db)
             row = db.execute("SELECT artifact_ref,source_sha256 FROM founder_portfolio_snapshots WHERE snapshot_id=?",
                              (snapshot_id,)).fetchone()
-        if row is None:
-            raise FounderPortfolioIntakeError("Founder portfolio snapshot is unavailable")
-        payload = self.vault.get_owner(row[0])
-        if payload.get("format") != "WI_FOUNDER_PORTFOLIO_SNAPSHOT_V1":
-            raise FounderPortfolioIntakeError("Snapshot artifact format is invalid")
-        source_json = _canonical(payload.get("source_payload"))
-        if hashlib.sha256(source_json.encode("utf-8")).hexdigest() != row[1] or payload.get("source_sha256") != row[1]:
-            raise FounderPortfolioIntakeError("Snapshot source integrity check failed")
-        return payload
+            if row is None:
+                raise FounderPortfolioIntakeError("Founder portfolio snapshot is unavailable")
+            # Keep the authorization snapshot open through the encrypted artifact read.
+            payload = self.vault.get_owner(row[0])
+            if payload.get("format") != "WI_FOUNDER_PORTFOLIO_SNAPSHOT_V1":
+                raise FounderPortfolioIntakeError("Snapshot artifact format is invalid")
+            source_json = _canonical(payload.get("source_payload"))
+            if hashlib.sha256(source_json.encode("utf-8")).hexdigest() != row[1] or payload.get("source_sha256") != row[1]:
+                raise FounderPortfolioIntakeError("Snapshot source integrity check failed")
+            return payload
