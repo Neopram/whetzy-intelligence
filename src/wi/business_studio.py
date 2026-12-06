@@ -6,6 +6,7 @@ case, provider, job, payment, deployment or publication action is performed.
 from __future__ import annotations
 
 import sqlite3
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -54,7 +55,7 @@ class BusinessStudioWorkspace:
             "external_providers": [], "provider_capabilities": [], "marketplace_jobs": [],
             "marketplace_submissions": [], "marketplace_disputes": [],
         }
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN")
             self._owner(owner_token, _connection=db)
             db.row_factory = sqlite3.Row
