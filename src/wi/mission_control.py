@@ -4958,12 +4958,15 @@ class Handler(BaseHTTPRequestHandler):
                 probe_name=payload.get("probe")
                 if not isinstance(probe_name,str) or probe_name not in {"openrouter_public_catalog","ollama_local"}:
                     raise ValueError("Unsupported read-only model probe")
-                result=probes[probe_name].probe()
-                projected=project_model_probe_result(probe_name,result)
-                archived=archive.record_probe(owner_id=principal.get("actor_id"),
-                    probe_name=probe_name,result=result)
-                projected["archive"]=project_model_probe_archive(
-                    archived,digest=projected["snapshot_sha256"])
+                try:
+                    result=probes[probe_name].probe()
+                    projected=project_model_probe_result(probe_name,result)
+                    archived=archive.record_probe(owner_id=principal.get("actor_id"),
+                        probe_name=probe_name,result=result)
+                    projected["archive"]=project_model_probe_archive(
+                        archived,digest=projected["snapshot_sha256"])
+                except (TypeError, ValueError, RuntimeError):
+                    self._send(503,"Model probe is unavailable or invalid","text/plain; charset=utf-8"); return
                 self._json(projected)
                 return
             if request_path=="/api/owner/models/policy-evidence":
