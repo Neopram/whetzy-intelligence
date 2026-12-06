@@ -752,6 +752,8 @@ class EncryptedArtifactVault:
         if not agent_id or not department:
             raise ArtifactAccessDenied("Agent and department must be supplied together")
         if agent_token is None:
+            if self.runtime_sessions is not None:
+                raise ArtifactAccessDenied("A live runtime session is required for Agent artifact reads")
             return self._get_authorized(artifact_ref=artifact_ref, agent_id=agent_id,
                 department=department, max_data_class=max_data_class, owner_id=owner_id,
                 _connection=_connection)
