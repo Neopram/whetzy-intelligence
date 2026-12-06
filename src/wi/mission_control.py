@@ -864,7 +864,14 @@ class Handler(BaseHTTPRequestHandler):
             if archive is None:
                 self._send(503,"Model evidence archive is not attached","text/plain; charset=utf-8"); return
             evidence_id=unquote(path[len("/api/owner/models/evidence/"):])
-            self._json(archive.get_snapshot(owner_id=principal.get("actor_id"),evidence_id=evidence_id)); return
+            try:
+                self._json(archive.get_snapshot(owner_id=principal.get("actor_id"),evidence_id=evidence_id)); return
+            except KeyError:
+                self._send(404,"Model evidence not found","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+            except RuntimeError:
+                self._send(503,"Model evidence is unavailable or invalid","text/plain; charset=utf-8"); return
         if path == "/api/owner/runtime/retention-preview":
             try: token=self._owner_token()
             except PermissionError:
@@ -2001,6 +2008,8 @@ class Handler(BaseHTTPRequestHandler):
                     evidence_type=evidence_type,limit=limit)); return
             except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
+            except RuntimeError:
+                self._send(503,"Model policy evidence is unavailable or invalid","text/plain; charset=utf-8"); return
         if path.startswith("/api/owner/models/policy-evidence/"):
             try: token=self._owner_token()
             except PermissionError:
@@ -2013,7 +2022,14 @@ class Handler(BaseHTTPRequestHandler):
             if archive is None:
                 self._send(503,"Model evidence archive is not attached","text/plain; charset=utf-8"); return
             evidence_id=unquote(path[len("/api/owner/models/policy-evidence/"):])
-            self._json(archive.get_policy_evidence(owner_id=principal.get("actor_id"),evidence_id=evidence_id)); return
+            try:
+                self._json(archive.get_policy_evidence(owner_id=principal.get("actor_id"),evidence_id=evidence_id)); return
+            except KeyError:
+                self._send(404,"Model policy evidence not found","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+            except RuntimeError:
+                self._send(503,"Model policy evidence is unavailable or invalid","text/plain; charset=utf-8"); return
         if path in {"/api/agent/mailbox/inbox","/api/agent/mailbox/outbox"}:
             header=self.headers.get("Authorization","")
             if not header.startswith("Bearer "):
@@ -2152,7 +2168,12 @@ class Handler(BaseHTTPRequestHandler):
             archive=host.get("model_evidence_archive") if host else None
             if archive is None:
                 self._send(503,"Model evidence archive is not attached","text/plain; charset=utf-8"); return
-            self._json(archive.list_evidence(owner_id=principal.get("actor_id"),limit=100)); return
+            try:
+                self._json(archive.list_evidence(owner_id=principal.get("actor_id"),limit=100)); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+            except RuntimeError:
+                self._send(503,"Model evidence inventory is unavailable or invalid","text/plain; charset=utf-8"); return
         if path=="/api/owner/mailbox/outbox":
             try: token=self._owner_token()
             except PermissionError:
