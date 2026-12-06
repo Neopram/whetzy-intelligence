@@ -319,13 +319,16 @@ class AcademyService:
             if learner_id not in allowed:
                 raise AcademyEvidenceDenied("Learner must own the runtime artifact ACL")
             if assessor_id in allowed:
-                if assessor_token is not None:
-                    value=self.artifact_vault.get(run[3],agent_id=assessor_id,
-                        department=department,max_data_class="INTERNAL",agent_token=assessor_token)
-                elif owner_token is not None:
-                    value=self.artifact_vault.get_owner(run[3],owner_id="FGT",owner_token=owner_token)
-                else:
-                    raise AcademyEvidenceDenied("A live assessor or Owner session is required to read assessment evidence")
+                try:
+                    if assessor_token is not None:
+                        value=self.artifact_vault.get(run[3],agent_id=assessor_id,
+                            department=department,max_data_class="INTERNAL",agent_token=assessor_token)
+                    elif owner_token is not None:
+                        value=self.artifact_vault.get_owner(run[3],owner_id="FGT",owner_token=owner_token)
+                    else:
+                        raise AcademyEvidenceDenied("A live assessor or Owner session is required to read assessment evidence")
+                except PermissionError as exc:
+                    raise AcademyEvidenceDenied("Live authority could not authorize this evidence read") from exc
             else:
                 if not review_case_id:
                     raise AcademyEvidenceDenied("An exact review-case identifier is required for delegated artifact access")
