@@ -114,6 +114,9 @@ REQUIRED_METHODS = {
     "FounderPortfolioReconciliationRegistry": {
         "create_reconciliation", "list_reconciliations", "read_reconciliation",
     },
+    "AQILPaperPortfolio": {
+        "create_portfolio", "record_market_snapshot", "simulate_order", "snapshot",
+    },
 }
 
 
@@ -165,6 +168,7 @@ def inventory(root: Path) -> dict[str, Any]:
         "src/wi/financial_recovery.py": "FinancialRecoveryControlPlane",
         "src/wi/founder_portfolio_snapshots.py": "FounderPortfolioSnapshotRegistry",
         "src/wi/founder_portfolio_reconciliation.py": "FounderPortfolioReconciliationRegistry",
+        "src/wi/aqil_paper_portfolio.py": "AQILPaperPortfolio",
     }
     trees: dict[str, ast.Module] = {}
     errors: list[dict[str, str]] = []
@@ -205,7 +209,7 @@ def inventory(root: Path) -> dict[str, Any]:
                               "AccountingControlService", "AccountingPolicyRegistry",
                               "AccountingChartTemplateRegistry", "AccountingPeriodCloseService",
                               "AccountingDocumentRegistry", "CommercialOrderService", "TaxObligationRegistry", "ExternalProviderRegistry", "MarketplaceJobContracts", "MarketplaceDeliverableAssurance", "FinancialRecoveryControlPlane",
-                              "FounderPortfolioSnapshotRegistry", "FounderPortfolioReconciliationRegistry"}
+                              "FounderPortfolioSnapshotRegistry", "FounderPortfolioReconciliationRegistry", "AQILPaperPortfolio"}
             reviewer_method = (
                 (class_name == "AssetReviewService" and method_name == "submit_decision")
                 or (class_name == "AQILRiskGovernance" and method_name == "review")
