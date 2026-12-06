@@ -1098,10 +1098,23 @@ class AgentRuntime:
                         payload={"tool":tool_name,"request_hash":request_hash,"reason_code":"policy_denied"})
                 raise RuntimeDenied("Tool denied: "+decision.reason)
             try:
-                # Policy evaluation may take time or consult mutable state. Recheck
-                # the live session at the final boundary before an external action.
-                self.sessions.verify(session_token)
+                # Establish a durable dispatch linearization point. The session check,
+                # dispatch authorization event and transition to the adapter boundary
+                # share one IMMEDIATE transaction. A revocation committed first wins;
+                # a dispatch authorization committed first is already authorized.
                 self._assert_mission_tool_allowed(mission_id=mission_id,tool_name=tool_name)
+                with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
+                    db.execute("BEGIN IMMEDIATE")
+                    _, dispatch_principal = self.sessions.verify(session_token, _connection=db)
+                    if (dispatch_principal.agent_id != principal.agent_id
+                            or dispatch_principal.runtime_version != principal.runtime_version):
+                        raise RuntimeDenied("Runtime identity changed at the external dispatch boundary")
+                    self.ledger.append_in_transaction(db,actor_id=principal.agent_id,
+                        actor_version=principal.runtime_version,domain="tool",
+                        event_type="runtime.tool.action.dispatch_authorized",
+                        aggregate_id=principal.agent_id+":"+idempotency_key,correlation_id=mission_id,
+                        payload={"tool":tool_name,"request_hash":request_hash,
+                                 "authorization_boundary":"transaction_commit_before_adapter"})
             except Exception:
                 if budget_request_id is not None:
                     self.resource_budgets.release_auxiliary(request_id=budget_request_id,
