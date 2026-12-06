@@ -226,7 +226,6 @@ class ModelProbeTests(unittest.TestCase):
             probe_record = archive.record_probe(owner_id="FGT",
                 probe_name="openrouter_public_catalog", result=probe)
             policy_raw = b"terms"
-            policy_digest = hashlib.sha256(policy_raw).hexdigest()
             policy = {
                 "owner_id": "FGT", "evidence_type": "terms",
                 "source_ref": "https://provider.example/terms",
