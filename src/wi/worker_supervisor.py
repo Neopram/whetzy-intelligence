@@ -11,6 +11,7 @@ from .ledger import EventLedger,utc_now
 from .runtime import RuntimeCancelled
 from concurrent.futures import ThreadPoolExecutor
 from typing import Callable,Any
+from contextlib import closing
 
 
 class DurableWorkerHeartbeat:
@@ -21,7 +22,7 @@ class DurableWorkerHeartbeat:
   if Path(self.ledger.database).resolve()!=Path(self.database).resolve():
    raise ValueError("Worker heartbeat store and ledger must share one database")
   Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-  with sqlite3.connect(self.database) as db:
+  with closing(sqlite3.connect(self.database)) as db, db:
    db.execute("""CREATE TABLE IF NOT EXISTS worker_heartbeats(
     agent_id TEXT PRIMARY KEY,status TEXT NOT NULL,updated_at TEXT NOT NULL,
     sequence INTEGER NOT NULL)""")
@@ -31,7 +32,7 @@ class DurableWorkerHeartbeat:
   allowed={"WORKING","WORKED","IDLE","ERROR_BACKOFF","STOPPED"}
   if status not in allowed:raise ValueError("Unsupported worker heartbeat status")
   timestamp=utc_now()
-  with sqlite3.connect(self.database,timeout=10) as db:
+  with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
    db.execute("BEGIN IMMEDIATE")
    row=db.execute("SELECT sequence FROM worker_heartbeats WHERE agent_id=?",(agent_id,)).fetchone()
    sequence=1 if row is None else row[0]+1
@@ -46,7 +47,7 @@ class DurableWorkerHeartbeat:
  def recent(self,*,limit:int=32)->list[dict]:
   if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=128:
    raise ValueError("limit must be 1–128")
-  with sqlite3.connect(self.database) as db:
+  with closing(sqlite3.connect(self.database)) as db, db:
    rows=db.execute("SELECT agent_id,status,updated_at,sequence FROM worker_heartbeats "
     "ORDER BY updated_at DESC LIMIT ?",(limit,)).fetchall()
   return [{"agent_id":r[0],"status":r[1],"updated_at":r[2],"sequence":r[3]} for r in rows]
@@ -80,7 +81,7 @@ class HeadquartersWorkerHeartbeat:
   self.assignments={k:dict(v) for k,v in assignments.items()}
   self.runtime_versions=dict(runtime_versions)
   Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-  with sqlite3.connect(self.database) as db:
+  with closing(sqlite3.connect(self.database)) as db, db:
    db.execute("""CREATE TABLE IF NOT EXISTS worker_heartbeats(
     agent_id TEXT PRIMARY KEY,status TEXT NOT NULL,updated_at TEXT NOT NULL,
     sequence INTEGER NOT NULL)""")
@@ -93,7 +94,7 @@ class HeadquartersWorkerHeartbeat:
   import hashlib
   session_ref="worker-supervisor-sha256:"+hashlib.sha256(
    (agent_id+":"+version+":headquarters-worker").encode("utf-8")).hexdigest()
-  with sqlite3.connect(self.database,timeout=10) as db:
+  with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
    db.execute("BEGIN IMMEDIATE")
    row=db.execute("SELECT sequence FROM worker_heartbeats WHERE agent_id=?",(agent_id,)).fetchone()
    sequence=1 if row is None else row[0]+1
@@ -114,7 +115,7 @@ class HeadquartersWorkerHeartbeat:
  def recent(self,*,limit:int=32)->list[dict]:
   if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=128:
    raise ValueError("limit must be 1–128")
-  with sqlite3.connect(self.database) as db:
+  with closing(sqlite3.connect(self.database)) as db, db:
    rows=db.execute("SELECT agent_id,status,updated_at,sequence FROM worker_heartbeats ORDER BY updated_at DESC LIMIT ?",(limit,)).fetchall()
   return [{"agent_id":r[0],"status":r[1],"updated_at":r[2],"sequence":r[3]} for r in rows]
 
