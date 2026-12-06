@@ -38,6 +38,7 @@ class ReflectionJournalTests(unittest.TestCase):
         self.owner_token=self.owner_sessions.issue()
         self.missions=MissionStore(self.database,self.ledger,owner_id="FGT")
         self.scheduler=TaskScheduler(self.database,self.ledger,self.missions,owner_id="FGT")
+        self.scheduler.runtime_sessions=self.sessions
         self.vault=EncryptedArtifactVault(self.database,Path(self.tmp.name)/"vault",
             self.ledger,owner_id="FGT",encryption_provider=TestCipher())
         self.journal=ReflectionJournal(self.database,missions=self.missions,
@@ -67,7 +68,7 @@ class ReflectionJournalTests(unittest.TestCase):
         self.scheduler.submit_for_review(task_id="task-1",agent_id="agent-a",
             runtime_version="runtime-a",lease_token=task["lease_token"],
             artifact_ref=artifact_ref,artifact_hash=artifact_hash,
-            evidence_refs=["artifact:"+artifact_hash])
+            evidence_refs=["artifact:"+artifact_hash],session_token=self.agent_token)
         with sqlite3.connect(self.database) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS runtime_runs(
                 run_id TEXT PRIMARY KEY,task_id TEXT NOT NULL,agent_id TEXT NOT NULL,provider TEXT NOT NULL,
