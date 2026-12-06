@@ -72,6 +72,9 @@ class AQILPaperPortfolioTests(unittest.TestCase):
   with self.assertRaises(PermissionError):
    self.paper.create_portfolio(owner_session="owner",name="Denied",base_currency="EUR",initial_cash="1")
   with self.assertRaises(PermissionError):
+   self.paper.record_market_snapshot(owner_session="owner",instrument_id=self.instrument,price="10",
+    currency="EUR",as_of="2026-11-24T10:00:00Z",source_data_sha256="c"*64)
+  with self.assertRaises(PermissionError):
    self.paper.simulate_order(owner_session="owner",portfolio_id=self.portfolio,instrument_id=self.instrument,
     side="BUY",quantity="1",market_snapshot_id=self.snapshot,idempotency_key="revoked",
     fee_bps=0,spread_bps=0,slippage_bps=0,latency_ms=0)
