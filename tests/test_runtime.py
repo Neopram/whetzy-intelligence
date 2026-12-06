@@ -2,6 +2,7 @@
 import hashlib,json,sqlite3,tempfile,time,unittest
 from datetime import datetime, timezone
 from pathlib import Path
+from unittest.mock import patch
 from wi.ledger import EventLedger
 from wi.missions import MissionStore
 from wi.scheduler import TaskScheduler
@@ -170,7 +171,7 @@ class RuntimeTests(unittest.TestCase):
                 sessions.revoke_session(token)
                 return {"ok": True, "input": input}
         adapter = RevokingTool()
-        self.runtime.tools["echo"].adapter = adapter
+        self.runtime.tools["echo"] = ToolDefinition("local:echo","execute","R0","RESEARCH",adapter)
         with self.assertRaises(RuntimeDenied):
             self.runtime.execute_tool(session_token=token, mission_id="m1",
                 tool_name="echo", input={"x": 1}, idempotency_key="dispatch-revoke-during-adapter")
