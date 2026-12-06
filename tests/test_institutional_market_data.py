@@ -3,6 +3,7 @@ import sqlite3, tempfile, unittest
 from pathlib import Path
 from types import SimpleNamespace
 from wi.institutional_market_data import InstitutionalMarketDataCatalog, InstitutionalMarketDataError
+from wi.owner_auth import OwnerSessionAuthority
 
 class Owner:
  def __init__(self):self.transaction_checks=[]
@@ -61,6 +62,18 @@ class InstitutionalMarketDataCatalogTests(unittest.TestCase):
   self.catalog.snapshot(owner_session="owner")
   self.assertEqual(len(self.owner.transaction_checks),4)
   self.assertTrue(all(self.owner.transaction_checks))
+
+ def test_real_owner_authority_is_attached_from_separate_operational_database(self):
+  operational=Path(self.temp.name)/"wi-operating.sqlite3"
+  authority=OwnerSessionAuthority(b"aqil-owner-authority-secret-32bytes",operational)
+  token=authority.issue()
+  catalog=InstitutionalMarketDataCatalog(self.db,owner_sessions=authority)
+  result=catalog.register_instrument(owner_session=token,asset_class="EQUITY",symbol="ATTACHED",
+   venue="XTEST",currency="EUR",identifier_type="SYMBOL",identifier_value="ATTACHED")
+  self.assertEqual(result["status"],"OWNER_RECORDED_UNVERIFIED")
+  authority.revoke(token)
+  with self.assertRaises(PermissionError):
+   catalog.snapshot(owner_session=token)
 
  def test_catalog_records_are_append_only(self):
   with sqlite3.connect(self.db) as db:
