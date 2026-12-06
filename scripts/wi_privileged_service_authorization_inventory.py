@@ -126,6 +126,9 @@ REQUIRED_METHODS = {
     "AQILResearchPipeline": {
         "prepare_run", "execute_run", "snapshot",
     },
+    "TokenPaperMarketEngine": {
+        "create_market", "list_markets", "portfolio",
+    },
 }
 
 
@@ -181,6 +184,7 @@ def inventory(root: Path) -> dict[str, Any]:
         "src/wi/institutional_market_data.py": "InstitutionalMarketDataCatalog",
         "src/wi/aqil_experiment_registry.py": "AQILExperimentRegistry",
         "src/wi/aqil_research_pipeline.py": "AQILResearchPipeline",
+        "src/wi/token_paper_market.py": "TokenPaperMarketEngine",
     }
     trees: dict[str, ast.Module] = {}
     errors: list[dict[str, str]] = []
@@ -222,7 +226,8 @@ def inventory(root: Path) -> dict[str, Any]:
                               "AccountingChartTemplateRegistry", "AccountingPeriodCloseService",
                               "AccountingDocumentRegistry", "CommercialOrderService", "TaxObligationRegistry", "ExternalProviderRegistry", "MarketplaceJobContracts", "MarketplaceDeliverableAssurance", "FinancialRecoveryControlPlane",
                               "FounderPortfolioSnapshotRegistry", "FounderPortfolioReconciliationRegistry", "AQILPaperPortfolio",
-                              "InstitutionalMarketDataCatalog", "AQILExperimentRegistry", "AQILResearchPipeline"}
+                              "InstitutionalMarketDataCatalog", "AQILExperimentRegistry", "AQILResearchPipeline",
+                              "TokenPaperMarketEngine"}
             reviewer_method = (
                 (class_name == "AssetReviewService" and method_name == "submit_decision")
                 or (class_name == "AQILRiskGovernance" and method_name == "review")
@@ -336,6 +341,28 @@ def inventory(root: Path) -> dict[str, Any]:
             "control": f"AQIL.{aqil_class_name}.shared_attached_authority_connector",
             "status": "PASS" if delegates_to_shared_connector else "FAIL",
         })
+
+    paper_market = classes.get("TokenPaperMarketEngine")
+    paper_agent_helper = next((node for node in paper_market.body
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == "_agent"), None) if paper_market else None
+    paper_submit = next((node for node in paper_market.body
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == "submit_order"), None) if paper_market else None
+    agent_helper_is_bound = bool(paper_agent_helper and any(
+        isinstance(call.func, ast.Attribute) and call.func.attr == "verify"
+        and any(keyword.arg == "_connection" for keyword in call.keywords)
+        for call in _calls(paper_agent_helper)
+    ))
+    agent_submit_is_bound = bool(paper_submit
+        and any(arg.arg == "agent_token" for arg in paper_submit.args.args + paper_submit.args.kwonlyargs)
+        and any(isinstance(call.func, ast.Attribute) and call.func.attr == "_agent"
+            and any(keyword.arg == "_connection" for keyword in call.keywords)
+            for call in _calls(paper_submit)))
+    findings.append({
+        "control": "TokenPaperMarketEngine.submit_order.agent_transaction_authorization",
+        "status": "PASS" if agent_helper_is_bound and agent_submit_is_bound else "FAIL",
+        "agent_helper_transaction_bound": agent_helper_is_bound,
+        "submit_transaction_bound": agent_submit_is_bound,
+    })
 
     registry_class = classes.get("AssetRegistry")
     monitor_method = next((node for node in registry_class.body
