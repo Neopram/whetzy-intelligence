@@ -15,6 +15,7 @@ from wi.ledger import EventLedger
 class OwnerSessions:
     def __init__(self, database):
         self.database = str(Path(database).resolve())
+        self.revoked = False
         with sqlite3.connect(self.database) as db:
             db.executescript("""
                 CREATE TABLE owner_session_key_states(owner_id TEXT PRIMARY KEY, fingerprint TEXT, rotated_at TEXT);
@@ -24,7 +25,7 @@ class OwnerSessions:
             """)
 
     def verify(self, token, *, _connection=None):
-        if token != "owner":
+        if token != "owner" or self.revoked:
             raise PermissionError("invalid owner")
         if _connection is None or not _connection.in_transaction:
             raise RuntimeError("transaction-bound verification required")
@@ -78,6 +79,33 @@ class FounderPortfolioSnapshotTests(unittest.TestCase):
         db_bytes = self.personal_db.read_bytes()
         self.assertNotIn(b"do-not-log-this", db_bytes)
         self.assertNotIn(b"my-private-alias", db_bytes)
+
+    def test_revocation_during_vault_write_prevents_snapshot_receipt(self):
+        original_put = self.vault.put
+        def revoke_after_encryption(*args, **kwargs):
+            artifact = original_put(*args, **kwargs)
+            self.owner_sessions.revoked = True
+            return artifact
+        self.vault.put = revoke_after_encryption
+        with self.assertRaises(PermissionError):
+            self.registry.create_snapshot(owner_session="owner", source_payload={"x": 1},
+                source_as_of="2026-11-24T12:00:00Z", currency="EUR", account_pseudonym="alias")
+        with sqlite3.connect(self.personal_db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM founder_portfolio_snapshots").fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM founder_portfolio_events").fetchone()[0], 0)
+
+    def test_personal_database_cannot_shadow_owner_authority_tables(self):
+        with sqlite3.connect(self.personal_db) as db:
+            db.execute("CREATE TABLE owner_sessions(nonce TEXT)")
+        with self.assertRaises(RuntimeError):
+            self.registry.list_snapshots(owner_session="owner")
+
+    def test_owner_authority_database_must_match_declared_operational_database(self):
+        other = self.root / "other.sqlite3"
+        mismatched = OwnerSessions(other)
+        with self.assertRaises(ValueError):
+            FounderPortfolioSnapshotRegistry(self.personal_db, operational_database=self.operational_db,
+                owner_sessions=mismatched, artifact_vault=self.vault)
 
     def test_invalid_owner_is_rejected(self):
         with self.assertRaises(PermissionError):
