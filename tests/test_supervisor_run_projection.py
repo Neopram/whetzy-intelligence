@@ -18,9 +18,9 @@ class SupervisorRunProjectionTests(unittest.TestCase):
                 "continuous_supervision": False,
                 "results": [{
                     "agent_id": "agent-1",
-                    "status": "IDLE",
-                    "task_id": None,
-                    "run_id": "run-1",
+                    "status": "AWAITING_REVIEW",
+                    "task_id": "task-1",
+                    "run_id": "a" * 32,
                     "artifact_hash": "a" * 64,
                     "error": None,
                     "access_token": "must-not-leak",
@@ -29,7 +29,7 @@ class SupervisorRunProjectionTests(unittest.TestCase):
                 "access_token": "must-not-leak",
                 "environment": {"SECRET": "must-not-leak"},
             },
-        }])
+        }], allowed_agent_ids=["agent-1"])
         self.assertEqual(projected, [{
             "request_id": "tick-1",
             "status": "COMPLETED",
@@ -42,14 +42,39 @@ class SupervisorRunProjectionTests(unittest.TestCase):
                 "continuous_supervision": False,
                 "results": [{
                     "agent_id": "agent-1",
-                    "status": "IDLE",
-                    "task_id": None,
-                    "run_id": "run-1",
+                    "status": "AWAITING_REVIEW",
+                    "task_id": "task-1",
+                    "run_id": "a" * 32,
                     "artifact_hash": "a" * 64,
                     "error": None,
                 }],
             },
         }])
+
+    def test_drops_secret_shaped_values_inside_allowlisted_fields(self):
+        secret = "access_token_secret_123456789"
+        projected = project_supervisor_runs([{
+            "request_id": "tick-2",
+            "result": {"status": "Bearer " + secret, "results": [{
+                "agent_id": "unexpected-agent",
+                "status": secret,
+                "task_id": secret,
+                "run_id": secret,
+                "artifact_hash": secret,
+                "error": secret,
+            }]},
+        }], allowed_agent_ids=["agent-1"])
+        self.assertEqual(projected, [{"result": {"results": [{}]}}])
+
+    def test_rejects_unknown_status_and_malformed_digests(self):
+        projected = project_supervisor_runs([{
+            "result": {"status": "token-leak", "results": [{
+                "agent_id": "agent-1", "status": "token-leak",
+                "run_id": "not-a-run-id", "artifact_hash": "not-a-hash",
+                "error": "Bearer token",
+            }]},
+        }], allowed_agent_ids=["agent-1"])
+        self.assertEqual(projected, [{"result": {"results": [{"agent_id": "agent-1"}]}}])
 
     def test_limits_rows_and_nested_results(self):
         result = project_supervisor_runs([{
@@ -75,9 +100,7 @@ class SupervisorRunProjectionTests(unittest.TestCase):
                 "results": [{"agent_id": "x" * 129, "status": 7}],
             },
         }])
-        self.assertEqual(projected, [{
-            "result": {"results": [{}]},
-        }])
+        self.assertEqual(projected, [{"result": {"results": [{}]}}])
 
 
 if __name__ == "__main__":
