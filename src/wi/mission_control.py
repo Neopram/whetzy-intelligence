@@ -153,6 +153,167 @@ def project_supervisor_runs(value):
     return projected_rows
 
 
+def project_executive_telemetry(value):
+    """Project executive telemetry onto bounded, source-specific public DTOs."""
+    if not isinstance(value, dict) or not isinstance(value.get("sources"), dict):
+        raise TypeError("Executive telemetry must contain a source mapping")
+    if value.get("principal_id") != "JARVIS" or value.get("owner_id") != "FGT":
+        raise ValueError("Executive telemetry principal is invalid")
+
+    def text_value(item, maximum=160):
+        if (not isinstance(item, str) or not item or len(item) > maximum
+                or any(ord(character) < 32 for character in item)):
+            return None
+        return item
+
+    def integer_value(item):
+        return item if isinstance(item, int) and not isinstance(item, bool) and item >= 0 else None
+
+    def boolean_fields(source, keys):
+        return {key: source[key] for key in keys if isinstance(source.get(key), bool)}
+
+    def integer_fields(source, keys):
+        return {key: integer_value(source[key]) for key in keys
+                if key in source and integer_value(source[key]) is not None}
+
+    def text_fields(source, keys, maximum=160):
+        result = {}
+        for key in keys:
+            if key not in source:
+                continue
+            raw = source[key]
+            if raw is None and key in {"latest_event_at", "stopped_at", "runner_error_code",
+                                       "oldest_materialized_utc", "last_materialized_at"}:
+                result[key] = None
+                continue
+            item = text_value(raw, maximum)
+            if item is not None:
+                result[key] = item
+        return result
+
+    def project_value(name, raw):
+        if raw is None:
+            return None
+        if not isinstance(raw, dict):
+            raise TypeError("Executive telemetry source value must be an object")
+        if name == "ledger":
+            result = boolean_fields(raw, ("chain_valid",))
+            result.update(integer_fields(raw, ("event_count",)))
+            result.update(text_fields(raw, ("latest_event_at",), 64))
+            return result
+        if name == "missions":
+            result = integer_fields(raw, ("total",))
+            counts = raw.get("by_status")
+            if isinstance(counts, dict):
+                result["by_status"] = {
+                    key: count for key, count in
+                    ((text_value(k, 64), integer_value(v)) for k, v in list(counts.items())[:32])
+                    if key is not None and count is not None
+                }
+            return result
+        if name == "runtime":
+            result = boolean_fields(raw, ("live", "ready", "workers_started", "providers_called",
+                "shutdown_requested", "automatic_replay", "workers_drained"))
+            result.update(text_fields(raw, ("state", "started_at", "stopped_at", "recovery_status"), 64))
+            result.update(integer_fields(raw, ("worker_supervisors", "managed_services", "active_ticks")))
+            checks = raw.get("checks")
+            if isinstance(checks, dict):
+                result["checks"] = {
+                    key: item for key, item in
+                    ((text_value(k, 64), v) for k, v in list(checks.items())[:32])
+                    if key is not None and isinstance(item, bool)
+                }
+            return result
+        if name == "workers":
+            result = boolean_fields(raw, ("background_thread_alive",))
+            result.update(text_fields(raw, ("supervisor", "runner_error_code"), 64))
+            result.update(integer_fields(raw, ("active_workers", "heartbeat_errors")))
+            workers = raw.get("workers")
+            if isinstance(workers, list):
+                projected = []
+                for worker in workers[:100]:
+                    if not isinstance(worker, dict):
+                        continue
+                    item = text_fields(worker, ("agent_id", "status"), 128)
+                    item.update(integer_fields(worker, ("completed_runs", "errors", "cancelled_runs")))
+                    projected.append(item)
+                result["workers"] = projected
+            return result
+        if name == "scheduler":
+            result = boolean_fields(raw, ("read_only", "automatic_dispatch", "automatic_replay"))
+            result.update(integer_fields(raw, ("schedule_count",)))
+            result.update(text_fields(raw, ("observed_at",), 64))
+            schedules = raw.get("schedules")
+            if isinstance(schedules, list):
+                projected = []
+                for schedule in schedules[:100]:
+                    if not isinstance(schedule, dict):
+                        continue
+                    item = boolean_fields(schedule, ("enabled",))
+                    item.update(text_fields(schedule, ("schedule_id", "oldest_materialized_utc",
+                        "last_materialized_at"), 160))
+                    item.update(integer_fields(schedule, ("total_occurrences", "materialized",
+                        "dispatched", "overdue_materialized_count", "oldest_materialized_age_seconds")))
+                    projected.append(item)
+                result["schedules"] = projected
+            return result
+        if name == "resource_budgets":
+            result = {"scope_count": integer_value(raw.get("scope_count"))}
+            for collection, fields in (
+                ("primary_scopes", ("period", "provider", "task_id", "agent_id", "department", "unit")),
+                ("auxiliary_scopes", ("period", "dimension", "scope_id", "unit")),
+            ):
+                rows = raw.get(collection)
+                if isinstance(rows, list):
+                    projected = []
+                    for row in rows[:100]:
+                        if not isinstance(row, dict):
+                            continue
+                        item = text_fields(row, fields, 160)
+                        item.update(integer_fields(row, ("reservation_count", "outstanding_units",
+                            "settled_units", "overrun_count", "measured_settled_units",
+                            "estimated_settled_units", "estimated_settlement_count")))
+                        projected.append(item)
+                    result[collection] = projected
+            return {key: item for key, item in result.items() if item is not None}
+        if name == "provider_adapters":
+            result = boolean_fields(raw, ("configured_ready",))
+            return result
+        return {}
+
+    sources = {}
+    allowed_sources = {"ledger", "missions", "runtime", "workers", "scheduler",
+                       "resource_budgets", "provider_adapters", "security_findings", "business_finance"}
+    for name, source in list(value["sources"].items())[:len(allowed_sources)]:
+        if name not in allowed_sources or not isinstance(source, dict):
+            continue
+        projected = {}
+        source_name = text_value(source.get("source"), 128)
+        status = source.get("status")
+        if source_name is not None:
+            projected["source"] = source_name
+        if status in {"VERIFIED", "UNAVAILABLE", "MISSING", "STALE", "ERROR"}:
+            projected["status"] = status
+        for key in ("observed_at", "expires_at"):
+            item = text_value(source.get(key), 64)
+            if item is not None:
+                projected[key] = item
+        freshness = integer_value(source.get("freshness_seconds"))
+        if freshness is not None and freshness <= 86400:
+            projected["freshness_seconds"] = freshness
+        detail = text_value(source.get("detail"), 256)
+        if detail is not None:
+            projected["detail"] = detail
+        projected["value"] = project_value(name, source.get("value"))
+        sources[name] = projected
+
+    return {"principal_id": "JARVIS", "owner_id": "FGT",
+            "observed_at": text_value(value.get("observed_at"), 64) or "",
+            "freshness_seconds": 60, "read_only": True,
+            "polling_performed": False, "external_calls_performed": False,
+            "sources": sources}
+
+
 def resolve_deployment_network_policy(bind_host: str, environ=None, port: int = 8765) -> dict:
     """Resolve loopback, trusted local-tunnel, or private-service ingress policies.
 
@@ -2107,9 +2268,13 @@ class Handler(BaseHTTPRequestHandler):
             telemetry=host.get("executive_telemetry") if host else None
             if telemetry is None:
                 self._send(503,"Executive telemetry is not attached","text/plain; charset=utf-8"); return
-            try: self._json(telemetry.snapshot(owner_token=token))
+            try:
+                snapshot=telemetry.snapshot(owner_token=token)
+                self._json(project_executive_telemetry(snapshot))
             except PermissionError:
                 self._send(401,"Owner authentication required","text/plain; charset=utf-8")
+            except (TypeError, ValueError):
+                self._send(503,"Executive telemetry is unavailable or invalid","text/plain; charset=utf-8")
             return
         if path=="/api/owner/jarvis/authority":
             try: token=self._owner_token()
