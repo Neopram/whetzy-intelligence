@@ -3,6 +3,8 @@ import sqlite3,tempfile,unittest
 from pathlib import Path
 from types import SimpleNamespace
 from wi.aqil_risk_governance import AQILRiskGovernance,AQILRiskGovernanceError
+from wi.owner_auth import OwnerSessionAuthority
+from wi.runtime import AgentPrincipal,SessionAuthority
 
 class Owner:
  def __init__(self,database):self.database=database
@@ -33,6 +35,31 @@ class AQILRiskGovernanceTests(unittest.TestCase):
   return self.gov.review(agent_token=token,subject_type="EXPERIMENT",subject_id="exp-1",
    subject_sha256="a"*64,review_scope=scope,decision=decision,rationale="Independent bounded review",
    evidence_sha256="b"*64,conflict_of_interest=conflict,conflict_declaration_sha256="c"*64)
+ def test_owner_and_runtime_authorities_attach_from_separate_operational_database(self):
+  operational=Path(self.temp.name)/"wi-operating.sqlite3"
+  owner=OwnerSessionAuthority(b"aqil-owner-authority-secret-32bytes",operational)
+  runtime=SessionAuthority(b"aqil-runtime-authority-secret-32bytes",[
+   AgentPrincipal("auditor","test:1",("global-audit",),("risk",),True,"C2",("OPERATIONS",))
+  ],database=operational)
+  owner_token=owner.issue()
+  agent_token=runtime.issue("auditor")
+  gov=AQILRiskGovernance(self.db,owner_sessions=owner,runtime_sessions=runtime)
+  gov.review(agent_token=agent_token,subject_type="EXPERIMENT",subject_id="exp-1",
+   subject_sha256="a"*64,review_scope="DATA_LINEAGE",decision="APPROVE",
+   rationale="Attached authority review",evidence_sha256="b"*64,
+   conflict_of_interest=False,conflict_declaration_sha256="c"*64)
+  summary=gov.review_summary(owner_session=owner_token,subject_type="EXPERIMENT",subject_id="exp-1")
+  self.assertEqual(len(summary["reviews"]),1)
+  runtime.revoke_session(agent_token)
+  with self.assertRaises(PermissionError):
+   gov.review(agent_token=agent_token,subject_type="EXPERIMENT",subject_id="exp-1",
+    subject_sha256="a"*64,review_scope="MODEL_RISK",decision="APPROVE",
+    rationale="Revoked reviewer",evidence_sha256="d"*64,
+    conflict_of_interest=False,conflict_declaration_sha256="e"*64)
+  owner.revoke(owner_token)
+  with self.assertRaises(PermissionError):
+   gov.review_summary(owner_session=owner_token,subject_type="EXPERIMENT",subject_id="exp-1")
+
  def test_veto_blocks_owner_external_review_recommendation(self):
   self._review("audit","DATA_LINEAGE","VETO")
   summary=self.gov.review_summary(owner_session="owner",subject_type="EXPERIMENT",subject_id="exp-1")
