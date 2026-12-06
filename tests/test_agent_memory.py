@@ -64,7 +64,7 @@ class AgentMemoryIndexTests(unittest.TestCase):
         ledger = EventLedger(database)
         owner = OwnerSessionAuthority(b"l" * 32, database, owner_id="FGT")
         sessions = SessionAuthority(b"s" * 32, [], database=database)
-        contexts = ContextRegistry(database, ledger, owner_id="FGT", encryption_provider=TestCipher(),owner_sessions=owner)
+        contexts = ContextRegistry(database, ledger, owner_id="FGT", encryption_provider=TestCipher())
         vault = EncryptedArtifactVault(database, Path(self.tmp.name) / "legacy-vault",
             ledger, owner_id="FGT", encryption_provider=TestCipher())
         with sqlite3.connect(database) as db:
@@ -164,7 +164,7 @@ class AgentMemoryIndexTests(unittest.TestCase):
         self.memory.review(owner_token=self.owner_token, memory_id="memory-a",
             decision="APPROVE", reason_ref="owner-review:fact")
         other_hash = hashlib.sha256(b"hypothesis-source").hexdigest()
-        self.contexts.publish(owner_id="FGT", context_ref="ctx:hypothesis",
+        self.contexts.publish_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token, context_ref="ctx:hypothesis",
             department="research", compartment="PUBLIC", data_class="INTERNAL",
             allowed_agents=["agent-a"], source_ref="source:hypothesis", source_hash=other_hash,
             provenance={"source_kind":"approved_source"}, content="A competing hypothesis")
@@ -184,7 +184,7 @@ class AgentMemoryIndexTests(unittest.TestCase):
 
     def test_semantic_memory_requires_explicit_claim_kind(self):
         other_hash = hashlib.sha256(b"claim-source").hexdigest()
-        self.contexts.publish(owner_id="FGT", context_ref="ctx:no-claim-kind",
+        self.contexts.publish_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token, context_ref="ctx:no-claim-kind",
             department="research", compartment="PUBLIC", data_class="INTERNAL",
             allowed_agents=["agent-a"], source_ref="source:claim", source_hash=other_hash,
             provenance={"source_kind":"approved_source"}, content="Unclassified claim")
@@ -196,7 +196,7 @@ class AgentMemoryIndexTests(unittest.TestCase):
     def test_runtime_result_memory_requires_mission_run_and_encrypted_artifact(self):
         class VerifiedVault:
             def __init__(self):self.calls=[]
-            def get_owner(self,artifact_ref,*,owner_id,_connection=None):
+            def get_owner(self,artifact_ref,*,owner_id,owner_token=None,owner_sessions=None,_connection=None):
                 self.calls.append((artifact_ref,owner_id))
                 return {"agent_id":"agent-a","task_id":"task-a","content":"persisted output"}
         self.memory.artifact_vault=VerifiedVault()
@@ -216,7 +216,7 @@ class AgentMemoryIndexTests(unittest.TestCase):
             event_type="runtime.result.persisted",aggregate_id="task-a",correlation_id="mission-a",
             payload={"agent_id":"agent-a","run_id":"run-a","artifact_hash":digest})
         context_ref="ctx:runtime-result-a"
-        self.contexts.publish(owner_id="FGT",context_ref=context_ref,department="research",
+        self.contexts.publish_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token,context_ref=context_ref,department="research",
             compartment="PUBLIC",data_class="INTERNAL",allowed_agents=["agent-a"],
             source_ref=f"event:{event.event_id}",source_hash=event.event_hash,
             provenance={"event_id":event.event_id,"run_id":"run-a"},
@@ -239,7 +239,7 @@ class AgentMemoryIndexTests(unittest.TestCase):
             event_type="runtime.result.persisted",aggregate_id="task-a",correlation_id="mission-b",
             payload={"agent_id":"agent-a","run_id":"missing-run","artifact_hash":digest})
         context_ref="ctx:runtime-result-missing"
-        self.contexts.publish(owner_id="FGT",context_ref=context_ref,department="research",
+        self.contexts.publish_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token,context_ref=context_ref,department="research",
             compartment="PUBLIC",data_class="INTERNAL",allowed_agents=["agent-a"],
             source_ref=f"event:{event.event_id}",source_hash=event.event_hash,
             provenance={"event_id":event.event_id},content='{"status":"AWAITING_REVIEW"}',retention_days=30)
@@ -252,7 +252,7 @@ class AgentMemoryIndexTests(unittest.TestCase):
             domain="research", event_type="mission.run.completed",
             aggregate_id="mission-1", correlation_id="mission-1",
             payload={"agent_id":"agent-a","outcome":"completed"})
-        self.contexts.publish(owner_id="FGT", context_ref="ctx:episode",
+        self.contexts.publish_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token, context_ref="ctx:episode",
             department="research", compartment="PUBLIC", data_class="INTERNAL",
             allowed_agents=["agent-a"], source_ref=f"event:{event.event_id}",
             source_hash=event.event_hash,
@@ -285,7 +285,7 @@ class AgentMemoryIndexTests(unittest.TestCase):
         event=self.ledger.append(actor_id="agent-a",actor_version="runtime-a",domain="research",
             event_type="runtime.result.persisted",aggregate_id="task-run",correlation_id="mission-run",
             payload={"run_id":"run-verified","artifact_hash":artifact_hash})
-        self.contexts.publish(owner_id="FGT",context_ref="ctx:verified-run",
+        self.contexts.publish_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token,context_ref="ctx:verified-run",
             department="research",compartment="PUBLIC",data_class="INTERNAL",
             allowed_agents=["agent-a"],source_ref=f"event:{event.event_id}",
             source_hash=event.event_hash,provenance={"source_kind":"runtime_result",
@@ -300,7 +300,7 @@ class AgentMemoryIndexTests(unittest.TestCase):
             domain="research", event_type="mission.run.completed",
             aggregate_id="mission-2", correlation_id="mission-2",
             payload={"agent_id":"agent-b","outcome":"completed"})
-        self.contexts.publish(owner_id="FGT", context_ref="ctx:foreign-episode",
+        self.contexts.publish_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token, context_ref="ctx:foreign-episode",
             department="research", compartment="PUBLIC", data_class="INTERNAL",
             allowed_agents=["agent-a"], source_ref=f"event:{event.event_id}",
             source_hash=event.event_hash,
@@ -316,7 +316,7 @@ class AgentMemoryIndexTests(unittest.TestCase):
         self.memory.review(owner_token=self.owner_token, memory_id="memory-a",
             decision="APPROVE", reason_ref="owner-review:old")
         new_hash = hashlib.sha256(b"new-source").hexdigest()
-        self.contexts.publish(owner_id="FGT", context_ref="ctx:memory-b",
+        self.contexts.publish_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token, context_ref="ctx:memory-b",
             department="research", compartment="PUBLIC", data_class="INTERNAL",
             allowed_agents=["agent-a"], source_ref="event:43", source_hash=new_hash,
             provenance={"source_kind":"canonical_event","event_ref":"event:43"},
@@ -348,7 +348,7 @@ class AgentMemoryIndexTests(unittest.TestCase):
         self.memory.revoke(owner_token=self.owner_token,memory_id="memory-auth-review",
             reason_code="owner-revocation")
         self.assertEqual(observed,[True,True,True])
-        self.contexts.publish(owner_id="FGT", context_ref="ctx:memory-auth-revoked",
+        self.contexts.publish_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token, context_ref="ctx:memory-auth-revoked",
             department="research", compartment="PUBLIC", data_class="INTERNAL",
             allowed_agents=["agent-a"], source_ref="event:43", source_hash=self.source_hash,
             provenance={"source_kind":"canonical_event","event_ref":"event:43"},
