@@ -1208,7 +1208,7 @@ class MissionControlHttpTests(unittest.TestCase):
 
     def test_owner_memory_index_review_and_agent_retrieval_http(self):
         import hashlib
-        self.contexts.publish(owner_id="FGT",context_ref="ctx:http-memory",
+        self.contexts.publish_authenticated(owner_sessions=self.memory_owner_sessions,owner_session=self.memory_owner_token,context_ref="ctx:http-memory",
             department="research",compartment="PUBLIC",data_class="PUBLIC",
             allowed_agents=["memory-agent"],source_ref="source:http-memory",
             source_hash=hashlib.sha256(b"http-memory").hexdigest(),
@@ -2987,7 +2987,7 @@ class MissionControlHttpTests(unittest.TestCase):
 
 
     def test_owner_context_administration_routes_use_matching_fgt_authority(self):
-        self.contexts.publish(owner_id="FGT",context_ref="ctx:http-admin",
+        self.contexts.publish_authenticated(owner_sessions=self.memory_owner_sessions,owner_session=self.memory_owner_token,context_ref="ctx:http-admin",
             department="research",compartment="PUBLIC",data_class="INTERNAL",
             allowed_agents=["research-agent"],source_ref="source:http-admin",
             source_hash=hashlib.sha256(b"http-admin-source").hexdigest(),
