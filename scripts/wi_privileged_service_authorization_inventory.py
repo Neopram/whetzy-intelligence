@@ -117,6 +117,15 @@ REQUIRED_METHODS = {
     "AQILPaperPortfolio": {
         "create_portfolio", "record_market_snapshot", "simulate_order", "snapshot",
     },
+    "InstitutionalMarketDataCatalog": {
+        "register_provider", "register_instrument", "register_dataset", "snapshot",
+    },
+    "AQILExperimentRegistry": {
+        "preregister", "snapshot",
+    },
+    "AQILResearchPipeline": {
+        "prepare_run", "execute_run", "snapshot",
+    },
 }
 
 
@@ -169,6 +178,9 @@ def inventory(root: Path) -> dict[str, Any]:
         "src/wi/founder_portfolio_snapshots.py": "FounderPortfolioSnapshotRegistry",
         "src/wi/founder_portfolio_reconciliation.py": "FounderPortfolioReconciliationRegistry",
         "src/wi/aqil_paper_portfolio.py": "AQILPaperPortfolio",
+        "src/wi/institutional_market_data.py": "InstitutionalMarketDataCatalog",
+        "src/wi/aqil_experiment_registry.py": "AQILExperimentRegistry",
+        "src/wi/aqil_research_pipeline.py": "AQILResearchPipeline",
     }
     trees: dict[str, ast.Module] = {}
     errors: list[dict[str, str]] = []
@@ -209,7 +221,7 @@ def inventory(root: Path) -> dict[str, Any]:
                               "AccountingControlService", "AccountingPolicyRegistry",
                               "AccountingChartTemplateRegistry", "AccountingPeriodCloseService",
                               "AccountingDocumentRegistry", "CommercialOrderService", "TaxObligationRegistry", "ExternalProviderRegistry", "MarketplaceJobContracts", "MarketplaceDeliverableAssurance", "FinancialRecoveryControlPlane",
-                              "FounderPortfolioSnapshotRegistry", "FounderPortfolioReconciliationRegistry", "AQILPaperPortfolio"}
+                              "FounderPortfolioSnapshotRegistry", "FounderPortfolioReconciliationRegistry", "AQILPaperPortfolio",\n                              "InstitutionalMarketDataCatalog", "AQILExperimentRegistry", "AQILResearchPipeline"}
             reviewer_method = (
                 (class_name == "AssetReviewService" and method_name == "submit_decision")
                 or (class_name == "AQILRiskGovernance" and method_name == "review")
