@@ -158,24 +158,24 @@ class AQILPaperPortfolio:
    "fill_price":_fmt(fill_price) if filled>0 else None,"fee_amount":_fmt(fee),
    "market_data_verified":False,"live_order_submitted":False,"idempotent_replay":False}
  def snapshot(self,*,owner_session,limit=100):
-  self._owner(owner_session)
   if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:raise AQILPaperPortfolioError("limit must be between 1 and 200")
+  positions=[]
   with self._connect() as db:
+   db.execute("BEGIN")
+   self._owner(owner_session,_connection=db)
    db.row_factory=sqlite3.Row
    portfolios=[dict(x) for x in db.execute("SELECT portfolio_id,name,base_currency,initial_cash,created_at,status FROM aqil_paper_portfolios ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()]
    orders=[dict(x) for x in db.execute("SELECT order_id,portfolio_id,instrument_id,side,requested_quantity,filled_quantity,fill_price,fee_amount,status,created_at FROM aqil_paper_orders ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()]
-  positions=[]
-  with localcontext() as ctx:
-   ctx.prec=60
-   for p in portfolios:
-    cash=Decimal(p["initial_cash"]);holdings={}
-    with self._connect() as db:
+   with localcontext() as ctx:
+    ctx.prec=60
+    for p in portfolios:
+     cash=Decimal(p["initial_cash"]);holdings={}
      rows=db.execute("SELECT instrument_id,side,quantity,cash_delta FROM aqil_paper_fills WHERE portfolio_id=? ORDER BY created_at,fill_id",(p["portfolio_id"],)).fetchall()
-    for instrument,side,quantity,cash_delta in rows:
-     holdings[instrument]=holdings.get(instrument,Decimal(0))+(Decimal(quantity) if side=="BUY" else -Decimal(quantity))
-     cash+=Decimal(cash_delta)
-    positions.append({"portfolio_id":p["portfolio_id"],"cash":_fmt(cash),"currency":p["base_currency"],
-     "positions":[{"instrument_id":k,"quantity":_fmt(v)} for k,v in sorted(holdings.items()) if v!=0]})
+     for instrument,side,quantity,cash_delta in rows:
+      holdings[instrument]=holdings.get(instrument,Decimal(0))+(Decimal(quantity) if side=="BUY" else -Decimal(quantity))
+      cash+=Decimal(cash_delta)
+     positions.append({"portfolio_id":p["portfolio_id"],"cash":_fmt(cash),"currency":p["base_currency"],
+      "positions":[{"instrument_id":k,"quantity":_fmt(v)} for k,v in sorted(holdings.items()) if v!=0]})
   return {"compartment":"WI_INSTITUTIONAL_RESEARCH","read_only":True,"portfolios":portfolios,
    "positions":positions,"orders":orders,"paper_only":True,"live_execution":"DISABLED",
    "wallets":"DISABLED","custody":"DISABLED","fx_conversion":"NOT_PERFORMED"}
