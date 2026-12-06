@@ -160,7 +160,6 @@ class TokenDisclosureRegistry:
 
     def review(self, *, owner_session: str, disclosure_id: str, decision: str,
                rationale: str) -> dict[str, Any]:
-        actor = self._owner(owner_session)
         if decision not in {"APPROVE_INTERNAL_REFERENCE_ONLY", "REJECT"}:
             raise TokenDisclosureError("Only internal-reference approval or rejection is allowed")
         rationale = _text(rationale, "rationale", 1600)
