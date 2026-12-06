@@ -232,6 +232,29 @@ class AcademyTests(unittest.TestCase):
         with self.assertRaises(AcademyDenied):
             self.academy.my_progress(agent_token=self.learner)
 
+
+    def test_agent_revocation_before_enrollment_commit_is_denied(self):
+        original=self.academy._agent
+        revoked=False
+        def revoke_after_preflight(token,*,_connection=None):
+            nonlocal revoked
+            identity=original(token,_connection=_connection)
+            if _connection is None and not revoked:
+                revoked=True
+                self.sessions.revoke_session(token)
+            return identity
+        self.academy._agent=revoke_after_preflight
+        with self.assertRaises(AcademyDenied):
+            self.academy.enroll(agent_token=self.learner,enrollment_id="enroll-revoked-agent",
+                curriculum_id="WI-FOUNDATIONS",version=1)
+        with sqlite3.connect(self.db) as db:
+            count=db.execute("SELECT COUNT(*) FROM academy_enrollments WHERE enrollment_id=?",
+                ("enroll-revoked-agent",)).fetchone()[0]
+            events=db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='academy.enrollment.created' AND aggregate_id=?",
+                ("enroll-revoked-agent",)).fetchone()[0]
+        self.assertEqual(count,0)
+        self.assertEqual(events,0)
+
     def test_curriculum_manifest_cannot_rewrite_an_existing_version(self):
         manifest=json.loads(self.academy.curriculum_path.read_text(encoding="utf-8"))
         manifest["curricula"][0]["title"]="Tampered same-version curriculum"
