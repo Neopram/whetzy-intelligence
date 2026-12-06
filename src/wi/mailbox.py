@@ -336,7 +336,7 @@ class AgentMailbox:
             if (not isinstance(task_id, str) or not re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", task_id)
                     or correlation_id not in (None, "wi-task:" + task_id)):
                 raise MailboxError("Task-linked messages require a valid task_id and its canonical correlation")
-            with self._connect() as db:
+            with self._connection() as db:
                 task = db.execute(
                     "SELECT mission_id,department,assigned_agent_id,status FROM task_queue WHERE task_id=?",
                     (task_id,),
@@ -366,7 +366,7 @@ class AgentMailbox:
         }
         payload_hash = _digest(payload)
         message_id = str(uuid.uuid4())
-        with self._connect() as db:
+        with self._connection() as db:
             db.execute("BEGIN IMMEDIATE")
             if task_id is not None:
                 # Revalidate under the same write transaction as message insertion;
@@ -442,7 +442,7 @@ class AgentMailbox:
         now = _utc_now()
         now_text = _iso(now)
         lease_until = _iso(now + timedelta(seconds=lease_seconds))
-        with self._connect() as db:
+        with self._connection() as db:
             db.execute("BEGIN IMMEDIATE")
             expired_rows = db.execute(
                 """SELECT message_id FROM agent_messages
@@ -489,7 +489,7 @@ class AgentMailbox:
         if not isinstance(reason_code, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", reason_code):
             raise MailboxError("A bounded retry reason code is required")
         now = _utc_now()
-        with self._connect() as db:
+        with self._connection() as db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("""SELECT sender_id,recipient_id,status,claim_count,claim_generation,expires_at,lease_until,payload_sha256
                 FROM agent_messages WHERE message_id=?""", (message_id,)).fetchone()
@@ -561,7 +561,7 @@ class AgentMailbox:
         recipient = self._principal(recipient_token)
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
             raise MailboxError("Dead-letter limit must be between 1 and 500")
-        with self._connect() as db:
+        with self._connection() as db:
             rows = db.execute("""SELECT message_id,sender_id,recipient_id,reason_code,
                 delivery_attempts,payload_sha256,dead_lettered_at
                 FROM agent_message_dead_letters
@@ -585,7 +585,7 @@ class AgentMailbox:
         if not isinstance(reason_code, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", reason_code):
             raise MailboxError("A bounded uncertainty reason code is required")
         now_text = _iso(_utc_now())
-        with self._connect() as db:
+        with self._connection() as db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("""SELECT recipient_id,status,claim_generation,expires_at,lease_until
                 FROM agent_messages WHERE message_id=?""", (message_id,)).fetchone()
@@ -613,7 +613,7 @@ class AgentMailbox:
         recipient = self._principal(recipient_token)
         if isinstance(claim_generation, bool) or not isinstance(claim_generation, int) or claim_generation < 1:
             raise MailboxError("A valid claim generation is required")
-        with self._connect() as db:
+        with self._connection() as db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute(
                 "SELECT recipient_id,status,expires_at,lease_until,claim_count,claim_generation FROM agent_messages WHERE message_id=?",
@@ -642,7 +642,7 @@ class AgentMailbox:
         recipient = self._principal(recipient_token)
         if isinstance(claim_generation, bool) or not isinstance(claim_generation, int) or claim_generation < 1:
             raise MailboxError("A valid claim generation is required")
-        with self._connect() as db:
+        with self._connection() as db:
             db.execute("BEGIN IMMEDIATE")
             original = db.execute(
                 "SELECT * FROM agent_messages WHERE message_id=?",
@@ -727,7 +727,7 @@ class AgentMailbox:
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
             raise MailboxError("Inbox limit must be between 1 and 100")
         now = _iso(_utc_now())
-        with self._connect() as db:
+        with self._connection() as db:
             rows = db.execute(
                 """SELECT message_id,sender_id,recipient_id,subject,body,correlation_id,
                    status,created_at,expires_at,lease_until,claim_count,response_to
@@ -743,7 +743,7 @@ class AgentMailbox:
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
             raise MailboxError("Outbox limit must be between 1 and 100")
         now = _iso(_utc_now())
-        with self._connect() as db:
+        with self._connection() as db:
             rows = db.execute("""SELECT message_id FROM agent_messages
                 WHERE sender_id=? AND status!='EXPIRED' AND expires_at>?
                 ORDER BY created_at DESC LIMIT ?""", (sender.agent_id, now, limit)).fetchall()
@@ -780,7 +780,7 @@ class AgentMailbox:
         if moment.tzinfo is None:
             raise MailboxError("Retention preview requires a timezone-aware timestamp")
         cutoff = _iso(moment)
-        with self._connect() as db:
+        with self._connection() as db:
             db.execute("BEGIN")
             if _owner_sessions is not None:
                 owner_id=self._verify_owner(_owner_sessions,_owner_session,db)
@@ -823,7 +823,7 @@ class AgentMailbox:
         if moment.tzinfo is None:
             raise MailboxError("Retention sweep requires a timezone-aware timestamp")
         cutoff = _iso(moment)
-        with self._connect() as db:
+        with self._connection() as db:
             db.execute("BEGIN IMMEDIATE")
             owner_id=self._verify_owner(_owner_sessions,_owner_session,db)
             rows = db.execute("""SELECT message_id FROM agent_messages
@@ -851,7 +851,7 @@ class AgentMailbox:
             raise RuntimeDenied("Mailbox oversight requires an authenticated Owner session")
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
             raise MailboxError("Owner outbox limit must be between 1 and 100")
-        with self._connect() as db:
+        with self._connection() as db:
             db.execute("BEGIN")
             if _owner_sessions is not None:
                 owner_id=self._verify_owner(_owner_sessions,_owner_session,db)
