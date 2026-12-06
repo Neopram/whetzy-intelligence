@@ -5,6 +5,7 @@ one SQLite transaction. Mutating calls require an injected authority that valida
 the authenticated principal on that same transaction; actor IDs are attribution only.
 """
 from __future__ import annotations
+from contextlib import closing
 
 import hashlib
 import json
@@ -34,7 +35,7 @@ class OwnerChannel:
         if Path(self.database) != Path(ledger.database).resolve():
             raise ValueError("OwnerChannel and EventLedger must share one canonical SQLite database")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("""CREATE TABLE IF NOT EXISTS owner_messages(
                 message_id TEXT PRIMARY KEY, sender_id TEXT NOT NULL, recipient_id TEXT NOT NULL,
                 priority TEXT NOT NULL, subject TEXT NOT NULL, body TEXT NOT NULL,
@@ -84,7 +85,7 @@ class OwnerChannel:
             raise PermissionError("This direct channel is reserved for FGT")
         refs = self._validate_refs(evidence_refs)
         created_at = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             self._authorize(db, sender_id, "owner_channel.send_to_owner", session_token)
             db.execute("""INSERT INTO owner_messages VALUES(?,?,?,?,?,?,?,?, 'UNREAD', NULL)""",
@@ -103,7 +104,7 @@ class OwnerChannel:
         self._validate_message(message_id, recipient_id, priority, subject, body)
         refs = self._validate_refs(evidence_refs)
         created_at = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             self._authorize(db, self.owner_id, "owner_channel.send_from_owner", session_token)
             db.execute("""INSERT INTO owner_messages VALUES(?,?,?,?,?,?,?,?, 'UNREAD', NULL)""",
@@ -122,7 +123,7 @@ class OwnerChannel:
             raise PermissionError("An agent identity is required")
         if not 1 <= limit <= 500:
             raise ValueError("limit must be between 1 and 500")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN")
             self._authorize(db, requester_id, "owner_channel.list_for_agent", session_token)
@@ -139,7 +140,7 @@ class OwnerChannel:
         if not isinstance(actor_id, str) or not actor_id.strip() or actor_id == self.owner_id:
             raise PermissionError("An agent identity is required")
         acknowledged_at = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             self._authorize(db, actor_id, "owner_channel.acknowledge_for_agent", session_token)
             cursor = db.execute("""UPDATE owner_messages SET status='ACKNOWLEDGED',
@@ -163,7 +164,7 @@ class OwnerChannel:
             raise PermissionError("Only FGT may read the owner inbox")
         if not 1 <= limit <= 500:
             raise ValueError("limit must be between 1 and 500")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN")
             self._authorize(db, requester_id, "owner_channel.list_for_owner", session_token)
@@ -180,7 +181,7 @@ class OwnerChannel:
         if actor_id != self.owner_id:
             raise PermissionError("Only FGT may acknowledge owner messages")
         acknowledged_at = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             self._authorize(db, actor_id, "owner_channel.acknowledge", session_token)
             cursor = db.execute("""UPDATE owner_messages SET status='ACKNOWLEDGED',
