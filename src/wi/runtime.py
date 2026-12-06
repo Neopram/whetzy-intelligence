@@ -1114,6 +1114,10 @@ class AgentRuntime:
             result_json=canonical_json(result)
             with sqlite3.connect(self.database, timeout=10) as db:
                 db.execute("BEGIN IMMEDIATE")
+                _, transaction_principal = self.sessions.verify(session_token,_connection=db)
+                if (transaction_principal.agent_id != principal.agent_id
+                        or transaction_principal.runtime_version != principal.runtime_version):
+                    raise RuntimeDenied("Runtime session changed before tool result commit")
                 changed=db.execute("UPDATE runtime_action_requests SET status='COMPLETED',result_json=?,completed_at=? WHERE agent_id=? AND idempotency_key=? AND status='IN_PROGRESS'",
                     (result_json,utc_now(),principal.agent_id,idempotency_key)).rowcount
                 if changed!=1: raise RuntimeDenied("Action result could not be committed; outcome requires manual reconciliation")
