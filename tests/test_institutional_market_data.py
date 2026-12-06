@@ -75,6 +75,15 @@ class InstitutionalMarketDataCatalogTests(unittest.TestCase):
   with self.assertRaises(PermissionError):
    catalog.snapshot(owner_session=token)
 
+ def test_aqil_database_cannot_shadow_attached_owner_tables(self):
+  operational=Path(self.temp.name)/"separate-wi.sqlite3"
+  authority=OwnerSessionAuthority(b"aqil-shadow-owner-secret-32bytes",operational)
+  catalog=InstitutionalMarketDataCatalog(self.db,owner_sessions=authority)
+  with sqlite3.connect(self.db) as db:
+   db.execute("CREATE VIEW owner_sessions AS SELECT 'shadow' AS nonce")
+  with self.assertRaises(RuntimeError):
+   catalog.snapshot(owner_session=authority.issue())
+
  def test_catalog_records_are_append_only(self):
   with sqlite3.connect(self.db) as db:
    with self.assertRaises(sqlite3.IntegrityError):
