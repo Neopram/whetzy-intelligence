@@ -110,7 +110,7 @@ class FounderPortfolioSnapshotTests(unittest.TestCase):
 
     def test_personal_database_cannot_shadow_owner_authority_tables(self):
         with sqlite3.connect(self.personal_db) as db:
-            db.execute("CREATE TABLE owner_sessions(nonce TEXT)")
+            db.execute("CREATE VIEW owner_sessions AS SELECT 'shadow' AS nonce")
         with self.assertRaises(RuntimeError):
             self.registry.list_snapshots(owner_session="owner")
 
