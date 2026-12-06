@@ -10,6 +10,7 @@ import hashlib
 import json
 import re
 import sqlite3
+from contextlib import closing
 import uuid
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -198,7 +199,7 @@ class ModelEvidenceArchive:
         self.ledger = ledger
         self.owner_id = owner_id
         self.encryption_provider = encryption_provider
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("""CREATE TABLE IF NOT EXISTS model_probe_evidence (
                 evidence_id TEXT PRIMARY KEY, probe_name TEXT NOT NULL, source TEXT NOT NULL,
                 observed_at TEXT NOT NULL, snapshot_sha256 TEXT NOT NULL UNIQUE,
@@ -273,7 +274,7 @@ class ModelEvidenceArchive:
             raise ValueError("Probe snapshot digest does not match archived bytes")
         metadata = _probe_metadata(result)
         evidence_id = str(uuid.uuid4())
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             if owner_sessions is not None or owner_session is not None:
                 self._verify_owner_session_in_transaction(db, owner_sessions, owner_session)
@@ -358,7 +359,7 @@ class ModelEvidenceArchive:
             raise ProbeUnavailable("Policy evidence encryption provider returned invalid ciphertext")
         digest = hashlib.sha256(raw).hexdigest()
         evidence_id = str(uuid.uuid4())
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             if owner_sessions is not None or owner_session is not None:
                 self._verify_owner_session_in_transaction(db, owner_sessions, owner_session)
@@ -385,7 +386,7 @@ class ModelEvidenceArchive:
         if (not isinstance(reference, str) or not isinstance(digest, str)
                 or not re.fullmatch(r"[0-9a-f]{64}", digest)):
             return False
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             if reference == "sha256:" + digest:
                 probe = db.execute("""SELECT snapshot_bytes,snapshot_sha256 FROM model_probe_evidence
                     WHERE snapshot_sha256=?""", (digest,)).fetchone()
@@ -422,7 +423,7 @@ class ModelEvidenceArchive:
             raise ValueError("Unsupported model policy evidence type")
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
             raise ValueError("Evidence limit must be between 1 and 500")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN")
             if owner_sessions is not None or owner_session is not None:
                 self._verify_owner_session_in_transaction(db, owner_sessions, owner_session)
@@ -453,7 +454,7 @@ class ModelEvidenceArchive:
             raise PermissionError("Canonical Owner identity required to read model policy evidence")
         if not isinstance(evidence_id, str) or not evidence_id.strip() or len(evidence_id) > 64:
             raise ValueError("A bounded evidence ID is required")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             if owner_sessions is not None or owner_session is not None:
@@ -495,7 +496,7 @@ class ModelEvidenceArchive:
             raise PermissionError("Canonical Owner identity required to list model evidence")
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
             raise ValueError("Evidence limit must be between 1 and 500")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN")
             if owner_sessions is not None or owner_session is not None:
                 self._verify_owner_session_in_transaction(db, owner_sessions, owner_session)
@@ -520,7 +521,7 @@ class ModelEvidenceArchive:
             raise PermissionError("Canonical Owner identity required to read model evidence")
         if not isinstance(evidence_id, str) or not evidence_id.strip() or len(evidence_id) > 64:
             raise ValueError("A bounded evidence ID is required")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             if owner_sessions is not None or owner_session is not None:
