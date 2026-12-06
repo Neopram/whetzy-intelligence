@@ -175,7 +175,6 @@ class EvolutionEvaluator:
             "promotion_allowed":False,"runtime_activation_performed":False}
 
     def list(self,*,owner_token:str,limit:int=100)->list[dict[str,Any]]:
-        self._owner(owner_token)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
             raise ValueError("limit must be between 1 and 200")
         with closing(sqlite3.connect(self.database)) as db, db:
