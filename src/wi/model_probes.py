@@ -53,7 +53,7 @@ class _FixedReadOnlyProbe:
             raise ProbeUnavailable("Provider response exceeded the bounded probe size")
         try:
             value = json.loads(raw.decode("utf-8"))
-        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
             raise ProbeUnavailable("Provider returned invalid JSON") from exc
         if not isinstance(value, dict):
             raise ProbeUnavailable("Provider response must be a JSON object")
@@ -250,6 +250,8 @@ class ModelEvidenceArchive:
             raise ValueError("Probe observation timestamp must be ISO-8601") from exc
         if observed.tzinfo is None or (datetime.now(timezone.utc) - observed.astimezone(timezone.utc)).total_seconds() < -300:
             raise ValueError("Probe observation timestamp must be timezone-aware and not future-dated")
+        if len(encoded) > 699052:
+            raise ValueError("Archived probe snapshot exceeds its encoded size limit")
         try:
             raw = base64.b64decode(encoded, validate=True)
         except Exception as exc:
@@ -321,6 +323,8 @@ class ModelEvidenceArchive:
             raise ValueError("Evidence timestamp must be timezone-aware and not future-dated")
         if not isinstance(snapshot_content_b64, str):
             raise ValueError("Evidence snapshot must be base64 text")
+        if len(snapshot_content_b64) > 699052:
+            raise ValueError("Evidence snapshot exceeds its encoded size limit")
         try:
             raw = base64.b64decode(snapshot_content_b64, validate=True)
         except Exception:
@@ -328,8 +332,10 @@ class ModelEvidenceArchive:
         if not raw or len(raw) > 512 * 1024:
             raise ValueError("Evidence snapshot must be between 1 byte and 512 KiB")
         metadata = _bounded_evidence_metadata(metadata)
-        if self.encryption_provider is None or not callable(getattr(self.encryption_provider, "encrypt", None)):
-            raise ProbeUnavailable("Policy evidence archival requires an approved encryption provider")
+        if (self.encryption_provider is None
+                or not callable(getattr(self.encryption_provider, "encrypt", None))
+                or not callable(getattr(self.encryption_provider, "decrypt", None))):
+            raise ProbeUnavailable("Policy evidence archival requires an approved bidirectional encryption provider")
         try:
             ciphertext = self.encryption_provider.encrypt(raw)
         except Exception as exc:
