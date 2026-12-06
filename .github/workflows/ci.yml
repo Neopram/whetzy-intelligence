@@ -60,6 +60,11 @@ jobs:
       - name: Validate requirement-level traceability registry
         run: python scripts/wi_requirement_traceability.py --pretty
 
+      - name: Install Playwright and Chromium for browser E2E
+        run: |
+          npm install --no-save --package-lock=false
+          npx playwright install --with-deps chromium
+
       - name: Run unified verifier
         run: python scripts/verify_wi.py
 
