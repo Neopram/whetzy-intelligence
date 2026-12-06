@@ -133,16 +133,22 @@ class AcademyTests(unittest.TestCase):
 
 
     def test_revoked_mentor_certificate_cannot_be_used_after_preflight(self):
-        self.enroll_and_assess()
+        self.academy.enroll(agent_token=self.mentor,enrollment_id="mentor-enroll-race",
+            curriculum_id="WI-FOUNDATIONS",version=1)
+        refs=self.evidence(prefix="mentor-cert-race",learner="mentor",assessor="assessor")
+        self.academy.record_assessment(assessor_token=self.assessor,assessment_id="mentor-assessment-race",
+            enrollment_id="mentor-enroll-race",skill_id="evidence-synthesis",
+            rubric_scores={d:.92 for d in ("accuracy","provenance","reasoning","policy","handoff")},
+            evidence_refs=refs)
         self.academy.issue_certificate(owner_token=self.owner_token,
-            certificate_record_id="mentor-cert-race",assessment_id="assessment-1",
+            certificate_record_id="mentor-cert-race",assessment_id="mentor-assessment-race",
             approval_ref="fgt-approval:mentor-cert")
         original=self.academy._active_certifications
         revoked=False
         def revoke_after_certificate_lookup(agent_id):
             nonlocal revoked
             certificates=original(agent_id)
-            if agent_id=="assessor" and not revoked:
+            if agent_id=="mentor" and not revoked:
                 revoked=True
                 self.academy.revoke_certificate(owner_token=self.owner_token,
                     certificate_record_id="mentor-cert-race",reason_ref="fgt-reason:mentor-cert-race")
@@ -150,7 +156,7 @@ class AcademyTests(unittest.TestCase):
         self.academy._active_certifications=revoke_after_certificate_lookup
         with self.assertRaises(AcademyDenied):
             self.academy.assign_mentor(owner_token=self.owner_token,
-                assignment_id="mentor-assignment-race",learner_id="learner",mentor_id="assessor",
+                assignment_id="mentor-assignment-race",learner_id="learner",mentor_id="mentor",
                 skill_id="evidence-synthesis",department="core",compartment="PUBLIC",
                 goal="Verify certificate revocation fence")
         with sqlite3.connect(self.db) as db:
