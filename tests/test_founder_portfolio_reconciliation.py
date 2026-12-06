@@ -42,7 +42,7 @@ class FounderPortfolioReconciliationTests(unittest.TestCase):
             source_payload={"positions":[{"symbol":"ABC","quantity":"2","market_value":"120.00"}]},
             source_as_of="2026-11-24T10:00:00Z",currency="EUR",account_pseudonym="alias")
         self.registry=FounderPortfolioReconciliationRegistry(str(self.personal_db),
-            owner_sessions=OwnerSessions(),snapshot_registry=self.snapshots,artifact_vault=self.vault)
+            owner_sessions=self.owner_sessions,snapshot_registry=self.snapshots,artifact_vault=self.vault)
 
     def tearDown(self): self.temp.cleanup()
 
