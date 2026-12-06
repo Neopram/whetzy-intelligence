@@ -4,6 +4,7 @@ import hashlib,json,sqlite3,uuid
 from datetime import datetime,timezone
 from pathlib import Path
 from typing import Any
+from contextlib import closing
 
 class MarketplaceAssuranceError(ValueError): pass
 def _now(): return datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -20,7 +21,7 @@ class MarketplaceDeliverableAssurance:
    if authority_database is None or Path(authority_database).resolve()!=Path(self.database):
     raise ValueError(f"MarketplaceDeliverableAssurance and {label} must share one canonical SQLite database")
   Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-  with sqlite3.connect(self.database) as db:
+  with closing(sqlite3.connect(self.database)) as db, db:
    db.executescript("""BEGIN IMMEDIATE;
    CREATE TABLE IF NOT EXISTS marketplace_submissions(
     submission_id TEXT PRIMARY KEY,job_id TEXT NOT NULL,provider_id TEXT NOT NULL,capability_id TEXT NOT NULL,
@@ -66,7 +67,7 @@ class MarketplaceDeliverableAssurance:
   return reviewer
  def list_assurance(self,*,owner_session,limit=50):
   if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200: raise MarketplaceAssuranceError("limit must be 1..200")
-  with sqlite3.connect(self.database) as db:
+  with closing(sqlite3.connect(self.database)) as db, db:
    db.execute("BEGIN")
    self._owner(owner_session,_connection=db)
    db.row_factory=sqlite3.Row
@@ -85,7 +86,7 @@ class MarketplaceDeliverableAssurance:
   if not isinstance(evidence_refs,list) or not 1<=len(evidence_refs)<=20: raise MarketplaceAssuranceError("1..20 submission evidence references required")
   refs=[_ref(x,"Submission evidence") for x in evidence_refs]
   sid="sub-"+uuid.uuid4().hex;now=_now()
-  with sqlite3.connect(self.database) as db:
+  with closing(sqlite3.connect(self.database)) as db, db:
    db.execute("BEGIN IMMEDIATE")
    self._owner(owner_session,_connection=db)
    job=db.execute("SELECT provider_id,capability_id,status FROM marketplace_job_contracts WHERE job_id=?",(job_id,)).fetchone()
@@ -103,7 +104,7 @@ class MarketplaceDeliverableAssurance:
   conflict_ref=_ref(conflict_declaration_ref,"Conflict declaration");rationale=_ref(rationale,"Review rationale");evidence=_ref(evidence_ref,"Review evidence")
   if conflict_of_interest and decision=="ACCEPT": raise MarketplaceAssuranceError("Conflicted reviewer cannot accept deliverables")
   now=_now()
-  with sqlite3.connect(self.database) as db:
+  with closing(sqlite3.connect(self.database)) as db, db:
    db.execute("BEGIN IMMEDIATE")
    reviewer=self._reviewer(agent_token,_connection=db)
    row=db.execute("""SELECT s.job_id,s.capability_id,s.status,j.provider_id
@@ -125,7 +126,7 @@ class MarketplaceDeliverableAssurance:
   if not isinstance(category,str) or category not in {"QUALITY","SCOPE","IP_RIGHTS","PRIVACY","INTEGRITY","DEADLINE","OTHER"}:
    raise MarketplaceAssuranceError("Unsupported dispute category")
   reason=_ref(reason,"Dispute reason");evidence=_ref(evidence_ref,"Dispute evidence");did="dis-"+uuid.uuid4().hex;now=_now()
-  with sqlite3.connect(self.database) as db:
+  with closing(sqlite3.connect(self.database)) as db, db:
    db.execute("BEGIN IMMEDIATE")
    self._owner(owner_session,_connection=db)
    row=db.execute("SELECT status FROM marketplace_submissions WHERE submission_id=?",(submission_id,)).fetchone()
@@ -139,7 +140,7 @@ class MarketplaceDeliverableAssurance:
   if not isinstance(resolution,str) or resolution not in {"UPHOLD","REJECT","REQUIRE_REWORK","CLOSE_NO_FINDING"}:
    raise MarketplaceAssuranceError("Unsupported dispute resolution")
   evidence=_ref(evidence_ref,"Resolution evidence");rationale=_ref(rationale,"Resolution rationale");now=_now()
-  with sqlite3.connect(self.database) as db:
+  with closing(sqlite3.connect(self.database)) as db, db:
    db.execute("BEGIN IMMEDIATE")
    self._owner(owner_session,_connection=db)
    row=db.execute("SELECT status FROM marketplace_disputes WHERE dispute_id=?",(dispute_id,)).fetchone()
