@@ -1,5 +1,6 @@
 """Evidence-based revenue summaries; no tax opinion, accounting posting or cash movement."""
 from __future__ import annotations
+from contextlib import closing
 
 import sqlite3
 from pathlib import Path
@@ -59,7 +60,7 @@ class RevenueAssurance:
                 (order_id,),
             ).fetchone()
         else:
-            with sqlite3.connect(self.database) as db:
+            with closing(sqlite3.connect(self.database)) as db, db:
                 row = db.execute(
                     """SELECT o.currency,o.amount_minor,o.status,
                               s.gross_minor,s.fee_minor,s.net_minor,s.evidence_ref
@@ -120,7 +121,7 @@ class RevenueAssurance:
         }
         if settlement_recorded:
             try:
-                with sqlite3.connect(self.database) as db:
+                with closing(sqlite3.connect(self.database)) as db, db:
                     bank_row = db.execute(
                         """SELECT r.match_state,
                                   (SELECT review_state FROM commercial_bank_statement_reviews
