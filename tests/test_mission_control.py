@@ -1102,41 +1102,35 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(snapshot['snapshot_sha256'],result['snapshot_sha256'])
 
     def test_model_probe_rechecks_owner_session_inside_archive_transaction(self):
-        original_verify = self.server.verify_principal
-        calls = {"count": 0}
-        def revoke_after_route_principal_check(token):
-            principal = original_verify(token)
-            calls["count"] += 1
-            if calls["count"] == 2:
-                self.server.owner_sessions.revoke(token)
-            return principal
-        self.server.verify_principal = revoke_after_route_principal_check
+        archive = self.model_evidence_archive
+        original_record = archive.record_probe
+        def revoke_before_record_transaction(**kwargs):
+            self.server.owner_sessions.revoke(kwargs["owner_session"])
+            return original_record(**kwargs)
+        archive.record_probe = revoke_before_record_transaction
         with self.assertRaises(HTTPError) as revoked:
             self.request_json("/api/owner/models/probe",
                 {"probe": "openrouter_public_catalog"}, token=self.owner_session)
         self.assertEqual(revoked.exception.code, 401)
-        self.assertEqual(self.model_evidence_archive.list_evidence(owner_id="owner"), [])
+        archive.record_probe = original_record
+        self.assertEqual(archive.list_evidence(owner_id="owner"), [])
 
-        self.server.verify_principal = original_verify
         read_token = self.server.owner_sessions.issue()
         import base64
         raw = b'{"data":[]}'
         digest = hashlib.sha256(raw).hexdigest()
-        recorded = self.model_evidence_archive.record_probe(owner_id="owner",
+        recorded = archive.record_probe(owner_id="owner",
             probe_name="openrouter_public_catalog", result={
                 "source": "https://openrouter.ai/api/v1/models",
                 "observed_at": "2026-11-25T00:00:00+00:00",
                 "snapshot_sha256": digest,
                 "snapshot_content_b64": base64.b64encode(raw).decode("ascii"),
             })
-        read_calls = {"count": 0}
-        def revoke_before_detail_read(token):
-            principal = original_verify(token)
-            read_calls["count"] += 1
-            if read_calls["count"] == 2:
-                self.server.owner_sessions.revoke(token)
-            return principal
-        self.server.verify_principal = revoke_before_detail_read
+        original_get = archive.get_snapshot
+        def revoke_before_snapshot_transaction(**kwargs):
+            self.server.owner_sessions.revoke(kwargs["owner_session"])
+            return original_get(**kwargs)
+        archive.get_snapshot = revoke_before_snapshot_transaction
         with self.assertRaises(HTTPError) as revoked_read:
             self.request("/api/owner/models/evidence/" + recorded["evidence_id"],
                 headers={"Authorization": "Bearer " + read_token})
