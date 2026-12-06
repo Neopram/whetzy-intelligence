@@ -3,6 +3,7 @@ import json
 import sqlite3
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from wi.artifact_vault import EncryptedArtifactVault
@@ -101,6 +102,24 @@ class ReflectionJournalTests(unittest.TestCase):
         detail=self.journal.get(owner_token=self.owner_token,reflection_id="reflection-1")
         self.assertEqual(detail["content"]["canonical_observed_state"]["mission_status"],"QUEUED")
         self.assertTrue(detail["content"]["self_assessment_is_not_acceptance"])
+
+    def test_revocation_after_reflection_preflight_blocks_artifact_read(self):
+        original=self.sessions.verify
+        revoked=False
+        def revoke_after_preflight(token,*,_connection=None):
+            nonlocal revoked
+            result=original(token,_connection=_connection)
+            if _connection is None and not revoked:
+                revoked=True
+                self.sessions.revoke_session(token)
+            return result
+        with patch.object(self.sessions,"verify",side_effect=revoke_after_preflight):
+            with self.assertRaises(ReflectionDenied):
+                self._create("reflection-revoked-before-artifact-read")
+        with sqlite3.connect(self.database) as db:
+            count=db.execute("SELECT COUNT(*) FROM agent_reflections WHERE reflection_id=?",
+                ("reflection-revoked-before-artifact-read",)).fetchone()[0]
+        self.assertEqual(count,0)
 
     def test_run_mission_and_agent_must_match(self):
         with self.assertRaises(ReflectionDenied):
