@@ -196,6 +196,28 @@ class AcademyTests(unittest.TestCase):
         self.assertEqual(assessments,0)
         self.assertEqual(events,0)
 
+
+    def test_assessor_revocation_blocks_merit_event_commit(self):
+        refs=self.evidence(prefix="merit-revoke")
+        original=self.academy._agent
+        revoked=False
+        def revoke_after_preflight(token,*,_connection=None):
+            nonlocal revoked
+            identity=original(token,_connection=_connection)
+            if _connection is None and not revoked:
+                revoked=True
+                self.sessions.revoke_session(token)
+            return identity
+        self.academy._agent=revoke_after_preflight
+        with self.assertRaises(AcademyDenied):
+            self.academy.assess_merit(assessor_token=self.assessor,agent_id="learner",
+                department="core",evidence_refs=refs,
+                dimensions={"correctness":.9,"reproducibility":.9,"robustness":.9,
+                    "error_detection":.9,"collaboration":.9,"efficiency":.9})
+        with sqlite3.connect(self.db) as db:
+            count=db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='merit.assessed' AND aggregate_id='learner'").fetchone()[0]
+        self.assertEqual(count,0)
+
     def test_curriculum_manifest_cannot_rewrite_an_existing_version(self):
         manifest=json.loads(self.academy.curriculum_path.read_text(encoding="utf-8"))
         manifest["curricula"][0]["title"]="Tampered same-version curriculum"
