@@ -641,23 +641,33 @@ class AgentRuntime:
                 })
                 if provider_request_id is not None:
                     failure_payload["provider_request_id"] = provider_request_id
-            if self.scheduler.get(task["task_id"])["status"]=="RUNNING":
-                self.scheduler.fail(task_id=task["task_id"],agent_id=principal.agent_id,
-                    runtime_version=principal.runtime_version,lease_token=task["lease_token"],error_code=code,
-                    runtime_failure_event={"actor_id":principal.agent_id,
-                        "actor_version":principal.runtime_version,"domain":task["department"],
-                        "event_type":"runtime.execution.failed","aggregate_id":task["task_id"],
-                        "correlation_id":task["mission_id"],"payload":failure_payload},
-                    additional_event_kwargs=[security_denial_event] if security_denial_event else None)
-            else:
-                with sqlite3.connect(self.database, timeout=10) as db:
-                    db.execute("BEGIN IMMEDIATE")
-                    self.ledger.append_in_transaction(db,actor_id=principal.agent_id,
-                        actor_version=principal.runtime_version,domain=task["department"],
-                        event_type="runtime.execution.failed",aggregate_id=task["task_id"],
-                        correlation_id=task["mission_id"],payload=failure_payload)
-                    if security_denial_event is not None:
-                        self.ledger.append_in_transaction(db,**security_denial_event)
+            try:
+                if self.scheduler.get(task["task_id"])["status"]=="RUNNING":
+                    self.scheduler.fail(task_id=task["task_id"],agent_id=principal.agent_id,
+                        runtime_version=principal.runtime_version,lease_token=task["lease_token"],
+                        session_token=session_token,error_code=code,
+                        runtime_failure_event={"actor_id":principal.agent_id,
+                            "actor_version":principal.runtime_version,"domain":task["department"],
+                            "event_type":"runtime.execution.failed","aggregate_id":task["task_id"],
+                            "correlation_id":task["mission_id"],"payload":failure_payload},
+                        additional_event_kwargs=[security_denial_event] if security_denial_event else None)
+                else:
+                    with sqlite3.connect(self.database, timeout=10) as db:
+                        db.execute("BEGIN IMMEDIATE")
+                        _, current_principal = self.sessions.verify(session_token, _connection=db)
+                        if (current_principal.agent_id != principal.agent_id
+                                or current_principal.runtime_version != principal.runtime_version):
+                            raise RuntimeDenied("Failure audit session does not match the execution principal")
+                        self.ledger.append_in_transaction(db,actor_id=current_principal.agent_id,
+                            actor_version=current_principal.runtime_version,domain=task["department"],
+                            event_type="runtime.execution.failed",aggregate_id=task["task_id"],
+                            correlation_id=task["mission_id"],payload=failure_payload)
+                        if security_denial_event is not None:
+                            self.ledger.append_in_transaction(db,**security_denial_event)
+            except PermissionError:
+                # A revoked session cannot mutate the lease or append a new failure claim.
+                # The still-running lease will expire into BLOCKED_RECONCILIATION;
+                # no automatic retry is authorized from this path.
             raise
     def _close_mailbox_reply(self,*,agent_id:str,runtime_version:str,message_id:str,
                              correlation_id:str,status:str,event_type:str,payload:dict[str,Any],
