@@ -4,6 +4,7 @@ import json,sqlite3,uuid
 from datetime import datetime,timezone
 from pathlib import Path
 from typing import Any
+from contextlib import closing
 
 class AgentEconomyPolicyError(ValueError): pass
 def _now(): return datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -16,7 +17,7 @@ class AgentEconomyPolicyRegistry:
   if owner_sessions is None or owner_id!="FGT": raise ValueError("FGT Owner authority required")
   self.database=str(database);self.owner_sessions=owner_sessions;self.owner_id=owner_id
   Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-  with sqlite3.connect(self.database) as db:
+  with closing(sqlite3.connect(self.database)) as db, db:
    db.executescript("""BEGIN IMMEDIATE;
    CREATE TABLE IF NOT EXISTS agent_economy_policies(
     policy_id TEXT PRIMARY KEY,policy_name TEXT NOT NULL,version INTEGER NOT NULL,
@@ -50,7 +51,7 @@ class AgentEconomyPolicyRegistry:
    if isinstance(value,bool) or not isinstance(value,int) or not low<=value<=high: raise AgentEconomyPolicyError(f"{label} out of bounds")
   supersedes=_ref(supersedes_policy_id,"Superseded policy ID") if supersedes_policy_id else None
   pid="aep-"+uuid.uuid4().hex;now=_now()
-  with sqlite3.connect(self.database) as db:
+  with closing(sqlite3.connect(self.database)) as db, db:
    db.execute("BEGIN IMMEDIATE")
    current=db.execute("SELECT MAX(version) FROM agent_economy_policies WHERE policy_name=?",(name,)).fetchone()[0]
    if current is not None and version<=current: raise AgentEconomyPolicyError("Policy versions must increase monotonically")
@@ -67,7 +68,7 @@ class AgentEconomyPolicyRegistry:
    "recognition_type":"NON_FINANCIAL_RECOGNITION_ONLY","financial_value":None,"transferable":False}
  def approve_for_simulation(self,*,owner_session,policy_id,approval_evidence_ref):
   self._owner(owner_session);evidence=_ref(approval_evidence_ref,"Founder approval evidence");now=_now()
-  with sqlite3.connect(self.database) as db:
+  with closing(sqlite3.connect(self.database)) as db, db:
    db.execute("BEGIN IMMEDIATE")
    row=db.execute("SELECT policy_name,version,status FROM agent_economy_policies WHERE policy_id=?",(policy_id,)).fetchone()
    if not row or row[2]!="DRAFT": raise AgentEconomyPolicyError("Only draft policies can be approved")
@@ -78,7 +79,7 @@ class AgentEconomyPolicyRegistry:
   return {"policy_id":policy_id,"status":"APPROVED_FOR_SIMULATION_ONLY","award_execution":"DISABLED"}
  def suspend_policy(self,*,owner_session,policy_id,evidence_ref,reason):
   self._owner(owner_session);evidence=_ref(evidence_ref,"Suspension evidence");reason=_ref(reason,"Suspension reason");now=_now()
-  with sqlite3.connect(self.database) as db:
+  with closing(sqlite3.connect(self.database)) as db, db:
    db.execute("BEGIN IMMEDIATE")
    row=db.execute("SELECT status FROM agent_economy_policies WHERE policy_id=?",(policy_id,)).fetchone()
    if not row or row[0] not in {"DRAFT","APPROVED_FOR_SIMULATION_ONLY"}: raise AgentEconomyPolicyError("Policy cannot be suspended from its current state")
@@ -88,7 +89,7 @@ class AgentEconomyPolicyRegistry:
   return {"policy_id":policy_id,"status":"SUSPENDED","award_execution":"DISABLED"}
  def get_policy(self,*,owner_session,policy_id):
   self._owner(owner_session)
-  with sqlite3.connect(self.database) as db:
+  with closing(sqlite3.connect(self.database)) as db, db:
    db.row_factory=sqlite3.Row
    row=db.execute("SELECT * FROM agent_economy_policies WHERE policy_id=?",(policy_id,)).fetchone()
    if not row: raise AgentEconomyPolicyError("Unknown economy policy")
@@ -97,7 +98,7 @@ class AgentEconomyPolicyRegistry:
  def list_policies(self,*,owner_session,limit=100):
   self._owner(owner_session)
   if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200: raise AgentEconomyPolicyError("limit must be 1..200")
-  with sqlite3.connect(self.database) as db:
+  with closing(sqlite3.connect(self.database)) as db, db:
    db.row_factory=sqlite3.Row
    rows=db.execute("SELECT policy_id,policy_name,version,max_agent_share_percent,min_assessments,minimum_sample_size,supersedes_policy_id,status,created_at,updated_at FROM agent_economy_policies ORDER BY policy_name,version DESC LIMIT ?",(limit,)).fetchall()
   return [dict(x)|{"recognition_type":"NON_FINANCIAL_RECOGNITION_ONLY","transferable":False,"financial_value":None,"award_execution":"DISABLED"} for x in rows]
