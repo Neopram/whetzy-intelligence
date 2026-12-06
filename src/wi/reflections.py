@@ -120,8 +120,11 @@ class ReflectionJournal:
         if "artifact:"+artifact_hash not in evidence_refs or f"event:{source_event[0]}" not in evidence_refs:
             raise ReflectionDenied("Reflection evidence must include the exact run artifact hash and persisted event")
         ceiling=self.agent_data_class_ceilings.get(principal.agent_id,"PUBLIC")
-        artifact=self.artifact_vault.get(artifact_ref,agent_id=principal.agent_id,
-            department=department,max_data_class=ceiling,agent_token=agent_token)
+        try:
+            artifact=self.artifact_vault.get(artifact_ref,agent_id=principal.agent_id,
+                department=department,max_data_class=ceiling,agent_token=agent_token)
+        except PermissionError as exc:
+            raise ReflectionDenied("Live Agent authority could not authorize the evidence read") from exc
         actual_hash=hashlib.sha256(canonical_json(artifact).encode("utf-8")).hexdigest()
         if actual_hash != artifact_hash:
             raise ReflectionDenied("Runtime artifact digest does not match the canonical run record")
