@@ -36,6 +36,12 @@ class SQLiteConnectionLifecycleTests(unittest.TestCase):
             "profiles.py",
             "training.py",
             "agent_economy_policies.py",
+            "accounting_controls.py",
+            "accounting_period_close.py",
+            "cash_flow_forecast.py",
+            "commercial_workspace.py",
+            "reconciliation.py",
+            "treasury_compartments.py",
             "scheduler.py",
             "mailbox.py",
         )
