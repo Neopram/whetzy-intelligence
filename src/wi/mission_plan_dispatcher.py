@@ -10,6 +10,7 @@ import hashlib
 import json
 import re
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -43,7 +44,7 @@ class MissionPlanDispatcher:
                or v not in COMPARTMENT_MINIMUM_CLEARANCE
                for k, v in self.department_compartments.items()):
             raise ValueError("Department-to-compartment mapping contains an invalid entry")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS mission_plans (
                 mission_id TEXT PRIMARY KEY, plan_json TEXT NOT NULL,
@@ -236,7 +237,7 @@ class MissionPlanDispatcher:
         raw = canonical_json(doc)
         digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
         now = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             if db.execute("SELECT 1 FROM missions WHERE mission_id=?", (mission_id,)).fetchone():
                 raise ValueError("Mission ID already exists")
@@ -284,7 +285,7 @@ class MissionPlanDispatcher:
                 or not re.fullmatch(r"[a-f0-9]{64}", plan_digest)):
             raise ValueError("mission_id/approval_ref length or SHA-256 digest format is invalid")
         now = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             identity = owner_sessions.verify(owner_session, _connection=db)
