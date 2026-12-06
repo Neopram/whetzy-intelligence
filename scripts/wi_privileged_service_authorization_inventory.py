@@ -156,7 +156,7 @@ def inventory(root: Path) -> dict[str, Any]:
         "src/wi/external_provider_registry.py": "ExternalProviderRegistry",
         "src/wi/marketplace_job_contracts.py": "MarketplaceJobContracts",
         "src/wi/marketplace_deliverable_assurance.py": "MarketplaceDeliverableAssurance",
-        "src/wi/financial_recovery.py": "FinancialRecoveryControlPlane",
+        "src/wi/financial_recovery.py": "FinancialRecoveryControlPlane",\n        "src/wi/founder_portfolio_snapshots.py": "FounderPortfolioSnapshotRegistry",\n        "src/wi/founder_portfolio_reconciliation.py": "FounderPortfolioReconciliationRegistry",
     }
     trees: dict[str, ast.Module] = {}
     errors: list[dict[str, str]] = []
@@ -196,7 +196,7 @@ def inventory(root: Path) -> dict[str, Any]:
                               "TreasuryCompartmentRegistry", "CashFlowForecastService",
                               "AccountingControlService", "AccountingPolicyRegistry",
                               "AccountingChartTemplateRegistry", "AccountingPeriodCloseService",
-                              "AccountingDocumentRegistry", "CommercialOrderService", "TaxObligationRegistry", "ExternalProviderRegistry", "MarketplaceJobContracts", "MarketplaceDeliverableAssurance", "FinancialRecoveryControlPlane"}
+                              "AccountingDocumentRegistry", "CommercialOrderService", "TaxObligationRegistry", "ExternalProviderRegistry", "MarketplaceJobContracts", "MarketplaceDeliverableAssurance", "FinancialRecoveryControlPlane",\n                              "FounderPortfolioSnapshotRegistry", "FounderPortfolioReconciliationRegistry"}
             reviewer_method = (
                 (class_name == "AssetReviewService" and method_name == "submit_decision")
                 or (class_name == "AQILRiskGovernance" and method_name == "review")
