@@ -602,7 +602,7 @@ Superseded status: VentureFoundry non-decision stage transitions now require tra
 
 - FinancialRecoveryControlPlane now binds Owner and Runtime authorities to its canonical SQLite database.
 - Snapshot, restore preview and retention preview verify Owner on the exact active read transaction. Retention preview executes while the authorized snapshot transaction remains open.
-- Encrypted backup creation holds `BEGIN IMMEDIATE` from Owner verification through canonical-connection serialization, encrypted vault write, backup receipt and recovery event commit. This serializes the operation against Owner revocation.
+- Encrypted backup creation uses a safe three-phase protocol: transaction-bound Owner verification + canonical connection serialization; encrypted `EncryptedArtifactVault.put()` after releasing the DB lock (the vault opens its own write transaction); then a second `BEGIN IMMEDIATE` with Owner revalidation and atomic receipt/event commit. A revocation during vault write leaves only an encrypted orphan and prevents the backup record/event from being committed. This avoids a nested SQLite write-lock deadlock.
 - No-provider backup requests remain fail-closed and still require an authenticated Owner session in a transaction.
 - Added FinancialRecoveryControlPlane and snapshot/create_encrypted_backup/preview_restore/retention_preview to the CI-invoked privileged authorization inventory. Updated regression fixtures and added revocation/database mismatch tests.
 - No plaintext backup, live restore, automatic rollback, schedule or external backup target was enabled.
