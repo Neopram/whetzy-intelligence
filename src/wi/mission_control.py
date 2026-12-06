@@ -143,10 +143,11 @@ def project_model_probe_archive(value, *, digest):
             "evidence_ref": evidence_ref, "idempotent": value["idempotent"]}
 
 
-def project_supervisor_runs(value):
-    """Project persisted supervisor history onto a bounded, credential-free DTO."""
+def project_supervisor_runs(value, *, allowed_agent_ids=None):
+    """Project supervisor history onto a bounded DTO with typed identifier contracts."""
     if not isinstance(value, list):
         raise TypeError("Supervisor run history must be a list")
+    allowed_agents = set(allowed_agent_ids) if allowed_agent_ids is not None else None
 
     def safe_text(item, maximum):
         if (not isinstance(item, str) or len(item) > maximum
@@ -157,21 +158,48 @@ def project_supervisor_runs(value):
     def safe_integer(item):
         return item if isinstance(item, int) and not isinstance(item, bool) and item >= 0 else None
 
+    def safe_identifier(item, maximum):
+        value = safe_text(item, maximum)
+        if value is None or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]*", value):
+            return None
+        if re.search(r"(?i)(bearer|access[_-]?token|api[_-]?key|secret|password|credential|sk-[A-Za-z0-9]{12,})", value):
+            return None
+        return value
+
     def safe_agent_result(item):
         if not isinstance(item, dict):
             return None
         projected = {}
-        for key, maximum in (("agent_id", 128), ("status", 64), ("task_id", 160),
-                             ("run_id", 160), ("artifact_hash", 128), ("error", 64)):
-            if key not in item:
-                continue
-            raw = item[key]
-            if raw is None and key in {"task_id", "run_id", "artifact_hash", "error"}:
-                projected[key] = None
-                continue
-            value = safe_text(raw, maximum)
-            if value is not None:
-                projected[key] = value
+        agent_id = item.get("agent_id")
+        if (isinstance(agent_id, str) and len(agent_id) <= 128
+                and (allowed_agents is None or agent_id in allowed_agents)):
+            projected["agent_id"] = agent_id
+        status = item.get("status")
+        if isinstance(status, str) and status in {"IDLE", "AWAITING_REVIEW", "ERROR", "UNKNOWN"}:
+            projected["status"] = status
+        if "task_id" in item:
+            raw = item["task_id"]
+            projected["task_id"] = None if raw is None else safe_identifier(raw, 160)
+            if projected["task_id"] is None and raw is not None:
+                projected.pop("task_id")
+        if "run_id" in item:
+            raw = item["run_id"]
+            if raw is None:
+                projected["run_id"] = None
+            elif isinstance(raw, str) and re.fullmatch(r"[0-9a-f]{32}", raw):
+                projected["run_id"] = raw
+        if "artifact_hash" in item:
+            raw = item["artifact_hash"]
+            if raw is None:
+                projected["artifact_hash"] = None
+            elif isinstance(raw, str) and re.fullmatch(r"[0-9a-f]{64}", raw):
+                projected["artifact_hash"] = raw
+        if "error" in item:
+            raw = item["error"]
+            if raw is None:
+                projected["error"] = None
+            elif isinstance(raw, str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,63}", raw):
+                projected["error"] = raw
         return projected
 
     projected_rows = []
@@ -194,19 +222,25 @@ def project_supervisor_runs(value):
         raw_result = row.get("result")
         if isinstance(raw_result, dict):
             result = {}
-            for key, maximum in (("request_id", 128), ("status", 64),
-                                 ("agent_in_flight", 128),
+            for key, maximum in (("request_id", 128),
                                  ("reconciliation_decision", 128),
                                  ("uncertain_side_effects_disposition", 64)):
                 if key not in raw_result:
                     continue
-                raw = raw_result[key]
-                if raw is None and key == "agent_in_flight":
-                    result[key] = None
-                    continue
-                item = safe_text(raw, maximum)
+                item = safe_identifier(raw_result[key], maximum)
                 if item is not None:
                     result[key] = item
+            status = raw_result.get("status")
+            if isinstance(status, str) and status in {
+                    "RUNNING", "COMPLETED", "CANCELLED", "IN_PROGRESS_OR_INTERRUPTED",
+                    "RECONCILED_NO_REPLAY"}:
+                result["status"] = status
+            in_flight = raw_result.get("agent_in_flight")
+            if in_flight is None and "agent_in_flight" in raw_result:
+                result["agent_in_flight"] = None
+            elif (isinstance(in_flight, str) and
+                    (allowed_agents is None or in_flight in allowed_agents)):
+                result["agent_in_flight"] = in_flight
             for key in ("agents_considered", "completed_agents"):
                 if key in raw_result:
                     item = safe_integer(raw_result[key])
@@ -2408,7 +2442,8 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 sessions=self._owner_sessions_for(supervisor.owner_id,owner_session=token)
                 self._json(project_supervisor_runs(supervisor.recent_runs(
-                    limit=50,owner_sessions=sessions,owner_session=token))); return
+                    limit=50,owner_sessions=sessions,owner_session=token),
+                    allowed_agent_ids=supervisor.agent_ids)); return
             except PermissionError:
                 self._send(401,"Invalid, revoked or non-canonical Owner session","text/plain; charset=utf-8"); return
             except (TypeError, ValueError, RuntimeError, sqlite3.Error):
