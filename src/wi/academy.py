@@ -246,6 +246,17 @@ class AcademyService:
         now=utc_now()
         with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            _,principal=self._agent(agent_token,_connection=db)
+            if course["department"] not in principal.departments:
+                raise AcademyDenied("Agent department scope changed before enrollment commit")
+            active_rows=db.execute("""SELECT c.certification_id,c.expires_at,e.state
+                FROM academy_certifications c JOIN academy_certification_events e
+                ON e.event_id=(SELECT MAX(e2.event_id) FROM academy_certification_events e2
+                    WHERE e2.certificate_record_id=c.certificate_record_id)
+                WHERE c.agent_id=?""",(principal.agent_id,)).fetchall()
+            active_ids={row[0] for row in active_rows if row[2]=="ISSUED" and not self._expired(row[1])}
+            missing=[req for req in course["prerequisites"] if req not in active_ids]
+            if missing:raise AcademyDenied("Curriculum prerequisites are not satisfied: "+", ".join(missing))
             db.execute("INSERT INTO academy_enrollments VALUES(?,?,?,?,?)",
                 (enrollment_id,principal.agent_id,curriculum_id,version,now))
             db.execute("""INSERT INTO academy_enrollment_events(enrollment_id,state,actor_id,reason_ref,created_at)
