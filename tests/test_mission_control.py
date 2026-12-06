@@ -2538,7 +2538,8 @@ class MissionControlHttpTests(unittest.TestCase):
 
     def test_owner_supervisor_run_history_filters_untrusted_persisted_fields(self):
         self.server.runtime_host["supervisor"] = SimpleNamespace(
-            recent_runs=lambda *, limit: [{
+            owner_id="owner",
+            recent_runs=lambda *, limit, **kwargs: [{
                 "request_id": "tick-http-1",
                 "status": "COMPLETED",
                 "started_at": "2026-12-06T00:00:00Z",
