@@ -10,6 +10,7 @@ import json
 import re
 import sqlite3
 import secrets
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -82,7 +83,7 @@ class TaskScheduler:
         # used by AgentRuntime; reviewer qualification must share its freshness rules.
         self.knowledge_registry = None
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             # Serialize legacy-column upgrades across concurrent process startup.
             db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS task_queue (
@@ -161,7 +162,7 @@ class TaskScheduler:
         if mission.status != "QUEUED":
             raise PermissionError("Parent mission must be queued with all required approvals")
         now = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             # The earlier MissionStore read is only a fast precheck. Revalidate the
             # persisted parent mission and dependencies under the queue write lock.
@@ -205,7 +206,7 @@ class TaskScheduler:
         now = now_dt.isoformat(timespec="microseconds").replace("+00:00", "Z")
         expires = (now_dt + timedelta(seconds=lease_seconds)).isoformat(timespec="microseconds").replace("+00:00", "Z")
         lease_token = secrets.token_urlsafe(32)
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             principal = self._verify_agent_session_in_transaction(
                 db, session_token=session_token, agent_id=agent_id, runtime_version=runtime_version)
@@ -261,7 +262,7 @@ class TaskScheduler:
         """Commit an authorized task mutation and its ledger events atomically."""
         if Path(self.ledger.database).resolve() != Path(self.database).resolve():
             raise RuntimeError("Scheduler and event ledger must share one database for atomic transitions")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             if agent_session is not None:
                 self._verify_agent_session_in_transaction(db,
@@ -359,7 +360,7 @@ class TaskScheduler:
                     or len(runtime_run["skill_assessment_id"])>256):
                 raise ValueError("Runtime skill assessment identity must be bounded metadata")
         now = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             if self.runtime_sessions is None or not isinstance(session_token,str) or not session_token:
                 raise PermissionError("A live authenticated Agent session is required for task submission")
@@ -487,7 +488,7 @@ class TaskScheduler:
             raise ValueError("ACCEPT/REJECT decision required")
         if not evidence_refs or any(not isinstance(x, str) or not x.strip() for x in evidence_refs):
             raise ValueError("Independent review evidence required")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             current = db.execute("""SELECT status,attempt_count,max_attempts,mission_id,
                 department,assigned_agent_id,payload_json FROM task_queue WHERE task_id=?""", (task_id,)).fetchone()
@@ -551,7 +552,7 @@ class TaskScheduler:
         if not evidence_refs or any(not isinstance(ref, str) or not ref.strip() for ref in evidence_refs):
             raise ValueError("Completion requires evidence references")
         now = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT * FROM task_queue WHERE task_id=?", (task_id,)).fetchone()
@@ -652,7 +653,7 @@ class TaskScheduler:
             raise PermissionError("Only the configured Owner can cancel a task")
         reason_code = _safe_code(reason_code, "reason_code")
         cancelled_at = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             identity = owner_sessions.verify(owner_session, _connection=db)
@@ -680,13 +681,13 @@ class TaskScheduler:
     def reap_expired(self) -> list[dict[str, Any]]:
         """Recover expired leases; bounded attempts prevent infinite crash loops."""
         now = utc_now()
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.row_factory = sqlite3.Row
             rows = db.execute("SELECT * FROM task_queue WHERE status='RUNNING' AND lease_expires_at<?",
                               (now,)).fetchall()
         recovered = []
         for row in rows:
-            with sqlite3.connect(self.database, timeout=10) as db:
+            with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
                 db.execute("BEGIN IMMEDIATE")
                 tables = {item[0] for item in db.execute(
                     "SELECT name FROM sqlite_master WHERE type='table'")}
@@ -762,7 +763,7 @@ class TaskScheduler:
                 or len(set(evidence_refs)) != len(evidence_refs)):
             raise ValueError("One or more bounded evidence references are required")
         now = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             identity = owner_sessions.verify(owner_session, _connection=db)
@@ -852,7 +853,7 @@ class TaskScheduler:
         }
 
     def _get(self, task_id: str, *, include_lease_token: bool = False) -> dict[str, Any]:
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.row_factory = sqlite3.Row
             row = db.execute("SELECT * FROM task_queue WHERE task_id=?", (task_id,)).fetchone()
         if row is None:
