@@ -129,6 +129,18 @@ class TokenReadinessRegistryTests(unittest.TestCase):
                 db.execute("DELETE FROM token_readiness_events WHERE proposal_id=?",
                     (created["proposal_id"],))
 
+    def test_owner_revocation_is_checked_inside_all_read_and_write_paths(self):
+        created=self.proposal()
+        self.sessions.revoke(self.token)
+        with self.assertRaises(PermissionError):
+            self.service.list_proposals(owner_session=self.token)
+        with self.assertRaises(PermissionError):
+            self.service.record_decision(owner_session=self.token,
+                proposal_id=created["proposal_id"],decision="DEFER",
+                rationale="Revoked Owner",evidence_ref="f"*64)
+        with self.assertRaises(PermissionError):
+            self.proposal(name="Revoked proposal")
+
     def test_invalid_limit_is_rejected(self):
         with self.assertRaises(TokenReadinessError):
             self.service.list_proposals(owner_session=self.token,limit=0)
