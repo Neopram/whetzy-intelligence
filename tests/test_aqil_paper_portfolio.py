@@ -83,8 +83,11 @@ class AQILPaperPortfolioTests(unittest.TestCase):
 
  def test_owner_authority_must_share_canonical_database(self):
   other=str(Path(self.temp.name)/"other.sqlite3")
-  with self.assertRaises(ValueError):
-   AQILPaperPortfolio(other,owner_sessions=self.owner)
+  mismatched=Owner(other)
+  service=AQILPaperPortfolio(self.db,owner_sessions=mismatched)
+  with self.assertRaises(RuntimeError):
+   service.create_portfolio(owner_session="owner",name="Missing authority schema",
+    base_currency="EUR",initial_cash="1")
 
  def test_paper_records_are_immutable(self):
   self._order("BUY","1","immutable")
