@@ -874,6 +874,8 @@ class Handler(BaseHTTPRequestHandler):
             archive=host.get("model_evidence_archive") if host else None
             if archive is None:
                 self._send(503,"Model evidence archive is not attached","text/plain; charset=utf-8"); return
+            if principal.get("actor_id") != getattr(archive,"owner_id",None):
+                self._send(403,"Canonical model archive Owner principal required","text/plain; charset=utf-8"); return
             evidence_id=unquote(path[len("/api/owner/models/evidence/"):])
             try:
                 self._json(archive.get_snapshot(owner_id=principal.get("actor_id"),evidence_id=evidence_id)); return
@@ -2009,6 +2011,8 @@ class Handler(BaseHTTPRequestHandler):
             archive=host.get("model_evidence_archive") if host else None
             if archive is None:
                 self._send(503,"Model evidence archive is not attached","text/plain; charset=utf-8"); return
+            if principal.get("actor_id") != getattr(archive,"owner_id",None):
+                self._send(403,"Canonical model archive Owner principal required","text/plain; charset=utf-8"); return
             query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
             evidence_type=query.get("type",[None])[0]
             try:
@@ -2032,6 +2036,8 @@ class Handler(BaseHTTPRequestHandler):
             archive=host.get("model_evidence_archive") if host else None
             if archive is None:
                 self._send(503,"Model evidence archive is not attached","text/plain; charset=utf-8"); return
+            if principal.get("actor_id") != getattr(archive,"owner_id",None):
+                self._send(403,"Canonical model archive Owner principal required","text/plain; charset=utf-8"); return
             evidence_id=unquote(path[len("/api/owner/models/policy-evidence/"):])
             try:
                 self._json(archive.get_policy_evidence(owner_id=principal.get("actor_id"),evidence_id=evidence_id)); return
@@ -2179,6 +2185,8 @@ class Handler(BaseHTTPRequestHandler):
             archive=host.get("model_evidence_archive") if host else None
             if archive is None:
                 self._send(503,"Model evidence archive is not attached","text/plain; charset=utf-8"); return
+            if principal.get("actor_id") != getattr(archive,"owner_id",None):
+                self._send(403,"Canonical model archive Owner principal required","text/plain; charset=utf-8"); return
             try:
                 self._json(archive.list_evidence(owner_id=principal.get("actor_id"),limit=100)); return
             except ValueError as exc:
@@ -4859,15 +4867,17 @@ class Handler(BaseHTTPRequestHandler):
                 principal=self.server.verify_principal(token)
                 if principal.get("role")!="OWNER":
                     self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                archive=host.get("model_evidence_archive")
+                if archive is None:
+                    self._send(503,"Model evidence archive is not attached","text/plain; charset=utf-8"); return
+                if principal.get("actor_id") != getattr(archive,"owner_id",None):
+                    self._send(403,"Canonical model archive Owner principal required","text/plain; charset=utf-8"); return
                 if set(payload) != {"probe"}:
                     raise ValueError("Model probe accepts exactly one probe field")
                 probe_name=payload.get("probe")
                 if not isinstance(probe_name,str) or probe_name not in {"openrouter_public_catalog","ollama_local"}:
                     raise ValueError("Unsupported read-only model probe")
                 result=probes[probe_name].probe()
-                archive=host.get("model_evidence_archive")
-                if archive is None:
-                    self._send(503,"Model evidence archive is not attached","text/plain; charset=utf-8"); return
                 archived=archive.record_probe(owner_id=principal.get("actor_id"),
                     probe_name=probe_name,result=result)
                 result.pop("snapshot_content_b64",None)
@@ -4882,6 +4892,8 @@ class Handler(BaseHTTPRequestHandler):
                 principal=self.server.verify_principal(token)
                 if principal.get("role")!="OWNER":
                     self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                if principal.get("actor_id") != getattr(archive,"owner_id",None):
+                    self._send(403,"Canonical model archive Owner principal required","text/plain; charset=utf-8"); return
                 required={"evidence_type","source_ref","observed_at","snapshot_content_b64"}
                 if not required.issubset(payload) or not set(payload).issubset(required | {"metadata"}):
                     raise ValueError("Policy evidence requires exactly the documented fields and optional metadata")
