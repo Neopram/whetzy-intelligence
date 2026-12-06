@@ -100,7 +100,7 @@ class TokenAuthorityDatabaseBindingTests(unittest.TestCase):
 
 
     def test_copied_authority_database_does_not_bypass_canonical_binding(self):
-        token = self.owners.issue()
+        self.owners.issue()
         copied_database = Path(self.temp.name) / "copied-authority.sqlite3"
         shutil.copy2(self.database, copied_database)
 
