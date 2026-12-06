@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
+from contextlib import closing
 
 RISK_ORDER={"R0":0,"R1":1,"R2":2,"R3":3,"R4":4,"R5":5}
 RESERVED_ACTION_MARKERS=("payment","withdraw","custody","wallet","exchange","trading",
@@ -77,7 +78,7 @@ class PolicyEngine:
         self.database=str(database);self.owner_id=owner_id
         self.owner_sessions=owner_sessions;self.ledger=ledger
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("""CREATE TABLE IF NOT EXISTS capability_grants(
                 grant_id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, mission_id TEXT NOT NULL,
                 compartment TEXT NOT NULL, resource TEXT NOT NULL, operation TEXT NOT NULL,
@@ -128,7 +129,7 @@ class PolicyEngine:
         if isinstance(max_calls,bool) or not isinstance(max_calls,int) or max_calls<1:raise ValueError("max_calls must be positive")
         expiry=_utc(expires_at)
         if expiry<=_utc():raise ValueError("Grant expiry must be in the future")
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""INSERT INTO capability_grants
                 (grant_id,agent_id,mission_id,compartment,resource,operation,risk,max_calls,expires_at,created_by)
@@ -181,7 +182,7 @@ class PolicyEngine:
         expiry=_utc(expires_at)
         if expiry<=_utc():raise ValueError("Approval expiry must be in the future")
         digest=digest_action(action);nonce=secrets.token_urlsafe(32)
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""INSERT INTO action_approvals
                 (approval_ref,mission_id,agent_id,resource,operation,payload_digest,expires_at,
@@ -208,7 +209,7 @@ class PolicyEngine:
 
     def revoke_authenticated(self,grant_id:str,*,owner_token:str)->None:
         identity=self._owner_identity(owner_token)
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             changed=db.execute("UPDATE capability_grants SET enabled=0 WHERE grant_id=? AND enabled=1",
                 (grant_id,)).rowcount
@@ -220,7 +221,7 @@ class PolicyEngine:
 
     def authorize(self,action:Action,*,now:str|None=None)->Decision:
         at=_utc(now);digest=digest_action(action)
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             def decide(allowed:bool,reason:str,grant_id:str|None=None)->Decision:
                 db.execute("""INSERT INTO policy_audit(at,agent_id,mission_id,resource,operation,
