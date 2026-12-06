@@ -605,6 +605,7 @@ class AgentRuntime:
             self.scheduler.submit_for_review(task_id=task["task_id"],agent_id=principal.agent_id,
                 runtime_version=principal.runtime_version,lease_token=task["lease_token"],
                 artifact_ref=ref,artifact_hash=digest,evidence_refs=["artifact:"+digest],
+                session_token=session_token,
                 runtime_run={"run_id":run_id,"provider":choice.provider,"model_id":choice.model_id,
                     "status":"AWAITING_REVIEW","created_at":utc_now(),
                     "context_manifest_hash":context_manifest["manifest_hash"],
