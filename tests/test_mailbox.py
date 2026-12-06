@@ -96,6 +96,14 @@ class AgentMailboxTests(unittest.TestCase):
         self.assertEqual(direct_contexts, [],
             "Mailbox methods must use the closing _connection() context manager")
 
+    def test_mailbox_rejects_session_authority_on_another_database(self):
+        other_database = Path(self.temp.name) / "other-authority.sqlite3"
+        other_sessions = SessionAuthority(b"n" * 32, [
+            AgentPrincipal("researcher", "v1", ("research",), ("research",)),
+        ], database=other_database)
+        with self.assertRaisesRegex(ValueError, "canonical database"):
+            AgentMailbox(self.database, other_sessions, encryption_provider=TestCipher())
+
     def test_authenticated_send_claim_read_and_reply(self):
         message = self.send()
         claimed = self.mailbox.claim_next(recipient_token=self.tokens["reviewer"])
