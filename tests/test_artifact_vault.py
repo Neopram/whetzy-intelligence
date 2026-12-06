@@ -64,8 +64,8 @@ class ArtifactVaultTests(unittest.TestCase):
 
 
     def test_owner_grants_scoped_expiring_and_revocable_academy_review_access(self):
-        owner=OwnerSessionAuthority(b"artifact-review-owner-secret-32-bytes",self.db,owner_id="FGT")
-        owner_token=owner.issue()
+        owner=self.owner_sessions
+        owner_token=self.owner_token
         runtime=SessionAuthority(b"artifact-review-runtime-secret-32-bytes",
             [AgentPrincipal("reviewer","runtime-1",("research",),("academy-assessor",))],self.db)
         vault=EncryptedArtifactVault(self.db,self.root/"review-vault",self.ledger,
@@ -100,8 +100,8 @@ class ArtifactVaultTests(unittest.TestCase):
 
 
     def test_owner_revocation_between_preflight_and_grant_transaction_blocks_grant(self):
-        owner=OwnerSessionAuthority(b"artifact-grant-race-owner-secret-32-bytes",self.db,owner_id="FGT")
-        token=owner.issue()
+        owner=self.owner_sessions
+        token=self.owner_token
         runtime=SessionAuthority(b"artifact-grant-race-runtime-secret-32-bytes",
             [AgentPrincipal("reviewer","runtime-1",("research",),("academy-assessor",))],self.db)
         vault=EncryptedArtifactVault(self.db,self.root/"grant-race-vault",self.ledger,
@@ -127,8 +127,8 @@ class ArtifactVaultTests(unittest.TestCase):
         self.assertEqual(count,0)
 
     def test_owner_revocation_between_preflight_and_revoke_transaction_blocks_revocation(self):
-        owner=OwnerSessionAuthority(b"artifact-revoke-race-owner-secret-32-bytes",self.db,owner_id="FGT")
-        token=owner.issue()
+        owner=self.owner_sessions
+        token=self.owner_token
         runtime=SessionAuthority(b"artifact-revoke-race-runtime-secret-32-bytes",
             [AgentPrincipal("reviewer","runtime-1",("research",),("academy-assessor",))],self.db)
         vault=EncryptedArtifactVault(self.db,self.root/"revoke-race-vault",self.ledger,
@@ -362,8 +362,8 @@ class ArtifactVaultTests(unittest.TestCase):
 
 
     def test_read_audit_failure_denies_plaintext_and_reconciles_outbox(self):
-        owner=OwnerSessionAuthority(b"artifact-audit-owner-secret-32-bytes",self.db,owner_id="FGT")
-        owner_token=owner.issue()
+        owner=self.owner_sessions
+        owner_token=self.owner_token
         vault=EncryptedArtifactVault(self.db,self.root/"audit-vault",self.ledger,
             owner_id="FGT",encryption_provider=TestCipher(),owner_sessions=owner)
         item=vault.put({"secret":"must not escape without audit"},actor_id="agent-a",
@@ -393,9 +393,8 @@ class ArtifactVaultTests(unittest.TestCase):
     def test_owner_reconciles_only_stale_unreferenced_ciphertext(self):
         import os
         import time
-        owner = OwnerSessionAuthority(
-            b"artifact-orphan-owner-secret-32-bytes", self.db, owner_id="FGT")
-        token = owner.issue()
+        owner = self.owner_sessions
+        token = self.owner_token
         vault = EncryptedArtifactVault(self.db, self.root / "orphan-vault",
             self.ledger, owner_id="FGT", encryption_provider=TestCipher(),
             owner_sessions=owner)
