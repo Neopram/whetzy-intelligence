@@ -334,7 +334,8 @@ class ModelEvidenceArchive:
             ciphertext = self.encryption_provider.encrypt(raw)
         except Exception as exc:
             raise ProbeUnavailable("Policy evidence encryption failed") from exc
-        if not isinstance(ciphertext, bytes) or not ciphertext or len(ciphertext) > 1024 * 1024:
+        if (not isinstance(ciphertext, bytes) or not ciphertext or ciphertext == raw
+                or len(ciphertext) > 1024 * 1024):
             raise ProbeUnavailable("Policy evidence encryption provider returned invalid ciphertext")
         digest = hashlib.sha256(raw).hexdigest()
         evidence_id = str(uuid.uuid4())
