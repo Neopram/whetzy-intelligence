@@ -10,6 +10,7 @@ import json
 import os
 import shutil
 import sqlite3
+from contextlib import closing
 import time
 import secrets
 import uuid
@@ -82,7 +83,7 @@ class EncryptedArtifactVault:
         if not isinstance(storage_scope_id, str) or not storage_scope_id.strip():
             raise ValueError("A storage budget scope identifier is required")
         self.storage_scope_id = storage_scope_id
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS protected_artifacts (
                 digest TEXT PRIMARY KEY, relative_path TEXT NOT NULL,
@@ -174,7 +175,7 @@ class EncryptedArtifactVault:
             raise ValueError("Artifact exceeds 2 MiB")
         digest = hashlib.sha256(plaintext).hexdigest()
         allowed_json = canonical_json(sorted(allowed_agents))
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             existing = db.execute("""SELECT relative_path,department,data_class,allowed_agents_json,
                 expires_at,encryption_state,enabled FROM protected_artifacts WHERE digest=?""",
                 (digest,)).fetchone()
@@ -213,7 +214,7 @@ class EncryptedArtifactVault:
             now = datetime.now(timezone.utc)
             expires = (now + timedelta(days=retention_days)).isoformat(timespec="seconds").replace("+00:00", "Z")
             relative = target.relative_to(self.root).as_posix()
-            with sqlite3.connect(self.database, timeout=10) as db:
+            with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
                 db.execute("BEGIN IMMEDIATE")
                 db.execute("""INSERT INTO protected_artifacts
                     (digest,relative_path,department,data_class,allowed_agents_json,created_at,
@@ -253,7 +254,7 @@ class EncryptedArtifactVault:
         if not isinstance(artifact_ref, str) or not artifact_ref.startswith("sha256:"):
             raise ArtifactAccessDenied("Invalid artifact reference")
         digest = artifact_ref[7:]
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             row = db.execute("SELECT department FROM protected_artifacts WHERE digest=? AND enabled=1",
                              (digest,)).fetchone()
         if row is None:
@@ -274,7 +275,7 @@ class EncryptedArtifactVault:
         digest = artifact_ref[7:]
         if len(digest) != 64 or any(ch not in "0123456789abcdef" for ch in digest):
             raise ArtifactAccessDenied("Invalid artifact reference")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.row_factory = sqlite3.Row
             row = db.execute("SELECT * FROM protected_artifacts WHERE digest=? AND enabled=1",
                              (digest,)).fetchone()
@@ -283,7 +284,7 @@ class EncryptedArtifactVault:
         owner_access = owner_id == self.owner_id and agent_id == self.owner_id
         review_access=False
         if review_grant_id is not None:
-            with sqlite3.connect(self.database) as db:
+            with closing(sqlite3.connect(self.database)) as db, db:
                 grant=db.execute("""SELECT digest,learner_id,assessor_id,department,review_case_id,
                     data_class,expires_at FROM artifact_review_grants WHERE grant_id=?""",
                     (review_grant_id,)).fetchone()
@@ -315,7 +316,7 @@ class EncryptedArtifactVault:
             except Exception as exc:
                 audit_error=exc
         else:
-            with sqlite3.connect(self.database,timeout=10) as db:
+            with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
                 db.execute("BEGIN IMMEDIATE")
                 try:
                     self.ledger.append_in_transaction(db,actor_id=agent_id,actor_version="artifact-vault",
@@ -340,7 +341,7 @@ class EncryptedArtifactVault:
             raise ArtifactAccessDenied("Trusted Owner session authority is required")
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=500:
             raise ValueError("limit must be between 1 and 500")
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.row_factory=sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             identity=self.owner_sessions.verify(owner_token,_connection=db)
@@ -378,7 +379,7 @@ class EncryptedArtifactVault:
         root = self.root.resolve()
         now_epoch = time.time()
         discovered = 0
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             identity = self.owner_sessions.verify(owner_token, _connection=db)
@@ -433,7 +434,7 @@ class EncryptedArtifactVault:
                         payload={"relative_path": relative, "byte_length": size})
                     discovered += 1
         deleted = 0
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             identity = self.owner_sessions.verify(owner_token, _connection=db)
@@ -461,7 +462,7 @@ class EncryptedArtifactVault:
                     continue
             except FileNotFoundError:
                 stat = None
-            with sqlite3.connect(self.database, timeout=10) as db:
+            with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
                 db.row_factory = sqlite3.Row
                 db.execute("BEGIN IMMEDIATE")
                 identity = self.owner_sessions.verify(owner_token, _connection=db)
@@ -494,7 +495,7 @@ class EncryptedArtifactVault:
                     correlation_id=item["recovery_id"],
                     payload={"relative_path": relative, "file_was_present": stat is not None})
                 deleted += 1
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             remaining = db.execute("SELECT COUNT(*) FROM artifact_file_recovery WHERE status='DISCOVERED'").fetchone()[0]
         return {"discovered": discovered, "deleted": deleted, "pending": remaining}
 
@@ -523,7 +524,7 @@ class EncryptedArtifactVault:
             raise ArtifactAccessDenied("Assessor must be an enabled, department-scoped Academy reviewer")
         now=datetime.now(timezone.utc)
         grant_id="arg-"+secrets.token_hex(16)
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             identity=self.owner_sessions.verify(owner_token,_connection=db)
             if getattr(identity,"owner_id",None)!=self.owner_id:
@@ -577,7 +578,7 @@ class EncryptedArtifactVault:
         if not isinstance(reason_ref,str) or not reason_ref.strip() or len(reason_ref)>512:
             raise ValueError("A bounded revocation reason is required")
         now=utc_now()
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             identity=self.owner_sessions.verify(owner_token,_connection=db)
             if getattr(identity,"owner_id",None)!=self.owner_id:
@@ -610,7 +611,7 @@ class EncryptedArtifactVault:
             raise ArtifactAccessDenied("Assessor is no longer an enabled, qualified reviewer")
         digest=artifact_ref[7:] if artifact_ref.startswith("sha256:") else ""
         now=utc_now()
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             rows=db.execute("""SELECT g.grant_id,g.expires_at,e.event_type
                 FROM artifact_review_grants g JOIN artifact_review_grant_events e
                   ON e.event_id=(SELECT MAX(e2.event_id) FROM artifact_review_grant_events e2
@@ -648,7 +649,7 @@ class EncryptedArtifactVault:
         if moment.tzinfo is None:
             raise ValueError("Retention preview time must be timezone-aware")
         cutoff = moment.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             eligible = db.execute("""SELECT COUNT(*) FROM protected_artifacts
                 WHERE enabled=1 AND legal_hold=0 AND julianday(expires_at)<=julianday(?)""",
                 (cutoff,)).fetchone()[0]
@@ -667,7 +668,7 @@ class EncryptedArtifactVault:
             raise ValueError("Retention time must be timezone-aware")
         cutoff = now.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
         expired_paths = []
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             rows = db.execute("""SELECT * FROM protected_artifacts
@@ -704,7 +705,7 @@ class EncryptedArtifactVault:
             raise ValueError("Artifact reference must contain a SHA-256 digest")
         if not isinstance(reason_code, str) or not reason_code.replace("_", "").replace("-", "").isalnum() or len(reason_code) > 64:
             raise ValueError("A sanitized legal-hold reason code is required")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT department,legal_hold FROM protected_artifacts WHERE digest=? AND enabled=1",
                              (digest,)).fetchone()
@@ -725,7 +726,7 @@ class EncryptedArtifactVault:
             raise RuntimeError("Artifact backup is disabled until encryption is configured")
         destination = Path(destination)
         destination.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.row_factory = sqlite3.Row
             rows = db.execute("SELECT * FROM protected_artifacts WHERE enabled=1 ORDER BY digest").fetchall()
         manifest_rows = []
@@ -796,7 +797,7 @@ class EncryptedArtifactVault:
                     if hashlib.sha256(target.read_bytes()).hexdigest() != item["ciphertext_sha256"]:
                         raise RuntimeError("Existing vault ciphertext conflicts with verified backup")
                     prepared.append((item, target, None))
-            with sqlite3.connect(self.database, timeout=10) as db:
+            with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
                 db.execute("BEGIN IMMEDIATE")
                 for item, staged_target, temp in prepared:
                     target = _artifact_file_path(self.root, item["relative_path"], item["digest"],
