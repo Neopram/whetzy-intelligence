@@ -11,6 +11,7 @@ import hashlib
 import json
 import re
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -35,7 +36,7 @@ class ContextRegistry:
         self.owner_id = owner_id
         self.encryption_provider = encryption_provider
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("""CREATE TABLE IF NOT EXISTS institutional_context (
                 context_ref TEXT PRIMARY KEY, department TEXT NOT NULL,
                 compartment TEXT NOT NULL, data_class TEXT NOT NULL,
@@ -91,7 +92,7 @@ class ContextRegistry:
         """Owner-only bounded inventory; never silently assigns retention to legacy rows."""
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=5000:
             raise ValueError("Legacy inventory limit must be between 1 and 5000")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN")
             owner_id=self._authorize_owner(db,owner_id,_owner_sessions,_owner_session)
             db.row_factory=sqlite3.Row
@@ -120,7 +121,7 @@ class ContextRegistry:
         if any(not isinstance(ref,str) or not ref.strip() for ref in context_refs) or len(set(context_refs))!=len(context_refs):
             raise ValueError("Legacy context references must be unique and non-empty")
         migrated=[]
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.row_factory=sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             owner_id=self._authorize_owner(db,owner_id,_owner_sessions,_owner_session)
@@ -179,7 +180,7 @@ class ContextRegistry:
         if not isinstance(enabled,bool):
             raise ValueError("Compartment policy enabled must be boolean")
         now=utc_now()
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             owner_id=self._authorize_owner(db,owner_id,_owner_sessions,_owner_session)
             db.execute("""INSERT INTO context_compartment_policies
@@ -237,7 +238,7 @@ class ContextRegistry:
         if len(set(allowed_agents)) != len(allowed_agents) or any(
                 not isinstance(x, str) or not x.strip() for x in allowed_agents):
             raise ValueError("Agent allowlist must contain unique non-empty identities")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             policy=db.execute("""SELECT allowed_agents_json,allowed_data_classes_json,enabled
                 FROM context_compartment_policies WHERE department=? AND compartment=?""",
                 (department,compartment)).fetchone()
@@ -260,7 +261,7 @@ class ContextRegistry:
         now_dt = datetime.now(timezone.utc)
         now = now_dt.isoformat(timespec="seconds").replace("+00:00", "Z")
         expires_at = (now_dt + timedelta(days=retention_days)).isoformat(timespec="seconds").replace("+00:00", "Z")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             owner_id=self._authorize_owner(db,owner_id,_owner_sessions,_owner_session)
             db.execute("""INSERT INTO institutional_context
@@ -307,7 +308,7 @@ class ContextRegistry:
         now_text=utc_now()
         results=[]
         placeholders=",".join("?" for _ in context_refs)
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.row_factory=sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             rows=db.execute(f"SELECT * FROM institutional_context WHERE context_ref IN ({placeholders})",
@@ -401,7 +402,7 @@ class ContextRegistry:
         """Export encrypted context under one Owner-authenticated read/audit transaction."""
         if not self.protection_ready:
             raise RuntimeError("Context encryption is unavailable; refusing plaintext export")
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.row_factory=sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             owner_id=self._authorize_owner(db,owner_id,_owner_sessions,_owner_session)
@@ -441,7 +442,7 @@ class ContextRegistry:
         if not all(isinstance(value,str) and value.strip() and len(value)<=512
                    for value in (context_ref,hold_ref,reason_ref)):
             raise ValueError("Context, hold and reason references are required")
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             owner_id=self._authorize_owner(db,owner_id,_owner_sessions,_owner_session)
             if db.execute("SELECT 1 FROM institutional_context WHERE context_ref=?",
@@ -473,7 +474,7 @@ class ContextRegistry:
         if not all(isinstance(value,str) and value.strip() and len(value)<=512
                    for value in (context_ref,hold_ref,release_ref)):
             raise ValueError("Context, hold and release references are required")
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             owner_id=self._authorize_owner(db,owner_id,_owner_sessions,_owner_session)
             latest=db.execute("""SELECT action FROM context_legal_hold_events
@@ -507,7 +508,7 @@ class ContextRegistry:
         if moment.tzinfo is None:
             raise ValueError("Context retention preview timestamp must be timezone-aware")
         cutoff = moment.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN")
             owner_id=self._authorize_owner(db,owner_id,_owner_sessions,_owner_session)
             eligible = db.execute("""SELECT COUNT(*) FROM institutional_context c
@@ -543,7 +544,7 @@ class ContextRegistry:
         if moment.tzinfo is None:
             raise ValueError("Context retention timestamp must be timezone-aware")
         cutoff = moment.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             owner_id=self._authorize_owner(db,owner_id,_owner_sessions,_owner_session)
@@ -574,7 +575,7 @@ class ContextRegistry:
                 _owner_sessions: Any = None, _owner_session: str | None = None) -> None:
         if not isinstance(reason_code, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", reason_code):
             raise ValueError("A sanitized reason code is required")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             owner_id=self._authorize_owner(db,owner_id,_owner_sessions,_owner_session)
             row = db.execute("SELECT department FROM institutional_context WHERE context_ref=? AND enabled=1",
