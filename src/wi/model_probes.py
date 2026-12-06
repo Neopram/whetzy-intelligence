@@ -410,11 +410,16 @@ class ModelEvidenceArchive:
                     snapshot_sha256,length(snapshot_bytes) AS snapshot_bytes,metadata_json,created_at
                     FROM model_policy_evidence WHERE evidence_type=? ORDER BY created_at DESC LIMIT ?""",
                     (evidence_type, limit)).fetchall()
-        try:
-            return [{**dict(row), "metadata": _bounded_evidence_metadata(
-                json.loads(row["metadata_json"]))} for row in rows]
-        except (TypeError, ValueError, json.JSONDecodeError) as exc:
-            raise ProbeUnavailable("Archived policy evidence metadata is invalid") from exc
+        projected = []
+        for row in rows:
+            item = dict(row)
+            try:
+                metadata = _bounded_evidence_metadata(json.loads(item.pop("metadata_json")))
+            except (TypeError, ValueError, json.JSONDecodeError) as exc:
+                raise ProbeUnavailable("Archived policy evidence metadata is invalid") from exc
+            item["metadata"] = metadata
+            projected.append(item)
+        return projected
 
     def get_policy_evidence(self, *, owner_id: str, evidence_id: str) -> dict[str, Any]:
         if owner_id != self.owner_id:
