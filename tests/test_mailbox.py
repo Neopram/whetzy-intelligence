@@ -96,6 +96,61 @@ class AgentMailboxTests(unittest.TestCase):
         self.assertEqual(direct_contexts, [],
             "Mailbox methods must use the closing _connection() context manager")
 
+    def test_all_public_mailbox_authorization_is_bound_to_the_data_transaction(self):
+        import wi.mailbox as mailbox_module
+
+        tree = ast.parse(inspect.getsource(mailbox_module.AgentMailbox))
+        protected_methods = {
+            "send", "claim_next", "defer", "list_dead_letters", "close_uncertain",
+            "acknowledge_read", "respond", "list_inbox", "list_outbox",
+        }
+        methods = {
+            node.name: node for node in tree.body[0].body
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        }
+        for method_name in protected_methods:
+            calls = [
+                node for node in ast.walk(methods[method_name])
+                if isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and isinstance(node.func.value, ast.Name)
+                and node.func.value.id == "self"
+                and node.func.attr == "_principal"
+            ]
+            self.assertTrue(calls, f"{method_name} must authenticate its principal")
+            self.assertTrue(
+                any(any(keyword.arg == "_connection" for keyword in call.keywords)
+                    for call in calls),
+                f"{method_name} must revalidate inside its protected database transaction",
+            )
+
+        principal_helper = methods["_principal"]
+        verify_calls = [
+            node for node in ast.walk(principal_helper)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "verify"
+        ]
+        self.assertEqual(len(verify_calls), 1)
+        self.assertTrue(any(keyword.arg == "_connection" for keyword in verify_calls[0].keywords))
+
+    def test_transactional_mailbox_verification_observes_active_sqlite_transaction(self):
+        original_verify = self.sessions.verify
+        observed = []
+
+        def recording_verify(token, *, _connection=None):
+            if _connection is not None:
+                observed.append(_connection.in_transaction)
+            return original_verify(token, _connection=_connection)
+
+        with patch.object(self.sessions, "verify", side_effect=recording_verify):
+            self.send("transaction-bound-auth")
+            self.mailbox.list_inbox(recipient_token=self.tokens["reviewer"])
+            self.mailbox.list_outbox(sender_token=self.tokens["researcher"])
+            self.mailbox.list_dead_letters(recipient_token=self.tokens["reviewer"])
+
+        self.assertEqual(observed, [True, True, True, True])
+
     def test_mailbox_rejects_session_authority_on_another_database(self):
         other_database = Path(self.temp.name) / "other-authority.sqlite3"
         other_sessions = SessionAuthority(b"n" * 32, [
