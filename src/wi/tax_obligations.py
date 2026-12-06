@@ -8,6 +8,7 @@ import hashlib, json, re, sqlite3, uuid
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
+from contextlib import closing
 
 
 class TaxObligationError(ValueError): pass
@@ -46,7 +47,7 @@ class TaxObligationRegistry:
         self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions
         self.policies=policy_registry;self.owner_id=owner_id
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.executescript("""BEGIN IMMEDIATE;
             CREATE TABLE IF NOT EXISTS tax_obligations(
               obligation_id TEXT PRIMARY KEY,policy_id TEXT NOT NULL,entity_key TEXT NOT NULL CHECK(entity_key='WI_OPERATING'),
@@ -110,7 +111,7 @@ class TaxObligationRegistry:
         adviser=_ref(adviser_review_ref,"Qualified adviser review reference")
         key=_ref(idempotency_key,"Idempotency key",160);now=_now()
         oid="tax-ob-"+uuid.uuid4().hex
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             self._owner(owner_session,_connection=db)
             policy=db.execute("""SELECT entity_key,jurisdiction_code,status
@@ -136,7 +137,7 @@ class TaxObligationRegistry:
         if conflict_of_interest and decision=="ACKNOWLEDGE_SOURCE": raise TaxObligationError("Conflicted reviewer cannot acknowledge source")
         rationale=_ref(rationale,"Review rationale",1000);evidence=_ref(evidence_ref,"Review evidence")
         conflict_ref=_ref(conflict_declaration_ref,"Conflict declaration");now=_now()
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             reviewer=self._reviewer(agent_token,_connection=db)
             row=db.execute("SELECT status FROM tax_obligations WHERE obligation_id=?",(obligation_id,)).fetchone()
@@ -151,7 +152,7 @@ class TaxObligationRegistry:
         return {"obligation_id":obligation_id,"status":status,"tax_treatment":"UNASSESSED"}
     def approve_tracking(self,*,owner_session,obligation_id,approval_evidence_ref):
         evidence=_ref(approval_evidence_ref,"FGT approval evidence");now=_now()
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             self._owner(owner_session,_connection=db)
             row=db.execute("SELECT status FROM tax_obligations WHERE obligation_id=?",(obligation_id,)).fetchone()
@@ -165,7 +166,7 @@ class TaxObligationRegistry:
     def list_obligations(self,*,owner_session,limit=100):
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200: raise TaxObligationError("limit must be 1..200")
         today=datetime.now(timezone.utc).date().isoformat()
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN")
             self._owner(owner_session,_connection=db)
             db.row_factory=sqlite3.Row
