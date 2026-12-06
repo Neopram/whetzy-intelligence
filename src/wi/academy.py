@@ -107,8 +107,8 @@ class AcademyService:
         if identity.owner_id!="FGT":raise AcademyDenied("Only FGT may perform this Academy action")
         return identity
 
-    def _agent(self,token:str):
-        try:return self.runtime_sessions.verify(token)
+    def _agent(self,token:str,*,_connection:sqlite3.Connection|None=None):
+        try:return self.runtime_sessions.verify(token,_connection=_connection)
         except Exception as exc:raise AcademyDenied("Valid runtime agent session required") from exc
 
     def _validate_course(self,course:dict[str,Any]):
@@ -353,6 +353,7 @@ class AcademyService:
         state="PASSED" if score>=course["minimum_score"] else "FAILED";now=utc_now()
         with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            _,assessor=self._agent(assessor_token,_connection=db)
             db.execute("""INSERT INTO academy_assessment_attempts
                 (assessment_id,enrollment_id,agent_id,assessor_id,skill_id,score,sample_size,
                  rubric_version,benchmark_version,evidence_refs_json,state,assessor_runtime_version,
@@ -600,6 +601,7 @@ class AcademyService:
         now=utc_now()
         with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            _,agent=self._agent(agent_token,_connection=db)
             db.execute("INSERT INTO academy_promotion_proposals VALUES(?,?,?,?,?,?,?)",
                 (proposal_id,agent.agent_id,department,proposed_state,rationale,canonical_json(evidence_refs),now))
             db.execute("""INSERT INTO academy_promotion_events(proposal_id,state,actor_id,reason_ref,created_at)
@@ -684,6 +686,7 @@ class AcademyService:
         sample_size=len(verified)
         with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            _,assessor=self._agent(assessor_token,_connection=db)
             assessment=self.succession_registry.assess_readiness_in_transaction(
                 db,role_id=role_id,candidate_agent_id=candidate_agent_id,evidence_refs=evidence_refs,
                 sample_size=sample_size,assessor_id=assessor.agent_id,
