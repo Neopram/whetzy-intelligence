@@ -222,8 +222,18 @@ class ModelEvidenceArchive:
                 BEFORE DELETE ON model_policy_evidence
                 BEGIN SELECT RAISE(ABORT, 'model policy evidence is append-only'); END""")
 
+    def _verify_owner_session_in_transaction(self, db, owner_sessions, owner_session) -> None:
+        """Bind the Owner session check to the archive read/write transaction."""
+        if owner_sessions is None or not callable(getattr(owner_sessions, "verify", None)):
+            raise PermissionError("Trusted OwnerSessionAuthority is required")
+        if Path(owner_sessions.database).resolve() != Path(self.database).resolve():
+            raise ValueError("OwnerSessionAuthority and model evidence archive must share one database")
+        identity = owner_sessions.verify(owner_session, _connection=db)
+        if identity.owner_id != self.owner_id:
+            raise PermissionError("Authenticated session is not the canonical model archive Owner")
+
     def record_probe(self, *, owner_id: str, probe_name: str,
-                     result: dict[str, Any]) -> dict[str, Any]:
+                     result: dict[str, Any], owner_sessions=None, owner_session: str | None = None) -> dict[str, Any]:
         if owner_id != self.owner_id:
             raise PermissionError("Canonical Owner identity required to archive model evidence")
         if not isinstance(probe_name, str) or probe_name not in {"openrouter_public_catalog", "ollama_local"}:
@@ -265,6 +275,8 @@ class ModelEvidenceArchive:
         evidence_id = str(uuid.uuid4())
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            if owner_sessions is not None or owner_session is not None:
+                self._verify_owner_session_in_transaction(db, owner_sessions, owner_session)
             prior = db.execute("SELECT evidence_id,probe_name,source FROM model_probe_evidence WHERE snapshot_sha256=?",
                                (digest,)).fetchone()
             if prior:
@@ -288,7 +300,8 @@ class ModelEvidenceArchive:
     def record_policy_evidence(self, *, owner_id: str, evidence_type: str,
                                source_ref: str, observed_at: str,
                                snapshot_content_b64: str,
-                               metadata: dict[str, Any] | None = None) -> dict[str, Any]:
+                               metadata: dict[str, Any] | None = None,
+                               owner_sessions=None, owner_session: str | None = None) -> dict[str, Any]:
         """Archive Owner-supplied terms/quota/benchmark/routing evidence immutably."""
         if owner_id != self.owner_id:
             raise PermissionError("Canonical Owner identity required to archive model policy evidence")
@@ -347,6 +360,8 @@ class ModelEvidenceArchive:
         evidence_id = str(uuid.uuid4())
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            if owner_sessions is not None or owner_session is not None:
+                self._verify_owner_session_in_transaction(db, owner_sessions, owner_session)
             prior = db.execute("SELECT evidence_id,evidence_type,source_ref FROM model_policy_evidence WHERE snapshot_sha256=?",
                                (digest,)).fetchone()
             if prior:
@@ -397,7 +412,8 @@ class ModelEvidenceArchive:
             return False
 
     def list_policy_evidence(self, *, owner_id: str, evidence_type: str | None = None,
-                             limit: int = 100) -> list[dict[str, Any]]:
+                             limit: int = 100, owner_sessions=None,
+                             owner_session: str | None = None) -> list[dict[str, Any]]:
         """Owner-only metadata inventory; ciphertext/content is never returned here."""
         if owner_id != self.owner_id:
             raise PermissionError("Canonical Owner identity required to list model policy evidence")
@@ -407,6 +423,9 @@ class ModelEvidenceArchive:
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
             raise ValueError("Evidence limit must be between 1 and 500")
         with sqlite3.connect(self.database) as db:
+            db.execute("BEGIN")
+            if owner_sessions is not None or owner_session is not None:
+                self._verify_owner_session_in_transaction(db, owner_sessions, owner_session)
             db.row_factory = sqlite3.Row
             if evidence_type is None:
                 rows = db.execute("""SELECT evidence_id,evidence_type,source_ref,observed_at,
@@ -428,7 +447,8 @@ class ModelEvidenceArchive:
             projected.append(item)
         return projected
 
-    def get_policy_evidence(self, *, owner_id: str, evidence_id: str) -> dict[str, Any]:
+    def get_policy_evidence(self, *, owner_id: str, evidence_id: str,
+                            owner_sessions=None, owner_session: str | None = None) -> dict[str, Any]:
         if owner_id != self.owner_id:
             raise PermissionError("Canonical Owner identity required to read model policy evidence")
         if not isinstance(evidence_id, str) or not evidence_id.strip() or len(evidence_id) > 64:
@@ -436,6 +456,8 @@ class ModelEvidenceArchive:
         with sqlite3.connect(self.database, timeout=10) as db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
+            if owner_sessions is not None or owner_session is not None:
+                self._verify_owner_session_in_transaction(db, owner_sessions, owner_session)
             row = db.execute("SELECT * FROM model_policy_evidence WHERE evidence_id=?",
                              (evidence_id,)).fetchone()
             if row is None:
@@ -467,12 +489,16 @@ class ModelEvidenceArchive:
                     "snapshot_content_b64": base64.b64encode(raw).decode("ascii"),
                     "metadata": metadata}
 
-    def list_evidence(self, *, owner_id: str, limit: int = 100) -> list[dict[str, Any]]:
+    def list_evidence(self, *, owner_id: str, limit: int = 100, owner_sessions=None,
+                       owner_session: str | None = None) -> list[dict[str, Any]]:
         if owner_id != self.owner_id:
             raise PermissionError("Canonical Owner identity required to list model evidence")
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
             raise ValueError("Evidence limit must be between 1 and 500")
         with sqlite3.connect(self.database) as db:
+            db.execute("BEGIN")
+            if owner_sessions is not None or owner_session is not None:
+                self._verify_owner_session_in_transaction(db, owner_sessions, owner_session)
             db.row_factory = sqlite3.Row
             rows = db.execute("""SELECT evidence_id,probe_name,source,observed_at,
                 snapshot_sha256,length(snapshot_bytes) AS snapshot_bytes,metadata_json,created_at
@@ -488,7 +514,8 @@ class ModelEvidenceArchive:
             projected.append(item)
         return projected
 
-    def get_snapshot(self, *, owner_id: str, evidence_id: str) -> dict[str, Any]:
+    def get_snapshot(self, *, owner_id: str, evidence_id: str,
+                     owner_sessions=None, owner_session: str | None = None) -> dict[str, Any]:
         if owner_id != self.owner_id:
             raise PermissionError("Canonical Owner identity required to read model evidence")
         if not isinstance(evidence_id, str) or not evidence_id.strip() or len(evidence_id) > 64:
@@ -496,6 +523,8 @@ class ModelEvidenceArchive:
         with sqlite3.connect(self.database, timeout=10) as db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
+            if owner_sessions is not None or owner_session is not None:
+                self._verify_owner_session_in_transaction(db, owner_sessions, owner_session)
             row = db.execute("""SELECT evidence_id,probe_name,source,observed_at,
                 snapshot_sha256,snapshot_bytes,metadata_json FROM model_probe_evidence
                 WHERE evidence_id=?""", (evidence_id,)).fetchone()
