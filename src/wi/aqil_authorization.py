@@ -53,16 +53,18 @@ def connect_aqil_authorized(
             if not authority_path.is_file():
                 raise RuntimeError("Canonical WI_OPERATING authority database is unavailable")
             db.execute("ATTACH DATABASE ? AS wi_operating_auth", (str(authority_path),))
+            catalog_type_filter = "type IN ('table','view')"
             shadow = db.execute(
-                "SELECT name FROM main.sqlite_master WHERE type IN ('table','view') "
+                "SELECT name FROM main.sqlite_master WHERE " + catalog_type_filter + " "
                 "AND name IN (" + ",".join("?" for _ in required) + ")",
                 tuple(sorted(required)),
             ).fetchall()
             if shadow:
                 raise RuntimeError("AQIL compartment cannot shadow WI_OPERATING authority tables")
+            attached_catalog = "wi_operating_auth.sqlite_master"
             attached = {
                 row[0] for row in db.execute(
-                    "SELECT name FROM wi_operating_auth.sqlite_master WHERE type='table'"
+                    "SELECT name FROM " + attached_catalog + " WHERE type='table'"
                 ).fetchall()
             }
             if not required.issubset(attached):
