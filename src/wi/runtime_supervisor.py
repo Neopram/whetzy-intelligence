@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
-from contextlib import nullcontext
+from contextlib import closing, nullcontext
 from pathlib import Path
 from typing import Any
 from .ledger import EventLedger, utc_now
@@ -32,7 +32,7 @@ class RuntimeSupervisor:
         self.shutdown_lock = shutdown_lock
         self.lifecycle = lifecycle
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS runtime_supervisor_runs(
                 request_id TEXT PRIMARY KEY, status TEXT NOT NULL,
@@ -48,7 +48,7 @@ class RuntimeSupervisor:
                           event_type: str, event_payload: dict[str, Any]) -> None:
         if Path(self.ledger.database).resolve() != Path(self.database).resolve():
             raise RuntimeError("Runtime supervisor and event ledger must share one database for atomic transitions")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             changed = db.execute("""UPDATE runtime_supervisor_runs SET result_json=?
                 WHERE request_id=? AND status='RUNNING'""",
@@ -89,7 +89,7 @@ class RuntimeSupervisor:
         # The shared lifecycle lock makes shutdown and tick admission linearizable.
         # If shutdown wins, no tick is persisted; if admission wins, shutdown cancels it cooperatively.
         with self.shutdown_lock if self.shutdown_lock is not None else nullcontext():
-            with sqlite3.connect(self.database, timeout=10) as db:
+            with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
                 db.execute("BEGIN IMMEDIATE")
                 existing = db.execute("SELECT status,result_json FROM runtime_supervisor_runs WHERE request_id=?",
                                       (request_id,)).fetchone()
@@ -158,7 +158,7 @@ class RuntimeSupervisor:
             "idle_agents":sum(1 for item in results if item["status"]=="IDLE"),
             "errors":sum(1 for item in results if item["status"]=="ERROR"),
             "results":results,"agent_in_flight":None,"continuous_supervision":False}
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             changed=db.execute("""UPDATE runtime_supervisor_runs
                 SET status=?,result_json=?,completed_at=? WHERE request_id=? AND status='RUNNING'""",
@@ -209,7 +209,7 @@ class RuntimeSupervisor:
             raise ValueError("Uncertain side effects may only remain held for manual review")
         if Path(self.ledger.database).resolve() != Path(self.database).resolve():
             raise RuntimeError("Runtime supervisor and event ledger must share one database for atomic transitions")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             if _owner_sessions is not None:
                 identity = _owner_sessions.verify(_owner_session, _connection=db)
@@ -267,7 +267,7 @@ class RuntimeSupervisor:
                     owner_session: str | None = None) -> list[dict[str, Any]]:
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
             raise ValueError("limit must be 1–100")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN")
             if owner_sessions is not None or owner_session is not None:
                 if owner_sessions is None or not callable(getattr(owner_sessions, "verify", None)):
