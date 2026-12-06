@@ -678,6 +678,38 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(status,"UNCERTAIN")
         self.assertTrue(self.ledger.verify_chain()[0])
 
+
+    def test_revocation_after_post_adapter_check_before_result_commit_is_uncertain(self):
+        tool=self.runtime.tools["echo"].adapter
+        self.policy.grant_authenticated(grant_id="g-revoke-before-tool-commit",
+            agent_id="researcher",mission_id="m1",compartment="RESEARCH",
+            resource="local:echo",operation="execute",risk="R0",max_calls=3,
+            expires_at="2099-01-01T00:00:00+00:00",owner_token=self.owner_token)
+        original=self.sessions.verify
+        outside_checks=0
+        def revoke_after_last_precommit_check(token,*,_connection=None):
+            nonlocal outside_checks
+            identity=original(token,_connection=_connection)
+            if _connection is None:
+                outside_checks+=1
+                if outside_checks==3:
+                    self.sessions.revoke_session(token)
+            return identity
+        self.sessions.verify=revoke_after_last_precommit_check
+        with self.assertRaises(RuntimeDenied):
+            self.runtime.execute_tool(session_token=self.worker,mission_id="m1",
+                tool_name="echo",input={"x":1},idempotency_key="revoke-before-tool-commit-01")
+        self.assertEqual(tool.calls,1)
+        with sqlite3.connect(self.db) as db:
+            status=db.execute("SELECT status FROM runtime_action_requests WHERE agent_id='researcher' AND idempotency_key=?",
+                ("revoke-before-tool-commit-01",)).fetchone()[0]
+        self.assertEqual(status,"UNCERTAIN")
+        events=[event.event_type for event in self.ledger.list_events(
+            aggregate_id="researcher:revoke-before-tool-commit-01")]
+        self.assertEqual(events.count("runtime.tool.action.completed"),0)
+        self.assertEqual(events.count("runtime.tool.action.uncertain"),1)
+        self.assertTrue(self.ledger.verify_chain()[0])
+
     def test_tool_idempotency_returns_same_result_without_second_execution(self):
         self.policy.grant_authenticated(grant_id="g-idem",agent_id="researcher",mission_id="m1",compartment="RESEARCH",
             resource="local:echo",operation="execute",risk="R0",max_calls=3,
