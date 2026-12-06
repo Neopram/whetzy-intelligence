@@ -1,6 +1,7 @@
 """Regression tests for explicit, idempotent bounded supervisor ticks."""
 from __future__ import annotations
 import tempfile
+import sqlite3
 import unittest
 import threading
 import json
@@ -368,7 +369,7 @@ class RuntimeSupervisorTests(unittest.TestCase):
                 return None
         supervisor=RuntimeSupervisor(database=self.database,ledger=self.ledger,
             runtime=ShutdownRuntime(),session_issuer=lambda agent:"token-"+agent,
-            agent_ids=["agent-a","agent-b"],owner_id="owner",shutdown_event=shutdown)
+            agent_ids=["agent-a","agent-b"],owner_id="owner",owner_sessions=self.owner_sessions,shutdown_event=shutdown)
         result=supervisor.run_once(owner_session=self.owner_token,request_id="host-shutdown",max_agents=2)
         self.assertEqual(result["status"],"CANCELLED")
         self.assertEqual(result["agents_considered"],1)
@@ -380,7 +381,7 @@ class RuntimeSupervisorTests(unittest.TestCase):
         shutdown.set()
         supervisor=RuntimeSupervisor(database=self.database,ledger=self.ledger,
             runtime=self.runtime,session_issuer=lambda agent:"token-"+agent,
-            agent_ids=["agent-a","agent-b"],owner_id="owner",shutdown_event=shutdown)
+            agent_ids=["agent-a","agent-b"],owner_id="owner",owner_sessions=self.owner_sessions,shutdown_event=shutdown)
         with self.assertRaisesRegex(RuntimeError,"shutdown_requested_before_tick_start"):
             supervisor.run_once(owner_session=self.owner_token,request_id="shutdown-before-start",max_agents=2)
         with __import__("sqlite3").connect(self.database) as db:
@@ -393,7 +394,7 @@ class RuntimeSupervisorTests(unittest.TestCase):
         admission_lock=threading.RLock()
         supervisor=RuntimeSupervisor(database=self.database,ledger=self.ledger,
             runtime=self.runtime,session_issuer=lambda agent:"token-"+agent,
-            agent_ids=["agent-a","agent-b"],owner_id="owner",
+            agent_ids=["agent-a","agent-b"],owner_id="owner",owner_sessions=self.owner_sessions,
             shutdown_event=shutdown,shutdown_lock=admission_lock)
         entered=threading.Event()
         errors=[]
@@ -430,7 +431,7 @@ class RuntimeSupervisorTests(unittest.TestCase):
                 raise AssertionError("end_tick must not run when admission fails")
         supervisor=RuntimeSupervisor(database=self.database,ledger=self.ledger,
             runtime=self.runtime,session_issuer=lambda agent:"token-"+agent,
-            agent_ids=["agent-a"],owner_id="owner",lifecycle=Lifecycle())
+            agent_ids=["agent-a"],owner_id="owner",owner_sessions=self.owner_sessions,lifecycle=Lifecycle())
         with self.assertRaisesRegex(RuntimeError,"not accepting"):
             supervisor.run_once(owner_session=self.owner_token,request_id="tick-before-ready",max_agents=1)
         self.assertEqual(self.runtime.calls,[])
@@ -449,7 +450,7 @@ class RuntimeSupervisorTests(unittest.TestCase):
         lifecycle.start()
         supervisor=RuntimeSupervisor(database=self.database,ledger=self.ledger,
             runtime=BlockingRuntime(),session_issuer=lambda agent:"token-"+agent,
-            agent_ids=["agent-a"],owner_id="owner",shutdown_event=lifecycle.shutdown_event,
+            agent_ids=["agent-a"],owner_id="owner",owner_sessions=self.owner_sessions,shutdown_event=lifecycle.shutdown_event,
             shutdown_lock=lifecycle.shutdown_lock,lifecycle=lifecycle)
         errors=[]
         worker=threading.Thread(target=lambda: supervisor.run_once(
@@ -474,7 +475,7 @@ class RuntimeSupervisorTests(unittest.TestCase):
         lifecycle=Lifecycle()
         supervisor=RuntimeSupervisor(database=self.database,ledger=self.ledger,
             runtime=self.runtime,session_issuer=lambda agent:"token-"+agent,
-            agent_ids=["agent-a"],owner_id="owner",lifecycle=lifecycle)
+            agent_ids=["agent-a"],owner_id="owner",owner_sessions=self.owner_sessions,lifecycle=lifecycle)
         with self.assertRaises(PermissionError):
             supervisor.run_once(owner_principal={"actor_id":"agent-a","role":"AGENT"},
                 request_id="tick-denied-before-admission",max_agents=1)
@@ -488,16 +489,15 @@ class RuntimeSupervisorTests(unittest.TestCase):
         with sqlite3.connect(self.database) as db:
             db.execute("INSERT INTO runtime_supervisor_runs VALUES (?,?,?,?,?)",
                 ("tick-authenticated","RUNNING",None,"2026-11-24T00:00:00Z",None))
-        auth=OwnerSessionAuthority(b"runtime-supervisor-owner-auth-secret-32bytes",
-            self.database,owner_id="owner",ttl_seconds=300)
-        token=auth.issue()
+        auth=self.owner_sessions
+        token=self.owner_token
         original=auth.verify
         observed=[]
         def verify_in_transaction(value,*,_connection=None):
             observed.append(_connection is not None and _connection.in_transaction)
             return original(value,_connection=_connection)
         auth.verify=verify_in_transaction
-        result=self.supervisor.resolve_interrupted_authenticated(owner_sessions=auth,
+        result=self.supervisor.resolve_interrupted(owner_session=token,
             owner_session=token,request_id="tick-authenticated",
             decision="CLOSE_WITHOUT_REPLAY",evidence_refs=["owner:evidence:tick"],
             uncertain_side_effects_disposition=None)
@@ -509,7 +509,7 @@ class RuntimeSupervisorTests(unittest.TestCase):
         revoked=auth.issue()
         auth.revoke(revoked)
         with self.assertRaises(OwnerAuthenticationError):
-            self.supervisor.resolve_interrupted_authenticated(owner_sessions=auth,
+            self.supervisor.resolve_interrupted(owner_session=token,
                 owner_session=revoked,request_id="tick-revoked",
                 decision="CLOSE_WITHOUT_REPLAY",evidence_refs=["owner:evidence:revoked"])
         with sqlite3.connect(self.database) as db:
