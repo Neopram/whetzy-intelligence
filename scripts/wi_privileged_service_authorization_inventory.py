@@ -291,8 +291,8 @@ def inventory(root: Path) -> dict[str, Any]:
     except (OSError, UnicodeDecodeError, SyntaxError):
         aqil_auth_tree = None
     aqil_auth_functions = {
-        node.name: node for node in aqil_auth_tree.body
-        if aqil_auth_tree is not None and isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        node.name: node for node in (aqil_auth_tree.body if aqil_auth_tree else [])
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
     }
     aqil_connector = aqil_auth_functions.get("connect_aqil_authorized")
     aqil_connector_text = {
