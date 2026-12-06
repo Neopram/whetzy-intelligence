@@ -125,7 +125,8 @@ class ContextRegistryTests(unittest.TestCase):
     def test_missing_encryption_provider_fails_closed(self):
         registry = ContextRegistry(self.db, self.ledger, owner_id="FGT")
         with self.assertRaises(RuntimeError):
-            registry.publish(owner_id="FGT", context_ref="ctx:plain",
+            registry.publish_authenticated(owner_sessions=self.owner_sessions,
+                owner_session=self.owner_token, context_ref="ctx:plain",
                 department="research", compartment="PUBLIC", data_class="PUBLIC",
                 allowed_agents=["agent-a"], source_ref="source",
                 source_hash=hashlib.sha256(b"source").hexdigest(),
@@ -173,14 +174,16 @@ class ContextRegistryTests(unittest.TestCase):
             db.execute("UPDATE institutional_context SET expires_at=NULL WHERE context_ref='ctx:one'")
         with self.assertRaises(ContextAccessDenied):
             self.registry.legacy_expiry_inventory(owner_id="agent-a")
-        inventory=self.registry.legacy_expiry_inventory(owner_id="FGT")
+        inventory=self.registry.legacy_expiry_inventory_authenticated(
+            owner_sessions=self.owner_sessions,owner_session=self.owner_token)
         self.assertEqual(inventory["legacy_count"],1)
         self.assertEqual(inventory["records"][0]["context_ref"],"ctx:one")
         self.assertEqual(inventory["policy_effect"],"NONE; inventory does not assign expiry or disable records")
         migrated=self.registry.migrate_legacy_expiry_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token,
             retention_days=30,context_refs=["ctx:one"])
         self.assertEqual(migrated["migrated_count"],1)
-        self.assertEqual(self.registry.legacy_expiry_inventory(owner_id="FGT")["legacy_count"],0)
+        self.assertEqual(self.registry.legacy_expiry_inventory_authenticated(
+            owner_sessions=self.owner_sessions,owner_session=self.owner_token)["legacy_count"],0)
         events=self.ledger.list_events(limit=100)
         self.assertTrue(any(event.event_type=="context.retention.legacy_migrated"
             and event.aggregate_id=="ctx:one" for event in events))
