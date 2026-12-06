@@ -717,36 +717,6 @@ class AcademyService:
             sample_size=sample_size,dimensions=dimensions,integrity_flags=integrity_flags)|{
                 "permissions_changed":False}
 
-    def _active_certifications(self,agent_id:str)->list[dict[str,Any]]:
-        with closing(sqlite3.connect(self.database)) as db, db:
-            rows=db.execute("""SELECT c.certificate_record_id,c.certification_id,c.curriculum_id,
-                c.curriculum_version,c.skill_ids_json,c.level,c.expires_at,e.state
-                FROM academy_certifications c JOIN academy_certification_events e
-                ON e.event_id=(SELECT MAX(e2.event_id) FROM academy_certification_events e2
-                    WHERE e2.certificate_record_id=c.certificate_record_id)
-                WHERE c.agent_id=? ORDER BY c.issued_at DESC""",(agent_id,)).fetchall()
-        return [{"certificate_record_id":r[0],"certification_id":r[1],"curriculum_id":r[2],
-            "curriculum_version":r[3],"skill_ids":json.loads(r[4]),"level":r[5],
-            "expires_at":r[6],"state":"ISSUED"} for r in rows if r[7]=="ISSUED" and not self._expired(r[6])]
-
-    def list_certifications(self,*,owner_token:str|None=None,agent_token:str|None=None)->list[dict[str,Any]]:
-        if owner_token:self._owner(owner_token);agent_id=None
-        elif agent_token:_,p=self._agent(agent_token);agent_id=p.agent_id
-        else:raise AcademyDenied("Owner or agent session required")
-        with closing(sqlite3.connect(self.database)) as db, db:
-            query="""SELECT c.certificate_record_id,c.agent_id,c.certification_id,c.curriculum_id,
-                c.curriculum_version,c.level,c.expires_at,e.state FROM academy_certifications c
-                JOIN academy_certification_events e ON e.event_id=(SELECT MAX(e2.event_id)
-                FROM academy_certification_events e2 WHERE e2.certificate_record_id=c.certificate_record_id)"""
-            rows=db.execute(query+(" WHERE c.agent_id=?" if agent_id else "")+" ORDER BY c.issued_at DESC",
-                (agent_id,) if agent_id else ()).fetchall()
-        result=[]
-        for r in rows:
-            state="EXPIRED" if r[7]=="ISSUED" and self._expired(r[6]) else r[7]
-            result.append(dict(zip(("certificate_record_id","agent_id","certification_id","curriculum_id",
-                "curriculum_version","level","expires_at","state"),(*r[:7],state))))
-        return result
-
     def my_progress(self,*,agent_token:str)->dict[str,Any]:
         _,principal=self._agent(agent_token)
         with closing(sqlite3.connect(self.database)) as db, db:
