@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -33,7 +34,7 @@ class ResearchSignalService:
         self.ledger = ledger
         self.owner_id = owner_id
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("""CREATE TABLE IF NOT EXISTS research_signals(
                 signal_id TEXT PRIMARY KEY, instrument TEXT NOT NULL, venue TEXT NOT NULL,
                 horizon TEXT NOT NULL, thesis TEXT NOT NULL, invalidation TEXT NOT NULL,
@@ -75,7 +76,7 @@ class ResearchSignalService:
                 or source_dt > now or expiry_dt <= now):
             raise ValueError("Signal timestamps must be timezone-aware, source time cannot be future, and expiry must be future")
         created_at = utc_now()
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("INSERT INTO research_signals VALUES(?,?,?,?,?,?,?,?,?,?,?,?,'DRAFT',?,?)",
                        (signal_id, instrument, venue, horizon, thesis, invalidation, source_asof,
                         data_quality_ref, backtest_ref, cost_model_ref, risk_ref, expiry_utc,
@@ -88,7 +89,7 @@ class ResearchSignalService:
 
     def submit_for_review(self, *, signal_id: str, actor_id: str) -> dict:
         """Move a dossier into specialist review; submission is not an endorsement."""
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             row = db.execute("SELECT status FROM research_signals WHERE signal_id=?", (signal_id,)).fetchone()
             if row is None:
                 raise KeyError(signal_id)
@@ -109,7 +110,7 @@ class ResearchSignalService:
             isinstance(x, str) and x.strip() for x in (agent_id, qualification_ref)
         ):
             raise ValueError("A valid desk, agent and qualification evidence are required")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("INSERT INTO signal_reviewers VALUES(?,?,?,1)",
                        (agent_id, desk, qualification_ref))
         self.ledger.append(actor_id=actor_id, actor_version="signals-v1", domain="FINANCIAL-RESEARCH",
@@ -124,7 +125,7 @@ class ResearchSignalService:
             raise ValueError("Unknown review desk or decision")
         if not all(isinstance(x, str) and x.strip() for x in (reviewer_id, evidence_ref, rationale)):
             raise ValueError("Reviewer, evidence and rationale are required")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             row = db.execute("SELECT status,created_by FROM research_signals WHERE signal_id=?",
                              (signal_id,)).fetchone()
             if row is None:
@@ -152,7 +153,7 @@ class ResearchSignalService:
             raise PermissionError("Only FGT can configure Financial Markets Chamber membership")
         if not isinstance(member_id, str) or not member_id.strip() or role not in REQUIRED_CHAMBER_ROLES:
             raise ValueError("member_id and a valid Financial Markets Chamber role are required")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("INSERT INTO signal_chamber_members(member_id,role,active) VALUES(?,?,1)",
                        (member_id, role))
         self.ledger.append(actor_id=actor_id, actor_version="signals-v1", domain="FINANCIAL-RESEARCH",
@@ -166,7 +167,7 @@ class ResearchSignalService:
             raise ValueError("Invalid chamber vote")
         if not rationale_ref.strip():
             raise ValueError("Vote rationale is required")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             row = db.execute("SELECT status FROM research_signals WHERE signal_id=?", (signal_id,)).fetchone()
             if row is None:
                 raise KeyError(signal_id)
@@ -213,15 +214,15 @@ class ResearchSignalService:
         if not reviews["risk_pass"] or not reviews["independent_verification_pass"]:
             raise PermissionError("Risk and independent verification must both pass")
         votes = self.chamber_status(signal_id)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             eligible_voters = db.execute(
                 "SELECT COUNT(*) FROM signal_chamber_members WHERE active=1").fetchone()[0]
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             active_roles = {row[0] for row in db.execute(
                 "SELECT role FROM signal_chamber_members WHERE active=1").fetchall()}
         if eligible_voters < 5 or not REQUIRED_CHAMBER_ROLES.issubset(active_roles):
             raise PermissionError("Financial Markets Chamber requires at least five voters and all core roles")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             approved_roles = {row[0] for row in db.execute("""SELECT DISTINCT m.role
                 FROM signal_chamber_votes v JOIN signal_chamber_members m ON m.member_id=v.voter_id
                 WHERE v.signal_id=? AND v.vote='APPROVE' AND m.active=1""", (signal_id,)).fetchall()}
@@ -229,7 +230,7 @@ class ResearchSignalService:
             raise PermissionError("Each core chamber role must record an affirmative vote")
         if votes["approval_votes"] / eligible_voters < required_fraction:
             raise PermissionError("Financial Markets Chamber threshold not reached")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             row = db.execute("SELECT status FROM research_signals WHERE signal_id=?", (signal_id,)).fetchone()
             if row is None:
                 raise KeyError(signal_id)
@@ -243,7 +244,7 @@ class ResearchSignalService:
         return self.get(signal_id)
 
     def review_status(self, signal_id: str) -> dict:
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             rows = db.execute("SELECT desk,decision FROM signal_reviews WHERE signal_id=?", (signal_id,)).fetchall()
         passed = sorted(desk for desk, decision in rows if decision == "PASS")
         failed = sorted(desk for desk, decision in rows if decision == "FAIL")
@@ -253,7 +254,7 @@ class ResearchSignalService:
                 "complete": set(passed) == REQUIRED_DESKS and not failed}
 
     def chamber_status(self, signal_id: str) -> dict:
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             rows = db.execute("SELECT vote,COUNT(*) FROM signal_chamber_votes WHERE signal_id=? GROUP BY vote",
                               (signal_id,)).fetchall()
         counts = {vote: count for vote, count in rows}
@@ -261,7 +262,7 @@ class ResearchSignalService:
                 "abstentions": counts.get("ABSTAIN", 0)}
 
     def get(self, signal_id: str) -> dict:
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.row_factory = sqlite3.Row
             row = db.execute("SELECT * FROM research_signals WHERE signal_id=?", (signal_id,)).fetchone()
         if row is None:
