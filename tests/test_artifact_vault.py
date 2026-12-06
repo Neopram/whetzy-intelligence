@@ -97,6 +97,12 @@ class ArtifactVaultTests(unittest.TestCase):
             assessor_id="reviewer",department="research",learner_id="learner",
             review_case_id="assessment-01",owner_token=owner_token)
         self.assertEqual(owner_revalidated,{"answer":"learner work"})
+        revoked_token=runtime.issue("reviewer")
+        runtime.revoke_session(revoked_token)
+        with self.assertRaises(ArtifactAccessDenied):
+            vault.get_for_review(artifact_ref=item["artifact_ref"],assessor_id="reviewer",
+                department="research",learner_id="learner",review_case_id="assessment-01",
+                assessor_token=revoked_token)
         with self.assertRaises(ArtifactAccessDenied):
             vault.get_for_review(artifact_ref=item["artifact_ref"],assessor_id="reviewer",
                 department="research",learner_id="learner",review_case_id="assessment-01")
@@ -115,12 +121,6 @@ class ArtifactVaultTests(unittest.TestCase):
             events=db.execute("""SELECT event_type FROM artifact_review_grant_events
                 WHERE grant_id=? ORDER BY event_id""",(grant["grant_id"],)).fetchall()
         self.assertEqual([x[0] for x in events],["GRANTED","REVOKED"])
-        revoked_token=runtime.issue("reviewer")
-        runtime.revoke_session(revoked_token)
-        with self.assertRaises(ArtifactAccessDenied):
-            vault.get_for_review(artifact_ref=item["artifact_ref"],assessor_id="reviewer",
-                department="research",learner_id="learner",review_case_id="assessment-01",
-                assessor_token=revoked_token)
 
 
     def test_owner_revocation_between_preflight_and_grant_transaction_blocks_grant(self):
