@@ -1,6 +1,7 @@
 """W10.3 source-bound personal portfolio and liability reconciliation records."""
 from __future__ import annotations
 import hashlib, json, re, sqlite3, uuid
+from contextlib import closing
 from pathlib import Path
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
@@ -59,6 +60,10 @@ class FounderPortfolioReconciliationRegistry:
   personal_path=str(Path(database).resolve())
   if personal_path!=str(Path(snapshot_registry.database).resolve()) or personal_path!=str(Path(artifact_vault.database).resolve()):
    raise ValueError("Reconciliation must use the dedicated Founder personal database and vault")
+  if owner_sessions is not snapshot_registry.owner_sessions:
+   raise ValueError("Snapshot and reconciliation services must share one canonical Owner authority")
+  if Path(getattr(owner_sessions,"database","")).resolve()!=Path(snapshot_registry.operational_database).resolve():
+   raise ValueError("Reconciliation Owner authority must use canonical WI_OPERATING")
   self.database=personal_path;self.owner_sessions=owner_sessions;self.snapshots=snapshot_registry
   self.vault=artifact_vault;self.owner_id=owner_id
   with self._connect() as db:
@@ -82,8 +87,9 @@ class FounderPortfolioReconciliationRegistry:
    CREATE TRIGGER IF NOT EXISTS founder_portfolio_reconciliation_events_no_delete BEFORE DELETE ON founder_portfolio_reconciliation_events
     BEGIN SELECT RAISE(ABORT,'Founder portfolio reconciliation events are immutable'); END;
    """)
- def _owner(self,token):
-  identity=self.owner_sessions.verify(token)
+ def _owner(self,token,*,db):
+  if not db.in_transaction:raise RuntimeError("Owner authorization requires the consuming personal-data transaction")
+  identity=self.owner_sessions.verify(token,_connection=db)
   if getattr(identity,"owner_id",None)!=self.OWNER_ID:raise PermissionError("Constitutional FGT Owner authorization required")
  def _normalize(self,source,records):
   if not isinstance(records,list) or not 1<=len(records)<=500:
@@ -147,7 +153,8 @@ class FounderPortfolioReconciliationRegistry:
      raise FounderPortfolioReconciliationError("Derived records may reference other records in this reconciliation")
   return normalized
  def create_reconciliation(self,*,owner_session,snapshot_id,records,retention_days=365):
-  self._owner(owner_session)
+  with closing(self.snapshots._authorized_connection(write=True)) as auth_db, auth_db:
+   self._owner(owner_session,db=auth_db)
   if not self.vault.protection_ready:
    return {"status":"DISABLED_NO_APPROVED_ENCRYPTION_PROVIDER","reconciliation_created":False}
   snapshot=self.snapshots.read_snapshot(owner_session=owner_session,snapshot_id=snapshot_id)
@@ -166,8 +173,10 @@ class FounderPortfolioReconciliationRegistry:
   artifact=self.vault.put(report,actor_id=self.OWNER_ID,department=self.DEPARTMENT,
    allowed_agents=[self.OWNER_ID],data_class="RESTRICTED",retention_days=retention_days)
   unknown_count=counts["UNKNOWN"]+counts["DISPUTED"]
-  with self._connect() as db:
-   db.execute("BEGIN IMMEDIATE")
+  # Vault writes happen outside the attached-DB transaction; revalidate before
+  # committing the personal receipt/event to close the revocation race.
+  with closing(self.snapshots._authorized_connection(write=True)) as db, db:
+   self._owner(owner_session,db=db)
    db.execute("INSERT INTO founder_portfolio_reconciliations VALUES(?,?,?,?,?,?,?,?,?)",
     (report["reconciliation_id"],snapshot_id,artifact["artifact_ref"],snapshot["source_sha256"],
      report_sha,len(normalized),unknown_count,report["status"],now))
@@ -179,18 +188,18 @@ class FounderPortfolioReconciliationRegistry:
    "provenance_counts":counts,"report_sha256":report_sha,"encryption_state":artifact["encryption_state"],
    "independent_reconciliation":"NOT_PERFORMED"}
  def list_reconciliations(self,*,owner_session,limit=100):
-  self._owner(owner_session)
   if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
    raise FounderPortfolioReconciliationError("limit must be between 1 and 200")
-  with self._connect() as db:
+  with closing(self.snapshots._authorized_connection(write=False)) as db, db:
+   self._owner(owner_session,db=db)
    db.row_factory=sqlite3.Row
    rows=[dict(x) for x in db.execute("""SELECT reconciliation_id,snapshot_id,source_sha256,
     report_sha256,record_count,unknown_count,status,created_at FROM founder_portfolio_reconciliations
     ORDER BY created_at DESC LIMIT ?""",(limit,)).fetchall()]
   return {"compartment":"FOUNDER_PERSONAL","read_only":True,"reports":rows,"raw_records_included":False}
  def read_reconciliation(self,*,owner_session,reconciliation_id):
-  self._owner(owner_session)
-  with self._connect() as db:
+  with closing(self.snapshots._authorized_connection(write=False)) as db, db:
+   self._owner(owner_session,db=db)
    row=db.execute("SELECT artifact_ref,report_sha256 FROM founder_portfolio_reconciliations WHERE reconciliation_id=?",
     (reconciliation_id,)).fetchone()
   if row is None:raise FounderPortfolioReconciliationError("Founder reconciliation is unavailable")
