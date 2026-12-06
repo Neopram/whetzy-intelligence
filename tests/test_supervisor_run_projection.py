@@ -64,7 +64,7 @@ class SupervisorRunProjectionTests(unittest.TestCase):
                 "error": secret,
             }]},
         }], allowed_agent_ids=["agent-1"])
-        self.assertEqual(projected, [{"request_id": "tick-2", "result": {"results": [{}]}}])
+        self.assertEqual(projected, [{"result": {"results": [{}]}}])
 
     def test_rejects_unknown_status_and_malformed_digests(self):
         projected = project_supervisor_runs([{
@@ -75,6 +75,29 @@ class SupervisorRunProjectionTests(unittest.TestCase):
             }]},
         }], allowed_agent_ids=["agent-1"])
         self.assertEqual(projected, [{"result": {"results": [{"agent_id": "agent-1"}]}}])
+
+
+    def test_drops_inconsistent_request_ids_and_secret_shaped_status_metadata(self):
+        secret="access_token_secret_123456789"
+        projected=project_supervisor_runs([{
+            "request_id":"tick-3","status":secret,"started_at":secret,"completed_at":secret,
+            "result":{"request_id":"different-tick","status":"COMPLETED",
+                "reconciliation_evidence_refs":[secret,"event:42"],
+                "results":[]}
+        }])
+        self.assertEqual(projected,[{"result":{"status":"COMPLETED",
+            "reconciliation_evidence_refs":["event:42"],"results":[]}}])
+
+    def test_keeps_only_canonical_supervisor_states_and_iso_timestamps(self):
+        projected=project_supervisor_runs([{
+            "request_id":"tick-4","status":"COMPLETED",
+            "started_at":"2026-12-06T00:00:00.123456Z",
+            "completed_at":"not-a-timestamp",
+            "result":{"request_id":"tick-4","status":"COMPLETED","results":[]}
+        }])
+        self.assertEqual(projected,[{"request_id":"tick-4","status":"COMPLETED",
+            "started_at":"2026-12-06T00:00:00.123456Z",
+            "result":{"request_id":"tick-4","status":"COMPLETED","results":[]}}])
 
     def test_limits_rows_and_nested_results(self):
         result = project_supervisor_runs([{
