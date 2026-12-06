@@ -132,8 +132,8 @@ class ModelProbeTests(unittest.TestCase):
             self.assertEqual(base64.b64decode(retrieved["snapshot_content_b64"]), raw)
             with sqlite3.connect(database) as db:
                 stored = db.execute("SELECT snapshot_bytes FROM model_policy_evidence").fetchone()[0]
-            self.assertNotEqual(bytes(stored), raw)
                 events = db.execute("SELECT event_type FROM ledger_events WHERE event_type LIKE 'model.policy_evidence_%'").fetchall()
+            self.assertNotEqual(bytes(stored), raw)
             self.assertEqual({row[0] for row in events},
                 {"model.policy_evidence_archived", "model.policy_evidence_read"})
             with sqlite3.connect(database) as db:
