@@ -94,6 +94,64 @@ class ArtifactVaultTests(unittest.TestCase):
                 WHERE grant_id=? ORDER BY event_id""",(grant["grant_id"],)).fetchall()
         self.assertEqual([x[0] for x in events],["GRANTED","REVOKED"])
 
+
+    def test_owner_revocation_between_preflight_and_grant_transaction_blocks_grant(self):
+        owner=OwnerSessionAuthority(b"artifact-grant-race-owner-secret-32-bytes",self.db,owner_id="FGT")
+        token=owner.issue()
+        runtime=SessionAuthority(b"artifact-grant-race-runtime-secret-32-bytes",
+            [AgentPrincipal("reviewer","runtime-1",("research",),("academy-assessor",))],self.db)
+        vault=EncryptedArtifactVault(self.db,self.root/"grant-race-vault",self.ledger,
+            owner_id="FGT",encryption_provider=TestCipher(),owner_sessions=owner,runtime_sessions=runtime)
+        item=vault.put({"answer":"learner work"},actor_id="learner",department="research",
+            allowed_agents=["learner"],data_class="INTERNAL",retention_days=30)
+        original=owner.verify
+        revoked=False
+        def revoke_after_preflight(value,*,_connection=None):
+            nonlocal revoked
+            identity=original(value,_connection=_connection)
+            if _connection is None and not revoked:
+                revoked=True
+                owner.revoke(value)
+            return identity
+        owner.verify=revoke_after_preflight
+        with self.assertRaises(PermissionError):
+            vault.grant_review_access(owner_token=token,artifact_ref=item["artifact_ref"],
+                learner_id="learner",assessor_id="reviewer",department="research",
+                review_case_id="grant-race",reason_ref="owner-review:race")
+        with sqlite3.connect(self.db) as db:
+            count=db.execute("SELECT COUNT(*) FROM artifact_review_grants WHERE review_case_id='grant-race'").fetchone()[0]
+        self.assertEqual(count,0)
+
+    def test_owner_revocation_between_preflight_and_revoke_transaction_blocks_revocation(self):
+        owner=OwnerSessionAuthority(b"artifact-revoke-race-owner-secret-32-bytes",self.db,owner_id="FGT")
+        token=owner.issue()
+        runtime=SessionAuthority(b"artifact-revoke-race-runtime-secret-32-bytes",
+            [AgentPrincipal("reviewer","runtime-1",("research",),("academy-assessor",))],self.db)
+        vault=EncryptedArtifactVault(self.db,self.root/"revoke-race-vault",self.ledger,
+            owner_id="FGT",encryption_provider=TestCipher(),owner_sessions=owner,runtime_sessions=runtime)
+        item=vault.put({"answer":"learner work"},actor_id="learner",department="research",
+            allowed_agents=["learner"],data_class="INTERNAL",retention_days=30)
+        grant=vault.grant_review_access(owner_token=token,artifact_ref=item["artifact_ref"],
+            learner_id="learner",assessor_id="reviewer",department="research",
+            review_case_id="revoke-race",reason_ref="owner-review:grant")
+        original=owner.verify
+        revoked=False
+        def revoke_after_preflight(value,*,_connection=None):
+            nonlocal revoked
+            identity=original(value,_connection=_connection)
+            if _connection is None and not revoked:
+                revoked=True
+                owner.revoke(value)
+            return identity
+        owner.verify=revoke_after_preflight
+        with self.assertRaises(PermissionError):
+            vault.revoke_review_access(owner_token=token,grant_id=grant["grant_id"],
+                reason_ref="owner-review:revoke-race")
+        with sqlite3.connect(self.db) as db:
+            events=db.execute("SELECT event_type FROM artifact_review_grant_events WHERE grant_id=? ORDER BY event_id",
+                (grant["grant_id"],)).fetchall()
+        self.assertEqual([x[0] for x in events],["GRANTED"])
+
     def test_missing_encryption_provider_fails_closed(self):
         vault = EncryptedArtifactVault(self.db, self.root / "no-key",
             self.ledger, owner_id="FGT")
