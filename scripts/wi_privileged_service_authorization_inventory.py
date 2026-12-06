@@ -129,6 +129,9 @@ REQUIRED_METHODS = {
     "TokenPaperMarketEngine": {
         "create_market", "list_markets", "portfolio",
     },
+    "TokenParticipationRegistry": {
+        "list_declarations",
+    },
 }
 
 
@@ -185,6 +188,7 @@ def inventory(root: Path) -> dict[str, Any]:
         "src/wi/aqil_experiment_registry.py": "AQILExperimentRegistry",
         "src/wi/aqil_research_pipeline.py": "AQILResearchPipeline",
         "src/wi/token_paper_market.py": "TokenPaperMarketEngine",
+        "src/wi/token_participation.py": "TokenParticipationRegistry",
     }
     trees: dict[str, ast.Module] = {}
     errors: list[dict[str, str]] = []
@@ -227,7 +231,7 @@ def inventory(root: Path) -> dict[str, Any]:
                               "AccountingDocumentRegistry", "CommercialOrderService", "TaxObligationRegistry", "ExternalProviderRegistry", "MarketplaceJobContracts", "MarketplaceDeliverableAssurance", "FinancialRecoveryControlPlane",
                               "FounderPortfolioSnapshotRegistry", "FounderPortfolioReconciliationRegistry", "AQILPaperPortfolio",
                               "InstitutionalMarketDataCatalog", "AQILExperimentRegistry", "AQILResearchPipeline",
-                              "TokenPaperMarketEngine"}
+                              "TokenPaperMarketEngine", "TokenParticipationRegistry"}
             reviewer_method = (
                 (class_name == "AssetReviewService" and method_name == "submit_decision")
                 or (class_name == "AQILRiskGovernance" and method_name == "review")
@@ -363,6 +367,31 @@ def inventory(root: Path) -> dict[str, Any]:
         "agent_helper_transaction_bound": agent_helper_is_bound,
         "submit_transaction_bound": agent_submit_is_bound,
     })
+
+    for agent_class_name, agent_method_name in (
+        ("TokenPaperMarketEngine", "submit_order"),
+        ("TokenParticipationRegistry", "declare"),
+    ):
+        agent_class = classes.get(agent_class_name)
+        agent_helper = next((node for node in agent_class.body
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == "_agent"), None) if agent_class else None
+        agent_method = next((node for node in agent_class.body
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == agent_method_name), None) if agent_class else None
+        helper_bound = bool(agent_helper and any(
+            isinstance(call.func, ast.Attribute) and call.func.attr == "verify"
+            and any(keyword.arg == "_connection" for keyword in call.keywords)
+            for call in _calls(agent_helper)))
+        method_bound = bool(agent_method
+            and any(arg.arg == "agent_token" for arg in agent_method.args.args + agent_method.args.kwonlyargs)
+            and any(isinstance(call.func, ast.Attribute) and call.func.attr == "_agent"
+                and any(keyword.arg == "_connection" for keyword in call.keywords)
+                for call in _calls(agent_method)))
+        findings.append({
+            "control": f"{agent_class_name}.{agent_method_name}.agent_transaction_authorization",
+            "status": "PASS" if helper_bound and method_bound else "FAIL",
+            "agent_helper_transaction_bound": helper_bound,
+            "method_transaction_bound": method_bound,
+        })
 
     registry_class = classes.get("AssetRegistry")
     monitor_method = next((node for node in registry_class.body
