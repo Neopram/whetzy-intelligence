@@ -155,6 +155,7 @@ class RuntimeOperationsSupervisorTests(unittest.TestCase):
         self.assertEqual(operations.status()["retention"]["contexts_expired"], 4)
 
     def test_scheduled_retention_uses_and_revokes_ephemeral_owner_session(self):
+        self.owner_sessions.revoke(self.preview_token)
         now = datetime(2026, 11, 25, 12, 0, tzinfo=timezone.utc)
         result = self.operations.run_once(now=now)
         self.assertEqual(result["retention"]["status"], "SUCCEEDED")
