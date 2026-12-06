@@ -1,0 +1,37 @@
+"""Repository-wide regression guard for deterministic SQLite connection closure."""
+import ast
+from pathlib import Path
+import unittest
+
+
+class SQLiteConnectionLifecycleTests(unittest.TestCase):
+    def test_selected_runtime_modules_do_not_use_connection_context_as_close(self):
+        root = Path(__file__).resolve().parents[1] / "src" / "wi"
+        modules = (
+            "runtime.py",
+            "runtime_host.py",
+            "runtime_operations.py",
+            "runtime_administration.py",
+            "runtime_key_rotation.py",
+            "financial_recovery.py",
+            "owner_channel.py",
+            "scheduler.py",
+            "mailbox.py",
+        )
+        violations = []
+        for name in modules:
+            path = root / name
+            tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+            for node in ast.walk(tree):
+                if not isinstance(node, (ast.With, ast.AsyncWith)):
+                    continue
+                for item in node.items:
+                    expression = item.context_expr
+                    if (isinstance(expression, ast.Call)
+                            and isinstance(expression.func, ast.Attribute)
+                            and isinstance(expression.func.value, ast.Name)
+                            and expression.func.value.id == "sqlite3"
+                            and expression.func.attr == "connect"):
+                        violations.append(f"{name}:{node.lineno}")
+        self.assertEqual(violations, [],
+            "SQLite connection context managers must explicitly close connections")
