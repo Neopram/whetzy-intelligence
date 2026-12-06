@@ -213,7 +213,7 @@ class TaskSchedulerTests(unittest.TestCase):
             return original(db, **kwargs)
         self.ledger.append_in_transaction = fail_append
         with self.assertRaises(OSError):
-            self.scheduler.heartbeat(task_id="t1", agent_id="agent-a", runtime_version="model:v1",
+            self.scheduler.heartbeat(task_id="t1", agent_id="agent-a", runtime_version="model:v1", session_token="agent-session",
                 lease_token=claim["lease_token"], lease_seconds=120)
         after = self.scheduler.get("t1")
         self.assertEqual(after["lease_expires_at"], before)
@@ -228,7 +228,7 @@ class TaskSchedulerTests(unittest.TestCase):
             return original(db, **kwargs)
         self.ledger.append_in_transaction = fail_append
         with self.assertRaises(OSError):
-            self.scheduler.checkpoint(task_id="t1", agent_id="agent-a", runtime_version="model:v1",
+            self.scheduler.checkpoint(task_id="t1", agent_id="agent-a", runtime_version="model:v1", session_token="agent-session",
                 lease_token=claim["lease_token"], artifact_ref="artifact:must-not-persist")
         after = self.scheduler.get("t1")
         self.assertIsNone(after["checkpoint_ref"])
@@ -400,7 +400,7 @@ class TaskSchedulerTests(unittest.TestCase):
         claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1", session_token="agent-session")
         original = self._fail_atomic_ledger_event("task.failed")
         with self.assertRaises(OSError):
-            self.scheduler.fail(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+            self.scheduler.fail(task_id="t1",agent_id="agent-a",runtime_version="model:v1", session_token="agent-session",
                 lease_token=claim["lease_token"],error_code="transient")
         task = self.scheduler._get("t1",include_lease_token=True)
         self.assertEqual(task["status"],"RUNNING")
@@ -477,11 +477,11 @@ class TaskSchedulerTests(unittest.TestCase):
         task = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1", session_token="agent-session")
         self.assertEqual(task["status"], "RUNNING")
         checkpoint = self.scheduler.checkpoint(task_id="t1", agent_id="agent-a",
-                                               runtime_version="model:v1", lease_token=task["lease_token"],
+                                               runtime_version="model:v1", session_token="agent-session", lease_token=task["lease_token"],
                                                artifact_ref="artifact:checkpoint-1")
         self.assertTrue(checkpoint["checkpoint_hash"])
         renewed = self.scheduler.heartbeat(task_id="t1", agent_id="agent-a",
-                                           runtime_version="model:v1", lease_token=task["lease_token"],
+                                           runtime_version="model:v1", session_token="agent-session", lease_token=task["lease_token"],
                                            lease_seconds=90)
         self.assertEqual(renewed["lease_owner"], "agent-a")
         with self.assertRaises(PermissionError):
@@ -499,7 +499,7 @@ class TaskSchedulerTests(unittest.TestCase):
     def test_retry_budget_is_bounded(self):
         first_claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1", session_token="agent-session")
         first = self.scheduler.fail(task_id="t1", agent_id="agent-a",
-                                     runtime_version="model:v1", lease_token=first_claim["lease_token"],
+                                     runtime_version="model:v1", session_token="agent-session", lease_token=first_claim["lease_token"],
                                      error_code="transient_error")
         self.assertEqual(first["status"], "QUEUED")
         self.assertIsNotNone(first["next_attempt_at"])
@@ -508,21 +508,21 @@ class TaskSchedulerTests(unittest.TestCase):
             db.execute("UPDATE task_queue SET next_attempt_at='2000-01-01T00:00:00Z' WHERE task_id='t1'")
         second_claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v2", session_token="agent-session-v2")
         second = self.scheduler.fail(task_id="t1", agent_id="agent-a",
-                                      runtime_version="model:v2", lease_token=second_claim["lease_token"],
+                                      runtime_version="model:v2", session_token="agent-session-v2", lease_token=second_claim["lease_token"],
                                       error_code="transient_error")
         self.assertEqual(second["status"], "FAILED")
         self.assertIsNone(self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v2", session_token="agent-session-v2"))
 
     def test_non_retryable_errors_fail_and_unknown_errors_require_owner_reconciliation(self):
         claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1", session_token="agent-session")
-        failed=self.scheduler.fail(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+        failed=self.scheduler.fail(task_id="t1",agent_id="agent-a",runtime_version="model:v1", session_token="agent-session",
             lease_token=claim["lease_token"],error_code="runtime_denied")
         self.assertEqual(failed["status"],"FAILED")
         self.scheduler.enqueue(task_id="t2",mission_id="m1",title="Unknown failure",
             department="whetzy",assigned_agent_id="agent-a",required_skill="engineering",
             payload={"compartment":"PUBLIC","risk_level":"R0","data_class":"PUBLIC","objective":"test unknown failure"},actor_id="owner",actor_version="owner")
         claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1", session_token="agent-session")
-        blocked=self.scheduler.fail(task_id="t2",agent_id="agent-a",runtime_version="model:v1",
+        blocked=self.scheduler.fail(task_id="t2",agent_id="agent-a",runtime_version="model:v1", session_token="agent-session",
             lease_token=claim["lease_token"],error_code="unclassified_error")
         self.assertEqual(blocked["status"],"BLOCKED_RECONCILIATION")
         self.assertEqual(blocked["next_attempt_at"],None)
@@ -539,7 +539,7 @@ class TaskSchedulerTests(unittest.TestCase):
                     actor_id="owner",actor_version="owner")
             claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1", session_token="agent-session")
             self.assertEqual(claim["task_id"],task_id)
-            blocked=self.scheduler.fail(task_id=task_id,agent_id="agent-a",runtime_version="model:v1",
+            blocked=self.scheduler.fail(task_id=task_id,agent_id="agent-a",runtime_version="model:v1", session_token="agent-session",
                 lease_token=claim["lease_token"],error_code=error_code)
             self.assertEqual(blocked["status"],"BLOCKED_RECONCILIATION")
             self.assertEqual(blocked["last_error"],error_code)
@@ -548,7 +548,7 @@ class TaskSchedulerTests(unittest.TestCase):
 
     def test_retry_backoff_blocks_claims_until_due_time(self):
         claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1", session_token="agent-session")
-        retried=self.scheduler.fail(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+        retried=self.scheduler.fail(task_id="t1",agent_id="agent-a",runtime_version="model:v1", session_token="agent-session",
             lease_token=claim["lease_token"],error_code="provider_timeout")
         self.assertEqual(retried["status"],"QUEUED")
         self.assertIsNone(self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v2", session_token="agent-session-v2"))
@@ -687,17 +687,17 @@ class TaskSchedulerTests(unittest.TestCase):
         self.assertNotEqual(first["lease_token"], second["lease_token"])
         with self.assertRaises(PermissionError):
             self.scheduler.heartbeat(task_id="t1", agent_id="agent-a",
-                runtime_version="model:v1", lease_token=first["lease_token"])
+                runtime_version="model:v1", session_token="agent-session", lease_token=first["lease_token"])
         with self.assertRaises(PermissionError):
             self.scheduler.checkpoint(task_id="t1", agent_id="agent-a",
-                runtime_version="model:v1", lease_token=first["lease_token"],
+                runtime_version="model:v1", session_token="agent-session", lease_token=first["lease_token"],
                 artifact_ref="artifact:stale")
         with self.assertRaises(PermissionError):
             self.scheduler.fail(task_id="t1", agent_id="agent-a",
-                runtime_version="model:v1", lease_token=first["lease_token"],
+                runtime_version="model:v1", session_token="agent-session", lease_token=first["lease_token"],
                 error_code="stale_attempt")
         renewed = self.scheduler.heartbeat(task_id="t1", agent_id="agent-a",
-            runtime_version="model:v2", lease_token=second["lease_token"])
+            runtime_version="model:v2", session_token="agent-session-v2", lease_token=second["lease_token"])
         self.assertEqual(renewed["status"], "RUNNING")
 
     def test_expired_lease_reconciliation_is_idempotent_and_evidence_immutable(self):
