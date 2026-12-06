@@ -555,6 +555,35 @@ def inventory(root: Path) -> dict[str, Any]:
     findings.append({"control": "runtime_host.authorizer_not_exposed",
                      "status": "FAIL" if adapter_exposed else "PASS"})
 
+    # TokenLaunchAgent is a legacy offline sandbox that accepts caller-supplied
+    # actor labels. It must not be wired into RuntimeHost or Mission Control.
+    legacy_refs: list[str] = []
+    legacy_parse_errors: list[str] = []
+    for rel in ("src/wi/runtime_host.py", "src/wi/mission_control.py"):
+        try:
+            surface = ast.parse((root / rel).read_text(encoding="utf-8"), filename=rel)
+        except (OSError, UnicodeDecodeError, SyntaxError) as exc:
+            legacy_parse_errors.append(f"{rel}:{type(exc).__name__}")
+            continue
+        for node in ast.walk(surface):
+            if isinstance(node, ast.Name) and node.id == "TokenLaunchAgent":
+                legacy_refs.append(f"{rel}:TokenLaunchAgent")
+            elif isinstance(node, (ast.Import, ast.ImportFrom)):
+                names = ([alias.name for alias in node.names] if isinstance(node, ast.Import)
+                         else [node.module or ""])
+                if any("token_launch_agent" in name.lower() or "TokenLaunchAgent" in name
+                       for name in names):
+                    legacy_refs.append(f"{rel}:import")
+            elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+                if "token_launch_agent" in node.value.lower() or "TokenLaunchAgent" in node.value:
+                    legacy_refs.append(f"{rel}:dynamic-reference")
+    findings.append({
+        "control": "TokenLaunchAgent.legacy_offline_not_runtime_or_http_wired",
+        "status": "PASS" if not legacy_refs and not legacy_parse_errors else "FAIL",
+        "references": sorted(set(legacy_refs)),
+        "parse_errors": legacy_parse_errors,
+    })
+
     status = "PASS" if not errors and all(item["status"] == "PASS" for item in findings) else "FAIL"
     return {
         "status": status,
