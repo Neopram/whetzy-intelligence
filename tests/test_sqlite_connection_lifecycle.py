@@ -29,6 +29,9 @@ class SQLiteConnectionLifecycleTests(unittest.TestCase):
             "read_only_pilot.py",
             "tax_obligations.py",
             "public_web_research.py",
+            "executive_telemetry.py",
+            "marketplace_deliverable_assurance.py",
+            "whetzy_gateway.py",
             "scheduler.py",
             "mailbox.py",
         )
