@@ -2496,6 +2496,7 @@ class MissionControlHttpTests(unittest.TestCase):
                 "principal_id": "JARVIS",
                 "owner_id": "FGT",
                 "observed_at": "2026-12-06T00:00:00Z",
+                "freshness_seconds": 60,
                 "access_token": "must-not-leak",
                 "sources": {
                     "runtime": {
