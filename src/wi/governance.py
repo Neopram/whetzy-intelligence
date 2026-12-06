@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 from typing import Callable
 
@@ -35,7 +36,7 @@ class CouncilGovernance:
         if Path(self.database) != Path(ledger.database).resolve():
             raise ValueError("CouncilGovernance and EventLedger must share one canonical SQLite database")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("""CREATE TABLE IF NOT EXISTS council_members(
                 council TEXT NOT NULL, agent_id TEXT NOT NULL, seat_type TEXT NOT NULL,
                 voting INTEGER NOT NULL, active INTEGER NOT NULL DEFAULT 1,
@@ -67,7 +68,7 @@ class CouncilGovernance:
 
     def provision_permanent_seats(self, *, actor_id: str, session_token: str) -> None:
         """Explicitly provision WI's constitutional seats with authorization and audit."""
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             self._authorize(db, actor_id, "governance.provision_permanent_seats", session_token)
             for council in COUNCILS:
@@ -95,7 +96,7 @@ class CouncilGovernance:
             raise ValueError("WI permanent seat is constitutionally reserved")
         if not isinstance(voting, bool):
             raise ValueError("voting must be boolean")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             self._authorize(db, actor_id, "governance.add_member", session_token)
             db.execute("INSERT INTO council_members VALUES(?,?,?,?,1)",
@@ -108,7 +109,7 @@ class CouncilGovernance:
         self._validate_council(council)
         if agent_id == PERMANENT_ADVISER:
             raise PermissionError("WI is a permanent member of both councils")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             self._authorize(db, actor_id, "governance.remove_member", session_token)
             cursor = db.execute("""UPDATE council_members SET active=0
@@ -130,7 +131,7 @@ class CouncilGovernance:
             raise ValueError("Challenge requires non-empty evidence references")
         from .ledger import utc_now
         created_at = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             self._authorize(db, actor_id, "governance.propose_director_challenge", session_token)
             db.execute("INSERT INTO director_challenges VALUES(?,?,?,?,'OPEN',?,?)",
@@ -148,7 +149,7 @@ class CouncilGovernance:
             raise ValueError("Invalid vote")
         if not isinstance(rationale_ref, str) or not rationale_ref.strip():
             raise ValueError("Vote rationale reference required")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             self._authorize(db, voter_id, "governance.vote", session_token)
             challenge = db.execute("SELECT status FROM director_challenges WHERE challenge_id=?",
@@ -183,7 +184,7 @@ class CouncilGovernance:
 
     def council_result(self, challenge_id: str, council: str, *, requester_id: str, session_token: str) -> dict:
         self._validate_council(council)
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN")
             self._authorize(db, requester_id, "governance.council_result", session_token)
             return self._council_result(db, challenge_id, council)
@@ -197,7 +198,7 @@ class CouncilGovernance:
         if not isinstance(rationale_ref, str) or not rationale_ref.strip():
             raise ValueError("Owner rationale reference required")
         from .ledger import utc_now
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             self._authorize(db, owner_id, "governance.ratify_director", session_token)
             row = db.execute("""SELECT status,candidate_id FROM director_challenges
