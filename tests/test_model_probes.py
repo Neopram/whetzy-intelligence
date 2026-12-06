@@ -138,6 +138,74 @@ class ModelProbeTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 encrypted.record_policy_evidence(owner_id="FGT", **(args | {"source_ref":"http://insecure.example"}))
 
+    def test_probe_archive_metadata_is_allowlisted_and_bounded(self):
+        with tempfile.TemporaryDirectory() as temp:
+            database = Path(temp) / "wi.sqlite3"
+            archive = ModelEvidenceArchive(database, EventLedger(database), owner_id="FGT")
+            raw = b'{"data":[]}'
+            digest = hashlib.sha256(raw).hexdigest()
+            result = {
+                "source": OpenRouterPublicCatalogProbe.ENDPOINT,
+                "observed_at": "2026-11-25T00:00:00+00:00",
+                "snapshot_sha256": digest,
+                "snapshot_content_b64": base64.b64encode(raw).decode("ascii"),
+                "provider": "OpenRouter",
+                "public_catalog_entries": 12,
+                "public_zero_price_candidates": ["model-a:free"],
+                "access_token": "must-not-be-persisted",
+                "arbitrary_nested_data": {"credential": "must-not-be-persisted"},
+            }
+            recorded = archive.record_probe(owner_id="FGT",
+                probe_name="openrouter_public_catalog", result=result)
+            inventory = archive.list_evidence(owner_id="FGT")
+            self.assertEqual(inventory[0]["evidence_id"], recorded["evidence_id"])
+            self.assertEqual(inventory[0]["metadata"], {
+                "provider": "OpenRouter",
+                "public_catalog_entries": 12,
+                "public_zero_price_candidates": ["model-a:free"],
+            })
+            detail = archive.get_snapshot(owner_id="FGT", evidence_id=recorded["evidence_id"])
+            self.assertEqual(detail["metadata"], inventory[0]["metadata"])
+
+    def test_policy_evidence_rejects_credential_metadata_and_unbounded_trees(self):
+        with tempfile.TemporaryDirectory() as temp:
+            database = Path(temp) / "wi.sqlite3"
+            archive = ModelEvidenceArchive(database, EventLedger(database),
+                owner_id="FGT", encryption_provider=TestCipher())
+            args = {
+                "owner_id": "FGT",
+                "evidence_type": "terms",
+                "source_ref": "https://provider.example/terms",
+                "observed_at": "2026-11-25T00:00:00+00:00",
+                "snapshot_content_b64": base64.b64encode(b"terms").decode("ascii"),
+            }
+            with self.assertRaisesRegex(ValueError, "unsafe field"):
+                archive.record_policy_evidence(**args,
+                    metadata={"review": {"access_token": "must-not-persist"}})
+            with self.assertRaisesRegex(ValueError, "structural limits"):
+                archive.record_policy_evidence(**args,
+                    metadata={"a": {"b": {"c": {"d": {"e": "too-deep"}}}}})
+            with self.assertRaises(ValueError):
+                archive.record_policy_evidence(**(args | {
+                    "source_ref": "https://provider.example/terms?access_token=secret"
+                }))
+
+    def test_policy_evidence_listing_fails_closed_on_tampered_metadata(self):
+        with tempfile.TemporaryDirectory() as temp:
+            database = Path(temp) / "wi.sqlite3"
+            archive = ModelEvidenceArchive(database, EventLedger(database),
+                owner_id="FGT", encryption_provider=TestCipher())
+            recorded = archive.record_policy_evidence(owner_id="FGT",
+                evidence_type="terms", source_ref="https://provider.example/terms",
+                observed_at="2026-11-25T00:00:00+00:00",
+                snapshot_content_b64=base64.b64encode(b"terms").decode("ascii"),
+                metadata={"redacted": True})
+            with sqlite3.connect(database) as db:
+                db.execute("UPDATE model_policy_evidence SET metadata_json=? WHERE evidence_id=?",
+                    (json.dumps({"access_token": "tampered"}), recorded["evidence_id"]))
+            with self.assertRaises(ProbeUnavailable):
+                archive.list_policy_evidence(owner_id="FGT", evidence_type="terms")
+
     def test_probe_timeout_is_bounded(self):
         with self.assertRaises(ValueError):
             OpenRouterPublicCatalogProbe(timeout_seconds=99)
