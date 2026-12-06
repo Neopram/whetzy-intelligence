@@ -8,6 +8,7 @@ import json,re,sqlite3
 from pathlib import Path
 from typing import Any
 from .ledger import EventLedger,canonical_json,utc_now
+from contextlib import closing
 
 _ID=re.compile(r"^[a-z0-9][a-z0-9._-]{1,79}$")
 _STAGE_ORDER=("DISCOVERY","PROBLEM_VALIDATION","SOLUTION_VALIDATION","MVP","PILOT","COMMERCIAL","SCALE","REJECTED","PARKED")
@@ -23,7 +24,7 @@ class OperationsStore:
         self.departments={d["id"]:d for d in catalog.get("departments",[]) if isinstance(d,dict) and d.get("id")}
         if not self.departments: raise ValueError("Department catalog is empty")
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("""CREATE TABLE IF NOT EXISTS operation_plans(
                 plan_id TEXT PRIMARY KEY,title TEXT NOT NULL,objective TEXT NOT NULL,
                 owner_id TEXT NOT NULL,status TEXT NOT NULL,plan_json TEXT NOT NULL,
@@ -68,7 +69,7 @@ class OperationsStore:
             visiting.remove(node);visited.add(node)
         for node in graph:visit(node)
         now=utc_now();payload={"schema_version":"1.0.0","tasks":normalized,"approval_state":"OWNER_APPROVAL_REQUIRED"}
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("INSERT INTO operation_plans VALUES (?,?,?,?,?,?,?,?)",
                 (plan_id,title,objective,actor_id,"DRAFT",canonical_json(payload),now,now))
@@ -79,7 +80,7 @@ class OperationsStore:
         return self.get_plan(plan_id)|{"event_id":ev.event_id}
 
     def get_plan(self,plan_id:str)->dict[str,Any]:
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             row=db.execute("SELECT plan_id,title,objective,owner_id,status,plan_json,created_at,updated_at FROM operation_plans WHERE plan_id=?",(plan_id,)).fetchone()
         if not row: raise KeyError(plan_id)
         return {"id":row[0],"title":row[1],"objective":row[2],"owner_id":row[3],"status":row[4],
@@ -87,7 +88,7 @@ class OperationsStore:
 
     def list_plans(self,limit:int=50)->list[dict[str,Any]]:
         if not 1<=limit<=100: raise ValueError("limit must be 1–100")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             ids=[r[0] for r in db.execute("SELECT plan_id FROM operation_plans ORDER BY updated_at DESC LIMIT ?",(limit,))]
         return [self.get_plan(x) for x in ids]
 
@@ -100,7 +101,7 @@ class OperationsStore:
             raise ValueError("Evidence must contain safe references and types, not raw unverified claims")
         if not isinstance(assumptions,list) or len(assumptions)>100 or any(not isinstance(x,str) or not x.strip() for x in assumptions): raise ValueError("Invalid assumptions")
         now=utc_now()
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("INSERT INTO venture_opportunities VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                 (opportunity_id,name,problem,buyer,department,"DISCOVERY",canonical_json(evidence),
@@ -112,7 +113,7 @@ class OperationsStore:
         return self.get_opportunity(opportunity_id)
 
     def get_opportunity(self,opportunity_id:str)->dict[str,Any]:
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             r=db.execute("SELECT opportunity_id,name,problem,buyer,department,stage,evidence_json,assumptions_json,owner_decision,created_at,updated_at FROM venture_opportunities WHERE opportunity_id=?",(opportunity_id,)).fetchone()
         if not r:raise KeyError(opportunity_id)
         return {"id":r[0],"name":r[1],"problem":r[2],"buyer":r[3],"department":r[4],"stage":r[5],
@@ -122,7 +123,7 @@ class OperationsStore:
         if actor_id!=self.owner_id: raise PermissionError("Only Owner can advance venture stage gates")
         if next_stage not in _STAGE_ORDER: raise ValueError("Unknown venture stage")
         if not decision_evidence or any(not isinstance(x,str) or not x.strip() for x in decision_evidence): raise ValueError("Stage transition requires evidence references")
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             current=db.execute("SELECT department,stage FROM venture_opportunities WHERE opportunity_id=?",(opportunity_id,)).fetchone()
             if current is None:raise KeyError(opportunity_id)
@@ -141,6 +142,6 @@ class OperationsStore:
 
     def list_opportunities(self,limit:int=100)->list[dict[str,Any]]:
         if not 1<=limit<=200:raise ValueError("limit must be 1–200")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             ids=[r[0] for r in db.execute("SELECT opportunity_id FROM venture_opportunities ORDER BY updated_at DESC LIMIT ?",(limit,))]
         return [self.get_opportunity(x) for x in ids]
