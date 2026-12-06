@@ -118,6 +118,18 @@ class ExecutiveTelemetryProjectionTests(unittest.TestCase):
                 "observed_at": "now", "freshness_seconds": True, "sources": {},
             })
 
+    def test_unhashable_source_status_is_omitted(self):
+        projected = project_executive_telemetry({
+            "principal_id": "JARVIS", "owner_id": "FGT",
+            "observed_at": "now", "freshness_seconds": 60,
+            "sources": {"ledger": {
+                "source": "EventLedger.verify_chain+ledger_events",
+                "status": ["VERIFIED"], "value": {"chain_valid": True},
+            }},
+        })
+        self.assertNotIn("status", projected["sources"]["ledger"])
+        self.assertTrue(projected["sources"]["ledger"]["value"]["chain_valid"])
+
     def test_wrong_types_and_unknown_statuses_are_not_exposed(self):
         projected = project_executive_telemetry({
             "principal_id": "JARVIS",
