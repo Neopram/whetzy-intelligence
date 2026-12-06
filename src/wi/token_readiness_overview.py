@@ -46,19 +46,28 @@ class TokenReadinessOverview:
     def __init__(self, database: str | Path, *, owner_sessions: Any, owner_id: str = "FGT"):
         if owner_sessions is None:
             raise ValueError("FGT Owner session authority is required")
-        self.database = str(database)
+        self.database = str(Path(database).resolve())
         self.owner_sessions = owner_sessions
         self.owner_id = owner_id
+        authority_database = getattr(owner_sessions, "database", None)
+        if authority_database is not None and Path(authority_database).resolve() != Path(self.database).resolve():
+            raise ValueError("Token readiness overview and OwnerSessionAuthority must share one canonical database")
 
-    def snapshot(self, *, owner_session: str) -> dict[str, Any]:
+    def _owner(self, token: str, *, _connection: sqlite3.Connection) -> None:
+        if not isinstance(_connection, sqlite3.Connection) or not _connection.in_transaction:
+            raise PermissionError("Owner authorization requires the active token-overview transaction")
         try:
-            identity = self.owner_sessions.verify(owner_session)
+            identity = self.owner_sessions.verify(token, _connection=_connection)
         except Exception as exc:
             raise PermissionError("Valid FGT Owner session required") from exc
         if getattr(identity, "owner_id", None) != self.owner_id or self.owner_id != "FGT":
             raise PermissionError("Constitutional FGT Owner authorization required")
+
+    def snapshot(self, *, owner_session: str) -> dict[str, Any]:
         counts: dict[str, int] = {}
         with sqlite3.connect(self.database) as db:
+            db.execute("BEGIN")
+            self._owner(owner_session, _connection=db)
             existing = {r[0] for r in db.execute(
                 "SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
             for key, table in self.TABLES.items():
