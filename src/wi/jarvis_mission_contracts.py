@@ -11,6 +11,7 @@ import hashlib
 import json
 import re
 import sqlite3
+from contextlib import closing
 from typing import Any
 
 from .agent_operating_system import build_mission_contract
@@ -78,7 +79,7 @@ class JarvisMissionContractService:
         if principal.get("role") != "OWNER" or principal.get("actor_id") != self.owner_id:
             raise PermissionError("Only authenticated constitutional Owner FGT may prepare a JARVIS MissionContract")
 
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN")
             self.coordination.ledger._require_same_database(db)
