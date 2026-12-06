@@ -76,6 +76,28 @@ class EvolutionEvaluatorTests(unittest.TestCase):
             evaluator.evaluate(owner_token=self.token,evaluation_id="eval-2",candidate_id="candidate-1")
         self.assertEqual(sandbox.run_calls,0)
 
+    def test_status_projects_preflight_attestation_and_drops_unapproved_fields(self):
+        class SecretBearingPreflight(VerifiedPreflightUnverifiedRun):
+            def preflight(self,limits):
+                result=super().preflight(limits)
+                result["access_token"]="AXIOM_SENTINEL_TOKEN"
+                result["environment"]={"SECRET":"AXIOM_SENTINEL_ENV"}
+                result["internal_adapter_object"]={"private":True}
+                return result
+
+        evaluator=EvolutionEvaluator(self.database,candidate_registry=CandidateStub(),
+            owner_sessions=self.owner,ledger=self.ledger,sandbox_adapter=SecretBearingPreflight())
+        status=evaluator.status()
+        self.assertTrue(status["execution_enabled"])
+        self.assertEqual(status["preflight_attestation"],{
+            "network_access":False,"filesystem_scope":"temporary_scratch","process_limit":1,
+            "memory_limit_mb":256,"cpu_seconds":5,"wall_seconds":20,
+            "isolation_provider":"wasmtime","deterministic":True})
+        serialized=__import__("json").dumps(status,sort_keys=True)
+        self.assertNotIn("AXIOM_SENTINEL_TOKEN",serialized)
+        self.assertNotIn("AXIOM_SENTINEL_ENV",serialized)
+        self.assertNotIn("internal_adapter_object",serialized)
+
     def test_valid_preflight_but_unattested_run_result_remains_unverified(self):
         evaluator=EvolutionEvaluator(self.database,candidate_registry=CandidateStub(),
             owner_sessions=self.owner,ledger=self.ledger,sandbox_adapter=VerifiedPreflightUnverifiedRun())
