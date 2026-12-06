@@ -153,6 +153,35 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(status, "FAILED")
         self.assertEqual(authorized, 0)
 
+    def test_mission_contract_is_revalidated_inside_dispatch_transaction(self):
+        from types import SimpleNamespace
+        self._install_contract_bound_mission_plan(["echo"])
+        adapter = self.runtime.tools["echo"].adapter
+
+        def tamper_plan_after_initial_check(_action):
+            with sqlite3.connect(self.db) as db:
+                row = db.execute(
+                    "SELECT plan_json FROM mission_plans WHERE mission_id='m1'").fetchone()
+                document = json.loads(row[0])
+                document["contract_snapshot"]["allowed_tools"] = []
+                db.execute("UPDATE mission_plans SET plan_json=? WHERE mission_id='m1'",
+                    (json.dumps(document, sort_keys=True, separators=(",", ":")),))
+            return SimpleNamespace(allowed=True, reason="test policy allows")
+
+        with patch.object(self.policy, "authorize", side_effect=tamper_plan_after_initial_check):
+            with self.assertRaises(RuntimeDenied):
+                self.runtime.execute_tool(session_token=self.worker, mission_id="m1",
+                    tool_name="echo", input={"x": 1}, idempotency_key="dispatch-plan-tamper")
+        self.assertEqual(adapter.calls, 0)
+        with sqlite3.connect(self.db) as db:
+            status = db.execute("SELECT status FROM runtime_action_requests WHERE idempotency_key=?",
+                ("dispatch-plan-tamper",)).fetchone()[0]
+            authorized = db.execute("""SELECT COUNT(*) FROM ledger_events
+                WHERE event_type='runtime.tool.action.dispatch_authorized'
+                  AND aggregate_id LIKE '%dispatch-plan-tamper'""").fetchone()[0]
+        self.assertEqual(status, "FAILED")
+        self.assertEqual(authorized, 0)
+
     def test_tool_dispatch_authorization_is_committed_before_adapter_invocation(self):
         sessions = self.sessions
         token = self.worker
