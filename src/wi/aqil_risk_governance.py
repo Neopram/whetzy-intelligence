@@ -7,6 +7,7 @@ import sqlite3
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
+from .aqil_authorization import canonical_authority_database, connect_aqil_authorized
 from typing import Any
 
 class AQILRiskGovernanceError(ValueError):
@@ -40,14 +41,9 @@ class AQILRiskGovernance:
         self.database = str(Path(database).resolve())
         self.owner_sessions = owner_sessions
         self.runtime_sessions = runtime_sessions
-        for label, authority in (("OwnerSessionAuthority", owner_sessions),
-                                 ("RuntimeSessionAuthority", runtime_sessions)):
-            authority_database = getattr(authority, "database", None)
-            if (authority_database is None
-                    or Path(authority_database).resolve() != Path(self.database).resolve()):
-                raise ValueError(
-                    f"AQILRiskGovernance and {label} must share one canonical SQLite database"
-                )
+        self.operational_database = canonical_authority_database(
+            owner_sessions, runtime_sessions, fallback=self.database
+        )
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("PRAGMA busy_timeout=10000")
@@ -72,6 +68,12 @@ class AQILRiskGovernance:
                 CREATE TRIGGER IF NOT EXISTS aqil_owner_risk_decisions_no_delete BEFORE DELETE ON aqil_owner_risk_decisions
                     BEGIN SELECT RAISE(ABORT,'AQIL owner risk decisions are immutable'); END;
             """)
+
+    def _authorized_connection(self, *, write: bool) -> sqlite3.Connection:
+        return connect_aqil_authorized(
+            self.database, owner_sessions=self.owner_sessions,
+            runtime_sessions=self.runtime_sessions, write=write,
+        )
 
     def _owner(self, token: str, *, _connection: sqlite3.Connection):
         if not isinstance(_connection, sqlite3.Connection) or not _connection.in_transaction:
