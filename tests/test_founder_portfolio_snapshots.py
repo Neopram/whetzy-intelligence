@@ -10,6 +10,7 @@ from types import SimpleNamespace
 from wi.artifact_vault import EncryptedArtifactVault
 from wi.founder_portfolio_snapshots import FounderPortfolioIntakeError, FounderPortfolioSnapshotRegistry
 from wi.ledger import EventLedger
+from wi.owner_auth import OwnerSessionAuthority
 
 
 class OwnerSessions:
@@ -93,6 +94,19 @@ class FounderPortfolioSnapshotTests(unittest.TestCase):
         with sqlite3.connect(self.personal_db) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM founder_portfolio_snapshots").fetchone()[0], 0)
             self.assertEqual(db.execute("SELECT COUNT(*) FROM founder_portfolio_events").fetchone()[0], 0)
+
+    def test_real_owner_authority_verifies_through_attached_operational_database(self):
+        operational = self.root / "real-wi-operating.sqlite3"
+        authority = OwnerSessionAuthority(b"x" * 32, operational, owner_id="FGT")
+        token = authority.issue()
+        registry = FounderPortfolioSnapshotRegistry(self.personal_db,
+            operational_database=operational, owner_sessions=authority, artifact_vault=self.vault)
+        result = registry.create_snapshot(owner_session=token, source_payload={"positions": []},
+            source_as_of="2026-11-24T12:00:00Z", currency="EUR", account_pseudonym="alias")
+        self.assertEqual(result["status"], "ENCRYPTED_OWNER_ONLY_SNAPSHOT")
+        authority.revoke(token)
+        with self.assertRaises(PermissionError):
+            registry.list_snapshots(owner_session=token)
 
     def test_personal_database_cannot_shadow_owner_authority_tables(self):
         with sqlite3.connect(self.personal_db) as db:
