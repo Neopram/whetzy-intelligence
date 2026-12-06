@@ -668,6 +668,7 @@ class AgentRuntime:
                 # A revoked session cannot mutate the lease or append a new failure claim.
                 # The still-running lease will expire into BLOCKED_RECONCILIATION;
                 # no automatic retry is authorized from this path.
+                pass
             raise
     def _close_mailbox_reply(self,*,agent_id:str,runtime_version:str,message_id:str,
                              correlation_id:str,status:str,event_type:str,payload:dict[str,Any],
