@@ -227,6 +227,7 @@ class ModelProbeTests(unittest.TestCase):
             self.assertEqual(rows[0]["evidence_id"], recorded["evidence_id"])
             self.assertEqual(rows[0]["snapshot_sha256"], hashlib.sha256(raw).hexdigest())
             self.assertNotIn("snapshot_content_b64", rows[0])
+            self.assertNotIn("metadata_json", rows[0])
             with self.assertRaises(PermissionError):
                 archive.list_policy_evidence(owner_id="not-owner")
 
