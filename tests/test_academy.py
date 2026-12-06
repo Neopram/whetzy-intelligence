@@ -260,6 +260,33 @@ class AcademyTests(unittest.TestCase):
         self.assertEqual(academy_rows,0)
         self.assertEqual(audit_rows,0)
 
+
+    def test_promotion_review_rejects_owner_revoked_after_initial_check(self):
+        proposal_refs=self.evidence(prefix="promotion-revoke",learner="learner",assessor="learner")
+        self.academy.propose_promotion(agent_token=self.learner,proposal_id="promotion-revoke",
+            department="core",proposed_state="SPECIALIST",rationale="Revocation race test",
+            evidence_refs=proposal_refs)
+        original=self.academy._owner
+        revoked=False
+        def revoke_after_initial_check(token,*,_connection=None):
+            nonlocal revoked
+            identity=original(token,_connection=_connection)
+            if _connection is None and not revoked:
+                revoked=True
+                self.owner.revoke(token)
+            return identity
+        self.academy._owner=revoke_after_initial_check
+        with self.assertRaises(AcademyDenied):
+            self.academy.review_promotion(owner_token=self.owner_token,
+                proposal_id="promotion-revoke",decision="APPROVE",reason_ref="fgt-review:revoke-race")
+        with sqlite3.connect(self.db) as db:
+            latest=db.execute("SELECT state FROM academy_promotion_events WHERE proposal_id=? ORDER BY event_id DESC LIMIT 1",
+                ("promotion-revoke",)).fetchone()[0]
+            reviewed=db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='academy.promotion.reviewed' AND aggregate_id=?",
+                ("promotion-revoke",)).fetchone()[0]
+        self.assertEqual(latest,"PENDING_OWNER_REVIEW")
+        self.assertEqual(reviewed,0)
+
     def test_promotion_and_succession_are_descriptive_not_permission_changes(self):
         proposal_refs=self.evidence(prefix="promotion",learner="learner",assessor="learner")
         proposal=self.academy.propose_promotion(agent_token=self.learner,proposal_id="promotion-1",
