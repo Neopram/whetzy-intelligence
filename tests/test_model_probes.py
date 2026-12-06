@@ -86,6 +86,11 @@ class ModelProbeTests(unittest.TestCase):
                 events = db.execute("SELECT event_type FROM ledger_events WHERE event_type LIKE 'model.probe_snapshot_%'").fetchall()
             self.assertEqual({row[0] for row in events},
                 {'model.probe_snapshot_archived', 'model.probe_snapshot_read'})
+            with sqlite3.connect(database) as db:
+                with self.assertRaises(sqlite3.IntegrityError):
+                    db.execute("UPDATE model_probe_evidence SET source='tampered'")
+                with self.assertRaises(sqlite3.IntegrityError):
+                    db.execute("DELETE FROM model_probe_evidence")
 
     def test_model_evidence_archive_rejects_wrong_owner_and_digest_mismatch(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -111,6 +116,13 @@ class ModelProbeTests(unittest.TestCase):
                 observed_at="2026-11-25T00:00:00+00:00",
                 snapshot_content_b64=base64.b64encode(raw).decode("ascii"),
                 metadata={"redacted": True})
+            replay = archive.record_policy_evidence(owner_id="FGT",
+                evidence_type="terms", source_ref="https://provider.example/terms",
+                observed_at="2026-11-25T00:00:00+00:00",
+                snapshot_content_b64=base64.b64encode(raw).decode("ascii"),
+                metadata={"redacted": True})
+            self.assertEqual(replay["evidence_id"], result["evidence_id"])
+            self.assertTrue(replay["idempotent"])
             self.assertTrue(archive.verify_reference(
                 reference=result["evidence_ref"], digest=result["snapshot_sha256"]))
             self.assertTrue(archive.verify_reference(
@@ -121,6 +133,14 @@ class ModelProbeTests(unittest.TestCase):
             with sqlite3.connect(database) as db:
                 stored = db.execute("SELECT snapshot_bytes FROM model_policy_evidence").fetchone()[0]
             self.assertNotEqual(bytes(stored), raw)
+                events = db.execute("SELECT event_type FROM ledger_events WHERE event_type LIKE 'model.policy_evidence_%'").fetchall()
+            self.assertEqual({row[0] for row in events},
+                {"model.policy_evidence_archived", "model.policy_evidence_read"})
+            with sqlite3.connect(database) as db:
+                with self.assertRaises(sqlite3.IntegrityError):
+                    db.execute("UPDATE model_policy_evidence SET source_ref='tampered'")
+                with self.assertRaises(sqlite3.IntegrityError):
+                    db.execute("DELETE FROM model_policy_evidence")
 
     def test_policy_evidence_requires_owner_encryption_and_valid_source(self):
         with tempfile.TemporaryDirectory() as temp:
