@@ -67,6 +67,8 @@ class AQILExperimentRegistry:
     BEGIN SELECT RAISE(ABORT,'AQIL experiment events are immutable'); END;
    """)
  def _owner(self,t,*,_connection=None):
+  if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
+   raise PermissionError("AQIL Owner authorization requires the active caller transaction")
   identity=self.owner_sessions.verify(t,_connection=_connection)
   if getattr(identity,"owner_id",None)!=self.OWNER_ID:raise PermissionError("Constitutional FGT Owner authorization required")
  def preregister(self,*,owner_session,experiment_key,version,hypothesis,universe,benchmark,horizon,signal,
