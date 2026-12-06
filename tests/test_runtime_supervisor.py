@@ -59,6 +59,22 @@ class RuntimeSupervisorTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             self.supervisor.recent_runs(owner_sessions=authority,owner_session=token)
 
+
+    def test_recent_runs_closes_its_sqlite_connection(self):
+        import sqlite3
+        from unittest.mock import patch
+        real_connect=sqlite3.connect
+        connections=[]
+        def tracked_connect(*args,**kwargs):
+            connection=real_connect(*args,**kwargs)
+            connections.append(connection)
+            return connection
+        with patch("wi.runtime_supervisor.sqlite3.connect",side_effect=tracked_connect):
+            self.supervisor.recent_runs()
+        self.assertEqual(len(connections),1)
+        with self.assertRaises(sqlite3.ProgrammingError):
+            connections[0].execute("SELECT 1")
+
     def test_same_request_id_returns_persisted_result_without_reexecution(self):
         first=self.supervisor.run_once(owner_principal=self.owner,request_id="tick-idempotent",max_agents=2)
         second=self.supervisor.run_once(owner_principal=self.owner,request_id="tick-idempotent",max_agents=2)
