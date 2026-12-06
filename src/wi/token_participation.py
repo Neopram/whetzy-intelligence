@@ -1,5 +1,6 @@
 """Voluntary, revocable internal-agent token research interest; never an entitlement."""
 from __future__ import annotations
+from contextlib import closing
 
 import hashlib
 import re
@@ -30,7 +31,7 @@ class TokenParticipationRegistry:
         self.database=require_canonical_authority_database(database,OwnerSessionAuthority=owner_sessions,RuntimeSessionAuthority=runtime_sessions)
         self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions;self.owner_id=owner_id
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.executescript("""BEGIN IMMEDIATE;
             CREATE TABLE IF NOT EXISTS token_agent_interest_declarations(
                 declaration_id TEXT PRIMARY KEY,proposal_id TEXT NOT NULL,agent_id TEXT NOT NULL,
@@ -66,7 +67,7 @@ class TokenParticipationRegistry:
         declaration=_ref(declaration_sha256,"declaration_sha256")
         now=datetime.now(timezone.utc).isoformat(timespec="seconds")
         declaration_id="tip-"+uuid.uuid4().hex
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             _,principal=self._agent(agent_token,_connection=db)
             agent_id=getattr(principal,"agent_id",None)
@@ -91,7 +92,7 @@ class TokenParticipationRegistry:
     def list_declarations(self,*,owner_session: str,proposal_id: str|None=None,limit: int=100)->list[dict[str,Any]]:
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=300:
             raise TokenParticipationError("limit must be between 1 and 300")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN")
             self._owner(owner_session,_connection=db)
             db.row_factory=sqlite3.Row
