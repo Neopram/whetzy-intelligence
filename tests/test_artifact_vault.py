@@ -76,27 +76,44 @@ class ArtifactVaultTests(unittest.TestCase):
         grant=vault.grant_review_access(owner_token=owner_token,
             artifact_ref=item["artifact_ref"],learner_id="learner",assessor_id="reviewer",
             department="research",review_case_id="assessment-01",reason_ref="owner-review:case-01")
+        reviewer_token=runtime.issue("reviewer")
         self.assertEqual(grant["status"],"GRANTED")
         with self.assertRaises(ArtifactAccessDenied):
             vault.grant_review_access(owner_token=owner_token,
                 artifact_ref=item["artifact_ref"],learner_id="learner",assessor_id="reviewer",
                 department="research",review_case_id="assessment-01",reason_ref="owner-review:duplicate")
-        value=vault.get_for_review(artifact_ref=item["artifact_ref"],assessor_id="reviewer",
-            department="research",learner_id="learner",review_case_id="assessment-01")
+        original_verify=runtime.verify
+        observed=[]
+        def verify_in_transaction(value,*,_connection=None):
+            observed.append(bool(_connection and _connection.in_transaction))
+            return original_verify(value,_connection=_connection)
+        with patch.object(runtime,"verify",side_effect=verify_in_transaction):
+            value=vault.get_for_review(artifact_ref=item["artifact_ref"],assessor_id="reviewer",
+                department="research",learner_id="learner",review_case_id="assessment-01",
+                assessor_token=reviewer_token)
+        self.assertEqual(observed,[True])
         self.assertEqual(value,{"answer":"learner work"})
         with self.assertRaises(ArtifactAccessDenied):
             vault.get_for_review(artifact_ref=item["artifact_ref"],assessor_id="reviewer",
-                department="research",learner_id="learner",review_case_id="assessment-02")
+                department="research",learner_id="learner",review_case_id="assessment-02",
+                assessor_token=reviewer_token)
         revoked=vault.revoke_review_access(owner_token=owner_token,grant_id=grant["grant_id"],
             reason_ref="owner-review:revoke-01")
         self.assertEqual(revoked["status"],"REVOKED")
         with self.assertRaises(ArtifactAccessDenied):
             vault.get_for_review(artifact_ref=item["artifact_ref"],assessor_id="reviewer",
-                department="research",learner_id="learner",review_case_id="assessment-01")
+                department="research",learner_id="learner",review_case_id="assessment-01",
+                assessor_token=reviewer_token)
         with sqlite3.connect(self.db) as db:
             events=db.execute("""SELECT event_type FROM artifact_review_grant_events
                 WHERE grant_id=? ORDER BY event_id""",(grant["grant_id"],)).fetchall()
         self.assertEqual([x[0] for x in events],["GRANTED","REVOKED"])
+        revoked_token=runtime.issue("reviewer")
+        runtime.revoke_session(revoked_token)
+        with self.assertRaises(ArtifactAccessDenied):
+            vault.get_for_review(artifact_ref=item["artifact_ref"],assessor_id="reviewer",
+                department="research",learner_id="learner",review_case_id="assessment-01",
+                assessor_token=revoked_token)
 
 
     def test_owner_revocation_between_preflight_and_grant_transaction_blocks_grant(self):
