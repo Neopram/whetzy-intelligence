@@ -25,6 +25,10 @@ class SQLiteConnectionLifecycleTests(unittest.TestCase):
             "agent_memory.py",
             "coordination.py",
             "executive_alerts.py",
+            "institutional_market_data.py",
+            "read_only_pilot.py",
+            "tax_obligations.py",
+            "public_web_research.py",
             "scheduler.py",
             "mailbox.py",
         )
