@@ -156,6 +156,7 @@ class TokenomicsScenarioEngine:
         digest=hashlib.sha256(canonical.encode()).hexdigest()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            actor=self._owner(owner_session,_connection=db)
             proposal=db.execute("SELECT current_revision,status FROM token_readiness_proposals WHERE proposal_id=?",(proposal_id,)).fetchone()
             if proposal is None:
                 raise TokenomicsScenarioError("Unknown token readiness proposal")
