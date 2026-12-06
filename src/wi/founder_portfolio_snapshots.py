@@ -74,10 +74,10 @@ class FounderPortfolioSnapshotRegistry:
             db.close()
             raise
 
-    def _owner(self, token: str, *, db: sqlite3.Connection) -> None:
-        if not db.in_transaction:
+    def _owner(self, token: str, *, _connection: sqlite3.Connection) -> None:
+        if not _connection.in_transaction:
             raise RuntimeError("Owner authorization requires the consuming personal-data transaction")
-        identity = self.owner_sessions.verify(token, _connection=db)
+        identity = self.owner_sessions.verify(token, _connection=_connection)
         if getattr(identity, "owner_id", None) != self.OWNER_ID:
             raise PermissionError("Constitutional FGT Owner authorization required")
 
@@ -148,7 +148,7 @@ class FounderPortfolioSnapshotRegistry:
                         retention_days: int = 365) -> dict[str, Any]:
         # Phase 1: serialize against Owner revocation before preparing the encrypted artifact.
         with closing(self._authorized_connection(write=True)) as auth_db, auth_db:
-            self._owner(owner_session, db=auth_db)
+            self._owner(owner_session, _connection=auth_db)
         if not self.vault.protection_ready:
             return {"status": "DISABLED_NO_APPROVED_ENCRYPTION_PROVIDER",
                     "snapshot_created": False, "plaintext_fallback": "FORBIDDEN"}
@@ -186,7 +186,7 @@ class FounderPortfolioSnapshotRegistry:
         # Phase 2: vault writes use their own connection, so never hold the attached
         # WI_OPERATING write lock across EncryptedArtifactVault.put().
         with closing(self._authorized_connection(write=True)) as db, db:
-            self._owner(owner_session, db=db)
+            self._owner(owner_session, _connection=db)
             db.execute("""INSERT INTO founder_portfolio_snapshots VALUES(?,?,?,?,?,?,?,?,?,?)""",
                 (snapshot_id, artifact["artifact_ref"], source_digest, captured_at, as_of,
                  currency.upper(), pseudonym_digest, artifact["expires_at"],
