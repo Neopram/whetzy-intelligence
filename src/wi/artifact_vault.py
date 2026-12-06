@@ -756,15 +756,15 @@ class EncryptedArtifactVault:
         destination = Path(destination)
         if destination.is_symlink():
             raise ValueError("Backup destination must not be a symlink")
-        destination.mkdir(parents=True, exist_ok=True)
-        if any(destination.iterdir()):
-            raise ValueError("Backup destination must be empty")
         created_paths: list[Path] = []
         try:
             with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
                 db.row_factory = sqlite3.Row
                 db.execute("BEGIN IMMEDIATE")
                 identity = self._verify_owner_admin_session(owner_token, db)
+                destination.mkdir(parents=True, exist_ok=True)
+                if any(destination.iterdir()):
+                    raise ValueError("Backup destination must be empty")
                 rows = db.execute("SELECT * FROM protected_artifacts WHERE enabled=1 ORDER BY digest").fetchall()
                 manifest_rows = []
                 for row in rows:
@@ -823,15 +823,14 @@ class EncryptedArtifactVault:
         if not self.protection_ready:
             raise RuntimeError("Artifact restore is disabled until encryption is configured")
         source = Path(source)
-        verified = self.verify_backup(source)
-        manifest = json.loads((source / "manifest.json").read_text("utf-8"))
         restored = 0
-        created_paths: list[Path] = []
         temp_paths: list[Path] = []
         try:
             with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
                 db.execute("BEGIN IMMEDIATE")
                 identity = self._verify_owner_admin_session(owner_token, db)
+                verified = self.verify_backup(source)
+                manifest = json.loads((source / "manifest.json").read_text("utf-8"))
                 for item in manifest["artifacts"]:
                     digest = item["digest"]
                     src = _artifact_file_path(source, item["relative_path"], digest)
@@ -847,7 +846,6 @@ class EncryptedArtifactVault:
                             raise RuntimeError("Copied restore ciphertext failed integrity verification")
                         os.replace(temp, target)
                         temp_paths.remove(temp)
-                        created_paths.append(target)
                     elif target.is_symlink() or hashlib.sha256(target.read_bytes()).hexdigest() != item["ciphertext_sha256"]:
                         raise RuntimeError("Existing vault ciphertext conflicts with verified backup")
                     db.execute("""INSERT INTO protected_artifacts
@@ -866,11 +864,9 @@ class EncryptedArtifactVault:
                     restored += 1
             return {"restored": restored, "manifest_sha256": verified["manifest_sha256"]}
         except Exception:
-            for path in reversed(created_paths):
-                try:
-                    path.unlink(missing_ok=True)
-                except OSError:
-                    pass
+            # Final ciphertext paths created before a failed metadata/audit commit
+            # remain encrypted and unreferenced; the Owner-only orphan reconciler
+            # discovers and removes them after its age gate.
             raise
         finally:
             for path in temp_paths:
