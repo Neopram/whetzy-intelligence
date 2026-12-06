@@ -46,6 +46,7 @@ class SQLiteConnectionLifecycleTests(unittest.TestCase):
             "financial_operations_workspace.py",
             "token_participation.py",
             "whetzy_stewardship.py",
+            "reflections.py",
             "scheduler.py",
             "mailbox.py",
         )
