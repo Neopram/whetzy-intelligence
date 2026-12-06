@@ -199,7 +199,7 @@ def project_supervisor_runs(value, *, allowed_agent_ids=None):
             raw = item["error"]
             if raw is None:
                 projected["error"] = None
-            elif isinstance(raw, str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,63}", raw):
+            elif isinstance(raw, str) and re.fullmatch(r"[A-Z][A-Za-z0-9]{0,63}", raw):
                 projected["error"] = raw
         return projected
 
