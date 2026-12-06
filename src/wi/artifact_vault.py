@@ -304,6 +304,8 @@ class EncryptedArtifactVault:
         digest = artifact_ref[7:]
         authority = owner_sessions if owner_sessions is not None else self.owner_sessions
         if _connection is not None:
+            if _connection.row_factory is None:
+                _connection.row_factory = sqlite3.Row
             identity = self._verify_owner_read_session(owner_token, authority, _connection)
             row = _connection.execute(
                 "SELECT department FROM protected_artifacts WHERE digest=? AND enabled=1",
