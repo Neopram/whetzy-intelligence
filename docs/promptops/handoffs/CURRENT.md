@@ -648,3 +648,16 @@ Superseded status: VentureFoundry non-decision stage transitions now require tra
 - Added real OwnerSessionAuthority and Runtime SessionAuthority attached-database tests, including revocation, and added AQIL catalog/experiment/research/paper operations to the CI-invoked privileged authorization inventory.
 - Market acquisition, paid data, research execution, holdout access, live trading, brokerage, wallet, custody and investment recommendations remain disabled.
 - Exact-HEAD CI, local quality checks, concurrency stress and independent review remain pending. No merge or deployment.
+
+
+## Continuation — token research and paper-market authorization fencing
+
+**Updated:** 2026-12-06  
+**Session record:** docs/axiom/sessions/AXIOM-072-2026-12-06.md
+
+- TokenReadinessRegistry, TokenomicsScenarioEngine, TokenContractSpecRegistry, TokenReadinessReviewRegistry, TokenParticipationRegistry, TokenPaperMarketEngine, TokenDisclosureRegistry and TokenReadinessOverview now bind Owner/Agent session verification to the exact transaction consuming or mutating token records.
+- Token paper orders, voluntary participation declarations and independent readiness reviews now verify Runtime sessions inside their write transaction. Readiness review artifact digest retrieval and review insertion share one transaction.
+- TokenReadinessOverview now reads its allowlisted counts through one Owner-authorized read snapshot. Constructors reject mismatched canonical Owner/Runtime database wiring.
+- Added revocation regressions across the eight services and expanded the CI-invoked privileged authorization inventory with explicit Agent-transaction checks.
+- No issuance, minting, transfers, wallet/custody, contract compilation/deployment, exchange, public sale, fundraising, publication or investor solicitation was enabled. Paper markets remain simulation-only.
+- Exact-HEAD CI and independent review remain pending. No merge or deployment.
