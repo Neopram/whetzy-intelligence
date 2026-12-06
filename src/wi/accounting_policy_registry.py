@@ -1,6 +1,7 @@
 """Versioned accounting policy evidence; never a tax opinion or statutory certification."""
 from __future__ import annotations
 import json,sqlite3,uuid,re
+from contextlib import closing
 from datetime import datetime,timezone
 from pathlib import Path
 from typing import Any
@@ -23,7 +24,7 @@ class AccountingPolicyRegistry:
     raise ValueError(f"AccountingPolicyRegistry and {label} must share one canonical SQLite database")
   self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions;self.owner_id=owner_id
   Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-  with sqlite3.connect(self.database) as db:
+  with closing(sqlite3.connect(self.database)) as db, db:
    db.executescript("""BEGIN IMMEDIATE;
    CREATE TABLE IF NOT EXISTS accounting_entity_policies(
     policy_id TEXT PRIMARY KEY,entity_key TEXT NOT NULL,version INTEGER NOT NULL,
@@ -82,7 +83,7 @@ class AccountingPolicyRegistry:
   accountant=_ref(accountant_review_ref,"Accountant review reference") if accountant_review_ref else None
   tax_adviser=_ref(tax_adviser_review_ref,"Tax adviser review reference") if tax_adviser_review_ref else None
   pid="acp-"+uuid.uuid4().hex;now=_now()
-  with sqlite3.connect(self.database) as db:
+  with closing(sqlite3.connect(self.database)) as db, db:
    db.execute("BEGIN IMMEDIATE")
    self._owner(owner_session,_connection=db)
    current=db.execute("SELECT MAX(version) FROM accounting_entity_policies WHERE entity_key=?",(key,)).fetchone()[0]
@@ -101,7 +102,7 @@ class AccountingPolicyRegistry:
   conflict_ref=_ref(conflict_declaration_ref,"Conflict declaration")
   if conflict_of_interest and decision=="APPROVE_POLICY_DRAFT": raise AccountingPolicyError("Conflicted reviewer cannot approve policy")
   rationale=_ref(rationale,"Review rationale",1000);evidence=_ref(evidence_ref,"Review evidence");now=_now()
-  with sqlite3.connect(self.database) as db:
+  with closing(sqlite3.connect(self.database)) as db, db:
    db.execute("BEGIN IMMEDIATE")
    reviewer=self._reviewer(agent_token,_connection=db)
    row=db.execute("SELECT status FROM accounting_entity_policies WHERE policy_id=?",(policy_id,)).fetchone()
@@ -116,7 +117,7 @@ class AccountingPolicyRegistry:
   return {"policy_id":policy_id,"status":status,"reviewer_agent_id":reviewer}
  def approve_internal_bookkeeping(self,*,owner_session,policy_id,approval_evidence_ref):
   evidence=_ref(approval_evidence_ref,"FGT approval evidence");now=_now()
-  with sqlite3.connect(self.database) as db:
+  with closing(sqlite3.connect(self.database)) as db, db:
    db.execute("BEGIN IMMEDIATE")
    self._owner(owner_session,_connection=db)
    row=db.execute("SELECT status,accountant_review_ref,tax_adviser_review_ref,accounting_basis FROM accounting_entity_policies WHERE policy_id=?",(policy_id,)).fetchone()
@@ -131,7 +132,7 @@ class AccountingPolicyRegistry:
    "posting_enabled":False,"statutory_accounting":"NOT_CERTIFIED","tax_filing":"DISABLED"}
  def list_policies(self,*,owner_session,limit=50):
   if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200: raise AccountingPolicyError("limit must be 1..200")
-  with sqlite3.connect(self.database) as db:
+  with closing(sqlite3.connect(self.database)) as db, db:
    db.execute("BEGIN")
    self._owner(owner_session,_connection=db)
    db.row_factory=sqlite3.Row
@@ -141,7 +142,7 @@ class AccountingPolicyRegistry:
  def get_policy(self,*,owner_session,policy_id):
   """Return one policy's non-secret projection to the authenticated Owner."""
   policy_id=_ref(policy_id,"Accounting policy ID",160)
-  with sqlite3.connect(self.database) as db:
+  with closing(sqlite3.connect(self.database)) as db, db:
    db.execute("BEGIN")
    self._owner(owner_session,_connection=db)
    db.row_factory=sqlite3.Row
