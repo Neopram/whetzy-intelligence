@@ -119,6 +119,24 @@ class TaskSchedulerTests(unittest.TestCase):
         self.assertEqual(self.scheduler.get("t1")["status"], "QUEUED")
         self.assertIsNone(self.scheduler.get("t1")["lease_owner"])
 
+    def test_revoked_agent_session_cannot_renew_checkpoint_or_fail_lease(self):
+        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1",
+            session_token="agent-session")
+        self.scheduler.runtime_sessions.revoked.add("agent-session")
+        common = dict(task_id="t1", agent_id="agent-a", runtime_version="model:v1",
+            lease_token=claim["lease_token"], session_token="agent-session")
+        with self.assertRaises(PermissionError):
+            self.scheduler.heartbeat(**common)
+        with self.assertRaises(PermissionError):
+            self.scheduler.checkpoint(**common, artifact_ref="artifact:revoked")
+        with self.assertRaises(PermissionError):
+            self.scheduler.fail(**common, error_code="provider_timeout")
+        task = self.scheduler._get("t1", include_lease_token=True)
+        self.assertEqual(task["status"], "RUNNING")
+        self.assertEqual(task["lease_token"], claim["lease_token"])
+        self.assertIsNone(task["checkpoint_ref"])
+        self.assertTrue(self.ledger.verify_chain()[0])
+
     def test_authenticated_owner_session_can_release_reconciliation_blocked_task(self):
         from wi.owner_auth import OwnerSessionAuthority
         auth = OwnerSessionAuthority(b"authenticated-owner-session-secret-32bytes!!",
