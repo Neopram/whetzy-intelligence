@@ -737,17 +737,43 @@ class EncryptedArtifactVault:
     def get(self, artifact_ref: str, agent_id: str | None = None,
             department: str | None = None, max_data_class: str = "INTERNAL",
             owner_id: str | None = None, owner_token: str | None = None,
-            owner_sessions: Any = None,
+            owner_sessions: Any = None, agent_token: str | None = None,
             _connection: sqlite3.Connection | None = None) -> dict[str, Any]:
-        """ACL-checked Agent read, or authenticated Owner read when no Agent is supplied."""
+        """ACL-checked Agent read, or authenticated Owner read when no Agent is supplied.
+
+        Supplying agent_token binds live runtime authorization, ACL lookup, plaintext
+        read and audit append to one caller-owned or vault-owned transaction.
+        """
         if agent_id is None and department is None:
             return self.get_owner(artifact_ref, owner_id=owner_id, owner_token=owner_token,
                 owner_sessions=owner_sessions, _connection=_connection)
         if not agent_id or not department:
             raise ArtifactAccessDenied("Agent and department must be supplied together")
-        return self._get_authorized(artifact_ref=artifact_ref, agent_id=agent_id,
-            department=department, max_data_class=max_data_class, owner_id=owner_id,
-            _connection=_connection)
+        if agent_token is None:
+            return self._get_authorized(artifact_ref=artifact_ref, agent_id=agent_id,
+                department=department, max_data_class=max_data_class, owner_id=owner_id,
+                _connection=_connection)
+        if self.runtime_sessions is None:
+            raise ArtifactAccessDenied("Trusted runtime session authority is required for authenticated Agent reads")
+        if Path(self.runtime_sessions.database).resolve() != Path(self.database).resolve():
+            raise ArtifactAccessDenied("Runtime session authority must use the vault's canonical database")
+
+        def read_with_connection(db):
+            if not db.in_transaction:
+                raise RuntimeError("Authenticated Agent artifact reads require an active transaction")
+            _,principal=self.runtime_sessions.verify(agent_token,_connection=db)
+            if principal.agent_id!=agent_id or department not in principal.departments:
+                raise ArtifactAccessDenied("Live Agent session does not match the requested artifact identity")
+            return self._get_authorized(artifact_ref=artifact_ref,agent_id=agent_id,
+                department=department,max_data_class=max_data_class,owner_id=owner_id,
+                _connection=db)
+
+        if _connection is not None:
+            return read_with_connection(_connection)
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
+            db.row_factory=sqlite3.Row
+            db.execute("BEGIN IMMEDIATE")
+            return read_with_connection(db)
 
     def retention_preview(self, *, owner_token: str,
                           now: datetime | None = None, limit: int = 500) -> dict:
