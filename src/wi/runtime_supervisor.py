@@ -71,6 +71,8 @@ class RuntimeSupervisor:
     def run_once(self, *, owner_session: str, request_id: str,
                  max_agents: int = 4, cancellation_event: Any = None) -> dict[str, Any]:
         """Run one bounded tick only under a live Owner session."""
+        # Reject unauthenticated callers before entering the host's active-tick set.
+        self._verify_owner_preflight(owner_session)
         if self.lifecycle is not None:
             self.lifecycle.begin_tick()
             try:
