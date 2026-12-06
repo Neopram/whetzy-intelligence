@@ -1,5 +1,6 @@
 """W10.6 immutable preregistered AQIL experiment manifests."""
 from __future__ import annotations
+from contextlib import closing
 import hashlib,json,re,sqlite3,uuid
 from datetime import datetime,timezone
 from decimal import Decimal,InvalidOperation
