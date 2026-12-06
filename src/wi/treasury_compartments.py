@@ -8,6 +8,7 @@ import json, re, sqlite3, uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from contextlib import closing
 
 
 class TreasuryCompartmentError(ValueError): pass
@@ -36,7 +37,7 @@ class TreasuryCompartmentRegistry:
                 raise ValueError(f"TreasuryCompartmentRegistry and {label} must share one canonical SQLite database")
         self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions;self.owner_id=owner_id
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.executescript("""BEGIN IMMEDIATE;
             CREATE TABLE IF NOT EXISTS treasury_compartment_versions(
               compartment_id TEXT PRIMARY KEY,compartment TEXT NOT NULL,version INTEGER NOT NULL,
@@ -99,7 +100,7 @@ class TreasuryCompartmentRegistry:
         class_ref=_ref(classification_evidence_ref,"Classification evidence")
         notes=_ref(risk_notes,"Risk notes",1000)
         now=_now();cid="treasury-"+uuid.uuid4().hex
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             self._owner(owner_session,_connection=db)
             applied_codes=set()
@@ -124,7 +125,7 @@ class TreasuryCompartmentRegistry:
         if conflict_of_interest and decision=="APPROVE_CLASSIFICATION": raise TreasuryCompartmentError("Conflicted reviewer cannot approve")
         rationale=_ref(rationale,"Review rationale",1000);evidence=_ref(evidence_ref,"Review evidence")
         conflict_ref=_ref(conflict_declaration_ref,"Conflict declaration");now=_now()
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             reviewer=self._reviewer(agent_token,_connection=db)
             row=db.execute("SELECT status FROM treasury_compartment_versions WHERE compartment_id=?",(compartment_id,)).fetchone()
@@ -139,7 +140,7 @@ class TreasuryCompartmentRegistry:
         return {"compartment_id":compartment_id,"status":status,"reviewer_agent_id":reviewer}
     def approve(self,*,owner_session,compartment_id,approval_evidence_ref):
         evidence=_ref(approval_evidence_ref,"FGT approval evidence");now=_now()
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             self._owner(owner_session,_connection=db)
             row=db.execute("SELECT compartment,status,account_codes_json,max_exposure_minor FROM treasury_compartment_versions WHERE compartment_id=?",(compartment_id,)).fetchone()
@@ -158,7 +159,7 @@ class TreasuryCompartmentRegistry:
                 "execution":"DISABLED","custody":"DISABLED","withdrawals":"DISABLED"}
     def suspend(self,*,owner_session,compartment_id,evidence_ref,reason):
         evidence=_ref(evidence_ref,"Suspension evidence");note=_ref(reason,"Suspension reason",500);now=_now()
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             self._owner(owner_session,_connection=db)
             row=db.execute("SELECT status FROM treasury_compartment_versions WHERE compartment_id=?",(compartment_id,)).fetchone()
@@ -177,7 +178,7 @@ class TreasuryCompartmentRegistry:
             self._owner(owner_session,_connection=_connection)
             rows=_connection.execute("SELECT compartment_id,compartment,version,currency,account_codes_json,max_exposure_minor,risk_limit_evidence_ref,classification_evidence_ref,risk_notes,status,created_at,updated_at FROM treasury_compartment_versions ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()
         else:
-            with sqlite3.connect(self.database) as db:
+            with closing(sqlite3.connect(self.database)) as db, db:
                 db.execute("BEGIN")
                 self._owner(owner_session,_connection=db)
                 db.row_factory=sqlite3.Row
