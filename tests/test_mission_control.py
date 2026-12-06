@@ -2453,6 +2453,36 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertNotIn("access_token", payload[0]["result"]["results"][0])
         self.assertEqual(payload[0]["result"]["results"][0]["run_id"], "run-http-1")
 
+    def test_owner_executive_telemetry_http_filters_untrusted_nested_fields(self):
+        self.server.runtime_host["executive_telemetry"] = SimpleNamespace(
+            snapshot=lambda *, owner_token: {
+                "principal_id": "JARVIS",
+                "owner_id": "FGT",
+                "observed_at": "2026-12-06T00:00:00Z",
+                "access_token": "must-not-leak",
+                "sources": {
+                    "runtime": {
+                        "source": "RuntimeHostLifecycle.status",
+                        "status": "VERIFIED",
+                        "value": {
+                            "state": "READY",
+                            "ready": True,
+                            "process_session_id": "must-not-leak",
+                            "environment": {"SECRET": "must-not-leak"},
+                        },
+                        "owner_token": "must-not-leak",
+                    }
+                },
+            })
+        headers = {"Authorization": "Bearer " + self.owner_session}
+        with self.request("/api/owner/executive/telemetry", headers=headers) as response:
+            payload = json.loads(response.read())
+        self.assertNotIn("access_token", payload)
+        self.assertNotIn("owner_token", payload["sources"]["runtime"])
+        self.assertNotIn("process_session_id", payload["sources"]["runtime"]["value"])
+        self.assertNotIn("environment", payload["sources"]["runtime"]["value"])
+        self.assertEqual(payload["sources"]["runtime"]["value"]["state"], "READY")
+
     def test_owner_service_status_endpoint_is_read_only_and_authenticated(self):
         manager=self.server.runtime_host["process_manager"]
         with self.assertRaises(HTTPError) as unauthenticated:
