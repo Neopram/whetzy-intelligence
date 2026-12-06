@@ -7,14 +7,17 @@ from wi.institutional_market_data import InstitutionalMarketDataCatalog
 from wi.aqil_paper_portfolio import AQILPaperPortfolio,AQILPaperPortfolioError
 
 class Owner:
+ def __init__(self,database):
+  self.database=str(Path(database).resolve());self.revoked=False
  def verify(self,t,*,_connection=None):
-  if t!="owner":raise PermissionError()
+  if t!="owner" or self.revoked:raise PermissionError()
+  if _connection is None or not _connection.in_transaction:raise RuntimeError("transaction-bound verification required")
   return SimpleNamespace(owner_id="FGT")
 
 class AQILPaperPortfolioTests(unittest.TestCase):
  def setUp(self):
   self.temp=tempfile.TemporaryDirectory();self.db=str(Path(self.temp.name)/"aqil.sqlite3")
-  self.owner=Owner();self.market=InstitutionalMarketDataCatalog(self.db,owner_sessions=self.owner)
+  self.owner=Owner(self.db);self.market=InstitutionalMarketDataCatalog(self.db,owner_sessions=self.owner)
   self.instrument=self.market.register_instrument(owner_session="owner",asset_class="EQUITY",
    symbol="ABC",venue="XTEST",currency="EUR",identifier_type="SYMBOL",identifier_value="ABC")["instrument_id"]
   self.paper=AQILPaperPortfolio(self.db,owner_sessions=self.owner)
@@ -64,6 +67,22 @@ class AQILPaperPortfolioTests(unittest.TestCase):
   self._order("BUY","1","same")
   with self.assertRaises(AQILPaperPortfolioError):self._order("BUY","2","same")
   with self.assertRaises(PermissionError):self.paper.snapshot(owner_session="agent")
+ def test_revoked_owner_cannot_mutate_or_read_portfolio(self):
+  self.owner.revoked=True
+  with self.assertRaises(PermissionError):
+   self.paper.create_portfolio(owner_session="owner",name="Denied",base_currency="EUR",initial_cash="1")
+  with self.assertRaises(PermissionError):
+   self.paper.simulate_order(owner_session="owner",portfolio_id=self.portfolio,instrument_id=self.instrument,
+    side="BUY",quantity="1",market_snapshot_id=self.snapshot,idempotency_key="revoked",
+    fee_bps=0,spread_bps=0,slippage_bps=0,latency_ms=0)
+  with self.assertRaises(PermissionError):
+   self.paper.snapshot(owner_session="owner")
+
+ def test_owner_authority_must_share_canonical_database(self):
+  other=str(Path(self.temp.name)/"other.sqlite3")
+  with self.assertRaises(ValueError):
+   AQILPaperPortfolio(other,owner_sessions=self.owner)
+
  def test_paper_records_are_immutable(self):
   self._order("BUY","1","immutable")
   with sqlite3.connect(self.db) as db:
