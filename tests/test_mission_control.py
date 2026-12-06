@@ -1688,6 +1688,61 @@ class MissionControlHttpTests(unittest.TestCase):
             urlopen(request,timeout=3)
         self.assertEqual(raised.exception.code,403)
 
+    def test_owner_runtime_lifecycle_responses_never_serialize_component_secrets(self):
+        secret="runtime-component-secret-must-not-leak"
+        class Lifecycle:
+            def __init__(self): self.managed_services=[]
+            def status(self): return {"state":"READY","access_token":secret}
+            def start(self): return {"state":"READY","access_token":secret}
+            def shutdown(self,*,timeout_seconds): return {"state":"STOPPED","access_token":secret}
+            def attach_managed_service(self,service): self.managed_services.append(service)
+        class Worker:
+            def start(self,*,max_tasks_per_agent):
+                return {"supervisor":"RUNNING","active_workers":0,"access_token":secret}
+            def stop(self): pass
+            def wait_stopped(self,*,timeout_seconds): return True
+            def status(self):
+                return {"supervisor":"STOPPED","active_workers":0,"access_token":secret}
+        class Operations:
+            def start(self): return {"state":"RUNNING","access_token":secret}
+            def stop(self): pass
+            def wait_stopped(self,*,timeout_seconds): return True
+            def status(self): return {"state":"STOPPED","access_token":secret}
+        class Mailbox:
+            max_messages_per_cycle=5
+            def start(self):
+                return {"state":"RUNNING","worker_count":1,"access_token":secret}
+            def stop(self): pass
+            def wait_stopped(self,*,timeout_seconds): return True
+            def status(self):
+                return {"state":"STOPPED","worker_count":1,"access_token":secret}
+
+        lifecycle=Lifecycle()
+        self.server.runtime_host={"lifecycle":lifecycle,"worker_supervisor":Worker(),
+            "worker_execution_ready":True,"operations":Operations(),
+            "mailbox_processing":Mailbox(),"owner_id":"owner"}
+        requests=[
+            ("/api/owner/runtime/start",{},"START","READY"),
+            ("/api/owner/runtime/workers/start",{"max_tasks_per_agent":2},"WORKERS_START","RUNNING"),
+            ("/api/owner/runtime/workers/stop",{"timeout_seconds":1},"WORKERS_STOP","STOPPED"),
+            ("/api/owner/runtime/operations/start",{},"OPERATIONS_START","RUNNING"),
+            ("/api/owner/runtime/operations/stop",{"timeout_seconds":1},"OPERATIONS_STOP","STOPPED"),
+            ("/api/owner/runtime/mailbox/start",{},"MAILBOX_PROCESSING_START","RUNNING"),
+            ("/api/owner/runtime/mailbox/stop",{"timeout_seconds":1},"MAILBOX_PROCESSING_STOP","STOPPED"),
+            ("/api/owner/runtime/stop",{"timeout_seconds":1},"STOP","STOPPED"),
+        ]
+        for path,payload,operation,state in requests:
+            with self.request_json(path,payload,token=self.owner_session) as response:
+                encoded=response.read().decode("utf-8")
+            self.assertNotIn(secret,encoded,path)
+            result=json.loads(encoded)
+            self.assertEqual(operation,result["operation"])
+            self.assertEqual(state,result["status"]["state"] if "state" in result["status"] else result["status"]["supervisor"])
+            self.assertTrue(result["shutdown_complete"]) if operation.endswith("_STOP") or operation=="STOP" else None
+        self.assertIn(self.server.runtime_host["operations"],lifecycle.managed_services)
+        self.assertIn(self.server.runtime_host["mailbox_processing"],lifecycle.managed_services)
+
+
     def test_runtime_status_reports_prepared_host_as_not_executable(self):
         class Lifecycle:
             def status(self):
