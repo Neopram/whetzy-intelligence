@@ -94,7 +94,9 @@ class HttpModelProbe:
         return {'provider':'OpenRouter','source':'https://openrouter.ai/api/v1/models',
             'observed_at':'2026-11-25T00:00:00+00:00','snapshot_sha256':digest,
             'snapshot_content_b64':base64.b64encode(raw).decode('ascii'),
-            'public_zero_price_candidates':[],'candidate_enablement_allowed':False}
+            'public_zero_price_candidates':[],'candidate_enablement_allowed':False,
+            'access_token':'must-not-leak','environment':{'SECRET':'must-not-leak'},
+            'arbitrary_nested_data':{'credential':'must-not-leak'}}
 
 class HttpRuntimeOperations:
     def __init__(self):
@@ -1085,6 +1087,10 @@ class MissionControlHttpTests(unittest.TestCase):
             result=json.loads(response.read())
         self.assertIn('evidence_id',result['archive'])
         self.assertNotIn('snapshot_content_b64',result)
+        self.assertNotIn('access_token',result)
+        self.assertNotIn('environment',result)
+        self.assertNotIn('arbitrary_nested_data',result)
+        self.assertEqual(result['provider'],'OpenRouter')
         with self.request('/api/owner/models/evidence',headers={
             'Authorization':'Bearer '+self.owner_session}) as response:
             evidence=json.loads(response.read())
