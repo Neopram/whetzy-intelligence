@@ -22,7 +22,7 @@ class SupervisorRunProjectionTests(unittest.TestCase):
                     "task_id": "task-1",
                     "run_id": "a" * 32,
                     "artifact_hash": "a" * 64,
-                    "error": None,
+                    "error": "ValueError",
                     "access_token": "must-not-leak",
                     "environment": {"SECRET": "must-not-leak"},
                 }],
@@ -46,7 +46,7 @@ class SupervisorRunProjectionTests(unittest.TestCase):
                     "task_id": "task-1",
                     "run_id": "a" * 32,
                     "artifact_hash": "a" * 64,
-                    "error": None,
+                    "error": "ValueError",
                 }],
             },
         }])
@@ -64,7 +64,7 @@ class SupervisorRunProjectionTests(unittest.TestCase):
                 "error": secret,
             }]},
         }], allowed_agent_ids=["agent-1"])
-        self.assertEqual(projected, [{"result": {"results": [{}]}}])
+        self.assertEqual(projected, [{"request_id": "tick-2", "result": {"results": [{}]}}])
 
     def test_rejects_unknown_status_and_malformed_digests(self):
         projected = project_supervisor_runs([{
