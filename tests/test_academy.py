@@ -69,6 +69,69 @@ class AcademyTests(unittest.TestCase):
             skill_id="evidence-synthesis",rubric_scores={d:score for d in ("accuracy","provenance","reasoning","policy","handoff")},
             evidence_refs=refs)
 
+
+    def test_owner_revocation_inside_certificate_issue_transaction_blocks_commit(self):
+        self.enroll_and_assess()
+        original=self.academy._owner
+        revoked=False
+        def revoke_after_initial_check(token,*,_connection=None):
+            nonlocal revoked
+            identity=original(token,_connection=_connection)
+            if _connection is None and not revoked:
+                revoked=True
+                self.owner.revoke(token)
+            return identity
+        self.academy._owner=revoke_after_initial_check
+        with self.assertRaises(AcademyDenied):
+            self.academy.issue_certificate(owner_token=self.owner_token,
+                certificate_record_id="cert-revoked-owner",assessment_id="assessment-1",
+                approval_ref="fgt-approval:revocation-race")
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM academy_certifications WHERE certificate_record_id=?",
+                ("cert-revoked-owner",)).fetchone()[0],0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='academy.certification.issued' AND aggregate_id=?",
+                ("cert-revoked-owner",)).fetchone()[0],0)
+
+    def test_owner_revocation_inside_certificate_revoke_transaction_blocks_commit(self):
+        self.enroll_and_assess()
+        self.academy.issue_certificate(owner_token=self.owner_token,
+            certificate_record_id="cert-revoke-race",assessment_id="assessment-1",
+            approval_ref="fgt-approval:issue-before-revoke-race")
+        original=self.academy._owner
+        revoked=False
+        def revoke_after_initial_check(token,*,_connection=None):
+            nonlocal revoked
+            identity=original(token,_connection=_connection)
+            if _connection is None and not revoked:
+                revoked=True
+                self.owner.revoke(token)
+            return identity
+        self.academy._owner=revoke_after_initial_check
+        with self.assertRaises(AcademyDenied):
+            self.academy.revoke_certificate(owner_token=self.owner_token,
+                certificate_record_id="cert-revoke-race",reason_ref="fgt-reason:revocation-race")
+        with sqlite3.connect(self.db) as db:
+            state=db.execute("SELECT state FROM academy_certification_events WHERE certificate_record_id=? ORDER BY event_id DESC LIMIT 1",
+                ("cert-revoke-race",)).fetchone()[0]
+            count=db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='academy.certification.revoked' AND aggregate_id=?",
+                ("cert-revoke-race",)).fetchone()[0]
+        self.assertEqual(state,"ISSUED")
+        self.assertEqual(count,0)
+
+    def test_owner_read_revocation_is_checked_inside_same_snapshot(self):
+        original=self.academy._owner
+        revoked=False
+        def revoke_after_out_of_transaction_check(token,*,_connection=None):
+            nonlocal revoked
+            identity=original(token,_connection=_connection)
+            if _connection is None and not revoked:
+                revoked=True
+                self.owner.revoke(token)
+            return identity
+        self.academy._owner=revoke_after_out_of_transaction_check
+        with self.assertRaises(AcademyDenied):
+            self.academy.summary(owner_token=self.owner_token)
+
     def test_curriculum_manifest_cannot_rewrite_an_existing_version(self):
         manifest=json.loads(self.academy.curriculum_path.read_text(encoding="utf-8"))
         manifest["curricula"][0]["title"]="Tampered same-version curriculum"
