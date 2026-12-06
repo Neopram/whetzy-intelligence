@@ -176,8 +176,10 @@ class RuntimeTests(unittest.TestCase):
         class CancelThenTimeoutModel:
             daily_request_limit=5
             allowed_data_classes=("PUBLIC",)
-            def __init__(self, scheduler):
+            def __init__(self, scheduler, owner_sessions, owner_token):
                 self.scheduler=scheduler
+                self.owner_sessions=owner_sessions
+                self.owner_token=owner_token
                 self.calls=0
             def generate(self,**kwargs):
                 self.calls+=1
@@ -185,7 +187,7 @@ class RuntimeTests(unittest.TestCase):
                     owner_sessions=self.owner_sessions,owner_session=self.owner_token,
                     reason_code="owner_cancelled_during_provider_call")
                 raise TimeoutError("provider timed out after concurrent owner cancellation")
-        model=CancelThenTimeoutModel(self.scheduler)
+        model=CancelThenTimeoutModel(self.scheduler,self.owner_sessions,self.owner_token)
         self.runtime.adapters["fake"]=model
         with self.assertRaises(TimeoutError):
             self.runtime.execute_one(session_token=self.worker)
@@ -428,7 +430,8 @@ class RuntimeTests(unittest.TestCase):
         original_reserve=runtime.resource_budgets.reserve
         def reserve_and_revoke_after_context_composition(**kwargs):
             result=original_reserve(**kwargs)
-            registry.disable(owner_id="owner",context_ref="ctx:runtime-revoked",reason_code="test_revoke")
+            registry.disable_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token,
+                context_ref="ctx:runtime-revoked",reason_code="test_revoke")
             return result
         runtime.resource_budgets.reserve=reserve_and_revoke_after_context_composition
         with self.assertRaises(RuntimeContextChanged):
