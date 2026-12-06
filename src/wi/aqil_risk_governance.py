@@ -46,7 +46,7 @@ class AQILRiskGovernance:
             owner_sessions, runtime_sessions, fallback=self.database
         )
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("PRAGMA busy_timeout=10000")
             db.executescript("""BEGIN IMMEDIATE;
                 CREATE TABLE IF NOT EXISTS aqil_risk_reviews(
