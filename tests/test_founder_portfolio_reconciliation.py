@@ -33,7 +33,8 @@ class FounderPortfolioReconciliationTests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory();self.root=Path(self.temp.name)
         self.personal_db=self.root/"personal"/"personal.sqlite3";self.operational_db=self.root/"wi.sqlite3"
-        self.owner_sessions=OwnerSessions(self.operational_db)\n        ledger=EventLedger(self.personal_db)
+        self.owner_sessions=OwnerSessions(self.operational_db)
+        ledger=EventLedger(self.personal_db)
         self.vault=EncryptedArtifactVault(self.personal_db,self.root/"personal"/"artifacts",
             ledger,owner_id="FGT",encryption_provider=Cipher())
         self.snapshots=FounderPortfolioSnapshotRegistry(self.personal_db,
