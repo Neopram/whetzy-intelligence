@@ -66,7 +66,9 @@ class ResourceBudgetTests(unittest.TestCase):
 
     def reserve(self, request_id="request-1", units=40):
         return self.budgets.reserve(request_id=request_id, actor_id="agent-1",
-            **self.scopes, period="2026-11-24", estimated_units=units)
+            provider=self.scopes["provider"], task_id=self.scopes["task"],
+            agent_id=self.scopes["agent"], department=self.scopes["department"],
+            period="2026-11-24", estimated_units=units)
 
     def test_budget_periods_are_iso_daily_or_monthly_and_unit_labels_are_explicit(self):
         self.configure()
@@ -104,7 +106,9 @@ class ResourceBudgetTests(unittest.TestCase):
         self.reserve(units=40)
         with self.assertRaises(ResourceBudgetDenied):
             self.budgets.reserve(request_id="request-2", actor_id="agent-1",
-                **self.scopes, period="2026-11-24", estimated_units=11)
+                provider=self.scopes["provider"], task_id=self.scopes["task"],
+                agent_id=self.scopes["agent"], department=self.scopes["department"],
+                period="2026-11-24", estimated_units=11)
 
     def test_settlement_is_immutable_and_overrun_is_recorded(self):
         self.configure()
@@ -269,7 +273,9 @@ class ResourceBudgetTests(unittest.TestCase):
             barrier.wait(timeout=10)
             try:
                 result = self.budgets.reserve(request_id=f"parallel-{index}",
-                    actor_id="agent-1", **self.scopes, period="2026-11-24",
+                    actor_id="agent-1", provider=self.scopes["provider"],
+                    task_id=self.scopes["task"], agent_id=self.scopes["agent"],
+                    department=self.scopes["department"], period="2026-11-24",
                     estimated_units=30)
                 outcome = ("reserved", result["request_id"])
             except ResourceBudgetDenied:
@@ -565,7 +571,12 @@ class ResourceBudgetTests(unittest.TestCase):
         self.assertEqual(result["status"],"SETTLED")
         self.assertTrue(result["accounted_units_are_estimated"])
         self.assertEqual(result["accounted_units"],37)
-        self.assertEqual(self.budgets.list_outstanding(owner_id="FGT")["count"],0)
+        # Settling at the estimate does not close the evidence gap: keep it in
+        # the Owner reconciliation queue until actual usage is independently recorded.
+        outstanding=self.budgets.list_outstanding(owner_id="FGT")
+        self.assertEqual(outstanding["count"],1)
+        self.assertEqual(outstanding["reservations"][0]["status"],"SETTLED")
+        self.assertEqual(outstanding["reservations"][0]["actual_is_estimate"],1)
         with sqlite3.connect(self.db) as db:
             row=db.execute("SELECT status,actual_units,actual_is_estimate FROM resource_budget_reservations WHERE request_id=?",
                 ("interrupted-primary",)).fetchone()

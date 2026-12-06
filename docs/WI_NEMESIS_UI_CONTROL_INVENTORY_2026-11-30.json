@@ -1,0 +1,2727 @@
+{
+  "schema_version": "1.0",
+  "repository": "Neopram/whetzy-intelligence",
+  "inspected_main_sha": "d9b7c076606086d26bfb819629fb058b9ece387a",
+  "scope": [
+    "ui/index.html",
+    "ui/app.js",
+    "ui/wealth-capital.js",
+    "ui/office-3d.js"
+  ],
+  "execution_status": "SOURCE_INSPECTION_ONLY_TESTS_AND_BROWSER_E2E_NOT_EXECUTED",
+  "summary": {
+    "button_elements": 141,
+    "identified_button_ids": 135,
+    "idless_buttons": 6,
+    "direct_listener_bindings": 126,
+    "bind_json_action_bindings": 9,
+    "unmatched_ids": 0,
+    "unique_bounded_api_path_literals": 141
+  },
+  "idless_controls": [
+    {
+      "id": null,
+      "label": "Whetzy HQ",
+      "html_line": 36
+    },
+    {
+      "id": null,
+      "label": "Financial HQ",
+      "html_line": 37
+    },
+    {
+      "id": null,
+      "label": "WI Core",
+      "html_line": 38
+    },
+    {
+      "id": null,
+      "label": "Whetzy",
+      "html_line": 80
+    },
+    {
+      "id": null,
+      "label": "Financial",
+      "html_line": 81
+    },
+    {
+      "id": null,
+      "label": "WI Core",
+      "html_line": 82
+    }
+  ],
+  "controls": [
+    {
+      "id": "refresh-button",
+      "label": "↻",
+      "html_line": 52,
+      "kind": "direct_listener",
+      "js_line": 2073,
+      "api_path_literals": [
+        "/api/owner/wealth/snapshots",
+        "/api/owner/wealth/reconciliations",
+        "/api/owner/wealth/risk",
+        "/api/owner/aqil/market-data/catalog",
+        "/api/owner/aqil/experiments",
+        "/api/owner/aqil/research-runs",
+        "/api/owner/aqil/paper-portfolios",
+        "/api/owner/aqil/risk-governance"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "view-mode-button",
+      "label": "◇ Isometric 3D",
+      "html_line": 84,
+      "kind": "direct_listener",
+      "js_line": 2079,
+      "api_path_literals": [
+        "/api/owner/wealth/snapshots",
+        "/api/owner/wealth/reconciliations",
+        "/api/owner/wealth/risk",
+        "/api/owner/aqil/market-data/catalog",
+        "/api/owner/aqil/experiments",
+        "/api/owner/aqil/research-runs",
+        "/api/owner/aqil/paper-portfolios",
+        "/api/owner/aqil/risk-governance"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "perspective-button",
+      "label": "◇ Angled view",
+      "html_line": 84,
+      "kind": "direct_listener",
+      "js_line": 2081,
+      "api_path_literals": [
+        "/api/owner/wealth/snapshots",
+        "/api/owner/wealth/reconciliations",
+        "/api/owner/wealth/risk",
+        "/api/owner/aqil/market-data/catalog",
+        "/api/owner/aqil/experiments",
+        "/api/owner/aqil/research-runs",
+        "/api/owner/aqil/paper-portfolios",
+        "/api/owner/aqil/risk-governance"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "overview-button",
+      "label": "⌗ Overview",
+      "html_line": 84,
+      "kind": "direct_listener",
+      "js_line": 2080,
+      "api_path_literals": [
+        "/api/owner/wealth/snapshots",
+        "/api/owner/wealth/reconciliations",
+        "/api/owner/wealth/risk",
+        "/api/owner/aqil/market-data/catalog",
+        "/api/owner/aqil/experiments",
+        "/api/owner/aqil/research-runs",
+        "/api/owner/aqil/paper-portfolios",
+        "/api/owner/aqil/risk-governance"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "zoom-out",
+      "label": "−",
+      "html_line": 92,
+      "kind": "direct_listener",
+      "js_line": 2075,
+      "api_path_literals": [
+        "/api/owner/wealth/snapshots",
+        "/api/owner/wealth/reconciliations",
+        "/api/owner/wealth/risk",
+        "/api/owner/aqil/market-data/catalog",
+        "/api/owner/aqil/experiments",
+        "/api/owner/aqil/research-runs",
+        "/api/owner/aqil/paper-portfolios",
+        "/api/owner/aqil/risk-governance"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "zoom-in",
+      "label": "+",
+      "html_line": 92,
+      "kind": "direct_listener",
+      "js_line": 2074,
+      "api_path_literals": [
+        "/api/owner/wealth/snapshots",
+        "/api/owner/wealth/reconciliations",
+        "/api/owner/wealth/risk",
+        "/api/owner/aqil/market-data/catalog",
+        "/api/owner/aqil/experiments",
+        "/api/owner/aqil/research-runs",
+        "/api/owner/aqil/paper-portfolios",
+        "/api/owner/aqil/risk-governance"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "camera-left",
+      "label": "↶",
+      "html_line": 92,
+      "kind": "direct_listener",
+      "js_line": 2076,
+      "api_path_literals": [
+        "/api/owner/wealth/snapshots",
+        "/api/owner/wealth/reconciliations",
+        "/api/owner/wealth/risk",
+        "/api/owner/aqil/market-data/catalog",
+        "/api/owner/aqil/experiments",
+        "/api/owner/aqil/research-runs",
+        "/api/owner/aqil/paper-portfolios",
+        "/api/owner/aqil/risk-governance"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "camera-right",
+      "label": "↷",
+      "html_line": 92,
+      "kind": "direct_listener",
+      "js_line": 2077,
+      "api_path_literals": [
+        "/api/owner/wealth/snapshots",
+        "/api/owner/wealth/reconciliations",
+        "/api/owner/wealth/risk",
+        "/api/owner/aqil/market-data/catalog",
+        "/api/owner/aqil/experiments",
+        "/api/owner/aqil/research-runs",
+        "/api/owner/aqil/paper-portfolios",
+        "/api/owner/aqil/risk-governance"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "camera-reset",
+      "label": "◎",
+      "html_line": 92,
+      "kind": "direct_listener",
+      "js_line": 2078,
+      "api_path_literals": [
+        "/api/owner/wealth/snapshots",
+        "/api/owner/wealth/reconciliations",
+        "/api/owner/wealth/risk",
+        "/api/owner/aqil/market-data/catalog",
+        "/api/owner/aqil/experiments",
+        "/api/owner/aqil/research-runs",
+        "/api/owner/aqil/paper-portfolios",
+        "/api/owner/aqil/risk-governance"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "owner-memory-refresh",
+      "label": "Refresh memory & evolution",
+      "html_line": 143,
+      "kind": "direct_listener",
+      "js_line": 415,
+      "api_path_literals": [
+        "/api/owner/business-studio/support/retention",
+        "/api/owner/business-ventures/division"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "owner-supervisor-tick",
+      "label": "Run one supervised batch",
+      "html_line": 181,
+      "kind": "direct_listener",
+      "js_line": 1955,
+      "api_path_literals": [
+        "/api/owner/runtime/supervise",
+        "/api/providers/status",
+        "/api/research/providers/status",
+        "/api/academy/competency-audit",
+        "/api/wallet/readiness",
+        "/api/learning/summary",
+        "/api/owner/research/search",
+        "/api/coordination/summary",
+        "/api/institution/roadmap",
+        "/api/institution/departments",
+        "/api/operations/plans",
+        "/api/ventures"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "owner-runtime-start",
+      "label": "Start runtime host",
+      "html_line": 183,
+      "kind": "direct_listener",
+      "js_line": 1872,
+      "api_path_literals": [
+        "/api/owner/runtime/start",
+        "/api/owner/runtime/stop",
+        "/api/owner/runtime/workers/start",
+        "/api/owner/runtime/workers/stop",
+        "/api/owner/runtime/operations/start",
+        "/api/owner/runtime/operations/stop",
+        "/api/owner/runtime/mailbox/start",
+        "/api/owner/runtime/mailbox/stop",
+        "/api/owner/runtime/actions/unresolved",
+        "/api/owner/resource-budgets/outstanding",
+        "/api/owner/runtime/actions/reconcile",
+        "/api/owner/resource-budgets/reconcile"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "owner-runtime-stop",
+      "label": "Stop runtime host",
+      "html_line": 184,
+      "kind": "direct_listener",
+      "js_line": 1873,
+      "api_path_literals": [
+        "/api/owner/runtime/stop",
+        "/api/owner/runtime/workers/start",
+        "/api/owner/runtime/workers/stop",
+        "/api/owner/runtime/operations/start",
+        "/api/owner/runtime/operations/stop",
+        "/api/owner/runtime/mailbox/start",
+        "/api/owner/runtime/mailbox/stop",
+        "/api/owner/runtime/actions/unresolved",
+        "/api/owner/resource-budgets/outstanding",
+        "/api/owner/runtime/actions/reconcile",
+        "/api/owner/resource-budgets/reconcile",
+        "/api/owner/runtime/supervise"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "owner-workers-start",
+      "label": "Start workers (max 1 task/agent)",
+      "html_line": 185,
+      "kind": "direct_listener",
+      "js_line": 1874,
+      "api_path_literals": [
+        "/api/owner/runtime/workers/start",
+        "/api/owner/runtime/workers/stop",
+        "/api/owner/runtime/operations/start",
+        "/api/owner/runtime/operations/stop",
+        "/api/owner/runtime/mailbox/start",
+        "/api/owner/runtime/mailbox/stop",
+        "/api/owner/runtime/actions/unresolved",
+        "/api/owner/resource-budgets/outstanding",
+        "/api/owner/runtime/actions/reconcile",
+        "/api/owner/resource-budgets/reconcile",
+        "/api/owner/runtime/supervise",
+        "/api/providers/status"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "owner-workers-stop",
+      "label": "Stop workers",
+      "html_line": 186,
+      "kind": "direct_listener",
+      "js_line": 1875,
+      "api_path_literals": [
+        "/api/owner/runtime/workers/stop",
+        "/api/owner/runtime/operations/start",
+        "/api/owner/runtime/operations/stop",
+        "/api/owner/runtime/mailbox/start",
+        "/api/owner/runtime/mailbox/stop",
+        "/api/owner/runtime/actions/unresolved",
+        "/api/owner/resource-budgets/outstanding",
+        "/api/owner/runtime/actions/reconcile",
+        "/api/owner/resource-budgets/reconcile",
+        "/api/owner/runtime/supervise",
+        "/api/providers/status",
+        "/api/research/providers/status"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "owner-operations-start",
+      "label": "Start operations loop",
+      "html_line": 187,
+      "kind": "direct_listener",
+      "js_line": 1876,
+      "api_path_literals": [
+        "/api/owner/runtime/operations/start",
+        "/api/owner/runtime/operations/stop",
+        "/api/owner/runtime/mailbox/start",
+        "/api/owner/runtime/mailbox/stop",
+        "/api/owner/runtime/actions/unresolved",
+        "/api/owner/resource-budgets/outstanding",
+        "/api/owner/runtime/actions/reconcile",
+        "/api/owner/resource-budgets/reconcile",
+        "/api/owner/runtime/supervise",
+        "/api/providers/status",
+        "/api/research/providers/status",
+        "/api/academy/competency-audit"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "owner-operations-stop",
+      "label": "Stop operations loop",
+      "html_line": 188,
+      "kind": "direct_listener",
+      "js_line": 1877,
+      "api_path_literals": [
+        "/api/owner/runtime/operations/stop",
+        "/api/owner/runtime/mailbox/start",
+        "/api/owner/runtime/mailbox/stop",
+        "/api/owner/runtime/actions/unresolved",
+        "/api/owner/resource-budgets/outstanding",
+        "/api/owner/runtime/actions/reconcile",
+        "/api/owner/resource-budgets/reconcile",
+        "/api/owner/runtime/supervise",
+        "/api/providers/status",
+        "/api/research/providers/status",
+        "/api/academy/competency-audit",
+        "/api/wallet/readiness"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "owner-mailbox-start",
+      "label": "Start agent messaging",
+      "html_line": 189,
+      "kind": "direct_listener",
+      "js_line": 1878,
+      "api_path_literals": [
+        "/api/owner/runtime/mailbox/start",
+        "/api/owner/runtime/mailbox/stop",
+        "/api/owner/runtime/actions/unresolved",
+        "/api/owner/resource-budgets/outstanding",
+        "/api/owner/runtime/actions/reconcile",
+        "/api/owner/resource-budgets/reconcile",
+        "/api/owner/runtime/supervise",
+        "/api/providers/status",
+        "/api/research/providers/status",
+        "/api/academy/competency-audit",
+        "/api/wallet/readiness",
+        "/api/learning/summary"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "owner-mailbox-stop",
+      "label": "Stop agent messaging",
+      "html_line": 190,
+      "kind": "direct_listener",
+      "js_line": 1879,
+      "api_path_literals": [
+        "/api/owner/runtime/mailbox/stop",
+        "/api/owner/runtime/actions/unresolved",
+        "/api/owner/resource-budgets/outstanding",
+        "/api/owner/runtime/actions/reconcile",
+        "/api/owner/resource-budgets/reconcile",
+        "/api/owner/runtime/supervise",
+        "/api/providers/status",
+        "/api/research/providers/status",
+        "/api/academy/competency-audit",
+        "/api/wallet/readiness",
+        "/api/learning/summary"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "runtime-recovery-refresh",
+      "label": "Refresh recovery inventory",
+      "html_line": 200,
+      "kind": "direct_listener",
+      "js_line": 1908,
+      "api_path_literals": [
+        "/api/owner/runtime/actions/reconcile",
+        "/api/owner/resource-budgets/reconcile",
+        "/api/owner/runtime/supervise",
+        "/api/providers/status",
+        "/api/research/providers/status",
+        "/api/academy/competency-audit",
+        "/api/wallet/readiness",
+        "/api/learning/summary",
+        "/api/owner/research/search",
+        "/api/coordination/summary",
+        "/api/institution/roadmap"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "runtime-action-reconcile",
+      "label": "Record action decision",
+      "html_line": 220,
+      "kind": "direct_listener",
+      "js_line": 1909,
+      "api_path_literals": [
+        "/api/owner/runtime/actions/reconcile",
+        "/api/owner/resource-budgets/reconcile",
+        "/api/owner/runtime/supervise",
+        "/api/providers/status",
+        "/api/research/providers/status",
+        "/api/academy/competency-audit",
+        "/api/wallet/readiness",
+        "/api/learning/summary",
+        "/api/owner/research/search",
+        "/api/coordination/summary",
+        "/api/institution/roadmap",
+        "/api/institution/departments"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "runtime-budget-reconcile",
+      "label": "Record budget decision",
+      "html_line": 229,
+      "kind": "direct_listener",
+      "js_line": 1927,
+      "api_path_literals": [
+        "/api/owner/resource-budgets/reconcile",
+        "/api/owner/runtime/supervise",
+        "/api/providers/status",
+        "/api/research/providers/status",
+        "/api/academy/competency-audit",
+        "/api/wallet/readiness",
+        "/api/learning/summary",
+        "/api/owner/research/search",
+        "/api/coordination/summary",
+        "/api/institution/roadmap",
+        "/api/institution/departments",
+        "/api/operations/plans"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "owner-commercial-refresh",
+      "label": "Refresh workspace",
+      "html_line": 264,
+      "kind": "direct_listener",
+      "js_line": 886,
+      "api_path_literals": [
+        "/api/owner/pilot/prepare",
+        "/api/owner/pilot/accept",
+        "/api/owner/finance/recovery",
+        "/api/owner/finance/recovery/backups",
+        "/api/owner/finance/recovery/restore-preview",
+        "/api/owner/finance/tax-obligations"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "commercial-pilot-prepare",
+      "label": "Prepare read-only pilot",
+      "html_line": 279,
+      "kind": "direct_listener",
+      "js_line": 890,
+      "api_path_literals": [
+        "/api/owner/pilot/prepare",
+        "/api/owner/pilot/accept",
+        "/api/owner/finance/recovery",
+        "/api/owner/finance/recovery/backups",
+        "/api/owner/finance/recovery/restore-preview",
+        "/api/owner/finance/tax-obligations"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "commercial-pilot-accept",
+      "label": "Record FGT acceptance",
+      "html_line": 284,
+      "kind": "direct_listener",
+      "js_line": 908,
+      "api_path_literals": [
+        "/api/owner/pilot/accept",
+        "/api/owner/finance/recovery",
+        "/api/owner/finance/recovery/backups",
+        "/api/owner/finance/recovery/restore-preview",
+        "/api/owner/finance/tax-obligations",
+        "/api/owner/finance/tax-obligations/approve"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "owner-ventures-division-refresh",
+      "label": "Refresh division",
+      "html_line": 295,
+      "kind": "direct_listener",
+      "js_line": 463,
+      "api_path_literals": [
+        "/api/owner/business-studio/offers",
+        "/api/owner/business-studio/offers/approve",
+        "/api/owner/business-studio/channels"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "owner-studio-refresh",
+      "label": "Refresh Business Studio",
+      "html_line": 311,
+      "kind": "direct_listener",
+      "js_line": 712,
+      "api_path_literals": [
+        "/api/owner/business-studio/ventures",
+        "/api/owner/business-studio/development-plans",
+        "/api/owner/business-studio/product-versions",
+        "/api/owner/business-studio/reviews/open",
+        "/api/owner/business-studio/releases/approve"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "studio-venture-propose",
+      "label": "Record venture hypothesis",
+      "html_line": 319,
+      "kind": "direct_listener",
+      "js_line": 717,
+      "api_path_literals": [
+        "/api/owner/business-studio/ventures",
+        "/api/owner/business-studio/development-plans",
+        "/api/owner/business-studio/product-versions",
+        "/api/owner/business-studio/reviews/open",
+        "/api/owner/business-studio/releases/approve"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "studio-venture-transition",
+      "label": "Record stage transition",
+      "html_line": 338,
+      "kind": "direct_listener",
+      "js_line": 733,
+      "api_path_literals": [
+        "/api/owner/business-studio/ventures",
+        "/api/owner/business-studio/development-plans",
+        "/api/owner/business-studio/product-versions",
+        "/api/owner/business-studio/reviews/open",
+        "/api/owner/business-studio/releases/approve"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "studio-asset-transition-button",
+      "label": "Record asset transition",
+      "html_line": 350,
+      "kind": "direct_listener",
+      "js_line": 751,
+      "api_path_literals": [
+        "/api/owner/business-studio/ventures",
+        "/api/owner/business-studio/development-plans",
+        "/api/owner/business-studio/product-versions",
+        "/api/owner/business-studio/reviews/open",
+        "/api/owner/business-studio/releases/approve"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "studio-plan-create",
+      "label": "Create development plan",
+      "html_line": 362,
+      "kind": "direct_listener",
+      "js_line": 765,
+      "api_path_literals": [
+        "/api/owner/business-studio/development-plans",
+        "/api/owner/business-studio/product-versions",
+        "/api/owner/business-studio/reviews/open",
+        "/api/owner/business-studio/releases/approve"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "studio-version-record",
+      "label": "Record immutable version",
+      "html_line": 380,
+      "kind": "direct_listener",
+      "js_line": 783,
+      "api_path_literals": [
+        "/api/owner/business-studio/product-versions",
+        "/api/owner/business-studio/reviews/open",
+        "/api/owner/business-studio/releases/approve"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "studio-review-open",
+      "label": "Open independent QA case",
+      "html_line": 389,
+      "kind": "direct_listener",
+      "js_line": 808,
+      "api_path_literals": [
+        "/api/owner/business-studio/reviews/open",
+        "/api/owner/business-studio/releases/approve",
+        "/api/owner/pilot/prepare"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "studio-release-approve",
+      "label": "Record Owner release approval",
+      "html_line": 401,
+      "kind": "direct_listener",
+      "js_line": 823,
+      "api_path_literals": [
+        "/api/owner/business-studio/releases/approve",
+        "/api/owner/pilot/prepare",
+        "/api/owner/pilot/accept",
+        "/api/owner/finance/recovery"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "studio-offer-create",
+      "label": "Record offer draft",
+      "html_line": 432,
+      "kind": "direct_listener",
+      "js_line": 515,
+      "api_path_literals": [
+        "/api/owner/business-studio/offers",
+        "/api/owner/business-studio/offers/approve",
+        "/api/owner/business-studio/channels",
+        "/api/owner/business-studio/channels/approve",
+        "/api/owner/business-studio/listings/prepare",
+        "/api/owner/business-studio/assurance/disputes",
+        "/api/owner/business-studio/assurance/disputes/resolve",
+        "/api/owner/business-studio/jobs"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "studio-offer-approve",
+      "label": "Approve offer draft",
+      "html_line": 439,
+      "kind": "direct_listener",
+      "js_line": 535,
+      "api_path_literals": [
+        "/api/owner/business-studio/offers/approve",
+        "/api/owner/business-studio/channels",
+        "/api/owner/business-studio/channels/approve",
+        "/api/owner/business-studio/listings/prepare",
+        "/api/owner/business-studio/assurance/disputes",
+        "/api/owner/business-studio/assurance/disputes/resolve",
+        "/api/owner/business-studio/jobs",
+        "/api/owner/business-studio/jobs/approve",
+        "/api/owner/business-studio/jobs/cancel",
+        "/api/owner/business-studio/providers"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "studio-channel-create",
+      "label": "Record channel dossier",
+      "html_line": 452,
+      "kind": "direct_listener",
+      "js_line": 545,
+      "api_path_literals": [
+        "/api/owner/business-studio/channels",
+        "/api/owner/business-studio/channels/approve",
+        "/api/owner/business-studio/listings/prepare",
+        "/api/owner/business-studio/assurance/disputes",
+        "/api/owner/business-studio/assurance/disputes/resolve",
+        "/api/owner/business-studio/jobs",
+        "/api/owner/business-studio/jobs/approve",
+        "/api/owner/business-studio/jobs/cancel",
+        "/api/owner/business-studio/providers"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "studio-channel-approve",
+      "label": "Approve channel configuration",
+      "html_line": 458,
+      "kind": "direct_listener",
+      "js_line": 558,
+      "api_path_literals": [
+        "/api/owner/business-studio/channels/approve",
+        "/api/owner/business-studio/listings/prepare",
+        "/api/owner/business-studio/assurance/disputes",
+        "/api/owner/business-studio/assurance/disputes/resolve",
+        "/api/owner/business-studio/jobs",
+        "/api/owner/business-studio/jobs/approve",
+        "/api/owner/business-studio/jobs/cancel",
+        "/api/owner/business-studio/providers",
+        "/api/owner/business-studio/providers/capabilities"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "studio-listing-prepare",
+      "label": "Prepare listing draft",
+      "html_line": 461,
+      "kind": "direct_listener",
+      "js_line": 568,
+      "api_path_literals": [
+        "/api/owner/business-studio/listings/prepare",
+        "/api/owner/business-studio/assurance/disputes",
+        "/api/owner/business-studio/assurance/disputes/resolve",
+        "/api/owner/business-studio/jobs",
+        "/api/owner/business-studio/jobs/approve",
+        "/api/owner/business-studio/jobs/cancel",
+        "/api/owner/business-studio/providers",
+        "/api/owner/business-studio/providers/capabilities",
+        "/api/owner/business-studio/providers/capabilities/approve"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "studio-assurance-dispute",
+      "label": "Open dispute",
+      "html_line": 474,
+      "kind": "direct_listener",
+      "js_line": 578,
+      "api_path_literals": [
+        "/api/owner/business-studio/assurance/disputes",
+        "/api/owner/business-studio/assurance/disputes/resolve",
+        "/api/owner/business-studio/jobs",
+        "/api/owner/business-studio/jobs/approve",
+        "/api/owner/business-studio/jobs/cancel",
+        "/api/owner/business-studio/providers",
+        "/api/owner/business-studio/providers/capabilities",
+        "/api/owner/business-studio/providers/capabilities/approve",
+        "/api/owner/business-studio/providers/revoke"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "studio-assurance-resolve",
+      "label": "Resolve dispute",
+      "html_line": 479,
+      "kind": "direct_listener",
+      "js_line": 587,
+      "api_path_literals": [
+        "/api/owner/business-studio/assurance/disputes/resolve",
+        "/api/owner/business-studio/jobs",
+        "/api/owner/business-studio/jobs/approve",
+        "/api/owner/business-studio/jobs/cancel",
+        "/api/owner/business-studio/providers",
+        "/api/owner/business-studio/providers/capabilities",
+        "/api/owner/business-studio/providers/capabilities/approve",
+        "/api/owner/business-studio/providers/revoke",
+        "/api/owner/business-studio/support/cases/status"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "studio-assurance-refresh",
+      "label": "Refresh assurance inventory",
+      "html_line": 480,
+      "kind": "direct_listener",
+      "js_line": 596,
+      "api_path_literals": [
+        "/api/owner/business-studio/jobs",
+        "/api/owner/business-studio/jobs/approve",
+        "/api/owner/business-studio/jobs/cancel",
+        "/api/owner/business-studio/providers",
+        "/api/owner/business-studio/providers/capabilities",
+        "/api/owner/business-studio/providers/capabilities/approve",
+        "/api/owner/business-studio/providers/revoke",
+        "/api/owner/business-studio/support/cases/status",
+        "/api/owner/business-studio/support/cases/legal-hold"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "studio-job-create",
+      "label": "Record job draft",
+      "html_line": 499,
+      "kind": "direct_listener",
+      "js_line": 599,
+      "api_path_literals": [
+        "/api/owner/business-studio/jobs",
+        "/api/owner/business-studio/jobs/approve",
+        "/api/owner/business-studio/jobs/cancel",
+        "/api/owner/business-studio/providers",
+        "/api/owner/business-studio/providers/capabilities",
+        "/api/owner/business-studio/providers/capabilities/approve",
+        "/api/owner/business-studio/providers/revoke",
+        "/api/owner/business-studio/support/cases/status",
+        "/api/owner/business-studio/support/cases/legal-hold"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "studio-job-approve",
+      "label": "Approve draft, not activate",
+      "html_line": 502,
+      "kind": "direct_listener",
+      "js_line": 613,
+      "api_path_literals": [
+        "/api/owner/business-studio/jobs/approve",
+        "/api/owner/business-studio/jobs/cancel",
+        "/api/owner/business-studio/providers",
+        "/api/owner/business-studio/providers/capabilities",
+        "/api/owner/business-studio/providers/capabilities/approve",
+        "/api/owner/business-studio/providers/revoke",
+        "/api/owner/business-studio/support/cases/status",
+        "/api/owner/business-studio/support/cases/legal-hold",
+        "/api/owner/business-studio/support/cases/redact",
+        "/api/owner/business-studio/support/retention/redact"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "studio-job-cancel",
+      "label": "Cancel unactivated draft",
+      "html_line": 506,
+      "kind": "direct_listener",
+      "js_line": 621,
+      "api_path_literals": [
+        "/api/owner/business-studio/jobs/cancel",
+        "/api/owner/business-studio/providers",
+        "/api/owner/business-studio/providers/capabilities",
+        "/api/owner/business-studio/providers/capabilities/approve",
+        "/api/owner/business-studio/providers/revoke",
+        "/api/owner/business-studio/support/cases/status",
+        "/api/owner/business-studio/support/cases/legal-hold",
+        "/api/owner/business-studio/support/cases/redact",
+        "/api/owner/business-studio/support/retention/redact",
+        "/api/owner/business-studio/ventures"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "studio-provider-create",
+      "label": "Record provider dossier",
+      "html_line": 523,
+      "kind": "direct_listener",
+      "js_line": 630,
+      "api_path_literals": [
+        "/api/owner/business-studio/providers",
+        "/api/owner/business-studio/providers/capabilities",
+        "/api/owner/business-studio/providers/capabilities/approve",
+        "/api/owner/business-studio/providers/revoke",
+        "/api/owner/business-studio/support/cases/status",
+        "/api/owner/business-studio/support/cases/legal-hold",
+        "/api/owner/business-studio/support/cases/redact",
+        "/api/owner/business-studio/support/retention/redact",
+        "/api/owner/business-studio/ventures"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "studio-provider-cap-create",
+      "label": "Record capability draft",
+      "html_line": 533,
+      "kind": "direct_listener",
+      "js_line": 643,
+      "api_path_literals": [
+        "/api/owner/business-studio/providers/capabilities",
+        "/api/owner/business-studio/providers/capabilities/approve",
+        "/api/owner/business-studio/providers/revoke",
+        "/api/owner/business-studio/support/cases/status",
+        "/api/owner/business-studio/support/cases/legal-hold",
+        "/api/owner/business-studio/support/cases/redact",
+        "/api/owner/business-studio/support/retention/redact",
+        "/api/owner/business-studio/ventures"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "studio-provider-cap-approve",
+      "label": "Approve dossier, not access",
+      "html_line": 536,
+      "kind": "direct_listener",
+      "js_line": 654,
+      "api_path_literals": [
+        "/api/owner/business-studio/providers/capabilities/approve",
+        "/api/owner/business-studio/providers/revoke",
+        "/api/owner/business-studio/support/cases/status",
+        "/api/owner/business-studio/support/cases/legal-hold",
+        "/api/owner/business-studio/support/cases/redact",
+        "/api/owner/business-studio/support/retention/redact",
+        "/api/owner/business-studio/ventures"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "studio-provider-revoke",
+      "label": "Revoke provider dossier",
+      "html_line": 540,
+      "kind": "direct_listener",
+      "js_line": 664,
+      "api_path_literals": [
+        "/api/owner/business-studio/providers/revoke",
+        "/api/owner/business-studio/support/cases/status",
+        "/api/owner/business-studio/support/cases/legal-hold",
+        "/api/owner/business-studio/support/cases/redact",
+        "/api/owner/business-studio/support/retention/redact",
+        "/api/owner/business-studio/ventures",
+        "/api/owner/business-studio/development-plans"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "studio-support-update",
+      "label": "Update case status",
+      "html_line": 552,
+      "kind": "direct_listener",
+      "js_line": 674,
+      "api_path_literals": [
+        "/api/owner/business-studio/support/cases/status",
+        "/api/owner/business-studio/support/cases/legal-hold",
+        "/api/owner/business-studio/support/cases/redact",
+        "/api/owner/business-studio/support/retention/redact",
+        "/api/owner/business-studio/ventures",
+        "/api/owner/business-studio/development-plans",
+        "/api/owner/business-studio/product-versions"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "studio-support-hold-submit",
+      "label": "Apply legal hold",
+      "html_line": 555,
+      "kind": "direct_listener",
+      "js_line": 683,
+      "api_path_literals": [
+        "/api/owner/business-studio/support/cases/legal-hold",
+        "/api/owner/business-studio/support/cases/redact",
+        "/api/owner/business-studio/support/retention/redact",
+        "/api/owner/business-studio/ventures",
+        "/api/owner/business-studio/development-plans",
+        "/api/owner/business-studio/product-versions"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "studio-support-redact",
+      "label": "Redact closed case",
+      "html_line": 558,
+      "kind": "direct_listener",
+      "js_line": 692,
+      "api_path_literals": [
+        "/api/owner/business-studio/support/cases/redact",
+        "/api/owner/business-studio/support/retention/redact",
+        "/api/owner/business-studio/ventures",
+        "/api/owner/business-studio/development-plans",
+        "/api/owner/business-studio/product-versions",
+        "/api/owner/business-studio/reviews/open"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "studio-support-retention-refresh",
+      "label": "Refresh retention preview",
+      "html_line": 562,
+      "kind": "direct_listener",
+      "js_line": 701,
+      "api_path_literals": [
+        "/api/owner/business-studio/support/retention/redact",
+        "/api/owner/business-studio/ventures",
+        "/api/owner/business-studio/development-plans",
+        "/api/owner/business-studio/product-versions",
+        "/api/owner/business-studio/reviews/open",
+        "/api/owner/business-studio/releases/approve"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "studio-support-retention-run",
+      "label": "Redact expired eligible records",
+      "html_line": 562,
+      "kind": "direct_listener",
+      "js_line": 704,
+      "api_path_literals": [
+        "/api/owner/business-studio/support/retention/redact",
+        "/api/owner/business-studio/ventures",
+        "/api/owner/business-studio/development-plans",
+        "/api/owner/business-studio/product-versions",
+        "/api/owner/business-studio/reviews/open",
+        "/api/owner/business-studio/releases/approve"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "owner-connect",
+      "label": "Connect securely",
+      "html_line": 585,
+      "kind": "direct_listener",
+      "js_line": 1726,
+      "api_path_literals": [
+        "/api/owner/session",
+        "/api/owner/coordination/messages",
+        "/api/owner/coordination/thread/",
+        "/api/owner/coordination/process"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "owner-exec-refresh",
+      "label": "Refresh evidence",
+      "html_line": 600,
+      "kind": "direct_listener",
+      "js_line": 1630,
+      "api_path_literals": [
+        "/api/owner/executive/briefing/generate",
+        "/api/owner/governance/decisions/",
+        "/api/owner/governance/dockets/",
+        "/api/owner/governance/seats/appoint",
+        "/api/owner/governance/seats/revoke",
+        "/api/owner/governance/resolutions/ratify"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "owner-exec-generate-briefing",
+      "label": "Generate today’s briefing",
+      "html_line": 609,
+      "kind": "direct_listener",
+      "js_line": 1631,
+      "api_path_literals": [
+        "/api/owner/executive/briefing/generate",
+        "/api/owner/governance/decisions/",
+        "/api/owner/governance/dockets/",
+        "/api/owner/governance/seats/appoint",
+        "/api/owner/governance/seats/revoke",
+        "/api/owner/governance/resolutions/ratify"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "owner-governance-dockets-refresh",
+      "label": "Refresh dockets",
+      "html_line": 611,
+      "kind": "direct_listener",
+      "js_line": 1671,
+      "api_path_literals": [
+        "/api/owner/governance/seats/appoint",
+        "/api/owner/governance/seats/revoke",
+        "/api/owner/governance/resolutions/ratify",
+        "/api/owner/session"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "owner-governance-docket-load",
+      "label": "Load docket detail",
+      "html_line": 613,
+      "kind": "direct_listener",
+      "js_line": 1677,
+      "api_path_literals": [
+        "/api/owner/governance/seats/appoint",
+        "/api/owner/governance/seats/revoke",
+        "/api/owner/governance/resolutions/ratify",
+        "/api/owner/session"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "owner-governance-seat-appoint",
+      "label": "Appoint seat · FGT",
+      "html_line": 623,
+      "kind": "direct_listener",
+      "js_line": 1684,
+      "api_path_literals": [
+        "/api/owner/governance/seats/appoint",
+        "/api/owner/governance/seats/revoke",
+        "/api/owner/governance/resolutions/ratify",
+        "/api/owner/session"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "owner-governance-seat-revoke",
+      "label": "Revoke seat · FGT",
+      "html_line": 626,
+      "kind": "direct_listener",
+      "js_line": 1701,
+      "api_path_literals": [
+        "/api/owner/governance/seats/revoke",
+        "/api/owner/governance/resolutions/ratify",
+        "/api/owner/session"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "owner-governance-ratify",
+      "label": "Record FGT resolution",
+      "html_line": 630,
+      "kind": "direct_listener",
+      "js_line": 1712,
+      "api_path_literals": [
+        "/api/owner/governance/resolutions/ratify",
+        "/api/owner/session",
+        "/api/owner/coordination/messages"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "owner-journal-load",
+      "label": "Load journal",
+      "html_line": 634,
+      "kind": "direct_listener",
+      "js_line": 1637,
+      "api_path_literals": [
+        "/api/owner/governance/decisions/",
+        "/api/owner/governance/dockets/",
+        "/api/owner/governance/seats/appoint",
+        "/api/owner/governance/seats/revoke",
+        "/api/owner/governance/resolutions/ratify",
+        "/api/owner/session"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "owner-inbox-refresh",
+      "label": "Refresh inbox",
+      "html_line": 638,
+      "kind": "direct_listener",
+      "js_line": 1822,
+      "api_path_literals": [
+        "/api/owner/coordination/messages",
+        "/api/owner/coordination/thread/",
+        "/api/owner/coordination/process",
+        "/api/owner/runtime/start",
+        "/api/owner/runtime/stop",
+        "/api/owner/runtime/workers/start",
+        "/api/owner/runtime/workers/stop",
+        "/api/owner/runtime/operations/start",
+        "/api/owner/runtime/operations/stop",
+        "/api/owner/runtime/mailbox/start",
+        "/api/owner/runtime/mailbox/stop",
+        "/api/owner/runtime/actions/unresolved"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "owner-send-message",
+      "label": "Send to agent",
+      "html_line": 651,
+      "kind": "direct_listener",
+      "js_line": 1831,
+      "api_path_literals": [
+        "/api/owner/coordination/messages",
+        "/api/owner/coordination/thread/",
+        "/api/owner/coordination/process",
+        "/api/owner/runtime/start",
+        "/api/owner/runtime/stop",
+        "/api/owner/runtime/workers/start",
+        "/api/owner/runtime/workers/stop",
+        "/api/owner/runtime/operations/start",
+        "/api/owner/runtime/operations/stop",
+        "/api/owner/runtime/mailbox/start",
+        "/api/owner/runtime/mailbox/stop",
+        "/api/owner/runtime/actions/unresolved"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "owner-process-message",
+      "label": "Request one agent response",
+      "html_line": 652,
+      "kind": "direct_listener",
+      "js_line": 1847,
+      "api_path_literals": [
+        "/api/owner/coordination/thread/",
+        "/api/owner/coordination/process",
+        "/api/owner/runtime/start",
+        "/api/owner/runtime/stop",
+        "/api/owner/runtime/workers/start",
+        "/api/owner/runtime/workers/stop",
+        "/api/owner/runtime/operations/start",
+        "/api/owner/runtime/operations/stop",
+        "/api/owner/runtime/mailbox/start",
+        "/api/owner/runtime/mailbox/stop",
+        "/api/owner/runtime/actions/unresolved",
+        "/api/owner/resource-budgets/outstanding"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "owner-academy-refresh",
+      "label": "Refresh Academy",
+      "html_line": 676,
+      "kind": "direct_listener",
+      "js_line": 1567,
+      "api_path_literals": [
+        "/api/owner/academy/mentorship/assign",
+        "/api/owner/academy/succession/roles/create",
+        "/api/owner/academy/succession/candidates/add",
+        "/api/owner/academy/succession/appoint",
+        "/api/owner/jarvis/authority",
+        "/api/owner/executive/telemetry",
+        "/api/owner/executive/alerts",
+        "/api/owner/executive/briefing",
+        "/api/owner/executive/notifications/policy",
+        "/api/owner/executive/alerts/acknowledge",
+        "/api/owner/executive/alerts/assign",
+        "/api/owner/executive/briefing/generate"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "academy-mentor-assign",
+      "label": "Assign mentor",
+      "html_line": 702,
+      "kind": "direct_listener",
+      "js_line": 1568,
+      "api_path_literals": [
+        "/api/owner/academy/mentorship/assign",
+        "/api/owner/academy/succession/roles/create",
+        "/api/owner/academy/succession/candidates/add",
+        "/api/owner/academy/succession/appoint",
+        "/api/owner/jarvis/authority",
+        "/api/owner/executive/telemetry",
+        "/api/owner/executive/alerts",
+        "/api/owner/executive/briefing",
+        "/api/owner/executive/notifications/policy",
+        "/api/owner/executive/alerts/acknowledge",
+        "/api/owner/executive/alerts/assign",
+        "/api/owner/executive/briefing/generate"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "academy-role-create",
+      "label": "Create succession role",
+      "html_line": 713,
+      "kind": "direct_listener",
+      "js_line": 1577,
+      "api_path_literals": [
+        "/api/owner/academy/succession/roles/create",
+        "/api/owner/academy/succession/candidates/add",
+        "/api/owner/academy/succession/appoint",
+        "/api/owner/jarvis/authority",
+        "/api/owner/executive/telemetry",
+        "/api/owner/executive/alerts",
+        "/api/owner/executive/briefing",
+        "/api/owner/executive/notifications/policy",
+        "/api/owner/executive/alerts/acknowledge",
+        "/api/owner/executive/alerts/assign",
+        "/api/owner/executive/briefing/generate",
+        "/api/owner/governance/decisions/"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "academy-role-add-candidate",
+      "label": "Add candidate",
+      "html_line": 716,
+      "kind": "direct_listener",
+      "js_line": 1585,
+      "api_path_literals": [
+        "/api/owner/academy/succession/candidates/add",
+        "/api/owner/academy/succession/appoint",
+        "/api/owner/jarvis/authority",
+        "/api/owner/executive/telemetry",
+        "/api/owner/executive/alerts",
+        "/api/owner/executive/briefing",
+        "/api/owner/executive/notifications/policy",
+        "/api/owner/executive/alerts/acknowledge",
+        "/api/owner/executive/alerts/assign",
+        "/api/owner/executive/briefing/generate",
+        "/api/owner/governance/decisions/",
+        "/api/owner/governance/dockets/"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "academy-role-appoint",
+      "label": "Ratify successor",
+      "html_line": 718,
+      "kind": "direct_listener",
+      "js_line": 1591,
+      "api_path_literals": [
+        "/api/owner/academy/succession/appoint",
+        "/api/owner/jarvis/authority",
+        "/api/owner/executive/telemetry",
+        "/api/owner/executive/alerts",
+        "/api/owner/executive/briefing",
+        "/api/owner/executive/notifications/policy",
+        "/api/owner/executive/alerts/acknowledge",
+        "/api/owner/executive/alerts/assign",
+        "/api/owner/executive/briefing/generate",
+        "/api/owner/governance/decisions/",
+        "/api/owner/governance/dockets/"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "owner-contribution-refresh",
+      "label": "Refresh contributions",
+      "html_line": 727,
+      "kind": "direct_listener",
+      "js_line": 1509,
+      "api_path_literals": [
+        "/api/owner/academy/summary",
+        "/api/owner/academy/curricula",
+        "/api/owner/academy/enrollments",
+        "/api/owner/academy/assessments",
+        "/api/owner/academy/certifications",
+        "/api/owner/academy/mentorships",
+        "/api/owner/academy/promotions",
+        "/api/owner/academy/succession-roles",
+        "/api/owner/academy/certificates/issue",
+        "/api/owner/academy/certificates/revoke",
+        "/api/owner/academy/promotion/review",
+        "/api/owner/academy/mentorship/assign"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "owner-contribution-integrity-refresh",
+      "label": "Analyze integrity signals",
+      "html_line": 727,
+      "kind": "direct_listener",
+      "js_line": 1376,
+      "api_path_literals": [
+        "/api/owner/finance/documents",
+        "/api/owner/finance/documents/payment-evidence",
+        "/api/owner/finance/documents/approve",
+        "/api/owner/finance/chart-templates",
+        "/api/owner/finance/chart-templates/approve",
+        "/api/owner/finance/accounting-policies",
+        "/api/owner/finance/accounting-policies/approve",
+        "/api/owner/economy/policies"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "contribution-simulate",
+      "label": "Simulate non-financial recognition",
+      "html_line": 739,
+      "kind": "direct_listener",
+      "js_line": 1498,
+      "api_path_literals": [
+        "/api/owner/economy/reward-simulation",
+        "/api/owner/academy/summary",
+        "/api/owner/academy/curricula",
+        "/api/owner/academy/enrollments",
+        "/api/owner/academy/assessments",
+        "/api/owner/academy/certifications",
+        "/api/owner/academy/mentorships",
+        "/api/owner/academy/promotions",
+        "/api/owner/academy/succession-roles",
+        "/api/owner/academy/certificates/issue",
+        "/api/owner/academy/certificates/revoke",
+        "/api/owner/academy/promotion/review"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "economy-policy-create",
+      "label": "Record policy draft",
+      "html_line": 751,
+      "kind": "direct_listener",
+      "js_line": 1468,
+      "api_path_literals": [
+        "/api/owner/economy/policies",
+        "/api/owner/economy/policies/approve",
+        "/api/owner/economy/reward-simulation/policy",
+        "/api/owner/economy/reward-simulation",
+        "/api/owner/academy/summary",
+        "/api/owner/academy/curricula",
+        "/api/owner/academy/enrollments",
+        "/api/owner/academy/assessments",
+        "/api/owner/academy/certifications",
+        "/api/owner/academy/mentorships",
+        "/api/owner/academy/promotions",
+        "/api/owner/academy/succession-roles"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "economy-policy-approve",
+      "label": "Approve for simulation only",
+      "html_line": 754,
+      "kind": "direct_listener",
+      "js_line": 1480,
+      "api_path_literals": [
+        "/api/owner/economy/policies/approve",
+        "/api/owner/economy/reward-simulation/policy",
+        "/api/owner/economy/reward-simulation",
+        "/api/owner/academy/summary",
+        "/api/owner/academy/curricula",
+        "/api/owner/academy/enrollments",
+        "/api/owner/academy/assessments",
+        "/api/owner/academy/certifications",
+        "/api/owner/academy/mentorships",
+        "/api/owner/academy/promotions",
+        "/api/owner/academy/succession-roles"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "economy-policy-simulate",
+      "label": "Simulate approved policy",
+      "html_line": 756,
+      "kind": "direct_listener",
+      "js_line": 1489,
+      "api_path_literals": [
+        "/api/owner/economy/reward-simulation/policy",
+        "/api/owner/economy/reward-simulation",
+        "/api/owner/academy/summary",
+        "/api/owner/academy/curricula",
+        "/api/owner/academy/enrollments",
+        "/api/owner/academy/assessments",
+        "/api/owner/academy/certifications",
+        "/api/owner/academy/mentorships",
+        "/api/owner/academy/promotions",
+        "/api/owner/academy/succession-roles",
+        "/api/owner/academy/certificates/issue"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "owner-contribution-governance-refresh",
+      "label": "Refresh councils",
+      "html_line": 761,
+      "kind": "direct_listener",
+      "js_line": 1365,
+      "api_path_literals": [
+        "/api/owner/finance/documents",
+        "/api/owner/finance/documents/payment-evidence",
+        "/api/owner/finance/documents/approve",
+        "/api/owner/finance/chart-templates",
+        "/api/owner/finance/chart-templates/approve",
+        "/api/owner/finance/accounting-policies",
+        "/api/owner/finance/accounting-policies/approve"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "token-readiness-refresh",
+      "label": "Refresh proposals",
+      "html_line": 767,
+      "kind": "direct_listener",
+      "js_line": 1125,
+      "api_path_literals": [
+        "/api/owner/token-readiness/proposals",
+        "/api/owner/token-readiness/contract-specs",
+        "/api/owner/token-readiness/tokenomics-scenarios",
+        "/api/owner/token-readiness/issuer-dossiers",
+        "/api/owner/token-readiness/legal-dossiers",
+        "/api/owner/token-readiness/decisions"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "token-charter-create",
+      "label": "Record research charter",
+      "html_line": 780,
+      "kind": "direct_listener",
+      "js_line": 1130,
+      "api_path_literals": [
+        "/api/owner/token-readiness/proposals",
+        "/api/owner/token-readiness/contract-specs",
+        "/api/owner/token-readiness/tokenomics-scenarios",
+        "/api/owner/token-readiness/issuer-dossiers",
+        "/api/owner/token-readiness/legal-dossiers",
+        "/api/owner/token-readiness/decisions"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "token-legal-record",
+      "label": "Record legal evidence dossier",
+      "html_line": 795,
+      "kind": "direct_listener",
+      "js_line": 1185,
+      "api_path_literals": [
+        "/api/owner/token-readiness/legal-dossiers",
+        "/api/owner/token-readiness/decisions",
+        "/api/owner/finance/documents",
+        "/api/owner/finance/chart-templates",
+        "/api/owner/finance/period-close",
+        "/api/owner/finance/period-close/approve",
+        "/api/owner/finance/accounting-controls"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "token-issuer-record",
+      "label": "Record issuer boundary dossier",
+      "html_line": 810,
+      "kind": "direct_listener",
+      "js_line": 1170,
+      "api_path_literals": [
+        "/api/owner/token-readiness/issuer-dossiers",
+        "/api/owner/token-readiness/legal-dossiers",
+        "/api/owner/token-readiness/decisions",
+        "/api/owner/finance/documents",
+        "/api/owner/finance/chart-templates",
+        "/api/owner/finance/period-close"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "tokenomics-create",
+      "label": "Calculate and record scenario",
+      "html_line": 822,
+      "kind": "direct_listener",
+      "js_line": 1157,
+      "api_path_literals": [
+        "/api/owner/token-readiness/tokenomics-scenarios",
+        "/api/owner/token-readiness/issuer-dossiers",
+        "/api/owner/token-readiness/legal-dossiers",
+        "/api/owner/token-readiness/decisions",
+        "/api/owner/finance/documents",
+        "/api/owner/finance/chart-templates",
+        "/api/owner/finance/period-close"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "token-spec-record",
+      "label": "Record contract specification",
+      "html_line": 842,
+      "kind": "direct_listener",
+      "js_line": 1141,
+      "api_path_literals": [
+        "/api/owner/token-readiness/contract-specs",
+        "/api/owner/token-readiness/tokenomics-scenarios",
+        "/api/owner/token-readiness/issuer-dossiers",
+        "/api/owner/token-readiness/legal-dossiers",
+        "/api/owner/token-readiness/decisions",
+        "/api/owner/finance/documents"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "token-reviews-refresh",
+      "label": "Refresh reviews",
+      "html_line": 846,
+      "kind": "direct_listener",
+      "js_line": 1120,
+      "api_path_literals": [
+        "/api/owner/token-readiness/proposals",
+        "/api/owner/token-readiness/contract-specs",
+        "/api/owner/token-readiness/tokenomics-scenarios",
+        "/api/owner/token-readiness/issuer-dossiers",
+        "/api/owner/token-readiness/legal-dossiers",
+        "/api/owner/token-readiness/decisions"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "token-participation-refresh",
+      "label": "Refresh declarations",
+      "html_line": 848,
+      "kind": "direct_listener",
+      "js_line": 1115,
+      "api_path_literals": [
+        "/api/owner/token-readiness/proposals",
+        "/api/owner/token-readiness/contract-specs",
+        "/api/owner/token-readiness/tokenomics-scenarios",
+        "/api/owner/token-readiness/issuer-dossiers",
+        "/api/owner/token-readiness/legal-dossiers",
+        "/api/owner/token-readiness/decisions"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "token-disclosures-refresh",
+      "label": "Refresh disclosure queue",
+      "html_line": 850,
+      "kind": "direct_listener",
+      "js_line": 1084,
+      "api_path_literals": [
+        "/api/owner/token-readiness/disclosures",
+        "/api/owner/token-readiness/disclosures/reviews",
+        "/api/owner/token-readiness/proposals",
+        "/api/owner/token-readiness/contract-specs",
+        "/api/owner/token-readiness/tokenomics-scenarios",
+        "/api/owner/token-readiness/issuer-dossiers"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "token-disclosure-create",
+      "label": "Submit draft for human review",
+      "html_line": 861,
+      "kind": "direct_listener",
+      "js_line": 1089,
+      "api_path_literals": [
+        "/api/owner/token-readiness/disclosures",
+        "/api/owner/token-readiness/disclosures/reviews",
+        "/api/owner/token-readiness/proposals",
+        "/api/owner/token-readiness/contract-specs",
+        "/api/owner/token-readiness/tokenomics-scenarios",
+        "/api/owner/token-readiness/issuer-dossiers",
+        "/api/owner/token-readiness/legal-dossiers"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "token-disclosure-review",
+      "label": "Record human review",
+      "html_line": 867,
+      "kind": "direct_listener",
+      "js_line": 1104,
+      "api_path_literals": [
+        "/api/owner/token-readiness/disclosures/reviews",
+        "/api/owner/token-readiness/proposals",
+        "/api/owner/token-readiness/contract-specs",
+        "/api/owner/token-readiness/tokenomics-scenarios",
+        "/api/owner/token-readiness/issuer-dossiers",
+        "/api/owner/token-readiness/legal-dossiers",
+        "/api/owner/token-readiness/decisions"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "token-charter-decide",
+      "label": "Record Founder decision",
+      "html_line": 876,
+      "kind": "direct_listener",
+      "js_line": 1200,
+      "api_path_literals": [
+        "/api/owner/token-readiness/decisions",
+        "/api/owner/finance/documents",
+        "/api/owner/finance/chart-templates",
+        "/api/owner/finance/period-close",
+        "/api/owner/finance/period-close/approve",
+        "/api/owner/finance/accounting-controls",
+        "/api/owner/finance/accounting-controls/chart-apply"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "owner-accounting-policy-refresh",
+      "label": "Refresh accounting policies",
+      "html_line": 883,
+      "kind": "direct_listener",
+      "js_line": 1337,
+      "api_path_literals": [
+        "/api/owner/economy/governance",
+        "/api/owner/finance/documents",
+        "/api/owner/finance/documents/payment-evidence",
+        "/api/owner/finance/documents/approve",
+        "/api/owner/finance/chart-templates"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "accounting-policy-create",
+      "label": "Record policy draft",
+      "html_line": 895,
+      "kind": "direct_listener",
+      "js_line": 1445,
+      "api_path_literals": [
+        "/api/owner/finance/accounting-policies",
+        "/api/owner/finance/accounting-policies/approve",
+        "/api/owner/economy/policies",
+        "/api/owner/economy/policies/approve",
+        "/api/owner/economy/reward-simulation/policy",
+        "/api/owner/economy/reward-simulation",
+        "/api/owner/academy/summary",
+        "/api/owner/academy/curricula",
+        "/api/owner/academy/enrollments",
+        "/api/owner/academy/assessments",
+        "/api/owner/academy/certifications",
+        "/api/owner/academy/mentorships"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "accounting-policy-approve",
+      "label": "Approve internal bookkeeping only",
+      "html_line": 898,
+      "kind": "direct_listener",
+      "js_line": 1459,
+      "api_path_literals": [
+        "/api/owner/finance/accounting-policies/approve",
+        "/api/owner/economy/policies",
+        "/api/owner/economy/policies/approve",
+        "/api/owner/economy/reward-simulation/policy",
+        "/api/owner/economy/reward-simulation",
+        "/api/owner/academy/summary",
+        "/api/owner/academy/curricula",
+        "/api/owner/academy/enrollments",
+        "/api/owner/academy/assessments",
+        "/api/owner/academy/certifications",
+        "/api/owner/academy/mentorships",
+        "/api/owner/academy/promotions"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "accounting-chart-create",
+      "label": "Record chart draft",
+      "html_line": 909,
+      "kind": "direct_listener",
+      "js_line": 1425,
+      "api_path_literals": [
+        "/api/owner/finance/chart-templates",
+        "/api/owner/finance/chart-templates/approve",
+        "/api/owner/finance/accounting-policies",
+        "/api/owner/finance/accounting-policies/approve",
+        "/api/owner/economy/policies",
+        "/api/owner/economy/policies/approve",
+        "/api/owner/economy/reward-simulation/policy",
+        "/api/owner/economy/reward-simulation",
+        "/api/owner/academy/summary",
+        "/api/owner/academy/curricula"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "accounting-chart-approve",
+      "label": "Approve template, not apply",
+      "html_line": 912,
+      "kind": "direct_listener",
+      "js_line": 1436,
+      "api_path_literals": [
+        "/api/owner/finance/chart-templates/approve",
+        "/api/owner/finance/accounting-policies",
+        "/api/owner/finance/accounting-policies/approve",
+        "/api/owner/economy/policies",
+        "/api/owner/economy/policies/approve",
+        "/api/owner/economy/reward-simulation/policy",
+        "/api/owner/economy/reward-simulation",
+        "/api/owner/academy/summary",
+        "/api/owner/academy/curricula",
+        "/api/owner/academy/enrollments",
+        "/api/owner/academy/assessments",
+        "/api/owner/academy/certifications"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "accounting-controls-refresh",
+      "label": "Refresh controls",
+      "html_line": 916,
+      "kind": "direct_listener",
+      "js_line": 1277,
+      "api_path_literals": [
+        "/api/owner/finance/accounting-controls/chart-apply",
+        "/api/owner/finance/accounting-controls/opening-balances",
+        "/api/owner/finance/accounting-controls/opening-balances/approve",
+        "/api/owner/finance/accounting-controls/period-locks",
+        "/api/owner/finance/accounting-policies",
+        "/api/owner/economy/governance"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "accounting-chart-apply",
+      "label": "Apply approved chart",
+      "html_line": 920,
+      "kind": "direct_listener",
+      "js_line": 1282,
+      "api_path_literals": [
+        "/api/owner/finance/accounting-controls/chart-apply",
+        "/api/owner/finance/accounting-controls/opening-balances",
+        "/api/owner/finance/accounting-controls/opening-balances/approve",
+        "/api/owner/finance/accounting-controls/period-locks",
+        "/api/owner/finance/accounting-policies",
+        "/api/owner/economy/governance"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "accounting-opening-create",
+      "label": "Record opening draft",
+      "html_line": 931,
+      "kind": "direct_listener",
+      "js_line": 1293,
+      "api_path_literals": [
+        "/api/owner/finance/accounting-controls/opening-balances",
+        "/api/owner/finance/accounting-controls/opening-balances/approve",
+        "/api/owner/finance/accounting-controls/period-locks",
+        "/api/owner/finance/accounting-policies",
+        "/api/owner/economy/governance",
+        "/api/owner/finance/documents"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "accounting-opening-approve",
+      "label": "Approve and post opening journal",
+      "html_line": 936,
+      "kind": "direct_listener",
+      "js_line": 1307,
+      "api_path_literals": [
+        "/api/owner/finance/accounting-controls/opening-balances/approve",
+        "/api/owner/finance/accounting-controls/period-locks",
+        "/api/owner/finance/accounting-policies",
+        "/api/owner/economy/governance",
+        "/api/owner/finance/documents"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "accounting-period-save",
+      "label": "Record period control",
+      "html_line": 942,
+      "kind": "direct_listener",
+      "js_line": 1317,
+      "api_path_literals": [
+        "/api/owner/finance/accounting-controls/period-locks",
+        "/api/owner/finance/accounting-policies",
+        "/api/owner/economy/governance",
+        "/api/owner/finance/documents",
+        "/api/owner/finance/documents/payment-evidence"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "accounting-period-close-refresh",
+      "label": "Refresh close packages",
+      "html_line": 948,
+      "kind": "direct_listener",
+      "js_line": 1244,
+      "api_path_literals": [
+        "/api/owner/finance/period-close",
+        "/api/owner/finance/period-close/approve",
+        "/api/owner/finance/accounting-controls",
+        "/api/owner/finance/accounting-controls/chart-apply",
+        "/api/owner/finance/accounting-controls/opening-balances",
+        "/api/owner/finance/accounting-controls/opening-balances/approve",
+        "/api/owner/finance/accounting-controls/period-locks",
+        "/api/owner/finance/accounting-policies"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "accounting-close-prepare",
+      "label": "Prepare immutable audit snapshot",
+      "html_line": 952,
+      "kind": "direct_listener",
+      "js_line": 1249,
+      "api_path_literals": [
+        "/api/owner/finance/period-close",
+        "/api/owner/finance/period-close/approve",
+        "/api/owner/finance/accounting-controls",
+        "/api/owner/finance/accounting-controls/chart-apply",
+        "/api/owner/finance/accounting-controls/opening-balances",
+        "/api/owner/finance/accounting-controls/opening-balances/approve",
+        "/api/owner/finance/accounting-controls/period-locks",
+        "/api/owner/finance/accounting-policies"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "accounting-close-approve",
+      "label": "Approve and lock period",
+      "html_line": 957,
+      "kind": "direct_listener",
+      "js_line": 1260,
+      "api_path_literals": [
+        "/api/owner/finance/period-close/approve",
+        "/api/owner/finance/accounting-controls",
+        "/api/owner/finance/accounting-controls/chart-apply",
+        "/api/owner/finance/accounting-controls/opening-balances",
+        "/api/owner/finance/accounting-controls/opening-balances/approve",
+        "/api/owner/finance/accounting-controls/period-locks",
+        "/api/owner/finance/accounting-policies"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "accounting-document-create",
+      "label": "Record source evidence",
+      "html_line": 976,
+      "kind": "direct_listener",
+      "js_line": 1381,
+      "api_path_literals": [
+        "/api/owner/finance/documents",
+        "/api/owner/finance/documents/payment-evidence",
+        "/api/owner/finance/documents/approve",
+        "/api/owner/finance/chart-templates",
+        "/api/owner/finance/chart-templates/approve",
+        "/api/owner/finance/accounting-policies",
+        "/api/owner/finance/accounting-policies/approve",
+        "/api/owner/economy/policies"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "accounting-document-approve",
+      "label": "Approve bookkeeping evidence only",
+      "html_line": 979,
+      "kind": "direct_listener",
+      "js_line": 1416,
+      "api_path_literals": [
+        "/api/owner/finance/documents/approve",
+        "/api/owner/finance/chart-templates",
+        "/api/owner/finance/chart-templates/approve",
+        "/api/owner/finance/accounting-policies",
+        "/api/owner/finance/accounting-policies/approve",
+        "/api/owner/economy/policies",
+        "/api/owner/economy/policies/approve",
+        "/api/owner/economy/reward-simulation/policy",
+        "/api/owner/economy/reward-simulation"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "accounting-payment-record",
+      "label": "Record payment evidence only",
+      "html_line": 994,
+      "kind": "direct_listener",
+      "js_line": 1401,
+      "api_path_literals": [
+        "/api/owner/finance/documents/payment-evidence",
+        "/api/owner/finance/documents/approve",
+        "/api/owner/finance/chart-templates",
+        "/api/owner/finance/chart-templates/approve",
+        "/api/owner/finance/accounting-policies",
+        "/api/owner/finance/accounting-policies/approve",
+        "/api/owner/economy/policies",
+        "/api/owner/economy/policies/approve",
+        "/api/owner/economy/reward-simulation/policy"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "finance-operations-refresh",
+      "label": "Refresh overview",
+      "html_line": 999,
+      "kind": "direct_listener",
+      "js_line": 1223,
+      "api_path_literals": [
+        "/api/owner/finance/documents",
+        "/api/owner/finance/chart-templates",
+        "/api/owner/finance/period-close",
+        "/api/owner/finance/period-close/approve",
+        "/api/owner/finance/accounting-controls",
+        "/api/owner/finance/accounting-controls/chart-apply",
+        "/api/owner/finance/accounting-controls/opening-balances",
+        "/api/owner/finance/accounting-controls/opening-balances/approve"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "treasury-compartments-refresh",
+      "label": "Refresh compartments",
+      "html_line": 1010,
+      "kind": "direct_listener",
+      "js_line": 1021,
+      "api_path_literals": [
+        "/api/owner/finance/treasury-compartments",
+        "/api/owner/finance/treasury-compartments/approve",
+        "/api/owner/finance/treasury-compartments/suspend",
+        "/api/owner/token-readiness/overview"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "treasury-compartment-create",
+      "label": "Record compartment draft",
+      "html_line": 1020,
+      "kind": "direct_listener",
+      "js_line": 1026,
+      "api_path_literals": [
+        "/api/owner/finance/treasury-compartments",
+        "/api/owner/finance/treasury-compartments/approve",
+        "/api/owner/finance/treasury-compartments/suspend",
+        "/api/owner/token-readiness/overview"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "treasury-compartment-approve",
+      "label": "Approve read-only classification",
+      "html_line": 1025,
+      "kind": "direct_listener",
+      "js_line": 1040,
+      "api_path_literals": [
+        "/api/owner/finance/treasury-compartments/approve",
+        "/api/owner/finance/treasury-compartments/suspend",
+        "/api/owner/token-readiness/overview"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "treasury-compartment-suspend",
+      "label": "Suspend classification",
+      "html_line": 1029,
+      "kind": "direct_listener",
+      "js_line": 1050,
+      "api_path_literals": [
+        "/api/owner/finance/treasury-compartments/suspend",
+        "/api/owner/token-readiness/overview",
+        "/api/owner/token-readiness/disclosures"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "cashflow-forecast-run",
+      "label": "Generate forecast scenarios",
+      "html_line": 1046,
+      "kind": "direct_listener",
+      "js_line": 1006,
+      "api_path_literals": [
+        "/api/owner/finance/cash-flow/forecast",
+        "/api/owner/finance/treasury-compartments",
+        "/api/owner/finance/treasury-compartments/approve",
+        "/api/owner/finance/treasury-compartments/suspend",
+        "/api/owner/token-readiness/overview"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "tax-obligations-refresh",
+      "label": "Refresh obligations",
+      "html_line": 1052,
+      "kind": "direct_listener",
+      "js_line": 966,
+      "api_path_literals": [
+        "/api/owner/finance/tax-obligations",
+        "/api/owner/finance/tax-obligations/approve",
+        "/api/owner/finance/cash-flow/forecast",
+        "/api/owner/finance/treasury-compartments",
+        "/api/owner/finance/treasury-compartments/approve",
+        "/api/owner/finance/treasury-compartments/suspend",
+        "/api/owner/token-readiness/overview"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "tax-obligation-create",
+      "label": "Record obligation draft",
+      "html_line": 1066,
+      "kind": "direct_listener",
+      "js_line": 971,
+      "api_path_literals": [
+        "/api/owner/finance/tax-obligations",
+        "/api/owner/finance/tax-obligations/approve",
+        "/api/owner/finance/cash-flow/forecast",
+        "/api/owner/finance/treasury-compartments",
+        "/api/owner/finance/treasury-compartments/approve",
+        "/api/owner/finance/treasury-compartments/suspend",
+        "/api/owner/token-readiness/overview"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "tax-obligation-approve",
+      "label": "Approve tracking only",
+      "html_line": 1071,
+      "kind": "direct_listener",
+      "js_line": 990,
+      "api_path_literals": [
+        "/api/owner/finance/tax-obligations/approve",
+        "/api/owner/finance/cash-flow/forecast",
+        "/api/owner/finance/treasury-compartments",
+        "/api/owner/finance/treasury-compartments/approve",
+        "/api/owner/finance/treasury-compartments/suspend",
+        "/api/owner/token-readiness/overview"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "financial-recovery-refresh",
+      "label": "Refresh recovery status",
+      "html_line": 1077,
+      "kind": "direct_listener",
+      "js_line": 936,
+      "api_path_literals": [
+        "/api/owner/finance/recovery/backups",
+        "/api/owner/finance/recovery/restore-preview",
+        "/api/owner/finance/tax-obligations",
+        "/api/owner/finance/tax-obligations/approve",
+        "/api/owner/finance/cash-flow/forecast",
+        "/api/owner/finance/treasury-compartments"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "financial-backup-create",
+      "label": "Create encrypted backup",
+      "html_line": 1080,
+      "kind": "direct_listener",
+      "js_line": 941,
+      "api_path_literals": [
+        "/api/owner/finance/recovery/backups",
+        "/api/owner/finance/recovery/restore-preview",
+        "/api/owner/finance/tax-obligations",
+        "/api/owner/finance/tax-obligations/approve",
+        "/api/owner/finance/cash-flow/forecast",
+        "/api/owner/finance/treasury-compartments"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "financial-restore-preview",
+      "label": "Validate restore preview only",
+      "html_line": 1082,
+      "kind": "direct_listener",
+      "js_line": 952,
+      "api_path_literals": [
+        "/api/owner/finance/recovery/restore-preview",
+        "/api/owner/finance/tax-obligations",
+        "/api/owner/finance/tax-obligations/approve",
+        "/api/owner/finance/cash-flow/forecast",
+        "/api/owner/finance/treasury-compartments",
+        "/api/owner/finance/treasury-compartments/approve"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "w10-personal-refresh",
+      "label": "Refresh personal inventory",
+      "html_line": 1104,
+      "kind": "direct_listener",
+      "js_line": 2217,
+      "api_path_literals": [
+        "/api/owner/aqil/risk-governance",
+        "/api/owner/aqil/market-data/providers",
+        "/api/owner/aqil/market-data/instruments",
+        "/api/owner/aqil/market-data/datasets",
+        "/api/owner/aqil/experiments",
+        "/api/owner/aqil/research-runs",
+        "/api/owner/aqil/paper-portfolios/create",
+        "/api/owner/aqil/paper-portfolios/market-snapshots",
+        "/api/owner/aqil/paper-portfolios/simulate-order",
+        "/api/owner/aqil/risk-decisions"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "w10-snapshot-create",
+      "label": "Encrypt and record snapshot",
+      "html_line": 1111,
+      "kind": "direct_listener",
+      "js_line": 2220,
+      "api_path_literals": [
+        "/api/owner/aqil/risk-governance",
+        "/api/owner/aqil/market-data/providers",
+        "/api/owner/aqil/market-data/instruments",
+        "/api/owner/aqil/market-data/datasets",
+        "/api/owner/aqil/experiments",
+        "/api/owner/aqil/research-runs",
+        "/api/owner/aqil/paper-portfolios/create",
+        "/api/owner/aqil/paper-portfolios/market-snapshots",
+        "/api/owner/aqil/paper-portfolios/simulate-order",
+        "/api/owner/aqil/risk-decisions"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "w10-reconcile-create",
+      "label": "Record reconciliation",
+      "html_line": 1119,
+      "kind": "direct_listener",
+      "js_line": 2223,
+      "api_path_literals": [
+        "/api/owner/aqil/risk-governance",
+        "/api/owner/aqil/market-data/providers",
+        "/api/owner/aqil/market-data/instruments",
+        "/api/owner/aqil/market-data/datasets",
+        "/api/owner/aqil/experiments",
+        "/api/owner/aqil/research-runs",
+        "/api/owner/aqil/paper-portfolios/create",
+        "/api/owner/aqil/paper-portfolios/market-snapshots",
+        "/api/owner/aqil/paper-portfolios/simulate-order",
+        "/api/owner/aqil/risk-decisions"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "w10-risk-analyze",
+      "label": "Calculate descriptive risk",
+      "html_line": 1122,
+      "kind": "direct_listener",
+      "js_line": 2226,
+      "api_path_literals": [
+        "/api/owner/aqil/risk-governance",
+        "/api/owner/aqil/market-data/providers",
+        "/api/owner/aqil/market-data/instruments",
+        "/api/owner/aqil/market-data/datasets",
+        "/api/owner/aqil/experiments",
+        "/api/owner/aqil/research-runs",
+        "/api/owner/aqil/paper-portfolios/create",
+        "/api/owner/aqil/paper-portfolios/market-snapshots",
+        "/api/owner/aqil/paper-portfolios/simulate-order",
+        "/api/owner/aqil/risk-decisions"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "w10-aqil-refresh",
+      "label": "Refresh AQIL workspace",
+      "html_line": 1130,
+      "kind": "direct_listener",
+      "js_line": 2229,
+      "api_path_literals": [
+        "/api/owner/aqil/risk-governance",
+        "/api/owner/aqil/market-data/providers",
+        "/api/owner/aqil/market-data/instruments",
+        "/api/owner/aqil/market-data/datasets",
+        "/api/owner/aqil/experiments",
+        "/api/owner/aqil/research-runs",
+        "/api/owner/aqil/paper-portfolios/create",
+        "/api/owner/aqil/paper-portfolios/market-snapshots",
+        "/api/owner/aqil/paper-portfolios/simulate-order",
+        "/api/owner/aqil/risk-decisions"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "w10-provider-create",
+      "label": "Record provider evidence",
+      "html_line": 1141,
+      "kind": "bindJsonAction",
+      "js_line": 2239,
+      "api_path_literals": [
+        "/api/owner/aqil/market-data/providers",
+        "/api/owner/aqil/market-data/instruments",
+        "/api/owner/aqil/market-data/datasets",
+        "/api/owner/aqil/experiments",
+        "/api/owner/aqil/research-runs",
+        "/api/owner/aqil/paper-portfolios/create",
+        "/api/owner/aqil/paper-portfolios/market-snapshots",
+        "/api/owner/aqil/paper-portfolios/simulate-order",
+        "/api/owner/aqil/risk-decisions"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "w10-instrument-create",
+      "label": "Record instrument",
+      "html_line": 1143,
+      "kind": "bindJsonAction",
+      "js_line": 2240,
+      "api_path_literals": [
+        "/api/owner/aqil/market-data/instruments",
+        "/api/owner/aqil/market-data/datasets",
+        "/api/owner/aqil/experiments",
+        "/api/owner/aqil/research-runs",
+        "/api/owner/aqil/paper-portfolios/create",
+        "/api/owner/aqil/paper-portfolios/market-snapshots",
+        "/api/owner/aqil/paper-portfolios/simulate-order",
+        "/api/owner/aqil/risk-decisions"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "w10-dataset-create",
+      "label": "Record dataset manifest",
+      "html_line": 1145,
+      "kind": "bindJsonAction",
+      "js_line": 2241,
+      "api_path_literals": [
+        "/api/owner/aqil/market-data/datasets",
+        "/api/owner/aqil/experiments",
+        "/api/owner/aqil/research-runs",
+        "/api/owner/aqil/paper-portfolios/create",
+        "/api/owner/aqil/paper-portfolios/market-snapshots",
+        "/api/owner/aqil/paper-portfolios/simulate-order",
+        "/api/owner/aqil/risk-decisions"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "w10-experiment-create",
+      "label": "Preregister experiment",
+      "html_line": 1152,
+      "kind": "bindJsonAction",
+      "js_line": 2242,
+      "api_path_literals": [
+        "/api/owner/aqil/experiments",
+        "/api/owner/aqil/research-runs",
+        "/api/owner/aqil/paper-portfolios/create",
+        "/api/owner/aqil/paper-portfolios/market-snapshots",
+        "/api/owner/aqil/paper-portfolios/simulate-order",
+        "/api/owner/aqil/risk-decisions"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "w10-run-create",
+      "label": "Record blocked run plan",
+      "html_line": 1154,
+      "kind": "bindJsonAction",
+      "js_line": 2243,
+      "api_path_literals": [
+        "/api/owner/aqil/research-runs",
+        "/api/owner/aqil/paper-portfolios/create",
+        "/api/owner/aqil/paper-portfolios/market-snapshots",
+        "/api/owner/aqil/paper-portfolios/simulate-order",
+        "/api/owner/aqil/risk-decisions"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "w10-paper-create",
+      "label": "Create paper portfolio",
+      "html_line": 1161,
+      "kind": "bindJsonAction",
+      "js_line": 2244,
+      "api_path_literals": [
+        "/api/owner/aqil/paper-portfolios/create",
+        "/api/owner/aqil/paper-portfolios/market-snapshots",
+        "/api/owner/aqil/paper-portfolios/simulate-order",
+        "/api/owner/aqil/risk-decisions"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "w10-paper-market-create",
+      "label": "Record unverified paper price",
+      "html_line": 1163,
+      "kind": "bindJsonAction",
+      "js_line": 2245,
+      "api_path_literals": [
+        "/api/owner/aqil/paper-portfolios/market-snapshots",
+        "/api/owner/aqil/paper-portfolios/simulate-order",
+        "/api/owner/aqil/risk-decisions"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "w10-paper-order-create",
+      "label": "Simulate paper order",
+      "html_line": 1165,
+      "kind": "bindJsonAction",
+      "js_line": 2246,
+      "api_path_literals": [
+        "/api/owner/aqil/paper-portfolios/simulate-order",
+        "/api/owner/aqil/risk-decisions"
+      ],
+      "risk_class": "HIGH_IMPACT_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "w10-risk-governance-refresh",
+      "label": "Refresh risk governance",
+      "html_line": 1171,
+      "kind": "direct_listener",
+      "js_line": 2232,
+      "api_path_literals": [
+        "/api/owner/aqil/risk-governance",
+        "/api/owner/aqil/market-data/providers",
+        "/api/owner/aqil/market-data/instruments",
+        "/api/owner/aqil/market-data/datasets",
+        "/api/owner/aqil/experiments",
+        "/api/owner/aqil/research-runs",
+        "/api/owner/aqil/paper-portfolios/create",
+        "/api/owner/aqil/paper-portfolios/market-snapshots",
+        "/api/owner/aqil/paper-portfolios/simulate-order",
+        "/api/owner/aqil/risk-decisions"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "w10-owner-decision-create",
+      "label": "Record FGT decision",
+      "html_line": 1173,
+      "kind": "bindJsonAction",
+      "js_line": 2247,
+      "api_path_literals": [
+        "/api/owner/aqil/risk-decisions"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "research-search-button",
+      "label": "Search the web",
+      "html_line": 1184,
+      "kind": "direct_listener",
+      "js_line": 1986,
+      "api_path_literals": [
+        "/api/owner/research/search",
+        "/api/coordination/summary",
+        "/api/institution/roadmap",
+        "/api/institution/departments",
+        "/api/operations/plans",
+        "/api/ventures",
+        "/api/research/summary",
+        "/api/health",
+        "/api/agents",
+        "/api/missions",
+        "/api/tasks",
+        "/api/events"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    },
+    {
+      "id": "modal-close",
+      "label": "×",
+      "html_line": 1221,
+      "kind": "direct_listener",
+      "js_line": 2087,
+      "api_path_literals": [
+        "/api/owner/wealth/snapshots",
+        "/api/owner/wealth/reconciliations",
+        "/api/owner/wealth/risk",
+        "/api/owner/aqil/market-data/catalog",
+        "/api/owner/aqil/experiments",
+        "/api/owner/aqil/research-runs",
+        "/api/owner/aqil/paper-portfolios",
+        "/api/owner/aqil/risk-governance"
+      ],
+      "risk_class": "STANDARD_REVIEW",
+      "source_binding_found": true,
+      "local_only_candidate": false
+    }
+  ],
+  "key_server_source_refs": {
+    "mission_control": "src/wi/mission_control.py",
+    "business_studio_release_approval_line": 3878,
+    "accounting_period_close_approval_line": 3412,
+    "financial_restore_preview_line": 3395,
+    "pilot_accept_line": 4484,
+    "research_search_line": 4717,
+    "aqil_research_runs_line": 2444
+  },
+  "non_claims": [
+    "source binding is not E2E behavior",
+    "API literal inventory is not normalized route count",
+    "no test execution",
+    "no runtime/provider/connector/deployment activation"
+  ]
+}

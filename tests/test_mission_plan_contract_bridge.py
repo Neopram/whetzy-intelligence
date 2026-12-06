@@ -96,7 +96,7 @@ class JarvisMissionPlanBridgeTests(unittest.TestCase):
 
     def _insert_founder_message(self):
         payload = {
-            "correlation_id": "founder-thread",
+            "correlation_id": "founder-request-1",
             "sender_id": "FGT", "recipient_id": "JARVIS",
             "message_type": "MESSAGE", "priority": "HIGH",
             "subject": "Create a contained implementation plan",
@@ -112,7 +112,7 @@ class JarvisMissionPlanBridgeTests(unittest.TestCase):
                 ("founder-request-1", payload["correlation_id"], payload["sender_id"],
                  payload["recipient_id"], payload["message_type"], payload["priority"],
                  payload["subject"], payload["body"], json.dumps(payload["evidence_refs"]), digest))
-        self.ledger.append(actor_id="FGT", actor_version="owner-session-v1",
+        self.ledger.append(actor_id="FGT", actor_version="coordination-v1",
             domain="coordination", event_type="coordination.message_sent",
             aggregate_id="founder-request-1", correlation_id=payload["correlation_id"],
             payload={"recipient_id": payload["recipient_id"],
@@ -197,6 +197,70 @@ class JarvisMissionPlanBridgeTests(unittest.TestCase):
             approval_ref="approval-bridge-1", owner_sessions=self.owner_sessions,
             owner_session=self.owner_session)
         self.assertTrue(replay["idempotent_replay"])
+
+    def test_identical_proposal_retry_returns_the_same_inert_plan(self):
+        first = self.propose()
+        second = self.propose()
+        self.assertEqual(second["status"], "PLAN_AWAITING_OWNER_APPROVAL")
+        self.assertTrue(second["plan"]["idempotent_replay"])
+        self.assertEqual(second["contract_digest"], first["contract_digest"])
+        self.assertEqual(second["plan_digest"], first["plan_digest"])
+        self.assertEqual(second["contract"]["mission_id"], first["contract"]["mission_id"])
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM missions").fetchone()[0], 1)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM mission_plans").fetchone()[0], 1)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM task_queue").fetchone()[0], 0)
+            self.assertEqual(db.execute(
+                "SELECT COUNT(*) FROM ledger_events WHERE aggregate_id=? AND event_type='mission.plan.proposed'",
+                (first["contract"]["mission_id"],)).fetchone()[0], 1)
+
+    def test_existing_mission_id_cannot_be_reused_for_changed_plan_content(self):
+        first = self.propose()
+        with self.assertRaisesRegex(ValueError, "different or altered proposal content"):
+            self.dispatcher.propose(
+                mission_id=first["contract"]["mission_id"],
+                objective="A different objective must not replace the original",
+                department="whetzy",
+                tasks=[{"task_id": "replacement", "objective": "Replace the plan",
+                    "required_skill": "python", "data_class": "INTERNAL",
+                    "risk_level": "R1", "acceptance_criteria": ["replacement"]}],
+                actor_id="FGT")
+        with sqlite3.connect(self.database) as db:
+            row = db.execute("SELECT plan_digest FROM mission_plans WHERE mission_id=?",
+                (first["contract"]["mission_id"],)).fetchone()
+            self.assertEqual(row[0], first["plan_digest"])
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM task_queue").fetchone()[0], 0)
+
+    def test_identical_proposal_retry_rejects_tampered_mission_projection(self):
+        first = self.propose()
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE missions SET title=? WHERE mission_id=?",
+                ("tampered projection", first["contract"]["mission_id"]))
+        with self.assertRaisesRegex(ValueError, "altered metadata"):
+            self.propose()
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM missions").fetchone()[0], 1)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM mission_plans").fetchone()[0], 1)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM task_queue").fetchone()[0], 0)
+
+    def test_identical_proposal_retry_fails_closed_on_duplicate_proposal_evidence(self):
+        first = self.propose()
+        self.ledger.append(actor_id="FGT", actor_version="owner",
+            domain="whetzy", event_type="mission.plan.proposed",
+            aggregate_id=first["contract"]["mission_id"],
+            correlation_id=first["contract"]["mission_id"],
+            payload={"plan_digest": first["plan_digest"], "task_count": 2,
+                "execution_order": ["task-implement", "task-test"],
+                "execution_started": False,
+                "contract_digest": first["contract_digest"],
+                "founder_request_id": "founder-request-1",
+                "founder_request_sha256": first["contract"]["founder_request"]["request_sha256"]})
+        with self.assertRaisesRegex(PermissionError, "exactly one matching Owner ledger event"):
+            self.propose()
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM missions").fetchone()[0], 1)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM mission_plans").fetchone()[0], 1)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM task_queue").fetchone()[0], 0)
 
     def test_hold_contract_does_not_persist_a_mission(self):
         proposal = self.proposal(open_questions=["Which environment is allowed?"])

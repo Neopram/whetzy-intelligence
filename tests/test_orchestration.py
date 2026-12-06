@@ -9,7 +9,7 @@ class OrchestrationTests(unittest.TestCase):
         return {"task_id": task_id, "objective": "Complete " + task_id,
                 "required_skill": "research", "depends_on": depends_on or [],
                 "data_class": "PUBLIC", "acceptance_criteria": ["evidence-backed result"],
-                "risk_level": "low"}
+                "risk_level": "R1"}
 
     def test_plan_is_topologically_ordered(self):
         plan = build_plan(mission_id="m1", objective="Complete research",

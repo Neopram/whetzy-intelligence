@@ -266,5 +266,31 @@
       "gap": "Existing bounded foundations are real, but there is no unified global source/dataset/entitlement registry, common ingestion orchestrator, authorized raw/normalized historical archive, global quality engine or department data gateway. AQIL rights remain OWNER_RECORDED_UNVERIFIED; providers disabled; datasets quarantined. No tests were executed."
     }
   ],
-  "external_adoption_status": "No external repositories installed or executed in this tranche."
+  "external_adoption_status": "No external repositories installed or executed in this tranche.",
+  "proposal_register": {
+    "document": "docs/WI_EXPANSION_PROPOSAL_REGISTER_AND_MASTER_CROSSWALK_2026-11-30.md",
+    "approved_at": "2026-11-30",
+    "approval_scope": "APPROVED_FOR_ROADMAP_PLANNING_AND_DOCUMENT_RECONCILIATION_ONLY",
+    "current_release_pr": 62,
+    "planning_baseline_sha": "58def577c3618c5dc5b5fca4de736cab64891455",
+    "denominator_policy": {
+      "canonical_roadmap_phases": "00-20",
+      "aos_waves": "AOS-0 through AOS-11 (12 waves)",
+      "wi_3_0_stages": "A through F (6 stages)",
+      "wi_3_0_work_packages": 24,
+      "gdi_domains": 20,
+      "gdi_work_packages": 11,
+      "future_candidate_divisions": 10,
+      "shared_operating_functions": 15
+    },
+    "documented_only_records": [
+      "Cognitive Council and Adversarial Twin (one grouped matrix record)",
+      "Dynamic Swarm Compiler",
+      "Counterfactual Decision Lab",
+      "Institutional Learning Tribunal",
+      "Global Data Intelligence"
+    ],
+    "policy": "Approval is planning-only. It does not promote capability states, prove tests, grant dataset/provider rights, enable credentials, activate workers/providers/channels, authorize spend, deployment, payments, custody or live financial execution. Existing code must be extended/reconciled rather than duplicated.",
+    "note": "The planning register was approved on 2026-11-30; capability maturity assessments remain at their separately recorded review date and no capability state was re-audited or promoted by this planning update."
+  }
 }

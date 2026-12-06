@@ -2,10 +2,31 @@
 
 This index separates live operational guidance from architecture, domain specifications and historical snapshots. It is a navigation aid, not an authority override.
 
+## Approved planning baseline — 2026-11-30
+- [WI Approved Expansion Register and Master Crosswalk](WI_EXPANSION_PROPOSAL_REGISTER_AND_MASTER_CROSSWALK_2026-11-30.md) — approved WI-only planning scope; 16 AOS capabilities, 12 AOS waves, six WI 3.0 stages/24 work packages, GDI 20 domains/11 work packages, JARVIS, VIL, quantitative research, candidate divisions and crosswalk to canonical phases 00–20.
+
 ## Live repository reconciliation — 2026-11-30
+- [PHOENIX Batch 01 — Runtime guard and exact-SHA CI triage](PHOENIX_BATCH_2026-11-30_01_RUNTIME_GUARD_AND_CI_TRIAGE.md) — final pre-provider session revalidation, budget-test isolation, contract/test corrections, exact-SHA verification history and remaining failure triage; post-remediation run was queued, not passed.
+- [PHOENIX Batch 02 — runtime security, transaction boundaries and HTTP routing](PHOENIX_BATCH_2026-11-30_02_RUNTIME_SECURITY_AND_HTTP_ROUTING.md) — transaction-bound Owner/session checks, mailbox revocation protection, Mission Control POST allowlist, runtime lifecycle fixes, exact-SHA status and open release gates.
+- [JARVIS Founder Direct Line and Mission Workbench](WI_JARVIS_FOUNDER_DIRECT_LINE_AND_MISSION_WORKBENCH_2026-11-30.md) — virtual FGT-only source endpoint, structured MissionContract/plan preview, explicit dispatch boundary and remaining acceptance gaps.
+- [JARVIS Mission Lifecycle Read Projection](WI_JARVIS_MISSION_LIFECYCLE_PROJECTION_2026-11-30.md) — FGT-only, read-only task progress projection with independent acceptance evidence and explicit stale-parent reporting.
 - [W0 live main reconciliation](WI_W0_LIVE_MAIN_RECONCILIATION_2026-11-30.md) — exact `main` SHA, PR/CI state, distinct roadmap crosswalks, acceptance-registry limitations, Whetzy read-only boundary, and ordered continuation backlog. This is the current repository snapshot; historical scorecards are not retroactively recalculated.
+- [PHOENIX adaptive audit and safe evolution programme](PHOENIX_ADAPTIVE_AUDIT_AND_EVOLUTION_PROGRAM_2026-11-30.md) — binding scope, preservation rules, adversarial roles, evidence model, phase gates and continuity protocol.
+- [PHOENIX initial W0–W2 findings](PHOENIX_W0_W2_INITIAL_FINDINGS_2026-11-30.md) — exact-main baseline, PR reconciliation, first documentation/source findings and adaptive next batch.
+- [PHOENIX continuation handoff](PHOENIX_CONTINUATION_HANDOFF_2026-11-30.md) — durable continuation state, completed work, active findings, safety limits and next bounded batch.
+- [PHOENIX W2 route and mission lifecycle review](PHOENIX_W2_ROUTE_AND_MISSION_LIFECYCLE_REVIEW_2026-11-30.md) — adversarial review of POST routing, Whetzy boundary, proposal idempotency and JARVIS intent-to-dispatch.
+- [PHOENIX W2 Mission Control route inventory](PHOENIX_W2_MISSION_CONTROL_ROUTE_INVENTORY_2026-11-30.md) — GET/POST path-literal baseline, authentication order, route slices, UI/test cross-check and normalization limits.
+- [PHOENIX W3 JARVIS mission lifecycle review](PHOENIX_W3_JARVIS_MISSION_LIFECYCLE_REVIEW_2026-11-30.md) — Founder Direct Line to MissionContract, plan, dispatch, runtime, artifact/review and mission-closure gaps.
+- [PHOENIX W4 NÉMESIS adversarial campaign](PHOENIX_W4_NEMESIS_ADVERSARIAL_CAMPAIGN_2026-11-30.md) — synthetic adversarial test design across HTTP, Whetzy, dispatch, runtime, review, mission closure and JARVIS authority.
+- [NÉMESIS adversarial review charter](WI_NEMESIS_ADVERSARIAL_REVIEW_CHARTER_2026-11-30.md) — authority, evidence classes, finding format and prohibited actions for the adversarial review role.
+- [NÉMESIS Headquarters control audit](WI_NEMESIS_UI_CONTROL_ADVERSARIAL_AUDIT_2026-11-30.md) — 141-button inventory review and source-level control findings; not behavioral E2E proof.
+- [NÉMESIS Headquarters control inventory](WI_NEMESIS_UI_CONTROL_INVENTORY_2026-11-30.json) — machine-readable source binding and endpoint inventory.
+- [PHOENIX W1 document authority and supersession ledger](PHOENIX_W1_DOCUMENT_AUTHORITY_AND_SUPERSESSION_LEDGER_2026-11-30.md) — current-main authority rules, stale/historical report dispositions, PR dependencies and explicit coverage limits.
+- [Machine-readable exact-main snapshot](../config/wi_current_main_snapshot_2026-11-30.json) — repository, PR, CI, acceptance-baseline and activation state with explicit non-promotion rules.
 
 - [GDI-00B Runtime reviewer composition and authenticated evidence review](WI_GDI_00B_RUNTIME_REVIEWER_COMPOSITION_AND_EVIDENCE_REVIEW_2026-11-29.md)
+- [Adversarial rebase of Horas/trabajo and WI scorecards — 2026-11-30](WI_HORAS_SCORECARD_ADVERSARIAL_REBASE_2026-11-30.md) — retires the 40-row historical estimate as a current metric; exact-main acceptance, crosswalk, capability-state and technology-scorecard reconciliation.
+- [Machine-readable adversarial scorecard snapshot — 2026-11-30](WI_HORAS_SCORECARD_ADVERSARIAL_SNAPSHOT_2026-11-30.json) — pinned SHA, counts, registry states, ten unmapped IDs and explicit evidence limits.
 ## Current operational authority
 
 - [Current continuation handoff — 2026-11-29](WI_CURRENT_CONTINUATION_HANDOFF_2026-11-29.md) — latest WI branch snapshot, GDI-00B progress, transaction-bound AQIL/provider authorization and next work.
@@ -69,7 +90,7 @@ Read these first when reviewing the live implementation or deciding whether a ch
 - [Clearance and compartmental security](CLEARANCE_AND_COMPARTMENTAL_SECURITY.md)
 - [Founder-gated release readiness](FOUNDER_GATED_RELEASE_READINESS.md)
 - [Independent review and quality assurance](INDEPENDENT_REVIEW_QUALITY_ASSURANCE.md)
-- [Architecture decision records](adr/) — numbered decisions that explain durable design constraints.
+- [Architecture decision records](../adr/README.md) — numbered decisions that explain durable design constraints.
 
 ## Runtime, agents and institutional services
 
@@ -96,6 +117,7 @@ Read these first when reviewing the live implementation or deciding whether a ch
 - [Whetzy product stewardship](WI_WHETZY_PRODUCT_STEWARDSHIP.md)
 - [Whetzy read-only integration inventory](WI_WHETZY_READ_ONLY_INTEGRATION_INVENTORY.md)
 - [Whetzy GitHub App read-only credential setup](WI_WHETZY_GITHUB_APP_CREDENTIAL_SETUP.md) — one-repository Contents/Metadata read token, current-user DPAPI vault and explicit opt-in; no live connection by default.
+- [Whetzy Mission Control source-read boundary audit](WI_WHETZY_MISSION_CONTROL_READ_BOUNDARY_AUDIT_2026-11-30.md) — historical source-level route contract and staging requirements; superseded by the later FGT-only one-file route implementation.
 - [Whetzy admin / WI gap audit](WHETZY_ADMIN_WI_GAP_AUDIT.md)
 
 Whetzy remains a separate product/security compartment. The integration inventory and stewardship rules do not grant permission for production writes.
@@ -162,6 +184,9 @@ Before declaring any branch complete:
 - [Institutional Governance read-authorization audit — 2026-11-29](WI_INSTITUTIONAL_GOVERNANCE_READ_AUTHORIZATION_AUDIT_2026-11-29.md) — transaction-bound Owner reads for dockets, decision journal, bodies and seats; legacy service disposition.
 
 - [Technology scorecard — 2026-11-29](WI_TECHNOLOGY_SCORECARD_2026-11-29.json) — evidence-gated scoring; unknown dimensions remain null.
+- [WI model competence and selection protocol — 2026-11-30](WI_MODEL_COMPETENCE_AND_SELECTION_PROTOCOL_2026-11-30.md) — task-specific benchmark suite, held-out evaluation and acceptance criteria; does not activate providers.
+- [WI model reconnaissance and defense doctrine — 2026-11-30](WI_MODEL_RECONNAISSANCE_AND_DEFENSE_DOCTRINE_2026-11-30.md) — model/provider threat register, reconnaissance dossiers and fail-closed selection policy; no provider activation.
+- [Model provider reconnaissance dossiers](WI_MODEL_PROVIDER_RECONNAISSANCE_DOSSIERS_2026-11-30.md) — evidence and identity limits for candidate providers.
 - [Global capability matrix — 2026-11-29](WI_GLOBAL_CAPABILITY_MATRIX_2026-11-29.json) — existing WI capability states and genuine gaps.
 - [Research evidence ledger — 2026-11-29](WI_RESEARCH_EVIDENCE_LEDGER_2026-11-29.json) — primary-source observations and limitations.
 - [Reverse-engineering report — 2026-11-29](WI_REVERSE_ENGINEERING_REPORT_2026-11-29.md) — scoped static architecture lessons from the first shortlist.
@@ -213,7 +238,7 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [WI-AOS master reconciliation](WI_AGENT_OPERATING_SYSTEM_MASTER_RECONCILIATION_2026-11-29.md) — point-by-point source reconciliation of all 16 proposed capabilities, existing code owners, implementation gaps, additional requirements, architecture boundaries and integration gates.
 - [WI-AOS 12-wave evolutionary roadmap](WI_AOS_WAVE_ROADMAP_2026-11-29.md) — overlays the AOS work programme on canonical phases 00–20 and legacy W0–W11 without replacing or combining their acceptance registries.
 - [WI-AOS free GPU and MCP compute assessment](WI_AOS_FREE_GPU_AND_MCP_COMPUTE_ASSESSMENT_2026-11-29.md) — Higgsfield, Hugging Face ZeroGPU, Kaggle, Colab and credit/overage risk; no account or GPU job activated.
-- [ADR-0009 — WI-AOS evolutionary architecture](adr/0009-wi-agent-operating-system-evolution.md) — AOS composes existing WI authorities instead of creating duplicate registries, runtimes, task stores or permission engines.
+- [WI-AOS master reconciliation](WI_AGENT_OPERATING_SYSTEM_MASTER_RECONCILIATION_2026-11-29.md) — AOS composes existing WI authorities instead of creating duplicate registries, runtimes, task stores or permission engines.
 - [AOS planning primitives](../src/wi/agent_operating_system.py) and [regressions](../tests/test_agent_operating_system.py) — side-effect-free team-proposal planner and integrity-checked ContextManifest builder; tests authored, not executed.
 
  

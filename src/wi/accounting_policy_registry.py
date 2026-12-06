@@ -115,6 +115,21 @@ class AccountingPolicyRegistry:
      json.dumps({"status":"APPROVED_FOR_INTERNAL_BOOKKEEPING_ONLY","statutory_accounting":"NOT_CERTIFIED"},sort_keys=True),now))
   return {"policy_id":policy_id,"status":"APPROVED_FOR_INTERNAL_BOOKKEEPING_ONLY",
    "posting_enabled":False,"statutory_accounting":"NOT_CERTIFIED","tax_filing":"DISABLED"}
+ def get_policy(self,*,owner_session,policy_id):
+  """Return one policy to the authenticated FGT Owner; this is a read-only projection."""
+  self._owner(owner_session)
+  policy_id=_ref(policy_id,"Accounting policy ID",128)
+  with sqlite3.connect(self.database) as db:
+   db.row_factory=sqlite3.Row
+   row=db.execute("""SELECT policy_id,entity_key,version,legal_entity_evidence_ref,
+    jurisdiction_code,fiscal_year_start,accounting_basis,functional_currency,
+    reporting_currency,accountant_review_ref,tax_adviser_review_ref,status,
+    created_at,updated_at FROM accounting_entity_policies WHERE policy_id=?""",
+    (policy_id,)).fetchone()
+  if row is None:
+   raise AccountingPolicyError("Accounting policy was not found")
+  return dict(row)|{"statutory_accounting":"NOT_CERTIFIED",
+   "tax_treatment":"UNASSESSED","posting_enabled":False}
  def list_policies(self,*,owner_session,limit=50):
   self._owner(owner_session)
   if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200: raise AccountingPolicyError("limit must be 1..200")

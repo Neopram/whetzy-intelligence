@@ -5,23 +5,28 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import sqlite3
 import secrets
 import threading
 import time
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
-from .ledger import EventLedger
+from .ledger import EventLedger, canonical_json
 from .continuity import inspect_history
 from .knowledge import KnowledgeStore
 from .context_registry import ContextAccessDenied
 from .whetzy_stewardship import WhetzyStewardship
+from .whetzy_gateway import WhetzyAccessDenied
+from .whetzy_github_reader import WhetzySourceReadDenied
 from .operations import OperationsStore
 from .research_intelligence import ResearchIntelligence
 from .coordination import CoordinationFabric
 from .owner_coordination_bridge import OwnerCoordinationBridge, OwnerCoordinationBridgeError
 from .jarvis_mission_contracts import JarvisMissionContractService, JarvisMissionContractError
+from .mission_lifecycle import MissionLifecycleIntegrityError, project_mission_lifecycle
 from .mission_plan_contract_bridge import JarvisMissionPlanBridge
 from .owner_auth import verify_mission_control_principal, configured_owner_id, OwnerSessionAuthority, OwnerAuthenticationError
 from .provider_readiness import provider_readiness, research_provider_readiness
@@ -41,6 +46,17 @@ _OWNER_AUTH_FAILURES={}
 _OWNER_AUTH_LOCK=threading.Lock()
 
 ASSETS={"index.html":"text/html; charset=utf-8","app.js":"text/javascript; charset=utf-8","office-3d.js":"text/javascript; charset=utf-8","wealth-capital.js":"text/javascript; charset=utf-8","style.css":"text/css; charset=utf-8","quant-lab.html":"text/html; charset=utf-8","quant-lab.js":"text/javascript; charset=utf-8","quant-lab.css":"text/css; charset=utf-8"}
+ASSET_ROUTES={
+    "/":"index.html",
+    "/index.html":"index.html",
+    "/style.css":"style.css",
+    "/office-3d.js":"office-3d.js",
+    "/app.js":"app.js",
+    "/wealth-capital.js":"wealth-capital.js",
+    "/quant-lab.html":"quant-lab.html",
+    "/quant-lab.js":"quant-lab.js",
+    "/quant-lab.css":"quant-lab.css",
+}
 
 
 def resolve_deployment_network_policy(bind_host: str, environ=None, port: int = 8765) -> dict:
@@ -317,10 +333,11 @@ class Handler(BaseHTTPRequestHandler):
             "/api/learning/summary","/api/coordination/summary",
             "/api/runtime/resources","/api/runtime/status","/api/runtime/runs",
             "/api/office-layout","/api/presence","/api/events","/api/agents",
-            "/api/tasks","/api/missions",
+            "/api/tasks","/api/missions","/api/owner/missions/plans",
         }
         owner_only=(path.startswith(("/api/whetzy/","/api/institution/",
-                "/api/operations/","/api/research/","/api/runtime/","/api/knowledge/"))
+                "/api/operations/","/api/research/","/api/runtime/","/api/knowledge/",
+                "/api/owner/missions/plans/"))
             or path in owner_only_paths
             or (path.startswith("/api/agents/") and path.endswith("/events")))
         if owner_only:
@@ -332,6 +349,228 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(principal,dict) or principal.get("role")!="OWNER":
                 self._send(403,"Owner principal required","text/plain; charset=utf-8")
                 return
+        if path=="/api/owner/missions/plans":
+            if principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner required","text/plain; charset=utf-8"); return
+            try:
+                with sqlite3.connect(self.server.database) as db:
+                    rows=db.execute("""SELECT mission_id,department,status,plan_digest,
+                        approval_ref,created_at,updated_at FROM mission_plans
+                        WHERE created_by='FGT' AND status IN ('AWAITING_APPROVAL','DISPATCHED')
+                        ORDER BY updated_at DESC LIMIT 100""").fetchall()
+            except sqlite3.OperationalError:
+                self._send(503,"Mission plan registry is not provisioned","text/plain; charset=utf-8"); return
+            self._json([{"mission_id":r[0],"department":r[1],"status":r[2],
+                "plan_digest":r[3],"approval_ref":r[4],"created_at":r[5],"updated_at":r[6]}
+                for r in rows])
+            return
+        if path.startswith("/api/owner/missions/plans/"):
+            if principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner required","text/plain; charset=utf-8"); return
+            mission_id=unquote(path[len("/api/owner/missions/plans/"):])
+            if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}",mission_id):
+                self._send(400,"Invalid mission ID","text/plain; charset=utf-8"); return
+            try:
+                with sqlite3.connect(self.server.database) as db:
+                    db.row_factory=sqlite3.Row
+                    db.execute("BEGIN")
+                    row=db.execute("""SELECT mission_id,plan_json,plan_digest,department,
+                        status,created_by,approval_ref,created_at,updated_at
+                        FROM mission_plans WHERE mission_id=? AND created_by='FGT'""",
+                        (mission_id,)).fetchone()
+                    if row is None:
+                        self._send(404,"Mission plan not found","text/plain; charset=utf-8"); return
+                    try:
+                        plan_doc=json.loads(row["plan_json"])
+                    except (TypeError,ValueError,json.JSONDecodeError):
+                        self._send(409,"Stored mission plan JSON is invalid","text/plain; charset=utf-8"); return
+                    computed=hashlib.sha256(canonical_json(plan_doc).encode("utf-8")).hexdigest()
+                    if computed!=row["plan_digest"]:
+                        self._send(409,"Stored mission plan digest verification failed","text/plain; charset=utf-8"); return
+                    chain_valid,bad_event=self.server.ledger.verify_chain_in_transaction(db)
+                    if not chain_valid:
+                        self._send(409,"EventLedger integrity verification failed at event "+str(bad_event),"text/plain; charset=utf-8"); return
+                    events=db.execute("""SELECT actor_id,domain,correlation_id,payload_json
+                        FROM ledger_events WHERE aggregate_id=? AND event_type='mission.plan.proposed'
+                        ORDER BY event_id""",(mission_id,)).fetchall()
+                    if (len(events)!=1 or events[0]["actor_id"]!="FGT"
+                            or events[0]["domain"]!=row["department"]
+                            or events[0]["correlation_id"]!=mission_id):
+                        self._send(409,"Mission plan proposal ledger evidence is inconsistent","text/plain; charset=utf-8"); return
+                    try:
+                        event_payload=json.loads(events[0]["payload_json"])
+                    except (TypeError,ValueError,json.JSONDecodeError):
+                        self._send(409,"Mission plan proposal ledger payload is invalid","text/plain; charset=utf-8"); return
+                    if not isinstance(event_payload,dict) or event_payload.get("plan_digest")!=row["plan_digest"]:
+                        self._send(409,"Mission plan proposal ledger digest mismatch","text/plain; charset=utf-8"); return
+                    contract_snapshot=plan_doc.get("contract_snapshot")
+                    if contract_snapshot is not None:
+                        source=contract_snapshot.get("founder_request") if isinstance(contract_snapshot,dict) else None
+                        if (not isinstance(source,dict) or source.get("requester")!="FGT"
+                                or source.get("channel")!="FOUNDER_DIRECT_LINE"
+                                or source.get("source_verified") is not True
+                                or source.get("source_verification")!="OWNER_SESSION_COORDINATION_ROW_AND_EVENTLEDGER_HASH_CHAIN"):
+                            self._send(409,"MissionContract Founder provenance is malformed","text/plain; charset=utf-8"); return
+                        source_id=source.get("request_id")
+                        source_row=db.execute("""SELECT message_id,correlation_id,sender_id,recipient_id,
+                            message_type,priority,subject,body,evidence_json,payload_digest
+                            FROM coordination_messages WHERE message_id=?""",(source_id,)).fetchone()
+                        source_events=db.execute("""SELECT actor_id,actor_version,domain,correlation_id,payload_json
+                            FROM ledger_events WHERE aggregate_id=? AND event_type='coordination.message_sent'
+                            ORDER BY event_id""",(source_id,)).fetchall()
+                        try:
+                            evidence_refs=json.loads(source_row["evidence_json"]) if source_row is not None else None
+                            source_event=json.loads(source_events[0]["payload_json"]) if len(source_events)==1 else None
+                        except (TypeError,ValueError,KeyError):
+                            evidence_refs=None; source_event=None
+                        if (source_row is None or source_row["message_id"]!=source_id
+                                or source_row["correlation_id"]!=source_id
+                                or source_row["sender_id"]!="FGT" or source.get("requester")!="FGT"
+                                or source_row["recipient_id"]!="JARVIS" or source_row["message_type"]!="MESSAGE"
+                                or not isinstance(evidence_refs,list) or len(evidence_refs)>30
+                                or any(not isinstance(item,str) or not item.strip() or len(item)>500 for item in evidence_refs)
+                                or not isinstance(source_row["subject"],str) or not source_row["subject"].strip()
+                                or not isinstance(source_row["body"],str) or not source_row["body"].strip()):
+                            self._send(409,"Founder Direct Line source row is missing or malformed","text/plain; charset=utf-8"); return
+                        source_payload={"correlation_id":source_row["correlation_id"],
+                            "sender_id":source_row["sender_id"],"recipient_id":source_row["recipient_id"],
+                            "message_type":source_row["message_type"],"priority":source_row["priority"],
+                            "subject":source_row["subject"],"body":source_row["body"],
+                            "evidence_refs":evidence_refs}
+                        source_digest=hashlib.sha256(canonical_json(source_payload).encode("utf-8")).hexdigest()
+                        if (source_row["payload_digest"]!=source_digest
+                                or source.get("request_sha256")!=source_digest
+                                or not isinstance(source_event,dict)
+                                or source_events[0]["actor_id"]!="FGT"
+                                or source_events[0]["actor_version"]!="coordination-v1"
+                                or source_events[0]["domain"]!="coordination"
+                                or source_events[0]["correlation_id"]!=source_row["correlation_id"]
+                                or source_event.get("payload_digest")!=source_digest
+                                or source_event.get("recipient_id")!="JARVIS"
+                                or source_event.get("message_type")!="MESSAGE"
+                                or source_event.get("priority")!=source_row["priority"]
+                                or source_event.get("subject")!=source_row["subject"]
+                                or source_event.get("evidence_count")!=len(evidence_refs)):
+                            self._send(409,"Founder Direct Line source digest or ledger evidence is inconsistent","text/plain; charset=utf-8"); return
+                    dispatch_verified=False
+                    lifecycle_projection=None
+                    task_status_counts={}
+                    if row["status"]=="AWAITING_APPROVAL":
+                        mission=db.execute("SELECT status,approval_ref FROM missions WHERE mission_id=?",
+                            (mission_id,)).fetchone()
+                        approvals=db.execute("SELECT COUNT(*) FROM mission_approvals WHERE mission_id=?",
+                            (mission_id,)).fetchone()[0]
+                        dispatch_events=db.execute("""SELECT COUNT(*) FROM ledger_events
+                            WHERE aggregate_id=? AND event_type='mission.plan.dispatched'""",
+                            (mission_id,)).fetchone()[0]
+                        if (mission is None or mission["status"]!="AWAITING_APPROVAL"
+                                or mission["approval_ref"] is not None or row["approval_ref"] is not None
+                                or approvals!=0 or dispatch_events!=0):
+                            self._send(409,"Awaiting-approval mission state is inconsistent","text/plain; charset=utf-8"); return
+                    elif row["status"]=="DISPATCHED":
+                        mission=db.execute("SELECT status,approval_ref FROM missions WHERE mission_id=?",
+                            (mission_id,)).fetchone()
+                        approval=db.execute("""SELECT mission_id,approved_by,action_digest
+                            FROM mission_approvals WHERE approval_ref=?""",
+                            (row["approval_ref"],)).fetchone()
+                        dispatch_events=db.execute("""SELECT actor_id,domain,correlation_id,payload_json
+                            FROM ledger_events WHERE aggregate_id=? AND event_type='mission.plan.dispatched'
+                            ORDER BY event_id""",(mission_id,)).fetchall()
+                        try:
+                            dispatch_payload=json.loads(dispatch_events[0]["payload_json"]) if len(dispatch_events)==1 else None
+                        except (TypeError,ValueError,json.JSONDecodeError):
+                            dispatch_payload=None
+                        task_status_counts={r[0]:r[1] for r in db.execute(
+                            "SELECT status,COUNT(*) FROM task_queue WHERE mission_id=? GROUP BY status",
+                            (mission_id,)).fetchall()}
+                        queued_count=sum(task_status_counts.values())
+                        expected_tasks={task["task_id"]:task for task in plan_doc.get("tasks",[])}
+                        queue_rows=db.execute("""SELECT task_id,mission_id,title,department,assigned_agent_id,
+                            required_skill,payload_json,depends_on_json FROM task_queue WHERE mission_id=?""",
+                            (mission_id,)).fetchall()
+                        task_events=db.execute("""SELECT actor_id,domain,aggregate_id,correlation_id,payload_json
+                            FROM ledger_events WHERE event_type='task.queued' AND correlation_id=?
+                            ORDER BY event_id""",(mission_id,)).fetchall()
+                        approval_count=db.execute("SELECT COUNT(*) FROM mission_approvals WHERE mission_id=?",
+                            (mission_id,)).fetchone()[0]
+                        task_evidence_valid=(len(queue_rows)==len(expected_tasks)
+                            and {item["task_id"] for item in queue_rows}==set(expected_tasks)
+                            and len(task_events)==len(expected_tasks)
+                            and {item["aggregate_id"] for item in task_events}==set(expected_tasks))
+                        if task_evidence_valid:
+                            event_by_task={item["aggregate_id"]:item for item in task_events}
+                            for queued in queue_rows:
+                                task=expected_tasks[queued["task_id"]]
+                                event=event_by_task[queued["task_id"]]
+                                try:
+                                    task_payload=json.loads(queued["payload_json"])
+                                    event_payload=json.loads(event["payload_json"])
+                                    dependencies=json.loads(queued["depends_on_json"])
+                                except (TypeError,ValueError,KeyError):
+                                    task_evidence_valid=False; break
+                                if (queued["mission_id"]!=mission_id
+                                        or queued["title"]!=task["objective"]
+                                        or queued["department"]!=row["department"]
+                                        or queued["required_skill"]!=task["required_skill"]
+                                        or dependencies!=task.get("depends_on",[])
+                                        or not isinstance(task_payload,dict)
+                                        or task_payload.get("objective")!=task["objective"]
+                                        or task_payload.get("acceptance_criteria")!=task["acceptance_criteria"]
+                                        or task_payload.get("compartment")!=plan_doc.get("compartment")
+                                        or task_payload.get("data_class")!=task["data_class"]
+                                        or task_payload.get("risk_level")!=task["risk_level"]
+                                        or task_payload.get("plan_digest")!=row["plan_digest"]
+                                        or event["actor_id"]!="FGT" or event["domain"]!=row["department"]
+                                        or event["correlation_id"]!=mission_id
+                                        or not isinstance(event_payload,dict)
+                                        or event_payload.get("mission_id")!=mission_id
+                                        or event_payload.get("plan_digest")!=row["plan_digest"]
+                                        or event_payload.get("assigned_agent_id")!=queued["assigned_agent_id"]
+                                        or event_payload.get("required_skill")!=task["required_skill"]
+                                        or event_payload.get("depends_on")!=task.get("depends_on",[])):
+                                    task_evidence_valid=False; break
+                                for evidence_key in ("skill_assessment_id","skill_score","skill_sample_size",
+                                        "skill_evidence_ref","skill_rubric_version","skill_runtime_version"):
+                                    if (evidence_key not in task_payload or evidence_key not in event_payload
+                                            or task_payload[evidence_key]!=event_payload[evidence_key]):
+                                        task_evidence_valid=False; break
+                                if not task_evidence_valid: break
+                        if (mission is None or mission["status"] not in {"QUEUED","RUNNING","AWAITING_REVIEW","COMPLETED","PENDING","FAILED","BLOCKED","BLOCKED_RECONCILIATION","CANCELLED","RESERVED"}
+                                or mission["approval_ref"]!=row["approval_ref"]
+                                or approval is None or approval["mission_id"]!=mission_id
+                                or approval["approved_by"]!="FGT" or approval["action_digest"]!=row["plan_digest"]
+                                or approval_count!=1
+                                or len(dispatch_events)!=1 or dispatch_events[0]["actor_id"]!="FGT"
+                                or dispatch_events[0]["domain"]!=row["department"]
+                                or dispatch_events[0]["correlation_id"]!=mission_id
+                                or not isinstance(dispatch_payload,dict)
+                                or dispatch_payload.get("plan_digest")!=row["plan_digest"]
+                                or dispatch_payload.get("approval_ref")!=row["approval_ref"]
+                                or dispatch_payload.get("task_count")!=len(expected_tasks)
+                                or dispatch_payload.get("execution_started") is not False
+                                or queued_count!=len(expected_tasks) or not task_evidence_valid):
+                            self._send(409,"Dispatched mission state or queue evidence is inconsistent","text/plain; charset=utf-8"); return
+                        dispatch_verified=True
+                        try:
+                            lifecycle_projection=project_mission_lifecycle(
+                                db, mission_id=mission_id, plan_doc=plan_doc,
+                                parent_status=mission["status"])
+                        except MissionLifecycleIntegrityError as exc:
+                            self._send(409,str(exc),"text/plain; charset=utf-8"); return
+                    else:
+                        self._send(409,"Mission plan is not in a recoverable approval/dispatch state","text/plain; charset=utf-8"); return
+                    result={"mission_id":row["mission_id"],"plan":plan_doc,
+                        "plan_digest":row["plan_digest"],"department":row["department"],
+                        "status":row["status"],"approval_ref":row["approval_ref"],
+                        "created_at":row["created_at"],"updated_at":row["updated_at"],
+                        "mission_status":mission["status"],"task_status_counts":task_status_counts,
+                        "task_count":len(plan_doc.get("tasks",[])),
+                        "lifecycle":lifecycle_projection,
+                        "ledger_verified":True,"dispatch_verified":dispatch_verified}
+            except sqlite3.OperationalError:
+                self._send(503,"Mission plan registry is not provisioned","text/plain; charset=utf-8"); return
+            self._json(result)
+            return
         if path=="/api/health":
             report=inspect_history(self.server.ledger)
             self._json({"service":"wi-mission-control","status":"controlled_local","owner_mutations":"authenticated_only","history_chain_valid":report.chain_valid,
@@ -2182,8 +2421,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json([{"id":r[0],"title":r[1],"department":r[2],"status":r[3],
                 "acceptance":json.loads(r[4]),"approval_required":bool(r[5]),"approval_ref":r[6]} for r in rows])
             return
-        asset="index.html" if path=="/" else path.lstrip("/")
-        if asset not in ASSETS:
+        asset=ASSET_ROUTES.get(path)
+        if asset is None or asset not in ASSETS:
             self._send(404,"Not found","text/plain; charset=utf-8"); return
         try: content=(UI_ROOT/asset).read_bytes()
         except OSError:
@@ -2196,11 +2435,135 @@ class Handler(BaseHTTPRequestHandler):
         if not self._origin_allowed():
             self._send(403,"Cross-origin request denied","text/plain; charset=utf-8"); return
         request_path=urlsplit(self.path).path
-        # KnowledgeStore is a read-only Owner observatory at the HTTP boundary.
-        # Fail closed before any generic POST/message fallback can interpret its body.
+        # Read-only observability namespaces must fail closed before generic
+        # coordination-message dispatch. The sole explicitly implemented Whetzy
+        # POST is the FGT-invoked, one-file source-read route below.
         if request_path == "/api/knowledge" or request_path.startswith("/api/knowledge/"):
             self._send(405,"Knowledge endpoints are read-only","text/plain; charset=utf-8")
             return
+        if (request_path == "/api/whetzy" or request_path.startswith("/api/whetzy/")
+                ) and request_path != "/api/whetzy/source-read":
+            self._send(405,"Whetzy endpoints are read-only","text/plain; charset=utf-8")
+            return
+        if request_path=="/api/whetzy/source-read":
+            try:
+                owner_token=self._owner_token()
+                principal=self.server.verify_principal(owner_token)
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            if not isinstance(principal,dict) or principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            gateway=host.get("whetzy_governance_gateway") if isinstance(host,dict) else None
+            reader=host.get("whetzy_github_reader") if isinstance(host,dict) else None
+            if gateway is None or reader is None:
+                self._send(503,"Whetzy read-only connector is not configured","text/plain; charset=utf-8"); return
+            if (
+                getattr(reader,"gateway",None) is not gateway
+                or getattr(reader,"REPOSITORY",None)!="Neopram/whetzy"
+                or getattr(gateway,"TARGET_REPOSITORY",None)!="Neopram/whetzy"
+            ):
+                self._send(503,"Whetzy reader/gateway binding is not valid","text/plain; charset=utf-8"); return
+            try:
+                content_type=self.headers.get("Content-Type","").split(";",1)[0].strip().lower()
+                if content_type!="application/json":
+                    self._send(415,"application/json is required","text/plain; charset=utf-8"); return
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=4000:
+                    raise ValueError("Source-read request body must be between 1 and 4000 bytes")
+                def reject_duplicate_fields(pairs):
+                    parsed={}
+                    for key,value in pairs:
+                        if key in parsed:
+                            raise ValueError("Duplicate JSON field: "+str(key))
+                        parsed[key]=value
+                    return parsed
+                payload=json.loads(self.rfile.read(length),object_pairs_hook=reject_duplicate_fields)
+                expected={"path","commit_sha","reason"}
+                if not isinstance(payload,dict) or set(payload)!=expected:
+                    raise ValueError("Source-read request requires exactly path, commit_sha and reason")
+                safe_path=reader._validate_path(payload["path"])
+                reader._validate_commit(payload["commit_sha"])
+                reason=payload["reason"]
+                if (
+                    not isinstance(reason,str) or not reason.strip() or len(reason)>120
+                    or any(ord(ch)<32 for ch in reason)
+                ):
+                    raise ValueError("A plain-text purpose of at most 120 characters is required")
+                reason=reason.strip()
+                path_digest=hashlib.sha256(safe_path.encode("utf-8")).hexdigest()
+                purpose=f"owner_source_read:{reason}:path_sha256:{path_digest}"
+                if len(purpose)>240:
+                    raise ValueError("Canonical read purpose exceeds the grant limit")
+            except WhetzySourceReadDenied:
+                self._send(400,"Source path or immutable commit reference is outside the read allowlist","text/plain; charset=utf-8"); return
+            except (ValueError,TypeError,json.JSONDecodeError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+
+            grant_id=secrets.token_hex(16)
+            request_id=secrets.token_hex(16)
+            expires_at=(datetime.now(timezone.utc)+timedelta(minutes=5)).isoformat()
+            grant_created=False
+            try:
+                gateway.create_read_grant(
+                    owner_token=owner_token,
+                    grant_id=grant_id,
+                    agent_id="FGT",
+                    resource="github.repository.source",
+                    target_repository="Neopram/whetzy",
+                    target_ref=payload["commit_sha"],
+                    environment="github_read_only",
+                    purpose=purpose,
+                    data_class="internal",
+                    expires_at=expires_at,
+                    max_calls=1,
+                    reason_ref=f"mission-control-owner-read:{request_id}",
+                )
+                grant_created=True
+                result=reader.read_source_file_for_owner(
+                    owner_token=owner_token,
+                    grant_id=grant_id,
+                    request_id=request_id,
+                    path=safe_path,
+                    commit_sha=payload["commit_sha"],
+                    purpose=purpose,
+                )
+                gateway.revoke_read_grant(
+                    owner_token=owner_token,
+                    grant_id=grant_id,
+                    reason_ref=f"mission-control-owner-read-complete:{request_id}",
+                )
+                grant_created=False
+                self._json({
+                    "status":"READ_COMPLETED",
+                    "request_id":request_id,
+                    "grant_id":grant_id,
+                    "owner_invoked":True,
+                    **result,
+                }); return
+            except WhetzyAccessDenied:
+                self._send(403,"Whetzy read grant was denied or revoked","text/plain; charset=utf-8"); return
+            except WhetzySourceReadDenied:
+                self._send(502,"Whetzy source retrieval or audit failed; content withheld","text/plain; charset=utf-8"); return
+            except PermissionError:
+                self._send(403,"FGT Owner authorization was denied","text/plain; charset=utf-8"); return
+            except (ValueError,TypeError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+            except (RuntimeError,OSError,sqlite3.Error):
+                self._send(502,"Whetzy read failed safely; no content returned","text/plain; charset=utf-8"); return
+            finally:
+                if grant_created:
+                    try:
+                        gateway.revoke_read_grant(
+                            owner_token=owner_token,
+                            grant_id=grant_id,
+                            reason_ref=f"mission-control-owner-read-failed:{request_id}",
+                        )
+                    except Exception:
+                        # The grant is one-use and short-lived. If revoke auditing
+                        # is unavailable, the gateway's fail-closed outbox remains
+                        # the recovery path; never return source content here.
+                        pass
         if request_path=="/api/agent/presence":
             header=self.headers.get("Authorization","")
             if not header.startswith("Bearer "):
@@ -3169,7 +3532,40 @@ class Handler(BaseHTTPRequestHandler):
             "/api/owner/business-studio/quotes/approve","/api/owner/business-studio/orders",
             "/api/owner/business-studio/support/cases/status","/api/owner/business-studio/support/cases/legal-hold",
             "/api/owner/business-studio/support/cases/redact","/api/owner/business-studio/support/retention/redact",
+            # Explicit POST dispatch allowlist for the new guarded finance and marketplace
+            # handlers below. Keep this list synchronized with their method-level checks.
+            "/api/owner/finance/period-close","/api/owner/finance/period-close/approve",
+            "/api/owner/finance/tax-obligations","/api/owner/finance/tax-obligations/approve",
+            "/api/owner/finance/cash-flow/forecast",
+            "/api/owner/finance/treasury-compartments","/api/owner/finance/treasury-compartments/approve",
+            "/api/owner/finance/treasury-compartments/suspend",
+            "/api/owner/finance/accounting-controls/chart-apply",
+            "/api/owner/finance/accounting-controls/opening-balances",
+            "/api/owner/finance/accounting-controls/opening-balances/approve",
+            "/api/owner/finance/accounting-controls/period-locks",
+            "/api/owner/finance/documents","/api/owner/finance/documents/approve",
+            "/api/owner/finance/documents/payment-evidence",
+            "/api/owner/finance/chart-templates","/api/owner/finance/chart-templates/approve",
+            "/api/owner/finance/accounting-policies","/api/owner/finance/accounting-policies/approve",
+            "/api/owner/business-studio/economy/policies",
+            "/api/owner/business-studio/providers","/api/owner/business-studio/providers/capabilities",
+            "/api/owner/business-studio/providers/capabilities/approve",
+            "/api/owner/business-studio/providers/revoke",
+            "/api/owner/business-studio/assurance/submissions",
+            "/api/owner/business-studio/assurance/disputes",
+            "/api/owner/business-studio/assurance/disputes/resolve",
+            "/api/owner/business-studio/jobs","/api/owner/business-studio/jobs/approve",
+            "/api/owner/business-studio/jobs/cancel",
+            "/api/owner/economy/reward-simulation","/api/owner/economy/policies",
+            "/api/owner/economy/policies/approve","/api/owner/economy/policies/suspend",
+            "/api/owner/economy/reward-simulation/policy",
             "/api/owner/token-readiness/proposals","/api/owner/token-readiness/decisions",
+            "/api/owner/token-readiness/disclosures/reviews",
+            "/api/owner/runtime/reconcile-key-rotation",
+            "/api/owner/academy/artifact-review-grants",
+            "/api/owner/academy/artifact-review-grants/revoke",
+            "/api/owner/resource-budgets/reconcile",
+            "/api/owner/resource-budgets/alert-policy",
             "/api/owner/token-readiness/legal-dossiers","/api/owner/token-readiness/issuer-dossiers",
             "/api/owner/token-readiness/tokenomics-scenarios","/api/owner/token-readiness/contract-specs",
             "/api/owner/token-readiness/paper-markets"}:
@@ -4723,6 +5119,8 @@ class Handler(BaseHTTPRequestHandler):
                 adapter=TavilySearchAdapter.from_environment(daily_request_limit=30)
                 result=self.server.public_web_research.search(query=query,actor_id=self.server.verify_principal(token)["actor_id"],adapter=adapter,owner_session=token)
                 self._json(result);return
+            if request_path != "/api/owner/coordination/messages":
+                self._send(404,"Unknown Mission Control operation","text/plain; charset=utf-8"); return
             recipient=payload.get("recipient_id"); subject=payload.get("subject"); body=payload.get("body")
             priority=payload.get("priority","NORMAL")
             if not isinstance(recipient,str) or not isinstance(subject,str) or not isinstance(body,str):
@@ -4749,6 +5147,25 @@ class Handler(BaseHTTPRequestHandler):
     def _json(self,value):
         self._send(200,json.dumps(value,ensure_ascii=False,separators=(",",":")),"application/json; charset=utf-8")
 
+def resolve_runtime_host_bootstrap_flags(environ=None) -> dict[str, bool]:
+    """Resolve dormant RuntimeHost preparation and the separate Whetzy App opt-in."""
+    env=os.environ if environ is None else environ
+    def read_flag(name: str) -> bool:
+        raw=str(env.get(name,"")).strip().lower()
+        if raw in {"","false","0","no","off"}:
+            return False
+        if raw in {"true","1","yes","on"}:
+            return True
+        raise ValueError(f"{name} must be an explicit true/false value")
+    prepare=read_flag("WI_PREPARE_RUNTIME_HOST")
+    enable_whetzy=read_flag("WI_ENABLE_WHETZY_GITHUB_APP")
+    if enable_whetzy and not prepare:
+        raise ValueError("WI_ENABLE_WHETZY_GITHUB_APP requires WI_PREPARE_RUNTIME_HOST=true")
+    return {
+        "prepare_runtime_host": prepare,
+        "whetzy_github_app_opt_in": enable_whetzy,
+    }
+
 def main():
     parser=argparse.ArgumentParser(prog="wi-mission-control")
     parser.add_argument("--data-dir",default=".wi-data")
@@ -4757,6 +5174,7 @@ def main():
     args=parser.parse_args()
     try:
         network_policy=resolve_deployment_network_policy(args.host, port=args.port)
+        runtime_bootstrap=resolve_runtime_host_bootstrap_flags()
     except ValueError as exc:
         parser.error(str(exc))
     root=Path(args.data_dir); root.mkdir(parents=True,exist_ok=True)
@@ -4803,9 +5221,16 @@ def main():
     httpd.database=str(database)
     httpd.data_dir=str(root)
     # Explicit opt-in prepares a dormant host; it never starts workers or a polling loop.
-    if os.environ.get("WI_PREPARE_RUNTIME_HOST","").lower()=="true":
+    # The GitHub App is a separate opt-in and still performs no token request until a
+    # FGT Owner invokes the dedicated one-file source-read route.
+    if runtime_bootstrap["prepare_runtime_host"]:
         from .runtime_host import build_runtime_host
-        prepared=build_runtime_host(root=ROOT,database=database,owner_sessions=httpd.owner_sessions)
+        prepared=build_runtime_host(
+            root=ROOT,
+            database=database,
+            owner_sessions=httpd.owner_sessions,
+            whetzy_github_app_opt_in=runtime_bootstrap["whetzy_github_app_opt_in"],
+        )
         attachment=attach_runtime_host(httpd,prepared)
         print("WI runtime host prepared (dormant): "+json.dumps(attachment,sort_keys=True))
     network_label={

@@ -125,8 +125,16 @@ class QuotaManager:
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
-            db.execute("CREATE TABLE IF NOT EXISTS quota_reservations(id TEXT PRIMARY KEY,day TEXT,scope TEXT,key TEXT,request_id TEXT,emergency INTEGER,status TEXT,UNIQUE(day,request_id,scope))")
+            db.execute("""CREATE TABLE IF NOT EXISTS quota_reservations(
+                id TEXT PRIMARY KEY,reservation_id TEXT,day TEXT,scope TEXT,key TEXT,
+                request_id TEXT,emergency INTEGER,status TEXT,
+                UNIQUE(day,request_id,scope))""")
+            columns={row[1] for row in db.execute("PRAGMA table_info(quota_reservations)")}
+            if "reservation_id" not in columns:
+                db.execute("ALTER TABLE quota_reservations ADD COLUMN reservation_id TEXT")
+                db.execute("UPDATE quota_reservations SET reservation_id=id WHERE reservation_id IS NULL")
             db.execute("CREATE INDEX IF NOT EXISTS quota_idx ON quota_reservations(day,scope,key,status)")
+            db.execute("CREATE INDEX IF NOT EXISTS quota_reservation_group_idx ON quota_reservations(reservation_id)")
     def reserve(self,*,request_id:str,task:InferenceTask,provider_id:str)->str:
         scopes=[("global","all",self.policy.global_requests),("department",task.department_id,self.policy.department_requests.get(task.department_id,0)),("agent",task.agent_id,self.policy.agent_requests.get(task.agent_id,0)),("project",task.project_id,self.policy.project_requests.get(task.project_id,0)),("provider",provider_id,self.policy.provider_requests.get(provider_id,0))]
         emergency=task.emergency and task.urgency in self.policy.emergency_urgencies
@@ -140,11 +148,18 @@ class QuotaManager:
                     reserved=db.execute("SELECT COUNT(*) FROM quota_reservations WHERE day=? AND scope='global' AND key='all' AND emergency=1 AND status IN ('RESERVED','CONSUMED')",(day,)).fetchone()[0]
                     effective=max(0,limit-max(0,self.policy.emergency_reserve_requests-reserved))
                 if used>=effective: raise QuotaExhausted(scope+"_quota_exhausted")
-            for scope,key,_ in scopes: db.execute("INSERT INTO quota_reservations VALUES(?,?,?,?,?,?,?)",(rid,day,scope,key,request_id,int(emergency),"RESERVED"))
+            for scope,key,_ in scopes:
+                row_id=str(uuid.uuid4())
+                db.execute("""INSERT INTO quota_reservations
+                    (id,reservation_id,day,scope,key,request_id,emergency,status)
+                    VALUES(?,?,?,?,?,?,?,?)""",
+                    (row_id,rid,day,scope,key,request_id,int(emergency),"RESERVED"))
         return rid
     def settle(self,reservation_id:str,status:str="CONSUMED"):
         if status not in {"CONSUMED","RELEASED"}: raise ValueError("Invalid settlement")
-        with sqlite3.connect(self.database) as db: db.execute("UPDATE quota_reservations SET status=? WHERE id=? AND status IN ('RESERVED','CONSUMED')",(status,reservation_id))
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE quota_reservations SET status=? WHERE reservation_id=? AND status IN ('RESERVED','CONSUMED')",
+                       (status,reservation_id))
 
 class InferenceUsageLedger:
     """Stores operational metadata only: never prompts, completions, keys or raw provider errors."""

@@ -79,7 +79,7 @@ class WhetzyGitHubReadAdapterTests(unittest.TestCase):
 
     def test_valid_file_returns_verified_untrusted_content(self):
         result = self._read()
-        self.assertEqual("print('safe')\n", result["content"])
+        self.assertEqual("print('safe')\n",result["content"])
         self.assertEqual("content_scans_passed", result["safety_status"])
         self.assertEqual("not_assessed", result["license_status"])
         self.assertEqual("not_assessed", result["prompt_injection_status"])
@@ -280,6 +280,42 @@ class WhetzyGitHubReadAdapterTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             WhetzyGitHubReadAdapter(gateway=self.gateway, client=None)
 
+    def test_owner_source_read_uses_one_fgt_grant_and_audits_owner_identity(self):
+        purpose="owner_source_read:initial-review:path_sha256:" + ("b" * 64)
+        self.gateway.create_read_grant(
+            owner_token=self.owner_token,
+            grant_id="owner-grant",
+            agent_id="FGT",
+            resource="github.repository.source",
+            target_repository="Neopram/whetzy",
+            target_ref=COMMIT,
+            environment="github_read_only",
+            purpose=purpose,
+            data_class="internal",
+            expires_at=(datetime.now(timezone.utc)+timedelta(minutes=5)).isoformat(),
+            max_calls=1,
+            reason_ref="owner:direct-observation",
+        )
+        result=self.adapter.read_source_file_for_owner(
+            owner_token=self.owner_token,
+            grant_id="owner-grant",
+            request_id="owner-read-1",
+            path="backend/app/main.py",
+            commit_sha=COMMIT,
+            purpose=purpose,
+        )
+        self.assertEqual("print('safe')\\n",result["content"])
+        self.assertEqual("FGT",result["authorization"]["principal_id"])
+        self.assertEqual("owner_invoked",result["authorization"]["authorization_mode"])
+        self.assertFalse(result["model_ingestion_allowed"])
+        events=self.ledger.list_events(limit=20,latest=True)
+        completed=next(e for e in events if e.event_type=="whetzy.source_read_completed")
+        self.assertEqual("FGT",completed.actor_id)
+        self.assertEqual("owner-session",completed.actor_version)
+        self.assertEqual("owner_invoked",completed.payload["authorization_mode"])
+        with sqlite3.connect(self.db) as db:
+            row=db.execute("SELECT enabled,calls_used,max_calls FROM whetzy_access_grants WHERE grant_id='owner-grant'").fetchone()
+        self.assertEqual((1,1,1),row)
 
 if __name__ == "__main__":
     unittest.main()

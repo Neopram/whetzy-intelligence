@@ -421,6 +421,35 @@ class WhetzyGitHubReadAdapter:
             target_ref=commit_sha, environment=self.ENVIRONMENT, purpose=purpose,
             data_class=self.DATA_CLASS,
         )
+        return self._read_authorized_source(
+            authorization=authorization, grant_id=grant_id, request_id=request_id,
+            safe_path=safe_path, commit_sha=commit_sha,
+        )
+
+    def read_source_file_for_owner(self, *, owner_token: str, grant_id: str, request_id: str,
+                                   path: str, commit_sha: str, purpose: str) -> dict[str, Any]:
+        """Read one explicitly requested source file under a one-use FGT Owner grant.
+
+        This is a direct Owner observation path, not an agent capability. It does not
+        ingest source into KnowledgeStore or a model and never expands runtime access.
+        """
+        safe_path = self._validate_path(path)
+        self._validate_commit(commit_sha)
+        authorization = self.gateway.authorize_owner_read(
+            owner_token=owner_token, grant_id=grant_id, request_id=request_id,
+            resource="github.repository.source", target_repository=self.REPOSITORY,
+            target_ref=commit_sha, environment=self.ENVIRONMENT, purpose=purpose,
+            data_class=self.DATA_CLASS,
+        )
+        return self._read_authorized_source(
+            authorization=authorization, grant_id=grant_id, request_id=request_id,
+            safe_path=safe_path, commit_sha=commit_sha,
+        )
+
+    def _read_authorized_source(self, *, authorization: Mapping[str, Any], grant_id: str,
+                                request_id: str, safe_path: str, commit_sha: str) -> dict[str, Any]:
+        actor_id = authorization["principal_id"]
+        actor_version = authorization.get("actor_version", "runtime")
         try:
             result = self.client.fetch_file(repository=self.REPOSITORY, path=safe_path, ref=commit_sha)
             if not isinstance(result, Mapping):
@@ -444,12 +473,13 @@ class WhetzyGitHubReadAdapter:
         except Exception as exc:
             try:
                 self.gateway.ledger.append(
-                    actor_id=authorization["principal_id"], actor_version="runtime",
+                    actor_id=actor_id, actor_version=actor_version,
                     domain="whetzy-access", event_type="whetzy.source_read_rejected",
                     aggregate_id=grant_id, correlation_id=request_id,
                     payload={"business_unit_id":"whetzy","target_repository":self.REPOSITORY,
                         "target_ref":commit_sha,"path":safe_path,
-                        "reason_code":type(exc).__name__,"policy_version":authorization["policy_version"]},
+                        "reason_code":type(exc).__name__,"policy_version":authorization["policy_version"],
+                        "authorization_mode":authorization.get("authorization_mode", "runtime_principal")},
                 )
             except Exception:
                 # No source is returned if either scanning or rejection auditing fails.
@@ -459,12 +489,13 @@ class WhetzyGitHubReadAdapter:
             raise WhetzySourceReadDenied("Source retrieval failed; no content returned") from None
         try:
             self.gateway.ledger.append(
-                actor_id=authorization["principal_id"], actor_version="runtime",
+                actor_id=actor_id, actor_version=actor_version,
                 domain="whetzy-access", event_type="whetzy.source_read_completed",
                 aggregate_id=grant_id, correlation_id=request_id,
                 payload={"business_unit_id":"whetzy","target_repository":self.REPOSITORY,
                     "target_ref":commit_sha,"path":safe_path,"content_sha256":hashlib.sha256(encoded).hexdigest(),
                     "git_blob_sha":expected_blob_sha,"bytes":len(encoded),
+                    "authorization_mode":authorization.get("authorization_mode", "runtime_principal"),
                     "policy_version":authorization["policy_version"]},
             )
         except Exception:

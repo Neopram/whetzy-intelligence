@@ -10,7 +10,7 @@ import hashlib
 import json
 import sqlite3
 import uuid
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -151,6 +151,7 @@ class AssetRegistry:
         quota: dict[str, Any], data_class: str, permissions: dict[str, Any],
         dependencies: list[str], sla: dict[str, Any], risk_level: str,
         evidence_refs: list[str], rollback_plan: str,
+        _connection: sqlite3.Connection | None = None,
     ) -> dict[str, Any]:
         if actor_id != self.owner_id:
             raise PermissionError("Only the Owner can register institutional assets")
@@ -180,7 +181,17 @@ class AssetRegistry:
         }
         metadata_json = _json(metadata)
         now = _now()
-        with self._connection() as db:
+        if _connection is not None:
+            if not isinstance(_connection, sqlite3.Connection) or not _connection.in_transaction:
+                raise PermissionError("Asset registration requires an active caller-owned transaction")
+            main_db = _connection.execute("PRAGMA database_list").fetchone()
+            if main_db is None or Path(main_db[2]).resolve() != Path(self.database).resolve():
+                raise PermissionError("Asset registration transaction must use the canonical registry database")
+            transaction_context = nullcontext(_connection)
+        else:
+            transaction_context = self._connection()
+
+        with transaction_context as db:
             try:
                 db.execute(
                     """INSERT INTO institutional_assets
@@ -215,8 +226,11 @@ class AssetRegistry:
     def transition(
         self, *, actor_id: str, asset_id: str, to_state: str,
         evidence_refs: list[str], approval_ref: str | None = None,
+        _owner_sessions: Any = None, _owner_session: str | None = None,
     ) -> dict[str, Any]:
-        if actor_id != self.owner_id:
+        if (_owner_sessions is None) != (_owner_session is None):
+            raise ValueError("Owner authority and session must be supplied together")
+        if _owner_sessions is None and actor_id != self.owner_id:
             raise PermissionError("Lifecycle transitions require Owner authorization")
         target = str(to_state).upper()
         refs = self._refs(evidence_refs, "evidence_refs")
@@ -226,6 +240,15 @@ class AssetRegistry:
             if not isinstance(approval_ref, str) or not approval_ref.strip():
                 raise AssetRegistryError("APPROVED and CONNECTED require an Owner approval reference")
         with self._connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            if _owner_sessions is not None:
+                authority_db = getattr(_owner_sessions, "database", None)
+                if authority_db is not None and Path(authority_db).resolve() != Path(self.database).resolve():
+                    raise PermissionError("Owner authority must share the canonical asset registry database")
+                identity = _owner_sessions.verify(_owner_session, _connection=db)
+                if getattr(identity, "owner_id", None) != self.owner_id:
+                    raise PermissionError("Only the configured constitutional Owner may transition assets")
+                actor_id = identity.owner_id
             row = db.execute(
                 "SELECT lifecycle_state FROM institutional_assets WHERE asset_id=?",
                 (asset_id,),
