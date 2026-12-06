@@ -4,6 +4,7 @@ This service creates controlled proposals only. It never writes to the Whetzy re
 publishes curriculum, changes paywalls, merges code or deploys production releases.
 """
 from __future__ import annotations
+from contextlib import closing
 
 import hashlib
 import json
@@ -56,7 +57,7 @@ class WhetzyStewardship:
             raise ValueError("owner_id must be a non-empty string when configured")
         self.database, self.ledger, self.owner_id = str(database), ledger, owner_id
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("""CREATE TABLE IF NOT EXISTS whetzy_improvement_proposals(
                 proposal_id TEXT PRIMARY KEY, proposal_type TEXT NOT NULL, product_area TEXT NOT NULL,
                 title TEXT NOT NULL, problem TEXT NOT NULL, hypothesis TEXT NOT NULL,
