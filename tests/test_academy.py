@@ -121,14 +121,13 @@ class AcademyTests(unittest.TestCase):
     def test_owner_read_revocation_is_checked_inside_same_snapshot(self):
         original=self.academy._owner
         revoked=False
-        def revoke_after_out_of_transaction_check(token,*,_connection=None):
+        def revoke_at_transaction_check(token,*,_connection=None):
             nonlocal revoked
-            identity=original(token,_connection=_connection)
-            if _connection is None and not revoked:
+            if _connection is not None and not revoked:
                 revoked=True
                 self.owner.revoke(token)
-            return identity
-        self.academy._owner=revoke_after_out_of_transaction_check
+            return original(token,_connection=_connection)
+        self.academy._owner=revoke_at_transaction_check
         with self.assertRaises(AcademyDenied):
             self.academy.summary(owner_token=self.owner_token)
 
