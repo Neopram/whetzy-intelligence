@@ -1,5 +1,6 @@
 """W10.9 independent internal capital/model-risk review and FGT decision journal."""
 from __future__ import annotations
+from contextlib import closing
 
 import hashlib
 import re
