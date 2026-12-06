@@ -525,6 +525,9 @@ class EncryptedArtifactVault:
         grant_id="arg-"+secrets.token_hex(16)
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            identity=self.owner_sessions.verify(owner_token,_connection=db)
+            if getattr(identity,"owner_id",None)!=self.owner_id:
+                raise ArtifactAccessDenied("Constitutional Owner session required")
             row=db.execute("""SELECT department,data_class,allowed_agents_json,expires_at,enabled,encryption_state
                 FROM protected_artifacts WHERE digest=?""",(digest,)).fetchone()
             if (row is None or row[0]!=department or row[4]!=1 or row[5]!="ENCRYPTED"
@@ -576,6 +579,9 @@ class EncryptedArtifactVault:
         now=utc_now()
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            identity=self.owner_sessions.verify(owner_token,_connection=db)
+            if getattr(identity,"owner_id",None)!=self.owner_id:
+                raise ArtifactAccessDenied("Constitutional Owner session required")
             row=db.execute("SELECT digest,department FROM artifact_review_grants WHERE grant_id=?",
                 (grant_id,)).fetchone()
             if row is None:raise KeyError(grant_id)
