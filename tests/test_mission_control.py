@@ -983,7 +983,10 @@ class MissionControlHttpTests(unittest.TestCase):
             rights_and_functions="No rights; research only.",distribution_assumption="No distribution.",
             classification_hypothesis="UNKNOWN",legal_topics=["MICA"],review_scope="Internal completeness only.",
             source_evidence_sha256="e"*64,as_of_date="2026-11-25")
-        digest=self.token_readiness_reviews._artifact_digest("LEGAL_DOSSIER",dossier["dossier_id"])
+        with sqlite3.connect(self.database) as db:
+            db.execute("BEGIN")
+            digest=self.token_readiness_reviews._artifact_digest(
+                "LEGAL_DOSSIER",dossier["dossier_id"],db=db)
         payload={"artifact_type":"LEGAL_DOSSIER","artifact_id":dossier["dossier_id"],
             "artifact_sha256":digest,"decision":"COMPLETENESS_CONFIRMED",
             "rationale":"Required dossier fields are present.","review_scope":"Internal completeness only.",
