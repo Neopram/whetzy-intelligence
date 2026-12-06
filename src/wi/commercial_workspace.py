@@ -4,6 +4,7 @@ This is a projection over canonical registries. It creates no duplicate records 
 never starts pilots, contacts buyers, calls providers, spends, or moves money.
 """
 from __future__ import annotations
+from contextlib import closing
 
 import json
 import sqlite3
@@ -57,7 +58,7 @@ class CommercialOpportunityWorkspace:
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
             raise ValueError("limit must be between 1 and 200")
         as_of = datetime.now(timezone.utc).isoformat(timespec="seconds")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN")
             self._owner(owner_token, _connection=db)
             db.row_factory = sqlite3.Row
