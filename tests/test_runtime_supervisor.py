@@ -28,16 +28,32 @@ class RuntimeSupervisorTests(unittest.TestCase):
         self.temp=tempfile.TemporaryDirectory()
         self.database=Path(self.temp.name)/"wi.sqlite3"
         self.ledger=EventLedger(self.database)
+        self.owner_sessions=OwnerSessionAuthority(
+            b"runtime-supervisor-owner-session-secret-32bytes",
+            self.database,owner_id="owner",ttl_seconds=300)
+        self.owner_token=self.owner_sessions.issue()
         self.runtime=FakeRuntime()
         self.supervisor=RuntimeSupervisor(database=self.database,ledger=self.ledger,
             runtime=self.runtime,session_issuer=lambda agent:"token-"+agent,
-            agent_ids=["agent-a","agent-b","agent-c"],owner_id="owner")
-        self.owner={"actor_id":"owner","role":"OWNER"}
+            agent_ids=["agent-a","agent-b","agent-c"],owner_id="owner",
+            owner_sessions=self.owner_sessions)
     def tearDown(self):
         self.temp.cleanup()
 
+    def test_tick_requires_live_owner_session_before_persisting_or_executing(self):
+        with self.assertRaises(PermissionError):
+            self.supervisor.run_once(owner_session="forged-owner-token",
+                request_id="tick-no-owner-session",max_agents=1)
+        with sqlite3.connect(self.database) as db:
+            row=db.execute("SELECT 1 FROM runtime_supervisor_runs WHERE request_id='tick-no-owner-session'").fetchone()
+        self.assertIsNone(row)
+        self.assertEqual(self.runtime.calls,[])
+        with self.assertRaises(TypeError):
+            self.supervisor.run_once(owner_principal={"actor_id":"owner","role":"OWNER"},
+                request_id="tick-identity-only",max_agents=1)
+
     def test_one_tick_is_bounded_to_selected_agents_and_persists_summary(self):
-        result=self.supervisor.run_once(owner_principal=self.owner,request_id="tick-001",max_agents=2)
+        result=self.supervisor.run_once(owner_session=self.owner_token,request_id="tick-001",max_agents=2)
         self.assertEqual(result["status"],"COMPLETED")
         self.assertEqual(result["agents_considered"],2)
         self.assertEqual(result["tasks_claimed"],1)
@@ -45,19 +61,29 @@ class RuntimeSupervisorTests(unittest.TestCase):
         self.assertEqual(result["idle_agents"],1)
         self.assertEqual(len(self.runtime.calls),2)
         self.assertFalse(result["continuous_supervision"])
-        self.assertEqual(self.supervisor.recent_runs()[0]["status"],"COMPLETED")
+        self.assertEqual(self.supervisor.recent_runs(owner_session=self.owner_token)[0]["status"],"COMPLETED")
+
+    def test_owner_session_is_revalidated_inside_supervisor_write_transactions(self):
+        observed=[]
+        original=self.owner_sessions.verify
+        def verify(token,*,_connection=None):
+            observed.append(bool(_connection is not None and _connection.in_transaction))
+            return original(token,_connection=_connection)
+        self.owner_sessions.verify=verify
+        self.supervisor.run_once(owner_session=self.owner_token,
+            request_id="tick-owner-transaction-fence",max_agents=1)
+        self.assertGreaterEqual(len(observed),5)
+        self.assertTrue(all(observed))
 
     def test_recent_run_history_binds_owner_session_to_read_transaction(self):
-        self.supervisor.run_once(owner_principal=self.owner,request_id="tick-history-auth",max_agents=1)
-        authority = OwnerSessionAuthority(
-            b"runtime-supervisor-history-session-secret-32bytes",
-            self.database, owner_id="owner", ttl_seconds=300)
+        self.supervisor.run_once(owner_session=self.owner_token,request_id="tick-history-auth",max_agents=1)
+        authority = self.owner_sessions
         token = authority.issue()
-        rows = self.supervisor.recent_runs(owner_sessions=authority,owner_session=token)
+        rows = self.supervisor.recent_runs(owner_session=token)
         self.assertEqual(rows[0]["request_id"], "tick-history-auth")
         authority.revoke(token)
         with self.assertRaises(PermissionError):
-            self.supervisor.recent_runs(owner_sessions=authority,owner_session=token)
+            self.supervisor.recent_runs(owner_session=token)
 
 
     def test_recent_runs_closes_its_sqlite_connection(self):
@@ -70,14 +96,14 @@ class RuntimeSupervisorTests(unittest.TestCase):
             connections.append(connection)
             return connection
         with patch("wi.runtime_supervisor.sqlite3.connect",side_effect=tracked_connect):
-            self.supervisor.recent_runs()
+            self.supervisor.recent_runs(owner_session=self.owner_token)
         self.assertEqual(len(connections),1)
         with self.assertRaises(sqlite3.ProgrammingError):
             connections[0].execute("SELECT 1")
 
     def test_same_request_id_returns_persisted_result_without_reexecution(self):
-        first=self.supervisor.run_once(owner_principal=self.owner,request_id="tick-idempotent",max_agents=2)
-        second=self.supervisor.run_once(owner_principal=self.owner,request_id="tick-idempotent",max_agents=2)
+        first=self.supervisor.run_once(owner_session=self.owner_token,request_id="tick-idempotent",max_agents=2)
+        second=self.supervisor.run_once(owner_session=self.owner_token,request_id="tick-idempotent",max_agents=2)
         self.assertEqual(first,second)
         self.assertEqual(len(self.runtime.calls),2)
 
@@ -86,7 +112,7 @@ class RuntimeSupervisorTests(unittest.TestCase):
         with sqlite3.connect(self.database) as db:
             db.execute("INSERT INTO runtime_supervisor_runs VALUES (?,?,?,?,?)",
                 ("tick-interrupted","RUNNING",None,"2026-11-24T00:00:00Z",None))
-        result=self.supervisor.run_once(owner_principal=self.owner,request_id="tick-interrupted",max_agents=2)
+        result=self.supervisor.run_once(owner_session=self.owner_token,request_id="tick-interrupted",max_agents=2)
         self.assertEqual(result["status"],"IN_PROGRESS_OR_INTERRUPTED")
         self.assertFalse(result["automatic_replay"])
         self.assertEqual(self.runtime.calls,[])
@@ -94,9 +120,9 @@ class RuntimeSupervisorTests(unittest.TestCase):
     def test_partial_progress_survives_process_interruption_without_replay(self):
         self.runtime.crash_on="token-agent-b"
         with self.assertRaises(KeyboardInterrupt):
-            self.supervisor.run_once(owner_principal=self.owner,request_id="tick-partial",max_agents=3)
+            self.supervisor.run_once(owner_session=self.owner_token,request_id="tick-partial",max_agents=3)
         self.runtime.crash_on=None
-        result=self.supervisor.run_once(owner_principal=self.owner,request_id="tick-partial",max_agents=3)
+        result=self.supervisor.run_once(owner_session=self.owner_token,request_id="tick-partial",max_agents=3)
         self.assertEqual(result["status"],"IN_PROGRESS_OR_INTERRUPTED")
         self.assertEqual(result["agents_completed"],1)
         self.assertEqual(result["partial_results"][0]["task_id"],"task-a")
@@ -108,14 +134,14 @@ class RuntimeSupervisorTests(unittest.TestCase):
         with sqlite3.connect(self.database) as db:
             db.execute("INSERT INTO runtime_supervisor_runs VALUES (?,?,?,?,?)",
                 ("tick-reconcile","RUNNING",None,"2026-11-24T00:00:00Z",None))
-        result=self.supervisor.resolve_interrupted(owner_principal=self.owner,
+        result=self.supervisor.resolve_interrupted(owner_session=self.owner_token,
             request_id="tick-reconcile",decision="CLOSE_WITHOUT_REPLAY",
             evidence_refs=["artifact:sha256:"+("b"*64)])
         self.assertEqual(result["status"],"RECONCILED_NO_REPLAY")
         self.assertFalse(result["automatic_replay"])
         self.assertEqual(self.runtime.calls,[])
         with self.assertRaises(ValueError):
-            self.supervisor.resolve_interrupted(owner_principal=self.owner,
+            self.supervisor.resolve_interrupted(owner_session=self.owner_token,
                 request_id="tick-reconcile",decision="REQUEUE",evidence_refs=["evidence"])
 
     def _fail_atomic_event(self,event_type):
@@ -130,7 +156,7 @@ class RuntimeSupervisorTests(unittest.TestCase):
     def test_tick_creation_rolls_back_if_start_audit_append_fails(self):
         original=self._fail_atomic_event("runtime.supervisor.tick_started")
         with self.assertRaises(OSError):
-            self.supervisor.run_once(owner_principal=self.owner,request_id="tick-start-audit",max_agents=1)
+            self.supervisor.run_once(owner_session=self.owner_token,request_id="tick-start-audit",max_agents=1)
         import sqlite3
         with sqlite3.connect(self.database) as db:
             row=db.execute("SELECT 1 FROM runtime_supervisor_runs WHERE request_id='tick-start-audit'").fetchone()
@@ -140,14 +166,14 @@ class RuntimeSupervisorTests(unittest.TestCase):
     def test_completed_tick_rolls_back_to_interrupted_if_audit_append_fails(self):
         original=self._fail_atomic_event("runtime.supervisor.tick_completed")
         with self.assertRaises(OSError):
-            self.supervisor.run_once(owner_principal=self.owner,request_id="tick-audit-failure",max_agents=2)
+            self.supervisor.run_once(owner_session=self.owner_token,request_id="tick-audit-failure",max_agents=2)
         import sqlite3
         with sqlite3.connect(self.database) as db:
             row=db.execute("SELECT status,result_json FROM runtime_supervisor_runs WHERE request_id='tick-audit-failure'").fetchone()
         self.assertEqual(row[0],"RUNNING")
         self.assertEqual(len(__import__('json').loads(row[1])["results"]),2)
         self.ledger.append_in_transaction=original
-        retry=self.supervisor.run_once(owner_principal=self.owner,request_id="tick-audit-failure",max_agents=2)
+        retry=self.supervisor.run_once(owner_session=self.owner_token,request_id="tick-audit-failure",max_agents=2)
         self.assertEqual(retry["status"],"IN_PROGRESS_OR_INTERRUPTED")
         self.assertEqual(len(self.runtime.calls),2)
 
@@ -158,7 +184,7 @@ class RuntimeSupervisorTests(unittest.TestCase):
                 ("tick-reconcile-audit","RUNNING",None,"2026-11-24T00:00:00Z",None))
         original=self._fail_atomic_event("runtime.supervisor.tick_reconciled")
         with self.assertRaises(OSError):
-            self.supervisor.resolve_interrupted(owner_principal=self.owner,request_id="tick-reconcile-audit",
+            self.supervisor.resolve_interrupted(owner_session=self.owner_token,request_id="tick-reconcile-audit",
                 decision="CLOSE_WITHOUT_REPLAY",evidence_refs=["artifact:reviewed"])
         with sqlite3.connect(self.database) as db:
             status=db.execute("SELECT status FROM runtime_supervisor_runs WHERE request_id='tick-reconcile-audit'").fetchone()[0]
@@ -166,7 +192,7 @@ class RuntimeSupervisorTests(unittest.TestCase):
         self.ledger.append_in_transaction=original
     def test_per_agent_start_and_completion_are_audited_with_durable_progress(self):
         import sqlite3
-        result=self.supervisor.run_once(owner_principal=self.owner,request_id="tick-agent-events",max_agents=2)
+        result=self.supervisor.run_once(owner_session=self.owner_token,request_id="tick-agent-events",max_agents=2)
         self.assertEqual(result["status"],"COMPLETED")
         with sqlite3.connect(self.database) as db:
             events=[row[0] for row in db.execute(
@@ -184,7 +210,7 @@ class RuntimeSupervisorTests(unittest.TestCase):
         import sqlite3,json
         self.runtime.crash_on="token-agent-b"
         with self.assertRaises(KeyboardInterrupt):
-            self.supervisor.run_once(owner_principal=self.owner,request_id="tick-crash-inflight",max_agents=3)
+            self.supervisor.run_once(owner_session=self.owner_token,request_id="tick-crash-inflight",max_agents=3)
         with sqlite3.connect(self.database) as db:
             payload=json.loads(db.execute(
                 "SELECT result_json FROM runtime_supervisor_runs WHERE request_id='tick-crash-inflight'").fetchone()[0])
@@ -204,7 +230,7 @@ class RuntimeSupervisorTests(unittest.TestCase):
                 return None
         runtime=CancellingRuntime()
         self.supervisor.runtime=runtime
-        result=self.supervisor.run_once(owner_principal=self.owner,request_id="tick-cancel",max_agents=3,
+        result=self.supervisor.run_once(owner_session=self.owner_token,request_id="tick-cancel",max_agents=3,
             cancellation_event=cancellation)
         self.assertEqual(result["status"],"CANCELLED")
         self.assertEqual(runtime.calls,["token-agent-a"])
@@ -216,7 +242,7 @@ class RuntimeSupervisorTests(unittest.TestCase):
         import sqlite3,json
         original=self._fail_atomic_event("runtime.supervisor.agent_finished")
         with self.assertRaises(OSError):
-            self.supervisor.run_once(owner_principal=self.owner,request_id="tick-agent-audit",max_agents=1)
+            self.supervisor.run_once(owner_session=self.owner_token,request_id="tick-agent-audit",max_agents=1)
         with sqlite3.connect(self.database) as db:
             payload=json.loads(db.execute(
                 "SELECT result_json FROM runtime_supervisor_runs WHERE request_id='tick-agent-audit'").fetchone()[0])
@@ -231,12 +257,12 @@ class RuntimeSupervisorTests(unittest.TestCase):
         import sqlite3,json
         self.runtime.crash_on="token-agent-b"
         with self.assertRaises(KeyboardInterrupt):
-            self.supervisor.run_once(owner_principal=self.owner,request_id="tick-reconcile-uncertain",max_agents=3)
+            self.supervisor.run_once(owner_session=self.owner_token,request_id="tick-reconcile-uncertain",max_agents=3)
         with self.assertRaisesRegex(ValueError,"HOLD_FOR_MANUAL_REVIEW"):
-            self.supervisor.resolve_interrupted(owner_principal=self.owner,
+            self.supervisor.resolve_interrupted(owner_session=self.owner_token,
                 request_id="tick-reconcile-uncertain",decision="CLOSE_WITHOUT_REPLAY",
                 evidence_refs=["review:crash-window-reviewed"])
-        result=self.supervisor.resolve_interrupted(owner_principal=self.owner,
+        result=self.supervisor.resolve_interrupted(owner_session=self.owner_token,
             request_id="tick-reconcile-uncertain",decision="CLOSE_WITHOUT_REPLAY",
             evidence_refs=["review:crash-window-reviewed"],
             uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
@@ -257,7 +283,7 @@ class RuntimeSupervisorTests(unittest.TestCase):
                 ("tick-reconcile-idempotent","RUNNING",
                  json.dumps({"request_id":"tick-reconcile-idempotent","results":[],
                              "agent_in_flight":"agent-b"}),"2026-11-24T00:00:00Z",None))
-        kwargs=dict(owner_principal=self.owner,request_id="tick-reconcile-idempotent",
+        kwargs=dict(owner_session=self.owner_token,request_id="tick-reconcile-idempotent",
             decision="CLOSE_WITHOUT_REPLAY",evidence_refs=["review:manual-1"],
             uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
         first=self.supervisor.resolve_interrupted(**kwargs)
@@ -280,11 +306,11 @@ class RuntimeSupervisorTests(unittest.TestCase):
                  json.dumps({"request_id":"tick-reconcile-invalid","results":[],
                              "agent_in_flight":"agent-c"}),"2026-11-24T00:00:00Z",None))
         with self.assertRaisesRegex(ValueError,"only remain held"):
-            self.supervisor.resolve_interrupted(owner_principal=self.owner,
+            self.supervisor.resolve_interrupted(owner_session=self.owner_token,
                 request_id="tick-reconcile-invalid",decision="CLOSE_WITHOUT_REPLAY",
                 evidence_refs=["review:1"],uncertain_side_effects_disposition="CONFIRMED_NOT_EXECUTED")
         with self.assertRaisesRegex(ValueError,"Duplicate"):
-            self.supervisor.resolve_interrupted(owner_principal=self.owner,
+            self.supervisor.resolve_interrupted(owner_session=self.owner_token,
                 request_id="tick-reconcile-invalid",decision="CLOSE_WITHOUT_REPLAY",
                 evidence_refs=["review:1","review:1"],
                 uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
@@ -300,9 +326,9 @@ class RuntimeSupervisorTests(unittest.TestCase):
 
     def test_agent_batch_and_request_limits_are_enforced(self):
         with self.assertRaises(ValueError):
-            self.supervisor.run_once(owner_principal=self.owner,request_id="tick-too-many",max_agents=9)
+            self.supervisor.run_once(owner_session=self.owner_token,request_id="tick-too-many",max_agents=9)
         with self.assertRaises(ValueError):
-            self.supervisor.run_once(owner_principal=self.owner,request_id="bad id with spaces",max_agents=1)
+            self.supervisor.run_once(owner_session=self.owner_token,request_id="bad id with spaces",max_agents=1)
         self.assertEqual(self.runtime.calls,[])
 
 
@@ -317,7 +343,7 @@ class RuntimeSupervisorTests(unittest.TestCase):
         supervisor=RuntimeSupervisor(database=self.database,ledger=self.ledger,
             runtime=ShutdownRuntime(),session_issuer=lambda agent:"token-"+agent,
             agent_ids=["agent-a","agent-b"],owner_id="owner",shutdown_event=shutdown)
-        result=supervisor.run_once(owner_principal=self.owner,request_id="host-shutdown",max_agents=2)
+        result=supervisor.run_once(owner_session=self.owner_token,request_id="host-shutdown",max_agents=2)
         self.assertEqual(result["status"],"CANCELLED")
         self.assertEqual(result["agents_considered"],1)
         self.assertEqual(calls,["token-agent-a"])
@@ -330,7 +356,7 @@ class RuntimeSupervisorTests(unittest.TestCase):
             runtime=self.runtime,session_issuer=lambda agent:"token-"+agent,
             agent_ids=["agent-a","agent-b"],owner_id="owner",shutdown_event=shutdown)
         with self.assertRaisesRegex(RuntimeError,"shutdown_requested_before_tick_start"):
-            supervisor.run_once(owner_principal=self.owner,request_id="shutdown-before-start",max_agents=2)
+            supervisor.run_once(owner_session=self.owner_token,request_id="shutdown-before-start",max_agents=2)
         with __import__("sqlite3").connect(self.database) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM runtime_supervisor_runs").fetchone()[0],0)
         self.assertEqual(self.runtime.calls,[])
@@ -348,7 +374,7 @@ class RuntimeSupervisorTests(unittest.TestCase):
         def invoke():
             entered.set()
             try:
-                supervisor.run_once(owner_principal=self.owner,
+                supervisor.run_once(owner_session=self.owner_token,
                     request_id="shutdown-admission-race",max_agents=2)
             except Exception as exc:
                 errors.append(exc)
@@ -380,7 +406,7 @@ class RuntimeSupervisorTests(unittest.TestCase):
             runtime=self.runtime,session_issuer=lambda agent:"token-"+agent,
             agent_ids=["agent-a"],owner_id="owner",lifecycle=Lifecycle())
         with self.assertRaisesRegex(RuntimeError,"not accepting"):
-            supervisor.run_once(owner_principal=self.owner,request_id="tick-before-ready",max_agents=1)
+            supervisor.run_once(owner_session=self.owner_token,request_id="tick-before-ready",max_agents=1)
         self.assertEqual(self.runtime.calls,[])
 
     def test_shutdown_waits_for_inflight_supervisor_tick_and_keeps_lease_until_drain(self):
@@ -401,7 +427,7 @@ class RuntimeSupervisorTests(unittest.TestCase):
             shutdown_lock=lifecycle.shutdown_lock,lifecycle=lifecycle)
         errors=[]
         worker=threading.Thread(target=lambda: supervisor.run_once(
-            owner_principal=self.owner,request_id="tick-drain-test",max_agents=1))
+            owner_session=self.owner_token,request_id="tick-drain-test",max_agents=1))
         worker.start()
         self.assertTrue(entered.wait(1))
         first=lifecycle.shutdown(timeout_seconds=0)
