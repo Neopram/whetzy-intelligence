@@ -11,6 +11,7 @@ from wi.missions import MissionStore
 from wi.scheduler import TaskScheduler
 from wi.mission_plan_dispatcher import MissionPlanDispatcher
 from wi.training import KnowledgeRegistry
+from wi.runtime import AgentPrincipal, SessionAuthority
 
 
 class MissionPlanDispatcherTests(unittest.TestCase):
@@ -23,6 +24,11 @@ class MissionPlanDispatcherTests(unittest.TestCase):
         self.owner_token = self.owner_sessions.issue()
         self.missions = MissionStore(self.db, self.ledger, owner_id="owner")
         self.scheduler = TaskScheduler(self.db, self.ledger, self.missions, owner_id="owner")
+        self.agent_sessions = SessionAuthority(b"mission-plan-agent-session-secret-32bytes",
+            [AgentPrincipal("agent-a","runtime-v1",("whetzy",),("python","testing"))],
+            database=self.db)
+        self.agent_token = self.agent_sessions.issue("agent-a")
+        self.scheduler.runtime_sessions = self.agent_sessions
         self.knowledge_registry = KnowledgeRegistry(self.db, self.ledger)
         self.knowledge_registry.record_assessment(assessment_id="agent-a-python",
             learner_id="agent-a", skill_id="python", evaluator_id="reviewer",
@@ -145,9 +151,9 @@ class MissionPlanDispatcherTests(unittest.TestCase):
             department="whetzy", tasks=self.tasks, actor_id="owner")
         self.dispatcher.approve_and_dispatch(mission_id="mission-2",
             plan_digest=proposal["plan_digest"], approval_ref="approval-2", owner_sessions=self.owner_sessions, owner_session=self.owner_token)
-        first = self.scheduler.claim_next(agent_id="agent-a", runtime_version="runtime-v1")
+        first = self.scheduler.claim_next(agent_id="agent-a", runtime_version="runtime-v1", session_token=self.agent_token)
         self.assertEqual(first["task_id"], "task-a")
-        self.assertIsNone(self.scheduler.claim_next(agent_id="agent-a", runtime_version="runtime-v1"))
+        self.assertIsNone(self.scheduler.claim_next(agent_id="agent-a", runtime_version="runtime-v1", session_token=self.agent_token))
 
     def test_dispatch_rolls_back_mission_approval_and_all_tasks_on_audit_failure(self):
         proposal = self.dispatcher.propose(mission_id="mission-3", objective="Build feature",
