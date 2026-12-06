@@ -169,7 +169,7 @@ class RuntimeSupervisor:
             results.append(item)
             partial = {"request_id":request_id,"status":"RUNNING","agents_considered":len(results),
                 "results":results,"agent_in_flight":None,"continuous_supervision":False}
-            self._persist_progress(request_id=request_id,payload=partial,
+            self._persist_progress(owner_session=owner_session,request_id=request_id,payload=partial,
                 event_type="runtime.supervisor.agent_finished",
                 event_payload={"agent_id":agent_id,"status":item["status"],
                     "task_id":item["task_id"],"run_id":item["run_id"],
@@ -191,7 +191,7 @@ class RuntimeSupervisor:
                 (summary["status"],json.dumps(summary,sort_keys=True),utc_now(),request_id)).rowcount
             if changed != 1:
                 raise RuntimeError("Supervisor tick state changed unexpectedly")
-            self.ledger.append_in_transaction(db,actor_id=self.owner_id,actor_version="owner-session",
+            self.ledger.append_in_transaction(db,actor_id=owner_actor,actor_version="owner-session",
                 domain="operations",event_type="runtime.supervisor.tick_cancelled" if cancelled
                     else "runtime.supervisor.tick_completed",
                 aggregate_id=request_id,correlation_id=request_id,
@@ -256,7 +256,7 @@ class RuntimeSupervisor:
                 (json.dumps(payload, sort_keys=True), utc_now(), request_id)).rowcount
             if changed != 1:
                 raise ValueError("Supervisor tick changed during reconciliation")
-            self.ledger.append_in_transaction(db,actor_id=self.owner_id,actor_version="owner-session",
+            self.ledger.append_in_transaction(db,actor_id=owner_actor,actor_version="owner-session",
                 domain="operations",event_type="runtime.supervisor.tick_reconciled",
                 aggregate_id=request_id,correlation_id=request_id,
                 payload={"decision":decision,"evidence_refs":evidence_refs,
