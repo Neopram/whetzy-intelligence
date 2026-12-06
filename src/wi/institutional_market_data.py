@@ -106,7 +106,6 @@ class InstitutionalMarketDataCatalog:
         pid = "aqil-provider-" + uuid.uuid4().hex
         now = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
         with closing(self._authorized_connection(write=True)) as db, db:
-            db.execute("BEGIN IMMEDIATE")
             self._owner(owner_session, _connection=db)
             db.execute("INSERT INTO aqil_data_providers VALUES(?,?,?,?,?,?,?,'OWNER_RECORDED_UNVERIFIED',0,?)",
                 (pid, name, host, license_name, territory_name, json.dumps(sorted(permitted_uses)), evidence, now))
@@ -125,8 +124,7 @@ class InstitutionalMarketDataCatalog:
         iid = "aqil-instrument-" + uuid.uuid4().hex
         now = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
         evidence = hashlib.sha256("|".join((asset, sym, venue_name, curr, id_type, id_value)).encode()).hexdigest()
-        with sqlite3.connect(self.database, timeout=10) as db:
-            db.execute("BEGIN IMMEDIATE")
+        with closing(self._authorized_connection(write=True)) as db, db:
             self._owner(owner_session, _connection=db)
             db.execute("INSERT INTO aqil_instruments VALUES(?,?,?,?,?,?,?,?)", (iid, asset, sym, venue_name, curr, id_type, id_value, now))
             self._event(db, "INSTRUMENT_IDENTITY_RECORDED", iid, evidence, now)
@@ -149,8 +147,7 @@ class InstitutionalMarketDataCatalog:
             raise InstitutionalMarketDataError("retention_days must be between 1 and 3650")
         did = "aqil-dataset-" + uuid.uuid4().hex
         now = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-        with sqlite3.connect(self.database) as db:
-            db.execute("BEGIN IMMEDIATE")
+        with closing(self._authorized_connection(write=True)) as db, db:
             self._owner(owner_session, _connection=db)
             if db.execute("SELECT 1 FROM aqil_data_providers WHERE provider_id=?", (provider_id,)).fetchone() is None:
                 raise InstitutionalMarketDataError("Provider must already exist in the catalog")
