@@ -1117,6 +1117,34 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(revoked.exception.code, 401)
         self.assertEqual(self.model_evidence_archive.list_evidence(owner_id="owner"), [])
 
+        self.server.verify_principal = original_verify
+        read_token = self.server.owner_sessions.issue()
+        import base64
+        raw = b'{"data":[]}'
+        digest = hashlib.sha256(raw).hexdigest()
+        recorded = self.model_evidence_archive.record_probe(owner_id="owner",
+            probe_name="openrouter_public_catalog", result={
+                "source": "https://openrouter.ai/api/v1/models",
+                "observed_at": "2026-11-25T00:00:00+00:00",
+                "snapshot_sha256": digest,
+                "snapshot_content_b64": base64.b64encode(raw).decode("ascii"),
+            })
+        read_calls = {"count": 0}
+        def revoke_before_detail_read(token):
+            principal = original_verify(token)
+            read_calls["count"] += 1
+            if read_calls["count"] == 2:
+                self.server.owner_sessions.revoke(token)
+            return principal
+        self.server.verify_principal = revoke_before_detail_read
+        with self.assertRaises(HTTPError) as revoked_read:
+            self.request("/api/owner/models/evidence/" + recorded["evidence_id"],
+                headers={"Authorization": "Bearer " + read_token})
+        self.assertEqual(revoked_read.exception.code, 401)
+        with sqlite3.connect(self.database) as db:
+            reads = db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='model.probe_snapshot_read'").fetchone()[0]
+        self.assertEqual(reads, 0)
+
     def test_owner_resource_budget_summary_http_is_authenticated_and_aggregated(self):
         self.resource_budgets.set_limit(owner_id='owner',dimension='tool',
             scope_id='web-search',period='2026-11-25',max_units=20)
