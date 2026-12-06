@@ -8,6 +8,7 @@ import base64,hashlib,json,sqlite3,zlib,uuid,os
 from datetime import datetime,timezone
 from pathlib import Path
 from typing import Any
+from contextlib import closing
 
 
 class FinancialRecoveryError(ValueError): pass
@@ -29,7 +30,7 @@ class FinancialRecoveryControlPlane:
         self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions
         self.vault=artifact_vault;self.principals=list(principals);self.owner_id=owner_id
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS financial_backup_records(
                 backup_id TEXT PRIMARY KEY,artifact_ref TEXT NOT NULL UNIQUE,database_sha256 TEXT NOT NULL,
@@ -44,7 +45,7 @@ class FinancialRecoveryControlPlane:
         identity=self.owner_sessions.verify(token,_connection=_connection)
         if getattr(identity,"owner_id",None)!=self.owner_id: raise PermissionError("FGT Owner authorization required")
     def snapshot(self,*,owner_session):
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN")
             self._owner(owner_session,_connection=db)
             db.row_factory=sqlite3.Row
@@ -88,7 +89,7 @@ class FinancialRecoveryControlPlane:
         if not isinstance(evidence_ref,str) or not evidence_ref.strip() or len(evidence_ref)>256:
             raise FinancialRecoveryError("Backup evidence reference is required and bounded")
         if not self.vault.protection_ready:
-            with sqlite3.connect(self.database,timeout=10) as db:
+            with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
                 db.execute("BEGIN IMMEDIATE")
                 self._owner(owner_session,_connection=db)
             return {"status":"DISABLED_NO_APPROVED_ENCRYPTION_PROVIDER","backup_created":False,
@@ -98,7 +99,7 @@ class FinancialRecoveryControlPlane:
         # Phase 1: authenticate and serialize the canonical DB under one reserved
         # transaction. Release it before vault.put(), which writes to this same DB
         # through its own connection and therefore must not run under our DB lock.
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("PRAGMA busy_timeout=10000")
             db.execute("BEGIN IMMEDIATE")
             self._owner(owner_session,_connection=db)
@@ -121,7 +122,7 @@ class FinancialRecoveryControlPlane:
         if not isinstance(artifact,dict) or not isinstance(artifact.get("artifact_ref"),str) or not isinstance(artifact.get("artifact_hash"),str):
             raise FinancialRecoveryError("Encrypted artifact vault returned an invalid artifact receipt")
         # Phase 3: revalidate the session and atomically record the receipt/event.
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("PRAGMA busy_timeout=10000")
             db.execute("BEGIN IMMEDIATE")
             self._owner(owner_session,_connection=db)
@@ -155,7 +156,7 @@ class FinancialRecoveryControlPlane:
             "encryption_state":"ENCRYPTED","status":"ENCRYPTED_BACKUP_RECORDED",
             "manifest_available":manifest_available,"live_restore":"DISABLED"}
     def preview_restore(self,*,owner_session,artifact_ref):
-        with sqlite3.connect(self.database,timeout=10) as authorization_db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as authorization_db, authorization_db:
             authorization_db.execute("BEGIN")
             self._owner(owner_session,_connection=authorization_db)
             if not self.vault.protection_ready:
@@ -201,7 +202,7 @@ class FinancialRecoveryControlPlane:
                 "live_restore":"DISABLED","restore_execution":"NOT_PERFORMED",
                 "manual_restore_runbook_required":True}
     def retention_preview(self,*,owner_session,limit=500):
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN")
             self._owner(owner_session,_connection=db)
             return self.vault.retention_preview(owner_id=self.owner_id,limit=limit)
