@@ -67,8 +67,8 @@ class FinancialRecoveryControlPlane:
                     SUM(CASE WHEN revoked_at IS NOT NULL THEN 1 ELSE 0 END) AS revoked
                     FROM runtime_sessions GROUP BY agent_id ORDER BY agent_id""",(now,)).fetchall()]
             backups=[dict(x) for x in db.execute("SELECT backup_id,artifact_ref,database_sha256,artifact_sha256,compressed_bytes,created_at,status FROM financial_backup_records ORDER BY created_at DESC LIMIT 100").fetchall()]
-        try: retention=self.vault.retention_preview(owner_id=self.owner_id,limit=500)
-        except Exception: retention={"read_only":True,"preview_state":"UNAVAILABLE"}
+            try: retention=self.vault.retention_preview(owner_id=self.owner_id,limit=500)
+            except Exception: retention={"read_only":True,"preview_state":"UNAVAILABLE"}
         return {"database_integrity":{"integrity_check":integrity,"foreign_key_errors":fk_errors,
                 "ok":integrity=="ok" and fk_errors==0,"schema_version":schema_version},
             "encrypted_backup":{"provider_ready":bool(self.vault.protection_ready),
