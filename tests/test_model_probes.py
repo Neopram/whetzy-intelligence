@@ -210,6 +210,57 @@ class ModelProbeTests(unittest.TestCase):
                 archive.list_evidence(owner_id="FGT",
                     owner_sessions=other_authority, owner_session=other_token)
 
+    def test_all_six_archive_operations_reject_revoked_owner_sessions(self):
+        with tempfile.TemporaryDirectory() as temp:
+            database = Path(temp) / "wi.sqlite3"
+            archive = ModelEvidenceArchive(database, EventLedger(database), owner_id="FGT",
+                encryption_provider=TestCipher())
+            probe_raw = b'{"data":[]}'
+            probe_digest = hashlib.sha256(probe_raw).hexdigest()
+            probe = {
+                "source": OpenRouterPublicCatalogProbe.ENDPOINT,
+                "observed_at": "2026-11-25T00:00:00+00:00",
+                "snapshot_sha256": probe_digest,
+                "snapshot_content_b64": base64.b64encode(probe_raw).decode("ascii"),
+            }
+            probe_record = archive.record_probe(owner_id="FGT",
+                probe_name="openrouter_public_catalog", result=probe)
+            policy_raw = b"terms"
+            policy_digest = hashlib.sha256(policy_raw).hexdigest()
+            policy = {
+                "owner_id": "FGT", "evidence_type": "terms",
+                "source_ref": "https://provider.example/terms",
+                "observed_at": "2026-11-25T00:00:00+00:00",
+                "snapshot_content_b64": base64.b64encode(policy_raw).decode("ascii"),
+                "metadata": {"redacted": True},
+            }
+            policy_record = archive.record_policy_evidence(**policy)
+            authority = OwnerSessionAuthority(
+                b"model-evidence-all-operations-secret-32bytes",
+                database, owner_id="FGT", ttl_seconds=300)
+            token = authority.issue()
+            authority.revoke(token)
+            operations = [
+                lambda: archive.record_probe(owner_id="FGT",
+                    probe_name="openrouter_public_catalog", result=probe,
+                    owner_sessions=authority, owner_session=token),
+                lambda: archive.list_evidence(owner_id="FGT",
+                    owner_sessions=authority, owner_session=token),
+                lambda: archive.get_snapshot(owner_id="FGT",
+                    evidence_id=probe_record["evidence_id"],
+                    owner_sessions=authority, owner_session=token),
+                lambda: archive.record_policy_evidence(**policy,
+                    owner_sessions=authority, owner_session=token),
+                lambda: archive.list_policy_evidence(owner_id="FGT",
+                    owner_sessions=authority, owner_session=token),
+                lambda: archive.get_policy_evidence(owner_id="FGT",
+                    evidence_id=policy_record["evidence_id"],
+                    owner_sessions=authority, owner_session=token),
+            ]
+            for operation in operations:
+                with self.assertRaises(PermissionError):
+                    operation()
+
     def test_probe_archive_metadata_is_allowlisted_and_bounded(self):
         with tempfile.TemporaryDirectory() as temp:
             database = Path(temp) / "wi.sqlite3"
