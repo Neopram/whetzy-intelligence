@@ -221,7 +221,8 @@ class FounderPortfolioSnapshotRegistry:
             if row is None:
                 raise FounderPortfolioIntakeError("Founder portfolio snapshot is unavailable")
             # Keep the authorization snapshot open through the encrypted artifact read.
-            payload = self.vault.get_owner(row[0], owner_id=self.OWNER_ID, _connection=db)
+            payload = self.vault.get_owner(row[0], owner_id=self.OWNER_ID, owner_token=owner_session,
+                owner_sessions=self.owner_sessions, _connection=db)
             if payload.get("format") != "WI_FOUNDER_PORTFOLIO_SNAPSHOT_V1":
                 raise FounderPortfolioIntakeError("Snapshot artifact format is invalid")
             source_json = _canonical(payload.get("source_payload"))
