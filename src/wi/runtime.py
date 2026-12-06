@@ -403,7 +403,8 @@ class AgentRuntime:
         _,principal=self.sessions.verify(session_token)
         if getattr(self.artifacts,"protection_ready",True) is False:
             raise RuntimeDenied("Protected artifact storage is unavailable; refusing provider execution")
-        task=self.scheduler.claim_next(agent_id=principal.agent_id,runtime_version=principal.runtime_version)
+        task=self.scheduler.claim_next(agent_id=principal.agent_id,runtime_version=principal.runtime_version,
+            session_token=session_token)
         if task is None:return None
         security_denial_event = None
         # Once the provider adapter is invoked, a transport exception may mean
