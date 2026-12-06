@@ -341,8 +341,8 @@ def inventory(root: Path) -> dict[str, Any]:
     ) and any(isinstance(node, ast.Compare) for node in ast.walk(aqil_authority_resolver)))
     aqil_connector_controls = {
         "attached_operational_database": "ATTACH DATABASE ? AS wi_operating_auth" in aqil_connector_text,
-        "authority_shadow_guard": "type IN ('table','view')" in aqil_connector_text,
-        "attached_authority_schema_validation": "wi_operating_auth.sqlite_master" in aqil_connector_text,
+        "authority_shadow_guard": any("type IN ('table','view')" in value for value in aqil_connector_text),
+        "attached_authority_schema_validation": any("wi_operating_auth.sqlite_master" in value for value in aqil_connector_text),
         "write_and_read_transaction_modes": "BEGIN IMMEDIATE" in aqil_connector_text and "BEGIN" in aqil_connector_text,
     }
     findings.append({
