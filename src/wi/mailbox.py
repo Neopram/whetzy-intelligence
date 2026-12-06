@@ -304,8 +304,9 @@ class AgentMailbox:
         db.execute("INSERT INTO agent_mailbox_rate_events VALUES (?,?,?)",
                    (str(uuid.uuid4()), sender_id, _iso(now)))
 
-    def _principal(self, token: str):
-        _, principal = self.sessions.verify(token)
+    def _principal(self, token: str, *, _connection: sqlite3.Connection | None = None):
+        # Authorization must share the caller's transaction with protected data access.
+        _, principal = self.sessions.verify(token, _connection=_connection)
         return principal
 
     @staticmethod
@@ -370,6 +371,7 @@ class AgentMailbox:
         message_id = str(uuid.uuid4())
         with self._connection() as db:
             db.execute("BEGIN IMMEDIATE")
+            sender = self._principal(sender_token, _connection=db)
             if task_id is not None:
                 # Revalidate under the same write transaction as message insertion;
                 # a task cannot close or change scope between validation and enqueue.
@@ -446,6 +448,7 @@ class AgentMailbox:
         lease_until = _iso(now + timedelta(seconds=lease_seconds))
         with self._connection() as db:
             db.execute("BEGIN IMMEDIATE")
+            recipient = self._principal(recipient_token, _connection=db)
             expired_rows = db.execute(
                 """SELECT message_id FROM agent_messages
                    WHERE recipient_id=? AND status IN ('QUEUED','CLAIMED') AND expires_at<=?""",
@@ -493,6 +496,7 @@ class AgentMailbox:
         now = _utc_now()
         with self._connection() as db:
             db.execute("BEGIN IMMEDIATE")
+            recipient = self._principal(recipient_token, _connection=db)
             row = db.execute("""SELECT sender_id,recipient_id,status,claim_count,claim_generation,expires_at,lease_until,payload_sha256
                 FROM agent_messages WHERE message_id=?""", (message_id,)).fetchone()
             if row is None or row["recipient_id"] != recipient.agent_id:
@@ -564,6 +568,8 @@ class AgentMailbox:
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
             raise MailboxError("Dead-letter limit must be between 1 and 500")
         with self._connection() as db:
+            db.execute("BEGIN")
+            recipient = self._principal(recipient_token, _connection=db)
             rows = db.execute("""SELECT message_id,sender_id,recipient_id,reason_code,
                 delivery_attempts,payload_sha256,dead_lettered_at
                 FROM agent_message_dead_letters
@@ -589,6 +595,7 @@ class AgentMailbox:
         now_text = _iso(_utc_now())
         with self._connection() as db:
             db.execute("BEGIN IMMEDIATE")
+            recipient = self._principal(recipient_token, _connection=db)
             row = db.execute("""SELECT recipient_id,status,claim_generation,expires_at,lease_until
                 FROM agent_messages WHERE message_id=?""", (message_id,)).fetchone()
             if row is None or row["recipient_id"] != recipient.agent_id:
@@ -617,6 +624,7 @@ class AgentMailbox:
             raise MailboxError("A valid claim generation is required")
         with self._connection() as db:
             db.execute("BEGIN IMMEDIATE")
+            recipient = self._principal(recipient_token, _connection=db)
             row = db.execute(
                 "SELECT recipient_id,status,expires_at,lease_until,claim_count,claim_generation FROM agent_messages WHERE message_id=?",
                 (message_id,),
@@ -646,6 +654,7 @@ class AgentMailbox:
             raise MailboxError("A valid claim generation is required")
         with self._connection() as db:
             db.execute("BEGIN IMMEDIATE")
+            recipient = self._principal(recipient_token, _connection=db)
             original = db.execute(
                 "SELECT * FROM agent_messages WHERE message_id=?",
                 (message_id,),
@@ -730,6 +739,8 @@ class AgentMailbox:
             raise MailboxError("Inbox limit must be between 1 and 100")
         now = _iso(_utc_now())
         with self._connection() as db:
+            db.execute("BEGIN")
+            recipient = self._principal(recipient_token, _connection=db)
             rows = db.execute(
                 """SELECT message_id,sender_id,recipient_id,subject,body,correlation_id,
                    status,created_at,expires_at,lease_until,claim_count,response_to
@@ -746,6 +757,8 @@ class AgentMailbox:
             raise MailboxError("Outbox limit must be between 1 and 100")
         now = _iso(_utc_now())
         with self._connection() as db:
+            db.execute("BEGIN")
+            sender = self._principal(sender_token, _connection=db)
             rows = db.execute("""SELECT message_id FROM agent_messages
                 WHERE sender_id=? AND status!='EXPIRED' AND expires_at>?
                 ORDER BY created_at DESC LIMIT ?""", (sender.agent_id, now, limit)).fetchall()
