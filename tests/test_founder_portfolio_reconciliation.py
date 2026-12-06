@@ -8,8 +8,19 @@ from wi.founder_portfolio_snapshots import FounderPortfolioSnapshotRegistry
 from wi.ledger import EventLedger
 
 class OwnerSessions:
-    def verify(self, token):
-        if token != "owner": raise PermissionError("invalid owner")
+    def __init__(self, database):
+        self.database=str(Path(database).resolve())
+        import sqlite3
+        with sqlite3.connect(self.database) as db:
+            db.executescript("""
+                CREATE TABLE owner_session_key_states(owner_id TEXT PRIMARY KEY, fingerprint TEXT, rotated_at TEXT);
+                INSERT INTO owner_session_key_states VALUES('FGT','test-fingerprint','now');
+                CREATE TABLE owner_sessions(nonce TEXT PRIMARY KEY, owner_id TEXT, issued_at INTEGER,
+                    expires_at INTEGER, created_at TEXT, revoked_at TEXT);
+            """)
+    def verify(self, token, *, _connection=None):
+        if token!="owner":raise PermissionError("invalid owner")
+        if _connection is None or not _connection.in_transaction:raise RuntimeError("transaction-bound verification required")
         return SimpleNamespace(owner_id="FGT")
 
 class Cipher:
@@ -22,11 +33,11 @@ class FounderPortfolioReconciliationTests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory();self.root=Path(self.temp.name)
         self.personal_db=self.root/"personal"/"personal.sqlite3";self.operational_db=self.root/"wi.sqlite3"
-        ledger=EventLedger(self.personal_db)
+        self.owner_sessions=OwnerSessions(self.operational_db)\n        ledger=EventLedger(self.personal_db)
         self.vault=EncryptedArtifactVault(self.personal_db,self.root/"personal"/"artifacts",
             ledger,owner_id="FGT",encryption_provider=Cipher())
         self.snapshots=FounderPortfolioSnapshotRegistry(self.personal_db,
-            operational_database=self.operational_db,owner_sessions=OwnerSessions(),artifact_vault=self.vault)
+            operational_database=self.operational_db,owner_sessions=self.owner_sessions,artifact_vault=self.vault)
         self.snapshot=self.snapshots.create_snapshot(owner_session="owner",
             source_payload={"positions":[{"symbol":"ABC","quantity":"2","market_value":"120.00"}]},
             source_as_of="2026-11-24T10:00:00Z",currency="EUR",account_pseudonym="alias")
