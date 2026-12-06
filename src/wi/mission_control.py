@@ -281,17 +281,24 @@ def project_executive_telemetry(value):
             return result
         return {}
 
+    expected_sources = {
+        "ledger": "EventLedger.verify_chain+ledger_events",
+        "missions": "SQLite.missions",
+        "runtime": "RuntimeHostLifecycle.status",
+        "workers": "WorkerSupervisor.status",
+        "scheduler": "ScheduleRegistry.metrics",
+        "resource_budgets": "ResourceBudgetLedger.summary",
+        "provider_adapters": "runtime_host.provider_execution_ready+model_adapters",
+        "security_findings": "security_findings_registry",
+        "business_finance": "business_finance_registry",
+    }
     sources = {}
-    allowed_sources = {"ledger", "missions", "runtime", "workers", "scheduler",
-                       "resource_budgets", "provider_adapters", "security_findings", "business_finance"}
-    for name, source in list(value["sources"].items())[:len(allowed_sources)]:
-        if name not in allowed_sources or not isinstance(source, dict):
+    for name, expected_source in expected_sources.items():
+        source = value["sources"].get(name)
+        if not isinstance(source, dict) or source.get("source") != expected_source:
             continue
-        projected = {}
-        source_name = text_value(source.get("source"), 128)
+        projected = {"source": expected_source}
         status = source.get("status")
-        if source_name is not None:
-            projected["source"] = source_name
         if status in {"VERIFIED", "UNAVAILABLE", "MISSING", "STALE", "ERROR"}:
             projected["status"] = status
         for key in ("observed_at", "expires_at"):
@@ -307,9 +314,13 @@ def project_executive_telemetry(value):
         projected["value"] = project_value(name, source.get("value"))
         sources[name] = projected
 
+    observed_at = text_value(value.get("observed_at"), 64)
+    freshness_seconds = integer_value(value.get("freshness_seconds"))
+    if observed_at is None or freshness_seconds is None or freshness_seconds > 86400:
+        raise ValueError("Executive telemetry envelope freshness is invalid")
     return {"principal_id": "JARVIS", "owner_id": "FGT",
-            "observed_at": text_value(value.get("observed_at"), 64) or "",
-            "freshness_seconds": 60, "read_only": True,
+            "observed_at": observed_at,
+            "freshness_seconds": freshness_seconds, "read_only": True,
             "polling_performed": False, "external_calls_performed": False,
             "sources": sources}
 
