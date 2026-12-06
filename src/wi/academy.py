@@ -270,7 +270,8 @@ class AcademyService:
 
     def _verify_evidence(self,*,learner_id:str,assessor_id:str,department:str,
                          evidence_refs:list[str],minimum_samples:int,
-                         review_case_id:str|None=None)->list[dict[str,Any]]:
+                         review_case_id:str|None=None,assessor_token:str|None=None,
+                         owner_token:str|None=None)->list[dict[str,Any]]:
         if isinstance(minimum_samples,bool) or not isinstance(minimum_samples,int) or minimum_samples<1:
             raise AcademyEvidenceDenied("Minimum evidence sample count must be positive")
         if not isinstance(evidence_refs,list) or len(evidence_refs)>200:
@@ -327,7 +328,8 @@ class AcademyService:
                     raise AcademyEvidenceDenied("An Owner-authorized, review-case-bound artifact grant is required")
                 try:
                     value=get_for_review(artifact_ref=run[3],assessor_id=assessor_id,
-                        department=department,learner_id=learner_id,review_case_id=review_case_id)
+                        department=department,learner_id=learner_id,review_case_id=review_case_id,
+                        assessor_token=assessor_token,owner_token=owner_token)
                 except PermissionError as exc:
                     raise AcademyEvidenceDenied("Assessor has no active grant for this exact review case") from exc
             if hashlib.sha256(canonical_json(value).encode()).hexdigest()!=artifact_hash:
@@ -360,7 +362,7 @@ class AcademyService:
         score=round(sum(normalized.values())/len(required_dimensions),4)
         verified=self._verify_evidence(learner_id=learner_id,assessor_id=assessor.agent_id,
             department=course["department"],evidence_refs=evidence_refs,minimum_samples=course["minimum_sample_size"],
-            review_case_id=assessment_id)
+            review_case_id=assessment_id,assessor_token=assessor_token)
         sample_size=len(verified)
         state="PASSED" if score>=course["minimum_score"] else "FAILED";now=utc_now()
         with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
@@ -417,7 +419,7 @@ class AcademyService:
         evidence_refs=json.loads(evidence_json)
         verified=self._verify_evidence(learner_id=agent_id,assessor_id=assessor_id,
             department=course["department"],evidence_refs=evidence_refs,
-            minimum_samples=course["minimum_sample_size"],review_case_id=assessment_id)
+            minimum_samples=course["minimum_sample_size"],review_case_id=assessment_id,owner_token=owner_token)
         if len(verified)<sample_size:raise AcademyEvidenceDenied("Assessment evidence is no longer fully verifiable")
         now=datetime.now(timezone.utc);expires=(now+timedelta(days=course["validity_days"])).isoformat()
         with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
@@ -613,7 +615,7 @@ class AcademyService:
             raise ValueError("Promotion rationale is required and bounded")
         verified=self._verify_evidence(learner_id=agent.agent_id,assessor_id=agent.agent_id,
             department=department,evidence_refs=evidence_refs,minimum_samples=1,
-            review_case_id=proposal_id)
+            review_case_id=proposal_id,assessor_token=agent_token)
         now=utc_now()
         with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
@@ -700,7 +702,7 @@ class AcademyService:
         self.runtime_sessions.get_principal(candidate_agent_id)
         verified=self._verify_evidence(learner_id=candidate_agent_id,assessor_id=assessor.agent_id,
             department=role["department"],evidence_refs=evidence_refs,minimum_samples=1,
-            review_case_id=f"succession:{role_id}:{candidate_agent_id}")
+            review_case_id=f"succession:{role_id}:{candidate_agent_id}",assessor_token=assessor_token)
         sample_size=len(verified)
         with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
@@ -750,7 +752,7 @@ class AcademyService:
         if department not in assessor.departments:raise AcademyDenied("Assessor is outside merit department")
         verified=self._verify_evidence(learner_id=agent_id,assessor_id=assessor.agent_id,
             department=department,evidence_refs=evidence_refs,minimum_samples=1,
-            review_case_id=review_case_id)
+            review_case_id=review_case_id,assessor_token=assessor_token)
         sample_size=len(verified)
         with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
