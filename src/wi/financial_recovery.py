@@ -141,11 +141,15 @@ class FinancialRecoveryControlPlane:
                 "created_at":now,"encryption_state":"ENCRYPTED","format":"WI_SQLITE_BACKUP_V1"}
             target=root/(artifact["artifact_hash"]+".json")
             temporary=root/(artifact["artifact_hash"]+"."+uuid.uuid4().hex+".tmp")
-            temporary.write_text(json.dumps(manifest,sort_keys=True),encoding="utf-8")
-            try: os.chmod(temporary,0o600)
-            except OSError: pass
-            os.replace(temporary,target)
-            manifest_available=True
+            try:
+                temporary.write_text(json.dumps(manifest,sort_keys=True),encoding="utf-8")
+                try: os.chmod(temporary,0o600)
+                except OSError: pass
+                os.replace(temporary,target)
+                manifest_available=True
+            except OSError:
+                try: temporary.unlink(missing_ok=True)
+                except OSError: pass
         return {"backup_id":backup_id,"artifact_ref":artifact["artifact_ref"],
             "database_sha256":db_digest,"artifact_sha256":artifact["artifact_hash"],
             "encryption_state":"ENCRYPTED","status":"ENCRYPTED_BACKUP_RECORDED",
