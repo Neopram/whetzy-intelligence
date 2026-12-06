@@ -167,6 +167,35 @@ class AcademyTests(unittest.TestCase):
         self.assertEqual(count,0)
         self.assertEqual(ledger,0)
 
+
+    def test_assessor_session_revoked_before_assessment_commit_is_denied(self):
+        self.academy.enroll(agent_token=self.learner,enrollment_id="assessor-revoke-enroll",
+            curriculum_id="WI-FOUNDATIONS",version=1)
+        refs=self.evidence(prefix="assessor-revoke")
+        original=self.academy._agent
+        revoked=False
+        def revoke_after_preflight(token,*,_connection=None):
+            nonlocal revoked
+            identity=original(token,_connection=_connection)
+            if _connection is None and not revoked:
+                revoked=True
+                self.sessions.revoke_session(token)
+            return identity
+        self.academy._agent=revoke_after_preflight
+        with self.assertRaises(AcademyDenied):
+            self.academy.record_assessment(assessor_token=self.assessor,
+                assessment_id="assessor-revoke-assessment",enrollment_id="assessor-revoke-enroll",
+                skill_id="evidence-synthesis",
+                rubric_scores={d:.92 for d in ("accuracy","provenance","reasoning","policy","handoff")},
+                evidence_refs=refs)
+        with sqlite3.connect(self.db) as db:
+            assessments=db.execute("SELECT COUNT(*) FROM academy_assessment_attempts WHERE assessment_id=?",
+                ("assessor-revoke-assessment",)).fetchone()[0]
+            events=db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='academy.assessment.recorded' AND aggregate_id=?",
+                ("assessor-revoke-assessment",)).fetchone()[0]
+        self.assertEqual(assessments,0)
+        self.assertEqual(events,0)
+
     def test_curriculum_manifest_cannot_rewrite_an_existing_version(self):
         manifest=json.loads(self.academy.curriculum_path.read_text(encoding="utf-8"))
         manifest["curricula"][0]["title"]="Tampered same-version curriculum"
