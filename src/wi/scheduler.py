@@ -207,13 +207,8 @@ class TaskScheduler:
         lease_token = secrets.token_urlsafe(32)
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
-            if self.runtime_sessions is None or not isinstance(session_token, str) or not session_token:
-                raise PermissionError("A live authenticated Agent session is required before claiming a task")
-            if Path(getattr(self.runtime_sessions, "database", "")).resolve() != Path(self.database).resolve():
-                raise PermissionError("RuntimeSessionAuthority must use the scheduler's canonical database")
-            _, principal = self.runtime_sessions.verify(session_token, _connection=db)
-            if principal.agent_id != agent_id or principal.runtime_version != runtime_version:
-                raise PermissionError("Task claim session does not match the requested Agent identity")
+            principal = self._verify_agent_session_in_transaction(
+                db, session_token=session_token, agent_id=agent_id, runtime_version=runtime_version)
             candidates = db.execute("""SELECT task_id, mission_id, department, attempt_count, depends_on_json
                 FROM task_queue WHERE status='QUEUED' AND assigned_agent_id=?
                 AND (next_attempt_at IS NULL OR next_attempt_at<=?)
@@ -245,14 +240,33 @@ class TaskScheduler:
                 payload={"lease_expires_at":expires,"attempt":row[3]+1})
         return self._get(row[0], include_lease_token=True) | {"event_id": event.event_id}
 
+    def _verify_agent_session_in_transaction(self, db: sqlite3.Connection, *,
+            session_token: str | None, agent_id: str, runtime_version: str):
+        """Verify a live Agent principal on the same connection as a lease mutation."""
+        if not db.in_transaction:
+            raise RuntimeError("Agent authorization requires the consuming scheduler transaction")
+        if self.runtime_sessions is None or not isinstance(session_token, str) or not session_token:
+            raise PermissionError("A live authenticated Agent session is required for this lease transition")
+        if Path(getattr(self.runtime_sessions, "database", "")).resolve() != Path(self.database).resolve():
+            raise PermissionError("RuntimeSessionAuthority must use the scheduler's canonical database")
+        _, principal = self.runtime_sessions.verify(session_token, _connection=db)
+        if principal.agent_id != agent_id or principal.runtime_version != runtime_version:
+            raise PermissionError("Lease transition session does not match the Agent identity")
+        return principal
+
     def _atomic_transition(self, *, event_kwargs: dict[str, Any], mutate,
                            extra_event_kwargs: dict[str, Any] | None = None,
-                           additional_event_kwargs: list[dict[str, Any]] | None = None) -> Any:
-        """Commit a task mutation and one or more ledger events in one SQLite transaction."""
+                           additional_event_kwargs: list[dict[str, Any]] | None = None,
+                           agent_session: tuple[str | None, str, str] | None = None) -> Any:
+        """Commit an authorized task mutation and its ledger events atomically."""
         if Path(self.ledger.database).resolve() != Path(self.database).resolve():
             raise RuntimeError("Scheduler and event ledger must share one database for atomic transitions")
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            if agent_session is not None:
+                self._verify_agent_session_in_transaction(db,
+                    session_token=agent_session[0], agent_id=agent_session[1],
+                    runtime_version=agent_session[2])
             result = mutate(db)
             event = self.ledger.append_in_transaction(db, **event_kwargs)
             if extra_event_kwargs is not None:
@@ -261,7 +275,8 @@ class TaskScheduler:
                 self.ledger.append_in_transaction(db, **additional)
             return event if result is None else (event, result)
     def heartbeat(self, *, task_id: str, agent_id: str, runtime_version: str,
-                  lease_token: str, lease_seconds: int = 60) -> dict[str, Any]:
+                  lease_token: str, session_token: str | None = None,
+                  lease_seconds: int = 60) -> dict[str, Any]:
         """Extend a lease only with the unguessable token issued for this attempt."""
         task = self._get(task_id, include_lease_token=True)
         if task["status"] != "RUNNING" or not _lease_matches(task, agent_id, lease_token):
@@ -281,11 +296,13 @@ class TaskScheduler:
                 raise PermissionError("Task lease expired or was superseded before heartbeat")
         self._atomic_transition(event_kwargs={"actor_id":agent_id,"actor_version":runtime_version,
             "domain":task["department"],"event_type":"task.lease.renewed","aggregate_id":task_id,
-            "correlation_id":task["mission_id"],"payload":{"lease_expires_at":expires}},mutate=mutate)
+            "correlation_id":task["mission_id"],"payload":{"lease_expires_at":expires}},mutate=mutate,
+            agent_session=(session_token,agent_id,runtime_version))
         return self.get(task_id)
 
     def checkpoint(self, *, task_id: str, agent_id: str, runtime_version: str,
-                   lease_token: str, artifact_ref: str) -> dict[str, Any]:
+                   lease_token: str, artifact_ref: str,
+                   session_token: str | None = None) -> dict[str, Any]:
         """Persist an artifact reference and checksum, never raw private model context."""
         if not isinstance(artifact_ref, str) or not artifact_ref.strip() or len(artifact_ref) > 1024:
             raise ValueError("artifact_ref must be a non-empty reference no longer than 1024 characters")
@@ -304,7 +321,8 @@ class TaskScheduler:
                 raise PermissionError("Task lease expired or was superseded before checkpoint")
         event = self._atomic_transition(event_kwargs={"actor_id":agent_id,"actor_version":runtime_version,
             "domain":task["department"],"event_type":"task.checkpoint.saved","aggregate_id":task_id,
-            "correlation_id":task["mission_id"],"payload":{"checkpoint_hash":digest}},mutate=mutate)
+            "correlation_id":task["mission_id"],"payload":{"checkpoint_hash":digest}},mutate=mutate,
+            agent_session=(session_token,agent_id,runtime_version))
         return self.get(task_id) | {"event_id": event.event_id,
             "automatic_replay": False, "automatic_execution": False}
 
@@ -570,7 +588,7 @@ class TaskScheduler:
             "automatic_replay": False, "automatic_execution": False}
 
     def fail(self, *, task_id: str, agent_id: str, runtime_version: str,
-             lease_token: str, error_code: str,
+             lease_token: str, error_code: str, session_token: str | None = None,
              runtime_failure_event: dict[str, Any] | None = None,
              additional_event_kwargs: list[dict[str, Any]] | None = None) -> dict[str, Any]:
         """Retry a failed task within its bounded attempt budget, else mark it failed."""
@@ -614,7 +632,8 @@ class TaskScheduler:
                            "retry_disposition":"BACKOFF_RETRY" if next_status=="QUEUED" else
                                "TERMINAL_FAILURE" if next_status=="FAILED" else "OWNER_RECONCILIATION_REQUIRED"}},
             mutate=mutate, extra_event_kwargs=runtime_failure_event,
-            additional_event_kwargs=additional_event_kwargs)
+            additional_event_kwargs=additional_event_kwargs,
+            agent_session=(session_token,agent_id,runtime_version))
         return self.get(task_id) | {
             "event_id": event.event_id,
             "automatic_replay": False,
