@@ -77,6 +77,30 @@ class ContextRegistryTests(unittest.TestCase):
             with self.assertRaises(ContextAccessDenied):
                 self.registry.retrieve(**args, context_refs=["ctx:one"])
 
+    def test_canonical_owner_id_alone_cannot_authorize_context_administration(self):
+        with self.assertRaises(ContextAccessDenied):
+            self.registry.export_owner(owner_id="FGT", context_ref="ctx:one")
+        with self.assertRaises(ContextAccessDenied):
+            self.registry.retention_preview(owner_id="FGT")
+        with self.assertRaises(ContextAccessDenied):
+            self.registry.retention_sweep(owner_id="FGT")
+        with self.assertRaises(ContextAccessDenied):
+            self.registry.disable(owner_id="FGT", context_ref="ctx:one", reason_code="identity_only")
+        with self.assertRaises(ContextAccessDenied):
+            self.registry.set_compartment_policy(owner_id="FGT",department="research",
+                compartment="SECRET",allowed_agents=["agent-a"],
+                allowed_data_classes=["PUBLIC"])
+        with self.assertRaises(ContextAccessDenied):
+            self.registry.place_legal_hold(owner_id="FGT",context_ref="ctx:one",
+                hold_ref="identity-only",reason_ref="must-not-apply")
+        with sqlite3.connect(self.db) as db:
+            enabled=db.execute("SELECT enabled FROM institutional_context WHERE context_ref='ctx:one'").fetchone()[0]
+            holds=db.execute("SELECT COUNT(*) FROM context_legal_hold_events WHERE hold_ref='identity-only'").fetchone()[0]
+            policies=db.execute("SELECT COUNT(*) FROM context_compartment_policies WHERE compartment='SECRET'").fetchone()[0]
+        self.assertEqual(enabled,1)
+        self.assertEqual(holds,0)
+        self.assertEqual(policies,0)
+
     def test_owner_only_publish_and_disable(self):
         with self.assertRaises(ContextAccessDenied):
             self.registry.publish(owner_id="agent-a", context_ref="ctx:two",
