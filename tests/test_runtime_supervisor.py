@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 from wi.ledger import EventLedger
 from wi.runtime_supervisor import RuntimeSupervisor
+from wi.owner_auth import OwnerSessionAuthority
 
 
 class FakeRuntime:
@@ -45,6 +46,18 @@ class RuntimeSupervisorTests(unittest.TestCase):
         self.assertEqual(len(self.runtime.calls),2)
         self.assertFalse(result["continuous_supervision"])
         self.assertEqual(self.supervisor.recent_runs()[0]["status"],"COMPLETED")
+
+    def test_recent_run_history_binds_owner_session_to_read_transaction(self):
+        self.supervisor.run_once(owner_principal=self.owner,request_id="tick-history-auth",max_agents=1)
+        authority = OwnerSessionAuthority(
+            b"runtime-supervisor-history-session-secret-32bytes",
+            self.database, owner_id="owner", ttl_seconds=300)
+        token = authority.issue()
+        rows = self.supervisor.recent_runs(owner_sessions=authority,owner_session=token)
+        self.assertEqual(rows[0]["request_id"], "tick-history-auth")
+        authority.revoke(token)
+        with self.assertRaises(PermissionError):
+            self.supervisor.recent_runs(owner_sessions=authority,owner_session=token)
 
     def test_same_request_id_returns_persisted_result_without_reexecution(self):
         first=self.supervisor.run_once(owner_principal=self.owner,request_id="tick-idempotent",max_agents=2)
