@@ -11,7 +11,7 @@ import json
 import re
 import sqlite3
 import uuid
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -533,9 +533,14 @@ class CommercialEvidenceLedger:
             "created_at": now, "external_source_independently_verified": False,
         }
 
-    def metrics(self, experiment_id: str) -> dict[str, Any]:
+    def metrics(self, experiment_id: str, *,
+                _connection: sqlite3.Connection | None = None) -> dict[str, Any]:
         """Aggregate counts and integer amounts without SQLite SUM overflow."""
-        with self._connection() as db:
+        if _connection is not None and (
+            not isinstance(_connection, sqlite3.Connection) or not _connection.in_transaction
+        ):
+            raise CommercialEvidenceError("Shared metrics reads require an active caller transaction")
+        with (self._connection() if _connection is None else nullcontext(_connection)) as db:
             experiment = self._experiment(db, experiment_id)
             buyer_rows = db.execute(
                 "SELECT pipeline_state,COUNT(*) AS n FROM commercial_buyers WHERE experiment_id=? GROUP BY pipeline_state",
