@@ -127,18 +127,7 @@ class SessionAuthority:
                 self._assert_key_current(_connection)
                 row=_connection.execute("SELECT agent_id,runtime_version,expires_at,revoked_at FROM runtime_sessions WHERE nonce=?",(nonce,)).fetchone()
                 agent_revoked=_connection.execute("SELECT 1 FROM runtime_agent_revocations WHERE agent_id=?",(p.agent_id,)).fetchone()
-            if agent_revoked:
-                raise ValueError("durable agent revocation exists")
-            if not row:
-                raise ValueError("runtime session nonce is not registered")
-            if row[3] is not None:
-                raise ValueError("runtime session is revoked")
-            if row[0] != p.agent_id:
-                raise ValueError("runtime session agent binding mismatch")
-            if row[1] != p.runtime_version:
-                raise ValueError("runtime session version binding mismatch")
-            if int(row[2]) != expires:
-                raise ValueError("runtime session expiry binding mismatch")
+            if agent_revoked or not row or row[3] is not None or row[0]!=p.agent_id or row[1]!=p.runtime_version or int(row[2])!=expires: raise ValueError()
             return data,p
         except Exception as exc: raise RuntimeDenied("Invalid, expired, revoked or unknown runtime session") from exc
 
