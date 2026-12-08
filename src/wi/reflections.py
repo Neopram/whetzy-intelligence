@@ -53,9 +53,9 @@ class ReflectionJournal:
                 db.execute(f"""CREATE TRIGGER IF NOT EXISTS {table}_no_delete BEFORE DELETE ON {table}
                     BEGIN SELECT RAISE(ABORT,'{table} is append-only'); END""")
 
-    def _agent(self, token: str):
+    def _agent(self, token: str, *, _connection: sqlite3.Connection | None = None):
         try:
-            return self.runtime_sessions.verify(token)
+            return self.runtime_sessions.verify(token, _connection=_connection)
         except Exception as exc:
             raise ReflectionDenied("A valid runtime agent session is required") from exc
 
@@ -94,6 +94,12 @@ class ReflectionJournal:
         if not evidence_refs:
             raise ValueError("At least one canonical evidence reference is required")
         with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute("BEGIN")
+            _, transaction_principal = self._agent(agent_token, _connection=db)
+            if (transaction_principal.agent_id != principal.agent_id
+                    or transaction_principal.runtime_version != principal.runtime_version):
+                raise ReflectionDenied("Agent session changed or was revoked before reflection evidence read")
+            principal = transaction_principal
             row = db.execute("""SELECT r.task_id,r.agent_id,r.status,r.artifact_ref,r.artifact_hash,
                 q.mission_id,q.department,q.assigned_agent_id,q.status,m.status
                 FROM runtime_runs r JOIN task_queue q ON q.task_id=r.task_id
@@ -142,6 +148,11 @@ class ReflectionJournal:
         now=utc_now()
         with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            _, transaction_principal = self._agent(agent_token, _connection=db)
+            if (transaction_principal.agent_id != principal.agent_id
+                    or transaction_principal.runtime_version != principal.runtime_version):
+                raise ReflectionDenied("Agent session changed or was revoked before reflection commit")
+            principal = transaction_principal
             db.execute("""INSERT INTO agent_reflections
                 (reflection_id,agent_id,mission_id,task_id,run_id,content_ref,content_hash,
                  mission_status,task_status,run_status,source_event_id,source_artifact_hash,created_at)
@@ -173,6 +184,11 @@ class ReflectionJournal:
             raise ValueError("Independent review evidence reference is required")
         with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            _, transaction_reviewer = self._agent(reviewer_token, _connection=db)
+            if (transaction_reviewer.agent_id != reviewer.agent_id
+                    or transaction_reviewer.runtime_version != reviewer.runtime_version):
+                raise ReflectionDenied("Reviewer session changed or was revoked before reflection review")
+            reviewer = transaction_reviewer
             row=db.execute("SELECT agent_id,mission_id FROM agent_reflections WHERE reflection_id=?",
                 (reflection_id,)).fetchone()
             if row is None:raise KeyError(reflection_id)

@@ -185,6 +185,14 @@ class RuntimeOperationsSupervisor:
             stamp = now.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
             with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
                 db.execute("BEGIN IMMEDIATE")
+                try:
+                    identity = self.owner_sessions.verify(owner_session, _connection=db)
+                except Exception as exc:
+                    raise RuntimeOperationsError(
+                        "Owner session was revoked before retention completion could be recorded"
+                    ) from exc
+                if identity.owner_id != self.owner_id:
+                    raise RuntimeOperationsError("Retention completion requires the canonical Owner identity")
                 db.execute("""UPDATE runtime_maintenance_state SET last_success_at=?,
                     last_status='SUCCEEDED',last_mailbox_erased=?,last_artifacts_expired=?,
                     last_contexts_expired=? WHERE maintenance_id='daily-retention'""",

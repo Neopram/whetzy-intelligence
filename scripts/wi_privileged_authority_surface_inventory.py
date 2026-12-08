@@ -23,7 +23,10 @@ TRANSACTION_PREFIXES = ("BEGIN", "COMMIT", "ROLLBACK", "SAVEPOINT", "RELEASE")
 AUTHORITY_HELPERS = {
     "_owner", "_actor", "_agent", "_reviewer", "_owner_identity",
     "_authorize", "_resolve_independent_reviewer", "resolve_reviewer",
+    "_verify_owner_session_in_transaction", "_authorize_owner_read",
+    "verify_reviewer", "verify_reviewer_in_transaction",
 }
+TRUSTED_BOOTSTRAP_METHODS = {("RuntimeOperationsSupervisor", "__init__")}
 
 
 def _chain(node: ast.AST) -> str:
@@ -81,6 +84,12 @@ def _method_report(path: str, class_name: str, method: ast.FunctionDef | ast.Asy
         helper_name = name.rsplit(".", 1)[-1]
         if helper_name in AUTHORITY_HELPERS:
             connection_arg = next((kw.value for kw in call.keywords if kw.arg == "_connection"), None)
+            if connection_arg is None and helper_name in {
+                "_authorize", "_verify_owner_session_in_transaction", "_authorize_owner_read"
+            } and call.args:
+                first_arg = call.args[0]
+                if isinstance(first_arg, ast.Name) and first_arg.id in {"db", "conn", "connection"}:
+                    connection_arg = first_arg
             authority_helper_calls.append({
                 "line": call.lineno,
                 "helper": helper_name,
@@ -106,7 +115,9 @@ def _method_report(path: str, class_name: str, method: ast.FunctionDef | ast.Asy
         any(check["connection_bound"] and check["line"] < write["line"] for check in checks)
         for write in writes
     )
-    if writes and writes_authorized:
+    if (class_name, method.name) in TRUSTED_BOOTSTRAP_METHODS:
+        classification = "TRUSTED_BOOTSTRAP_INITIALIZATION"
+    elif writes and writes_authorized:
         classification = "AUTHORITY_CHECK_CONNECTION_BOUND_BEFORE_ALL_WRITES"
     elif writes and checks:
         classification = "AUTHORITY_CHECK_NOT_CONNECTION_BOUND_BEFORE_ALL_WRITES"

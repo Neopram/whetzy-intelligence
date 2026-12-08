@@ -174,6 +174,28 @@ class RuntimeOperationsSupervisorTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             self.operations.retention_preview(owner_session=self.preview_token, now=now)
 
+    def test_revoked_owner_session_cannot_commit_retention_completion(self):
+        class RevokingVault(FakeVault):
+            def retention_sweep(self, *, owner_token, now=None):
+                self.authority.verify(owner_token)
+                self.authority.revoke(owner_token)
+                self.calls += 1
+                return 3
+        vault=RevokingVault(self.owner_sessions)
+        operations=RuntimeOperationsSupervisor(
+            database=self.db,ledger=self.ledger,lifecycle=self.lifecycle,
+            watchdog=self.watchdog,schedule_poller=self.poller,mailbox=self.mailbox,
+            artifact_vault=vault,owner_id="FGT",owner_sessions=self.owner_sessions,
+            owner_session_issuer=self.owner_sessions.issue,watchdog_interval_seconds=30,
+            retention_interval_seconds=3600)
+        with self.assertRaises(RuntimeOperationsError):
+            operations.run_once(now=datetime(2026,11,25,12,0,tzinfo=timezone.utc))
+        with sqlite3.connect(self.db) as db:
+            status=db.execute("SELECT last_status FROM runtime_maintenance_state WHERE maintenance_id='daily-retention'").fetchone()[0]
+            count=db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='runtime.retention.sweep.completed'").fetchone()[0]
+        self.assertEqual(status,"NEVER_RUN")
+        self.assertEqual(count,0)
+
     def test_retention_is_not_repeated_before_configured_interval(self):
         first = datetime(2026, 11, 25, 12, 0, tzinfo=timezone.utc)
         self.operations.run_once(now=first)

@@ -121,6 +121,44 @@ class ReflectionJournalTests(unittest.TestCase):
                 ("reflection-revoked-before-artifact-read",)).fetchone()[0]
         self.assertEqual(count,0)
 
+    def test_agent_revocation_after_evidence_read_blocks_reflection_commit(self):
+        original=self.sessions.verify
+        connection_checks=0
+        def revoke_after_artifact_read(token,*,_connection=None):
+            nonlocal connection_checks
+            result=original(token,_connection=_connection)
+            if _connection is not None:
+                connection_checks+=1
+                if connection_checks==2:
+                    self.sessions.revoke_session(token)
+            return result
+        with patch.object(self.sessions,"verify",side_effect=revoke_after_artifact_read):
+            with self.assertRaises(ReflectionDenied):
+                self._create("reflection-revoked-before-commit")
+        with sqlite3.connect(self.database) as db:
+            count=db.execute("SELECT COUNT(*) FROM agent_reflections WHERE reflection_id=?",
+                ("reflection-revoked-before-commit",)).fetchone()[0]
+        self.assertEqual(count,0)
+
+    def test_reviewer_revocation_between_preflight_and_review_write_is_fenced(self):
+        self._create("reflection-review-revocation")
+        original=self.sessions.verify
+        def revoke_after_preflight(token,*,_connection=None):
+            result=original(token,_connection=_connection)
+            if _connection is None:
+                self.sessions.revoke_session(token)
+            return result
+        with patch.object(self.sessions,"verify",side_effect=revoke_after_preflight):
+            with self.assertRaises(ReflectionDenied):
+                self.journal.review(reviewer_token=self.reviewer_token,
+                    reflection_id="reflection-review-revocation",decision="ACCEPT",
+                    evidence_ref="review:revoked")
+        with sqlite3.connect(self.database) as db:
+            count=db.execute("""SELECT COUNT(*) FROM agent_reflection_events
+                WHERE reflection_id=? AND state='REVIEWED'""",
+                ("reflection-review-revocation",)).fetchone()[0]
+        self.assertEqual(count,0)
+
     def test_run_mission_and_agent_must_match(self):
         with self.assertRaises(ReflectionDenied):
             self.journal.create(agent_token=self.agent_token,reflection_id="bad",

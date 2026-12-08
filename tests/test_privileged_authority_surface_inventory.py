@@ -37,6 +37,23 @@ class PrivilegedAuthoritySurfaceInventoryTests(unittest.TestCase):
         self.assertEqual(report["classification"], "AUTHORITY_CHECK_NOT_CONNECTION_BOUND_BEFORE_ALL_WRITES")
         self.assertFalse(report["authority_helper_calls"][0]["connection_bound"])
 
+    def test_positional_db_authorizer_is_recognized_as_transaction_bound(self):
+        report = self.report(
+            "def persist(self, db):\n"
+            "    self._authorize(db, actor_id, action, token)\n"
+            "    db.execute('INSERT INTO records VALUES (1)')\n"
+        )
+        self.assertEqual(report["classification"], "AUTHORITY_CHECK_CONNECTION_BOUND_BEFORE_ALL_WRITES")
+        self.assertTrue(report["authority_helper_calls"][0]["connection_bound"])
+
+    def test_trusted_runtime_bootstrap_insert_is_not_a_user_write_candidate(self):
+        method = ast.parse(
+            "def __init__(self, db):\n"
+            "    db.execute('INSERT OR IGNORE INTO runtime_maintenance_state VALUES (1)')\n"
+        ).body[0]
+        report = INVENTORY._method_report("runtime_operations.py", "RuntimeOperationsSupervisor", method)
+        self.assertEqual(report["classification"], "TRUSTED_BOOTSTRAP_INITIALIZATION")
+
     def test_schema_initialization_is_not_classified_as_domain_dml(self):
         report = self.report(
             "def initialize(self, db):\n"
