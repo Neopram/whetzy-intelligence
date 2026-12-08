@@ -126,7 +126,7 @@
     {
       "id": "W03",
       "title": "Configuration, schema and environment",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "dependencies": [
         "W01"
       ],
@@ -192,7 +192,7 @@
     {
       "id": "W06",
       "title": "EventLedger and writer closure",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "dependencies": [
         "W04",
         "W05"
@@ -259,7 +259,7 @@
     {
       "id": "W09",
       "title": "Agents, missions, mailbox and orchestration",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "dependencies": [
         "W04",
         "W06",

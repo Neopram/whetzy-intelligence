@@ -4,7 +4,7 @@
   "repository": "Neopram/whetzy-intelligence",
   "source_manifest": "config/wi_code_closure_workstreams.json",
   "candidate_branch": "execution/wi-code-config-closure-2026-12-04",
-  "candidate_sha": "574d1d3045eb563acd4ad985359f10fbdd36bba5",
+  "candidate_sha": "ae1a8cd0eeb1f735760c89c66d5e04dc278cb01a",
   "status_vocabulary": [
     "DISCOVERED",
     "IMPLEMENTATION_IN_PROGRESS",

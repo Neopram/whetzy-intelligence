@@ -45,6 +45,7 @@ def audit(root: Path) -> dict[str, Any]:
     observed: set[tuple[str, int, str]] = set()
     ids: set[str] = set()
     counts: dict[str, int] = {}
+    states_by_stream: dict[str, list[str]] = {}
 
     if registry.get("schema_version") != "1.0.0":
         errors.append("registry schema_version must equal 1.0.0")
@@ -52,6 +53,16 @@ def audit(root: Path) -> dict[str, Any]:
         errors.append("registry repository must match canonical workstream manifest")
     if registry.get("source_manifest") != MANIFEST.as_posix():
         errors.append("registry source_manifest must identify the canonical workstream manifest")
+    if registry.get("candidate_branch") != manifest.get("branch"):
+        errors.append("registry candidate_branch must match the canonical workstream manifest")
+    candidate_sha = registry.get("candidate_sha")
+    valid_sha = (
+        isinstance(candidate_sha, str)
+        and len(candidate_sha) == 40
+        and all(character in "0123456789abcdef" for character in candidate_sha)
+    )
+    if not valid_sha:
+        errors.append("registry candidate_sha must be a full lowercase 40-character Git SHA")
     if not isinstance(requirements, list):
         errors.append("requirements must be an array")
         requirements = []
@@ -89,6 +100,7 @@ def audit(root: Path) -> dict[str, Any]:
             errors.append(f"{requirement_id}: invalid status {status!r}")
             continue
         counts[status] = counts.get(status, 0) + 1
+        states_by_stream.setdefault(workstream_id, []).append(status)
         refs = {}
         for field in ("implementation_refs", "contract_refs", "evidence_refs"):
             value = item.get(field)
@@ -116,6 +128,32 @@ def audit(root: Path) -> dict[str, Any]:
         errors.append(f"registry/manifest acceptance mismatch: {missing} missing, {extra} extra or altered")
     if len(requirements) != len(expected):
         errors.append(f"requirement count mismatch: expected {len(expected)}, found {len(requirements)}")
+
+    # Keep workstream lifecycle claims consistent with their requirement records.
+    for stream_id, stream in stream_by_id.items():
+        stream_status = stream.get("status")
+        child_states = states_by_stream.get(stream_id, [])
+        if stream_status == "NOT_STARTED" and any(state != "DISCOVERED" for state in child_states):
+            errors.append(f"{stream_id}: NOT_STARTED conflicts with progressed requirement state(s)")
+        if stream_status == "PASS" and any(state not in {"VERIFIED", "NOT_APPLICABLE"} for state in child_states):
+            errors.append(f"{stream_id}: PASS requires every requirement to be VERIFIED or NOT_APPLICABLE")
+        if stream_status == "BLOCKED" and "BLOCKED" not in child_states:
+            errors.append(f"{stream_id}: BLOCKED requires at least one BLOCKED requirement")
+        if stream_status == "NOT_APPLICABLE" and any(state != "NOT_APPLICABLE" for state in child_states):
+            errors.append(f"{stream_id}: NOT_APPLICABLE conflicts with applicable requirement state(s)")
+
+    summary = registry.get("summary")
+    if not isinstance(summary, dict):
+        errors.append("registry summary must be an object")
+    else:
+        if summary.get("requirement_count") != len(requirements):
+            errors.append("summary requirement_count must match the requirements array")
+        if summary.get("workstream_count") != len(stream_by_id):
+            errors.append("summary workstream_count must match the canonical workstream manifest")
+        if summary.get("status_counts") != dict(sorted(counts.items())):
+            errors.append("summary status_counts must match the actual requirement states")
+        if not isinstance(summary.get("status"), str) or not summary["status"].strip():
+            errors.append("summary status must be a non-empty string")
 
     return {
         "errors": errors,

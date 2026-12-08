@@ -27,6 +27,7 @@ This index separates live operational guidance from architecture, domain specifi
 ## Current operational authority
 
 - [Current continuation handoff — 2026-11-29](WI_CURRENT_CONTINUATION_HANDOFF_2026-11-29.md) — latest WI branch snapshot, GDI-00B progress, transaction-bound AQIL/provider authorization and next work.
+- [AXIOM Session 102 — closure registry coherence](axiom/sessions/AXIOM-102-2026-12-08.md) — requirement/workstream consistency checks, exact-SHA traceability and live verification runbook reconciliation.
 
 Read these first when reviewing the live implementation or deciding whether a change is safe:
 
