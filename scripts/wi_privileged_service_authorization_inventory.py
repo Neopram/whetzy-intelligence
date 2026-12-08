@@ -314,57 +314,92 @@ def inventory(root: Path) -> dict[str, Any]:
                 or (class_name == "CommercialSettlementReconciliation" and method_name == "review_statement_line")
                 or (class_name == "SkillCandidateRegistry" and method_name == "report_evaluation")
             )
-            auth_method = (
-                           "_reviewer" if class_name == "CommercialSettlementReconciliation" and method_name == "review_statement_line" else
-                           "_agent" if ((class_name == "CommercialEvidenceService" and method_name == "review_evidence")
-                                        or class_name == "SkillCandidateRegistry") else
-                           "_actor" if ((class_name == "CommercialEvidenceService" and method_name in {"register_buyer", "transition_buyer", "record_evidence"})
-                                        or (class_name == "ExperimentGovernanceService" and method_name == "record_measurement")
-                                        or (class_name == "OpportunityRegistry" and method_name == "create")) else
-                           "_owner_identity" if class_name == "PolicyEngine" else
-                           "verify" if class_name == "ProfileStore" and method_name == "add_observation_authenticated" else
-                           "_owner" if class_name == "OpportunityRegistry" and method_name == "assess_eligibility" else
-                           ("_reviewer" if ((class_name == "TreasuryCompartmentRegistry" and method_name == "review")
-                                            or (class_name == "AccountingControlService" and method_name == "review_opening_balance")
-                                            or (class_name == "AccountingPolicyRegistry" and method_name == "review_policy")
-                                            or (class_name == "AccountingChartTemplateRegistry" and method_name == "review")
-                                            or (class_name == "AccountingPeriodCloseService" and method_name == "review")
-                                            or (class_name == "AccountingDocumentRegistry" and method_name == "review_document")
-                                            or (class_name == "TaxObligationRegistry" and method_name == "review")
-                                            or (class_name == "ExternalProviderRegistry" and method_name == "review_capability")
-                                            or (class_name == "MarketplaceDeliverableAssurance" and method_name == "review_submission")) else
-                           "_agent" if class_name == "CustomerSuccessService" and method_name == "open_case" else
-                           "_actor" if class_name == "PrototypeDossierService" else
-                           "_agent" if class_name == "VentureFoundry" else
-                           "verify_reviewer_in_transaction" if class_name == "AssetReviewService" and reviewer_method else
-                           "verify" if reviewer_method or class_name == "ReleaseReadinessService" else
-                           "_owner" if class_name in owner_services else "_authorize")
-            token_parameter = (
-                "owner_token" if class_name in {"CommercialOpportunityWorkspace", "BusinessStudioWorkspace",
-                                                "CommercialOrderService", "CommercialEvidenceService",
-                                                "CommercialSettlementReconciliation", "ExperimentGovernanceService",
-                                                "OpportunityRegistry"} else
-                "owner_session" if class_name in {"AgentEconomyPolicyRegistry", "CommercialCatalogService"} else
-                "evaluator_token" if class_name == "ProfileStore" and method_name == "add_observation_authenticated" else
-                "reviewer_token" if class_name == "SkillCandidateRegistry" and method_name == "report_evaluation" else
-                "agent_token" if class_name == "SkillCandidateRegistry" and method_name == "propose" else
-                "agent_token" if ((class_name == "CommercialEvidenceService" and method_name == "review_evidence")
-                                  or (class_name == "CommercialSettlementReconciliation" and method_name == "review_statement_line")
-                                  or (class_name == "TreasuryCompartmentRegistry" and method_name == "review")
-                                  or (class_name == "AccountingControlService" and method_name == "review_opening_balance")
-                                  or (class_name == "AccountingPolicyRegistry" and method_name == "review_policy")
-                                  or (class_name == "AccountingChartTemplateRegistry" and method_name == "review")
-                                  or (class_name == "AccountingPeriodCloseService" and method_name == "review")
-                                  or (class_name == "AccountingDocumentRegistry" and method_name == "review_document")
-                                  or (class_name == "TaxObligationRegistry" and method_name == "review")
-                                  or (class_name == "ExternalProviderRegistry" and method_name == "review_capability")
-                                  or (class_name == "MarketplaceDeliverableAssurance" and method_name == "review_submission")) else
-                "agent_token" if (class_name in {"VentureFoundry", "PrototypeDossierService"}
-                                  or (class_name == "CustomerSuccessService" and method_name == "open_case")) else
-                "reviewer_session" if class_name == "AssetReviewService" and reviewer_method else
-                "agent_token" if class_name == "AQILRiskGovernance" and reviewer_method else
-                "owner_session" if class_name in owner_services else "session_token"
-            )
+            if class_name == "CommercialSettlementReconciliation" and method_name == "review_statement_line":
+                auth_method = "_reviewer"
+            elif class_name == "CommercialEvidenceService" and method_name == "review_evidence":
+                auth_method = "_agent"
+            elif class_name == "SkillCandidateRegistry":
+                auth_method = "_agent"
+            elif ((class_name == "CommercialEvidenceService" and method_name in {"register_buyer", "transition_buyer", "record_evidence"})
+                  or (class_name == "ExperimentGovernanceService" and method_name == "record_measurement")
+                  or (class_name == "OpportunityRegistry" and method_name == "create")):
+                auth_method = "_actor"
+            elif class_name == "PolicyEngine":
+                auth_method = "_owner_identity"
+            elif class_name == "ProfileStore" and method_name == "add_observation_authenticated":
+                auth_method = "verify"
+            elif class_name == "OpportunityRegistry" and method_name == "assess_eligibility":
+                auth_method = "_owner"
+            elif ((class_name == "TreasuryCompartmentRegistry" and method_name == "review")
+                  or (class_name == "AccountingControlService" and method_name == "review_opening_balance")
+                  or (class_name == "AccountingPolicyRegistry" and method_name == "review_policy")
+                  or (class_name == "AccountingChartTemplateRegistry" and method_name == "review")
+                  or (class_name == "AccountingPeriodCloseService" and method_name == "review")
+                  or (class_name == "AccountingDocumentRegistry" and method_name == "review_document")
+                  or (class_name == "TaxObligationRegistry" and method_name == "review")
+                  or (class_name == "ExternalProviderRegistry" and method_name == "review_capability")
+                  or (class_name == "MarketplaceDeliverableAssurance" and method_name == "review_submission")):
+                auth_method = "_reviewer"
+            elif class_name == "CustomerSuccessService" and method_name == "open_case":
+                auth_method = "_agent"
+            elif class_name == "PrototypeDossierService":
+                auth_method = "_actor"
+            elif class_name == "VentureFoundry":
+                auth_method = "_agent"
+            elif class_name == "AssetReviewService" and reviewer_method:
+                auth_method = "verify_reviewer_in_transaction"
+            elif reviewer_method or class_name == "ReleaseReadinessService":
+                auth_method = "verify"
+            elif class_name in owner_services:
+                auth_method = "_owner"
+            else:
+                auth_method = "_authorize"
+            token_parameter = "owner_token"
+            elif class_name == "CommercialEvidenceService" and method_name == "review_evidence":
+                token_parameter = "agent_token"
+            elif class_name == "CommercialSettlementReconciliation" and method_name == "review_statement_line":
+                token_parameter = "agent_token"
+            elif class_name == "CommercialEvidenceService":
+                token_parameter = "owner_token"
+            elif class_name == "CommercialSettlementReconciliation":
+                token_parameter = "owner_token"
+            elif class_name == "ExperimentGovernanceService":
+                token_parameter = "owner_token"
+            elif class_name == "OpportunityRegistry":
+                token_parameter = "owner_token"
+            elif class_name in {"AgentEconomyPolicyRegistry", "CommercialCatalogService"}:
+                token_parameter = "owner_session"
+            elif class_name == "SkillCandidateRegistry" and method_name == "report_evaluation":
+                token_parameter = "reviewer_token"
+            elif class_name == "SkillCandidateRegistry":
+                token_parameter = "agent_token"
+            elif class_name == "ProfileStore" and method_name == "add_observation_authenticated":
+                token_parameter = "evaluator_token"
+            elif class_name == "ProfileStore":
+                token_parameter = "owner_token"
+            elif class_name == "PolicyEngine":
+                token_parameter = "owner_token"
+            elif ((class_name == "TreasuryCompartmentRegistry" and method_name == "review")
+                  or (class_name == "AccountingControlService" and method_name == "review_opening_balance")
+                  or (class_name == "AccountingPolicyRegistry" and method_name == "review_policy")
+                  or (class_name == "AccountingChartTemplateRegistry" and method_name == "review")
+                  or (class_name == "AccountingPeriodCloseService" and method_name == "review")
+                  or (class_name == "AccountingDocumentRegistry" and method_name == "review_document")
+                  or (class_name == "TaxObligationRegistry" and method_name == "review")
+                  or (class_name == "ExternalProviderRegistry" and method_name == "review_capability")
+                  or (class_name == "MarketplaceDeliverableAssurance" and method_name == "review_submission")):
+                token_parameter = "agent_token"
+            elif class_name in {"VentureFoundry", "PrototypeDossierService"} or (
+                    class_name == "CustomerSuccessService" and method_name == "open_case"):
+                token_parameter = "agent_token"
+            elif class_name == "AssetReviewService" and reviewer_method:
+                token_parameter = "reviewer_session"
+            elif class_name == "AQILRiskGovernance" and reviewer_method:
+                token_parameter = "agent_token"
+            elif class_name in owner_services:
+                token_parameter = "owner_session"
+            else:
+                token_parameter = "session_token"
             authorized = any(isinstance(call.func, ast.Attribute) and call.func.attr == auth_method
                              for call in calls)
             connection_bound = class_name not in owner_services or any(
