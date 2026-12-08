@@ -122,17 +122,12 @@ class ReflectionJournalTests(unittest.TestCase):
         self.assertEqual(count,0)
 
     def test_agent_revocation_after_evidence_read_blocks_reflection_commit(self):
-        original=self.sessions.verify
-        connection_checks=0
-        def revoke_after_artifact_read(token,*,_connection=None):
-            nonlocal connection_checks
-            result=original(token,_connection=_connection)
-            if _connection is not None:
-                connection_checks+=1
-                if connection_checks==2:
-                    self.sessions.revoke_session(token)
-            return result
-        with patch.object(self.sessions,"verify",side_effect=revoke_after_artifact_read):
+        original_get=self.vault.get
+        def get_then_revoke(*args,**kwargs):
+            value=original_get(*args,**kwargs)
+            self.sessions.revoke_session(self.agent_token)
+            return value
+        with patch.object(self.vault,"get",side_effect=get_then_revoke):
             with self.assertRaises(ReflectionDenied):
                 self._create("reflection-revoked-before-commit")
         with sqlite3.connect(self.database) as db:
