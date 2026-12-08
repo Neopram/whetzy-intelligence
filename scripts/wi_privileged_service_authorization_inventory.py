@@ -151,6 +151,36 @@ REQUIRED_METHODS = {
     "TokenReadinessOverview": {
         "snapshot",
     },
+    "CommercialEvidenceService": {
+        "create_experiment", "approve_experiment", "activate_experiment", "stop_experiment",
+        "register_buyer", "transition_buyer", "record_evidence", "review_evidence",
+    },
+    "CommercialSettlementReconciliation": {
+        "record_statement_line", "review_statement_line", "approve_match",
+        "prepare_accounting_draft", "post_accounting_draft",
+    },
+    "ExperimentGovernanceService": {
+        "define_plan", "record_measurement", "evaluate", "record_outcome",
+    },
+    "AgentEconomyPolicyRegistry": {
+        "create_policy", "approve_for_simulation", "suspend_policy",
+    },
+    "CommercialCatalogService": {
+        "create_offer", "approve_for_channel_configuration",
+    },
+    "OpportunityRegistry": {
+        "create", "assess_eligibility",
+    },
+    "SkillCandidateRegistry": {
+        "propose", "report_evaluation",
+    },
+    "PolicyEngine": {
+        "grant_authenticated", "approve_action_authenticated", "revoke_authenticated",
+    },
+    "ProfileStore": {
+        "set_metadata_authenticated", "assign_runtime_version_authenticated",
+        "add_observation_authenticated",
+    },
 }
 
 
@@ -214,6 +244,15 @@ def inventory(root: Path) -> dict[str, Any]:
         "src/wi/tokenomics_scenarios.py": "TokenomicsScenarioEngine",
         "src/wi/token_contract_specs.py": "TokenContractSpecRegistry",
         "src/wi/token_readiness_overview.py": "TokenReadinessOverview",
+        "src/wi/commercial_service.py": "CommercialEvidenceService",
+        "src/wi/commercial_reconciliation.py": "CommercialSettlementReconciliation",
+        "src/wi/experiment_governance.py": "ExperimentGovernanceService",
+        "src/wi/agent_economy_policies.py": "AgentEconomyPolicyRegistry",
+        "src/wi/commercial_catalog.py": "CommercialCatalogService",
+        "src/wi/opportunity_registry.py": "OpportunityRegistry",
+        "src/wi/skill_candidates.py": "SkillCandidateRegistry",
+        "src/wi/policy.py": "PolicyEngine",
+        "src/wi/profiles.py": "ProfileStore",
     }
     trees: dict[str, ast.Module] = {}
     errors: list[dict[str, str]] = []
@@ -256,7 +295,10 @@ def inventory(root: Path) -> dict[str, Any]:
                               "AccountingDocumentRegistry", "CommercialOrderService", "TaxObligationRegistry", "ExternalProviderRegistry", "MarketplaceJobContracts", "MarketplaceDeliverableAssurance", "FinancialRecoveryControlPlane",
                               "FounderPortfolioSnapshotRegistry", "FounderPortfolioReconciliationRegistry", "AQILPaperPortfolio",
                               "InstitutionalMarketDataCatalog", "AQILExperimentRegistry", "AQILResearchPipeline",
-                              "TokenPaperMarketEngine", "TokenParticipationRegistry", "TokenDisclosureRegistry", "TokenReadinessReviewRegistry", "TokenReadinessRegistry", "TokenomicsScenarioEngine", "TokenContractSpecRegistry", "TokenReadinessOverview"}
+                              "TokenPaperMarketEngine", "TokenParticipationRegistry", "TokenDisclosureRegistry", "TokenReadinessReviewRegistry", "TokenReadinessRegistry", "TokenomicsScenarioEngine", "TokenContractSpecRegistry", "TokenReadinessOverview",
+                              "CommercialEvidenceService", "CommercialSettlementReconciliation", "ExperimentGovernanceService",
+                              "AgentEconomyPolicyRegistry", "CommercialCatalogService", "OpportunityRegistry",
+                              "SkillCandidateRegistry", "PolicyEngine", "ProfileStore"}
             reviewer_method = (
                 (class_name == "AssetReviewService" and method_name == "submit_decision")
                 or (class_name == "AQILRiskGovernance" and method_name == "review")
@@ -268,8 +310,21 @@ def inventory(root: Path) -> dict[str, Any]:
                 or (class_name == "TaxObligationRegistry" and method_name == "review")
                 or (class_name == "ExternalProviderRegistry" and method_name == "review_capability")
                 or (class_name == "MarketplaceDeliverableAssurance" and method_name == "review_submission")
+                or (class_name == "CommercialEvidenceService" and method_name == "review_evidence")
+                or (class_name == "CommercialSettlementReconciliation" and method_name == "review_statement_line")
+                or (class_name == "SkillCandidateRegistry" and method_name == "report_evaluation")
             )
-            auth_method = ("_reviewer" if ((class_name == "TreasuryCompartmentRegistry" and method_name == "review")
+            auth_method = (
+                           "_reviewer" if class_name == "CommercialSettlementReconciliation" and method_name == "review_statement_line" else
+                           "_agent" if ((class_name == "CommercialEvidenceService" and method_name == "review_evidence")
+                                        or class_name == "SkillCandidateRegistry") else
+                           "_actor" if ((class_name == "CommercialEvidenceService" and method_name in {"register_buyer", "transition_buyer", "record_evidence"})
+                                        or (class_name == "ExperimentGovernanceService" and method_name == "record_measurement")
+                                        or (class_name == "OpportunityRegistry" and method_name == "create")) else
+                           "_owner_identity" if class_name == "PolicyEngine" else
+                           "verify" if class_name == "ProfileStore" and method_name == "add_observation_authenticated" else
+                           "_owner" if class_name == "OpportunityRegistry" and method_name == "assess_eligibility" else
+                           ("_reviewer" if ((class_name == "TreasuryCompartmentRegistry" and method_name == "review")
                                             or (class_name == "AccountingControlService" and method_name == "review_opening_balance")
                                             or (class_name == "AccountingPolicyRegistry" and method_name == "review_policy")
                                             or (class_name == "AccountingChartTemplateRegistry" and method_name == "review")
@@ -286,8 +341,16 @@ def inventory(root: Path) -> dict[str, Any]:
                            "_owner" if class_name in owner_services else "_authorize")
             token_parameter = (
                 "owner_token" if class_name in {"CommercialOpportunityWorkspace", "BusinessStudioWorkspace",
-                                                "CommercialOrderService"} else
-                "agent_token" if ((class_name == "TreasuryCompartmentRegistry" and method_name == "review")
+                                                "CommercialOrderService", "CommercialEvidenceService",
+                                                "CommercialSettlementReconciliation", "ExperimentGovernanceService",
+                                                "OpportunityRegistry"} else
+                "owner_session" if class_name in {"AgentEconomyPolicyRegistry", "CommercialCatalogService"} else
+                "evaluator_token" if class_name == "ProfileStore" and method_name == "add_observation_authenticated" else
+                "reviewer_token" if class_name == "SkillCandidateRegistry" and method_name == "report_evaluation" else
+                "agent_token" if class_name == "SkillCandidateRegistry" and method_name == "propose" else
+                "agent_token" if ((class_name == "CommercialEvidenceService" and method_name == "review_evidence")
+                                  or (class_name == "CommercialSettlementReconciliation" and method_name == "review_statement_line")
+                                  or (class_name == "TreasuryCompartmentRegistry" and method_name == "review")
                                   or (class_name == "AccountingControlService" and method_name == "review_opening_balance")
                                   or (class_name == "AccountingPolicyRegistry" and method_name == "review_policy")
                                   or (class_name == "AccountingChartTemplateRegistry" and method_name == "review")
