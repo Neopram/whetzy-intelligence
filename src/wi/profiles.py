@@ -69,10 +69,10 @@ class ProfileStore:
             db.execute("""CREATE TRIGGER IF NOT EXISTS agent_profile_metadata_no_delete BEFORE DELETE ON agent_profile_metadata
                 BEGIN SELECT RAISE(ABORT,'agent profile metadata versions are immutable'); END""")
 
-    def _owner(self,token:str):
+    def _owner(self,token:str,*,_connection:sqlite3.Connection|None=None):
         if self.owner_sessions is None or not callable(getattr(self.owner_sessions,"verify",None)):
             raise PermissionError("Trusted OwnerSessionAuthority is required")
-        identity=self.owner_sessions.verify(token)
+        identity=self.owner_sessions.verify(token,_connection=_connection)
         if identity.owner_id!="FGT":raise PermissionError("Only constitutional Owner FGT may administer profiles")
         return identity
 
@@ -159,6 +159,10 @@ class ProfileStore:
         next_version=current.metadata_version+1;at=utc_now()
         with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            transaction_owner=self._owner(owner_token,_connection=db)
+            if transaction_owner.nonce!=owner.nonce:
+                raise PermissionError("Owner session changed or was revoked before profile metadata commit")
+            owner=transaction_owner
             latest=db.execute("SELECT MAX(metadata_version) FROM agent_profile_metadata WHERE agent_id=?",
                 (agent_id,)).fetchone()[0] or 0
             if latest!=current.metadata_version:raise ValueError("Profile metadata changed concurrently; reload before retrying")
@@ -184,6 +188,10 @@ class ProfileStore:
         next_version=current.profile_version+1;at=utc_now()
         with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            transaction_owner=self._owner(owner_token,_connection=db)
+            if transaction_owner.nonce!=owner.nonce:
+                raise PermissionError("Owner session changed or was revoked before runtime-version assignment commit")
+            owner=transaction_owner
             latest=db.execute("SELECT MAX(profile_version) FROM agent_profiles WHERE agent_id=?",
                 (agent_id,)).fetchone()[0]
             if latest!=current.profile_version:raise ValueError("Profile changed concurrently; reload before retrying")
@@ -225,6 +233,12 @@ class ProfileStore:
         next_version=current.profile_version+1;at=utc_now()
         with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            transaction_token_data,transaction_evaluator=self.runtime_sessions.verify(
+                evaluator_token,_connection=db)
+            if (transaction_token_data.get("nonce")!=token_data.get("nonce")
+                    or transaction_evaluator.agent_id!=evaluator_id
+                    or transaction_evaluator.runtime_version!=runtime_version):
+                raise PermissionError("Evaluator session changed or was revoked before profile observation commit")
             latest=db.execute("SELECT MAX(profile_version) FROM agent_profiles WHERE agent_id=?",
                 (agent_id,)).fetchone()[0]
             if latest!=current.profile_version:raise ValueError("Profile changed concurrently; reload before retrying")
