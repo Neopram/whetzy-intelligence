@@ -17,9 +17,13 @@ ROOT = Path(__file__).resolve().parents[1]
 EXCLUDED = {".git", ".venv", "venv", "__pycache__", "node_modules", ".pytest_cache"}
 AUTHORITY_NAMES = {"owner_sessions", "runtime_sessions", "session_authority",
                    "owner_authority", "reviewer_authority"}
-WRITE_PREFIXES = ("INSERT ", "UPDATE ", "DELETE ", "REPLACE ", "CREATE ",
-                  "DROP ", "ALTER ", "ATTACH ", "DETACH ")
+WRITE_PREFIXES = ("INSERT ", "UPDATE ", "DELETE ", "REPLACE ")
+SCHEMA_PREFIXES = ("CREATE ", "DROP ", "ALTER ", "ATTACH ", "DETACH ")
 TRANSACTION_PREFIXES = ("BEGIN", "COMMIT", "ROLLBACK", "SAVEPOINT", "RELEASE")
+AUTHORITY_HELPERS = {
+    "_owner", "_actor", "_agent", "_reviewer", "_owner_identity",
+    "_authorize", "_resolve_independent_reviewer", "resolve_reviewer",
+}
 
 
 def _chain(node: ast.AST) -> str:
@@ -48,6 +52,10 @@ def _method_authority(method: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
     return any(
         (isinstance(node, ast.Name) and node.id in AUTHORITY_NAMES)
         or (isinstance(node, ast.Attribute) and node.attr in AUTHORITY_NAMES)
+        or (isinstance(node, ast.Call) and (
+            (isinstance(node.func, ast.Name) and node.func.id in AUTHORITY_HELPERS)
+            or (isinstance(node.func, ast.Attribute) and node.func.attr in AUTHORITY_HELPERS)
+        ))
         for node in ast.walk(method)
     )
 
@@ -55,7 +63,9 @@ def _method_authority(method: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
 def _method_report(path: str, class_name: str, method: ast.FunctionDef | ast.AsyncFunctionDef) -> dict[str, Any]:
     calls = [node for node in ast.walk(method) if isinstance(node, ast.Call)]
     verify_calls = []
+    authority_helper_calls = []
     writes = []
+    schema_writes = []
     begins = []
     opens_db = []
     for call in calls:
@@ -68,6 +78,15 @@ def _method_report(path: str, class_name: str, method: ast.FunctionDef | ast.Asy
                 "connection_bound": connection_arg is not None,
                 "connection_expression": _chain(connection_arg) if connection_arg else None,
             })
+        helper_name = name.rsplit(".", 1)[-1]
+        if helper_name in AUTHORITY_HELPERS:
+            connection_arg = next((kw.value for kw in call.keywords if kw.arg == "_connection"), None)
+            authority_helper_calls.append({
+                "line": call.lineno,
+                "helper": helper_name,
+                "connection_bound": connection_arg is not None,
+                "connection_expression": _chain(connection_arg) if connection_arg else None,
+            })
         if name.endswith((".execute", ".executemany", ".executescript")):
             sql_node = call.args[0] if call.args else None
             sql = _literal_sql(sql_node) if sql_node is not None else None
@@ -75,25 +94,44 @@ def _method_report(path: str, class_name: str, method: ast.FunctionDef | ast.Asy
                 first = sql.split(" ", 1)[0]
                 if first in {prefix.strip() for prefix in WRITE_PREFIXES}:
                     writes.append({"line": call.lineno, "operation": first})
+                if first in {prefix.strip() for prefix in SCHEMA_PREFIXES}:
+                    schema_writes.append({"line": call.lineno, "operation": first})
                 if sql.startswith(TRANSACTION_PREFIXES):
                     begins.append({"line": call.lineno, "operation": sql.split(" ", 1)[0]})
         if name.endswith("sqlite3.connect") or name == "connect":
             opens_db.append(call.lineno)
 
-    if not verify_calls and not writes:
-        classification = "AUTHORITY_DEPENDENCY_NO_LOCAL_VERIFY_OR_SQL_WRITE"
+    checks = verify_calls + authority_helper_calls
+    writes_authorized = bool(writes) and all(
+        any(check["connection_bound"] and check["line"] < write["line"] for check in checks)
+        for write in writes
+    )
+    if writes and writes_authorized:
+        classification = "AUTHORITY_CHECK_CONNECTION_BOUND_BEFORE_ALL_WRITES"
+    elif writes and checks:
+        classification = "AUTHORITY_CHECK_NOT_CONNECTION_BOUND_BEFORE_ALL_WRITES"
+    elif writes:
+        classification = "SQL_WRITE_WITHOUT_DETECTED_SESSION_AUTHORITY"
+    elif schema_writes:
+        classification = "SCHEMA_INITIALIZATION_ONLY"
     elif verify_calls and all(item["connection_bound"] for item in verify_calls):
-        classification = "ALL_SESSION_VERIFY_CALLS_CONNECTION_BOUND"
+        classification = "SESSION_VERIFY_CALLS_CONNECTION_BOUND"
     elif verify_calls:
         classification = "SESSION_VERIFY_WITHOUT_EXPLICIT_CALLER_CONNECTION"
+    elif authority_helper_calls and all(item["connection_bound"] for item in authority_helper_calls):
+        classification = "AUTHORITY_HELPER_CALLS_CONNECTION_BOUND"
+    elif authority_helper_calls:
+        classification = "AUTHORITY_HELPER_CALL_WITHOUT_EXPLICIT_CALLER_CONNECTION"
     else:
-        classification = "SQL_WRITE_WITHOUT_DETECTED_SESSION_VERIFY_IN_METHOD"
+        classification = "AUTHORITY_DEPENDENCY_NO_LOCAL_VERIFY_OR_SQL_WRITE"
 
     return {
         "path": path, "class": class_name, "method": method.name, "line": method.lineno,
         "classification": classification,
         "session_verifications": verify_calls,
+        "authority_helper_calls": authority_helper_calls,
         "sql_writes": writes,
+        "schema_writes": schema_writes,
         "transaction_statements": begins,
         "sqlite_connections_opened": opens_db,
     }
@@ -175,9 +213,9 @@ def inventory(root: Path) -> dict[str, Any]:
 
     records.sort(key=lambda row: (row["path"], row["line"], row["method"]))
     counts = Counter(row["classification"] for row in records)
-    candidates = [row for row in records if row["classification"] in {
-        "SESSION_VERIFY_WITHOUT_EXPLICIT_CALLER_CONNECTION",
-        "SQL_WRITE_WITHOUT_DETECTED_SESSION_VERIFY_IN_METHOD",
+    candidates = [row for row in records if row["sql_writes"] and row["classification"] in {
+        "AUTHORITY_CHECK_NOT_CONNECTION_BOUND_BEFORE_ALL_WRITES",
+        "SQL_WRITE_WITHOUT_DETECTED_SESSION_AUTHORITY",
     }]
     host_exports = _host_capability_exports(root)
     return {
@@ -189,9 +227,10 @@ def inventory(root: Path) -> dict[str, Any]:
         "parse_errors": parse_errors,
         "limitations": [
             "AST inventory only; no imports, code execution, data-flow or runtime reachability analysis.",
-            "A verify call without _connection may be correct for a read-only operation or an intentionally separate database.",
-            "A SQL write without a local verify call may be authorized by a caller, decorator, transaction wrapper or injected policy.",
-            "Dynamic SQL, aliases, helper methods, reflection and indirect database writes may be missed.",
+            "Only DML writes are transaction-binding candidates; DDL schema initialization is reported separately.",
+            "A read-only verify or authority-helper call may legitimately occur without a shared write transaction.",
+            "Helper detection is name-based and cannot prove that the helper enforces the intended identity or database boundary.",
+            "Dynamic SQL, aliases, reflection and indirect database writes may be missed.",
             "Candidate findings require manual call-graph, database-topology and threat-model review; they are not confirmed vulnerabilities.",
         ],
         "summary": {
