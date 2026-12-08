@@ -2,6 +2,7 @@ import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from wi.commercial_evidence import CommercialEvidenceError, CommercialEvidenceLedger
 from wi.commercial_service import CommercialEvidenceService, CommercialServiceDenied
@@ -48,6 +49,84 @@ class CommercialEvidenceServiceTests(unittest.TestCase):
             owner_token=self.owner_token, experiment_id="exp-001", approval_ref="owner-approval:exp-001",
         )
         self.service.activate_experiment(owner_token=self.owner_token, experiment_id="exp-001")
+
+    def _revoke_owner_after_preflight(self, token):
+        original=self.owner_sessions.verify
+        def verify(value,*,_connection=None):
+            identity=original(value,_connection=_connection)
+            if value==token and _connection is None:
+                self.owner_sessions.revoke(value)
+            return identity
+        return verify
+
+    def _revoke_agent_after_preflight(self, authority, token):
+        original=authority.verify
+        def verify(value,*,_connection=None):
+            result=original(value,_connection=_connection)
+            if value==token and _connection is None:
+                authority.revoke_session(value)
+            return result
+        return verify
+
+    def test_owner_revocation_between_preflight_and_experiment_creation_is_fenced(self):
+        token=self.owner_sessions.issue()
+        with patch.object(self.owner_sessions,"verify",side_effect=self._revoke_owner_after_preflight(token)):
+            with self.assertRaises(CommercialServiceDenied):
+                self.service.create_experiment(owner_token=token,experiment_id="exp-revoked",
+                    venture_id="venture-001",title="Revoked",hypothesis="No bypass",
+                    target_buyer="Training providers",metric="qualified_problem_count",
+                    cohort="Public cohort",stop_rule="Stop on missing evidence")
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM commercial_experiments WHERE experiment_id='exp-revoked'").fetchone()[0],0)
+
+    def test_owner_revocation_between_preflight_and_experiment_approval_is_fenced(self):
+        self.service.create_experiment(owner_token=self.owner_token,experiment_id="exp-approve-race",
+            venture_id="venture-001",title="Approval race",hypothesis="No bypass",
+            target_buyer="Training providers",metric="qualified_problem_count",
+            cohort="Public cohort",stop_rule="Stop on missing evidence")
+        self.service.define_experiment_plan(owner_token=self.owner_token,experiment_id="exp-approve-race",
+            sample_plan={"minimum_sample_size":2,"maximum_sample_size":4,"cohort_ref":"cohort:race"},
+            stop_rule={"metric_key":"qualified_problem_count","operator":"LT","threshold":2})
+        token=self.owner_sessions.issue()
+        with patch.object(self.owner_sessions,"verify",side_effect=self._revoke_owner_after_preflight(token)):
+            with self.assertRaises(CommercialServiceDenied):
+                self.service.approve_experiment(owner_token=token,experiment_id="exp-approve-race",
+                    approval_ref="approval:revoked")
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(db.execute("SELECT state FROM commercial_experiments WHERE experiment_id='exp-approve-race'").fetchone()[0],"DRAFT")
+
+    def test_agent_revocation_between_preflight_and_buyer_registration_is_fenced(self):
+        token=self.runtime_sessions.issue("researcher")
+        with patch.object(self.runtime_sessions,"verify",side_effect=self._revoke_agent_after_preflight(self.runtime_sessions,token)):
+            with self.assertRaises(CommercialServiceDenied):
+                self.service.register_buyer(agent_token=token,experiment_id="exp-001",
+                    buyer_ref="buyer:revoked",consent_ref="consent:revoked")
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM commercial_buyers WHERE buyer_ref='buyer:revoked'").fetchone()[0],0)
+
+    def test_agent_revocation_between_preflight_and_evidence_write_is_fenced(self):
+        token=self.runtime_sessions.issue("researcher")
+        with patch.object(self.runtime_sessions,"verify",side_effect=self._revoke_agent_after_preflight(self.runtime_sessions,token)):
+            with self.assertRaises(CommercialServiceDenied):
+                self.service.record_evidence(agent_token=token,experiment_id="exp-001",
+                    evidence_type="PUBLIC_DEMAND_SIGNAL",source_ref="demand:revoked",
+                    source_sha256="e"*64)
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM commercial_evidence WHERE source_ref='demand:revoked'").fetchone()[0],0)
+
+    def test_reviewer_revocation_between_preflight_and_evidence_review_is_fenced(self):
+        evidence=self.service.record_evidence(agent_token=self.researcher_token,
+            experiment_id="exp-001",evidence_type="PUBLIC_DEMAND_SIGNAL",
+            source_ref="demand:review-race",source_sha256="f"*64)
+        token=self.runtime_sessions.issue("reviewer")
+        with patch.object(self.runtime_sessions,"verify",side_effect=self._revoke_agent_after_preflight(self.runtime_sessions,token)):
+            with self.assertRaises(CommercialServiceDenied):
+                self.service.review_evidence(agent_token=token,evidence_id=evidence["evidence_id"],
+                    review_state="SOURCE_REFERENCE_REVIEWED",confidence=0.8,
+                    rationale_ref="review:revoked")
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM commercial_evidence_reviews WHERE evidence_id=?",
+                (evidence["evidence_id"],)).fetchone()[0],0)
 
     def test_agent_identity_is_derived_from_session_not_caller_input(self):
         buyer = self.service.register_buyer(

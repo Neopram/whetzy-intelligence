@@ -231,6 +231,13 @@ class CommercialEvidenceLedger:
         finally:
             db.close()
 
+    def _connection_scope(self, connection: sqlite3.Connection | None = None):
+        if connection is None:
+            return self._connection()
+        if not isinstance(connection, sqlite3.Connection) or not connection.in_transaction:
+            raise CommercialEvidenceError("Shared commercial writes require an active caller transaction")
+        return nullcontext(connection)
+
     def _event(self, db, experiment_id: str, actor_id: str, event_type: str, payload: dict[str, Any]):
         db.execute(
             "INSERT INTO commercial_events VALUES (?,?,?,?,?,?)",
@@ -242,6 +249,7 @@ class CommercialEvidenceLedger:
         self, *, actor_id: str, experiment_id: str, venture_id: str, title: str,
         hypothesis: str, target_buyer: str, metric: str, cohort: str,
         stop_rule: str, currency: str = "EUR",
+        _connection: sqlite3.Connection | None = None,
     ) -> dict[str, Any]:
         if actor_id != self.owner_id:
             raise PermissionError("Only Owner can create a commercial experiment")
@@ -255,7 +263,7 @@ class CommercialEvidenceLedger:
                 raise CommercialEvidenceError(f"{name} must be a non-empty bounded string")
         curr = _currency(currency)
         now = _now()
-        with self._connection() as db:
+        with self._connection_scope(_connection) as db:
             try:
                 db.execute(
                     """INSERT INTO commercial_experiments
@@ -278,12 +286,13 @@ class CommercialEvidenceLedger:
             raise CommercialEvidenceError("Unknown experiment")
         return dict(row)
 
-    def approve_experiment(self, *, actor_id: str, experiment_id: str, approval_ref: str) -> dict[str, Any]:
+    def approve_experiment(self, *, actor_id: str, experiment_id: str, approval_ref: str,
+                           _connection: sqlite3.Connection | None = None) -> dict[str, Any]:
         if actor_id != self.owner_id:
             raise PermissionError("Only Owner can approve an experiment")
         if not isinstance(approval_ref, str) or not approval_ref.strip() or len(approval_ref) > 500:
             raise CommercialEvidenceError("Owner approval reference is required")
-        with self._connection() as db:
+        with self._connection_scope(_connection) as db:
             experiment = self._experiment(db, experiment_id)
             if experiment["state"] != "DRAFT":
                 raise CommercialEvidenceError("Only a draft experiment can be approved")
@@ -295,10 +304,11 @@ class CommercialEvidenceLedger:
                         {"approval_ref": approval_ref, "max_cost_minor": 0})
             return self._experiment(db, experiment_id)
 
-    def activate_experiment(self, *, actor_id: str, experiment_id: str) -> dict[str, Any]:
+    def activate_experiment(self, *, actor_id: str, experiment_id: str,
+                            _connection: sqlite3.Connection | None = None) -> dict[str, Any]:
         if actor_id != self.owner_id:
             raise PermissionError("Only Owner can activate an experiment")
-        with self._connection() as db:
+        with self._connection_scope(_connection) as db:
             experiment = self._experiment(db, experiment_id)
             if experiment["state"] != "APPROVED":
                 raise CommercialEvidenceError("Experiment must be Owner-approved before activation")
@@ -309,12 +319,13 @@ class CommercialEvidenceLedger:
             self._event(db, experiment_id, actor_id, "EXPERIMENT_ACTIVATED", {})
             return self._experiment(db, experiment_id)
 
-    def stop_experiment(self, *, actor_id: str, experiment_id: str, reason_ref: str) -> dict[str, Any]:
+    def stop_experiment(self, *, actor_id: str, experiment_id: str, reason_ref: str,
+                        _connection: sqlite3.Connection | None = None) -> dict[str, Any]:
         if actor_id != self.owner_id:
             raise PermissionError("Only Owner can stop an experiment")
         if not isinstance(reason_ref, str) or not reason_ref.strip():
             raise CommercialEvidenceError("Stop reason evidence is required")
-        with self._connection() as db:
+        with self._connection_scope(_connection) as db:
             experiment = self._experiment(db, experiment_id)
             if experiment["state"] not in {"APPROVED", "ACTIVE"}:
                 raise CommercialEvidenceError("Only approved or active experiments can be stopped")
@@ -328,6 +339,7 @@ class CommercialEvidenceLedger:
     def register_buyer(
         self, *, actor_id: str, experiment_id: str, buyer_ref: str,
         consent_ref: str, currency: str | None = None,
+        _connection: sqlite3.Connection | None = None,
     ) -> dict[str, Any]:
         if not isinstance(actor_id, str) or not actor_id.strip():
             raise CommercialEvidenceError("Recorded-by identity is required")
@@ -336,7 +348,7 @@ class CommercialEvidenceLedger:
             raise CommercialEvidenceError("Use a pseudonymous buyer reference, not direct personal information")
         if not isinstance(consent_ref, str) or not consent_ref.strip() or len(consent_ref) > 500:
             raise CommercialEvidenceError("Consent/legitimate-basis evidence reference is required")
-        with self._connection() as db:
+        with self._connection_scope(_connection) as db:
             experiment = self._experiment(db, experiment_id)
             if experiment["state"] != "ACTIVE":
                 raise CommercialEvidenceError("Buyer records require an active approved experiment")
@@ -360,6 +372,7 @@ class CommercialEvidenceLedger:
 
     def transition_buyer(
         self, *, actor_id: str, buyer_ref: str, target: str, evidence_ref: str,
+        _connection: sqlite3.Connection | None = None,
     ) -> dict[str, Any]:
         allowed = {
             "LEAD": {"QUALIFIED", "LOST"},
@@ -375,7 +388,7 @@ class CommercialEvidenceLedger:
         if not isinstance(actor_id, str) or not actor_id.strip():
             raise CommercialEvidenceError("Actor identity is required")
         state = str(target).upper()
-        with self._connection() as db:
+        with self._connection_scope(_connection) as db:
             row = db.execute("SELECT * FROM commercial_buyers WHERE buyer_ref=?", (buyer_ref,)).fetchone()
             if row is None:
                 raise CommercialEvidenceError("Unknown buyer reference")
@@ -414,6 +427,7 @@ class CommercialEvidenceLedger:
         source_ref: str, source_sha256: str, buyer_ref: str | None = None,
         consent_ref: str | None = None, amount_minor: int | None = None,
         currency: str | None = None,
+        _connection: sqlite3.Connection | None = None,
     ) -> dict[str, Any]:
         if not isinstance(actor_id, str) or not actor_id.strip():
             raise CommercialEvidenceError("Recorded-by identity is required")
@@ -445,7 +459,7 @@ class CommercialEvidenceLedger:
             "source_ref": source_ref, "source_sha256": source_sha256, "consent_ref": consent_ref,
             "amount_minor": amount_minor, "currency": currency,
         }
-        with self._connection() as db:
+        with self._connection_scope(_connection) as db:
             experiment = self._experiment(db, experiment_id)
             if experiment["state"] not in {"ACTIVE", "COMPLETED", "STOPPED"}:
                 raise CommercialEvidenceError("Evidence can only be attached to an approved active or closed experiment")
@@ -483,6 +497,7 @@ class CommercialEvidenceLedger:
     def record_evidence_review(
         self, *, evidence_id: str, reviewer_id: str, reviewer_runtime_version: str,
         review_state: str, confidence: float, rationale_ref: str,
+        _connection: sqlite3.Connection | None = None,
     ) -> dict[str, Any]:
         allowed = {"SOURCE_REFERENCE_REVIEWED", "NEEDS_MORE_EVIDENCE", "REJECTED"}
         if not isinstance(evidence_id, str) or not evidence_id.strip():
@@ -500,7 +515,7 @@ class CommercialEvidenceLedger:
             raise CommercialEvidenceError("A bounded review rationale reference is required")
         now = _now()
         review_id = str(uuid.uuid4())
-        with self._connection() as db:
+        with self._connection_scope(_connection) as db:
             evidence = db.execute(
                 """SELECT experiment_id,evidence_type,recorded_by,buyer_ref,consent_ref
                    FROM commercial_evidence WHERE evidence_id=?""",
