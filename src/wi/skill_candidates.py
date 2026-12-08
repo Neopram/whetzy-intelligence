@@ -87,9 +87,9 @@ class SkillCandidateRegistry:
             raise SkillCandidateDenied("Only constitutional Owner FGT may administer candidate records")
         return identity
 
-    def _agent(self, token: str):
+    def _agent(self, token: str, *, _connection: sqlite3.Connection | None = None):
         try:
-            data, principal = self.runtime_sessions.verify(token)
+            data, principal = self.runtime_sessions.verify(token, _connection=_connection)
         except Exception as exc:
             raise SkillCandidateDenied("A valid runtime agent session is required") from exc
         return data, principal
@@ -104,7 +104,7 @@ class SkillCandidateRegistry:
                 skill_id: str | None = None, candidate_kind: str = "SKILL",
                 target_id: str | None = None, parent_candidate_id: str | None = None,
                 rollback_candidate_id: str | None = None) -> dict[str, Any]:
-        _, author = self._agent(agent_token)
+        claims, author = self._agent(agent_token)
         if not all(isinstance(value, str) and value.strip() and len(value) <= 256
                    for value in (candidate_id, rationale, risk_class)):
             raise ValueError("Candidate identity, rationale and risk class are required and bounded")
@@ -161,6 +161,12 @@ class SkillCandidateRegistry:
         now = utc_now()
         with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            transaction_claims, transaction_author = self._agent(agent_token, _connection=db)
+            if (transaction_claims.get("nonce") != claims.get("nonce")
+                    or transaction_author.agent_id != author.agent_id
+                    or transaction_author.runtime_version != author.runtime_version):
+                raise SkillCandidateDenied("Author runtime session changed or was revoked before candidate commit")
+            author = transaction_author
             db.execute("""INSERT INTO skill_candidates
                 (candidate_id,skill_id,author_agent_id,parent_candidate_id,rollback_candidate_id,
                  artifact_ref,artifact_hash,rationale,risk_class,evidence_json,created_at,candidate_kind,target_id)
@@ -188,7 +194,7 @@ class SkillCandidateRegistry:
     def report_evaluation(self, *, reviewer_token: str, candidate_id: str,
                           evaluation_ref: str, test_suite_id: str,
                           result_digest: str, security_review_ref: str) -> dict[str, Any]:
-        _, reviewer = self._agent(reviewer_token)
+        claims, reviewer = self._agent(reviewer_token)
         if not all(isinstance(value, str) and value.strip() and len(value) <= 512
                    for value in (evaluation_ref,test_suite_id,security_review_ref)):
             raise ValueError("Evaluation and security-review evidence references are required")
@@ -196,6 +202,12 @@ class SkillCandidateRegistry:
             raise ValueError("A SHA-256 evaluation result digest is required")
         with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            transaction_claims, transaction_reviewer = self._agent(reviewer_token, _connection=db)
+            if (transaction_claims.get("nonce") != claims.get("nonce")
+                    or transaction_reviewer.agent_id != reviewer.agent_id
+                    or transaction_reviewer.runtime_version != reviewer.runtime_version):
+                raise SkillCandidateDenied("Reviewer runtime session changed or was revoked before evaluation commit")
+            reviewer = transaction_reviewer
             row = db.execute("SELECT author_agent_id,skill_id FROM skill_candidates WHERE candidate_id=?",
                 (candidate_id,)).fetchone()
             if row is None:
