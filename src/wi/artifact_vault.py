@@ -702,7 +702,10 @@ class EncryptedArtifactVault:
             db.row_factory=sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             if assessor_token is not None:
-                _,principal=self.runtime_sessions.verify(assessor_token,_connection=db)
+                try:
+                    _,principal=self.runtime_sessions.verify(assessor_token,_connection=db)
+                except PermissionError as exc:
+                    raise ArtifactAccessDenied("Live assessor runtime session is invalid or revoked") from exc
                 if principal.agent_id != assessor_id:
                     raise ArtifactAccessDenied("Live assessor session does not match the requested reviewer")
             else:
@@ -765,7 +768,10 @@ class EncryptedArtifactVault:
         def read_with_connection(db):
             if not db.in_transaction:
                 raise RuntimeError("Authenticated Agent artifact reads require an active transaction")
-            _,principal=self.runtime_sessions.verify(agent_token,_connection=db)
+            try:
+                _,principal=self.runtime_sessions.verify(agent_token,_connection=db)
+            except PermissionError as exc:
+                raise ArtifactAccessDenied("Live Agent runtime session is invalid or revoked") from exc
             if principal.agent_id!=agent_id or department not in principal.departments:
                 raise ArtifactAccessDenied("Live Agent session does not match the requested artifact identity")
             return self._get_authorized(artifact_ref=artifact_ref,agent_id=agent_id,
