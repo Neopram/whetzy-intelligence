@@ -354,7 +354,9 @@ def inventory(root: Path) -> dict[str, Any]:
                 auth_method = "_owner"
             else:
                 auth_method = "_authorize"
-            token_parameter = "owner_token"
+            if class_name in {"CommercialOpportunityWorkspace", "BusinessStudioWorkspace",
+                              "CommercialOrderService"}:
+                token_parameter = "owner_token"
             elif class_name == "CommercialEvidenceService" and method_name == "review_evidence":
                 token_parameter = "agent_token"
             elif class_name == "CommercialSettlementReconciliation" and method_name == "review_statement_line":
