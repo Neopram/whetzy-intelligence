@@ -42,17 +42,21 @@ class AgentEconomyPolicyRegistry:
    CREATE TRIGGER IF NOT EXISTS agent_economy_policy_events_no_delete
    BEFORE DELETE ON agent_economy_policy_events BEGIN SELECT RAISE(ABORT,'policy events immutable'); END;
    """)
- def _owner(self,token):
-  ident=self.owner_sessions.verify(token)
+ def _owner(self,token,*,_connection=None):
+  ident=self.owner_sessions.verify(token,_connection=_connection)
   if getattr(ident,"owner_id",None)!=self.owner_id: raise PermissionError("FGT Owner authorization required")
+  return ident
  def create_policy(self,*,owner_session,policy_name,version,max_agent_share_percent,min_assessments,minimum_sample_size,policy_evidence_ref,supersedes_policy_id=None):
-  self._owner(owner_session);name=_ref(policy_name,"Policy name");evidence=_ref(policy_evidence_ref,"Policy evidence")
+  identity=self._owner(owner_session);name=_ref(policy_name,"Policy name");evidence=_ref(policy_evidence_ref,"Policy evidence")
   for value,label,low,high in [(version,"version",1,10000),(max_agent_share_percent,"max share",10,100),(min_assessments,"minimum assessments",1,1000),(minimum_sample_size,"minimum sample size",1,10000)]:
    if isinstance(value,bool) or not isinstance(value,int) or not low<=value<=high: raise AgentEconomyPolicyError(f"{label} out of bounds")
   supersedes=_ref(supersedes_policy_id,"Superseded policy ID") if supersedes_policy_id else None
   pid="aep-"+uuid.uuid4().hex;now=_now()
   with closing(sqlite3.connect(self.database)) as db, db:
    db.execute("BEGIN IMMEDIATE")
+   transaction_identity=self._owner(owner_session,_connection=db)
+   if transaction_identity.nonce!=identity.nonce: raise PermissionError("Owner session changed or was revoked before economy policy creation commit")
+   identity=transaction_identity
    current=db.execute("SELECT MAX(version) FROM agent_economy_policies WHERE policy_name=?",(name,)).fetchone()[0]
    if current is not None and version<=current: raise AgentEconomyPolicyError("Policy versions must increase monotonically")
    if supersedes:
@@ -67,9 +71,12 @@ class AgentEconomyPolicyRegistry:
   return {"policy_id":pid,"policy_name":name,"version":version,"status":"DRAFT",
    "recognition_type":"NON_FINANCIAL_RECOGNITION_ONLY","financial_value":None,"transferable":False}
  def approve_for_simulation(self,*,owner_session,policy_id,approval_evidence_ref):
-  self._owner(owner_session);evidence=_ref(approval_evidence_ref,"Founder approval evidence");now=_now()
+  identity=self._owner(owner_session);evidence=_ref(approval_evidence_ref,"Founder approval evidence");now=_now()
   with closing(sqlite3.connect(self.database)) as db, db:
    db.execute("BEGIN IMMEDIATE")
+   transaction_identity=self._owner(owner_session,_connection=db)
+   if transaction_identity.nonce!=identity.nonce: raise PermissionError("Owner session changed or was revoked before economy policy approval commit")
+   identity=transaction_identity
    row=db.execute("SELECT policy_name,version,status FROM agent_economy_policies WHERE policy_id=?",(policy_id,)).fetchone()
    if not row or row[2]!="DRAFT": raise AgentEconomyPolicyError("Only draft policies can be approved")
    db.execute("UPDATE agent_economy_policies SET status='APPROVED_FOR_SIMULATION_ONLY',updated_at=? WHERE policy_id=?",(now,policy_id))
@@ -78,9 +85,12 @@ class AgentEconomyPolicyRegistry:
      json.dumps({"status":"APPROVED_FOR_SIMULATION_ONLY","applies_to":"SIMULATION_ONLY"},sort_keys=True),now))
   return {"policy_id":policy_id,"status":"APPROVED_FOR_SIMULATION_ONLY","award_execution":"DISABLED"}
  def suspend_policy(self,*,owner_session,policy_id,evidence_ref,reason):
-  self._owner(owner_session);evidence=_ref(evidence_ref,"Suspension evidence");reason=_ref(reason,"Suspension reason");now=_now()
+  identity=self._owner(owner_session);evidence=_ref(evidence_ref,"Suspension evidence");reason=_ref(reason,"Suspension reason");now=_now()
   with closing(sqlite3.connect(self.database)) as db, db:
    db.execute("BEGIN IMMEDIATE")
+   transaction_identity=self._owner(owner_session,_connection=db)
+   if transaction_identity.nonce!=identity.nonce: raise PermissionError("Owner session changed or was revoked before economy policy suspension commit")
+   identity=transaction_identity
    row=db.execute("SELECT status FROM agent_economy_policies WHERE policy_id=?",(policy_id,)).fetchone()
    if not row or row[0] not in {"DRAFT","APPROVED_FOR_SIMULATION_ONLY"}: raise AgentEconomyPolicyError("Policy cannot be suspended from its current state")
    db.execute("UPDATE agent_economy_policies SET status='SUSPENDED',updated_at=? WHERE policy_id=?",(now,policy_id))
