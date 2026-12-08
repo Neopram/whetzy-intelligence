@@ -146,7 +146,7 @@
     {
       "id": "W04",
       "title": "Identity, authorization and compartments",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "dependencies": [
         "W02",
         "W03"
@@ -169,7 +169,7 @@
     {
       "id": "W05",
       "title": "Persistence and migrations",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "dependencies": [
         "W02",
         "W03",

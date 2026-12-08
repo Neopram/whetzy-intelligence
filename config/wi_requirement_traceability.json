@@ -4,7 +4,7 @@
   "repository": "Neopram/whetzy-intelligence",
   "source_manifest": "config/wi_code_closure_workstreams.json",
   "candidate_branch": "execution/wi-code-config-closure-2026-12-04",
-  "candidate_sha": "ae1a8cd0eeb1f735760c89c66d5e04dc278cb01a",
+  "candidate_sha": "2c6e6dae7ef638463510ac9fc44acbd6d6d91bfc",
   "status_vocabulary": [
     "DISCOVERED",
     "IMPLEMENTATION_IN_PROGRESS",
@@ -30,8 +30,8 @@
     "workstream_count": 18,
     "status": "IMPLEMENTATION_IN_PROGRESS",
     "status_counts": {
-      "DISCOVERED": 66,
-      "IMPLEMENTATION_IN_PROGRESS": 4
+      "DISCOVERED": 61,
+      "IMPLEMENTATION_IN_PROGRESS": 9
     }
   },
   "requirements": [
@@ -202,34 +202,112 @@
       "requirement_id": "W04-R01",
       "workstream_id": "W04",
       "statement": "Privileged surfaces have authority contracts.",
-      "status": "DISCOVERED",
-      "implementation_refs": [],
-      "contract_refs": [],
-      "evidence_refs": [],
+      "status": "IMPLEMENTATION_IN_PROGRESS",
+      "implementation_refs": [
+        "src/wi/owner_auth.py",
+        "src/wi/runtime.py",
+        "src/wi/artifact_vault.py",
+        "src/wi/opportunity_registry.py",
+        "src/wi/skill_candidates.py",
+        "src/wi/commercial_service.py",
+        "src/wi/commercial_reconciliation.py",
+        "src/wi/experiment_governance.py",
+        "src/wi/commercial_evidence.py",
+        "src/wi/accounting.py",
+        "src/wi/agent_economy_policies.py",
+        "src/wi/commercial_catalog.py",
+        "src/wi/policy.py",
+        "src/wi/profiles.py",
+        "scripts/wi_privileged_service_authorization_inventory.py"
+      ],
+      "contract_refs": [
+        "tests/test_artifact_vault.py",
+        "tests/test_opportunity_registry.py",
+        "tests/test_skill_candidates.py",
+        "tests/test_commercial_service.py",
+        "tests/test_commercial_reconciliation.py",
+        "tests/test_experiment_governance.py",
+        "scripts/wi_privileged_service_authorization_inventory.py"
+      ],
+      "evidence_refs": [
+        "https://github.com/Neopram/whetzy-intelligence/actions/runs/48008743549"
+      ],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+      "notes": "Implementation in progress: privileged Owner/agent/reviewer service boundaries now bind authorization to caller transactions and are included in the CI authorization inventory. Remaining privileged surfaces still require individual reconciliation and independent review."
     },
     {
       "requirement_id": "W04-R02",
       "workstream_id": "W04",
       "statement": "Forged, expired and revoked sessions fail closed.",
-      "status": "DISCOVERED",
-      "implementation_refs": [],
-      "contract_refs": [],
-      "evidence_refs": [],
+      "status": "IMPLEMENTATION_IN_PROGRESS",
+      "implementation_refs": [
+        "src/wi/owner_auth.py",
+        "src/wi/runtime.py",
+        "src/wi/artifact_vault.py",
+        "src/wi/opportunity_registry.py",
+        "src/wi/skill_candidates.py",
+        "src/wi/commercial_service.py",
+        "src/wi/commercial_reconciliation.py",
+        "src/wi/experiment_governance.py",
+        "src/wi/commercial_evidence.py",
+        "src/wi/accounting.py",
+        "src/wi/agent_economy_policies.py",
+        "src/wi/commercial_catalog.py",
+        "src/wi/policy.py",
+        "src/wi/profiles.py",
+        "scripts/wi_privileged_service_authorization_inventory.py"
+      ],
+      "contract_refs": [
+        "tests/test_artifact_vault.py",
+        "tests/test_opportunity_registry.py",
+        "tests/test_skill_candidates.py",
+        "tests/test_commercial_service.py",
+        "tests/test_commercial_reconciliation.py",
+        "tests/test_experiment_governance.py"
+      ],
+      "evidence_refs": [
+        "https://github.com/Neopram/whetzy-intelligence/actions/runs/48008743549"
+      ],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+      "notes": "Implementation in progress: revoked-session race tests cover Artifact Vault, opportunity, skill candidate, commercial evidence, experiment governance and settlement/accounting writes. Forged and expired-session coverage still requires full cross-surface reconciliation."
     },
     {
       "requirement_id": "W04-R03",
       "workstream_id": "W04",
       "statement": "Transactional authorization is tested where required.",
-      "status": "DISCOVERED",
-      "implementation_refs": [],
-      "contract_refs": [],
-      "evidence_refs": [],
+      "status": "IMPLEMENTATION_IN_PROGRESS",
+      "implementation_refs": [
+        "src/wi/owner_auth.py",
+        "src/wi/runtime.py",
+        "src/wi/artifact_vault.py",
+        "src/wi/opportunity_registry.py",
+        "src/wi/skill_candidates.py",
+        "src/wi/commercial_service.py",
+        "src/wi/commercial_reconciliation.py",
+        "src/wi/experiment_governance.py",
+        "src/wi/commercial_evidence.py",
+        "src/wi/accounting.py",
+        "src/wi/agent_economy_policies.py",
+        "src/wi/commercial_catalog.py",
+        "src/wi/policy.py",
+        "src/wi/profiles.py",
+        "scripts/wi_privileged_service_authorization_inventory.py"
+      ],
+      "contract_refs": [
+        "tests/test_artifact_vault.py",
+        "tests/test_opportunity_registry.py",
+        "tests/test_skill_candidates.py",
+        "tests/test_commercial_service.py",
+        "tests/test_commercial_reconciliation.py",
+        "tests/test_experiment_governance.py"
+      ],
+      "evidence_refs": [
+        "https://github.com/Neopram/whetzy-intelligence/actions/runs/48008743549",
+        "https://github.com/Neopram/whetzy-intelligence/actions/runs/48006505754",
+        "https://github.com/Neopram/whetzy-intelligence/actions/runs/48007803936"
+      ],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+      "notes": "Implementation in progress: adversarial tests verify session revocation between preflight and write, with authorization rechecked in the same SQLite transaction as the mutation. Coverage is not yet exhaustive across every privileged writer."
     },
     {
       "requirement_id": "W04-R04",
@@ -268,12 +346,25 @@
       "requirement_id": "W05-R03",
       "workstream_id": "W05",
       "statement": "Domain and audit writes are atomic where required.",
-      "status": "DISCOVERED",
-      "implementation_refs": [],
-      "contract_refs": [],
-      "evidence_refs": [],
+      "status": "IMPLEMENTATION_IN_PROGRESS",
+      "implementation_refs": [
+        "src/wi/commercial_reconciliation.py",
+        "src/wi/accounting.py",
+        "src/wi/commercial_evidence.py",
+        "src/wi/commercial_service.py",
+        "src/wi/experiment_governance.py"
+      ],
+      "contract_refs": [
+        "tests/test_commercial_reconciliation.py",
+        "tests/test_commercial_service.py",
+        "tests/test_experiment_governance.py"
+      ],
+      "evidence_refs": [
+        "https://github.com/Neopram/whetzy-intelligence/actions/runs/48006505754",
+        "https://github.com/Neopram/whetzy-intelligence/actions/runs/48007803936"
+      ],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+      "notes": "Implementation in progress: settlement statement, review, match, accounting draft and posting now share authorization and domain writes in one transaction; commercial evidence and experiment governance writes are also transaction-bound. Full repository-wide audit atomicity remains open."
     },
     {
       "requirement_id": "W05-R04",
@@ -326,27 +417,69 @@
         "tests/test_owner_channel.py",
         "tests/test_governance.py",
         "scripts/wi_privileged_service_authorization_inventory.py",
-        "docs/axiom/PRIVILEGED_SERVICE_API_MIGRATION.md"
+        "docs/axiom/PRIVILEGED_SERVICE_API_MIGRATION.md",
+        "src/wi/owner_auth.py",
+        "src/wi/runtime.py",
+        "src/wi/artifact_vault.py",
+        "src/wi/opportunity_registry.py",
+        "src/wi/skill_candidates.py",
+        "src/wi/commercial_service.py",
+        "src/wi/commercial_reconciliation.py",
+        "src/wi/experiment_governance.py",
+        "src/wi/commercial_evidence.py",
+        "src/wi/accounting.py",
+        "src/wi/agent_economy_policies.py",
+        "src/wi/commercial_catalog.py",
+        "src/wi/policy.py",
+        "src/wi/profiles.py"
       ],
       "contract_refs": [
         "schemas/communication_event_envelope.schema.json",
         "config/communication_sync_contract.json",
-        "config/communication_sync_contract.schema.json"
+        "config/communication_sync_contract.schema.json",
+        "tests/test_artifact_vault.py",
+        "tests/test_opportunity_registry.py",
+        "tests/test_skill_candidates.py",
+        "tests/test_commercial_service.py",
+        "tests/test_commercial_reconciliation.py",
+        "tests/test_experiment_governance.py"
       ],
-      "evidence_refs": [],
+      "evidence_refs": [
+        "https://github.com/Neopram/whetzy-intelligence/actions/runs/48008743549",
+        "https://github.com/Neopram/whetzy-intelligence/actions/runs/48006505754",
+        "https://github.com/Neopram/whetzy-intelligence/actions/runs/48007803936"
+      ],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "EventLedger remains an audit sink, not an authentication boundary. OwnerChannel and CouncilGovernance now require request session tokens, verify OwnerSessionAuthority/Runtime SessionAuthority on the same connection, enforce canonical DB identity, and atomically commit domain+ledger changes. RuntimeHost wiring is present; tests are authored but not executed, external caller migration and integration verification remain open. Council voting additionally requires C4 clearance and COUNCIL-SECRET membership. A read-only AST inventory now covers protected service APIs and RuntimeHost wiring and is included in CI; it does not replace runtime or independent verification."
+      "notes": "Implementation in progress: the privileged service inventory now covers commercial evidence, settlement reconciliation, experiment governance, economy/catalog, opportunities, skill candidates, policy and profile services. Additional writers remain to be inventoried and individually classified."
     },
     {
       "requirement_id": "W06-R04",
       "workstream_id": "W06",
       "statement": "Audit atomicity and rollback are tested.",
-      "status": "DISCOVERED",
-      "implementation_refs": [],
-      "contract_refs": [],
-      "evidence_refs": [],
+      "status": "IMPLEMENTATION_IN_PROGRESS",
+      "implementation_refs": [
+        "src/wi/commercial_reconciliation.py",
+        "src/wi/accounting.py",
+        "src/wi/commercial_evidence.py",
+        "src/wi/commercial_service.py",
+        "src/wi/experiment_governance.py",
+        "src/wi/opportunity_registry.py",
+        "src/wi/skill_candidates.py"
+      ],
+      "contract_refs": [
+        "tests/test_artifact_vault.py",
+        "tests/test_opportunity_registry.py",
+        "tests/test_skill_candidates.py",
+        "tests/test_commercial_service.py",
+        "tests/test_commercial_reconciliation.py",
+        "tests/test_experiment_governance.py"
+      ],
+      "evidence_refs": [
+        "https://github.com/Neopram/whetzy-intelligence/actions/runs/48006505754",
+        "https://github.com/Neopram/whetzy-intelligence/actions/runs/48007803936"
+      ],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+      "notes": "Implementation in progress: revocation tests assert failed authorization leaves no settlement, accounting, buyer/evidence, experiment, opportunity or skill-candidate mutation. Broader audit-ledger rollback and failure-injection coverage remains open."
     },
     {
       "requirement_id": "W07-R01",
