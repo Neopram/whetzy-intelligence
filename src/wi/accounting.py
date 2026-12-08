@@ -360,8 +360,13 @@ class DoubleEntryBook:
             effective_date=effective_date or _now()[:10],
         )
 
-    def get_journal(self, entry_id: str) -> dict[str, Any]:
-        with self._connection() as db:
+    def get_journal(self, entry_id: str, *,
+                    _connection: sqlite3.Connection | None = None) -> dict[str, Any]:
+        if _connection is not None and (
+            not isinstance(_connection, sqlite3.Connection) or not _connection.in_transaction
+        ):
+            raise AccountingError("Shared journal reads require an active caller transaction")
+        with (self._connection() if _connection is None else nullcontext(_connection)) as db:
             entry = db.execute(
                 "SELECT * FROM journal_entries WHERE entry_id=?", (entry_id,)
             ).fetchone()
