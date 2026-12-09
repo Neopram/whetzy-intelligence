@@ -3,7 +3,7 @@
   "portfolio_id": "WI_TEST_PORTFOLIO_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "532429dd678cfc03909de2957194901d275d7dcb",
+  "source_snapshot_sha": "b5824722a1fb2f3f895cf7db36f7af14a36b23c2",
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
@@ -3186,8 +3186,8 @@
     },
     {
       "path": "tests/test_sqlite_transaction_ledger_coverage.py",
-      "blob_sha": "fc941cf6e815b897ba5afcf267d98534ad3241ed",
-      "size_bytes": 6685,
+      "blob_sha": "e87f5f1ce6071aa71708656bf4c25aaea56fe447",
+      "size_bytes": 6596,
       "language": "python",
       "candidate_source_files": [],
       "source_mapping_status": "DIRECT_SOURCE_TO_STATIC_AUDIT_REGRESSION_TEST",
