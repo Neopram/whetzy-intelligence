@@ -3,7 +3,7 @@
   "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "b5824722a1fb2f3f895cf7db36f7af14a36b23c2",
+  "source_snapshot_sha": "4c4fa862ec4b7eda6af5e48237dffe59fe0a32ac",
   "review_mode": "STATIC_SOURCE_AND_TEST_TEXT_INSPECTION_ONLY",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {
@@ -334,6 +334,124 @@
       ],
       "mapping_status": "DIRECT_SOURCE_TO_AUTHORED_TEST_LINK",
       "execution": "NOT_RUN"
+    },
+    {
+      "source": "src/wi/external_provider_registry.py",
+      "source_symbols": [
+        "ExternalProviderRegistry.__init__",
+        "register_provider",
+        "record_capability",
+        "review_capability",
+        "approve_capability",
+        "revoke_provider",
+        "list_providers",
+        "list_capabilities",
+        "RuntimeHost external_provider_registry composition",
+        "MissionControl owner/agent provider routes"
+      ],
+      "test_files": [
+        "tests/test_external_provider_registry.py"
+      ],
+      "test_methods": [
+        "test_provider_dossier_is_not_identity_verification_or_access",
+        "test_capability_requires_verified_independent_reviewer_and_owner_approval",
+        "test_capability_versions_are_monotonic_and_scope_is_exact",
+        "test_owner_checks_are_bound_to_provider_registry_transactions",
+        "test_revocation_cascades_to_capabilities_and_is_audited"
+      ],
+      "mapping_status": "LOCAL_IMMUTABLE_EVENT_STORE_AND_ROUTE_SURFACE_MAPPED",
+      "execution": "NOT_RUN"
+    },
+    {
+      "source": "src/wi/treasury_compartments.py",
+      "source_symbols": [
+        "TreasuryCompartmentRegistry.__init__",
+        "create_draft",
+        "review",
+        "approve",
+        "suspend",
+        "list_compartments",
+        "RuntimeHost treasury_compartments composition",
+        "MissionControl owner/agent treasury routes"
+      ],
+      "test_files": [
+        "tests/test_treasury_compartments.py"
+      ],
+      "test_methods": [
+        "test_requires_applied_chart_and_fgt_plus_independent_review",
+        "test_no_duplicate_active_account_assignment_across_compartments",
+        "test_trading_defi_and_rewards_have_zero_risk_limit",
+        "test_new_version_supersedes_previous_approved_version",
+        "test_owner_revocation_is_checked_inside_draft_and_approval_transactions",
+        "test_reviewer_revocation_is_checked_inside_review_transaction",
+        "test_owner_and_runtime_authorities_must_share_treasury_database",
+        "test_owner_authentication_is_required"
+      ],
+      "mapping_status": "LOCAL_IMMUTABLE_EVENT_STORE_AND_ROUTE_SURFACE_MAPPED",
+      "execution": "NOT_RUN"
+    },
+    {
+      "source": "src/wi/commercial_orders.py",
+      "source_symbols": [
+        "CommercialOrderService.__init__",
+        "create_quote",
+        "approve_quote_not_sent",
+        "create_order",
+        "receive_payment_event",
+        "reconcile_settlement",
+        "prepare_fulfillment_intent",
+        "RuntimeHost commercial_orders composition",
+        "MissionControl owner quote/order routes"
+      ],
+      "test_files": [
+        "tests/test_commercial_orders.py"
+      ],
+      "test_methods": [
+        "test_rejects_private_in_memory_database",
+        "test_owner_revocation_is_checked_inside_commercial_order_operations",
+        "test_owner_authority_must_share_commercial_order_database",
+        "test_quote_is_immutable_owner_approved_not_sent_and_bound_to_order",
+        "test_quote_expiry_and_unapproved_quote_block_order",
+        "test_order_creation_and_payout_recording_require_owner_session",
+        "test_order_without_quote_is_rejected",
+        "test_order_requires_approved_offer",
+        "test_payment_events_are_idempotent",
+        "test_payment_amount_mismatch_rejected",
+        "test_missing_verifier_fails_closed",
+        "test_settlement_requires_gross_fee_net_identity",
+        "test_settlement_and_fulfillment_are_separate",
+        "test_buyer_reference_must_be_pseudonymized"
+      ],
+      "mapping_status": "LOCAL_IMMUTABLE_DOMAIN_RECORDS_AND_ROUTE_SURFACE_MAPPED",
+      "execution": "NOT_RUN"
+    },
+    {
+      "source": "src/wi/release_readiness.py",
+      "source_symbols": [
+        "ReleaseReadinessService.__init__",
+        "approve",
+        "RuntimeHost release_readiness composition",
+        "MissionControl owner release-approval route"
+      ],
+      "test_files": [
+        "tests/test_release_readiness.py"
+      ],
+      "test_methods": [
+        "test_owner_session_is_reverified_inside_release_commit_transaction",
+        "test_owner_approval_is_not_publication",
+        "test_governance_proof_must_bind_exact_version_and_manifest_digest",
+        "test_invalid_owner_is_rejected",
+        "test_missing_rights_evidence_is_rejected",
+        "test_manifest_hash_is_required",
+        "test_qa_must_be_complete",
+        "test_unratified_governance_docket_is_rejected",
+        "test_missing_governance_docket_is_rejected",
+        "test_approval_records_are_append_only",
+        "test_governance_docket_cannot_be_consumed_by_two_release_versions",
+        "test_legacy_approval_table_migrates_without_losing_existing_rows"
+      ],
+      "mapping_status": "LOCAL_APPEND_ONLY_OWNER_APPROVAL_AND_ROUTE_SURFACE_MAPPED",
+      "execution": "NOT_RUN"
     }
   ],
   "supporting_static_tests": [
@@ -396,6 +514,11 @@
       "id": "W01-F008",
       "severity": "LOW",
       "statement": "Current InstitutionalGraph source uses same-connection append_in_transaction for add_node/add_edge and enforces EventLedger database identity. Existing tests cover projection+ledger rollback, database mismatch, Owner-session transaction binding, revocation and compartment-filtered façade reads. Earlier Batch24/26 statements that graph writes remain split or the graph is not constructed are stale; RuntimeHost now constructs the graph/facade and Mission Control attaches the facade after canonical binding checks, but no graph HTTP route appears in the current Mission Control module."
+    },
+    {
+      "id": "W01-F009",
+      "severity": "MEDIUM",
+      "statement": "Four active RuntimeHost/MissionControl service surfaces are represented in the domain-write-only AST inventory but maintain their own local append-only domain records: ExternalProviderRegistry (immutable provider events/reviews), TreasuryCompartmentRegistry (immutable compartment events/reviews), CommercialOrderService (immutable quote/payment/settlement/fulfillment records; order creation itself has no event row), and ReleaseReadinessService (append-only Owner approval rows). Each has transaction-bound Owner/reviewer controls and dedicated tests. None injects central EventLedger. This is a scope/traceability decision, not a confirmed defect; define whether these local domain stores are canonical or require central projection."
     }
   ],
   "limits": [
@@ -408,6 +531,7 @@
     "A bounded text scan covered all 171 Python files under src/ and scripts/ and all 191 Python test files; it is not a semantic review and cannot prove absence of dynamic, generated, non-Python or external consumers.",
     "AXIOM-111 fixes three identified domain-service split-transaction patterns, not every writer candidate across WI. The repository-wide writer inventory still requires manual classification, especially cross-function helpers and direct append-only events.",
     "The transaction audit now surfaces same-file direct calls to functions containing transactional ledger appends as DOMAIN_WRITE_WITH_TRANSACTIONAL_HELPER_CANDIDATE. This is a call-name candidate only; it does not prove that the helper receives the same connection or that authorization is transaction-bound.",
-    "InstitutionalGraph raw primitive methods still accept caller-supplied actor_id and allow unscoped internal neighbors when no Owner authority is supplied. The trusted Owner façade is the intended boundary; route/tool exposure and full call-site inventory remain open. No test execution is claimed."
+    "InstitutionalGraph raw primitive methods still accept caller-supplied actor_id and allow unscoped internal neighbors when no Owner authority is supplied. The trusted Owner façade is the intended boundary; route/tool exposure and full call-site inventory remain open. No test execution is claimed.",
+    "Active local event-store services are not central EventLedger writers by design in current source. Their append-only tables and transaction-bound authorization must be evaluated against the EventLedger coverage policy; do not infer missing audit solely from DOMAIN_WRITE_WITHOUT_SAME_FUNCTION_LEDGER_CALL."
   ]
 }

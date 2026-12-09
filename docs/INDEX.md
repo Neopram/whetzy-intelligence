@@ -328,3 +328,5 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [AXIOM-112 session record — 2026-12-09](axiom/sessions/AXIOM-112-2026-12-09.md) — corrected communication-envelope append detection and same-file helper-delegation triage; tests authored, none executed.
 
 - [AXIOM-113 session record — 2026-12-09](axiom/sessions/AXIOM-113-2026-12-09.md) — reconciles stale InstitutionalGraph audit claims against current atomic writes, Owner façade and existing deferred tests.
+
+- [AXIOM-114 session record — 2026-12-09](axiom/sessions/AXIOM-114-2026-12-09.md) — maps four active privileged services with local immutable domain stores and records the central EventLedger scope decision still required.

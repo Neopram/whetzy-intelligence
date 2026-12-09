@@ -101,12 +101,21 @@
         "tests/test_mailbox_eventledger_integration.py",
         "scripts/wi_eventledger_actor_inventory.py",
         "tests/test_eventledger_actor_inventory.py",
-        "docs/axiom/sessions/AXIOM-112-2026-12-09.md"
+        "docs/axiom/sessions/AXIOM-112-2026-12-09.md",
+        "tests/test_external_provider_registry.py",
+        "tests/test_treasury_compartments.py",
+        "tests/test_commercial_orders.py",
+        "tests/test_release_readiness.py",
+        "src/wi/external_provider_registry.py",
+        "src/wi/treasury_compartments.py",
+        "src/wi/commercial_orders.py",
+        "src/wi/release_readiness.py",
+        "docs/axiom/sessions/AXIOM-114-2026-12-09.md"
       ],
       "contract_refs": [],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Static inspection confirms the main runtime_host composition root injects its EventLedger into AgentMailbox and supplies that mailbox to AgentMailboxWorker. Constructor optionality remains, and all external/secondary consumers are not yet reconciled. AXIOM-110 reviewed mailbox lifecycle and ledger append source paths and added integration projection tests; a full repository-wide constructor and writer audit remains open. A bounded scan of all 171 Python source/script files found one direct production AgentMailbox constructor at runtime_host.py:632 with ledger injection; mission_control.py consumes the configured mailbox. All 191 Python test files were scanned; local-only fixtures remain distinct from central-ledger integration. AXIOM-112 updates actor inventory to recognize append_communication_event_in_transaction and trace envelope metadata expressions; actor fields remain unverified source expressions."
+      "notes": "Static inspection confirms the main runtime_host composition root injects its EventLedger into AgentMailbox and supplies that mailbox to AgentMailboxWorker. Constructor optionality remains, and all external/secondary consumers are not yet reconciled. AXIOM-110 reviewed mailbox lifecycle and ledger append source paths and added integration projection tests; a full repository-wide constructor and writer audit remains open. A bounded scan of all 171 Python source/script files found one direct production AgentMailbox constructor at runtime_host.py:632 with ledger injection; mission_control.py consumes the configured mailbox. All 191 Python test files were scanned; local-only fixtures remain distinct from central-ledger integration. AXIOM-112 updates actor inventory to recognize append_communication_event_in_transaction and trace envelope metadata expressions; actor fields remain unverified source expressions. AXIOM-114 maps four active RuntimeHost/MissionControl service surfaces and their local domain event/approval stores; none injects central EventLedger, so central projection scope remains an explicit architecture decision."
     },
     {
       "requirement_id": "W01-R03",
@@ -128,12 +137,17 @@
         "docs/axiom/sessions/AXIOM-111-2026-12-09.md",
         "src/wi/institutional.py",
         "tests/test_institutional.py",
-        "docs/axiom/sessions/AXIOM-113-2026-12-09.md"
+        "docs/axiom/sessions/AXIOM-113-2026-12-09.md",
+        "tests/test_external_provider_registry.py",
+        "tests/test_treasury_compartments.py",
+        "tests/test_commercial_orders.py",
+        "tests/test_release_readiness.py",
+        "docs/axiom/sessions/AXIOM-114-2026-12-09.md"
       ],
       "contract_refs": [],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Five new test cases in this continuation: three lifecycle projection events plus two static runtime-host wiring checks. All remain unexecuted. The full semantic review of the existing test corpus remains incomplete. AXIOM-110 adds five deferred central-ledger integration cases for read, retry/dead-letter, expiry, uncertainty and rollback; all remain NOT_RUN. AXIOM-110 addendum adds deferred retention-payload-erasure projection and claim rollback cases; all remain NOT_RUN. AXIOM-111 adds nine deferred atomicity/database-identity tests across InstitutionalPulse, ResearchSignalService and WhetzyStewardship; all remain NOT_RUN. AXIOM-113 maps seven existing InstitutionalGraph rollback, database identity, Owner façade and compartment-scope tests; all remain NOT_RUN."
+      "notes": "Five new test cases in this continuation: three lifecycle projection events plus two static runtime-host wiring checks. All remain unexecuted. The full semantic review of the existing test corpus remains incomplete. AXIOM-110 adds five deferred central-ledger integration cases for read, retry/dead-letter, expiry, uncertainty and rollback; all remain NOT_RUN. AXIOM-110 addendum adds deferred retention-payload-erasure projection and claim rollback cases; all remain NOT_RUN. AXIOM-111 adds nine deferred atomicity/database-identity tests across InstitutionalPulse, ResearchSignalService and WhetzyStewardship; all remain NOT_RUN. AXIOM-113 maps seven existing InstitutionalGraph rollback, database identity, Owner façade and compartment-scope tests; all remain NOT_RUN. AXIOM-114 maps 39 existing tests across ExternalProviderRegistry, TreasuryCompartmentRegistry, CommercialOrderService and ReleaseReadinessService; all remain NOT_RUN."
     },
     {
       "requirement_id": "W01-R04",
@@ -154,12 +168,13 @@
         "docs/axiom/sessions/AXIOM-112-2026-12-09.md",
         "src/wi/institutional.py",
         "tests/test_institutional.py",
-        "docs/axiom/sessions/AXIOM-113-2026-12-09.md"
+        "docs/axiom/sessions/AXIOM-113-2026-12-09.md",
+        "docs/axiom/sessions/AXIOM-114-2026-12-09.md"
       ],
       "contract_refs": [],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Static scope is now stated at symbol/test-method level for five communication-related modules. Dynamic reachability, all AgentMailbox composition roots, all event writers and full semantic review of the test corpus remain unmeasured. AXIOM-110 records source-level transaction and projection limits; injected rollback has been authored for send only, not every transition. AXIOM-111 moves 19 domain mutation/audit pairs in Pulse (3), ResearchSignalService (7) and WhetzyStewardship (9) into same-connection append_in_transaction calls and adds canonical DB identity guards. Static/source evidence only; no behavioural verification. AXIOM-112 adds detection for mailbox communication append wrappers and same-file transactional helper delegation; no runtime connection-sharing proof is claimed. AXIOM-113 confirms InstitutionalGraph add_node/add_edge already use same-connection append_in_transaction and constructor database identity guard; earlier Batch24/26 split-write claims are superseded. Tests exist but remain unexecuted."
+      "notes": "Static scope is now stated at symbol/test-method level for five communication-related modules. Dynamic reachability, all AgentMailbox composition roots, all event writers and full semantic review of the test corpus remain unmeasured. AXIOM-110 records source-level transaction and projection limits; injected rollback has been authored for send only, not every transition. AXIOM-111 moves 19 domain mutation/audit pairs in Pulse (3), ResearchSignalService (7) and WhetzyStewardship (9) into same-connection append_in_transaction calls and adds canonical DB identity guards. Static/source evidence only; no behavioural verification. AXIOM-112 adds detection for mailbox communication append wrappers and same-file transactional helper delegation; no runtime connection-sharing proof is claimed. AXIOM-113 confirms InstitutionalGraph add_node/add_edge already use same-connection append_in_transaction and constructor database identity guard; earlier Batch24/26 split-write claims are superseded. Tests exist but remain unexecuted. AXIOM-114 classifies active local event-store/approval records separately from central EventLedger writers; local stores are not automatically treated as defects."
     },
     {
       "requirement_id": "W02-R01",

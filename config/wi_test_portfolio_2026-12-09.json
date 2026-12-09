@@ -3,7 +3,7 @@
   "portfolio_id": "WI_TEST_PORTFOLIO_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "b5824722a1fb2f3f895cf7db36f7af14a36b23c2",
+  "source_snapshot_sha": "4c4fa862ec4b7eda6af5e48237dffe59fe0a32ac",
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
@@ -1575,11 +1575,16 @@
       "candidate_source_files": [
         "src/wi/commercial_orders.py"
       ],
-      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
-      "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "NOT_REVIEWED",
+      "source_mapping_status": "DIRECT_SOURCE_TO_TEST_LINK",
+      "explicitly_referenced_by_requirement_ids": [
+        "W01-R02",
+        "W01-R03",
+        "W01-R04"
+      ],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX114",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
-      "current_session_execution": "NOT_RUN"
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 14
     },
     {
       "path": "tests/test_commercial_reconciliation.py",
@@ -1930,11 +1935,16 @@
       "candidate_source_files": [
         "src/wi/external_provider_registry.py"
       ],
-      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
-      "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "NOT_REVIEWED",
+      "source_mapping_status": "DIRECT_SOURCE_TO_TEST_LINK",
+      "explicitly_referenced_by_requirement_ids": [
+        "W01-R02",
+        "W01-R03",
+        "W01-R04"
+      ],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX114",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
-      "current_session_execution": "NOT_RUN"
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 5
     },
     {
       "path": "tests/test_feed_ingestion.py",
@@ -2856,11 +2866,16 @@
       "candidate_source_files": [
         "src/wi/release_readiness.py"
       ],
-      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
-      "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "NOT_REVIEWED",
+      "source_mapping_status": "DIRECT_SOURCE_TO_TEST_LINK",
+      "explicitly_referenced_by_requirement_ids": [
+        "W01-R02",
+        "W01-R03",
+        "W01-R04"
+      ],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX114",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
-      "current_session_execution": "NOT_RUN"
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 12
     },
     {
       "path": "tests/test_research_intelligence.py",
@@ -3413,11 +3428,16 @@
       "candidate_source_files": [
         "src/wi/treasury_compartments.py"
       ],
-      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
-      "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "NOT_REVIEWED",
+      "source_mapping_status": "DIRECT_SOURCE_TO_TEST_LINK",
+      "explicitly_referenced_by_requirement_ids": [
+        "W01-R02",
+        "W01-R03",
+        "W01-R04"
+      ],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX114",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
-      "current_session_execution": "NOT_RUN"
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 8
     },
     {
       "path": "tests/test_venture_asset_intake.py",
