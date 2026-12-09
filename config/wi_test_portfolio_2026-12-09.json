@@ -3757,19 +3757,22 @@
     },
     {
       "path": "tests/test_mailbox_eventledger_integration.py",
-      "blob_sha": "d87ef8c21ff816b749c5eeb4ab725ee1972de505",
-      "size_bytes": 3035,
+      "blob_sha": "5da31218c9478af76a0003afab5f4c34561299e8",
+      "size_bytes": 16305,
       "language": "python",
       "candidate_source_files": [
         "src/wi/mailbox.py",
         "src/wi/ledger.py"
       ],
-      "source_mapping_status": "DIRECT_SOURCE_LINK_STATICALLY_REVIEWED",
-      "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "AUTHOR_AUTHORED_FROM_SOURCE_CONTRACT",
+      "source_mapping_status": "DIRECT_SOURCE_LINK_STATICALLY_REVIEWED_WITH_CENTRAL_LEDGER_LIFECYCLE_CASES",
+      "explicitly_referenced_by_requirement_ids": [
+        "W01-R02",
+        "W01-R03"
+      ],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX110",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
       "current_session_execution": "NOT_RUN",
-      "authored_test_case_count": 2
+      "authored_test_case_count": 10
     },
     {
       "path": "tests/test_runtime_host_mailbox_ledger_wiring.py",
