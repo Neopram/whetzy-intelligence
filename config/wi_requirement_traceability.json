@@ -103,7 +103,7 @@
       "contract_refs": [],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Static inspection confirms the main runtime_host composition root injects its EventLedger into AgentMailbox and supplies that mailbox to AgentMailboxWorker. Constructor optionality remains, and all external/secondary consumers are not yet reconciled. AXIOM-110 reviewed mailbox lifecycle and ledger append source paths and added integration projection tests; a full repository-wide constructor and writer audit remains open."
+      "notes": "Static inspection confirms the main runtime_host composition root injects its EventLedger into AgentMailbox and supplies that mailbox to AgentMailboxWorker. Constructor optionality remains, and all external/secondary consumers are not yet reconciled. AXIOM-110 reviewed mailbox lifecycle and ledger append source paths and added integration projection tests; a full repository-wide constructor and writer audit remains open. A bounded scan of all 171 Python source/script files found one direct production AgentMailbox constructor at runtime_host.py:632 with ledger injection; mission_control.py consumes the configured mailbox. All 191 Python test files were scanned; local-only fixtures remain distinct from central-ledger integration."
     },
     {
       "requirement_id": "W01-R03",

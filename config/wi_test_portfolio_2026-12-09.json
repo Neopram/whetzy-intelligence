@@ -3,7 +3,7 @@
   "portfolio_id": "WI_TEST_PORTFOLIO_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "2bcc33fa385ec4c5e05ccd7aedfd558205b672dc",
+  "source_snapshot_sha": "550fce4bb07b86fa5d46ff2779eba9064561e836",
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",

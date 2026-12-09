@@ -3,7 +3,7 @@
   "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "2bcc33fa385ec4c5e05ccd7aedfd558205b672dc",
+  "source_snapshot_sha": "550fce4bb07b86fa5d46ff2779eba9064561e836",
   "review_mode": "STATIC_SOURCE_AND_TEST_TEXT_INSPECTION_ONLY",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {
@@ -246,6 +246,11 @@
       "id": "W01-F004",
       "severity": "MEDIUM",
       "statement": "Central-ledger projection is transactionally coupled in AgentMailbox._record_event when ledger injection is present; new failure-injection coverage is authored for send rollback, while equivalent injected rollback coverage for every lifecycle transition remains outstanding."
+    },
+    {
+      "id": "W01-F005",
+      "severity": "LOW",
+      "statement": "A bounded static scan of all 171 Python files under src/ and scripts/ found one direct production AgentMailbox constructor in runtime_host.py, which injects the canonical EventLedger; mission_control.py consumes the configured mailbox through the host. This does not cover reflection, generated code, non-Python launchers or external consumers."
     }
   ],
   "limits": [
@@ -254,6 +259,7 @@
     "Test names and source assertions were inspected statically; no behavioural test was executed.",
     "No dynamic call graph, import-time activation, runtime reachability or provider operation was measured.",
     "No requirement is marked VERIFIED by this mapping.",
-    "The five new integration cases added in AXIOM-110 are authored only; no test collection or execution was performed."
+    "The five new integration cases added in AXIOM-110 are authored only; no test collection or execution was performed.",
+    "A bounded text scan covered all 171 Python files under src/ and scripts/ and all 191 Python test files; it is not a semantic review and cannot prove absence of dynamic, generated, non-Python or external consumers."
   ]
 }
