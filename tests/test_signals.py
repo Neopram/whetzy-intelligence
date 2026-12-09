@@ -110,7 +110,7 @@ class SignalTests(unittest.TestCase):
                 "SELECT status FROM research_signals WHERE signal_id='sig-atomic-review'"
             ).fetchone()[0]
         self.assertEqual(status, "DRAFT")
-        self.assertEqual(self.service.ledger.verify_chain()["status"], "PASS")
+        self.assertEqual(self.service.ledger.verify_chain(), (True, None))
 
     def test_ledger_failure_rolls_back_reviewer_registration_and_review(self):
         with patch.object(
@@ -141,7 +141,7 @@ class SignalTests(unittest.TestCase):
                 "SELECT COUNT(*) FROM signal_reviews WHERE signal_id='sig1' AND desk='risk'"
             ).fetchone()[0]
         self.assertEqual(reviews, 0)
-        self.assertEqual(self.service.ledger.verify_chain()["status"], "PASS")
+        self.assertEqual(self.service.ledger.verify_chain(), (True, None))
 
 
 if __name__ == "__main__":

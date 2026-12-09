@@ -63,7 +63,7 @@ class PulseTests(unittest.TestCase):
                 "SELECT COUNT(*) FROM pulse_surveys WHERE survey_id='atomic-create'"
             ).fetchone()[0]
         self.assertEqual(count, 0)
-        self.assertEqual(self.pulse.ledger.verify_chain()["status"], "PASS")
+        self.assertEqual(self.pulse.ledger.verify_chain(), (True, None))
 
     def test_ledger_failure_rolls_back_response_and_close(self):
         self.pulse.create_survey(
@@ -91,7 +91,7 @@ class PulseTests(unittest.TestCase):
             ).fetchone()[0]
         self.assertEqual(responses, 0)
         self.assertEqual(status, "OPEN")
-        self.assertEqual(self.pulse.ledger.verify_chain()["status"], "PASS")
+        self.assertEqual(self.pulse.ledger.verify_chain(), (True, None))
 
     def test_pulse_rejects_a_different_event_ledger_database(self):
         other = Path(self.temp.name) / "other.db"
