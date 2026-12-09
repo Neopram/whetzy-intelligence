@@ -100,11 +100,14 @@ def scan(root: Path) -> dict[str, Any]:
                     if end:
                         entry["transaction_markers"].append({"line": node.lineno, "kind": end.group(1).upper()})
 
-            if function_name in {"append", "append_in_transaction"} and isinstance(node.func, ast.Attribute):
+            if function_name in {
+                "append", "append_in_transaction",
+                "append_communication_event_in_transaction",
+            } and isinstance(node.func, ast.Attribute):
                 if _ledger_receiver(node.func.value):
                     entry["ledger_calls"].append({
                         "line": node.lineno,
-                        "kind": "APPEND_IN_TRANSACTION" if function_name == "append_in_transaction" else "APPEND",
+                        "kind": "APPEND_IN_TRANSACTION" if "in_transaction" in function_name else "APPEND",
                     })
 
     records = []

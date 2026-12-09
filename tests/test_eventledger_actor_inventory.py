@@ -22,18 +22,25 @@ class EventLedgerActorInventoryTests(unittest.TestCase):
                 "        ledger.append_in_transaction(db, actor_id=principal.agent_id, "
                 "actor_version=principal.runtime_version, domain='CORE', "
                 "event_type='decision.proposed', aggregate_id='d1')\n"
-                "        self.ledger.append_in_transaction(db, event_type='legacy')\n",
+                "        self.ledger.append_in_transaction(db, event_type='legacy')\n"
+                "        ledger.append_communication_event_in_transaction(db, envelope)\n",
                 encoding="utf-8",
             )
             report = build_inventory(root)
             self.assertEqual([], report["parse_errors"])
-            self.assertEqual(2, len(report["append_candidates"]))
+            self.assertEqual(3, len(report["append_candidates"]))
             authenticated = report["append_candidates"][0]
             self.assertEqual("principal.agent_id", authenticated["actor_id"])
             self.assertEqual("principal.runtime_version", authenticated["actor_version"])
             legacy = report["append_candidates"][1]
             self.assertEqual("MISSING", legacy["actor_id"])
             self.assertEqual("MISSING", legacy["actor_version"])
+            communication = report["append_candidates"][2]
+            self.assertEqual("append_communication_event_in_transaction", communication["method"])
+            self.assertEqual("envelope.actor_id", communication["actor_id"])
+            self.assertEqual("envelope.actor_version", communication["actor_version"])
+            self.assertEqual("envelope.event_type", communication["event_type"])
+            self.assertEqual("envelope", communication["envelope_argument"])
             self.assertIn("Service.write", authenticated["scope"])
 
 

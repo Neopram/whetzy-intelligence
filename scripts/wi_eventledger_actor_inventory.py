@@ -48,20 +48,30 @@ class LedgerAppendVisitor(ast.NodeVisitor):
             receiver = _dotted_name(func.value)
             receiver_parts = receiver.replace(" ", "").split(".")
             is_ledger_receiver = any("ledger" in part.lower() for part in receiver_parts) or receiver.endswith("EventLedger")
-            if method == "append_in_transaction" or (method == "append" and is_ledger_receiver):
+            if method in {"append_in_transaction", "append_communication_event_in_transaction"} or (
+                method == "append" and is_ledger_receiver
+            ):
                 keywords = {item.arg: _dotted_name(item.value)
                             for item in node.keywords if item.arg is not None}
+                envelope_arg = (
+                    _dotted_name(node.args[1])
+                    if method == "append_communication_event_in_transaction" and len(node.args) > 1
+                    else None
+                )
+                def metadata(name: str) -> str:
+                    return keywords.get(name, f"{envelope_arg}.{name}" if envelope_arg else "MISSING")
                 self.calls.append({
                     "file": self.path,
                     "line": node.lineno,
                     "scope": ".".join(self.scope),
                     "method": method,
                     "receiver": receiver,
-                    "actor_id": keywords.get("actor_id", "MISSING"),
-                    "actor_version": keywords.get("actor_version", "MISSING"),
-                    "domain": keywords.get("domain", "MISSING"),
-                    "event_type": keywords.get("event_type", "MISSING"),
-                    "aggregate_id": keywords.get("aggregate_id", "MISSING"),
+                    "actor_id": metadata("actor_id"),
+                    "actor_version": metadata("actor_version"),
+                    "domain": metadata("domain"),
+                    "event_type": metadata("event_type"),
+                    "aggregate_id": metadata("aggregate_id"),
+                    "envelope_argument": envelope_arg or "NONE",
                     "classification": "REQUIRES_MANUAL_PRINCIPAL_AND_TRANSACTION_REVIEW",
                 })
         self.generic_visit(node)

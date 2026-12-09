@@ -97,5 +97,22 @@ class SQLiteTransactionLedgerCoverageTests(unittest.TestCase):
                     ))
 
 
+    def test_static_audit_recognizes_mailbox_communication_append_as_transactional(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source_dir = root / "src" / "wi"
+            source_dir.mkdir(parents=True)
+            (source_dir / "sample.py").write_text(
+                "def project_message(db, ledger, envelope):\\n"
+                "    db.execute('INSERT INTO agent_messages(id) VALUES (?)', ('m1',))\\n"
+                "    ledger.append_communication_event_in_transaction(db, envelope)\\n",
+                encoding="utf-8",
+            )
+            report = MODULE.scan(root)
+            record = next(item for item in report["records"] if item["function"] == "project_message")
+            self.assertEqual(record["classification"], "TRANSACTIONAL_LEDGER_CANDIDATE")
+            self.assertEqual(record["ledger_calls"][0]["kind"], "APPEND_IN_TRANSACTION")
+
+
 if __name__ == "__main__":
     unittest.main()
