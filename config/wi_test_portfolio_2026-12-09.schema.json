@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:whetzy:wi:test-portfolio:1.0.0",
+  "title": "WI deferred test portfolio snapshot",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "portfolio_id",
+    "repository",
+    "source_branch",
+    "source_snapshot_sha",
+    "policy",
+    "counts",
+    "mapping_method",
+    "required_test_categories",
+    "requirement_crosswalk",
+    "test_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "portfolio_id": {
+      "const": "WI_TEST_PORTFOLIO_2026_12_09"
+    },
+    "repository": {
+      "const": "Neopram/whetzy-intelligence"
+    },
+    "source_branch": {
+      "type": "string"
+    },
+    "source_snapshot_sha": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{40}$"
+    },
+    "policy": {
+      "type": "object"
+    },
+    "counts": {
+      "type": "object"
+    },
+    "mapping_method": {
+      "type": "object"
+    },
+    "required_test_categories": {
+      "type": "array",
+      "minItems": 19,
+      "items": {
+        "type": "object",
+        "required": [
+          "category",
+          "reconciliation_status",
+          "candidate_artifacts",
+          "execution_status",
+          "acceptance_note"
+        ]
+      }
+    },
+    "requirement_crosswalk": {
+      "type": "array",
+      "minItems": 70,
+      "items": {
+        "type": "object",
+        "required": [
+          "requirement_id",
+          "workstream_id",
+          "requirement_status",
+          "implementation_refs",
+          "explicit_test_file_refs",
+          "matching_test_files",
+          "evidence_refs",
+          "mapping_status"
+        ]
+      }
+    },
+    "test_files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "blob_sha",
+          "size_bytes",
+          "language",
+          "candidate_source_files",
+          "source_mapping_status",
+          "explicitly_referenced_by_requirement_ids",
+          "test_intent_review",
+          "execution_policy",
+          "current_session_execution"
+        ]
+      }
+    }
+  },
+  "additionalProperties": true
+}

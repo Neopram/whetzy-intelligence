@@ -30,6 +30,7 @@ This index separates live operational guidance from architecture, domain specifi
 - [AXIOM Session 102 — closure registry coherence](axiom/sessions/AXIOM-102-2026-12-08.md) — requirement/workstream consistency checks, exact-SHA traceability and live verification runbook reconciliation.
 - [WI automated completion and final test programme — 2026-12-09](WI_AUTOMATED_COMPLETION_AND_FINAL_TEST_PLAN_2026-12-09.md) — deep state, exact 100-line completion plan, full deferred test portfolio and final gate.
 - [AXIOM Session 103 — final test deferral and CI guard](axiom/sessions/AXIOM-103-2026-12-09.md) — fail-closed test-execution gate, static-only CI and local verifier protection.
+- [AXIOM Session 107 — W00/W01 live inventory and unknown-session handoff](axiom/sessions/AXIOM-107-2026-12-09.md) — current tracked-tree manifest, test-file portfolio, branch provenance, unresolved traceability and mandatory continuation protocol.
 
 Read these first when reviewing the live implementation or deciding whether a change is safe:
 

@@ -4,7 +4,7 @@
   "repository": "Neopram/whetzy-intelligence",
   "source_manifest": "config/wi_code_closure_workstreams.json",
   "candidate_branch": "execution/wi-code-config-closure-2026-12-04",
-  "candidate_sha": "2c6e6dae7ef638463510ac9fc44acbd6d6d91bfc",
+  "candidate_sha": "4d95f93622900cd4d8465ed8bffd99716bb8f485",
   "status_vocabulary": [
     "DISCOVERED",
     "IMPLEMENTATION_IN_PROGRESS",
@@ -30,8 +30,8 @@
     "workstream_count": 18,
     "status": "IMPLEMENTATION_IN_PROGRESS",
     "status_counts": {
-      "DISCOVERED": 61,
-      "IMPLEMENTATION_IN_PROGRESS": 9
+      "DISCOVERED": 55,
+      "IMPLEMENTATION_IN_PROGRESS": 15
     }
   },
   "requirements": [
@@ -39,23 +39,27 @@
       "requirement_id": "W00-R01",
       "workstream_id": "W00",
       "statement": "Branch identity and candidate SHA are recorded.",
-      "status": "DISCOVERED",
-      "implementation_refs": [],
+      "status": "IMPLEMENTATION_IN_PROGRESS",
+      "implementation_refs": [
+        "docs/axiom/sessions/AXIOM-107-2026-12-09.md"
+      ],
       "contract_refs": [],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+      "notes": "The live branch ref and exact source snapshot SHA were read from GitHub at AXIOM-107 session start. candidate_sha pins that immutable pre-change snapshot; full provenance closure and independent review remain open."
     },
     {
       "requirement_id": "W00-R02",
       "workstream_id": "W00",
       "statement": "Refs, PRs, ancestry and work provenance are mapped.",
-      "status": "DISCOVERED",
-      "implementation_refs": [],
+      "status": "IMPLEMENTATION_IN_PROGRESS",
+      "implementation_refs": [
+        "docs/axiom/sessions/AXIOM-107-2026-12-09.md"
+      ],
       "contract_refs": [],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+      "notes": "AXIOM-107 records PR #66 base/head, current main divergence and sibling Draft PR #62/#64/#65. The two main-ahead commits and complete no-loss cross-branch crosswalk remain unresolved."
     },
     {
       "requirement_id": "W00-R03",
@@ -72,45 +76,54 @@
       "requirement_id": "W01-R01",
       "workstream_id": "W01",
       "statement": "Every artifact is classified.",
-      "status": "DISCOVERED",
-      "implementation_refs": [],
+      "status": "IMPLEMENTATION_IN_PROGRESS",
+      "implementation_refs": [
+        "docs/axiom/sessions/AXIOM-107-2026-12-09.md"
+      ],
       "contract_refs": [],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+      "notes": "All 997 tracked blobs at the pinned source snapshot have deterministic path/extension/root classification. This is a path-level inventory, not semantic classification of every artifact; ownership and operational meaning remain to be reviewed."
     },
     {
       "requirement_id": "W01-R02",
       "workstream_id": "W01",
       "statement": "Material entrypoints and writers are mapped.",
-      "status": "DISCOVERED",
-      "implementation_refs": [],
+      "status": "IMPLEMENTATION_IN_PROGRESS",
+      "implementation_refs": [
+        "docs/axiom/sessions/AXIOM-107-2026-12-09.md"
+      ],
       "contract_refs": [],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+      "notes": "Known composition roots, CLI, HTTP/UI and audit/writer-inventory candidates are recorded in AXIOM-107. Older symbol, route, persistence and writer maps require refresh against the current source snapshot; writer closure remains partial."
     },
     {
       "requirement_id": "W01-R03",
       "workstream_id": "W01",
       "statement": "Tests link to modules and requirements.",
-      "status": "DISCOVERED",
-      "implementation_refs": [],
+      "status": "IMPLEMENTATION_IN_PROGRESS",
+      "implementation_refs": [
+        "config/wi_test_portfolio_2026-12-09.json",
+        "docs/axiom/sessions/AXIOM-107-2026-12-09.md"
+      ],
       "contract_refs": [],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+      "notes": "The portfolio indexes all 189 test artifacts and binds explicit requirement references plus same-name source candidates. These are file-level links only; test-function semantics and end-to-end coverage remain unreconciled."
     },
     {
       "requirement_id": "W01-R04",
       "workstream_id": "W01",
       "statement": "Static limits and gaps are stated.",
-      "status": "DISCOVERED",
-      "implementation_refs": [],
+      "status": "IMPLEMENTATION_IN_PROGRESS",
+      "implementation_refs": [
+        "docs/axiom/sessions/AXIOM-107-2026-12-09.md"
+      ],
       "contract_refs": [],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Acceptance criterion transcribed from the canonical workstream manifest; implementation and runtime evidence have not yet been assessed."
+      "notes": "AXIOM-107 records measured static inventory boundaries and explicitly excludes runtime reachability, dynamic imports, semantic test coverage, external systems and untracked workspace state. Additional static limits remain to be inspected."
     },
     {
       "requirement_id": "W02-R01",

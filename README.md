@@ -37,6 +37,7 @@ Windows Cloudflare setup: `scripts/install_cloudflared.ps1` installs the SHA-256
 - WI OS is an evolutionary user-space platform target. It is not a custom Windows kernel, and its programmes do not replace existing acceptance denominators.
 
 - [Documentation index and authority guide](docs/INDEX.md)
+- [Current AXIOM continuation handoff — 2026-12-09](docs/axiom/sessions/AXIOM-107-2026-12-09.md) — exact-SHA W00/W01 inventory, 189-file test portfolio, branch/PR divergence and mandatory instructions for sessions without chat history.
 - [Current continuation handoff (2026-11-28)](docs/WI_CONTINUATION_STATUS_2026-11-28.md)
 - [E2E coverage and looping audit (2026-11-28)](docs/WI_E2E_COVERAGE_AND_LOOP_AUDIT_2026-11-28.md)
 - [Local exact-SHA verification runbook](docs/LOCAL_VERIFICATION.md)
