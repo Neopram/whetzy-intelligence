@@ -25,7 +25,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: wi-ci-\${{ github.workflow }}-\${{ github.ref }}
+  group: wi-ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -106,7 +106,7 @@ jobs:
           persist-credentials: false
 
       - name: Build Docker image without running or publishing it
-        run: docker build --pull --tag "wi-control-plane:\${GITHUB_SHA}" .
+        run: docker build --pull --tag "wi-control-plane:${GITHUB_SHA}" .
 
   final-gate:
     name: Owner-authorized final execution gate
@@ -126,14 +126,14 @@ jobs:
 
       - name: Require all readiness gates and explicit Owner authorization
         run: |
-          if [ "\${{ inputs.owner_final_authorization }}" = "true" ]; then
+          if [ "${{ inputs.owner_final_authorization }}" = "true" ]; then
             python scripts/check_final_verification_gate.py --require-authorized --owner-confirmation-received
           else
             python scripts/check_final_verification_gate.py --require-authorized
           fi
 
   final-tests:
-    name: Final behavioural suite (Python \${{ matrix.python-version }})
+    name: Final behavioural suite (Python ${{ matrix.python-version }})
     needs: [static-audit, final-gate]
     if: github.event_name == 'workflow_dispatch' && inputs.execution_mode == 'FINAL_FULL_SUITE' && needs.static-audit.result == 'success' && needs.final-gate.result == 'success'
     runs-on: ubuntu-latest
@@ -151,7 +151,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
-          python-version: \${{ matrix.python-version }}
+          python-version: ${{ matrix.python-version }}
 
       - name: Set up Node
         uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
@@ -175,7 +175,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: wi-final-verification-python-\${{ matrix.python-version }}-\${{ github.sha }}
+          name: wi-final-verification-python-${{ matrix.python-version }}-${{ github.sha }}
           path: .wi-verification/latest.json
           if-no-files-found: warn
           retention-days: 30
