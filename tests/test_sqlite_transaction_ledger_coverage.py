@@ -64,5 +64,38 @@ class SQLiteTransactionLedgerCoverageTests(unittest.TestCase):
             self.assertEqual(record["writes"][0]["operation"], "UPDATE")
 
 
+    def test_pulse_signals_and_stewardship_mutations_are_same_transaction_candidates(self):
+        root = Path(__file__).resolve().parents[1]
+        report = MODULE.scan(root)
+        records = {
+            (item["path"], item["function"]): item
+            for item in report["records"]
+        }
+        expected = {
+            "src/wi/pulse.py": {"create_survey", "respond", "close_survey"},
+            "src/wi/signals.py": {
+                "create", "submit_for_review", "register_reviewer", "review",
+                "register_chamber_member", "vote_chamber", "present_to_owner",
+            },
+            "src/wi/whetzy_stewardship.py": {
+                "create", "transition", "attach_design", "attach_sandbox_evidence",
+                "record_independent_review", "owner_decide", "attach_implementation",
+                "record_release_review", "approve_release",
+            },
+        }
+        for path, methods in expected.items():
+            for method in methods:
+                with self.subTest(path=path, method=method):
+                    record = records[(path, method)]
+                    self.assertEqual(
+                        record["classification"],
+                        "TRANSACTIONAL_LEDGER_CANDIDATE",
+                    )
+                    self.assertTrue(any(
+                        call["kind"] == "APPEND_IN_TRANSACTION"
+                        for call in record["ledger_calls"]
+                    ))
+
+
 if __name__ == "__main__":
     unittest.main()
