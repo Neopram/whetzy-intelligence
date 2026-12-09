@@ -80,7 +80,7 @@ def scan(root: Path) -> dict[str, Any]:
             key = (rel, owner)
             entry = functions.setdefault(key, {
                 "path": rel, "function": owner, "writes": [],
-                "ledger_calls": [], "transaction_markers": [],
+                "ledger_calls": [], "transaction_markers": [], "helper_calls": [],
             })
 
             if function_name in {"execute", "executemany", "executescript"} and node.args:
@@ -110,16 +110,39 @@ def scan(root: Path) -> dict[str, Any]:
                         "kind": "APPEND_IN_TRANSACTION" if "in_transaction" in function_name else "APPEND",
                     })
 
+            if function_name and function_name not in {
+                "execute", "executemany", "executescript",
+                "append", "append_in_transaction",
+                "append_communication_event_in_transaction",
+            }:
+                entry["helper_calls"].append({
+                    "line": node.lineno,
+                    "target": function_name,
+                })
+
+    transactional_helpers_by_file: dict[str, set[str]] = defaultdict(set)
+    for item in functions.values():
+        if item["writes"] and any(
+            call["kind"] == "APPEND_IN_TRANSACTION" for call in item["ledger_calls"]
+        ):
+            transactional_helpers_by_file[item["path"]].add(item["function"])
+
     records = []
     for item in functions.values():
         writes = item["writes"]
         ledger_calls = item["ledger_calls"]
         has_transactional_append = any(call["kind"] == "APPEND_IN_TRANSACTION" for call in ledger_calls)
         has_plain_append = any(call["kind"] == "APPEND" for call in ledger_calls)
+        transactional_helper_calls = [
+            call for call in item["helper_calls"]
+            if call["target"] in transactional_helpers_by_file[item["path"]]
+        ]
         if writes and has_plain_append and not has_transactional_append:
             classification = "REVIEW_SPLIT_TRANSACTION_RISK"
         elif writes and has_transactional_append:
             classification = "TRANSACTIONAL_LEDGER_CANDIDATE"
+        elif writes and transactional_helper_calls:
+            classification = "DOMAIN_WRITE_WITH_TRANSACTIONAL_HELPER_CANDIDATE"
         elif writes:
             classification = "DOMAIN_WRITE_WITHOUT_SAME_FUNCTION_LEDGER_CALL"
         elif ledger_calls:
@@ -128,6 +151,7 @@ def scan(root: Path) -> dict[str, Any]:
             continue
         records.append({
             **item,
+            "transactional_helper_calls": transactional_helper_calls,
             "classification": classification,
         })
 
@@ -151,6 +175,7 @@ def scan(root: Path) -> dict[str, Any]:
         "parse_errors": parse_errors,
         "limitations": [
             "Static source triage only; classifications are not findings of proven defects.",
+            "Same-file direct helper calls are surfaced as delegated candidates, but helper identity, arguments and connection sharing still require manual review.",
             "Dynamic SQL, indirect helpers, imported aliases, decorators and cross-function transaction coordinators may be missed.",
             "Same-function append_in_transaction is not proof that the same SQLite connection/database is used.",
             "A domain write without a ledger call may be intentionally non-audited, delegated to an outbox, or audited by a caller.",

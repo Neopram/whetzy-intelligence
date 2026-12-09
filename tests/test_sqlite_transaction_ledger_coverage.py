@@ -114,5 +114,32 @@ class SQLiteTransactionLedgerCoverageTests(unittest.TestCase):
             self.assertEqual(record["ledger_calls"][0]["kind"], "APPEND_IN_TRANSACTION")
 
 
+    def test_static_audit_surfaces_same_file_transactional_helper_delegation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source_dir = root / "src" / "wi"
+            source_dir.mkdir(parents=True)
+            (source_dir / "sample.py").write_text(
+                "class Service:\\n"
+                "    def record(self, db):\\n"
+                "        db.execute('INSERT INTO event_rows(id) VALUES (?)', ('e1',))\\n"
+                "        self.ledger.append_in_transaction(db, actor_id='a')\\n"
+                "    def update(self, db):\\n"
+                "        db.execute('UPDATE projections SET state=? WHERE id=?', ('READY','p1'))\\n"
+                "        self.record(db)\\n",
+                encoding="utf-8",
+            )
+            report = MODULE.scan(root)
+            record = next(item for item in report["records"] if item["function"] == "update")
+            self.assertEqual(
+                record["classification"],
+                "DOMAIN_WRITE_WITH_TRANSACTIONAL_HELPER_CANDIDATE",
+            )
+            self.assertEqual(
+                record["transactional_helper_calls"][0]["target"],
+                "record",
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
