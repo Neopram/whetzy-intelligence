@@ -122,9 +122,7 @@ def scan(root: Path) -> dict[str, Any]:
 
     transactional_helpers_by_file: dict[str, set[str]] = defaultdict(set)
     for item in functions.values():
-        if item["writes"] and any(
-            call["kind"] == "APPEND_IN_TRANSACTION" for call in item["ledger_calls"]
-        ):
+        if any(call["kind"] == "APPEND_IN_TRANSACTION" for call in item["ledger_calls"]):
             transactional_helpers_by_file[item["path"]].add(item["function"])
 
     records = []
