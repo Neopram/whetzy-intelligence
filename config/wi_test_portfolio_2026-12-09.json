@@ -3,11 +3,11 @@
   "portfolio_id": "WI_TEST_PORTFOLIO_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "758de57590abced42a4b3a76107d6287250ba8db",
+  "source_snapshot_sha": "cf26363211dc52e7ce0ee1fa50b7f6fa1773e69d",
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
-    "tests_authored_in_this_inventory_batch": 21,
+    "tests_authored_in_this_inventory_batch": 22,
     "tests_executed_in_this_session": 0,
     "semantic_review_of_existing_test_files": "TARGETED_PARTIAL_REVIEW_ONLY",
     "same_name_mapping_is_not_proof": true,
@@ -3178,15 +3178,18 @@
     },
     {
       "path": "tests/test_sqlite_transaction_ledger_coverage.py",
-      "blob_sha": "2708d3a95c225e21b930f7b37d7836db4e59c4c9",
-      "size_bytes": 3088,
+      "blob_sha": "5b5df3fe676872157fadb970dc9763357932f9bc",
+      "size_bytes": 4548,
       "language": "python",
       "candidate_source_files": [],
-      "source_mapping_status": "NO_SOURCE_RELATION_ESTABLISHED",
-      "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "NOT_REVIEWED",
+      "source_mapping_status": "DIRECT_SOURCE_TO_STATIC_AUDIT_REGRESSION_TEST",
+      "explicitly_referenced_by_requirement_ids": [
+        "W01-R04"
+      ],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX111",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
-      "current_session_execution": "NOT_RUN"
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 4
     },
     {
       "path": "tests/test_subscription_operations.py",
