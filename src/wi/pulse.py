@@ -25,8 +25,10 @@ class InstitutionalPulse:
     def __init__(self, database: str | Path, ledger: EventLedger, *, owner_id: str = "FGT"):
         if not owner_id.strip():
             raise ValueError("owner_id is required")
-        self.database = str(database)
+        self.database = str(Path(database).resolve())
         self.ledger = ledger
+        if Path(self.database).resolve() != Path(self.ledger.database).resolve():
+            raise ValueError("InstitutionalPulse and EventLedger must share one canonical database")
         self.owner_id = owner_id
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(self.database)) as db, db:
@@ -64,10 +66,11 @@ class InstitutionalPulse:
             db.execute("INSERT INTO pulse_surveys VALUES(?,?,?,?,?,?,?,'OPEN',?,?)",
                        (survey_id, subject_type, subject_id, created_by, question,
                         purpose, audience, created_at, closes_at))
-        self.ledger.append(actor_id=created_by, actor_version="pulse-v1", domain="GOVERNANCE",
-            event_type="pulse.survey_created", aggregate_id=survey_id, correlation_id=survey_id,
-            payload={"subject_type": subject_type, "subject_id": subject_id,
-                     "purpose": purpose, "audience": audience})
+            self.ledger.append_in_transaction(db, actor_id=created_by, actor_version="pulse-v1",
+                domain="GOVERNANCE", event_type="pulse.survey_created", aggregate_id=survey_id,
+                correlation_id=survey_id,
+                payload={"subject_type": subject_type, "subject_id": subject_id,
+                         "purpose": purpose, "audience": audience})
         return {"survey_id": survey_id, "subject_type": subject_type,
                 "subject_id": subject_id, "status": "OPEN"}
 
@@ -104,9 +107,10 @@ class InstitutionalPulse:
             db.execute("INSERT INTO pulse_responses VALUES(?,?,?,?,?,?,?)",
                        (survey_id, respondent_id, sentiment, score, feedback,
                         json.dumps(refs), utc_now()))
-        self.ledger.append(actor_id=respondent_id, actor_version="pulse-v1", domain="GOVERNANCE",
-            event_type="pulse.response_submitted", aggregate_id=survey_id, correlation_id=survey_id,
-            payload={"sentiment": sentiment, "score": score, "evidence_refs": refs})
+            self.ledger.append_in_transaction(db, actor_id=respondent_id, actor_version="pulse-v1",
+                domain="GOVERNANCE", event_type="pulse.response_submitted",
+                aggregate_id=survey_id, correlation_id=survey_id,
+                payload={"sentiment": sentiment, "score": score, "evidence_refs": refs})
         return {"survey_id": survey_id, "respondent_id": respondent_id, "recorded": True}
 
     def close_survey(self, *, survey_id: str, actor_id: str) -> dict:
@@ -121,9 +125,9 @@ class InstitutionalPulse:
             if actor_id not in {self.owner_id, row[0]}:
                 raise PermissionError("Only the survey creator or FGT may close it")
             db.execute("UPDATE pulse_surveys SET status='CLOSED' WHERE survey_id=?", (survey_id,))
-        self.ledger.append(actor_id=actor_id, actor_version="pulse-v1", domain="GOVERNANCE",
-            event_type="pulse.survey_closed", aggregate_id=survey_id, correlation_id=survey_id,
-            payload={})
+            self.ledger.append_in_transaction(db, actor_id=actor_id, actor_version="pulse-v1",
+                domain="GOVERNANCE", event_type="pulse.survey_closed",
+                aggregate_id=survey_id, correlation_id=survey_id, payload={})
         return self.summary(survey_id)
 
     def summary(self, survey_id: str, *, minimum_sample: int = 3) -> dict:
