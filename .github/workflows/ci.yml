@@ -68,10 +68,10 @@ jobs:
         run: python scripts/wi_event_ledger_writer_inventory.py --pretty
 
       - name: Inventory SQLite domain writes and EventLedger transaction boundaries
-        run: python scripts/audit_sqlite_transaction_ledger_coverage.py --pretty
+        run: python scripts/audit_sqlite_transaction_ledger_coverage.py --pretty --output .wi-verification/ledger-transaction-audit.json
 
       - name: Inventory EventLedger append actor metadata
-        run: python scripts/wi_eventledger_actor_inventory.py
+        run: python scripts/wi_eventledger_actor_inventory.py --output .wi-verification/eventledger-actor-inventory.json
 
       - name: Inventory privileged service authorization boundaries
         run: python scripts/wi_privileged_service_authorization_inventory.py --pretty
@@ -100,6 +100,17 @@ jobs:
           node --check ui/app.js
           node --check ui/office-3d.js
           node --check ui/wealth-capital.js
+
+      - name: Upload static ledger audit evidence
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: wi-static-ledger-audit-${{ github.sha }}
+          path: |
+            .wi-verification/ledger-transaction-audit.json
+            .wi-verification/eventledger-actor-inventory.json
+          if-no-files-found: warn
+          retention-days: 30
 
   container-build:
     name: Build private control-plane image only
