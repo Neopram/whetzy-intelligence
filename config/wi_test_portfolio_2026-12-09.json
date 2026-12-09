@@ -3,7 +3,7 @@
   "portfolio_id": "WI_TEST_PORTFOLIO_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "3424efbd48cec4cd4df7de84c0c036be1db23d6c",
+  "source_snapshot_sha": "532429dd678cfc03909de2957194901d275d7dcb",
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
@@ -2162,11 +2162,15 @@
       "candidate_source_files": [
         "src/wi/institutional.py"
       ],
-      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
-      "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "NOT_REVIEWED",
+      "source_mapping_status": "DIRECT_SOURCE_TO_AUTHORED_TEST_LINK",
+      "explicitly_referenced_by_requirement_ids": [
+        "W01-R03",
+        "W01-R04"
+      ],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX113",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
-      "current_session_execution": "NOT_RUN"
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 36
     },
     {
       "path": "tests/test_jarvis_mission_contracts.py",

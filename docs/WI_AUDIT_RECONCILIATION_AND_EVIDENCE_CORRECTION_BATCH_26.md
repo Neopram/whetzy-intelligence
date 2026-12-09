@@ -140,3 +140,10 @@ No application source was changed. No merge, rebase, deployment, provider activa
 3. Identify the graph's intended data sources and compartments before wiring any UI.
 4. Execute the existing focused regression tests in a controlled environment when test execution is available; record exact command, commit SHA, exit status and logs.
 5. Only after reconciliation, create source-fix packages for still-open findings. Preserve existing fixes and tests; do not regress closed controls.
+
+
+## Supersession notice — AXIOM-113 current-head reconciliation (2026-12-09)
+
+The WI-GRAPH-01 statements in this Batch 26 record are stale against current source snapshot `532429dd678cfc03909de2957194901d275d7dcb`. InstitutionalGraph is no longer a split-write implementation: `add_node` and `add_edge` use `append_in_transaction` on their domain connection, and the constructor enforces EventLedger database identity. The current code also contains `InstitutionalGraphOwnerAccess` with FGT session verification and compartment-filtered neighbor reads. Existing tests cover rollback, DB mismatch, owner-session binding/revocation and cross-compartment filtering; all remain NOT_RUN.
+
+RuntimeHost now constructs the graph and trusted access façade when the canonical Owner authority is available. Mission Control validates the exact database and OwnerSessionAuthority before attaching the façade to its server object. The current `mission_control.py` module contains no graph HTTP route. This is an attached internal capability, not evidence of a public or routable graph endpoint. The raw primitive remains unsafe to expose directly because it accepts caller-supplied actor IDs and supports unscoped internal neighbor reads. Preserve the trusted façade and do not add graph routes/tools without a separate authorization and data-source review. See AXIOM-113.

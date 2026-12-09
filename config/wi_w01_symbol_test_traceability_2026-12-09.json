@@ -3,7 +3,7 @@
   "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "3424efbd48cec4cd4df7de84c0c036be1db23d6c",
+  "source_snapshot_sha": "532429dd678cfc03909de2957194901d275d7dcb",
   "review_mode": "STATIC_SOURCE_AND_TEST_TEXT_INSPECTION_ONLY",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {
@@ -307,6 +307,33 @@
       ],
       "mapping_status": "DIRECT_STATIC_SCANNER_REGRESSION_LINK",
       "execution": "NOT_RUN"
+    },
+    {
+      "source": "src/wi/institutional.py",
+      "source_symbols": [
+        "InstitutionalGraph.__init__",
+        "InstitutionalGraph.add_node",
+        "InstitutionalGraph.add_edge",
+        "InstitutionalGraph.neighbors",
+        "InstitutionalGraphOwnerAccess.__init__",
+        "InstitutionalGraphOwnerAccess.add_node",
+        "InstitutionalGraphOwnerAccess.add_edge",
+        "InstitutionalGraphOwnerAccess.neighbors"
+      ],
+      "test_files": [
+        "tests/test_institutional.py"
+      ],
+      "test_methods": [
+        "test_graph_projection_and_ledger_rollback_together",
+        "test_owner_graph_facade_derives_actor_from_verified_fgt_session",
+        "test_owner_graph_read_is_confined_to_one_compartment_and_hides_cross_compartment_edges",
+        "test_graph_requires_shared_ledger_database",
+        "test_graph_owner_facade_rechecks_session_inside_each_graph_transaction",
+        "test_revoked_graph_owner_session_cannot_write_or_read",
+        "test_graph_owner_access_rejects_split_session_database"
+      ],
+      "mapping_status": "DIRECT_SOURCE_TO_AUTHORED_TEST_LINK",
+      "execution": "NOT_RUN"
     }
   ],
   "supporting_static_tests": [
@@ -364,6 +391,11 @@
       "id": "W01-F007",
       "severity": "MEDIUM",
       "statement": "The transaction audit and actor inventory initially omitted the mailbox-specific append_communication_event_in_transaction API. Both scanners now recognize it; actor inventory records the envelope argument and its actor/domain/event metadata paths as source expressions, not authenticated identity."
+    },
+    {
+      "id": "W01-F008",
+      "severity": "LOW",
+      "statement": "Current InstitutionalGraph source uses same-connection append_in_transaction for add_node/add_edge and enforces EventLedger database identity. Existing tests cover projection+ledger rollback, database mismatch, Owner-session transaction binding, revocation and compartment-filtered façade reads. Earlier Batch24/26 statements that graph writes remain split or the graph is not constructed are stale; RuntimeHost now constructs the graph/facade and Mission Control attaches the facade after canonical binding checks, but no graph HTTP route appears in the current Mission Control module."
     }
   ],
   "limits": [
@@ -375,6 +407,7 @@
     "The five new integration cases added in AXIOM-110 are authored only; no test collection or execution was performed.",
     "A bounded text scan covered all 171 Python files under src/ and scripts/ and all 191 Python test files; it is not a semantic review and cannot prove absence of dynamic, generated, non-Python or external consumers.",
     "AXIOM-111 fixes three identified domain-service split-transaction patterns, not every writer candidate across WI. The repository-wide writer inventory still requires manual classification, especially cross-function helpers and direct append-only events.",
-    "The transaction audit now surfaces same-file direct calls to functions containing transactional ledger appends as DOMAIN_WRITE_WITH_TRANSACTIONAL_HELPER_CANDIDATE. This is a call-name candidate only; it does not prove that the helper receives the same connection or that authorization is transaction-bound."
+    "The transaction audit now surfaces same-file direct calls to functions containing transactional ledger appends as DOMAIN_WRITE_WITH_TRANSACTIONAL_HELPER_CANDIDATE. This is a call-name candidate only; it does not prove that the helper receives the same connection or that authorization is transaction-bound.",
+    "InstitutionalGraph raw primitive methods still accept caller-supplied actor_id and allow unscoped internal neighbors when no Owner authority is supplied. The trusted Owner façade is the intended boundary; route/tool exposure and full call-site inventory remain open. No test execution is claimed."
   ]
 }

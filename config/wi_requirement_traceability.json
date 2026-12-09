@@ -125,12 +125,15 @@
         "tests/test_pulse.py",
         "tests/test_signals.py",
         "tests/test_whetzy_stewardship.py",
-        "docs/axiom/sessions/AXIOM-111-2026-12-09.md"
+        "docs/axiom/sessions/AXIOM-111-2026-12-09.md",
+        "src/wi/institutional.py",
+        "tests/test_institutional.py",
+        "docs/axiom/sessions/AXIOM-113-2026-12-09.md"
       ],
       "contract_refs": [],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Five new test cases in this continuation: three lifecycle projection events plus two static runtime-host wiring checks. All remain unexecuted. The full semantic review of the existing test corpus remains incomplete. AXIOM-110 adds five deferred central-ledger integration cases for read, retry/dead-letter, expiry, uncertainty and rollback; all remain NOT_RUN. AXIOM-110 addendum adds deferred retention-payload-erasure projection and claim rollback cases; all remain NOT_RUN. AXIOM-111 adds nine deferred atomicity/database-identity tests across InstitutionalPulse, ResearchSignalService and WhetzyStewardship; all remain NOT_RUN."
+      "notes": "Five new test cases in this continuation: three lifecycle projection events plus two static runtime-host wiring checks. All remain unexecuted. The full semantic review of the existing test corpus remains incomplete. AXIOM-110 adds five deferred central-ledger integration cases for read, retry/dead-letter, expiry, uncertainty and rollback; all remain NOT_RUN. AXIOM-110 addendum adds deferred retention-payload-erasure projection and claim rollback cases; all remain NOT_RUN. AXIOM-111 adds nine deferred atomicity/database-identity tests across InstitutionalPulse, ResearchSignalService and WhetzyStewardship; all remain NOT_RUN. AXIOM-113 maps seven existing InstitutionalGraph rollback, database identity, Owner façade and compartment-scope tests; all remain NOT_RUN."
     },
     {
       "requirement_id": "W01-R04",
@@ -148,12 +151,15 @@
         "docs/axiom/sessions/AXIOM-111-2026-12-09.md",
         "scripts/audit_sqlite_transaction_ledger_coverage.py",
         "tests/test_sqlite_transaction_ledger_coverage.py",
-        "docs/axiom/sessions/AXIOM-112-2026-12-09.md"
+        "docs/axiom/sessions/AXIOM-112-2026-12-09.md",
+        "src/wi/institutional.py",
+        "tests/test_institutional.py",
+        "docs/axiom/sessions/AXIOM-113-2026-12-09.md"
       ],
       "contract_refs": [],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Static scope is now stated at symbol/test-method level for five communication-related modules. Dynamic reachability, all AgentMailbox composition roots, all event writers and full semantic review of the test corpus remain unmeasured. AXIOM-110 records source-level transaction and projection limits; injected rollback has been authored for send only, not every transition. AXIOM-111 moves 19 domain mutation/audit pairs in Pulse (3), ResearchSignalService (7) and WhetzyStewardship (9) into same-connection append_in_transaction calls and adds canonical DB identity guards. Static/source evidence only; no behavioural verification. AXIOM-112 adds detection for mailbox communication append wrappers and same-file transactional helper delegation; no runtime connection-sharing proof is claimed."
+      "notes": "Static scope is now stated at symbol/test-method level for five communication-related modules. Dynamic reachability, all AgentMailbox composition roots, all event writers and full semantic review of the test corpus remain unmeasured. AXIOM-110 records source-level transaction and projection limits; injected rollback has been authored for send only, not every transition. AXIOM-111 moves 19 domain mutation/audit pairs in Pulse (3), ResearchSignalService (7) and WhetzyStewardship (9) into same-connection append_in_transaction calls and adds canonical DB identity guards. Static/source evidence only; no behavioural verification. AXIOM-112 adds detection for mailbox communication append wrappers and same-file transactional helper delegation; no runtime connection-sharing proof is claimed. AXIOM-113 confirms InstitutionalGraph add_node/add_edge already use same-connection append_in_transaction and constructor database identity guard; earlier Batch24/26 split-write claims are superseded. Tests exist but remain unexecuted."
     },
     {
       "requirement_id": "W02-R01",
