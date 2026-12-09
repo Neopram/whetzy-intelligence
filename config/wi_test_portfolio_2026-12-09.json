@@ -3,11 +3,11 @@
   "portfolio_id": "WI_TEST_PORTFOLIO_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "1e5cdb72b305f09d76740b1f9f0f4071a7a14ecc",
+  "source_snapshot_sha": "2311b88bfd5eae6c25e03348c51bc9fbb28e3b1d",
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
-    "tests_authored_in_this_inventory_batch": 3,
+    "tests_authored_in_this_inventory_batch": 5,
     "tests_executed_in_this_session": 0,
     "semantic_review_of_existing_test_files": "TARGETED_PARTIAL_REVIEW_ONLY",
     "same_name_mapping_is_not_proof": true,
@@ -15,12 +15,12 @@
     "semantic_review_count_full": 0
   },
   "counts": {
-    "test_files": 192,
-    "python": 190,
+    "test_files": 193,
+    "python": 191,
     "javascript": 1,
     "typescript": 1,
-    "files_with_source_candidates": 161,
-    "files_without_established_source_relation": 31,
+    "files_with_source_candidates": 163,
+    "files_without_established_source_relation": 30,
     "files_explicitly_referenced_by_at_least_one_requirement": 6,
     "semantically_reviewed_files": 0,
     "behaviourally_executed_in_session": 0
@@ -71,10 +71,11 @@
       "candidate_artifacts": [
         "tests/test_ledger_communication_events.py",
         "tests/test_mailbox_eventledger_integration.py",
-        "tests/test_coordination.py"
+        "tests/test_coordination.py",
+        "tests/test_runtime_host_mailbox_ledger_wiring.py"
       ],
       "execution_status": "DEFERRED_BY_OWNER_ORDER",
-      "acceptance_note": "Selected source-to-test candidates and new authored cases are identified; complete category coverage and all behavioural execution remain deferred."
+      "acceptance_note": "Send/claim/respond central-ledger lifecycle cases and runtime-host AST wiring cases are authored; full system integration remains open."
     },
     {
       "category": "authorization_and_security",
@@ -3769,6 +3770,29 @@
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
       "current_session_execution": "NOT_RUN",
       "authored_test_case_count": 2
+    },
+    {
+      "path": "tests/test_runtime_host_mailbox_ledger_wiring.py",
+      "blob_sha": null,
+      "size_bytes": 1860,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/runtime_host.py",
+        "src/wi/mailbox.py",
+        "src/wi/mailbox_worker.py"
+      ],
+      "source_mapping_status": "DIRECT_AST_SOURCE_CONTRACT_TEST_AUTHORED",
+      "explicitly_referenced_by_requirement_ids": [
+        "W01-R02",
+        "W01-R03"
+      ],
+      "test_intent_review": "AUTHORED_FROM_COMPOSITION_ROOT_INSPECTION",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 2
     }
+  ],
+  "limitations": [
+    "The runtime-host composition root was statically inspected and found to pass its EventLedger to AgentMailbox. This is not a dynamic proof and does not reconcile every possible external/secondary consumer."
   ]
 }

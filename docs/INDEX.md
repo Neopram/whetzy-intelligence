@@ -317,3 +317,6 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 
 - [AXIOM-108 session record — 2026-12-09](axiom/sessions/AXIOM-108-2026-12-09.md) — W01 symbol-to-test mapping, main-ahead commit crosswalk, canonical communication-event test authoring and the conditional AgentMailbox-to-EventLedger integration finding; 23 tests authored, none executed.
 - [W01 symbol-to-test traceability slice](../config/wi_w01_symbol_test_traceability_2026-12-09.json) — focused source-symbol, test-method, provenance and residual-gap map for communication contract, EventLedger, mailbox, coordination and mailbox worker.
+
+- [AXIOM-109 session record — 2026-12-09](axiom/sessions/AXIOM-109-2026-12-09.md) — runtime-host EventLedger injection verified statically; mailbox send/claim/respond tests and AST composition checks authored, none executed.
+- [W01 symbol-to-test traceability slice](../config/wi_w01_symbol_test_traceability_2026-12-09.json) — focused communication writer and primary host composition map; secondary consumers and full repository coverage remain open.

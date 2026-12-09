@@ -94,12 +94,14 @@
       "implementation_refs": [
         "docs/axiom/sessions/AXIOM-107-2026-12-09.md",
         "config/wi_w01_symbol_test_traceability_2026-12-09.json",
-        "docs/axiom/sessions/AXIOM-108-2026-12-09.md"
+        "docs/axiom/sessions/AXIOM-108-2026-12-09.md",
+        "tests/test_runtime_host_mailbox_ledger_wiring.py",
+        "docs/axiom/sessions/AXIOM-109-2026-12-09.md"
       ],
       "contract_refs": [],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "A focused symbol map now covers communication_contract, EventLedger, AgentMailbox, CoordinationFabric and mailbox worker entrypoints. AgentMailbox central-ledger emission remains conditional on EventLedger injection; all constructor call sites and all repository writers are not yet reconciled."
+      "notes": "Static inspection confirms the main runtime_host composition root injects its EventLedger into AgentMailbox and supplies that mailbox to AgentMailboxWorker. Constructor optionality remains, and all external/secondary consumers are not yet reconciled."
     },
     {
       "requirement_id": "W01-R03",
@@ -110,12 +112,15 @@
         "config/wi_test_portfolio_2026-12-09.json",
         "docs/axiom/sessions/AXIOM-107-2026-12-09.md",
         "config/wi_w01_symbol_test_traceability_2026-12-09.json",
-        "docs/axiom/sessions/AXIOM-108-2026-12-09.md"
+        "docs/axiom/sessions/AXIOM-108-2026-12-09.md",
+        "tests/test_mailbox_eventledger_integration.py",
+        "tests/test_runtime_host_mailbox_ledger_wiring.py",
+        "docs/axiom/sessions/AXIOM-109-2026-12-09.md"
       ],
       "contract_refs": [],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Three focused test modules (23 cases) were authored and linked to inspected source symbols. Existing mailbox, coordination, ledger and worker tests received a targeted partial review. The full 189-file semantic reconciliation remains incomplete; all new and existing behavioural tests remain unexecuted."
+      "notes": "Five new test cases in this continuation: three lifecycle projection events plus two static runtime-host wiring checks. All remain unexecuted. The full semantic review of the existing test corpus remains incomplete."
     },
     {
       "requirement_id": "W01-R04",

@@ -64,6 +64,42 @@ class MailboxEventLedgerIntegrationTests(unittest.TestCase):
         self.assertEqual(self.ledger.verify_communication_event_index()["status"], "PASS")
         self.assertTrue(sent["message_id"])
 
+    def test_send_claim_and_response_all_reach_the_canonical_event_ledger(self):
+        sent = self.mailbox.send(
+            sender_token=self.sender_token,
+            recipient_id="reviewer",
+            subject="Lifecycle integration",
+            body="The central ledger should receive every lifecycle transition.",
+            idempotency_key="mailbox-lifecycle-001",
+            correlation_id="mission-lifecycle-001",
+        )
+        reviewer_token = self.sessions.issue("reviewer")
+        claimed = self.mailbox.claim_next(recipient_token=reviewer_token)
+        self.assertEqual(claimed["message_id"], sent["message_id"])
+        response = self.mailbox.respond(
+            recipient_token=reviewer_token,
+            message_id=sent["message_id"],
+            subject="Lifecycle response",
+            body="The response must be recorded atomically.",
+            idempotency_key="mailbox-lifecycle-response-001",
+            claim_generation=claimed["claim_generation"],
+        )
+        self.assertTrue(response["message_id"])
+        envelopes = [
+            event.payload["communication_envelope"]
+            for event in self.ledger.list_events()
+            if isinstance(event.payload, dict)
+            and "communication_envelope" in event.payload
+        ]
+        event_types = [item["event_type"] for item in envelopes]
+        self.assertEqual(event_types.count("agent_mailbox.message_sent"), 1)
+        self.assertEqual(event_types.count("agent_mailbox.message_claimed"), 1)
+        self.assertEqual(event_types.count("agent_mailbox.message_response_sent"), 1)
+        self.assertEqual(event_types.count("agent_mailbox.message_answered"), 1)
+        self.assertTrue(all(item["mission_id"] == "mission-lifecycle-001" for item in envelopes))
+        self.assertNotIn("The central ledger should receive every lifecycle transition.", str(envelopes))
+        self.assertEqual(self.ledger.verify_communication_event_index()["status"], "PASS")
+
     def test_mailbox_rejects_ledger_on_a_different_database(self):
         with tempfile.TemporaryDirectory() as directory:
             other_ledger = EventLedger(Path(directory) / "other.sqlite3")

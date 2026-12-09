@@ -3,7 +3,7 @@
   "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "1e5cdb72b305f09d76740b1f9f0f4071a7a14ecc",
+  "source_snapshot_sha": "2311b88bfd5eae6c25e03348c51bc9fbb28e3b1d",
   "review_mode": "STATIC_SOURCE_AND_TEST_TEXT_INSPECTION_ONLY",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {
@@ -115,7 +115,7 @@
         "test_mailbox_rejects_ledger_on_a_different_database"
       ],
       "mapping_status": "PARTIAL_STATIC_REVIEW_WITH_NEW_INTEGRATION_TESTS",
-      "critical_condition": "Central EventLedger projection occurs only when an EventLedger is injected; constructor default is null. Composition-root call sites have not been exhaustively reconciled.",
+      "critical_condition": "The inspected primary runtime_host composition root injects EventLedger. The constructor remains optional; secondary/external consumers require a complete caller inventory.",
       "execution": "NOT_RUN"
     },
     {
@@ -164,6 +164,37 @@
       ],
       "mapping_status": "TARGETED_EXISTING_TEST_METHOD_MAP",
       "execution": "NOT_RUN"
+    },
+    {
+      "source": "src/wi/runtime_host.py",
+      "source_symbols": [
+        "build_runtime_host",
+        "AgentMailbox composition root",
+        "AgentMailboxWorker composition"
+      ],
+      "source_lines": {
+        "event_ledger_creation": 538,
+        "mailbox_construction": 632,
+        "worker_construction": [
+          794,
+          795
+        ],
+        "processing_supervisor": [
+          797,
+          800
+        ]
+      },
+      "test_files": [
+        "tests/test_runtime_host_mailbox_ledger_wiring.py",
+        "tests/test_runtime_host.py"
+      ],
+      "new_test_methods": [
+        "test_runtime_host_injects_its_canonical_ledger_into_mailbox",
+        "test_runtime_host_passes_the_same_mailbox_to_worker_construction"
+      ],
+      "mapping_status": "STATIC_COMPOSITION_ROOT_INSPECTED_AND_AST_TESTS_AUTHORED",
+      "execution": "NOT_RUN",
+      "finding": "The primary runtime host explicitly passes ledger=ledger to AgentMailbox and passes that mailbox instance to AgentMailboxWorker. The constructor still permits omission in secondary consumers."
     }
   ],
   "supporting_static_tests": [
@@ -188,25 +219,25 @@
   "findings": [
     {
       "id": "W01-F001",
-      "severity": "HIGH",
-      "statement": "AgentMailbox central EventLedger projection is optional and depends on constructor injection. A full composition-root/call-site audit is required before claiming central event coverage."
+      "severity": "MEDIUM",
+      "statement": "AgentMailbox's EventLedger dependency remains optional at the class API boundary. The primary runtime_host composition root injects the canonical EventLedger, but every secondary or external construction site is not yet reconciled."
     },
     {
       "id": "W01-F002",
       "severity": "MEDIUM",
-      "statement": "The existing mailbox test suite exercises substantial local lifecycle, concurrency and rollback behaviour, but the inspected default fixture does not inject EventLedger; it therefore does not establish canonical central-ledger integration."
+      "statement": "The existing mailbox unit-test fixture constructs AgentMailbox without EventLedger, so those tests establish local mailbox lifecycle behavior but not central-ledger projection."
     },
     {
       "id": "W01-F003",
       "severity": "MEDIUM",
-      "statement": "The canonical envelope and EventLedger append/index methods had no dedicated test modules at the source snapshot; three focused modules have now been authored."
+      "statement": "Three focused communication test modules and one runtime-host wiring test module now include dedicated contract, index, lifecycle projection and composition-root assertions; all remain unexecuted."
     }
   ],
   "limits": [
-    "This is a focused five-component slice, not a complete map of all 150 src/wi Python modules.",
+    "This is a focused six-component slice, not a complete map of all 150 src/wi Python modules.",
+    "The primary runtime_host composition root was inspected; repository-wide secondary/external construction sites have not been exhaustively reconciled.",
     "Test names and source assertions were inspected statically; no behavioural test was executed.",
     "No dynamic call graph, import-time activation, runtime reachability or provider operation was measured.",
-    "No claim is made that every AgentMailbox construction site injects EventLedger.",
     "No requirement is marked VERIFIED by this mapping."
   ]
 }
