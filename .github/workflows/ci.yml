@@ -67,6 +67,12 @@ jobs:
       - name: Inventory EventLedger writers and verifiers
         run: python scripts/wi_event_ledger_writer_inventory.py --pretty
 
+      - name: Inventory SQLite domain writes and EventLedger transaction boundaries
+        run: python scripts/audit_sqlite_transaction_ledger_coverage.py --pretty
+
+      - name: Inventory EventLedger append actor metadata
+        run: python scripts/wi_eventledger_actor_inventory.py
+
       - name: Inventory privileged service authorization boundaries
         run: python scripts/wi_privileged_service_authorization_inventory.py --pretty
 
