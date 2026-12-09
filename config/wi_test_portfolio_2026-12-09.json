@@ -3,11 +3,11 @@
   "portfolio_id": "WI_TEST_PORTFOLIO_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "0a4d0a1917cf540538b4125ce0fab9052e0413dd",
+  "source_snapshot_sha": "758de57590abced42a4b3a76107d6287250ba8db",
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
-    "tests_authored_in_this_inventory_batch": 12,
+    "tests_authored_in_this_inventory_batch": 21,
     "tests_executed_in_this_session": 0,
     "semantic_review_of_existing_test_files": "TARGETED_PARTIAL_REVIEW_ONLY",
     "same_name_mapping_is_not_proof": true,
@@ -2756,17 +2756,21 @@
     },
     {
       "path": "tests/test_pulse.py",
-      "blob_sha": "c2ed334d643bcbf631ad0e9c2cc6879d42c899aa",
-      "size_bytes": 2271,
+      "blob_sha": "a72d13332e565677057b633df7d6c46a6fc2b0e2",
+      "size_bytes": 4901,
       "language": "python",
       "candidate_source_files": [
         "src/wi/pulse.py"
       ],
-      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
-      "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "NOT_REVIEWED",
+      "source_mapping_status": "DIRECT_SOURCE_LINK_STATICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [
+        "W01-R03",
+        "W01-R04"
+      ],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX111",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
-      "current_session_execution": "NOT_RUN"
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 6
     },
     {
       "path": "tests/test_quant_lab_policy.py",
@@ -3088,17 +3092,21 @@
     },
     {
       "path": "tests/test_signals.py",
-      "blob_sha": "5a3463d92fdee20ae776e9625e7024e5911d1ef1",
-      "size_bytes": 3705,
+      "blob_sha": "f2ff940bc40657607765e701059578864a14fe68",
+      "size_bytes": 7945,
       "language": "python",
       "candidate_source_files": [
         "src/wi/signals.py"
       ],
-      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
-      "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "NOT_REVIEWED",
+      "source_mapping_status": "DIRECT_SOURCE_LINK_STATICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [
+        "W01-R03",
+        "W01-R04"
+      ],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX111",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
-      "current_session_execution": "NOT_RUN"
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 7
     },
     {
       "path": "tests/test_skill_candidates.py",
@@ -3588,17 +3596,21 @@
     },
     {
       "path": "tests/test_whetzy_stewardship.py",
-      "blob_sha": "5c1adb26662a63e84a35d93669c8630319148f0c",
-      "size_bytes": 5266,
+      "blob_sha": "66f5e8efa2d69a5e8f34470250f46aafb236b002",
+      "size_bytes": 5313,
       "language": "python",
       "candidate_source_files": [
         "src/wi/whetzy_stewardship.py"
       ],
-      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
-      "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "NOT_REVIEWED",
+      "source_mapping_status": "DIRECT_SOURCE_LINK_STATICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [
+        "W01-R03",
+        "W01-R04"
+      ],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX111",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
-      "current_session_execution": "NOT_RUN"
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 7
     },
     {
       "path": "tests/test_wi_2_0_transformation_acceptance.py",
@@ -3764,10 +3776,10 @@
         "src/wi/mailbox.py",
         "src/wi/ledger.py"
       ],
-      "source_mapping_status": "DIRECT_SOURCE_LINK_STATICALLY_REVIEWED_WITH_CENTRAL_LEDGER_LIFECYCLE_CASES",
+      "source_mapping_status": "DIRECT_SOURCE_LINK_STATICALLY_REVIEWED",
       "explicitly_referenced_by_requirement_ids": [
-        "W01-R02",
-        "W01-R03"
+        "W01-R03",
+        "W01-R04"
       ],
       "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX110",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",

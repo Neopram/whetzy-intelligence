@@ -118,12 +118,16 @@
         "tests/test_mailbox_eventledger_integration.py",
         "tests/test_runtime_host_mailbox_ledger_wiring.py",
         "docs/axiom/sessions/AXIOM-109-2026-12-09.md",
-        "docs/axiom/sessions/AXIOM-110-2026-12-09.md"
+        "docs/axiom/sessions/AXIOM-110-2026-12-09.md",
+        "tests/test_pulse.py",
+        "tests/test_signals.py",
+        "tests/test_whetzy_stewardship.py",
+        "docs/axiom/sessions/AXIOM-111-2026-12-09.md"
       ],
       "contract_refs": [],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Five new test cases in this continuation: three lifecycle projection events plus two static runtime-host wiring checks. All remain unexecuted. The full semantic review of the existing test corpus remains incomplete. AXIOM-110 adds five deferred central-ledger integration cases for read, retry/dead-letter, expiry, uncertainty and rollback; all remain NOT_RUN. AXIOM-110 addendum adds deferred retention-payload-erasure projection and claim rollback cases; all remain NOT_RUN."
+      "notes": "Five new test cases in this continuation: three lifecycle projection events plus two static runtime-host wiring checks. All remain unexecuted. The full semantic review of the existing test corpus remains incomplete. AXIOM-110 adds five deferred central-ledger integration cases for read, retry/dead-letter, expiry, uncertainty and rollback; all remain NOT_RUN. AXIOM-110 addendum adds deferred retention-payload-erasure projection and claim rollback cases; all remain NOT_RUN. AXIOM-111 adds nine deferred atomicity/database-identity tests across InstitutionalPulse, ResearchSignalService and WhetzyStewardship; all remain NOT_RUN."
     },
     {
       "requirement_id": "W01-R04",
@@ -134,12 +138,16 @@
         "docs/axiom/sessions/AXIOM-107-2026-12-09.md",
         "docs/axiom/sessions/AXIOM-108-2026-12-09.md",
         "docs/axiom/sessions/AXIOM-110-2026-12-09.md",
-        "tests/test_mailbox_eventledger_integration.py"
+        "tests/test_mailbox_eventledger_integration.py",
+        "src/wi/pulse.py",
+        "src/wi/signals.py",
+        "src/wi/whetzy_stewardship.py",
+        "docs/axiom/sessions/AXIOM-111-2026-12-09.md"
       ],
       "contract_refs": [],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Static scope is now stated at symbol/test-method level for five communication-related modules. Dynamic reachability, all AgentMailbox composition roots, all event writers and full semantic review of the test corpus remain unmeasured. AXIOM-110 records source-level transaction and projection limits; injected rollback has been authored for send only, not every transition."
+      "notes": "Static scope is now stated at symbol/test-method level for five communication-related modules. Dynamic reachability, all AgentMailbox composition roots, all event writers and full semantic review of the test corpus remain unmeasured. AXIOM-110 records source-level transaction and projection limits; injected rollback has been authored for send only, not every transition. AXIOM-111 moves 19 domain mutation/audit pairs in Pulse (3), ResearchSignalService (7) and WhetzyStewardship (9) into same-connection append_in_transaction calls and adds canonical DB identity guards. Static/source evidence only; no behavioural verification."
     },
     {
       "requirement_id": "W02-R01",

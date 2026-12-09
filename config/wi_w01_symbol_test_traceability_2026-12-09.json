@@ -3,7 +3,7 @@
   "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "0a4d0a1917cf540538b4125ce0fab9052e0413dd",
+  "source_snapshot_sha": "758de57590abced42a4b3a76107d6287250ba8db",
   "review_mode": "STATIC_SOURCE_AND_TEST_TEXT_INSPECTION_ONLY",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {
@@ -207,6 +207,73 @@
       "mapping_status": "STATIC_COMPOSITION_ROOT_INSPECTED_AND_AST_TESTS_AUTHORED",
       "execution": "NOT_RUN",
       "finding": "The primary runtime host explicitly passes ledger=ledger to AgentMailbox and passes that mailbox instance to AgentMailboxWorker. The constructor still permits omission in secondary consumers."
+    },
+    {
+      "source": "src/wi/pulse.py",
+      "source_symbols": [
+        "InstitutionalPulse.__init__",
+        "InstitutionalPulse.create_survey",
+        "InstitutionalPulse.respond",
+        "InstitutionalPulse.close_survey"
+      ],
+      "test_files": [
+        "tests/test_pulse.py"
+      ],
+      "test_methods": [
+        "test_ledger_failure_rolls_back_survey_creation",
+        "test_ledger_failure_rolls_back_response_and_close",
+        "test_pulse_rejects_a_different_event_ledger_database"
+      ],
+      "mapping_status": "DIRECT_SOURCE_TO_AUTHORED_TEST_LINK",
+      "execution": "NOT_RUN"
+    },
+    {
+      "source": "src/wi/signals.py",
+      "source_symbols": [
+        "ResearchSignalService.__init__",
+        "ResearchSignalService.create",
+        "ResearchSignalService.submit_for_review",
+        "ResearchSignalService.register_reviewer",
+        "ResearchSignalService.review",
+        "ResearchSignalService.register_chamber_member",
+        "ResearchSignalService.vote_chamber",
+        "ResearchSignalService.present_to_owner"
+      ],
+      "test_files": [
+        "tests/test_signals.py"
+      ],
+      "test_methods": [
+        "test_ledger_failure_rolls_back_signal_creation_and_review_transition",
+        "test_ledger_failure_rolls_back_reviewer_registration_and_review",
+        "test_signal_service_rejects_a_different_event_ledger_database"
+      ],
+      "mapping_status": "DIRECT_SOURCE_TO_AUTHORED_TEST_LINK",
+      "execution": "NOT_RUN"
+    },
+    {
+      "source": "src/wi/whetzy_stewardship.py",
+      "source_symbols": [
+        "WhetzyStewardship.__init__",
+        "WhetzyStewardship.create",
+        "WhetzyStewardship.transition",
+        "WhetzyStewardship.attach_design",
+        "WhetzyStewardship.attach_sandbox_evidence",
+        "WhetzyStewardship.record_independent_review",
+        "WhetzyStewardship.owner_decide",
+        "WhetzyStewardship.attach_implementation",
+        "WhetzyStewardship.record_release_review",
+        "WhetzyStewardship.approve_release"
+      ],
+      "test_files": [
+        "tests/test_whetzy_stewardship.py"
+      ],
+      "test_methods": [
+        "test_ledger_failure_rolls_back_proposal_creation_and_stage_transition",
+        "test_ledger_failure_rolls_back_design_attachment",
+        "test_stewardship_rejects_a_different_event_ledger_database"
+      ],
+      "mapping_status": "DIRECT_SOURCE_TO_AUTHORED_TEST_LINK",
+      "execution": "NOT_RUN"
     }
   ],
   "supporting_static_tests": [
@@ -226,7 +293,8 @@
     {
       "path": "tests/test_sqlite_transaction_ledger_coverage.py",
       "role": "Static audit for transactional ledger append candidates; not proof that all runtime paths are covered."
-    }
+    },
+    "tests/test_sqlite_transaction_ledger_coverage.py"
   ],
   "findings": [
     {
@@ -253,6 +321,11 @@
       "id": "W01-F005",
       "severity": "LOW",
       "statement": "A bounded static scan of all 171 Python files under src/ and scripts/ found one direct production AgentMailbox constructor in runtime_host.py, which injects the canonical EventLedger; mission_control.py consumes the configured mailbox through the host. This does not cover reflection, generated code, non-Python launchers or external consumers."
+    },
+    {
+      "id": "W01-F006",
+      "severity": "MEDIUM",
+      "statement": "Source review identified separate SQLite commits followed by plain EventLedger.append calls in InstitutionalPulse, ResearchSignalService and WhetzyStewardship. Their 19 mutating methods now append with append_in_transaction on the same connection, and each constructor rejects a different canonical database. Failure-injection and database-identity tests are authored but NOT RUN; runtime behavior remains unverified."
     }
   ],
   "limits": [
@@ -262,6 +335,7 @@
     "No dynamic call graph, import-time activation, runtime reachability or provider operation was measured.",
     "No requirement is marked VERIFIED by this mapping.",
     "The five new integration cases added in AXIOM-110 are authored only; no test collection or execution was performed.",
-    "A bounded text scan covered all 171 Python files under src/ and scripts/ and all 191 Python test files; it is not a semantic review and cannot prove absence of dynamic, generated, non-Python or external consumers."
+    "A bounded text scan covered all 171 Python files under src/ and scripts/ and all 191 Python test files; it is not a semantic review and cannot prove absence of dynamic, generated, non-Python or external consumers.",
+    "AXIOM-111 fixes three identified domain-service split-transaction patterns, not every writer candidate across WI. The repository-wide writer inventory still requires manual classification, especially cross-function helpers and direct append-only events."
   ]
 }
