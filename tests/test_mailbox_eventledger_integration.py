@@ -4,6 +4,7 @@ from pathlib import Path
 
 from wi.ledger import EventLedger
 from wi.mailbox import AgentMailbox
+from wi.owner_auth import OwnerSessionAuthority
 from wi.runtime import AgentPrincipal, SessionAuthority
 
 
@@ -33,10 +34,18 @@ class MailboxEventLedgerIntegrationTests(unittest.TestCase):
             database=self.database,
         )
         self.ledger = EventLedger(self.database)
+        self.owner_sessions = OwnerSessionAuthority(
+            b"mailbox-ledger-owner-auth-secret",
+            self.database,
+            owner_id="FGT",
+            ttl_seconds=300,
+        )
+        self.owner_token = self.owner_sessions.issue()
         self.mailbox = AgentMailbox(
             self.database,
             self.sessions,
             encryption_provider=TestCipher(),
+            owner_id="FGT",
             ledger=self.ledger,
         )
         self.sender_token = self.sessions.issue("researcher")
@@ -248,6 +257,81 @@ class MailboxEventLedgerIntegrationTests(unittest.TestCase):
         self.assertEqual(message_count, 0)
         self.assertEqual(local_event_count, 0)
         self.assertEqual(rate_event_count, 0)
+
+
+    def test_retention_payload_erasure_is_projected_without_original_body(self):
+        from datetime import datetime, timedelta, timezone
+        from unittest.mock import patch
+
+        created = datetime(2020, 1, 1, tzinfo=timezone.utc)
+        with patch("wi.mailbox._utc_now", return_value=created):
+            sent = self.mailbox.send(
+                sender_token=self.sender_token, recipient_id="reviewer",
+                subject="Retention projection", body="Sensitive payload must be erased.",
+                idempotency_key="mailbox-retention-projection",
+                correlation_id="mission-retention-projection", ttl_seconds=60,
+            )
+        with sqlite3.connect(self.database) as db:
+            db.execute(
+                "UPDATE agent_messages SET status='EXPIRED' WHERE message_id=?",
+                (sent["message_id"],),
+            )
+        erased_at = created + timedelta(days=30)
+        erased_count = self.mailbox.retention_sweep_authenticated(
+            owner_sessions=self.owner_sessions, owner_session=self.owner_token,
+            now=erased_at, limit=10,
+        )
+        self.assertEqual(erased_count, 1)
+        with sqlite3.connect(self.database) as db:
+            subject, body, erased_timestamp = db.execute(
+                "SELECT subject,body,payload_erased_at FROM agent_messages WHERE message_id=?",
+                (sent["message_id"],),
+            ).fetchone()
+        self.assertEqual((subject, body), ("[ERASED]", ""))
+        self.assertIsNotNone(erased_timestamp)
+        envelopes = [
+            event.payload["communication_envelope"]
+            for event in self.ledger.list_events()
+            if isinstance(event.payload, dict)
+            and "communication_envelope" in event.payload
+        ]
+        erased = next(
+            item for item in envelopes
+            if item["event_type"] == "agent_mailbox.message_payload_erased"
+        )
+        self.assertEqual(erased["mission_id"], "mission-retention-projection")
+        self.assertNotIn("Sensitive payload must be erased.", str(envelopes))
+        self.assertEqual(self.ledger.verify_communication_event_index()["status"], "PASS")
+
+    def test_claim_ledger_failure_rolls_back_claim_and_local_event(self):
+        from unittest.mock import patch
+
+        sent = self.mailbox.send(
+            sender_token=self.sender_token, recipient_id="reviewer",
+            subject="Claim rollback", body="Claim and ledger append must be atomic.",
+            idempotency_key="mailbox-claim-ledger-rollback",
+            correlation_id="mission-claim-ledger-rollback",
+        )
+        with patch.object(
+            self.ledger, "append_communication_event_in_transaction",
+            side_effect=RuntimeError("injected claim ledger failure"),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "injected claim ledger failure"):
+                self.mailbox.claim_next(recipient_token=self.sessions.issue("reviewer"))
+        with sqlite3.connect(self.database) as db:
+            status, claim_count = db.execute(
+                "SELECT status,claim_count FROM agent_messages WHERE message_id=?",
+                (sent["message_id"],),
+            ).fetchone()
+            local_events = [
+                row[0] for row in db.execute(
+                    "SELECT event_type FROM agent_message_events WHERE message_id=? ORDER BY rowid",
+                    (sent["message_id"],),
+                ).fetchall()
+            ]
+        self.assertEqual((status, claim_count), ("QUEUED", 0))
+        self.assertEqual(local_events, ["MESSAGE_SENT"])
+        self.assertEqual(self.ledger.verify_communication_event_index()["status"], "PASS")
 
 
 if __name__ == "__main__":
