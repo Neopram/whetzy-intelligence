@@ -55,7 +55,9 @@ class WhetzyStewardship:
     def __init__(self, database: str | Path, ledger: EventLedger, *, owner_id: str | None):
         if owner_id is not None and (not isinstance(owner_id, str) or not owner_id.strip()):
             raise ValueError("owner_id must be a non-empty string when configured")
-        self.database, self.ledger, self.owner_id = str(database), ledger, owner_id
+        self.database, self.ledger, self.owner_id = str(Path(database).resolve()), ledger, owner_id
+        if Path(self.database).resolve() != Path(self.ledger.database).resolve():
+            raise ValueError("WhetzyStewardship and EventLedger must share one canonical database")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("""CREATE TABLE IF NOT EXISTS whetzy_improvement_proposals(
@@ -109,11 +111,11 @@ class WhetzyStewardship:
                  fields["learner_impact"],fields["business_impact"],canonical_json(guards),
                  risk_level,fields["effort_estimate"],fields["test_plan"],fields["rollback_plan"],
                  fields["independent_reviewer"],fields["created_by"],now,now))
-        event=self.ledger.append(actor_id=fields["created_by"],actor_version="research",
-            domain="WHETZY",event_type="whetzy.improvement.proposed",
-            aggregate_id=fields["proposal_id"],correlation_id=fields["proposal_id"],
-            payload={"proposal_type":proposal_type,"product_area":fields["product_area"],
-                "risk_level":risk_level,"evidence_refs":refs})
+            event=self.ledger.append_in_transaction(db,actor_id=fields["created_by"],actor_version="research",
+                domain="WHETZY",event_type="whetzy.improvement.proposed",
+                aggregate_id=fields["proposal_id"],correlation_id=fields["proposal_id"],
+                payload={"proposal_type":proposal_type,"product_area":fields["product_area"],
+                    "risk_level":risk_level,"evidence_refs":refs})
         return self.get(fields["proposal_id"]) | {"event_id":event.event_id}
 
     def get(self, proposal_id: str) -> dict[str, Any]:
@@ -155,9 +157,9 @@ class WhetzyStewardship:
         with self._connect() as db:
             db.execute("UPDATE whetzy_improvement_proposals SET stage=?,updated_at=? WHERE proposal_id=?",
                        (target,now,proposal_id))
-        self.ledger.append(actor_id=actor_id,actor_version="unknown",domain="WHETZY",
-            event_type="whetzy.improvement.stage_changed",aggregate_id=proposal_id,
-            correlation_id=proposal_id,payload={"from":record["stage"],"to":target})
+            self.ledger.append_in_transaction(db,actor_id=actor_id,actor_version="unknown",domain="WHETZY",
+                event_type="whetzy.improvement.stage_changed",aggregate_id=proposal_id,
+                correlation_id=proposal_id,payload={"from":record["stage"],"to":target})
         return self.get(proposal_id)
 
     def summary(self) -> dict[str, int]:
@@ -179,9 +181,9 @@ class WhetzyStewardship:
         with self._connect() as db:
             db.execute("UPDATE whetzy_improvement_proposals SET design_ref=?,updated_at=? WHERE proposal_id=?",
                        (design_ref,now,proposal_id))
-        self.ledger.append(actor_id=actor_id,actor_version="unknown",domain="WHETZY",
-            event_type="whetzy.improvement.design_attached",aggregate_id=proposal_id,
-            correlation_id=proposal_id,payload={"design_ref":design_ref})
+            self.ledger.append_in_transaction(db,actor_id=actor_id,actor_version="unknown",domain="WHETZY",
+                event_type="whetzy.improvement.design_attached",aggregate_id=proposal_id,
+                correlation_id=proposal_id,payload={"design_ref":design_ref})
         return self.get(proposal_id)
 
     def attach_sandbox_evidence(self, *, proposal_id: str, evidence_refs: list[str],
@@ -195,9 +197,9 @@ class WhetzyStewardship:
         with self._connect() as db:
             db.execute("UPDATE whetzy_improvement_proposals SET sandbox_evidence_json=?,updated_at=? WHERE proposal_id=?",
                        (canonical_json({"evidence_refs":refs,"test_summary":summary}),now,proposal_id))
-        self.ledger.append(actor_id=actor_id,actor_version="unknown",domain="WHETZY",
-            event_type="whetzy.improvement.sandbox_evidence_attached",aggregate_id=proposal_id,
-            correlation_id=proposal_id,payload={"evidence_refs":refs,"test_summary":summary})
+            self.ledger.append_in_transaction(db,actor_id=actor_id,actor_version="unknown",domain="WHETZY",
+                event_type="whetzy.improvement.sandbox_evidence_attached",aggregate_id=proposal_id,
+                correlation_id=proposal_id,payload={"evidence_refs":refs,"test_summary":summary})
         return self.get(proposal_id)
 
     def record_independent_review(self, *, proposal_id: str, decision: str,
@@ -216,9 +218,9 @@ class WhetzyStewardship:
             db.execute("""UPDATE whetzy_improvement_proposals SET audit_ref=?,audit_decision=?,
                 stage=?,updated_at=? WHERE proposal_id=?""",
                 (audit_ref,decision,next_stage,now,proposal_id))
-        self.ledger.append(actor_id=reviewer_id,actor_version="auditor",domain="WHETZY-AUDIT",
-            event_type="whetzy.improvement.independent_reviewed",aggregate_id=proposal_id,
-            correlation_id=proposal_id,payload={"decision":decision,"audit_ref":audit_ref})
+            self.ledger.append_in_transaction(db,actor_id=reviewer_id,actor_version="auditor",domain="WHETZY-AUDIT",
+                event_type="whetzy.improvement.independent_reviewed",aggregate_id=proposal_id,
+                correlation_id=proposal_id,payload={"decision":decision,"audit_ref":audit_ref})
         return self.get(proposal_id)
 
     def owner_decide(self, *, proposal_id: str, decision: str, approval_ref: str,
@@ -243,10 +245,10 @@ class WhetzyStewardship:
             db.execute("""UPDATE whetzy_improvement_proposals SET stage=?,approval_ref=?,
                 approval_digest=?,updated_at=? WHERE proposal_id=?""",
                 (stage,approval_ref,digest,utc_now(),proposal_id))
-        self.ledger.append(actor_id=actor_id,actor_version="owner",domain="WHETZY",
-            event_type="whetzy.improvement.owner_decided",aggregate_id=proposal_id,
-            correlation_id=proposal_id,payload={"decision":decision,"approval_ref":approval_ref,
-                "action_digest":digest})
+            self.ledger.append_in_transaction(db,actor_id=actor_id,actor_version="owner",domain="WHETZY",
+                event_type="whetzy.improvement.owner_decided",aggregate_id=proposal_id,
+                correlation_id=proposal_id,payload={"decision":decision,"approval_ref":approval_ref,
+                    "action_digest":digest})
         return self.get(proposal_id)
 
     def attach_implementation(self, *, proposal_id: str, implementation_ref: str,
@@ -259,10 +261,10 @@ class WhetzyStewardship:
             db.execute("""UPDATE whetzy_improvement_proposals SET implementation_ref=?,
                 stage='IMPLEMENTATION_PROPOSED',updated_at=? WHERE proposal_id=?""",
                 (implementation_ref,utc_now(),proposal_id))
-        self.ledger.append(actor_id=actor_id,actor_version="unknown",domain="WHETZY",
-            event_type="whetzy.improvement.implementation_proposed",aggregate_id=proposal_id,
-            correlation_id=proposal_id,payload={"implementation_ref":implementation_ref,
-                "owner_approval_digest":record["approval_digest"]})
+            self.ledger.append_in_transaction(db,actor_id=actor_id,actor_version="unknown",domain="WHETZY",
+                event_type="whetzy.improvement.implementation_proposed",aggregate_id=proposal_id,
+                correlation_id=proposal_id,payload={"implementation_ref":implementation_ref,
+                    "owner_approval_digest":record["approval_digest"]})
         return self.get(proposal_id)
 
     def record_release_review(self, *, proposal_id: str, decision: str, audit_ref: str,
@@ -282,9 +284,9 @@ class WhetzyStewardship:
         with self._connect() as db:
             db.execute("UPDATE whetzy_improvement_proposals SET release_audit_ref=?,stage=?,updated_at=? WHERE proposal_id=?",
                        (audit_ref,stage,utc_now(),proposal_id))
-        self.ledger.append(actor_id=reviewer_id,actor_version="auditor",domain="WHETZY-AUDIT",
-            event_type="whetzy.improvement.release_reviewed",aggregate_id=proposal_id,
-            correlation_id=proposal_id,payload={"decision":decision,"audit_ref":audit_ref})
+            self.ledger.append_in_transaction(db,actor_id=reviewer_id,actor_version="auditor",domain="WHETZY-AUDIT",
+                event_type="whetzy.improvement.release_reviewed",aggregate_id=proposal_id,
+                correlation_id=proposal_id,payload={"decision":decision,"audit_ref":audit_ref})
         return self.get(proposal_id)
 
     def approve_release(self, *, proposal_id: str, release_approval_ref: str, actor_id: str) -> dict[str, Any]:
@@ -298,8 +300,8 @@ class WhetzyStewardship:
             db.execute("""UPDATE whetzy_improvement_proposals SET stage='RELEASE_APPROVED',
                 release_approval_ref=?,updated_at=? WHERE proposal_id=?""",
                 (approval,utc_now(),proposal_id))
-        self.ledger.append(actor_id=actor_id,actor_version="owner",domain="WHETZY",
-            event_type="whetzy.improvement.release_approved",aggregate_id=proposal_id,
-            correlation_id=proposal_id,payload={"release_approval_ref":approval,
-                "implementation_ref":record["implementation_ref"]})
+            self.ledger.append_in_transaction(db,actor_id=actor_id,actor_version="owner",domain="WHETZY",
+                event_type="whetzy.improvement.release_approved",aggregate_id=proposal_id,
+                correlation_id=proposal_id,payload={"release_approval_ref":approval,
+                    "implementation_ref":record["implementation_ref"]})
         return self.get(proposal_id)
