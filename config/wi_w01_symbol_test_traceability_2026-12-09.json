@@ -3,7 +3,7 @@
   "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "550fce4bb07b86fa5d46ff2779eba9064561e836",
+  "source_snapshot_sha": "0a4d0a1917cf540538b4125ce0fab9052e0413dd",
   "review_mode": "STATIC_SOURCE_AND_TEST_TEXT_INSPECTION_ONLY",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {
@@ -122,7 +122,9 @@
         "test_retry_and_dead_letter_transitions_are_projected",
         "test_ttl_expiration_is_projected_when_recipient_claims_inbox",
         "test_uncertain_reply_quarantine_is_projected_without_payload_content",
-        "test_canonical_ledger_failure_rolls_back_mailbox_send_atomically"
+        "test_canonical_ledger_failure_rolls_back_mailbox_send_atomically",
+        "test_retention_payload_erasure_is_projected_without_original_body",
+        "test_claim_ledger_failure_rolls_back_claim_and_local_event"
       ],
       "mapping_status": "TARGETED_SOURCE_REVIEW_WITH_EXPANDED_CANONICAL_LIFECYCLE_PROJECTION_TESTS",
       "critical_condition": "The inspected primary runtime_host composition root injects EventLedger. The constructor remains optional; secondary/external consumers require a complete caller inventory.",
@@ -245,7 +247,7 @@
     {
       "id": "W01-F004",
       "severity": "MEDIUM",
-      "statement": "Central-ledger projection is transactionally coupled in AgentMailbox._record_event when ledger injection is present; new failure-injection coverage is authored for send rollback, while equivalent injected rollback coverage for every lifecycle transition remains outstanding."
+      "statement": "Central-ledger projection is transactionally coupled in AgentMailbox._record_event when ledger injection is present; injected rollback cases are authored for send and claim, while equivalent injected rollback coverage for every remaining lifecycle transition is outstanding."
     },
     {
       "id": "W01-F005",

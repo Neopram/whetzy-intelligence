@@ -3,11 +3,11 @@
   "portfolio_id": "WI_TEST_PORTFOLIO_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "550fce4bb07b86fa5d46ff2779eba9064561e836",
+  "source_snapshot_sha": "0a4d0a1917cf540538b4125ce0fab9052e0413dd",
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
-    "tests_authored_in_this_inventory_batch": 10,
+    "tests_authored_in_this_inventory_batch": 12,
     "tests_executed_in_this_session": 0,
     "semantic_review_of_existing_test_files": "TARGETED_PARTIAL_REVIEW_ONLY",
     "same_name_mapping_is_not_proof": true,
@@ -75,7 +75,7 @@
         "tests/test_runtime_host_mailbox_ledger_wiring.py"
       ],
       "execution_status": "DEFERRED_BY_OWNER_ORDER",
-      "acceptance_note": "Send/claim/respond, read acknowledgement, retry/dead-letter, TTL expiry, uncertain quarantine and injected ledger-failure rollback projection cases are authored in the central-ledger integration fixture; runtime-host AST wiring cases are also authored. All remain unexecuted; full system integration remains open."
+      "acceptance_note": "Send/claim/respond, read acknowledgement, retry/dead-letter, TTL expiry, uncertain quarantine, retention erasure, injected send/claim ledger-failure rollback projection cases are authored in the central-ledger integration fixture; runtime-host AST wiring cases are also authored. All remain unexecuted; full system integration remains open."
     },
     {
       "category": "authorization_and_security",

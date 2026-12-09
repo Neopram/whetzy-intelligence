@@ -123,7 +123,7 @@
       "contract_refs": [],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Five new test cases in this continuation: three lifecycle projection events plus two static runtime-host wiring checks. All remain unexecuted. The full semantic review of the existing test corpus remains incomplete. AXIOM-110 adds five deferred central-ledger integration cases for read, retry/dead-letter, expiry, uncertainty and rollback; all remain NOT_RUN."
+      "notes": "Five new test cases in this continuation: three lifecycle projection events plus two static runtime-host wiring checks. All remain unexecuted. The full semantic review of the existing test corpus remains incomplete. AXIOM-110 adds five deferred central-ledger integration cases for read, retry/dead-letter, expiry, uncertainty and rollback; all remain NOT_RUN. AXIOM-110 addendum adds deferred retention-payload-erasure projection and claim rollback cases; all remain NOT_RUN."
     },
     {
       "requirement_id": "W01-R04",
