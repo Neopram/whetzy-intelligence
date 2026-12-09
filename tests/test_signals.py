@@ -144,5 +144,11 @@ class SignalTests(unittest.TestCase):
         self.assertEqual(self.service.ledger.verify_chain(), (True, None))
 
 
+    def test_signal_service_rejects_a_different_event_ledger_database(self):
+        other = Path(self.temp.name) / "other.db"
+        with self.assertRaisesRegex(ValueError, "share one canonical database"):
+            ResearchSignalService(self.db, EventLedger(other), owner_id="FGT")
+
+
 if __name__ == "__main__":
     unittest.main()
