@@ -96,12 +96,14 @@
         "config/wi_w01_symbol_test_traceability_2026-12-09.json",
         "docs/axiom/sessions/AXIOM-108-2026-12-09.md",
         "tests/test_runtime_host_mailbox_ledger_wiring.py",
-        "docs/axiom/sessions/AXIOM-109-2026-12-09.md"
+        "docs/axiom/sessions/AXIOM-109-2026-12-09.md",
+        "docs/axiom/sessions/AXIOM-110-2026-12-09.md",
+        "tests/test_mailbox_eventledger_integration.py"
       ],
       "contract_refs": [],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Static inspection confirms the main runtime_host composition root injects its EventLedger into AgentMailbox and supplies that mailbox to AgentMailboxWorker. Constructor optionality remains, and all external/secondary consumers are not yet reconciled."
+      "notes": "Static inspection confirms the main runtime_host composition root injects its EventLedger into AgentMailbox and supplies that mailbox to AgentMailboxWorker. Constructor optionality remains, and all external/secondary consumers are not yet reconciled. AXIOM-110 reviewed mailbox lifecycle and ledger append source paths and added integration projection tests; a full repository-wide constructor and writer audit remains open."
     },
     {
       "requirement_id": "W01-R03",
@@ -115,12 +117,13 @@
         "docs/axiom/sessions/AXIOM-108-2026-12-09.md",
         "tests/test_mailbox_eventledger_integration.py",
         "tests/test_runtime_host_mailbox_ledger_wiring.py",
-        "docs/axiom/sessions/AXIOM-109-2026-12-09.md"
+        "docs/axiom/sessions/AXIOM-109-2026-12-09.md",
+        "docs/axiom/sessions/AXIOM-110-2026-12-09.md"
       ],
       "contract_refs": [],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Five new test cases in this continuation: three lifecycle projection events plus two static runtime-host wiring checks. All remain unexecuted. The full semantic review of the existing test corpus remains incomplete."
+      "notes": "Five new test cases in this continuation: three lifecycle projection events plus two static runtime-host wiring checks. All remain unexecuted. The full semantic review of the existing test corpus remains incomplete. AXIOM-110 adds five deferred central-ledger integration cases for read, retry/dead-letter, expiry, uncertainty and rollback; all remain NOT_RUN."
     },
     {
       "requirement_id": "W01-R04",
@@ -129,12 +132,14 @@
       "status": "IMPLEMENTATION_IN_PROGRESS",
       "implementation_refs": [
         "docs/axiom/sessions/AXIOM-107-2026-12-09.md",
-        "docs/axiom/sessions/AXIOM-108-2026-12-09.md"
+        "docs/axiom/sessions/AXIOM-108-2026-12-09.md",
+        "docs/axiom/sessions/AXIOM-110-2026-12-09.md",
+        "tests/test_mailbox_eventledger_integration.py"
       ],
       "contract_refs": [],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Static scope is now stated at symbol/test-method level for five communication-related modules. Dynamic reachability, all AgentMailbox composition roots, all event writers and full semantic review of the test corpus remain unmeasured."
+      "notes": "Static scope is now stated at symbol/test-method level for five communication-related modules. Dynamic reachability, all AgentMailbox composition roots, all event writers and full semantic review of the test corpus remain unmeasured. AXIOM-110 records source-level transaction and projection limits; injected rollback has been authored for send only, not every transition."
     },
     {
       "requirement_id": "W02-R01",

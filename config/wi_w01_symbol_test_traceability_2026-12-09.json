@@ -3,7 +3,7 @@
   "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "2311b88bfd5eae6c25e03348c51bc9fbb28e3b1d",
+  "source_snapshot_sha": "2bcc33fa385ec4c5e05ccd7aedfd558205b672dc",
   "review_mode": "STATIC_SOURCE_AND_TEST_TEXT_INSPECTION_ONLY",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {
@@ -97,7 +97,11 @@
         "AgentMailbox.send",
         "AgentMailbox.claim_next",
         "AgentMailbox.defer",
-        "AgentMailbox.respond"
+        "AgentMailbox.respond",
+        "AgentMailbox.close_uncertain",
+        "AgentMailbox.acknowledge_read",
+        "AgentMailbox.retention_sweep",
+        "AgentMailbox.list_dead_letters"
       ],
       "test_files": [
         "tests/test_mailbox.py",
@@ -112,9 +116,15 @@
       ],
       "new_test_methods": [
         "test_mailbox_send_is_projected_into_canonical_event_ledger",
-        "test_mailbox_rejects_ledger_on_a_different_database"
+        "test_send_claim_and_response_all_reach_the_canonical_event_ledger",
+        "test_mailbox_rejects_ledger_on_a_different_database",
+        "test_read_acknowledgement_is_projected_into_canonical_ledger",
+        "test_retry_and_dead_letter_transitions_are_projected",
+        "test_ttl_expiration_is_projected_when_recipient_claims_inbox",
+        "test_uncertain_reply_quarantine_is_projected_without_payload_content",
+        "test_canonical_ledger_failure_rolls_back_mailbox_send_atomically"
       ],
-      "mapping_status": "PARTIAL_STATIC_REVIEW_WITH_NEW_INTEGRATION_TESTS",
+      "mapping_status": "TARGETED_SOURCE_REVIEW_WITH_EXPANDED_CANONICAL_LIFECYCLE_PROJECTION_TESTS",
       "critical_condition": "The inspected primary runtime_host composition root injects EventLedger. The constructor remains optional; secondary/external consumers require a complete caller inventory.",
       "execution": "NOT_RUN"
     },
@@ -230,7 +240,12 @@
     {
       "id": "W01-F003",
       "severity": "MEDIUM",
-      "statement": "Three focused communication test modules and one runtime-host wiring test module now include dedicated contract, index, lifecycle projection and composition-root assertions; all remain unexecuted."
+      "statement": "Focused communication test modules and runtime-host wiring tests now include contract, index, send/claim/respond, read, retry, dead-letter, TTL expiry, uncertain quarantine, injected rollback and composition-root assertions; all remain unexecuted."
+    },
+    {
+      "id": "W01-F004",
+      "severity": "MEDIUM",
+      "statement": "Central-ledger projection is transactionally coupled in AgentMailbox._record_event when ledger injection is present; new failure-injection coverage is authored for send rollback, while equivalent injected rollback coverage for every lifecycle transition remains outstanding."
     }
   ],
   "limits": [
@@ -238,6 +253,7 @@
     "The primary runtime_host composition root was inspected; repository-wide secondary/external construction sites have not been exhaustively reconciled.",
     "Test names and source assertions were inspected statically; no behavioural test was executed.",
     "No dynamic call graph, import-time activation, runtime reachability or provider operation was measured.",
-    "No requirement is marked VERIFIED by this mapping."
+    "No requirement is marked VERIFIED by this mapping.",
+    "The five new integration cases added in AXIOM-110 are authored only; no test collection or execution was performed."
   ]
 }
