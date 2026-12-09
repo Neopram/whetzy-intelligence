@@ -3,11 +3,11 @@
   "portfolio_id": "WI_TEST_PORTFOLIO_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "cf26363211dc52e7ce0ee1fa50b7f6fa1773e69d",
+  "source_snapshot_sha": "3424efbd48cec4cd4df7de84c0c036be1db23d6c",
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
-    "tests_authored_in_this_inventory_batch": 22,
+    "tests_authored_in_this_inventory_batch": 24,
     "tests_executed_in_this_session": 0,
     "semantic_review_of_existing_test_files": "TARGETED_PARTIAL_REVIEW_ONLY",
     "same_name_mapping_is_not_proof": true,
@@ -1777,17 +1777,21 @@
     },
     {
       "path": "tests/test_eventledger_actor_inventory.py",
-      "blob_sha": "47c2312787b6a916af8e1ec2cd70ea9e24429bf9",
-      "size_bytes": 3600,
+      "blob_sha": "c7959094a7fc67867141e8d1dbb14dadcfb8ab33",
+      "size_bytes": 4171,
       "language": "python",
       "candidate_source_files": [
         "scripts/wi_eventledger_actor_inventory.py"
       ],
       "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
-      "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "NOT_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [
+        "W01-R02",
+        "W01-R04"
+      ],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX112",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
-      "current_session_execution": "NOT_RUN"
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 3
     },
     {
       "path": "tests/test_evolution_evaluator.py",
@@ -3178,18 +3182,18 @@
     },
     {
       "path": "tests/test_sqlite_transaction_ledger_coverage.py",
-      "blob_sha": "5b5df3fe676872157fadb970dc9763357932f9bc",
-      "size_bytes": 4548,
+      "blob_sha": "fc941cf6e815b897ba5afcf267d98534ad3241ed",
+      "size_bytes": 6685,
       "language": "python",
       "candidate_source_files": [],
       "source_mapping_status": "DIRECT_SOURCE_TO_STATIC_AUDIT_REGRESSION_TEST",
       "explicitly_referenced_by_requirement_ids": [
         "W01-R04"
       ],
-      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX111",
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX112",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
       "current_session_execution": "NOT_RUN",
-      "authored_test_case_count": 4
+      "authored_test_case_count": 6
     },
     {
       "path": "tests/test_subscription_operations.py",

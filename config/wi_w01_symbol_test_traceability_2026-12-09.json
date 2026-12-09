@@ -3,7 +3,7 @@
   "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "cf26363211dc52e7ce0ee1fa50b7f6fa1773e69d",
+  "source_snapshot_sha": "3424efbd48cec4cd4df7de84c0c036be1db23d6c",
   "review_mode": "STATIC_SOURCE_AND_TEST_TEXT_INSPECTION_ONLY",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {
@@ -274,6 +274,39 @@
       ],
       "mapping_status": "DIRECT_SOURCE_TO_AUTHORED_TEST_LINK",
       "execution": "NOT_RUN"
+    },
+    {
+      "source": "scripts/audit_sqlite_transaction_ledger_coverage.py",
+      "source_symbols": [
+        "scan",
+        "_ledger_receiver",
+        "static_sql"
+      ],
+      "test_files": [
+        "tests/test_sqlite_transaction_ledger_coverage.py"
+      ],
+      "test_methods": [
+        "test_static_audit_recognizes_mailbox_communication_append_as_transactional",
+        "test_static_audit_surfaces_same_file_transactional_helper_delegation",
+        "test_pulse_signals_and_stewardship_mutations_are_same_transaction_candidates"
+      ],
+      "mapping_status": "DIRECT_STATIC_SCANNER_REGRESSION_LINK",
+      "execution": "NOT_RUN"
+    },
+    {
+      "source": "scripts/wi_eventledger_actor_inventory.py",
+      "source_symbols": [
+        "LedgerAppendVisitor.visit_Call",
+        "build_inventory"
+      ],
+      "test_files": [
+        "tests/test_eventledger_actor_inventory.py"
+      ],
+      "test_methods": [
+        "test_inventory_captures_actor_metadata_and_missing_identity"
+      ],
+      "mapping_status": "DIRECT_STATIC_SCANNER_REGRESSION_LINK",
+      "execution": "NOT_RUN"
     }
   ],
   "supporting_static_tests": [
@@ -326,6 +359,11 @@
       "id": "W01-F006",
       "severity": "MEDIUM",
       "statement": "Source review identified separate SQLite commits followed by plain EventLedger.append calls in InstitutionalPulse, ResearchSignalService and WhetzyStewardship. Their 19 mutating methods now append with append_in_transaction on the same connection, and each constructor rejects a different canonical database. Failure-injection and database-identity tests are authored but NOT RUN; runtime behavior remains unverified."
+    },
+    {
+      "id": "W01-F007",
+      "severity": "MEDIUM",
+      "statement": "The transaction audit and actor inventory initially omitted the mailbox-specific append_communication_event_in_transaction API. Both scanners now recognize it; actor inventory records the envelope argument and its actor/domain/event metadata paths as source expressions, not authenticated identity."
     }
   ],
   "limits": [
@@ -336,6 +374,7 @@
     "No requirement is marked VERIFIED by this mapping.",
     "The five new integration cases added in AXIOM-110 are authored only; no test collection or execution was performed.",
     "A bounded text scan covered all 171 Python files under src/ and scripts/ and all 191 Python test files; it is not a semantic review and cannot prove absence of dynamic, generated, non-Python or external consumers.",
-    "AXIOM-111 fixes three identified domain-service split-transaction patterns, not every writer candidate across WI. The repository-wide writer inventory still requires manual classification, especially cross-function helpers and direct append-only events."
+    "AXIOM-111 fixes three identified domain-service split-transaction patterns, not every writer candidate across WI. The repository-wide writer inventory still requires manual classification, especially cross-function helpers and direct append-only events.",
+    "The transaction audit now surfaces same-file direct calls to functions containing transactional ledger appends as DOMAIN_WRITE_WITH_TRANSACTIONAL_HELPER_CANDIDATE. This is a call-name candidate only; it does not prove that the helper receives the same connection or that authorization is transaction-bound."
   ]
 }

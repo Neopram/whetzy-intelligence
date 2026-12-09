@@ -98,12 +98,15 @@
         "tests/test_runtime_host_mailbox_ledger_wiring.py",
         "docs/axiom/sessions/AXIOM-109-2026-12-09.md",
         "docs/axiom/sessions/AXIOM-110-2026-12-09.md",
-        "tests/test_mailbox_eventledger_integration.py"
+        "tests/test_mailbox_eventledger_integration.py",
+        "scripts/wi_eventledger_actor_inventory.py",
+        "tests/test_eventledger_actor_inventory.py",
+        "docs/axiom/sessions/AXIOM-112-2026-12-09.md"
       ],
       "contract_refs": [],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Static inspection confirms the main runtime_host composition root injects its EventLedger into AgentMailbox and supplies that mailbox to AgentMailboxWorker. Constructor optionality remains, and all external/secondary consumers are not yet reconciled. AXIOM-110 reviewed mailbox lifecycle and ledger append source paths and added integration projection tests; a full repository-wide constructor and writer audit remains open. A bounded scan of all 171 Python source/script files found one direct production AgentMailbox constructor at runtime_host.py:632 with ledger injection; mission_control.py consumes the configured mailbox. All 191 Python test files were scanned; local-only fixtures remain distinct from central-ledger integration."
+      "notes": "Static inspection confirms the main runtime_host composition root injects its EventLedger into AgentMailbox and supplies that mailbox to AgentMailboxWorker. Constructor optionality remains, and all external/secondary consumers are not yet reconciled. AXIOM-110 reviewed mailbox lifecycle and ledger append source paths and added integration projection tests; a full repository-wide constructor and writer audit remains open. A bounded scan of all 171 Python source/script files found one direct production AgentMailbox constructor at runtime_host.py:632 with ledger injection; mission_control.py consumes the configured mailbox. All 191 Python test files were scanned; local-only fixtures remain distinct from central-ledger integration. AXIOM-112 updates actor inventory to recognize append_communication_event_in_transaction and trace envelope metadata expressions; actor fields remain unverified source expressions."
     },
     {
       "requirement_id": "W01-R03",
@@ -142,12 +145,15 @@
         "src/wi/pulse.py",
         "src/wi/signals.py",
         "src/wi/whetzy_stewardship.py",
-        "docs/axiom/sessions/AXIOM-111-2026-12-09.md"
+        "docs/axiom/sessions/AXIOM-111-2026-12-09.md",
+        "scripts/audit_sqlite_transaction_ledger_coverage.py",
+        "tests/test_sqlite_transaction_ledger_coverage.py",
+        "docs/axiom/sessions/AXIOM-112-2026-12-09.md"
       ],
       "contract_refs": [],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Static scope is now stated at symbol/test-method level for five communication-related modules. Dynamic reachability, all AgentMailbox composition roots, all event writers and full semantic review of the test corpus remain unmeasured. AXIOM-110 records source-level transaction and projection limits; injected rollback has been authored for send only, not every transition. AXIOM-111 moves 19 domain mutation/audit pairs in Pulse (3), ResearchSignalService (7) and WhetzyStewardship (9) into same-connection append_in_transaction calls and adds canonical DB identity guards. Static/source evidence only; no behavioural verification."
+      "notes": "Static scope is now stated at symbol/test-method level for five communication-related modules. Dynamic reachability, all AgentMailbox composition roots, all event writers and full semantic review of the test corpus remain unmeasured. AXIOM-110 records source-level transaction and projection limits; injected rollback has been authored for send only, not every transition. AXIOM-111 moves 19 domain mutation/audit pairs in Pulse (3), ResearchSignalService (7) and WhetzyStewardship (9) into same-connection append_in_transaction calls and adds canonical DB identity guards. Static/source evidence only; no behavioural verification. AXIOM-112 adds detection for mailbox communication append wrappers and same-file transactional helper delegation; no runtime connection-sharing proof is claimed."
     },
     {
       "requirement_id": "W02-R01",
