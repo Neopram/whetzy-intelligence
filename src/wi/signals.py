@@ -30,8 +30,10 @@ class ResearchSignalService:
     def __init__(self, database: str | Path, ledger: EventLedger, *, owner_id: str = "FGT"):
         if not owner_id.strip():
             raise ValueError("owner_id is required")
-        self.database = str(database)
+        self.database = str(Path(database).resolve())
         self.ledger = ledger
+        if Path(self.database).resolve() != Path(self.ledger.database).resolve():
+            raise ValueError("ResearchSignalService and EventLedger must share one canonical database")
         self.owner_id = owner_id
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(self.database)) as db, db:
@@ -81,10 +83,11 @@ class ResearchSignalService:
                        (signal_id, instrument, venue, horizon, thesis, invalidation, source_asof,
                         data_quality_ref, backtest_ref, cost_model_ref, risk_ref, expiry_utc,
                         created_by, created_at))
-        self.ledger.append(actor_id=created_by, actor_version="signals-v1", domain="FINANCIAL-RESEARCH",
-            event_type="signal.draft_created", aggregate_id=signal_id, correlation_id=signal_id,
-            payload={"instrument": instrument, "venue": venue, "horizon": horizon,
-                     "source_asof": source_asof, "expiry_utc": expiry_utc})
+            self.ledger.append_in_transaction(db, actor_id=created_by, actor_version="signals-v1",
+                domain="FINANCIAL-RESEARCH", event_type="signal.draft_created",
+                aggregate_id=signal_id, correlation_id=signal_id,
+                payload={"instrument": instrument, "venue": venue, "horizon": horizon,
+                         "source_asof": source_asof, "expiry_utc": expiry_utc})
         return self.get(signal_id)
 
     def submit_for_review(self, *, signal_id: str, actor_id: str) -> dict:
@@ -96,9 +99,9 @@ class ResearchSignalService:
             if row[0] != "DRAFT":
                 raise ValueError("Only draft signals can enter review")
             db.execute("UPDATE research_signals SET status='IN_REVIEW' WHERE signal_id=?", (signal_id,))
-        self.ledger.append(actor_id=actor_id, actor_version="signals-v1", domain="FINANCIAL-RESEARCH",
-            event_type="signal.review_started", aggregate_id=signal_id, correlation_id=signal_id,
-            payload={})
+            self.ledger.append_in_transaction(db, actor_id=actor_id, actor_version="signals-v1",
+                domain="FINANCIAL-RESEARCH", event_type="signal.review_started",
+                aggregate_id=signal_id, correlation_id=signal_id, payload={})
         return self.get(signal_id)
 
     def register_reviewer(self, *, agent_id: str, desk: str, qualification_ref: str,
@@ -113,9 +116,10 @@ class ResearchSignalService:
         with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("INSERT INTO signal_reviewers VALUES(?,?,?,1)",
                        (agent_id, desk, qualification_ref))
-        self.ledger.append(actor_id=actor_id, actor_version="signals-v1", domain="FINANCIAL-RESEARCH",
-            event_type="signal.reviewer_registered", aggregate_id=agent_id,
-            correlation_id=agent_id, payload={"desk": desk, "qualification_ref": qualification_ref})
+            self.ledger.append_in_transaction(db, actor_id=actor_id, actor_version="signals-v1",
+                domain="FINANCIAL-RESEARCH", event_type="signal.reviewer_registered",
+                aggregate_id=agent_id, correlation_id=agent_id,
+                payload={"desk": desk, "qualification_ref": qualification_ref})
         return {"agent_id": agent_id, "desk": desk, "active": True}
 
     def review(self, *, signal_id: str, desk: str, reviewer_id: str,
@@ -142,9 +146,10 @@ class ResearchSignalService:
                        (signal_id, desk, reviewer_id, decision, evidence_ref, rationale, utc_now()))
             if decision == "FAIL":
                 db.execute("UPDATE research_signals SET status='REJECTED' WHERE signal_id=?", (signal_id,))
-        self.ledger.append(actor_id=reviewer_id, actor_version="signals-v1", domain="FINANCIAL-RESEARCH",
-            event_type="signal.specialist_review", aggregate_id=signal_id, correlation_id=signal_id,
-            payload={"desk": desk, "decision": decision, "evidence_ref": evidence_ref})
+            self.ledger.append_in_transaction(db, actor_id=reviewer_id, actor_version="signals-v1",
+                domain="FINANCIAL-RESEARCH", event_type="signal.specialist_review",
+                aggregate_id=signal_id, correlation_id=signal_id,
+                payload={"desk": desk, "decision": decision, "evidence_ref": evidence_ref})
         return self.review_status(signal_id)
 
     def register_chamber_member(self, *, member_id: str, role: str, actor_id: str) -> dict:
@@ -156,9 +161,9 @@ class ResearchSignalService:
         with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("INSERT INTO signal_chamber_members(member_id,role,active) VALUES(?,?,1)",
                        (member_id, role))
-        self.ledger.append(actor_id=actor_id, actor_version="signals-v1", domain="FINANCIAL-RESEARCH",
-            event_type="signal.chamber_member_registered", aggregate_id=member_id,
-            correlation_id=member_id, payload={"role": role})
+            self.ledger.append_in_transaction(db, actor_id=actor_id, actor_version="signals-v1",
+                domain="FINANCIAL-RESEARCH", event_type="signal.chamber_member_registered",
+                aggregate_id=member_id, correlation_id=member_id, payload={"role": role})
         return {"member_id": member_id, "role": role, "active": True}
 
     def vote_chamber(self, *, signal_id: str, voter_id: str, vote: str, rationale_ref: str) -> dict:
@@ -192,9 +197,10 @@ class ResearchSignalService:
                 raise PermissionError("All specialist desks must pass before chamber voting")
             db.execute("INSERT INTO signal_chamber_votes VALUES(?,?,?,?,?)",
                        (signal_id, voter_id, vote, rationale_ref, utc_now()))
-        self.ledger.append(actor_id=voter_id, actor_version="signals-v1", domain="FINANCIAL-RESEARCH",
-            event_type="signal.chamber_vote", aggregate_id=signal_id, correlation_id=signal_id,
-            payload={"vote": vote, "rationale_ref": rationale_ref})
+            self.ledger.append_in_transaction(db, actor_id=voter_id, actor_version="signals-v1",
+                domain="FINANCIAL-RESEARCH", event_type="signal.chamber_vote",
+                aggregate_id=signal_id, correlation_id=signal_id,
+                payload={"vote": vote, "rationale_ref": rationale_ref})
         return self.chamber_status(signal_id)
 
     def present_to_owner(self, *, signal_id: str, actor_id: str,
@@ -237,10 +243,11 @@ class ResearchSignalService:
             if row[0] != "IN_REVIEW":
                 raise ValueError("Signal is not eligible for presentation")
             db.execute("UPDATE research_signals SET status='PRESENTED_TO_FGT' WHERE signal_id=?", (signal_id,))
-        self.ledger.append(actor_id=actor_id, actor_version="signals-v1", domain="FINANCIAL-RESEARCH",
-            event_type="signal.presented_to_fgt", aggregate_id=signal_id, correlation_id=signal_id,
-            payload={"approval_votes": votes["approval_votes"], "eligible_voters": eligible_voters,
-                     "required_fraction": required_fraction, "execution_enabled": False})
+            self.ledger.append_in_transaction(db, actor_id=actor_id, actor_version="signals-v1",
+                domain="FINANCIAL-RESEARCH", event_type="signal.presented_to_fgt",
+                aggregate_id=signal_id, correlation_id=signal_id,
+                payload={"approval_votes": votes["approval_votes"], "eligible_voters": eligible_voters,
+                         "required_fraction": required_fraction, "execution_enabled": False})
         return self.get(signal_id)
 
     def review_status(self, signal_id: str) -> dict:
