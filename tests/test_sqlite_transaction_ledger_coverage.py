@@ -120,13 +120,13 @@ class SQLiteTransactionLedgerCoverageTests(unittest.TestCase):
             source_dir = root / "src" / "wi"
             source_dir.mkdir(parents=True)
             (source_dir / "sample.py").write_text(
-                "class Service:\\n"
-                "    def record(self, db):\\n"
-                "        db.execute('INSERT INTO event_rows(id) VALUES (?)', ('e1',))\\n"
-                "        self.ledger.append_in_transaction(db, actor_id='a')\\n"
-                "    def update(self, db):\\n"
-                "        db.execute('UPDATE projections SET state=? WHERE id=?', ('READY','p1'))\\n"
-                "        self.record(db)\\n",
+                "class Service:\n"
+                "    def record(self, db):\n"
+                "        db.execute('INSERT INTO event_rows(id) VALUES (?)', ('e1',))\n"
+                "        self.ledger.append_in_transaction(db, actor_id='a')\n"
+                "    def update(self, db):\n"
+                "        db.execute('UPDATE projections SET state=? WHERE id=?', ('READY','p1'))\n"
+                "        self.record(db)\n",
                 encoding="utf-8",
             )
             report = MODULE.scan(root)
