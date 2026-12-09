@@ -314,3 +314,6 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [AXIOM-029 Mailbox and SQLite assurance closure — 2026-12-03](axiom/sessions/AXIOM-029-2026-12-03.md) — closes the mailbox/storage audit tranche with an evidence matrix; implementation and test authoring complete, runtime verification blocked.
 - [AXIOM-010 request/response/persistence contract — 2026-12-02](axiom/AXIOM_REQUEST_RESPONSE_PERSISTENCE_CONTRACT_2026-12-02.json) — static end-to-end traces across Owner memory review, financial recovery, Business Studio and Coordination; tests not executed.
 - [AXIOM-010 session record — 2026-12-02](axiom/sessions/AXIOM-010-2026-12-02.md) — findings AX010-001–007 and next route-audit work order.
+
+- [AXIOM-108 session record — 2026-12-09](axiom/sessions/AXIOM-108-2026-12-09.md) — W01 symbol-to-test mapping, main-ahead commit crosswalk, canonical communication-event test authoring and the conditional AgentMailbox-to-EventLedger integration finding; 23 tests authored, none executed.
+- [W01 symbol-to-test traceability slice](../config/wi_w01_symbol_test_traceability_2026-12-09.json) — focused source-symbol, test-method, provenance and residual-gap map for communication contract, EventLedger, mailbox, coordination and mailbox worker.

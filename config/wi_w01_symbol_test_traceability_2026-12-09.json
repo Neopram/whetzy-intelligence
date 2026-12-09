@@ -1,0 +1,212 @@
+{
+  "schema_version": "1.0.0",
+  "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
+  "repository": "Neopram/whetzy-intelligence",
+  "source_branch": "execution/wi-code-config-closure-2026-12-04",
+  "source_snapshot_sha": "1e5cdb72b305f09d76740b1f9f0f4071a7a14ecc",
+  "review_mode": "STATIC_SOURCE_AND_TEST_TEXT_INSPECTION_ONLY",
+  "execution_status": "DEFERRED_BY_OWNER_ORDER",
+  "branch_provenance": {
+    "current_main_sha": "893a520f2edc21c06ffd1a34016d654956738b6f",
+    "merge_base_sha": "d9b7c076606086d26bfb819629fb058b9ece387a",
+    "ahead_by": 1203,
+    "behind_by": 2,
+    "main_ahead_commits": [
+      {
+        "sha": "64598ca6a5c32be748acfc854312e97b90b219ab",
+        "subject": "Document mailbox retry and DLQ implementation",
+        "changed_paths": [
+          "docs/axiom/sessions/AXIOM-030-2026-12-05.md"
+        ],
+        "classification": "DOCUMENTATION_ONLY",
+        "integration": "REVIEWED_NOT_INTEGRATED"
+      },
+      {
+        "sha": "893a520f2edc21c06ffd1a34016d654956738b6f",
+        "subject": "Document canonical communication event envelope implementation",
+        "changed_paths": [
+          "docs/axiom/sessions/AXIOM-031-2026-12-05.md"
+        ],
+        "classification": "DOCUMENTATION_ONLY",
+        "integration": "REVIEWED_NOT_INTEGRATED"
+      }
+    ],
+    "merge_or_cherry_pick_performed": false
+  },
+  "component_mappings": [
+    {
+      "source": "src/wi/communication_contract.py",
+      "source_symbols": [
+        "CommunicationEnvelopeError",
+        "canonical_json",
+        "_identifier",
+        "_timestamp",
+        "envelope_digest",
+        "validate_communication_envelope",
+        "build_communication_envelope"
+      ],
+      "test_files": [
+        "tests/test_communication_contract.py"
+      ],
+      "test_methods": [
+        "test_builder_returns_a_valid_complete_envelope",
+        "test_validator_rejects_non_mapping_input",
+        "test_validator_rejects_missing_required_field",
+        "test_validator_rejects_unknown_field",
+        "test_validator_rejects_unsupported_schema_version",
+        "test_validator_rejects_noncanonical_or_unbounded_identifier",
+        "test_validator_requires_timezone_aware_timestamp",
+        "test_validator_requires_utc_timestamp",
+        "test_validator_rejects_invalid_provenance_references",
+        "test_validator_rejects_malformed_digest",
+        "test_validator_detects_content_tampering_after_hashing",
+        "test_builder_does_not_accept_caller_supplied_content_hash",
+        "test_canonical_json_is_order_independent_and_rejects_nan"
+      ],
+      "mapping_status": "DIRECT_SOURCE_TO_AUTHORED_TEST_LINK",
+      "execution": "NOT_RUN"
+    },
+    {
+      "source": "src/wi/ledger.py",
+      "source_symbols": [
+        "EventLedger.append_communication_event",
+        "EventLedger.append_communication_event_in_transaction",
+        "EventLedger.verify_communication_event_index"
+      ],
+      "test_files": [
+        "tests/test_ledger_communication_events.py"
+      ],
+      "test_methods": [
+        "test_exact_retry_returns_original_ledger_event",
+        "test_reused_event_id_with_changed_content_is_rejected",
+        "test_reused_idempotency_key_for_another_event_is_rejected",
+        "test_transactional_append_rolls_back_domain_event_and_index_together",
+        "test_transactional_append_requires_active_transaction",
+        "test_transactional_append_rejects_another_database",
+        "test_causation_reference_is_reconciled_against_prior_event",
+        "test_idempotency_index_rejects_update_and_delete"
+      ],
+      "mapping_status": "DIRECT_SOURCE_TO_AUTHORED_TEST_LINK",
+      "execution": "NOT_RUN"
+    },
+    {
+      "source": "src/wi/mailbox.py",
+      "source_symbols": [
+        "AgentMailbox.__init__",
+        "AgentMailbox._record_event",
+        "AgentMailbox.send",
+        "AgentMailbox.claim_next",
+        "AgentMailbox.defer",
+        "AgentMailbox.respond"
+      ],
+      "test_files": [
+        "tests/test_mailbox.py",
+        "tests/test_mailbox_eventledger_integration.py"
+      ],
+      "existing_test_methods": [
+        "test_mailbox_events_are_append_only_and_exclude_message_body",
+        "test_send_transaction_rolls_back_message_event_and_rate_event_on_failure",
+        "test_response_transaction_rolls_back_insert_and_answer_transition_on_event_failure",
+        "test_concurrent_idempotent_sends_across_independent_instances",
+        "test_concurrent_idempotent_sends_from_independent_processes"
+      ],
+      "new_test_methods": [
+        "test_mailbox_send_is_projected_into_canonical_event_ledger",
+        "test_mailbox_rejects_ledger_on_a_different_database"
+      ],
+      "mapping_status": "PARTIAL_STATIC_REVIEW_WITH_NEW_INTEGRATION_TESTS",
+      "critical_condition": "Central EventLedger projection occurs only when an EventLedger is injected; constructor default is null. Composition-root call sites have not been exhaustively reconciled.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "source": "src/wi/coordination.py",
+      "source_symbols": [
+        "CoordinationFabric._principal",
+        "CoordinationFabric._append_contract_event",
+        "CoordinationFabric.send",
+        "CoordinationFabric.inbox",
+        "CoordinationFabric.thread",
+        "CoordinationFabric.acknowledge"
+      ],
+      "test_files": [
+        "tests/test_coordination.py"
+      ],
+      "existing_test_methods": [
+        "test_authenticated_agent_message_and_acknowledgement",
+        "test_send_retry_is_idempotent_for_identical_payload",
+        "test_message_id_replay_with_changed_payload_is_denied",
+        "test_inbox_fetch_records_delivery_and_acknowledgement",
+        "test_compartment_boundaries_and_owner_override",
+        "test_cannot_read_another_agents_inbox_or_forge_session",
+        "test_thread_reads_require_direct_participation",
+        "test_metadata_only_ledger_and_body_size_limit"
+      ],
+      "mapping_status": "TARGETED_EXISTING_TEST_METHOD_MAP",
+      "execution": "NOT_RUN"
+    },
+    {
+      "source": "src/wi/mailbox_worker.py",
+      "source_symbols": [
+        "AgentMailboxWorker.process_one",
+        "AgentMailboxProcessingSupervisor.status",
+        "AgentMailboxProcessingSupervisor.start",
+        "AgentMailboxProcessingSupervisor._run",
+        "AgentMailboxProcessingSupervisor.stop",
+        "AgentMailboxProcessingSupervisor.wait_stopped"
+      ],
+      "test_files": [
+        "tests/test_mailbox_worker.py"
+      ],
+      "existing_test_methods": [
+        "test_processing_supervisor_is_dormant_bounded_and_stoppable",
+        "test_processing_supervisor_rejects_non_ready_lifecycle",
+        "test_worker_claims_generates_and_persists_correlated_reply"
+      ],
+      "mapping_status": "TARGETED_EXISTING_TEST_METHOD_MAP",
+      "execution": "NOT_RUN"
+    }
+  ],
+  "supporting_static_tests": [
+    {
+      "path": "tests/test_ledger.py",
+      "covers_symbols": [
+        "EventLedger.append_in_transaction",
+        "EventLedger.append",
+        "EventLedger.verify_chain"
+      ],
+      "explicit_gap": "No direct canonical communication-envelope append/index tests were present in this file before this session."
+    },
+    {
+      "path": "tests/test_eventledger_actor_inventory.py",
+      "role": "Static actor/caller inventory; not runtime writer coverage."
+    },
+    {
+      "path": "tests/test_sqlite_transaction_ledger_coverage.py",
+      "role": "Static audit for transactional ledger append candidates; not proof that all runtime paths are covered."
+    }
+  ],
+  "findings": [
+    {
+      "id": "W01-F001",
+      "severity": "HIGH",
+      "statement": "AgentMailbox central EventLedger projection is optional and depends on constructor injection. A full composition-root/call-site audit is required before claiming central event coverage."
+    },
+    {
+      "id": "W01-F002",
+      "severity": "MEDIUM",
+      "statement": "The existing mailbox test suite exercises substantial local lifecycle, concurrency and rollback behaviour, but the inspected default fixture does not inject EventLedger; it therefore does not establish canonical central-ledger integration."
+    },
+    {
+      "id": "W01-F003",
+      "severity": "MEDIUM",
+      "statement": "The canonical envelope and EventLedger append/index methods had no dedicated test modules at the source snapshot; three focused modules have now been authored."
+    }
+  ],
+  "limits": [
+    "This is a focused five-component slice, not a complete map of all 150 src/wi Python modules.",
+    "Test names and source assertions were inspected statically; no behavioural test was executed.",
+    "No dynamic call graph, import-time activation, runtime reachability or provider operation was measured.",
+    "No claim is made that every AgentMailbox construction site injects EventLedger.",
+    "No requirement is marked VERIFIED by this mapping."
+  ]
+}

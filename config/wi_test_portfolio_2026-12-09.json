@@ -3,22 +3,23 @@
   "portfolio_id": "WI_TEST_PORTFOLIO_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "4d95f93622900cd4d8465ed8bffd99716bb8f485",
+  "source_snapshot_sha": "1e5cdb72b305f09d76740b1f9f0f4071a7a14ecc",
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
-    "tests_authored_in_this_inventory_batch": 0,
+    "tests_authored_in_this_inventory_batch": 3,
     "tests_executed_in_this_session": 0,
-    "semantic_review_of_existing_test_files": "NOT_PERFORMED",
+    "semantic_review_of_existing_test_files": "TARGETED_PARTIAL_REVIEW_ONLY",
     "same_name_mapping_is_not_proof": true,
-    "explicit_file_reference_is_not_semantic_coverage_proof": true
+    "explicit_file_reference_is_not_semantic_coverage_proof": true,
+    "semantic_review_count_full": 0
   },
   "counts": {
-    "test_files": 189,
-    "python": 187,
+    "test_files": 192,
+    "python": 190,
     "javascript": 1,
     "typescript": 1,
-    "files_with_source_candidates": 158,
+    "files_with_source_candidates": 161,
     "files_without_established_source_relation": 31,
     "files_explicitly_referenced_by_at_least_one_requirement": 6,
     "semantically_reviewed_files": 0,
@@ -27,16 +28,19 @@
   "mapping_method": {
     "explicit_requirement_links": "Exact tests/... paths in config/wi_requirement_traceability.json contract_refs.",
     "source_candidates": "Exact basename match under src/wi/ or selected explicit audit/UI mappings.",
-    "confidence": "CANDIDATE_ONLY",
-    "limitations": "No AST/test-function extraction, no assertions review, no fixture/dependency analysis, no runtime coverage, no route-to-test execution graph, no semantic equivalence review."
+    "confidence": "PARTIAL_STATIC_SYMBOL_AND_TEST_METHOD_LINKS; NOT_EXECUTION_COVERAGE",
+    "limitations": "No AST/test-function extraction, no assertions review, no fixture/dependency analysis, no runtime coverage, no route-to-test execution graph, no semantic equivalence review. Three focused test files were authored in this session. Existing test-file inspection is targeted and partial; no complete assertion/fixture/dynamic call-graph review has been completed.",
+    "symbol_level_review": "Focused static review of source symbols and selected test method names for communication contract, EventLedger, mailbox, coordination and mailbox worker paths."
   },
   "required_test_categories": [
     {
       "category": "unit_and_invariant",
-      "reconciliation_status": "NOT_RECONCILED",
-      "candidate_artifacts": [],
+      "reconciliation_status": "PARTIAL_CANDIDATES_IDENTIFIED_NOT_EXECUTED",
+      "candidate_artifacts": [
+        "tests/test_communication_contract.py"
+      ],
       "execution_status": "DEFERRED_BY_OWNER_ORDER",
-      "acceptance_note": "No category-level coverage claim is made until test contents and requirement semantics are reviewed."
+      "acceptance_note": "Selected source-to-test candidates and new authored cases are identified; complete category coverage and all behavioural execution remain deferred."
     },
     {
       "category": "property_based_and_generative",
@@ -54,17 +58,23 @@
     },
     {
       "category": "contract_and_schema",
-      "reconciliation_status": "NOT_RECONCILED",
-      "candidate_artifacts": [],
+      "reconciliation_status": "PARTIAL_CANDIDATES_IDENTIFIED_NOT_EXECUTED",
+      "candidate_artifacts": [
+        "tests/test_communication_contract.py"
+      ],
       "execution_status": "DEFERRED_BY_OWNER_ORDER",
-      "acceptance_note": "No category-level coverage claim is made until test contents and requirement semantics are reviewed."
+      "acceptance_note": "Selected source-to-test candidates and new authored cases are identified; complete category coverage and all behavioural execution remain deferred."
     },
     {
       "category": "integration",
-      "reconciliation_status": "NOT_RECONCILED",
-      "candidate_artifacts": [],
+      "reconciliation_status": "PARTIAL_CANDIDATES_IDENTIFIED_NOT_EXECUTED",
+      "candidate_artifacts": [
+        "tests/test_ledger_communication_events.py",
+        "tests/test_mailbox_eventledger_integration.py",
+        "tests/test_coordination.py"
+      ],
       "execution_status": "DEFERRED_BY_OWNER_ORDER",
-      "acceptance_note": "No category-level coverage claim is made until test contents and requirement semantics are reviewed."
+      "acceptance_note": "Selected source-to-test candidates and new authored cases are identified; complete category coverage and all behavioural execution remain deferred."
     },
     {
       "category": "authorization_and_security",
@@ -82,10 +92,14 @@
     },
     {
       "category": "persistence_and_migration",
-      "reconciliation_status": "NOT_RECONCILED",
-      "candidate_artifacts": [],
+      "reconciliation_status": "PARTIAL_CANDIDATES_IDENTIFIED_NOT_EXECUTED",
+      "candidate_artifacts": [
+        "tests/test_ledger_communication_events.py",
+        "tests/test_mailbox_eventledger_integration.py",
+        "tests/test_mailbox.py"
+      ],
       "execution_status": "DEFERRED_BY_OWNER_ORDER",
-      "acceptance_note": "No category-level coverage claim is made until test contents and requirement semantics are reviewed."
+      "acceptance_note": "Selected source-to-test candidates and new authored cases are identified; complete category coverage and all behavioural execution remain deferred."
     },
     {
       "category": "backup_and_recovery",
@@ -1686,9 +1700,9 @@
       "candidate_source_files": [
         "src/wi/coordination.py"
       ],
-      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "source_mapping_status": "PARTIAL_STATIC_SYMBOL_MAPPING_NOT_COVERAGE_PROOF",
       "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "NOT_REVIEWED",
+      "test_intent_review": "TARGETED_PARTIAL_STATIC_REVIEW",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
       "current_session_execution": "NOT_RUN"
     },
@@ -2199,9 +2213,9 @@
       "candidate_source_files": [
         "src/wi/ledger.py"
       ],
-      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "source_mapping_status": "PARTIAL_STATIC_SYMBOL_MAPPING_NOT_COVERAGE_PROOF",
       "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "NOT_REVIEWED",
+      "test_intent_review": "TARGETED_PARTIAL_STATIC_REVIEW",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
       "current_session_execution": "NOT_RUN"
     },
@@ -2213,9 +2227,9 @@
       "candidate_source_files": [
         "src/wi/mailbox_worker.py"
       ],
-      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "source_mapping_status": "PARTIAL_STATIC_SYMBOL_MAPPING_NOT_COVERAGE_PROOF",
       "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "NOT_REVIEWED",
+      "test_intent_review": "TARGETED_PARTIAL_STATIC_REVIEW",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
       "current_session_execution": "NOT_RUN"
     },
@@ -2227,9 +2241,9 @@
       "candidate_source_files": [
         "src/wi/mailbox.py"
       ],
-      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "source_mapping_status": "PARTIAL_STATIC_SYMBOL_MAPPING_NOT_COVERAGE_PROOF",
       "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "NOT_REVIEWED",
+      "test_intent_review": "TARGETED_PARTIAL_STATIC_REVIEW",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
       "current_session_execution": "NOT_RUN"
     },
@@ -3708,6 +3722,53 @@
       "test_intent_review": "NOT_REVIEWED",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
       "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_communication_contract.py",
+      "blob_sha": "97fb47f2e02d785ec4d4fa829befc3f0db263fa1",
+      "size_bytes": 4621,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/communication_contract.py"
+      ],
+      "source_mapping_status": "DIRECT_SOURCE_LINK_STATICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "AUTHOR_AUTHORED_FROM_SOURCE_CONTRACT",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 13
+    },
+    {
+      "path": "tests/test_ledger_communication_events.py",
+      "blob_sha": "e33d3a82950610edbdb27690c824f4624d5c4fb5",
+      "size_bytes": 5658,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/ledger.py",
+        "src/wi/communication_contract.py"
+      ],
+      "source_mapping_status": "DIRECT_SOURCE_LINK_STATICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "AUTHOR_AUTHORED_FROM_SOURCE_CONTRACT",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 8
+    },
+    {
+      "path": "tests/test_mailbox_eventledger_integration.py",
+      "blob_sha": "d87ef8c21ff816b749c5eeb4ab725ee1972de505",
+      "size_bytes": 3035,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/mailbox.py",
+        "src/wi/ledger.py"
+      ],
+      "source_mapping_status": "DIRECT_SOURCE_LINK_STATICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "AUTHOR_AUTHORED_FROM_SOURCE_CONTRACT",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 2
     }
   ]
 }

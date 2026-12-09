@@ -54,12 +54,13 @@
       "statement": "Refs, PRs, ancestry and work provenance are mapped.",
       "status": "IMPLEMENTATION_IN_PROGRESS",
       "implementation_refs": [
-        "docs/axiom/sessions/AXIOM-107-2026-12-09.md"
+        "docs/axiom/sessions/AXIOM-107-2026-12-09.md",
+        "docs/axiom/sessions/AXIOM-108-2026-12-09.md"
       ],
       "contract_refs": [],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "AXIOM-107 records PR #66 base/head, current main divergence and sibling Draft PR #62/#64/#65. The two main-ahead commits and complete no-loss cross-branch crosswalk remain unresolved."
+      "notes": "AXIOM-108 individually reviewed the two main-ahead commits: both are documentation-only AXIOM session records, with no source-code changes. They have not been merged or cherry-picked; branch remains 1,203 ahead/2 behind and integration is not authorized."
     },
     {
       "requirement_id": "W00-R03",
@@ -91,12 +92,14 @@
       "statement": "Material entrypoints and writers are mapped.",
       "status": "IMPLEMENTATION_IN_PROGRESS",
       "implementation_refs": [
-        "docs/axiom/sessions/AXIOM-107-2026-12-09.md"
+        "docs/axiom/sessions/AXIOM-107-2026-12-09.md",
+        "config/wi_w01_symbol_test_traceability_2026-12-09.json",
+        "docs/axiom/sessions/AXIOM-108-2026-12-09.md"
       ],
       "contract_refs": [],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "Known composition roots, CLI, HTTP/UI and audit/writer-inventory candidates are recorded in AXIOM-107. Older symbol, route, persistence and writer maps require refresh against the current source snapshot; writer closure remains partial."
+      "notes": "A focused symbol map now covers communication_contract, EventLedger, AgentMailbox, CoordinationFabric and mailbox worker entrypoints. AgentMailbox central-ledger emission remains conditional on EventLedger injection; all constructor call sites and all repository writers are not yet reconciled."
     },
     {
       "requirement_id": "W01-R03",
@@ -105,12 +108,14 @@
       "status": "IMPLEMENTATION_IN_PROGRESS",
       "implementation_refs": [
         "config/wi_test_portfolio_2026-12-09.json",
-        "docs/axiom/sessions/AXIOM-107-2026-12-09.md"
+        "docs/axiom/sessions/AXIOM-107-2026-12-09.md",
+        "config/wi_w01_symbol_test_traceability_2026-12-09.json",
+        "docs/axiom/sessions/AXIOM-108-2026-12-09.md"
       ],
       "contract_refs": [],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "The portfolio indexes all 189 test artifacts and binds explicit requirement references plus same-name source candidates. These are file-level links only; test-function semantics and end-to-end coverage remain unreconciled."
+      "notes": "Three focused test modules (23 cases) were authored and linked to inspected source symbols. Existing mailbox, coordination, ledger and worker tests received a targeted partial review. The full 189-file semantic reconciliation remains incomplete; all new and existing behavioural tests remain unexecuted."
     },
     {
       "requirement_id": "W01-R04",
@@ -118,12 +123,13 @@
       "statement": "Static limits and gaps are stated.",
       "status": "IMPLEMENTATION_IN_PROGRESS",
       "implementation_refs": [
-        "docs/axiom/sessions/AXIOM-107-2026-12-09.md"
+        "docs/axiom/sessions/AXIOM-107-2026-12-09.md",
+        "docs/axiom/sessions/AXIOM-108-2026-12-09.md"
       ],
       "contract_refs": [],
       "evidence_refs": [],
       "independent_review": "NOT_REQUIRED_YET",
-      "notes": "AXIOM-107 records measured static inventory boundaries and explicitly excludes runtime reachability, dynamic imports, semantic test coverage, external systems and untracked workspace state. Additional static limits remain to be inspected."
+      "notes": "Static scope is now stated at symbol/test-method level for five communication-related modules. Dynamic reachability, all AgentMailbox composition roots, all event writers and full semantic review of the test corpus remain unmeasured."
     },
     {
       "requirement_id": "W02-R01",
