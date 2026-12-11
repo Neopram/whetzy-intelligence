@@ -95,6 +95,11 @@ class TokenPaperMarketEngineTests(unittest.TestCase):
         payload.update(overrides)
         return self.engine.submit_order(**payload)
 
+    def test_constructor_rejects_non_fgt_owner_identity(self):
+        with self.assertRaises(ValueError):
+            TokenPaperMarketEngine(self.database, owner_sessions=self.owners,
+                runtime_sessions=self.agents, owner_id="owner")
+
     def test_buy_is_virtual_and_never_creates_cash_or_live_order(self):
         result = self.order()
         self.assertEqual("PAPER_FILLED_NOT_REAL", result["status"])
