@@ -169,6 +169,24 @@ class SQLiteTransactionLedgerCoverageTests(unittest.TestCase):
                 "_atomic_transition",
             )
 
+    def test_scheduler_mutation_callbacks_are_linked_to_atomic_transition(self):
+        root = Path(__file__).resolve().parents[1]
+        report = MODULE.scan(root)
+        record = next(
+            item for item in report["records"]
+            if item["path"] == "src/wi/scheduler.py" and item["function"] == "mutate"
+        )
+        self.assertEqual(
+            record["classification"],
+            "DOMAIN_WRITE_WITH_TRANSACTIONAL_COORDINATOR_CANDIDATE",
+        )
+        self.assertTrue(record["writes"])
+        self.assertTrue(all(
+            call["target"] == "_atomic_transition"
+            for call in record["transactional_coordinator_calls"]
+        ))
+
+
     def test_static_audit_does_not_promote_callback_to_nontransactional_helper(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
