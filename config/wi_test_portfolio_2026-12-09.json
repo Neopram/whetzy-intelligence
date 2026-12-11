@@ -3,11 +3,11 @@
   "portfolio_id": "WI_TEST_PORTFOLIO_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "d77bcfb66f4774785c5b5827fb3aaa4c800da20f",
+  "source_snapshot_sha": "0915360592932ebeb8d89efb35604786e803ab58",
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
-    "tests_authored_in_this_inventory_batch": 31,
+    "tests_authored_in_this_inventory_batch": 32,
     "tests_executed_in_this_session": 0,
     "semantic_review_of_existing_test_files": "TARGETED_PARTIAL_REVIEW_ONLY",
     "same_name_mapping_is_not_proof": true,
@@ -2337,8 +2337,8 @@
     },
     {
       "path": "tests/test_mission_control.py",
-      "blob_sha": "d8eb3abbfbb4d3097ab3680652e99862d4589944",
-      "size_bytes": 213851,
+      "blob_sha": "d10e46a7c367ef18f3c99cb5d2de4360b6a96517",
+      "size_bytes": 214454,
       "language": "python",
       "candidate_source_files": [
         "src/wi/mission_control.py"
@@ -2354,7 +2354,7 @@
         "test_tax_obligations_inventory_is_fgt_only_and_unassessed",
         "test_tax_obligation_create_review_and_tracking_approval_http_lifecycle"
       ],
-      "review_note": "Only the tax-obligation HTTP surface was reviewed in this large test module. Existing GET/list coverage and the new create/review/approve lifecycle plus role-denial case are mapped; the remaining module has not received full semantic review. All methods remain NOT_RUN."
+      "review_note": "Only the tax-obligation HTTP surface was reviewed in this large test module. Existing GET/list and new POST create/review/approve lifecycle, authorization denials and idempotent retry state preservation are mapped; the remaining module has not received full semantic review. All methods remain NOT_RUN."
     },
     {
       "path": "tests/test_mission_plan_contract_bridge.py",
@@ -3266,8 +3266,8 @@
     },
     {
       "path": "tests/test_tax_obligations.py",
-      "blob_sha": "8a1a911839a12db58c328c2585ef70f2f4570e5a",
-      "size_bytes": 5228,
+      "blob_sha": "f64b11444e0b70223c6062e9696f410c215c3759",
+      "size_bytes": 6132,
       "language": "python",
       "candidate_source_files": [
         "src/wi/tax_obligations.py"
@@ -3277,8 +3277,8 @@
       "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX116",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
       "current_session_execution": "NOT_RUN",
-      "mapped_test_method_count": 7,
-      "review_note": "Reviewed against TaxObligationRegistry source methods, approval lifecycle, idempotency, canonical database binding and explicit filing/payment-disabled semantics. All methods remain NOT_RUN."
+      "mapped_test_method_count": 8,
+      "review_note": "Reviewed against TaxObligationRegistry source methods, approval lifecycle, idempotency, canonical database binding and explicit filing/payment-disabled semantics. All domain tests remain NOT_RUN."
     },
     {
       "path": "tests/test_token_authority_database_binding.py",
