@@ -63,6 +63,22 @@ class TaxObligationTests(unittest.TestCase):
   self.assertTrue(again["idempotent"])
   with self.assertRaises(TaxObligationError):
    self.create(source_evidence_ref="different:source")
+ def test_idempotent_create_returns_current_status_after_tracking_approval(self):
+  draft=self.create()
+  self.service.review(agent_token="reviewer",obligation_id=draft["obligation_id"],
+   decision="ACKNOWLEDGE_SOURCE",rationale="Source verified",evidence_ref="review:source",
+   conflict_of_interest=False,conflict_declaration_ref="conflict:none")
+  approved=self.service.approve_tracking(owner_session="owner",obligation_id=draft["obligation_id"],
+   approval_evidence_ref="FGT:tracking")
+  self.assertEqual("APPROVED_FOR_TRACKING_ONLY",approved["status"])
+  retry=self.create()
+  self.assertTrue(retry["idempotent"])
+  self.assertEqual(draft["obligation_id"],retry["obligation_id"])
+  self.assertEqual("APPROVED_FOR_TRACKING_ONLY",retry["status"])
+  self.assertEqual("UNASSESSED",retry["tax_treatment"])
+  self.assertEqual("DISABLED",retry["filing"])
+  self.assertEqual("DISABLED",retry["payment"])
+
  def test_owner_authentication_required(self):
   with self.assertRaises(PermissionError):
    self.service.list_obligations(owner_session="forged")
