@@ -3,7 +3,7 @@
   "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "4c4fa862ec4b7eda6af5e48237dffe59fe0a32ac",
+  "source_snapshot_sha": "70eb748ad75912ecf0e80e140531d24b364e434c",
   "review_mode": "STATIC_SOURCE_AND_TEST_TEXT_INSPECTION_ONLY",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {
@@ -452,6 +452,26 @@
       ],
       "mapping_status": "LOCAL_APPEND_ONLY_OWNER_APPROVAL_AND_ROUTE_SURFACE_MAPPED",
       "execution": "NOT_RUN"
+    },
+    {
+      "source": "src/wi/scheduler.py",
+      "source_symbols": [
+        "TaskScheduler._atomic_transition",
+        "TaskScheduler.heartbeat",
+        "TaskScheduler.checkpoint",
+        "TaskScheduler.fail"
+      ],
+      "test_files": [
+        "tests/test_sqlite_transaction_ledger_coverage.py"
+      ],
+      "new_test_methods": [
+        "test_static_audit_recognizes_nested_mutation_callback_passed_to_transactional_coordinator",
+        "test_static_audit_does_not_promote_callback_to_nontransactional_helper",
+        "test_scheduler_mutation_callbacks_are_linked_to_atomic_transition"
+      ],
+      "mapping_status": "STATIC_NESTED_CALLBACK_TO_TRANSACTIONAL_COORDINATOR_CANDIDATE",
+      "critical_condition": "The scanner links nested mutation callbacks to a same-file helper that appends to EventLedger. This remains a static candidate only; connection identity, callback invocation order and rollback still require runtime verification.",
+      "execution": "NOT_RUN"
     }
   ],
   "supporting_static_tests": [
@@ -470,7 +490,7 @@
     },
     {
       "path": "tests/test_sqlite_transaction_ledger_coverage.py",
-      "role": "Static audit for transactional ledger append candidates; not proof that all runtime paths are covered."
+      "role": "Static audit for direct append, same-file helper delegation and nested mutation callback coordinator candidates; not proof of transaction atomicity."
     },
     "tests/test_sqlite_transaction_ledger_coverage.py"
   ],
@@ -519,6 +539,11 @@
       "id": "W01-F009",
       "severity": "MEDIUM",
       "statement": "Four active RuntimeHost/MissionControl service surfaces are represented in the domain-write-only AST inventory but maintain their own local append-only domain records: ExternalProviderRegistry (immutable provider events/reviews), TreasuryCompartmentRegistry (immutable compartment events/reviews), CommercialOrderService (immutable quote/payment/settlement/fulfillment records; order creation itself has no event row), and ReleaseReadinessService (append-only Owner approval rows). Each has transaction-bound Owner/reviewer controls and dedicated tests. None injects central EventLedger. This is a scope/traceability decision, not a confirmed defect; define whether these local domain stores are canonical or require central projection."
+    },
+    {
+      "id": "W01-F010",
+      "severity": "LOW",
+      "statement": "TaskScheduler.heartbeat, checkpoint and fail pass nested mutation callbacks to _atomic_transition, which appends the canonical EventLedger event in its transaction. The original same-function inventory classified the nested callback writes as domain-write-only. The scanner now reports DOMAIN_WRITE_WITH_TRANSACTIONAL_COORDINATOR_CANDIDATE and deferred regression tests protect this mapping. This does not prove runtime connection identity or rollback."
     }
   ],
   "limits": [
