@@ -55,6 +55,7 @@ class TokenContractSpecRegistry:
 
     def __init__(self,database: str|Path,*,owner_sessions: Any,owner_id: str="FGT"):
         if owner_sessions is None: raise ValueError("FGT Owner session authority is required")
+        if owner_id != "FGT": raise ValueError("TokenContractSpecRegistry requires the canonical FGT Owner identity")
         self.database=require_canonical_authority_database(database,OwnerSessionAuthority=owner_sessions);self.owner_sessions=owner_sessions;self.owner_id=owner_id
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
         with closing(sqlite3.connect(self.database)) as db, db:
