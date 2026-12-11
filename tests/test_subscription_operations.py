@@ -37,6 +37,51 @@ class SubscriptionTests(unittest.TestCase):
  def test_verified_activation_and_replay(self):
   self.assertEqual("ACTIVE",self.event("e1","SUBSCRIPTION_ACTIVATED")["status"])
   self.assertTrue(self.event("e1","SUBSCRIPTION_ACTIVATED")["duplicate"])
+ def test_provider_event_payload_is_allowlisted_and_extra_secrets_are_not_persisted(self):
+  raw=json.dumps({
+   "provider_event_ref":"e-private",
+   "provider_subscription_ref":"ps-1",
+   "event_type":"SUBSCRIPTION_ACTIVATED",
+   "currency":"EUR",
+   "amount_minor":1200,
+   "customer_email":"private-customer@example.invalid",
+   "access_token":"provider-secret-must-not-persist",
+   "opaque_provider_metadata":{"authorization":"bearer-secret"},
+  }).encode()
+  self.s.receive_event(provider="provider",raw_body=raw,signature="valid",headers={})
+  with sqlite3.connect(self.db) as d:
+   row=d.execute("SELECT payload_sha256,payload_json FROM subscription_events WHERE provider_event_ref='e-private'").fetchone()
+  self.assertEqual(hashlib.sha256(raw).hexdigest(),row[0])
+  payload=json.loads(row[1])
+  self.assertEqual({
+   "provider_event_ref","provider_subscription_ref","event_type","currency","amount_minor"
+  },set(payload))
+  self.assertEqual("e-private",payload["provider_event_ref"])
+  self.assertNotIn("private-customer@example.invalid",row[1])
+  self.assertNotIn("provider-secret-must-not-persist",row[1])
+  self.assertNotIn("bearer-secret",row[1])
+
+ def test_subscription_event_canonical_identifiers_and_integer_bounds(self):
+  base={
+   "provider_event_ref":"e-invalid",
+   "provider_subscription_ref":"ps-1",
+   "event_type":"SUBSCRIPTION_ACTIVATED",
+   "currency":"EUR",
+   "amount_minor":1200,
+  }
+  invalid=[
+   base|{"provider_event_ref":" e-invalid"},
+   base|{"provider_subscription_ref":"ps-1\n"},
+   base|{"currency":"eur"},
+   base|{"amount_minor":True},
+   base|{"amount_minor":(1<<63)},
+  ]
+  for index,event in enumerate(invalid):
+   with self.subTest(index=index):
+    raw=json.dumps(event).encode()
+    with self.assertRaises(SubscriptionError):
+     self.s.receive_event(provider="provider",raw_body=raw,signature="valid",headers={})
+
  def test_failed_renewal_then_recovery(self):
   self.event("e2","SUBSCRIPTION_ACTIVATED");self.assertEqual("PAST_DUE",self.event("e3","PAYMENT_FAILED")["status"])
   self.assertEqual("ACTIVE",self.event("e4","RENEWAL_PAID")["status"])
