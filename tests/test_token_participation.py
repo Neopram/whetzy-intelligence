@@ -35,6 +35,11 @@ class TokenParticipationRegistryTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
+    def test_constructor_rejects_non_fgt_owner_identity(self):
+        with self.assertRaises(ValueError):
+            TokenParticipationRegistry(self.database, owner_sessions=self.owners,
+                runtime_sessions=self.agents, owner_id="owner")
+
     def test_opt_in_and_opt_out_are_append_only_and_create_no_rights(self):
         first=self.service.declare(agent_token=self.agent,proposal_id=self.proposal_id,
             interested=True,scope="RESEARCH",conflict_disclosure_sha256="a"*64,
@@ -46,6 +51,18 @@ class TokenParticipationRegistryTests(unittest.TestCase):
         self.assertEqual("NONE",first["token_allocation"])
         rows=self.service.list_declarations(owner_session=self.owner,proposal_id=self.proposal_id)
         self.assertEqual(1,len(rows));self.assertFalse(rows[0]["interested"])
+
+    def test_owner_revocation_is_checked_inside_declaration_listing(self):
+        self.owners.revoke(self.owner)
+        with self.assertRaises(PermissionError):
+            self.service.list_declarations(owner_session=self.owner)
+
+    def test_agent_revocation_is_checked_inside_declaration_transaction(self):
+        self.agents.revoke_session(self.agent)
+        with self.assertRaises(PermissionError):
+            self.service.declare(agent_token=self.agent,proposal_id=self.proposal_id,
+                interested=True,scope="RESEARCH",conflict_disclosure_sha256="e"*64,
+                declaration_sha256="f"*64)
 
     def test_whetzy_domain_agent_is_excluded(self):
         with self.assertRaises(PermissionError):

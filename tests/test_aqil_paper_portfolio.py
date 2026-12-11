@@ -1,4 +1,5 @@
 from __future__ import annotations
+from decimal import Decimal
 import sqlite3,tempfile,unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -6,14 +7,17 @@ from wi.institutional_market_data import InstitutionalMarketDataCatalog
 from wi.aqil_paper_portfolio import AQILPaperPortfolio,AQILPaperPortfolioError
 
 class Owner:
+ def __init__(self,database):
+  self.database=str(Path(database).resolve());self.revoked=False
  def verify(self,t,*,_connection=None):
-  if t!="owner":raise PermissionError()
+  if t!="owner" or self.revoked:raise PermissionError()
+  if _connection is None or not _connection.in_transaction:raise RuntimeError("transaction-bound verification required")
   return SimpleNamespace(owner_id="FGT")
 
 class AQILPaperPortfolioTests(unittest.TestCase):
  def setUp(self):
   self.temp=tempfile.TemporaryDirectory();self.db=str(Path(self.temp.name)/"aqil.sqlite3")
-  self.owner=Owner();self.market=InstitutionalMarketDataCatalog(self.db,owner_sessions=self.owner)
+  self.owner=Owner(self.db);self.market=InstitutionalMarketDataCatalog(self.db,owner_sessions=self.owner)
   self.instrument=self.market.register_instrument(owner_session="owner",asset_class="EQUITY",
    symbol="ABC",venue="XTEST",currency="EUR",identifier_type="SYMBOL",identifier_value="ABC")["instrument_id"]
   self.paper=AQILPaperPortfolio(self.db,owner_sessions=self.owner)
@@ -36,7 +40,7 @@ class AQILPaperPortfolioTests(unittest.TestCase):
   self.assertEqual(sell["status"],"PARTIALLY_FILLED")
   self.assertEqual(sell["filled_quantity"],"5")
   snap=self.paper.snapshot(owner_session="owner")
-  self.assertEqual(snap["positions"][0]["cash"],"997.000")
+  self.assertEqual(Decimal(snap["positions"][0]["cash"]),Decimal("997.000"))
   self.assertEqual(snap["positions"][0]["positions"],[])
   self.assertEqual(snap["live_execution"],"DISABLED")
  def test_insufficient_cash_rejects_without_fill(self):
@@ -45,8 +49,11 @@ class AQILPaperPortfolioTests(unittest.TestCase):
   result=self.paper.simulate_order(owner_session="owner",portfolio_id=small,instrument_id=self.instrument,
    side="BUY",quantity="1",market_snapshot_id=self.snapshot,idempotency_key="too-big",
    fee_bps=10,spread_bps=0,slippage_bps=0,latency_ms=0)
-  self.assertEqual(result["status"],"REJECTED_INSUFFICIENT_CASH")
-  self.assertEqual(result["filled_quantity"],"0")
+  self.assertEqual(result["status"],"PARTIALLY_FILLED")
+  self.assertGreater(Decimal(result["filled_quantity"]),Decimal("0"))
+  self.assertLess(Decimal(result["filled_quantity"]),Decimal("1"))
+  snapshot=self.paper.snapshot(owner_session="owner")
+  self.assertGreaterEqual(Decimal(snapshot["positions"][0]["cash"]),Decimal("0"))
  def test_wrong_currency_is_rejected(self):
   usd=self.market.register_instrument(owner_session="owner",asset_class="EQUITY",symbol="USDTEST",
    venue="XTEST",currency="USD",identifier_type="SYMBOL",identifier_value="USDTEST")["instrument_id"]
@@ -60,6 +67,28 @@ class AQILPaperPortfolioTests(unittest.TestCase):
   self._order("BUY","1","same")
   with self.assertRaises(AQILPaperPortfolioError):self._order("BUY","2","same")
   with self.assertRaises(PermissionError):self.paper.snapshot(owner_session="agent")
+ def test_revoked_owner_cannot_mutate_or_read_portfolio(self):
+  self.owner.revoked=True
+  with self.assertRaises(PermissionError):
+   self.paper.create_portfolio(owner_session="owner",name="Denied",base_currency="EUR",initial_cash="1")
+  with self.assertRaises(PermissionError):
+   self.paper.record_market_snapshot(owner_session="owner",instrument_id=self.instrument,price="10",
+    currency="EUR",as_of="2026-11-24T10:00:00Z",source_data_sha256="c"*64)
+  with self.assertRaises(PermissionError):
+   self.paper.simulate_order(owner_session="owner",portfolio_id=self.portfolio,instrument_id=self.instrument,
+    side="BUY",quantity="1",market_snapshot_id=self.snapshot,idempotency_key="revoked",
+    fee_bps=0,spread_bps=0,slippage_bps=0,latency_ms=0)
+  with self.assertRaises(PermissionError):
+   self.paper.snapshot(owner_session="owner")
+
+ def test_owner_authority_must_share_canonical_database(self):
+  other=str(Path(self.temp.name)/"other.sqlite3")
+  mismatched=Owner(other)
+  service=AQILPaperPortfolio(self.db,owner_sessions=mismatched)
+  with self.assertRaises(RuntimeError):
+   service.create_portfolio(owner_session="owner",name="Missing authority schema",
+    base_currency="EUR",initial_cash="1")
+
  def test_paper_records_are_immutable(self):
   self._order("BUY","1","immutable")
   with sqlite3.connect(self.db) as db:

@@ -37,13 +37,23 @@ class CommercialSettlementReconciliation:
                  owner_sessions: Any, runtime_sessions: Any, owner_id: str = "FGT"):
         if owner_id != "FGT":
             raise ValueError("Commercial reconciliation authority must be bound to FGT")
-        if Path(accounting.database).resolve() != Path(database).resolve():
-            raise ValueError("Commercial reconciliation and accounting must share one database")
+        canonical_database = Path(database).resolve()
+        for label, authority in (
+            ("DoubleEntryBook", accounting),
+            ("OwnerSessionAuthority", owner_sessions),
+            ("RuntimeSessionAuthority", runtime_sessions),
+        ):
+            authority_database = getattr(authority, "database", None)
+            if (authority_database is None
+                    or Path(authority_database).resolve() != canonical_database):
+                raise ValueError(
+                    f"CommercialSettlementReconciliation and {label} must share one canonical SQLite database"
+                )
         if not callable(getattr(owner_sessions, "verify", None)):
             raise ValueError("Trusted OwnerSessionAuthority is required")
         if not callable(getattr(runtime_sessions, "verify", None)):
             raise ValueError("Trusted runtime SessionAuthority is required")
-        self.database = str(database)
+        self.database = str(canonical_database)
         self.accounting = accounting
         self.owner_sessions = owner_sessions
         self.runtime_sessions = runtime_sessions
@@ -160,18 +170,18 @@ class CommercialSettlementReconciliation:
         finally:
             db.close()
 
-    def _owner(self, token: str) -> str:
+    def _owner(self, token: str, *, _connection: sqlite3.Connection | None = None):
         try:
-            identity = self.owner_sessions.verify(token)
+            identity = self.owner_sessions.verify(token, _connection=_connection)
         except Exception as exc:
             raise CommercialReconciliationDenied("A valid FGT Owner session is required") from exc
         if getattr(identity, "owner_id", None) != self.owner_id:
             raise CommercialReconciliationDenied("Only FGT may record statement evidence or approve matches")
-        return identity.owner_id
+        return identity
 
-    def _reviewer(self, token: str):
+    def _reviewer(self, token: str, *, _connection: sqlite3.Connection | None = None):
         try:
-            _, principal = self.runtime_sessions.verify(token)
+            _, principal = self.runtime_sessions.verify(token, _connection=_connection)
         except Exception as exc:
             raise CommercialReconciliationDenied("A valid independent runtime reviewer session is required") from exc
         if not (set(principal.departments) & self.REVIEW_DEPARTMENTS):
@@ -205,7 +215,7 @@ class CommercialSettlementReconciliation:
                               bank_account_code: str, line_ref: str,
                               external_reference: str, currency: str,
                               amount_minor: int, booked_at: str) -> dict[str, Any]:
-        actor = self._owner(owner_token)
+        owner = self._owner(owner_token)
         statement_ref = self._text(statement_ref, "statement_ref")
         line_ref = self._text(line_ref, "line_ref")
         external_reference = self._text(external_reference, "external_reference")
@@ -219,22 +229,26 @@ class CommercialSettlementReconciliation:
                 or amount_minor <= 0 or amount_minor > self.MAX_MINOR_UNITS):
             raise CommercialReconciliationError("Statement amount must be a positive signed-64-bit integer")
         bank_code = self._text(bank_account_code, "bank_account_code", 32)
-        with self._connection() as db:
-            account = db.execute("SELECT account_type,active FROM accounts WHERE account_code=?",
-                                 (bank_code,)).fetchone()
-            if account is None or account["account_type"] != "ASSET" or account["active"] != 1:
-                raise CommercialReconciliationError("Statement line must map to an existing active Bank ASSET account")
         booked = self._timestamp(booked_at, "booked_at")
         recorded = datetime.now(timezone.utc).isoformat(timespec="microseconds")
         statement_line_id = "bankline-" + uuid.uuid4().hex
         with self._connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            transaction_owner = self._owner(owner_token, _connection=db)
+            if transaction_owner.nonce != owner.nonce:
+                raise CommercialReconciliationDenied("Owner session changed or was revoked before statement recording")
+            owner = transaction_owner
+            account = db.execute("SELECT account_type,active FROM accounts WHERE account_code=?",
+                                 (bank_code,)).fetchone()
+            if account is None or account["account_type"] != "ASSET" or account["active"] != 1:
+                raise CommercialReconciliationError("Statement line must map to an existing active Bank ASSET account")
             db.execute("""INSERT INTO commercial_bank_statement_lines
                 (statement_line_id,statement_ref,source_sha256,bank_account_ref_hash,bank_account_code,
                  line_ref,external_reference,currency,amount_minor,direction,booked_at,recorded_by,recorded_at)
                 VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (statement_line_id, statement_ref, source_sha256, bank_account_ref_hash,
                  bank_code, line_ref, external_reference, currency, amount_minor, "CREDIT",
-                 booked, actor, recorded))
+                 booked, owner.owner_id, recorded))
         return {"statement_line_id": statement_line_id, "currency": currency,
                 "amount_minor": amount_minor, "direction": "CREDIT",
                 "evidence_state": "OWNER_RECORDED_NOT_BANK_VERIFIED"}
@@ -243,15 +257,25 @@ class CommercialSettlementReconciliation:
                                        statement_line_id: str) -> dict[str, Any]:
         reviewer = self._reviewer(agent_token)
         with self._connection() as db:
+            # Linearize this privileged read against session revocation and keep
+            # identity verification plus evidence access on one canonical connection.
+            db.execute("BEGIN IMMEDIATE")
+            transaction_reviewer = self._reviewer(agent_token, _connection=db)
+            if (transaction_reviewer.agent_id != reviewer.agent_id
+                    or transaction_reviewer.runtime_version != reviewer.runtime_version):
+                raise CommercialReconciliationDenied(
+                    "Reviewer session changed or was revoked before statement evidence read"
+                )
+            reviewer = transaction_reviewer
             row = db.execute("""SELECT statement_line_id,statement_ref,source_sha256,
                 bank_account_ref_hash,bank_account_code,line_ref,external_reference,currency,amount_minor,
                 direction,booked_at,recorded_by,recorded_at
                 FROM commercial_bank_statement_lines WHERE statement_line_id=?""",
                 (statement_line_id,)).fetchone()
-        if row is None:
-            raise CommercialReconciliationError("Unknown bank statement line")
-        if row["recorded_by"] == reviewer.agent_id:
-            raise CommercialReconciliationDenied("Evidence authors cannot independently review their own statement line")
+            if row is None:
+                raise CommercialReconciliationError("Unknown bank statement line")
+            if row["recorded_by"] == reviewer.agent_id:
+                raise CommercialReconciliationDenied("Evidence authors cannot independently review their own statement line")
         return dict(row) | {
             "review_scope": "RECORDED_REFERENCE_AND_METADATA_ONLY",
             "source_bytes_available": False,
@@ -264,14 +288,20 @@ class CommercialSettlementReconciliation:
         if not isinstance(review_state, str) or review_state not in {"APPROVED", "NEEDS_MORE_EVIDENCE", "REJECTED"}:
             raise CommercialReconciliationError("Unsupported independent review state")
         rationale = self._text(rationale_ref, "rationale_ref")
+        review_id = "bankreview-" + uuid.uuid4().hex
         with self._connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            transaction_reviewer = self._reviewer(agent_token, _connection=db)
+            if (transaction_reviewer.agent_id != reviewer.agent_id
+                    or transaction_reviewer.runtime_version != reviewer.runtime_version):
+                raise CommercialReconciliationDenied("Reviewer session changed or was revoked before review commit")
+            reviewer = transaction_reviewer
             line = db.execute("SELECT recorded_by FROM commercial_bank_statement_lines WHERE statement_line_id=?",
                               (statement_line_id,)).fetchone()
             if line is None:
                 raise CommercialReconciliationError("Unknown bank statement line")
             if line["recorded_by"] == reviewer.agent_id:
                 raise CommercialReconciliationDenied("The evidence author cannot independently review the same statement line")
-            review_id = "bankreview-" + uuid.uuid4().hex
             db.execute("INSERT INTO commercial_bank_statement_reviews VALUES(?,?,?,?,?,?,?)",
                 (review_id, statement_line_id, reviewer.agent_id, reviewer.runtime_version,
                  review_state, rationale, datetime.now(timezone.utc).isoformat(timespec="microseconds")))
@@ -281,9 +311,14 @@ class CommercialSettlementReconciliation:
 
     def approve_match(self, *, owner_token: str, settlement_id: str,
                       statement_line_id: str) -> dict[str, Any]:
-        actor = self._owner(owner_token)
+        owner = self._owner(owner_token)
         with self._connection() as db:
             db.execute("BEGIN IMMEDIATE")
+            transaction_owner = self._owner(owner_token, _connection=db)
+            if transaction_owner.nonce != owner.nonce:
+                raise CommercialReconciliationDenied("Owner session changed or was revoked before settlement matching")
+            owner = transaction_owner
+            actor = owner.owner_id
             settlement = db.execute("""SELECT s.settlement_id,s.order_id,s.provider,s.payout_ref,s.currency,
                 s.gross_minor,s.fee_minor,s.net_minor,s.evidence_ref,s.reconciled_at,o.status AS order_status
                 FROM commercial_settlements s JOIN commercial_orders o ON o.order_id=s.order_id
@@ -318,9 +353,14 @@ class CommercialSettlementReconciliation:
 
     def prepare_accounting_draft(self, *, owner_token: str, reconciliation_id: str,
                                  provider_clearing_account_code: str) -> dict[str, Any]:
-        actor = self._owner(owner_token)
+        owner = self._owner(owner_token)
         clearing_code = self._text(provider_clearing_account_code, "provider_clearing_account_code", 32)
         with self._connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            transaction_owner = self._owner(owner_token, _connection=db)
+            if transaction_owner.nonce != owner.nonce:
+                raise CommercialReconciliationDenied("Owner session changed or was revoked before accounting draft creation")
+            owner = transaction_owner
             match = db.execute("""SELECT r.reconciliation_id,s.settlement_id,s.currency,s.net_minor,
                 l.source_sha256,l.statement_ref,l.line_ref,l.bank_account_code,o.status AS order_status,
                 (SELECT review_state FROM commercial_bank_statement_reviews
@@ -342,36 +382,41 @@ class CommercialSettlementReconciliation:
                 raise CommercialReconciliationError("Both configured accounting accounts must exist")
             if any(row["account_type"] != "ASSET" or row["active"] != 1 for row in account_map.values()):
                 raise CommercialReconciliationError("Bank and provider-clearing accounts must be active ASSET accounts")
-        settlement_id = match["settlement_id"]
-        journal_id = self.accounting.create_journal(
-            currency=match["currency"],
-            description=f"Provider payout transfer for {settlement_id}",
-            source_reference=f"commercial-reconciliation:{reconciliation_id}",
-            source_sha256=match["source_sha256"],
-            idempotency_key=f"commercial-payout-transfer:{settlement_id}",
-            lines=[
-                {"account_code": bank_code, "side": "DEBIT", "amount_minor": match["net_minor"],
-                 "memo": "Payout matched to Owner-recorded bank statement reference"},
-                {"account_code": clearing_code, "side": "CREDIT", "amount_minor": match["net_minor"],
-                 "memo": "Reduce provider clearing receivable"},
-            ],
-        )
-        with self._connection() as db:
+            settlement_id = match["settlement_id"]
+            journal_id = self.accounting.create_journal(
+                currency=match["currency"],
+                description=f"Provider payout transfer for {settlement_id}",
+                source_reference=f"commercial-reconciliation:{reconciliation_id}",
+                source_sha256=match["source_sha256"],
+                idempotency_key=f"commercial-payout-transfer:{settlement_id}",
+                lines=[
+                    {"account_code": bank_code, "side": "DEBIT", "amount_minor": match["net_minor"],
+                     "memo": "Payout matched to Owner-recorded bank statement reference"},
+                    {"account_code": clearing_code, "side": "CREDIT", "amount_minor": match["net_minor"],
+                     "memo": "Reduce provider clearing receivable"},
+                ],
+                _connection=db,
+            )
             db.execute("INSERT OR IGNORE INTO commercial_settlement_accounting_drafts VALUES(?,?,?,?,?,?,?,?,?)",
                 (reconciliation_id, journal_id, bank_code, clearing_code, match["currency"],
-                 match["net_minor"], match["source_sha256"], actor,
+                 match["net_minor"], match["source_sha256"], owner.owner_id,
                  datetime.now(timezone.utc).isoformat(timespec="microseconds")))
             db.execute("INSERT OR IGNORE INTO commercial_settlement_accounting_events VALUES(?,?,?,?,?,?)",
                 ("acctlink-" + uuid.uuid4().hex, reconciliation_id, "DRAFT_CREATED",
-                 journal_id, actor, datetime.now(timezone.utc).isoformat(timespec="microseconds")))
+                 journal_id, owner.owner_id, datetime.now(timezone.utc).isoformat(timespec="microseconds")))
         return {"reconciliation_id": reconciliation_id, "journal_entry_id": journal_id,
                 "journal_status": self.accounting.get_journal(journal_id)["status"],
                 "accounting_effect": "BANK_ASSET_DEBIT_PROVIDER_CLEARING_ASSET_CREDIT",
                 "revenue_recognition_performed": False, "tax_classification_performed": False}
 
     def post_accounting_draft(self, *, owner_token: str, reconciliation_id: str) -> dict[str, Any]:
-        actor = self._owner(owner_token)
+        owner = self._owner(owner_token)
         with self._connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            transaction_owner = self._owner(owner_token, _connection=db)
+            if transaction_owner.nonce != owner.nonce:
+                raise CommercialReconciliationDenied("Owner session changed or was revoked before accounting posting")
+            owner = transaction_owner
             link = db.execute("""SELECT d.journal_entry_id,d.net_minor,d.currency,
                 d.source_sha256,d.bank_account_code,d.provider_clearing_account_code,
                 (SELECT review_state FROM commercial_bank_statement_reviews
@@ -385,35 +430,42 @@ class CommercialSettlementReconciliation:
                 WHERE d.reconciliation_id=?""", (reconciliation_id,)).fetchone()
             if link is None or link["review_state"] != "APPROVED" or link["order_status"] != "SETTLED":
                 raise CommercialReconciliationError("A current Owner match, reviewed evidence and prepared accounting draft are required")
-        journal = self.accounting.get_journal(link["journal_entry_id"])
-        if (journal["currency"] != link["currency"]
-                or journal["source_sha256"] != link["source_sha256"]
-                or journal["source_reference"] != f"commercial-reconciliation:{reconciliation_id}"
-                or journal["status"] not in {"DRAFT", "POSTED"}
-                or journal["reversal_of"] is not None):
-            raise CommercialReconciliationError("Accounting draft no longer matches the reviewed settlement evidence")
-        debits = [line for line in journal["lines"] if line["side"] == "DEBIT"]
-        credits = [line for line in journal["lines"] if line["side"] == "CREDIT"]
-        if (len(journal["lines"]) != 2 or len(debits) != 1 or len(credits) != 1
-                or debits[0]["amount_minor"] != link["net_minor"]
-                or credits[0]["amount_minor"] != link["net_minor"]
-                or debits[0]["account_code"] != link["bank_account_code"]
-                or credits[0]["account_code"] != link["provider_clearing_account_code"]):
-            raise CommercialReconciliationError("Accounting journal does not match the reconciled payout net")
-        if journal["status"] == "DRAFT":
-            self.accounting.post_journal(link["journal_entry_id"])
-        with self._connection() as db:
+            journal = self.accounting.get_journal(link["journal_entry_id"], _connection=db)
+            if (journal["currency"] != link["currency"]
+                    or journal["source_sha256"] != link["source_sha256"]
+                    or journal["source_reference"] != f"commercial-reconciliation:{reconciliation_id}"
+                    or journal["status"] not in {"DRAFT", "POSTED"}
+                    or journal["reversal_of"] is not None):
+                raise CommercialReconciliationError("Accounting draft no longer matches the reviewed settlement evidence")
+            debits = [line for line in journal["lines"] if line["side"] == "DEBIT"]
+            credits = [line for line in journal["lines"] if line["side"] == "CREDIT"]
+            if (len(journal["lines"]) != 2 or len(debits) != 1 or len(credits) != 1
+                    or debits[0]["amount_minor"] != link["net_minor"]
+                    or credits[0]["amount_minor"] != link["net_minor"]
+                    or debits[0]["account_code"] != link["bank_account_code"]
+                    or credits[0]["account_code"] != link["provider_clearing_account_code"]):
+                raise CommercialReconciliationError("Accounting journal does not match the reconciled payout net")
+            if journal["status"] == "DRAFT":
+                self.accounting.post_journal(link["journal_entry_id"], _connection=db)
             db.execute("INSERT OR IGNORE INTO commercial_settlement_accounting_events VALUES(?,?,?,?,?,?)",
                 ("acctlink-" + uuid.uuid4().hex, reconciliation_id, "JOURNAL_POSTED",
-                 link["journal_entry_id"], actor, datetime.now(timezone.utc).isoformat(timespec="microseconds")))
+                 link["journal_entry_id"], owner.owner_id, datetime.now(timezone.utc).isoformat(timespec="microseconds")))
         return {"reconciliation_id": reconciliation_id, "journal_entry_id": link["journal_entry_id"],
                 "journal_status": "POSTED", "accounting_posted": True,
                 "bank_verified": False, "revenue_recognition_performed": False,
                 "tax_classification_performed": False}
 
     def get_reconciliation(self, *, owner_token: str, reconciliation_id: str) -> dict[str, Any]:
-        self._owner(owner_token)
+        owner = self._owner(owner_token)
         with self._connection() as db:
+            # Keep privileged reconciliation metadata behind a revocation-fenced
+            # transaction, just like the write and approval paths.
+            db.execute("BEGIN IMMEDIATE")
+            transaction_owner = self._owner(owner_token, _connection=db)
+            if transaction_owner.nonce != owner.nonce:
+                raise CommercialReconciliationDenied(
+                    "Owner session changed or was revoked before reconciliation read"
+                )
             row = db.execute("""SELECT r.reconciliation_id,r.settlement_id,r.statement_line_id,
                 r.match_state,l.statement_ref,l.line_ref,l.currency,l.amount_minor,l.booked_at,
                 l.source_sha256,

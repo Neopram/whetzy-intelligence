@@ -1,0 +1,103 @@
+{
+  "type": "object",
+  "properties": {
+    "defaults": {
+      "type": "object",
+      "properties": {
+        "agent_may_approve_own_work": {
+          "const": false
+        },
+        "failed_audit_blocks_release": {
+          "const": true
+        },
+        "owner_can_override_audit_result": {
+          "const": false
+        },
+        "self_audit": {
+          "const": false
+        }
+      },
+      "required": [
+        "agent_may_approve_own_work",
+        "failed_audit_blocks_release",
+        "owner_can_override_audit_result",
+        "self_audit"
+      ],
+      "additionalProperties": false
+    },
+    "departments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "audit_backup": {
+            "type": "string"
+          },
+          "audit_owner": {
+            "type": "string"
+          },
+          "compartment_rule": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": "string"
+          },
+          "review_modes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "scope": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ASSIGNED_IN_ORG_CHART_NOT_YET_RUNNING",
+              "CHARTER_PROPOSED_NOT_YET_RUNNING"
+            ]
+          }
+        },
+        "required": [
+          "audit_backup",
+          "audit_owner",
+          "compartment_rule",
+          "department_id",
+          "review_modes",
+          "scope",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "owner": {
+      "const": "FGT"
+    },
+    "policy": {
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0.0"
+    }
+  },
+  "required": [
+    "defaults",
+    "departments",
+    "owner",
+    "policy",
+    "schema_version"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:whetzy:wi:config:department_controls:1.0.0",
+  "title": "WI department controls configuration"
+}

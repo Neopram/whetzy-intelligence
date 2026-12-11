@@ -1,6 +1,7 @@
 """Evidence-backed Agent Academy; credentials never grant runtime permissions."""
 from __future__ import annotations
 import hashlib,json,re,sqlite3
+from contextlib import closing
 from datetime import datetime,timedelta,timezone
 from pathlib import Path
 from typing import Any
@@ -34,6 +35,12 @@ class AcademyService:
             raise ValueError("Academy and SuccessionRegistry must share one database")
         if owner_sessions is None or runtime_sessions is None or artifact_vault is None:
             raise ValueError("Trusted Owner, runtime and encrypted artifact authorities are required")
+        if Path(owner_sessions.database).resolve()!=Path(self.database).resolve():
+            raise ValueError("Academy and OwnerSessionAuthority must share one canonical database")
+        if Path(runtime_sessions.database).resolve()!=Path(self.database).resolve():
+            raise ValueError("Academy and RuntimeSessionAuthority must share one canonical database")
+        if getattr(owner_sessions,"owner_id",None)!="FGT":
+            raise ValueError("Academy requires the canonical FGT Owner authority")
         root=Path(__file__).resolve().parents[2]
         self.curriculum_path=Path(curriculum_path) if curriculum_path else root/"config"/"academy_curriculum.json"
         self.mentorship_policy_path=Path(mentorship_policy_path) if mentorship_policy_path else root/"config"/"mentorship_policy.json"
@@ -45,7 +52,7 @@ class AcademyService:
         self._init_schema();self._seed_curricula()
 
     def _init_schema(self):
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("""CREATE TABLE IF NOT EXISTS academy_curriculum_versions(
                 curriculum_id TEXT NOT NULL,version INTEGER NOT NULL,title TEXT NOT NULL,department TEXT NOT NULL,
                 definition_json TEXT NOT NULL,definition_hash TEXT NOT NULL,created_by TEXT NOT NULL,
@@ -94,14 +101,14 @@ class AcademyService:
                 db.execute(f"CREATE TRIGGER IF NOT EXISTS {table}_no_update BEFORE UPDATE ON {table} BEGIN SELECT RAISE(ABORT,'{table} is append-only'); END")
                 db.execute(f"CREATE TRIGGER IF NOT EXISTS {table}_no_delete BEFORE DELETE ON {table} BEGIN SELECT RAISE(ABORT,'{table} is append-only'); END")
 
-    def _owner(self,token:str):
-        try:identity=self.owner_sessions.verify(token)
+    def _owner(self,token:str,*,_connection:sqlite3.Connection|None=None):
+        try:identity=self.owner_sessions.verify(token,_connection=_connection)
         except Exception as exc:raise AcademyDenied("Authenticated FGT Owner session required") from exc
         if identity.owner_id!="FGT":raise AcademyDenied("Only FGT may perform this Academy action")
         return identity
 
-    def _agent(self,token:str):
-        try:return self.runtime_sessions.verify(token)
+    def _agent(self,token:str,*,_connection:sqlite3.Connection|None=None):
+        try:return self.runtime_sessions.verify(token,_connection=_connection)
         except Exception as exc:raise AcademyDenied("Valid runtime agent session required") from exc
 
     def _validate_course(self,course:dict[str,Any]):
@@ -152,7 +159,7 @@ class AcademyService:
         if data.get("schema_version")!="1.0.0" or not isinstance(data.get("curricula"),list):
             raise ValueError("Unsupported Academy curriculum manifest")
         now=utc_now()
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             for course in data["curricula"]:
                 self._validate_course(course);encoded=canonical_json(course)
                 digest=hashlib.sha256(encoded.encode()).hexdigest()
@@ -186,8 +193,9 @@ class AcademyService:
     def publish_curriculum(self,*,owner_token:str,course:dict[str,Any])->dict[str,Any]:
         owner=self._owner(owner_token);self._validate_course(course)
         encoded=canonical_json(course);digest=hashlib.sha256(encoded.encode()).hexdigest();now=utc_now()
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            owner=self._owner(owner_token,_connection=db)
             current=db.execute("SELECT MAX(version) FROM academy_curriculum_versions WHERE curriculum_id=?",
                 (course["curriculum_id"],)).fetchone()[0] or 0
             if course["version"]!=current+1:raise AcademyDenied("Curriculum changes require the next immutable version")
@@ -202,17 +210,21 @@ class AcademyService:
             "definition_hash":digest,"published":True,"permissions_changed":False}
 
     def _course(self,curriculum_id:str,version:int)->dict[str,Any]:
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             row=db.execute("SELECT definition_json FROM academy_curriculum_versions WHERE curriculum_id=? AND version=?",
                 (curriculum_id,version)).fetchone()
         if row is None:raise KeyError((curriculum_id,version))
         return json.loads(row[0])
 
     def list_curricula(self,*,agent_token:str|None=None,owner_token:str|None=None)->list[dict[str,Any]]:
-        if owner_token:self._owner(owner_token);departments=None
-        elif agent_token:_,principal=self._agent(agent_token);departments=set(principal.departments)
-        else:raise AcademyDenied("Owner or agent session required")
-        with sqlite3.connect(self.database) as db:
+        if not owner_token and not agent_token:raise AcademyDenied("Owner or agent session required")
+        departments=None
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute("BEGIN")
+            if owner_token:self._owner(owner_token,_connection=db)
+            else:
+                _,principal=self._agent(agent_token,_connection=db)
+                departments=set(principal.departments)
             rows=db.execute("""SELECT curriculum_id,version,title,department,definition_hash,created_at
                 FROM academy_curriculum_versions ORDER BY curriculum_id,version DESC""").fetchall()
         result=[];seen=set()
@@ -232,8 +244,19 @@ class AcademyService:
         if not isinstance(enrollment_id,str) or not re.fullmatch(r"[A-Za-z0-9_.:-]{3,128}",enrollment_id):
             raise ValueError("Invalid enrollment identifier")
         now=utc_now()
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            _,principal=self._agent(agent_token,_connection=db)
+            if course["department"] not in principal.departments:
+                raise AcademyDenied("Agent department scope changed before enrollment commit")
+            active_rows=db.execute("""SELECT c.certification_id,c.expires_at,e.state
+                FROM academy_certifications c JOIN academy_certification_events e
+                ON e.event_id=(SELECT MAX(e2.event_id) FROM academy_certification_events e2
+                    WHERE e2.certificate_record_id=c.certificate_record_id)
+                WHERE c.agent_id=?""",(principal.agent_id,)).fetchall()
+            active_ids={row[0] for row in active_rows if row[2]=="ISSUED" and not self._expired(row[1])}
+            missing=[req for req in course["prerequisites"] if req not in active_ids]
+            if missing:raise AcademyDenied("Curriculum prerequisites are not satisfied: "+", ".join(missing))
             db.execute("INSERT INTO academy_enrollments VALUES(?,?,?,?,?)",
                 (enrollment_id,principal.agent_id,curriculum_id,version,now))
             db.execute("""INSERT INTO academy_enrollment_events(enrollment_id,state,actor_id,reason_ref,created_at)
@@ -247,7 +270,8 @@ class AcademyService:
 
     def _verify_evidence(self,*,learner_id:str,assessor_id:str,department:str,
                          evidence_refs:list[str],minimum_samples:int,
-                         review_case_id:str|None=None)->list[dict[str,Any]]:
+                         review_case_id:str|None=None,assessor_token:str|None=None,
+                         owner_token:str|None=None)->list[dict[str,Any]]:
         if isinstance(minimum_samples,bool) or not isinstance(minimum_samples,int) or minimum_samples<1:
             raise AcademyEvidenceDenied("Minimum evidence sample count must be positive")
         if not isinstance(evidence_refs,list) or len(evidence_refs)>200:
@@ -262,7 +286,7 @@ class AcademyService:
             raise AcademyEvidenceDenied("Assessment requires distinct canonical runtime events and encrypted artifacts")
         artifact_set=set(artifact_refs);verified=[]
         for event_id in sorted(set(event_ids)):
-            with sqlite3.connect(self.database) as db:
+            with closing(sqlite3.connect(self.database)) as db, db:
                 event=db.execute("""SELECT actor_id,domain,event_type,aggregate_id,payload_json
                     FROM ledger_events WHERE event_id=?""",(event_id,)).fetchone()
             if event is None or event[0]!=learner_id or event[1]!=department or event[2]!="runtime.result.persisted":
@@ -271,7 +295,7 @@ class AcademyService:
             if not isinstance(run_id,str) or not isinstance(artifact_hash,str) or not (
                 artifact_hash in artifact_set or "sha256:"+artifact_hash in artifact_set):
                 raise AcademyEvidenceDenied("Runtime event does not bind to a supplied artifact reference")
-            with sqlite3.connect(self.database) as db:
+            with closing(sqlite3.connect(self.database)) as db, db:
                 run=db.execute("""SELECT task_id,agent_id,status,artifact_ref,artifact_hash
                     FROM runtime_runs WHERE run_id=?""",(run_id,)).fetchone()
                 if run is None:raise AcademyEvidenceDenied("Runtime run record is missing")
@@ -295,7 +319,16 @@ class AcademyService:
             if learner_id not in allowed:
                 raise AcademyEvidenceDenied("Learner must own the runtime artifact ACL")
             if assessor_id in allowed:
-                value=self.artifact_vault.get(run[3],agent_id=assessor_id,department=department,max_data_class="INTERNAL")
+                try:
+                    if assessor_token is not None:
+                        value=self.artifact_vault.get(run[3],agent_id=assessor_id,
+                            department=department,max_data_class="INTERNAL",agent_token=assessor_token)
+                    elif owner_token is not None:
+                        value=self.artifact_vault.get_owner(run[3],owner_id="FGT",owner_token=owner_token)
+                    else:
+                        raise AcademyEvidenceDenied("A live assessor or Owner session is required to read assessment evidence")
+                except PermissionError as exc:
+                    raise AcademyEvidenceDenied("Live authority could not authorize this evidence read") from exc
             else:
                 if not review_case_id:
                     raise AcademyEvidenceDenied("An exact review-case identifier is required for delegated artifact access")
@@ -304,7 +337,8 @@ class AcademyService:
                     raise AcademyEvidenceDenied("An Owner-authorized, review-case-bound artifact grant is required")
                 try:
                     value=get_for_review(artifact_ref=run[3],assessor_id=assessor_id,
-                        department=department,learner_id=learner_id,review_case_id=review_case_id)
+                        department=department,learner_id=learner_id,review_case_id=review_case_id,
+                        assessor_token=assessor_token,owner_token=owner_token)
                 except PermissionError as exc:
                     raise AcademyEvidenceDenied("Assessor has no active grant for this exact review case") from exc
             if hashlib.sha256(canonical_json(value).encode()).hexdigest()!=artifact_hash:
@@ -318,7 +352,7 @@ class AcademyService:
         if not isinstance(assessment_id,str) or not re.fullmatch(r"[A-Za-z0-9_.:-]{3,128}",assessment_id):
             raise ValueError("Invalid assessment identifier")
         if not (self.ASSESSOR_SKILLS & set(assessor.skills)):raise AcademyDenied("Qualified Academy assessor scope required")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             row=db.execute("SELECT agent_id,curriculum_id,curriculum_version FROM academy_enrollments WHERE enrollment_id=?",
                 (enrollment_id,)).fetchone()
         if row is None:raise KeyError(enrollment_id)
@@ -337,11 +371,14 @@ class AcademyService:
         score=round(sum(normalized.values())/len(required_dimensions),4)
         verified=self._verify_evidence(learner_id=learner_id,assessor_id=assessor.agent_id,
             department=course["department"],evidence_refs=evidence_refs,minimum_samples=course["minimum_sample_size"],
-            review_case_id=assessment_id)
+            review_case_id=assessment_id,assessor_token=assessor_token)
         sample_size=len(verified)
         state="PASSED" if score>=course["minimum_score"] else "FAILED";now=utc_now()
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            _,assessor=self._agent(assessor_token,_connection=db)
+            if not (self.ASSESSOR_SKILLS & set(assessor.skills)) or course["department"] not in assessor.departments:
+                raise AcademyDenied("Assessor authority or department scope changed before assessment commit")
             db.execute("""INSERT INTO academy_assessment_attempts
                 (assessment_id,enrollment_id,agent_id,assessor_id,skill_id,score,sample_size,
                  rubric_version,benchmark_version,evidence_refs_json,state,assessor_runtime_version,
@@ -375,7 +412,7 @@ class AcademyService:
             raise ValueError("Invalid certificate record identifier")
         if not isinstance(approval_ref,str) or not approval_ref.strip() or len(approval_ref)>512:
             raise ValueError("Owner approval reference required and bounded")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             row=db.execute("""SELECT a.agent_id,a.assessor_id,a.skill_id,a.state,a.rubric_version,
                 a.benchmark_version,a.evidence_refs_json,a.assessor_runtime_version,a.sample_size,a.rubric_scores_json,
                 e.curriculum_id,e.curriculum_version FROM academy_assessment_attempts a
@@ -391,11 +428,19 @@ class AcademyService:
         evidence_refs=json.loads(evidence_json)
         verified=self._verify_evidence(learner_id=agent_id,assessor_id=assessor_id,
             department=course["department"],evidence_refs=evidence_refs,
-            minimum_samples=course["minimum_sample_size"],review_case_id=assessment_id)
+            minimum_samples=course["minimum_sample_size"],review_case_id=assessment_id,owner_token=owner_token)
         if len(verified)<sample_size:raise AcademyEvidenceDenied("Assessment evidence is no longer fully verifiable")
         now=datetime.now(timezone.utc);expires=(now+timedelta(days=course["validity_days"])).isoformat()
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            owner=self._owner(owner_token,_connection=db)
+            existing=db.execute("""SELECT c.expires_at FROM academy_certifications c
+                JOIN academy_certification_events e ON e.event_id=(SELECT MAX(e2.event_id)
+                    FROM academy_certification_events e2 WHERE e2.certificate_record_id=c.certificate_record_id)
+                WHERE c.agent_id=? AND c.certification_id=? AND e.state='ISSUED'""",
+                (agent_id,course["certification_id"])).fetchall()
+            if any(not self._expired(item[0]) for item in existing):
+                raise AcademyDenied("Agent already holds an active certificate for this curriculum")
             db.execute("INSERT INTO academy_certifications VALUES(?,?,?,?,?,?,?,?,?,?,?)",
                 (certificate_record_id,agent_id,course["certification_id"],curriculum_id,version,
                  canonical_json(course["skill_ids"]),course["certification_level"],assessment_id,
@@ -432,7 +477,7 @@ class AcademyService:
         except Exception:return True
 
     def _active_certifications(self,agent_id:str)->list[dict[str,Any]]:
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             rows=db.execute("""SELECT c.certificate_record_id,c.certification_id,c.curriculum_id,
                 c.curriculum_version,c.skill_ids_json,c.level,c.expires_at,e.state
                 FROM academy_certifications c JOIN academy_certification_events e
@@ -453,8 +498,9 @@ class AcademyService:
             raise ValueError("Certificate record identifier required")
         if not isinstance(reason_ref,str) or not reason_ref.strip() or len(reason_ref)>512:
             raise ValueError("Revocation reason reference required and bounded")
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            owner=self._owner(owner_token,_connection=db)
             row=db.execute("SELECT agent_id,curriculum_id,curriculum_version,skill_ids_json,assessment_id FROM academy_certifications WHERE certificate_record_id=?",
                 (certificate_record_id,)).fetchone()
             if row is None:raise KeyError(certificate_record_id)
@@ -485,10 +531,14 @@ class AcademyService:
         return {"certificate_record_id":certificate_record_id,"state":"REVOKED","permissions_changed":False}
 
     def list_certifications(self,*,owner_token:str|None=None,agent_token:str|None=None)->list[dict[str,Any]]:
-        if owner_token:self._owner(owner_token);agent_id=None
-        elif agent_token:_,p=self._agent(agent_token);agent_id=p.agent_id
-        else:raise AcademyDenied("Owner or agent session required")
-        with sqlite3.connect(self.database) as db:
+        if not owner_token and not agent_token:raise AcademyDenied("Owner or agent session required")
+        agent_id=None
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute("BEGIN")
+            if owner_token:self._owner(owner_token,_connection=db)
+            else:
+                _,principal=self._agent(agent_token,_connection=db)
+                agent_id=principal.agent_id
             query="""SELECT c.certificate_record_id,c.agent_id,c.certification_id,c.curriculum_id,
                 c.curriculum_version,c.level,c.expires_at,e.state FROM academy_certifications c
                 JOIN academy_certification_events e ON e.event_id=(SELECT MAX(e2.event_id)
@@ -519,8 +569,16 @@ class AcademyService:
         if "mentoring" not in mentor.skills:raise AcademyDenied("Mentor principal lacks mentoring competency scope")
         certificate=next((c for c in self._active_certifications(mentor_id) if skill_id in c["skill_ids"]),None)
         if certificate is None:raise AcademyDenied("Mentor lacks an active certificate for the requested skill")
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            owner=self._owner(owner_token,_connection=db)
+            certificate_state=db.execute("""SELECT e.state,c.expires_at FROM academy_certifications c
+                JOIN academy_certification_events e ON e.event_id=(SELECT MAX(e2.event_id)
+                    FROM academy_certification_events e2 WHERE e2.certificate_record_id=c.certificate_record_id)
+                WHERE c.certificate_record_id=? AND c.agent_id=? AND c.certification_id=?""",
+                (certificate["certificate_record_id"],mentor_id,certificate["certification_id"])).fetchone()
+            if certificate_state is None or certificate_state[0]!="ISSUED" or self._expired(certificate_state[1]):
+                raise AcademyDenied("Mentor certificate was revoked or expired before assignment")
             learner_active=db.execute("SELECT COUNT(*) FROM mentorship_assignments WHERE learner_id=? AND status='ACTIVE'",
                 (learner_id,)).fetchone()[0]
             mentor_active=db.execute("SELECT COUNT(*) FROM mentorship_assignments WHERE mentor_id=? AND status='ACTIVE'",
@@ -566,10 +624,13 @@ class AcademyService:
             raise ValueError("Promotion rationale is required and bounded")
         verified=self._verify_evidence(learner_id=agent.agent_id,assessor_id=agent.agent_id,
             department=department,evidence_refs=evidence_refs,minimum_samples=1,
-            review_case_id=proposal_id)
+            review_case_id=proposal_id,assessor_token=agent_token)
         now=utc_now()
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            _,agent=self._agent(agent_token,_connection=db)
+            if department not in agent.departments:
+                raise AcademyDenied("Agent department scope changed before promotion proposal commit")
             db.execute("INSERT INTO academy_promotion_proposals VALUES(?,?,?,?,?,?,?)",
                 (proposal_id,agent.agent_id,department,proposed_state,rationale,canonical_json(evidence_refs),now))
             db.execute("""INSERT INTO academy_promotion_events(proposal_id,state,actor_id,reason_ref,created_at)
@@ -585,8 +646,9 @@ class AcademyService:
         if decision not in {"APPROVE","REJECT"}:raise ValueError("decision must be APPROVE or REJECT")
         if not isinstance(reason_ref,str) or not reason_ref.strip() or len(reason_ref)>512:
             raise ValueError("Review reason reference required and bounded")
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            owner=self._owner(owner_token,_connection=db)
             row=db.execute("SELECT agent_id,department,proposed_state FROM academy_promotion_proposals WHERE proposal_id=?",
                 (proposal_id,)).fetchone()
             if row is None:raise KeyError(proposal_id)
@@ -614,8 +676,9 @@ class AcademyService:
         incumbent=self.runtime_sessions.get_principal(incumbent_agent_id)
         if department not in incumbent.departments:
             raise AcademyDenied("Incumbent is outside role department")
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            owner=self._owner(owner_token,_connection=db)
             result=self.succession_registry.create_role_in_transaction(
                 db,role_id=role_id,title=title,department=department,
                 incumbent_agent_id=incumbent_agent_id,criticality=criticality,
@@ -629,8 +692,9 @@ class AcademyService:
         role=self.succession_registry.get_role(role_id)
         if role["department"] not in candidate.departments:
             raise AcademyDenied("Candidate is outside role department")
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            owner=self._owner(owner_token,_connection=db)
             result=self.succession_registry.add_candidate_in_transaction(
                 db,role_id=role_id,candidate_agent_id=candidate_agent_id,actor_id=owner.owner_id)
             self._succession_event(db,role_id,"CANDIDATE_ADDED",owner.owner_id,candidate_agent_id,result)
@@ -647,10 +711,13 @@ class AcademyService:
         self.runtime_sessions.get_principal(candidate_agent_id)
         verified=self._verify_evidence(learner_id=candidate_agent_id,assessor_id=assessor.agent_id,
             department=role["department"],evidence_refs=evidence_refs,minimum_samples=1,
-            review_case_id=f"succession:{role_id}:{candidate_agent_id}")
+            review_case_id=f"succession:{role_id}:{candidate_agent_id}",assessor_token=assessor_token)
         sample_size=len(verified)
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            _,assessor=self._agent(assessor_token,_connection=db)
+            if not (self.ASSESSOR_SKILLS & set(assessor.skills)) or role["department"] not in assessor.departments:
+                raise AcademyDenied("Assessor authority or department scope changed before succession assessment commit")
             assessment=self.succession_registry.assess_readiness_in_transaction(
                 db,role_id=role_id,candidate_agent_id=candidate_agent_id,evidence_refs=evidence_refs,
                 sample_size=sample_size,assessor_id=assessor.agent_id,
@@ -662,8 +729,9 @@ class AcademyService:
     def appoint_successor(self,*,owner_token:str,role_id:str,candidate_agent_id:str,
                           approval_ref:str)->dict[str,Any]:
         owner=self._owner(owner_token)
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            owner=self._owner(owner_token,_connection=db)
             result=self.succession_registry.appoint_successor_in_transaction(
                 db,role_id=role_id,candidate_agent_id=candidate_agent_id,
                 owner_id=owner.owner_id,approval_ref=approval_ref)
@@ -693,46 +761,23 @@ class AcademyService:
         if department not in assessor.departments:raise AcademyDenied("Assessor is outside merit department")
         verified=self._verify_evidence(learner_id=agent_id,assessor_id=assessor.agent_id,
             department=department,evidence_refs=evidence_refs,minimum_samples=1,
-            review_case_id=review_case_id)
+            review_case_id=review_case_id,assessor_token=assessor_token)
         sample_size=len(verified)
-        return self.merit_engine.assess(agent_id=agent_id,evaluator_id=assessor.agent_id,
-            actor_version=assessor.runtime_version,department=department,evidence_refs=evidence_refs,
-            sample_size=sample_size,dimensions=dimensions,integrity_flags=integrity_flags)|{
-                "permissions_changed":False}
-
-    def _active_certifications(self,agent_id:str)->list[dict[str,Any]]:
-        with sqlite3.connect(self.database) as db:
-            rows=db.execute("""SELECT c.certificate_record_id,c.certification_id,c.curriculum_id,
-                c.curriculum_version,c.skill_ids_json,c.level,c.expires_at,e.state
-                FROM academy_certifications c JOIN academy_certification_events e
-                ON e.event_id=(SELECT MAX(e2.event_id) FROM academy_certification_events e2
-                    WHERE e2.certificate_record_id=c.certificate_record_id)
-                WHERE c.agent_id=? ORDER BY c.issued_at DESC""",(agent_id,)).fetchall()
-        return [{"certificate_record_id":r[0],"certification_id":r[1],"curriculum_id":r[2],
-            "curriculum_version":r[3],"skill_ids":json.loads(r[4]),"level":r[5],
-            "expires_at":r[6],"state":"ISSUED"} for r in rows if r[7]=="ISSUED" and not self._expired(r[6])]
-
-    def list_certifications(self,*,owner_token:str|None=None,agent_token:str|None=None)->list[dict[str,Any]]:
-        if owner_token:self._owner(owner_token);agent_id=None
-        elif agent_token:_,p=self._agent(agent_token);agent_id=p.agent_id
-        else:raise AcademyDenied("Owner or agent session required")
-        with sqlite3.connect(self.database) as db:
-            query="""SELECT c.certificate_record_id,c.agent_id,c.certification_id,c.curriculum_id,
-                c.curriculum_version,c.level,c.expires_at,e.state FROM academy_certifications c
-                JOIN academy_certification_events e ON e.event_id=(SELECT MAX(e2.event_id)
-                FROM academy_certification_events e2 WHERE e2.certificate_record_id=c.certificate_record_id)"""
-            rows=db.execute(query+(" WHERE c.agent_id=?" if agent_id else "")+" ORDER BY c.issued_at DESC",
-                (agent_id,) if agent_id else ()).fetchall()
-        result=[]
-        for r in rows:
-            state="EXPIRED" if r[7]=="ISSUED" and self._expired(r[6]) else r[7]
-            result.append(dict(zip(("certificate_record_id","agent_id","certification_id","curriculum_id",
-                "curriculum_version","level","expires_at","state"),(*r[:7],state))))
-        return result
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            _,assessor=self._agent(assessor_token,_connection=db)
+            if not (self.ASSESSOR_SKILLS & set(assessor.skills)) or assessor.agent_id==agent_id or department not in assessor.departments:
+                raise AcademyDenied("Merit assessor authority or department scope changed before commit")
+            result=self.merit_engine.assess(agent_id=agent_id,evaluator_id=assessor.agent_id,
+                actor_version=assessor.runtime_version,department=department,evidence_refs=evidence_refs,
+                sample_size=sample_size,dimensions=dimensions,integrity_flags=integrity_flags,
+                _connection=db)
+        return result|{"permissions_changed":False}
 
     def my_progress(self,*,agent_token:str)->dict[str,Any]:
-        _,principal=self._agent(agent_token)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute("BEGIN")
+            _,principal=self._agent(agent_token,_connection=db)
             enrollments=db.execute("""SELECT e.enrollment_id,e.curriculum_id,e.curriculum_version,
                 e.created_at,v.state FROM academy_enrollments e JOIN academy_enrollment_events v
                 ON v.event_id=(SELECT MAX(v2.event_id) FROM academy_enrollment_events v2
@@ -748,9 +793,10 @@ class AcademyService:
             "permissions_changed":False}
 
     def list_enrollments(self,*,owner_token:str,limit:int=200)->list[dict[str,Any]]:
-        self._owner(owner_token)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=500:raise ValueError("limit must be 1..500")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute("BEGIN")
+            self._owner(owner_token,_connection=db)
             rows=db.execute("""SELECT e.enrollment_id,e.agent_id,e.curriculum_id,e.curriculum_version,
                 e.created_at,v.state FROM academy_enrollments e JOIN academy_enrollment_events v
                 ON v.event_id=(SELECT MAX(v2.event_id) FROM academy_enrollment_events v2
@@ -759,9 +805,10 @@ class AcademyService:
         return [dict(zip(keys,r)) for r in rows]
 
     def list_assessments(self,*,owner_token:str,limit:int=200)->list[dict[str,Any]]:
-        self._owner(owner_token)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=500:raise ValueError("limit must be 1..500")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute("BEGIN")
+            self._owner(owner_token,_connection=db)
             rows=db.execute("""SELECT assessment_id,enrollment_id,agent_id,assessor_id,skill_id,score,
                 sample_size,rubric_version,benchmark_version,state,created_at,rubric_scores_json
                 FROM academy_assessment_attempts ORDER BY created_at DESC LIMIT ?""",(limit,)).fetchall()
@@ -770,9 +817,10 @@ class AcademyService:
         return [dict(zip(keys,r))|{"rubric_scores":json.loads(r[11]),"rubric_scores_json":None} for r in rows]
 
     def list_promotions(self,*,owner_token:str,limit:int=200)->list[dict[str,Any]]:
-        self._owner(owner_token)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=500:raise ValueError("limit must be 1..500")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute("BEGIN")
+            self._owner(owner_token,_connection=db)
             rows=db.execute("""SELECT p.proposal_id,p.agent_id,p.department,p.proposed_state,p.rationale,
                 p.evidence_refs_json,p.created_at,e.state FROM academy_promotion_proposals p
                 JOIN academy_promotion_events e ON e.event_id=(SELECT MAX(e2.event_id)
@@ -782,9 +830,10 @@ class AcademyService:
         return [dict(zip(keys,r))|{"evidence_refs":json.loads(r[5]),"evidence_refs_json":None} for r in rows]
 
     def list_mentorships(self,*,owner_token:str,limit:int=200)->list[dict[str,Any]]:
-        self._owner(owner_token)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=500:raise ValueError("limit must be 1..500")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute("BEGIN")
+            self._owner(owner_token,_connection=db)
             rows=db.execute("""SELECT assignment_id,learner_id,mentor_id,department,goal,
                 mentor_evidence_ref,status,created_at FROM mentorship_assignments
                 ORDER BY created_at DESC LIMIT ?""",(limit,)).fetchall()
@@ -792,15 +841,18 @@ class AcademyService:
         return [dict(zip(keys,r)) for r in rows]
 
     def list_succession_roles(self,*,owner_token:str,limit:int=100)->list[dict[str,Any]]:
-        self._owner(owner_token)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:raise ValueError("limit must be 1..200")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute("BEGIN")
+            self._owner(owner_token,_connection=db)
             ids=[r[0] for r in db.execute("SELECT role_id FROM succession_roles ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()]
-        return [self.succession_registry.get_role(role_id)|{"permissions_changed":False} for role_id in ids]
+            roles=[self.succession_registry._get_role(db,role_id)|{"permissions_changed":False} for role_id in ids]
+        return roles
 
     def summary(self,*,owner_token:str)->dict[str,int]:
-        self._owner(owner_token)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute("BEGIN")
+            self._owner(owner_token,_connection=db)
             counts={
                 "curricula":db.execute("SELECT COUNT(*) FROM academy_curriculum_versions").fetchone()[0],
                 "enrollments":db.execute("SELECT COUNT(*) FROM academy_enrollments").fetchone()[0],

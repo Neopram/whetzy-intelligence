@@ -1,0 +1,1388 @@
+{
+  "schema_version": "1.0.0",
+  "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
+  "repository": "Neopram/whetzy-intelligence",
+  "source_branch": "execution/wi-code-config-closure-2026-12-04",
+  "source_snapshot_sha": "b54eb125c371ae678c13243f1198865a68523522",
+  "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117_AX118_AX119_AX120_AX121_AX122_AX123_AX124",
+  "execution_status": "DEFERRED_BY_OWNER_ORDER",
+  "branch_provenance": {
+    "current_main_sha": "893a520f2edc21c06ffd1a34016d654956738b6f",
+    "merge_base_sha": "d9b7c076606086d26bfb819629fb058b9ece387a",
+    "ahead_by": 1280,
+    "behind_by": 2,
+    "main_ahead_commits": [
+      {
+        "sha": "64598ca6a5c32be748acfc854312e97b90b219ab",
+        "subject": "Document mailbox retry and DLQ implementation",
+        "changed_paths": [
+          "docs/axiom/sessions/AXIOM-030-2026-12-05.md"
+        ],
+        "classification": "DOCUMENTATION_ONLY",
+        "integration": "REVIEWED_NOT_INTEGRATED"
+      },
+      {
+        "sha": "893a520f2edc21c06ffd1a34016d654956738b6f",
+        "subject": "Document canonical communication event envelope implementation",
+        "changed_paths": [
+          "docs/axiom/sessions/AXIOM-031-2026-12-05.md"
+        ],
+        "classification": "DOCUMENTATION_ONLY",
+        "integration": "REVIEWED_NOT_INTEGRATED"
+      }
+    ],
+    "merge_or_cherry_pick_performed": false
+  },
+  "component_mappings": [
+    {
+      "source": "src/wi/communication_contract.py",
+      "source_symbols": [
+        "CommunicationEnvelopeError",
+        "canonical_json",
+        "_identifier",
+        "_timestamp",
+        "envelope_digest",
+        "validate_communication_envelope",
+        "build_communication_envelope"
+      ],
+      "test_files": [
+        "tests/test_communication_contract.py"
+      ],
+      "test_methods": [
+        "test_builder_returns_a_valid_complete_envelope",
+        "test_validator_rejects_non_mapping_input",
+        "test_validator_rejects_missing_required_field",
+        "test_validator_rejects_unknown_field",
+        "test_validator_rejects_unsupported_schema_version",
+        "test_validator_rejects_noncanonical_or_unbounded_identifier",
+        "test_validator_requires_timezone_aware_timestamp",
+        "test_validator_requires_utc_timestamp",
+        "test_validator_rejects_invalid_provenance_references",
+        "test_validator_rejects_malformed_digest",
+        "test_validator_detects_content_tampering_after_hashing",
+        "test_builder_does_not_accept_caller_supplied_content_hash",
+        "test_canonical_json_is_order_independent_and_rejects_nan"
+      ],
+      "mapping_status": "DIRECT_SOURCE_TO_AUTHORED_TEST_LINK",
+      "execution": "NOT_RUN"
+    },
+    {
+      "source": "src/wi/ledger.py",
+      "source_symbols": [
+        "EventLedger.append_communication_event",
+        "EventLedger.append_communication_event_in_transaction",
+        "EventLedger.verify_communication_event_index"
+      ],
+      "test_files": [
+        "tests/test_ledger_communication_events.py"
+      ],
+      "test_methods": [
+        "test_exact_retry_returns_original_ledger_event",
+        "test_reused_event_id_with_changed_content_is_rejected",
+        "test_reused_idempotency_key_for_another_event_is_rejected",
+        "test_transactional_append_rolls_back_domain_event_and_index_together",
+        "test_transactional_append_requires_active_transaction",
+        "test_transactional_append_rejects_another_database",
+        "test_causation_reference_is_reconciled_against_prior_event",
+        "test_idempotency_index_rejects_update_and_delete"
+      ],
+      "mapping_status": "DIRECT_SOURCE_TO_AUTHORED_TEST_LINK",
+      "execution": "NOT_RUN"
+    },
+    {
+      "source": "src/wi/mailbox.py",
+      "source_symbols": [
+        "AgentMailbox.__init__",
+        "AgentMailbox._record_event",
+        "AgentMailbox.send",
+        "AgentMailbox.claim_next",
+        "AgentMailbox.defer",
+        "AgentMailbox.respond",
+        "AgentMailbox.close_uncertain",
+        "AgentMailbox.acknowledge_read",
+        "AgentMailbox.retention_sweep",
+        "AgentMailbox.list_dead_letters"
+      ],
+      "test_files": [
+        "tests/test_mailbox.py",
+        "tests/test_mailbox_eventledger_integration.py"
+      ],
+      "existing_test_methods": [
+        "test_mailbox_events_are_append_only_and_exclude_message_body",
+        "test_send_transaction_rolls_back_message_event_and_rate_event_on_failure",
+        "test_response_transaction_rolls_back_insert_and_answer_transition_on_event_failure",
+        "test_concurrent_idempotent_sends_across_independent_instances",
+        "test_concurrent_idempotent_sends_from_independent_processes"
+      ],
+      "new_test_methods": [
+        "test_mailbox_send_is_projected_into_canonical_event_ledger",
+        "test_send_claim_and_response_all_reach_the_canonical_event_ledger",
+        "test_mailbox_rejects_ledger_on_a_different_database",
+        "test_read_acknowledgement_is_projected_into_canonical_ledger",
+        "test_retry_and_dead_letter_transitions_are_projected",
+        "test_ttl_expiration_is_projected_when_recipient_claims_inbox",
+        "test_uncertain_reply_quarantine_is_projected_without_payload_content",
+        "test_canonical_ledger_failure_rolls_back_mailbox_send_atomically",
+        "test_retention_payload_erasure_is_projected_without_original_body",
+        "test_claim_ledger_failure_rolls_back_claim_and_local_event"
+      ],
+      "mapping_status": "TARGETED_SOURCE_REVIEW_WITH_EXPANDED_CANONICAL_LIFECYCLE_PROJECTION_TESTS",
+      "critical_condition": "The inspected primary runtime_host composition root injects EventLedger. The constructor remains optional; secondary/external consumers require a complete caller inventory.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "source": "src/wi/coordination.py",
+      "source_symbols": [
+        "CoordinationFabric._principal",
+        "CoordinationFabric._append_contract_event",
+        "CoordinationFabric.send",
+        "CoordinationFabric.inbox",
+        "CoordinationFabric.thread",
+        "CoordinationFabric.acknowledge"
+      ],
+      "test_files": [
+        "tests/test_coordination.py"
+      ],
+      "existing_test_methods": [
+        "test_authenticated_agent_message_and_acknowledgement",
+        "test_send_retry_is_idempotent_for_identical_payload",
+        "test_message_id_replay_with_changed_payload_is_denied",
+        "test_inbox_fetch_records_delivery_and_acknowledgement",
+        "test_compartment_boundaries_and_owner_override",
+        "test_cannot_read_another_agents_inbox_or_forge_session",
+        "test_thread_reads_require_direct_participation",
+        "test_metadata_only_ledger_and_body_size_limit"
+      ],
+      "mapping_status": "TARGETED_EXISTING_TEST_METHOD_MAP",
+      "execution": "NOT_RUN"
+    },
+    {
+      "source": "src/wi/mailbox_worker.py",
+      "source_symbols": [
+        "AgentMailboxWorker.process_one",
+        "AgentMailboxProcessingSupervisor.status",
+        "AgentMailboxProcessingSupervisor.start",
+        "AgentMailboxProcessingSupervisor._run",
+        "AgentMailboxProcessingSupervisor.stop",
+        "AgentMailboxProcessingSupervisor.wait_stopped"
+      ],
+      "test_files": [
+        "tests/test_mailbox_worker.py"
+      ],
+      "existing_test_methods": [
+        "test_processing_supervisor_is_dormant_bounded_and_stoppable",
+        "test_processing_supervisor_rejects_non_ready_lifecycle",
+        "test_worker_claims_generates_and_persists_correlated_reply"
+      ],
+      "mapping_status": "TARGETED_EXISTING_TEST_METHOD_MAP",
+      "execution": "NOT_RUN"
+    },
+    {
+      "source": "src/wi/runtime_host.py",
+      "source_symbols": [
+        "build_runtime_host",
+        "AgentMailbox composition root",
+        "AgentMailboxWorker composition"
+      ],
+      "source_lines": {
+        "event_ledger_creation": 538,
+        "mailbox_construction": 632,
+        "worker_construction": [
+          794,
+          795
+        ],
+        "processing_supervisor": [
+          797,
+          800
+        ]
+      },
+      "test_files": [
+        "tests/test_runtime_host_mailbox_ledger_wiring.py",
+        "tests/test_runtime_host.py"
+      ],
+      "new_test_methods": [
+        "test_runtime_host_injects_its_canonical_ledger_into_mailbox",
+        "test_runtime_host_passes_the_same_mailbox_to_worker_construction"
+      ],
+      "mapping_status": "STATIC_COMPOSITION_ROOT_INSPECTED_AND_AST_TESTS_AUTHORED",
+      "execution": "NOT_RUN",
+      "finding": "The primary runtime host explicitly passes ledger=ledger to AgentMailbox and passes that mailbox instance to AgentMailboxWorker. The constructor still permits omission in secondary consumers."
+    },
+    {
+      "source": "src/wi/pulse.py",
+      "source_symbols": [
+        "InstitutionalPulse.__init__",
+        "InstitutionalPulse.create_survey",
+        "InstitutionalPulse.respond",
+        "InstitutionalPulse.close_survey"
+      ],
+      "test_files": [
+        "tests/test_pulse.py"
+      ],
+      "test_methods": [
+        "test_ledger_failure_rolls_back_survey_creation",
+        "test_ledger_failure_rolls_back_response_and_close",
+        "test_pulse_rejects_a_different_event_ledger_database"
+      ],
+      "mapping_status": "DIRECT_SOURCE_TO_AUTHORED_TEST_LINK",
+      "execution": "NOT_RUN"
+    },
+    {
+      "source": "src/wi/signals.py",
+      "source_symbols": [
+        "ResearchSignalService.__init__",
+        "ResearchSignalService.create",
+        "ResearchSignalService.submit_for_review",
+        "ResearchSignalService.register_reviewer",
+        "ResearchSignalService.review",
+        "ResearchSignalService.register_chamber_member",
+        "ResearchSignalService.vote_chamber",
+        "ResearchSignalService.present_to_owner"
+      ],
+      "test_files": [
+        "tests/test_signals.py"
+      ],
+      "test_methods": [
+        "test_ledger_failure_rolls_back_signal_creation_and_review_transition",
+        "test_ledger_failure_rolls_back_reviewer_registration_and_review",
+        "test_signal_service_rejects_a_different_event_ledger_database"
+      ],
+      "mapping_status": "DIRECT_SOURCE_TO_AUTHORED_TEST_LINK",
+      "execution": "NOT_RUN"
+    },
+    {
+      "source": "src/wi/whetzy_stewardship.py",
+      "source_symbols": [
+        "WhetzyStewardship.__init__",
+        "WhetzyStewardship.create",
+        "WhetzyStewardship.transition",
+        "WhetzyStewardship.attach_design",
+        "WhetzyStewardship.attach_sandbox_evidence",
+        "WhetzyStewardship.record_independent_review",
+        "WhetzyStewardship.owner_decide",
+        "WhetzyStewardship.attach_implementation",
+        "WhetzyStewardship.record_release_review",
+        "WhetzyStewardship.approve_release"
+      ],
+      "test_files": [
+        "tests/test_whetzy_stewardship.py"
+      ],
+      "test_methods": [
+        "test_ledger_failure_rolls_back_proposal_creation_and_stage_transition",
+        "test_ledger_failure_rolls_back_design_attachment",
+        "test_stewardship_rejects_a_different_event_ledger_database"
+      ],
+      "mapping_status": "DIRECT_SOURCE_TO_AUTHORED_TEST_LINK",
+      "execution": "NOT_RUN"
+    },
+    {
+      "source": "scripts/audit_sqlite_transaction_ledger_coverage.py",
+      "source_symbols": [
+        "scan",
+        "_ledger_receiver",
+        "static_sql"
+      ],
+      "test_files": [
+        "tests/test_sqlite_transaction_ledger_coverage.py"
+      ],
+      "test_methods": [
+        "test_static_audit_recognizes_mailbox_communication_append_as_transactional",
+        "test_static_audit_surfaces_same_file_transactional_helper_delegation",
+        "test_pulse_signals_and_stewardship_mutations_are_same_transaction_candidates"
+      ],
+      "mapping_status": "DIRECT_STATIC_SCANNER_REGRESSION_LINK",
+      "execution": "NOT_RUN"
+    },
+    {
+      "source": "scripts/wi_eventledger_actor_inventory.py",
+      "source_symbols": [
+        "LedgerAppendVisitor.visit_Call",
+        "build_inventory"
+      ],
+      "test_files": [
+        "tests/test_eventledger_actor_inventory.py"
+      ],
+      "test_methods": [
+        "test_inventory_captures_actor_metadata_and_missing_identity"
+      ],
+      "mapping_status": "DIRECT_STATIC_SCANNER_REGRESSION_LINK",
+      "execution": "NOT_RUN"
+    },
+    {
+      "source": "src/wi/institutional.py",
+      "source_symbols": [
+        "InstitutionalGraph.__init__",
+        "InstitutionalGraph.add_node",
+        "InstitutionalGraph.add_edge",
+        "InstitutionalGraph.neighbors",
+        "InstitutionalGraphOwnerAccess.__init__",
+        "InstitutionalGraphOwnerAccess.add_node",
+        "InstitutionalGraphOwnerAccess.add_edge",
+        "InstitutionalGraphOwnerAccess.neighbors"
+      ],
+      "test_files": [
+        "tests/test_institutional.py"
+      ],
+      "test_methods": [
+        "test_graph_projection_and_ledger_rollback_together",
+        "test_owner_graph_facade_derives_actor_from_verified_fgt_session",
+        "test_owner_graph_read_is_confined_to_one_compartment_and_hides_cross_compartment_edges",
+        "test_graph_requires_shared_ledger_database",
+        "test_graph_owner_facade_rechecks_session_inside_each_graph_transaction",
+        "test_revoked_graph_owner_session_cannot_write_or_read",
+        "test_graph_owner_access_rejects_split_session_database"
+      ],
+      "mapping_status": "DIRECT_SOURCE_TO_AUTHORED_TEST_LINK",
+      "execution": "NOT_RUN"
+    },
+    {
+      "source": "src/wi/external_provider_registry.py",
+      "source_symbols": [
+        "ExternalProviderRegistry.__init__",
+        "register_provider",
+        "record_capability",
+        "review_capability",
+        "approve_capability",
+        "revoke_provider",
+        "list_providers",
+        "list_capabilities",
+        "RuntimeHost external_provider_registry composition",
+        "MissionControl owner/agent provider routes"
+      ],
+      "test_files": [
+        "tests/test_external_provider_registry.py"
+      ],
+      "test_methods": [
+        "test_provider_dossier_is_not_identity_verification_or_access",
+        "test_capability_requires_verified_independent_reviewer_and_owner_approval",
+        "test_capability_versions_are_monotonic_and_scope_is_exact",
+        "test_owner_checks_are_bound_to_provider_registry_transactions",
+        "test_revocation_cascades_to_capabilities_and_is_audited"
+      ],
+      "mapping_status": "LOCAL_IMMUTABLE_EVENT_STORE_AND_ROUTE_SURFACE_MAPPED",
+      "execution": "NOT_RUN"
+    },
+    {
+      "source": "src/wi/treasury_compartments.py",
+      "source_symbols": [
+        "TreasuryCompartmentRegistry.__init__",
+        "create_draft",
+        "review",
+        "approve",
+        "suspend",
+        "list_compartments",
+        "RuntimeHost treasury_compartments composition",
+        "MissionControl owner/agent treasury routes"
+      ],
+      "test_files": [
+        "tests/test_treasury_compartments.py"
+      ],
+      "test_methods": [
+        "test_requires_applied_chart_and_fgt_plus_independent_review",
+        "test_no_duplicate_active_account_assignment_across_compartments",
+        "test_trading_defi_and_rewards_have_zero_risk_limit",
+        "test_new_version_supersedes_previous_approved_version",
+        "test_owner_revocation_is_checked_inside_draft_and_approval_transactions",
+        "test_reviewer_revocation_is_checked_inside_review_transaction",
+        "test_owner_and_runtime_authorities_must_share_treasury_database",
+        "test_owner_authentication_is_required",
+        "test_list_compartments_supports_plain_shared_sqlite_transaction"
+      ],
+      "mapping_status": "LOCAL_IMMUTABLE_EVENT_STORE_AND_ROUTE_SURFACE_MAPPED",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "75a64c9ad8e68a99791272dbd8a22480c23e2505",
+      "test_blob_shas": {
+        "tests/test_treasury_compartments.py": "2b7156b3b1ae7123d28d7d0e5e308336b99c8c60"
+      },
+      "critical_condition": "TreasuryCompartmentRegistry is constructed in RuntimeHost, consumed by CashFlowForecastService and exposed by FGT Owner / qualified Agent MissionControl routes. Its version, reviews and local append-only events are canonical treasury classification evidence; they are not bank balances, custody or transfer authority. Every write and protected read uses same-transaction FGT/Agent verification with Owner/Runtime databases bound to the same canonical database. Shared list_compartments reads now convert cursor columns/tuple rows to dictionaries without changing the caller row_factory. Approving a replacement now appends a TREASURY_COMPARTMENT_SUPERSEDED event for every prior approved version in the same transaction. Trading, DeFi and Rewards max exposure remain forced to zero; execution/custody/withdrawals remain DISABLED. Nine test methods, all NOT_RUN."
+    },
+    {
+      "source": "src/wi/commercial_orders.py",
+      "source_symbols": [
+        "CommercialOrderService.__init__",
+        "create_quote",
+        "approve_quote_not_sent",
+        "create_order",
+        "receive_payment_event",
+        "reconcile_settlement",
+        "prepare_fulfillment_intent",
+        "RuntimeHost commercial_orders composition",
+        "MissionControl owner quote/order routes"
+      ],
+      "test_files": [
+        "tests/test_commercial_orders.py"
+      ],
+      "test_methods": [
+        "test_rejects_private_in_memory_database",
+        "test_owner_revocation_is_checked_inside_commercial_order_operations",
+        "test_owner_authority_must_share_commercial_order_database",
+        "test_quote_is_immutable_owner_approved_not_sent_and_bound_to_order",
+        "test_quote_expiry_and_unapproved_quote_block_order",
+        "test_order_creation_and_payout_recording_require_owner_session",
+        "test_order_without_quote_is_rejected",
+        "test_order_requires_approved_offer",
+        "test_payment_events_are_idempotent",
+        "test_payment_amount_mismatch_rejected",
+        "test_missing_verifier_fails_closed",
+        "test_settlement_requires_gross_fee_net_identity",
+        "test_settlement_and_fulfillment_are_separate",
+        "test_buyer_reference_must_be_pseudonymized"
+      ],
+      "mapping_status": "LOCAL_IMMUTABLE_DOMAIN_RECORDS_AND_ROUTE_SURFACE_MAPPED",
+      "execution": "NOT_RUN"
+    },
+    {
+      "source": "src/wi/release_readiness.py",
+      "source_symbols": [
+        "ReleaseReadinessService.__init__",
+        "approve",
+        "RuntimeHost release_readiness composition",
+        "MissionControl owner release-approval route"
+      ],
+      "test_files": [
+        "tests/test_release_readiness.py"
+      ],
+      "test_methods": [
+        "test_owner_session_is_reverified_inside_release_commit_transaction",
+        "test_owner_approval_is_not_publication",
+        "test_governance_proof_must_bind_exact_version_and_manifest_digest",
+        "test_invalid_owner_is_rejected",
+        "test_missing_rights_evidence_is_rejected",
+        "test_manifest_hash_is_required",
+        "test_qa_must_be_complete",
+        "test_unratified_governance_docket_is_rejected",
+        "test_missing_governance_docket_is_rejected",
+        "test_approval_records_are_append_only",
+        "test_governance_docket_cannot_be_consumed_by_two_release_versions",
+        "test_legacy_approval_table_migrates_without_losing_existing_rows"
+      ],
+      "mapping_status": "LOCAL_APPEND_ONLY_OWNER_APPROVAL_AND_ROUTE_SURFACE_MAPPED",
+      "execution": "NOT_RUN"
+    },
+    {
+      "source": "src/wi/scheduler.py",
+      "source_symbols": [
+        "TaskScheduler._atomic_transition",
+        "TaskScheduler.heartbeat",
+        "TaskScheduler.checkpoint",
+        "TaskScheduler.fail"
+      ],
+      "test_files": [
+        "tests/test_sqlite_transaction_ledger_coverage.py"
+      ],
+      "new_test_methods": [
+        "test_static_audit_recognizes_nested_mutation_callback_passed_to_transactional_coordinator",
+        "test_static_audit_does_not_promote_callback_to_nontransactional_helper",
+        "test_scheduler_mutation_callbacks_are_linked_to_atomic_transition"
+      ],
+      "mapping_status": "STATIC_NESTED_CALLBACK_TO_TRANSACTIONAL_COORDINATOR_CANDIDATE",
+      "critical_condition": "The scanner links nested mutation callbacks to a same-file helper that appends to EventLedger. This remains a static candidate only; connection identity, callback invocation order and rollback still require runtime verification.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "source": "src/wi/commercial_reconciliation.py",
+      "source_symbols": [
+        "CommercialSettlementReconciliation.__init__",
+        "record_statement_line",
+        "get_statement_line_for_review",
+        "review_statement_line",
+        "approve_match",
+        "prepare_accounting_draft",
+        "post_accounting_draft",
+        "get_reconciliation",
+        "RuntimeHost commercial_reconciliation composition",
+        "MissionControl route inventory"
+      ],
+      "test_files": [
+        "tests/test_commercial_reconciliation.py"
+      ],
+      "test_methods": [
+        "test_constructor_rejects_session_authorities_on_other_databases",
+        "test_reviewer_revocation_before_statement_evidence_read_is_fenced",
+        "test_owner_revocation_before_reconciliation_read_is_fenced",
+        "test_owner_revocation_between_preflight_and_statement_write_is_fenced",
+        "test_reviewer_revocation_between_preflight_and_review_write_is_fenced",
+        "test_owner_revocation_between_preflight_and_match_write_is_fenced",
+        "test_owner_revocation_between_preflight_and_accounting_draft_is_fenced",
+        "test_owner_revocation_between_preflight_and_accounting_posting_is_fenced",
+        "test_reviewed_exact_match_is_explicitly_not_bank_verified",
+        "test_amount_currency_and_payout_reference_must_all_match",
+        "test_non_owner_cannot_record_or_approve_statement_matches",
+        "test_review_requires_independent_qualified_runtime_agent",
+        "test_statement_evidence_and_reviews_are_immutable",
+        "test_accounting_bridge_creates_and_owner_posts_only_payout_transfer",
+        "test_posting_rejects_mutated_draft_account_mapping",
+        "test_accounting_draft_requires_distinct_active_asset_accounts",
+        "test_invalid_timezone_and_unhashed_bank_identity_are_rejected"
+      ],
+      "new_test_methods": [
+        "test_constructor_rejects_session_authorities_on_other_databases",
+        "test_reviewer_revocation_before_statement_evidence_read_is_fenced",
+        "test_owner_revocation_before_reconciliation_read_is_fenced"
+      ],
+      "route_surface": {
+        "runtime_host": "Constructed and attached as runtime_host['commercial_reconciliation']",
+        "mission_control": "No commercial_reconciliation route reference found in inspected mission_control.py",
+        "external_access": "No HTTP exposure established; do not infer service is externally callable"
+      },
+      "mapping_status": "LOCAL_IMMUTABLE_FINANCIAL_EVIDENCE_AND_REVOCATION_FENCED_READS",
+      "critical_condition": "Bank statement bytes are not retained or independently authenticated. Owner match is not bank verification. Accounting draft/post represents payout transfer only, not revenue recognition or tax treatment. All local evidence/reconciliation/accounting-link tables are append-only by triggers; central EventLedger projection contract remains undecided.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "source": "src/wi/tax_obligations.py",
+      "source_symbols": [
+        "TaxObligationRegistry.__init__",
+        "TaxObligationRegistry._owner",
+        "TaxObligationRegistry._reviewer",
+        "create_draft",
+        "review",
+        "approve_tracking",
+        "list_obligations",
+        "RuntimeHost tax_obligations composition",
+        "MissionControl tax-obligation routes"
+      ],
+      "test_files": [
+        "tests/test_tax_obligations.py",
+        "tests/test_mission_control.py"
+      ],
+      "test_methods": [
+        "test_tracking_requires_independent_review_and_fgt_approval_without_tax_determination",
+        "test_jurisdiction_must_match_approved_entity_policy",
+        "test_idempotency_binds_full_obligation_payload",
+        "test_owner_authentication_required",
+        "test_owner_revocation_is_checked_for_the_read_transaction",
+        "test_reviewer_revocation_is_checked_for_the_review_transaction",
+        "test_authorities_must_share_the_canonical_database",
+        "test_tax_obligations_inventory_is_fgt_only_and_unassessed",
+        "test_tax_obligations_inventory_is_fgt_only_and_unassessed",
+        "test_tax_obligation_create_review_and_tracking_approval_http_lifecycle",
+        "test_idempotent_create_returns_current_status_after_tracking_approval"
+      ],
+      "route_surface": {
+        "owner_get": "GET /api/owner/finance/tax-obligations",
+        "owner_create": "POST /api/owner/finance/tax-obligations",
+        "owner_approve": "POST /api/owner/finance/tax-obligations/approve",
+        "agent_review": "POST /api/agent/finance/tax-obligations/review",
+        "http_test_coverage": "MissionControl tests now cover Owner GET/list and one integrated HTTP POST lifecycle covering Owner create, Agent review, Owner tracking approval, Owner-route denial for an Agent and review denial for an unqualified Agent. All cases remain NOT_RUN."
+      },
+      "mapping_status": "LOCAL_IMMUTABLE_TAX_TRACKING_AND_ROUTE_SURFACE_MAPPED",
+      "critical_condition": "Records remain DRAFT_UNASSESSED or APPROVED_FOR_TRACKING_ONLY with tax_treatment=UNASSESSED; filing and payment remain disabled. No tax treatment, return, submission or payment is calculated or performed. Reviews and events are immutable; Owner/reviewer checks occur inside their write transaction. An idempotent retry now returns the persisted current obligation status and tax_treatment, and consistently includes filing/payment disabled markers; this correction is covered by deferred domain and HTTP regression cases.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "source": "src/wi/accounting_document_registry.py",
+      "source_symbols": [
+        "AccountingDocumentRegistry.__init__",
+        "AccountingDocumentRegistry._owner",
+        "AccountingDocumentRegistry._reviewer",
+        "record_document",
+        "review_document",
+        "approve_for_bookkeeping",
+        "record_payment_evidence",
+        "list_documents",
+        "RuntimeHost accounting_documents composition",
+        "MissionControl finance document routes"
+      ],
+      "test_files": [
+        "tests/test_accounting_document_registry.py",
+        "tests/test_mission_control.py"
+      ],
+      "test_methods": [
+        "test_owner_revocation_is_checked_inside_document_record_and_approval",
+        "test_reviewer_revocation_is_checked_inside_document_review",
+        "test_document_authorities_must_share_database",
+        "test_document_is_evidence_only_and_requires_review_and_fgt",
+        "test_duplicate_digest_and_wrong_entity_rejected",
+        "test_payment_evidence_is_immutable_idempotent_and_never_bank_verified",
+        "test_payment_evidence_requires_approved_document_and_matching_direction",
+        "test_tax_stated_amount_does_not_become_tax_classification",
+        "test_accounting_document_evidence_requires_agent_review_and_fgt_approval"
+      ],
+      "route_surface": {
+        "owner_get": "GET /api/owner/finance/documents",
+        "owner_create": "POST /api/owner/finance/documents",
+        "owner_approve": "POST /api/owner/finance/documents/approve",
+        "owner_payment_evidence": "POST /api/owner/finance/documents/payment-evidence",
+        "agent_review": "POST /api/agent/finance/documents/review",
+        "http_test_coverage": "One integrated HTTP test covers Owner record, qualified Agent review, Owner bookkeeping approval, payment-evidence recording and redacted Owner listing."
+      },
+      "mapping_status": "LOCAL_IMMUTABLE_ACCOUNTING_EVIDENCE_REGISTER",
+      "critical_condition": "Documents are source evidence only, with tax_treatment/accounting_treatment UNASSESSED. FGT approval is APPROVED_FOR_INTERNAL_BOOKKEEPING_NOT_POSTED, not journal posting. Payment evidence remains RECORDED_NOT_BANK_VERIFIED; payment execution, cash movement and invoice issuance/sending remain disabled. Local append-only events/reviews/payment evidence are canonical for this service pending the shared central audit coverage decision.",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "3fedab1ae770995cfad83eb8d39980dec211f43c",
+      "test_blob_shas": {
+        "tests/test_accounting_document_registry.py": "97f48b8dfb00e64f4629073613194d098c8e4e93",
+        "tests/test_mission_control.py": "d10e46a7c367ef18f3c99cb5d2de4360b6a96517"
+      }
+    },
+    {
+      "source": "src/wi/accounting_period_close.py",
+      "source_symbols": [
+        "AccountingPeriodCloseService.__init__",
+        "AccountingPeriodCloseService._owner",
+        "AccountingPeriodCloseService._reviewer",
+        "_snapshot",
+        "_fingerprint",
+        "prepare_close",
+        "review",
+        "approve_close",
+        "list_packages",
+        "get_package",
+        "RuntimeHost accounting_period_close composition",
+        "MissionControl period-close routes"
+      ],
+      "test_files": [
+        "tests/test_accounting_period_close.py",
+        "tests/test_mission_control.py"
+      ],
+      "test_methods": [
+        "test_owner_revocation_is_checked_inside_prepare_and_approval_transactions",
+        "test_reviewer_revocation_is_checked_inside_period_review_transaction",
+        "test_failed_snapshot_revalidation_rolls_back_period_lock",
+        "test_period_close_requires_review_and_fgt_approval_then_locks_period",
+        "test_unposted_journal_drafts_are_critical_close_exceptions",
+        "test_owner_authentication_is_required",
+        "test_period_close_requires_agent_review_and_fgt_final_lock",
+        "test_period_close_packages_are_fgt_only_and_not_auto_approved"
+      ],
+      "route_surface": {
+        "owner_list": "GET /api/owner/finance/period-close",
+        "owner_detail": "GET /api/owner/finance/period-close/{package_id}",
+        "owner_prepare": "POST /api/owner/finance/period-close",
+        "agent_review": "POST /api/agent/finance/period-close/review",
+        "owner_lock": "POST /api/owner/finance/period-close/approve",
+        "http_test_coverage": "MissionControl tests cover Owner prepare, qualified Agent review, FGT lock, detail retrieval, FGT-only list and unauthenticated denial."
+      },
+      "mapping_status": "IMMUTABLE_ACCOUNTING_CLOSE_SNAPSHOT_AND_FGT_LOCK",
+      "critical_condition": "The package is a source-bound snapshot and internal period lock only; bank_authenticity remains NOT_VERIFIED, tax/VAT remains UNASSESSED, statutory_accounting remains NOT_CERTIFIED and cash_movement is DISABLED. Approval requires no critical exceptions and revalidation of the same snapshot fingerprint inside the transaction. Local immutable reviews/events remain canonical pending the shared central audit coverage decision.",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "3f2ee3fda409c7155c166372fa124927d390f2bf",
+      "test_blob_shas": {
+        "tests/test_accounting_period_close.py": "81d40669aff724cb572acf74924904fea0ea96a8",
+        "tests/test_mission_control.py": "d10e46a7c367ef18f3c99cb5d2de4360b6a96517"
+      }
+    },
+    {
+      "source": "src/wi/subscription_operations.py",
+      "source_symbols": [
+        "SubscriptionOperations.__init__",
+        "SubscriptionOperations._owner",
+        "register_from_settled_order",
+        "receive_event",
+        "verify_owner_decisions",
+        "request_cancellation",
+        "RuntimeHost subscription_operations composition",
+        "provider event verifier injection",
+        "MissionControl route inventory"
+      ],
+      "test_files": [
+        "tests/test_subscription_operations.py"
+      ],
+      "test_methods": [
+        "test_verified_activation_and_replay",
+        "test_provider_event_payload_is_allowlisted_and_extra_secrets_are_not_persisted",
+        "test_subscription_event_canonical_identifiers_and_integer_bounds",
+        "test_failed_renewal_then_recovery",
+        "test_cancellation_is_only_a_recorded_request",
+        "test_owner_decision_integrity_verifier_accepts_valid_evidence",
+        "test_owner_decision_integrity_verifier_detects_digest_tampering",
+        "test_missing_verifier_fails_closed",
+        "test_owner_revocation_is_checked_inside_registration_transaction",
+        "test_owner_revocation_is_checked_inside_cancellation_transaction",
+        "test_owner_authority_must_share_canonical_database",
+        "test_real_owner_session_revocation_fences_registration",
+        "test_real_owner_session_revocation_fences_cancellation",
+        "test_nonrecurring_order_rejected"
+      ],
+      "route_surface": {
+        "runtime_host": "Constructed and attached as subscription_operations, but RuntimeHost does not inject a SubscriptionEventVerifier.",
+        "webhook": "No provider webhook endpoint found in inspected MissionControl.",
+        "owner_routes": "No subscription management route found in inspected MissionControl.",
+        "operational_boundary": "receive_event fails closed when event_verifier is absent; request_cancellation records a decision only and never calls the provider."
+      },
+      "mapping_status": "LOCAL_IMMUTABLE_SUBSCRIPTION_EVENT_AND_OWNER_DECISION_STORE",
+      "critical_condition": "Provider event records and Owner cancellation decisions are append-only local audit facts. The subscription payload now stores only provider_event_ref, provider_subscription_ref, event_type, currency and amount_minor; the original body is represented by SHA-256 only. Extra provider PII/credentials are discarded. No verifier, webhook, charge or provider-side cancellation is enabled in the inspected host composition. Central EventLedger projection is an architecture decision, not a confirmed defect.",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "b4644d036775b881df6046e2b4a583c009b6b338",
+      "test_blob_shas": {
+        "tests/test_subscription_operations.py": "7854801e7fa6e63c55bd77a497310b119daa35e4"
+      }
+    },
+    {
+      "source": "src/wi/agent_economy_policies.py",
+      "source_symbols": [
+        "AgentEconomyPolicyRegistry.__init__",
+        "_owner",
+        "create_policy",
+        "approve_for_simulation",
+        "suspend_policy",
+        "get_policy",
+        "list_policies",
+        "RuntimeHost economy_policy_registry composition",
+        "AgentRewardSimulator policy_registry dependency"
+      ],
+      "test_files": [
+        "tests/test_agent_economy_policies.py"
+      ],
+      "test_methods": [
+        "test_owner_revocation_between_preflight_and_policy_mutations_is_fenced",
+        "test_constructor_rejects_owner_authority_bound_to_another_database",
+        "test_privileged_reads_revalidate_owner_inside_their_transactions",
+        "test_owner_revocation_between_preflight_and_policy_reads_is_fenced",
+        "test_policy_is_versioned_nonfinancial_and_requires_owner_approval",
+        "test_monotonic_versions_and_suspension_are_append_only"
+      ],
+      "mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "462de7bd731d15c864deecd8ac363ce4247d939f",
+      "test_blob_shas": {
+        "tests/test_agent_economy_policies.py": "bd0a29295ef809be756207b25d9f9250264e89ad"
+      },
+      "critical_condition": "RuntimeHost constructs this FGT-gated policy registry and AgentRewardSimulator consumes it. Policies are versioned NON_FINANCIAL_RECOGNITION_ONLY; transferable, tokenization, financial_value_minor and permission_grants are constrained to zero, while award_execution remains DISABLED. The constructor now requires the OwnerSessionAuthority to expose the same canonical database and FGT identity. get_policy and list_policies preflight then revalidate the same session nonce inside BEGIN IMMEDIATE before reading. This source-level remediation is not behaviorally verified. The separate low-level ContributionLedger API is not the same service and requires its own caller-boundary review."
+    },
+    {
+      "source": "src/wi/agent_contribution_projection.py",
+      "source_symbols": [
+        "AgentContributionProjection.__init__",
+        "AgentContributionProjection._owner",
+        "AgentContributionProjection.snapshot",
+        "EventLedger._require_same_database",
+        "EventLedger.list_events_in_transaction",
+        "RuntimeHost contribution_projection composition",
+        "MissionControl GET /api/owner/economy/contributions",
+        "AgentRewardSimulator projection dependency"
+      ],
+      "test_files": [
+        "tests/test_agent_contribution_projection.py",
+        "tests/test_mission_control.py"
+      ],
+      "test_methods": [
+        "test_constructor_rejects_owner_authority_bound_to_another_database",
+        "test_projection_revalidates_owner_inside_canonical_ledger_transaction",
+        "test_owner_revocation_between_preflight_and_projection_read_is_fenced",
+        "test_projection_uses_canonical_ledger_and_keeps_void_separate",
+        "test_owner_authentication_and_bounded_limits",
+        "test_agent_contribution_projection_rejects_agent_revoked_owner_and_invalid_limits"
+      ],
+      "mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "25d57344b6174cc96e18bdbacd58ca231f3efd32",
+      "test_blob_shas": {
+        "tests/test_agent_contribution_projection.py": "8e8431c1da37379c098804d4fc3ed23b66f15a1d",
+        "tests/test_mission_control.py": "0a5aadbfcb88707502ad74b4639b02b97c19c2b5"
+      },
+      "critical_condition": "AgentContributionProjection is constructed in RuntimeHost, exposed through the trusted host object and read by the FGT-only MissionControl contributions route; AgentRewardSimulator consumes the same canonical projection. The service now requires OwnerSessionAuthority.database to match EventLedger.database and FGT identity, revalidates the Owner session nonce on the same BEGIN IMMEDIATE transaction used to read all agent events, and calls EventLedger.list_events_in_transaction after verifying the canonical database. Projection remains read-only and non-financial; merit has no authority, transfer or financial effect. Source-level fix only; tests remain NOT_RUN. One additional deferred MissionControl HTTP case denies runtime agents, rejects zero limits and rejects a revoked Owner session; the 136-method file is still only partially reviewed.",
+      "route_surface": "GET /api/owner/economy/contributions — targeted MissionControl HTTP negative-path case verifies agent denial (403), invalid bound (400) and revoked FGT Owner session (401). Existing route-success test remains in test_mission_control.py."
+    },
+    {
+      "source": "src/wi/agent_reward_simulator.py",
+      "source_symbols": [
+        "AgentRewardSimulator.__init__",
+        "_allocate",
+        "simulate",
+        "simulate_with_policy",
+        "_gini",
+        "AgentEconomyPolicyRegistry.get_policy",
+        "AgentContributionProjection.snapshot",
+        "RuntimeHost reward_simulator composition",
+        "MissionControl POST /api/owner/economy/reward-simulation",
+        "MissionControl POST /api/owner/economy/reward-simulation/policy"
+      ],
+      "test_files": [
+        "tests/test_agent_reward_simulator.py",
+        "tests/test_mission_control.py"
+      ],
+      "test_methods": [
+        "test_simulation_is_deterministic_and_non_financial",
+        "test_scenarios_conserve_slots_and_capped_scenario_respects_share_limit",
+        "test_policy_simulation_requires_fgt_approval_and_never_awards",
+        "test_boolean_simulation_parameters_are_rejected",
+        "test_empty_projection_returns_no_award",
+        "test_invalid_or_infeasible_simulation_inputs_rejected",
+        "test_economy_policy_requires_fgt_approval_and_simulates_without_award"
+      ],
+      "mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "2956860820eeef316fbc19c637c5ebc1592339f1",
+      "test_blob_shas": {
+        "tests/test_agent_reward_simulator.py": "d197137a40b3ea09f3e191a326c6f3741353ee78",
+        "tests/test_mission_control.py": "0a5aadbfcb88707502ad74b4639b02b97c19c2b5"
+      },
+      "critical_condition": "AgentRewardSimulator is composed in RuntimeHost and exposed only behind FGT Owner MissionControl routes. It consumes the canonical AgentContributionProjection and, for policy simulations, the FGT-approved AgentEconomyPolicyRegistry. Source returns SIMULATION_ONLY_NOT_AWARD with transferable=false, token_balance_created=false, financial_value=null, permissions_changed=false and owner approval required for any real recognition. The six-method simulator module now covers deterministic non-financial output, slot conservation, share caps, FGT approval, boolean bounds, empty evidence/no-award and invalid/infeasible bounds; MissionControl has a policy approval/simulation lifecycle case. Four new simulator test cases were authored; all remain NOT_RUN. The route and simulator contract is still not behaviorally accepted."
+    },
+    {
+      "source": "src/wi/contribution_integrity.py",
+      "source_symbols": [
+        "ContributionIntegrityAnalyzer.__init__",
+        "ContributionIntegrityAnalyzer._owner",
+        "ContributionIntegrityAnalyzer.analyze",
+        "EventLedger._require_same_database",
+        "EventLedger.list_events_in_transaction",
+        "RuntimeHost contribution_integrity composition",
+        "MissionControl GET /api/owner/economy/integrity"
+      ],
+      "test_files": [
+        "tests/test_contribution_integrity.py",
+        "tests/test_mission_control.py"
+      ],
+      "test_methods": [
+        "test_constructor_rejects_owner_authority_bound_to_another_database",
+        "test_integrity_read_revalidates_owner_inside_canonical_ledger_transaction",
+        "test_owner_revocation_between_preflight_and_integrity_read_is_fenced",
+        "test_detects_self_review_reciprocal_pair_duplicate_evidence_and_concentration",
+        "test_owner_authentication_required",
+        "test_contribution_integrity_route_rejects_agent_revoked_owner_and_invalid_limits"
+      ],
+      "mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "6e52dc9dd1e96257b9839326c0a57f8edf4d04ed",
+      "test_blob_shas": {
+        "tests/test_contribution_integrity.py": "47559a10231bff082b5490e1092c5e76b67f6ab1",
+        "tests/test_mission_control.py": "b7e4f1859a92c1085112765a0364b7fb114cda7f"
+      },
+      "critical_condition": "ContributionIntegrityAnalyzer is composed in RuntimeHost and exposed by the FGT-only MissionControl GET /api/owner/economy/integrity route. It reads canonical EventLedger merit history and generates triage signals only; its policy explicitly forbids automatic sanctions, score changes and permission changes. The constructor now requires the Owner authority database to match the canonical ledger database and FGT identity. analyze preflights Owner, opens BEGIN IMMEDIATE on the EventLedger DB, verifies the same DB, revalidates the Owner on that connection, compares the nonce and reads each agent with list_events_in_transaction. Three new unit cases cover database mismatch, active-transaction verification and revocation between preflight/read; an HTTP case covers agent denial, invalid limits and revoked Owner. All tests are NOT_RUN."
+    },
+    {
+      "source": "src/wi/token_readiness.py",
+      "source_symbols": [
+        "TokenReadinessRegistry.__init__",
+        "_owner",
+        "create_proposal",
+        "record_legal_dossier",
+        "list_legal_dossiers",
+        "record_issuer_dossier",
+        "list_issuer_dossiers",
+        "record_decision",
+        "list_proposals",
+        "RuntimeHost token_readiness composition"
+      ],
+      "test_files": [
+        "tests/test_token_readiness.py"
+      ],
+      "test_methods": [
+        "test_constructor_rejects_non_fgt_owner_identity",
+        "test_fgt_can_create_design_only_charter_and_read_inventory",
+        "test_no_token_alternative_is_mandatory",
+        "test_decisions_cannot_authorize_launch",
+        "test_legal_dossier_never_claims_a_legal_conclusion",
+        "test_counsel_reference_and_memo_digest_must_be_paired",
+        "test_issuer_dossier_keeps_domains_separate_and_unverified",
+        "test_agent_cannot_be_issuer_type",
+        "test_launch_or_financial_decisions_are_not_supported",
+        "test_actor_identity_cannot_be_supplied_by_caller",
+        "test_revision_and_decision_records_are_immutable",
+        "test_owner_revocation_is_checked_inside_all_read_and_write_paths",
+        "test_invalid_limit_is_rejected"
+      ],
+      "mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "bb322f1c8d0830a15fae177b1d86f4b0e0be0133",
+      "test_blob_shas": {
+        "tests/test_token_readiness.py": "2280d8898428050729b28665d2e86ac8e97d91ad"
+      },
+      "critical_condition": "The registry is FGT-only, canonical-DB-bound and verifies Owner inside active read/write transactions. It supports research/design dossiers only, with legal conclusion UNASSESSED and launch/issuance/wallet/publication DISABLED. Constructor now explicitly rejects owner_id != FGT."
+    },
+    {
+      "source": "src/wi/token_disclosures.py",
+      "source_symbols": [
+        "TokenDisclosureRegistry.__init__",
+        "_owner",
+        "create_draft",
+        "review",
+        "list_drafts",
+        "RuntimeHost token_disclosures composition"
+      ],
+      "test_files": [
+        "tests/test_token_disclosures.py"
+      ],
+      "test_methods": [
+        "test_constructor_rejects_non_fgt_owner_identity",
+        "test_draft_is_evidence_bound_and_never_publishable",
+        "test_risky_promotional_claim_is_flagged_and_cannot_be_approved",
+        "test_human_approval_is_internal_only_and_immutable",
+        "test_publication_or_launch_decisions_are_not_supported",
+        "test_unknown_proposal_revision_and_invalid_evidence_are_rejected",
+        "test_versions_are_monotonic_and_records_are_immutable",
+        "test_owner_revocation_is_checked_inside_disclosure_transactions",
+        "test_owner_inventory_is_bounded_and_reflects_review_projection"
+      ],
+      "mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "ce6cf649eab9513cee63598afdd31b19576325fd",
+      "test_blob_shas": {
+        "tests/test_token_disclosures.py": "3438b5f892fc7f244510951da09906ed1f48d887"
+      },
+      "critical_condition": "The registry is canonical-DB-bound, uses transaction-bound FGT Owner verification and keeps approval internal-reference-only. Publication, investor solicitation and launch remain DISABLED/BLOCKED. Constructor now explicitly rejects owner_id != FGT."
+    },
+    {
+      "source": "src/wi/token_paper_market.py",
+      "source_symbols": [
+        "TokenPaperMarketEngine.__init__",
+        "_owner",
+        "_agent",
+        "create_market",
+        "submit_order",
+        "list_markets",
+        "portfolio",
+        "RuntimeHost token_paper_market composition"
+      ],
+      "test_files": [
+        "tests/test_token_paper_market.py"
+      ],
+      "test_methods": [
+        "test_constructor_rejects_non_fgt_owner_identity",
+        "test_buy_is_virtual_and_never_creates_cash_or_live_order",
+        "test_idempotent_replay_returns_original_order_even_at_capacity",
+        "test_idempotency_key_cannot_be_reused_for_different_payload",
+        "test_whetzy_agent_is_excluded",
+        "test_order_requires_explicit_paper_participation",
+        "test_invalid_numeric_values_and_precision_are_rejected",
+        "test_market_and_order_records_are_immutable",
+        "test_owner_revocation_is_checked_inside_market_transactions",
+        "test_agent_revocation_is_checked_inside_order_transaction",
+        "test_authorities_must_share_the_market_database",
+        "test_owner_inventory_is_bounded_and_reports_unverified_provenance"
+      ],
+      "mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "212d8bdf026d353752af955bdf6ce08c9b158ff5",
+      "test_blob_shas": {
+        "tests/test_token_paper_market.py": "39abdff44a7630fe434ed4607e1c44eccf475cae"
+      },
+      "critical_condition": "The paper market verifies Owner and Agent in the same active transaction and is canonical-DB-bound to both authorities. Orders are PAPER_FILLED_NOT_REAL, with exchange/wallet/live orders DISABLED and SIM_QUOTE only. Constructor now explicitly rejects owner_id != FGT."
+    },
+    {
+      "source": "src/wi/token_readiness_reviews.py",
+      "source_symbols": [
+        "TokenReadinessReviewRegistry.__init__",
+        "_owner",
+        "_agent",
+        "review",
+        "list_reviews",
+        "RuntimeHost token_readiness_reviews composition"
+      ],
+      "test_files": [
+        "tests/test_token_readiness_reviews.py"
+      ],
+      "test_methods": [
+        "test_constructor_rejects_non_fgt_owner_identity",
+        "test_qualified_agent_can_only_confirm_internal_completeness",
+        "test_unqualified_agent_is_rejected",
+        "test_conflicted_reviewer_must_recuse",
+        "test_artifact_digest_mismatch_is_rejected",
+        "test_duplicate_review_is_rejected",
+        "test_agent_revocation_is_checked_inside_review_transaction",
+        "test_owner_revocation_is_checked_inside_review_inventory_transaction",
+        "test_owner_can_read_bounded_review_inventory"
+      ],
+      "mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "31b1e7ac496727a359540c89c430481f4966a508",
+      "test_blob_shas": {
+        "tests/test_token_readiness_reviews.py": "08e3543d613b6a3e89e116b7014e98690abc44be"
+      },
+      "critical_condition": "FGT Owner authority and runtime session authorities share the canonical DB; agent review is role/department qualified and transaction-bound, Owner inventory read is transaction-bound. Review result is internal completeness only, not legal clearance; issuer/legal conclusion and launch remain blocked. Constructor now rejects non-FGT Owner identity."
+    },
+    {
+      "source": "src/wi/token_participation.py",
+      "source_symbols": [
+        "TokenParticipationRegistry.__init__",
+        "_owner",
+        "_agent",
+        "declare",
+        "list_declarations",
+        "RuntimeHost token_participation composition"
+      ],
+      "test_files": [
+        "tests/test_token_participation.py"
+      ],
+      "test_methods": [
+        "test_constructor_rejects_non_fgt_owner_identity",
+        "test_opt_in_and_opt_out_are_append_only_and_create_no_rights",
+        "test_owner_revocation_is_checked_inside_declaration_listing",
+        "test_agent_revocation_is_checked_inside_declaration_transaction",
+        "test_whetzy_domain_agent_is_excluded",
+        "test_unsupported_scope_is_rejected",
+        "test_invalid_evidence_digest_is_rejected"
+      ],
+      "mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "553fe74d6790e0081d26f58e1a045b03e454dcd0",
+      "test_blob_shas": {
+        "tests/test_token_participation.py": "4a9ee66a2968c7578dbe3662243893a0342c4495"
+      },
+      "critical_condition": "FGT and Agent authorities share the canonical DB and are verified inside their active transactions. Only voluntary RESEARCH/DOCUMENTATION/PAPER_SIMULATION declarations are accepted; Whetzy-domain agents are excluded and allocation/rights remain NONE. Constructor now rejects non-FGT Owner identity."
+    },
+    {
+      "source": "src/wi/tokenomics_scenarios.py",
+      "source_symbols": [
+        "TokenomicsScenarioEngine.__init__",
+        "_owner",
+        "create_scenario",
+        "list_scenarios",
+        "RuntimeHost tokenomics_scenarios composition"
+      ],
+      "test_files": [
+        "tests/test_tokenomics_scenarios.py"
+      ],
+      "test_methods": [
+        "test_constructor_rejects_non_fgt_owner_identity",
+        "test_decimal_scenario_is_immutable_and_not_an_entitlement",
+        "test_float_and_nonfinite_inputs_are_rejected",
+        "test_allocations_must_sum_to_one_hundred_and_include_unallocated",
+        "test_vesting_schedule_must_match_exact_allocation_categories",
+        "test_unauthorized_session_is_rejected",
+        "test_owner_revocation_is_checked_inside_scenario_write_and_read",
+        "test_scenarios_are_bounded_and_listed"
+      ],
+      "mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "2a9b833d34b0c1347acdfbdad650fb55daa49c21",
+      "test_blob_shas": {
+        "tests/test_tokenomics_scenarios.py": "62c86da87bf6006887cc878c270dcad0e05f94b6"
+      },
+      "critical_condition": "FGT Owner is canonical-DB-bound and checked inside read/write transactions. Scenario is simulation-only with no financial entitlements, issuance disabled and valuation not computed. Allocation and vesting category constraints are immutable. Constructor now rejects non-FGT Owner identity."
+    },
+    {
+      "source": "src/wi/token_contract_specs.py",
+      "source_symbols": [
+        "TokenContractSpecRegistry.__init__",
+        "_owner",
+        "record_spec",
+        "list_specs",
+        "RuntimeHost token_contract_specs composition"
+      ],
+      "test_files": [
+        "tests/test_token_contract_specs.py"
+      ],
+      "test_methods": [
+        "test_constructor_rejects_non_fgt_owner_identity",
+        "test_spec_is_immutable_and_never_compiled_or_deployed",
+        "test_spec_versions_must_increase",
+        "test_unsupported_threat_or_invariant_is_rejected",
+        "test_short_hashes_are_rejected",
+        "test_owner_revocation_is_checked_inside_spec_write_and_read",
+        "test_unauthorized_owner_is_rejected"
+      ],
+      "mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "148dd4d25d991aad37ede7e2fcfa1be1881ec9cf",
+      "test_blob_shas": {
+        "tests/test_token_contract_specs.py": "aafd8af53afe181559d24ecb6bb4482a87c08e70"
+      },
+      "critical_condition": "FGT Owner is canonical-DB-bound and transaction-verified for writes and reads. Contract specs are immutable, versioned research artifacts, not compiled or deployed; signing/deployment disabled. Constructor now rejects non-FGT Owner identity."
+    },
+    {
+      "source": "src/wi/agent_economy.py",
+      "source_symbols": [
+        "ContributionLedger.__init__",
+        "submit",
+        "review",
+        "owner_approve",
+        "get",
+        "RuntimeHost non-exposure check",
+        "MissionControl non-exposure check"
+      ],
+      "test_files": [
+        "tests/test_agent_economy.py"
+      ],
+      "test_methods": [
+        "test_legacy_contribution_ledger_is_not_wired_to_runtime_host_or_mission_control",
+        "test_self_review_is_rejected",
+        "test_two_distinct_reviews_then_independent_owner_approval",
+        "test_rejection_closes_review_and_cannot_be_overridden",
+        "test_duplicate_reviewer_is_rejected_by_unique_constraint",
+        "test_reviews_and_events_are_immutable",
+        "test_invalid_hash_is_rejected"
+      ],
+      "mapping_status": "ISOLATED_API_AND_RUNTIME_NONEXPOSURE_REVIEW",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "f7f3c92652868911f58e5cc19bc454b07ecdae15",
+      "test_blob_shas": {
+        "tests/test_agent_economy.py": "129dc1b7d41996f9df94101acaaf5d38a09777c0"
+      },
+      "critical_condition": "ContributionLedger is an independently constructible legacy evidence ledger. submit/review/owner_approve accept caller-supplied actor identity strings and do not verify Owner/Agent sessions, so it must not be used as an authenticated authority boundary. Its local reviews and events are append-only; it exposes no settlement method. At this exact PR SHA, targeted source inspection found no ContributionLedger import/construction/reference in RuntimeHost or MissionControl; the test module is the only in-repository consumer located in the scoped source review. Added a deferred structural regression that keeps it out of those primary runtime entrypoints until a separately reviewed authenticated adapter is designed. This does not prove absence of all out-of-repository callers."
+    },
+    {
+      "source": "src/wi/commercial_service.py",
+      "source_symbols": [
+        "CommercialEvidenceService.__init__",
+        "_owner",
+        "_agent",
+        "_actor",
+        "metrics",
+        "CommercialEvidenceLedger.metrics",
+        "RuntimeHost commercial_evidence composition",
+        "CommercialEvidenceService.experiment_governance delegation",
+        "ExperimentGovernanceService.evaluate"
+      ],
+      "test_files": [
+        "tests/test_commercial_service.py",
+        "tests/test_experiment_governance.py"
+      ],
+      "test_methods": [
+        "test_owner_authority_must_share_commercial_evidence_database",
+        "test_runtime_authority_must_share_commercial_evidence_database",
+        "test_owner_revocation_between_preflight_and_metrics_read_is_fenced",
+        "test_agent_revocation_between_preflight_and_metrics_read_is_fenced",
+        "test_metrics_use_the_same_active_transaction_as_actor_revalidation",
+        "test_owner_revocation_between_preflight_and_experiment_creation_is_fenced",
+        "test_owner_revocation_between_preflight_and_experiment_approval_is_fenced",
+        "test_agent_revocation_between_preflight_and_buyer_registration_is_fenced",
+        "test_agent_revocation_between_preflight_and_evidence_write_is_fenced",
+        "test_reviewer_revocation_between_preflight_and_evidence_review_is_fenced",
+        "test_agent_identity_is_derived_from_session_not_caller_input",
+        "test_agent_cannot_record_financial_evidence_or_approve_experiment",
+        "test_agent_requires_both_research_department_and_competency",
+        "test_buyer_evidence_review_is_independent_and_not_external_verification",
+        "test_evidence_author_cannot_review_own_evidence",
+        "test_exactly_one_authenticated_identity_is_required"
+      ],
+      "mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "29055596b56babf45e696d79ac58adb9973df5db",
+      "test_blob_shas": {
+        "tests/test_commercial_service.py": "dec13ed16d685fc6ecac77c261d8d615da83ab33",
+        "tests/test_experiment_governance.py": "943716271628e8b768f1567abb6cd3544642cdc6"
+      },
+      "critical_condition": "CommercialEvidenceService is constructed in RuntimeHost with the canonical CommercialEvidenceLedger, OwnerSessionAuthority and RuntimeSessionAuthority; it derives all actor IDs from verified sessions. Constructor now enforces Owner and Runtime authority database identity equals ledger.database. metrics now authorizes exactly one principal and revalidates same Owner nonce or Agent ID/runtime version inside BEGIN IMMEDIATE before reading CommercialEvidenceLedger.metrics through the same active connection. ExperimentGovernanceService.evaluate was already transaction-bound with Owner nonce verification and reads metrics on the same connection. Five new tests are deferred; all tests in both modules remain NOT_RUN. Local append-only commercial evidence is canonical for that domain and should not be blindly duplicated to EventLedger."
+    },
+    {
+      "source": "src/wi/commercial_orders.py",
+      "source_symbols": [
+        "CommercialOrderService.__init__",
+        "PaymentEventVerifier.verify",
+        "receive_payment_event",
+        "commercial_payment_events canonical payload_json",
+        "RuntimeHost commercial_orders composition",
+        "MissionControl webhook exposure check"
+      ],
+      "test_files": [
+        "tests/test_commercial_orders.py"
+      ],
+      "test_methods": [
+        "test_payment_event_payload_is_allowlisted_and_extra_secrets_are_not_persisted",
+        "test_payment_event_identifiers_are_bounded_and_canonical",
+        "test_payment_events_are_idempotent",
+        "test_payment_amount_mismatch_rejected",
+        "test_missing_verifier_fails_closed",
+        "test_settlement_requires_gross_fee_net_identity",
+        "test_settlement_and_fulfillment_are_separate",
+        "test_owner_authority_must_share_commercial_order_database"
+      ],
+      "mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "3e638dc6a6e19c549c180914d6d550dab204cad5",
+      "test_blob_shas": {
+        "tests/test_commercial_orders.py": "8df70a65386000a3dc0ac25ab2cf4652f098b932"
+      },
+      "critical_condition": "receive_payment_event requires a verified injected PaymentEventVerifier, bounds the raw body and validates bounded canonical provider/event identifiers, enumerated type, uppercase currency and int64 minor units. It persists only provider_event_ref, provider_order_ref, event_type, currency and amount_minor; arbitrary extra fields from verifier output are not retained, while only SHA-256(raw_body) is stored for idempotent replay comparison. The payment event table is immutable and local to CommercialOrderService. In the inspected primary RuntimeHost construction no payment_verifier is injected; MissionControl has no payment webhook route. Missing verifier fails closed, so no live payment ingestion was enabled. Two new tests cover allowlist privacy and canonical bounds; all tests remain NOT_RUN."
+    }
+  ],
+  "supporting_static_tests": [
+    {
+      "path": "tests/test_ledger.py",
+      "covers_symbols": [
+        "EventLedger.append_in_transaction",
+        "EventLedger.append",
+        "EventLedger.verify_chain"
+      ],
+      "explicit_gap": "No direct canonical communication-envelope append/index tests were present in this file before this session."
+    },
+    {
+      "path": "tests/test_eventledger_actor_inventory.py",
+      "role": "Static actor/caller inventory; not runtime writer coverage."
+    },
+    {
+      "path": "tests/test_sqlite_transaction_ledger_coverage.py",
+      "role": "Static audit for direct append, same-file helper delegation and nested mutation callback coordinator candidates; not proof of transaction atomicity."
+    },
+    "tests/test_sqlite_transaction_ledger_coverage.py"
+  ],
+  "findings": [
+    {
+      "id": "W01-F001",
+      "severity": "MEDIUM",
+      "statement": "AgentMailbox's EventLedger dependency remains optional at the class API boundary. The primary runtime_host composition root injects the canonical EventLedger, but every secondary or external construction site is not yet reconciled."
+    },
+    {
+      "id": "W01-F002",
+      "severity": "MEDIUM",
+      "statement": "The existing mailbox unit-test fixture constructs AgentMailbox without EventLedger, so those tests establish local mailbox lifecycle behavior but not central-ledger projection."
+    },
+    {
+      "id": "W01-F003",
+      "severity": "MEDIUM",
+      "statement": "Focused communication test modules and runtime-host wiring tests now include contract, index, send/claim/respond, read, retry, dead-letter, TTL expiry, uncertain quarantine, injected rollback and composition-root assertions; all remain unexecuted."
+    },
+    {
+      "id": "W01-F004",
+      "severity": "MEDIUM",
+      "statement": "Central-ledger projection is transactionally coupled in AgentMailbox._record_event when ledger injection is present; injected rollback cases are authored for send and claim, while equivalent injected rollback coverage for every remaining lifecycle transition is outstanding."
+    },
+    {
+      "id": "W01-F005",
+      "severity": "LOW",
+      "statement": "A bounded static scan of all 171 Python files under src/ and scripts/ found one direct production AgentMailbox constructor in runtime_host.py, which injects the canonical EventLedger; mission_control.py consumes the configured mailbox through the host. This does not cover reflection, generated code, non-Python launchers or external consumers."
+    },
+    {
+      "id": "W01-F006",
+      "severity": "MEDIUM",
+      "statement": "Source review identified separate SQLite commits followed by plain EventLedger.append calls in InstitutionalPulse, ResearchSignalService and WhetzyStewardship. Their 19 mutating methods now append with append_in_transaction on the same connection, and each constructor rejects a different canonical database. Failure-injection and database-identity tests are authored but NOT RUN; runtime behavior remains unverified."
+    },
+    {
+      "id": "W01-F007",
+      "severity": "MEDIUM",
+      "statement": "The transaction audit and actor inventory initially omitted the mailbox-specific append_communication_event_in_transaction API. Both scanners now recognize it; actor inventory records the envelope argument and its actor/domain/event metadata paths as source expressions, not authenticated identity."
+    },
+    {
+      "id": "W01-F008",
+      "severity": "LOW",
+      "statement": "Current InstitutionalGraph source uses same-connection append_in_transaction for add_node/add_edge and enforces EventLedger database identity. Existing tests cover projection+ledger rollback, database mismatch, Owner-session transaction binding, revocation and compartment-filtered façade reads. Earlier Batch24/26 statements that graph writes remain split or the graph is not constructed are stale; RuntimeHost now constructs the graph/facade and Mission Control attaches the facade after canonical binding checks, but no graph HTTP route appears in the current Mission Control module."
+    },
+    {
+      "id": "W01-F009",
+      "severity": "MEDIUM",
+      "statement": "Four active RuntimeHost/MissionControl service surfaces are represented in the domain-write-only AST inventory but maintain their own local append-only domain records: ExternalProviderRegistry (immutable provider events/reviews), TreasuryCompartmentRegistry (immutable compartment events/reviews), CommercialOrderService (immutable quote/payment/settlement/fulfillment records; order creation itself has no event row), and ReleaseReadinessService (append-only Owner approval rows). Each has transaction-bound Owner/reviewer controls and dedicated tests. None injects central EventLedger. This is a scope/traceability decision, not a confirmed defect; define whether these local domain stores are canonical or require central projection."
+    },
+    {
+      "id": "W01-F010",
+      "severity": "LOW",
+      "statement": "TaskScheduler.heartbeat, checkpoint and fail pass nested mutation callbacks to _atomic_transition, which appends the canonical EventLedger event in its transaction. The original same-function inventory classified the nested callback writes as domain-write-only. The scanner now reports DOMAIN_WRITE_WITH_TRANSACTIONAL_COORDINATOR_CANDIDATE and deferred regression tests protect this mapping. This does not prove runtime connection identity or rollback."
+    },
+    {
+      "id": "W01-F011",
+      "severity": "MEDIUM",
+      "statement": "CommercialSettlementReconciliation maintains immutable local statement-line, independent-review, Owner-match, accounting-draft and accounting-linkage records. It verifies canonical database identity for accounting, Owner sessions and runtime sessions; privileged writes are transaction-bound; the two privileged read methods now revalidate sessions inside BEGIN IMMEDIATE transactions. It is composed in RuntimeHost but no MissionControl HTTP route reference was found in the inspected source. Statement bytes and bank authenticity are not independently verified, and local-to-central EventLedger projection remains an explicit audit-contract decision rather than a confirmed defect."
+    },
+    {
+      "id": "W01-F012",
+      "severity": "MEDIUM",
+      "statement": "TaxObligationRegistry maintains append-only tax_obligation_events and immutable review rows, with source terms guarded by triggers and Owner/reviewer authorization inside each mutation transaction. Its state remains UNASSESSED/APPROVED_FOR_TRACKING_ONLY with filing/payment disabled. RuntimeHost and MissionControl expose Owner list/create/approve and Agent review routes. A targeted MissionControl HTTP regression now covers Owner create, qualified Agent review, Owner tracking approval and role/department denials; the tax domain test module adds idempotency, jurisdiction, revocation and database-binding coverage. All are authored or existing artifacts and remain NOT_RUN. No statutory tax determination or filing is established."
+    },
+    {
+      "id": "W01-F013",
+      "severity": "LOW",
+      "statement": "The MissionControl tax-obligation HTTP surface now has a focused integrated POST lifecycle test covering create, independent review, tracking-only Owner approval, filing/payment-disabled outputs and authorization denials. This is one targeted method in a 135-method test module, not a full semantic review of that module, and it has not been executed."
+    },
+    {
+      "id": "W01-F014",
+      "severity": "LOW",
+      "statement": "A matching idempotency retry in TaxObligationRegistry.create_draft previously returned DRAFT_UNASSESSED regardless of the stored lifecycle state, so a retry after independent review/FGT tracking approval could misreport the record. The lookup now selects and returns the persisted status and tax_treatment and returns filing/payment disabled markers consistently. Deferred domain and MissionControl HTTP cases cover retry after approval. This correction has not been behaviourally executed."
+    },
+    {
+      "id": "W01-F015",
+      "severity": "LOW",
+      "statement": "AccountingDocumentRegistry is a canonical, transaction-bound evidence register with local immutable document events, reviewer decisions and payment-evidence records. It deliberately keeps tax/accounting treatment UNASSESSED, journals unposted, bank verification false, cash movement disabled and invoice issuance/sending false. FGT bookkeeping approval is not financial posting. The absence of a central EventLedger append is a central-audit-scope decision, not a confirmed defect."
+    },
+    {
+      "id": "W01-F016",
+      "severity": "LOW",
+      "statement": "AccountingPeriodCloseService creates an immutable period snapshot, requires qualified independent review plus final FGT approval, checks critical exceptions, and revalidates the snapshot fingerprint inside the lock transaction; a mismatch rolls back the period lock. The package is not statutory certification or proof of bank authenticity, tax/VAT, or cash. Local immutable package/review/events are canonical pending the shared central audit coverage decision."
+    },
+    {
+      "id": "W01-F017",
+      "severity": "MEDIUM",
+      "statement": "SubscriptionOperations previously persisted the entire provider-verifier-returned event dictionary in subscription_events.payload_json, although the state machine consumes only five canonical fields. Extra provider PII, credentials or opaque metadata could therefore be retained. The source now validates bounded identifiers/currency/amount and persists only provider_event_ref, provider_subscription_ref, event_type, currency and amount_minor plus a SHA-256 of raw_body. Two deferred tests cover payload minimization and field bounds. RuntimeHost attaches the service without a SubscriptionEventVerifier and MissionControl has no subscription endpoint, so event ingestion remains fail-closed and provider cancellation remains NOT_SENT."
+    },
+    {
+      "id": "W01-F018",
+      "severity": "MEDIUM",
+      "statement": "AgentEconomyPolicyRegistry is constructed in RuntimeHost and feeds AgentRewardSimulator. Its mutation paths already preflighted and revalidated Owner session nonce inside BEGIN IMMEDIATE, but get_policy/list_policies authorized on a separate connection before opening their read connection, and the constructor did not enforce OwnerSessionAuthority database/FGT identity binding. The source now canonicalizes and checks the same database plus FGT identity and fences both privileged reads inside BEGIN IMMEDIATE with nonce equality. One constructor-binding case and two focused read-boundary cases were authored (alongside an active-transaction assertion); all remain NOT_RUN, so runtime revocation behavior is not yet demonstrated. This remains a simulation-only recognition policy registry, not a financial/reward payment system."
+    },
+    {
+      "id": "W01-F019",
+      "severity": "MEDIUM",
+      "statement": "AgentContributionProjection is an active RuntimeHost/FGT MissionControl contribution-read path and a dependency of AgentRewardSimulator. Its snapshot previously verified the Owner session outside the data-read connection and queried EventLedger using separate connections per agent; the constructor also did not require a matching canonical FGT Owner authority database. It now enforces same-database/FGT identity, revalidates the same session nonce inside BEGIN IMMEDIATE on the EventLedger database, and reads all selected agent events via list_events_in_transaction in that same transaction. Three deferred regression cases cover database mismatch, transaction-bound revalidation and revocation between preflight/read. They are NOT_RUN; static source does not prove runtime behavior."
+    },
+    {
+      "id": "W01-F020",
+      "severity": "MEDIUM",
+      "statement": "ContributionIntegrityAnalyzer is a RuntimeHost service surfaced on a FGT-only MissionControl route. Before this tranche, analyze verified Owner on a separate connection and then read event history through separate EventLedger connections; its constructor also lacked a same-database FGT Owner binding. It now verifies canonical database identity and revalidates the same Owner session nonce inside BEGIN IMMEDIATE while reading all selected agents through list_events_in_transaction on that connection. Three unit regression cases and one HTTP negative-path method were authored. All remain NOT_RUN; static review does not prove runtime behavior."
+    },
+    {
+      "id": "W01-F021",
+      "severity": "LOW",
+      "statement": "TokenReadinessRegistry is already canonical-DB-bound and verifies FGT Owner within each active read/write transaction; RuntimeHost also rejects a non-FGT configured owner. The service constructor itself previously accepted an alternate owner_id, which could weaken its documented FGT-only contract when instantiated outside RuntimeHost. It now rejects owner_id != FGT; one deferred constructor regression was added. Existing twelve other test methods remain NOT_RUN."
+    },
+    {
+      "id": "W01-F022",
+      "severity": "LOW",
+      "statement": "TokenDisclosureRegistry already uses canonical database identity and transaction-bound FGT Owner checks, with internal-reference-only approvals and publication disabled. Its constructor previously accepted an alternate owner_id even though the service is documented as FGT-only. It now rejects owner_id != FGT; one deferred constructor regression was added. All test methods remain NOT_RUN."
+    },
+    {
+      "id": "W01-F023",
+      "severity": "LOW",
+      "statement": "TokenPaperMarketEngine already binds Owner and RuntimeSessionAuthority to its canonical database and verifies the relevant identity inside active transactions; exchange, wallet and live orders remain disabled. Its constructor previously accepted an alternate owner_id despite the FGT-only design. It now rejects owner_id != FGT; one deferred constructor regression was added. All test methods remain NOT_RUN."
+    },
+    {
+      "id": "W01-F024",
+      "severity": "LOW",
+      "statement": "src/wi/token_readiness_reviews.py already had canonical database binding and transaction-bound Owner/Agent verification, but its independently constructible FGT-only service constructor did not reject owner_id values other than FGT. The constructor now enforces owner_id == FGT. One deferred constructor regression was added; all module tests remain NOT_RUN. The primary RuntimeHost also validates canonical FGT identity, so this is defense-in-depth rather than evidence of a current RuntimeHost identity bypass."
+    },
+    {
+      "id": "W01-F025",
+      "severity": "LOW",
+      "statement": "src/wi/token_participation.py already had canonical database binding and transaction-bound Owner/Agent verification, but its independently constructible FGT-only service constructor did not reject owner_id values other than FGT. The constructor now enforces owner_id == FGT. One deferred constructor regression was added; all module tests remain NOT_RUN. The primary RuntimeHost also validates canonical FGT identity, so this is defense-in-depth rather than evidence of a current RuntimeHost identity bypass."
+    },
+    {
+      "id": "W01-F026",
+      "severity": "LOW",
+      "statement": "src/wi/tokenomics_scenarios.py already had canonical database binding and transaction-bound Owner/Agent verification, but its independently constructible FGT-only service constructor did not reject owner_id values other than FGT. The constructor now enforces owner_id == FGT. One deferred constructor regression was added; all module tests remain NOT_RUN. The primary RuntimeHost also validates canonical FGT identity, so this is defense-in-depth rather than evidence of a current RuntimeHost identity bypass."
+    },
+    {
+      "id": "W01-F027",
+      "severity": "LOW",
+      "statement": "src/wi/token_contract_specs.py already had canonical database binding and transaction-bound Owner/Agent verification, but its independently constructible FGT-only service constructor did not reject owner_id values other than FGT. The constructor now enforces owner_id == FGT. One deferred constructor regression was added; all module tests remain NOT_RUN. The primary RuntimeHost also validates canonical FGT identity, so this is defense-in-depth rather than evidence of a current RuntimeHost identity bypass."
+    },
+    {
+      "id": "W01-F028",
+      "severity": "LOW",
+      "statement": "The standalone legacy ContributionLedger accepts contributor_id/reviewer_id/owner_id text and uses those values as audit actors without session verification. It has no settlement API and was not found in the inspected primary RuntimeHost or MissionControl call graph; tests/test_agent_economy.py is the only in-repository consumer found in the targeted review. The API is therefore isolated, not a demonstrated runtime bypass. A deferred AST/source contract guards against accidental wiring into the primary runtime entrypoints. Any future integration requires canonical authenticated principal binding and independently verified reviewer/FGT Owner authority before trusting actor labels."
+    },
+    {
+      "id": "W01-F029",
+      "severity": "MEDIUM",
+      "statement": "CommercialEvidenceService.metrics previously verified Owner/Agent before calling CommercialEvidenceLedger.metrics on a separate connection, leaving a revocation window and no shared read snapshot. The ledger metrics method already supports caller-owned active transactions. CommercialEvidenceService now requires both authority databases to match the canonical ledger database, opens BEGIN IMMEDIATE, revalidates the same Owner nonce or Agent ID/runtime version on that connection and reads metrics with _connection=db. Five regression cases were authored for authority DB mismatch, revocation of both principal types between preflight/read, and active-transaction use. They remain NOT_RUN. ExperimentGovernanceService.evaluate already uses a protected transaction and same-connection ledger metrics, so it was preserved."
+    },
+    {
+      "id": "W01-F030",
+      "severity": "MEDIUM",
+      "statement": "CommercialOrderService.receive_payment_event persisted the full verified-provider dictionary even though the state machine requires only five canonical fields. That could retain unnecessary customer PII, provider credentials or opaque metadata returned by an adapter. It now validates bounded canonical provider/event identifiers, supported event type, three-letter uppercase currency and non-boolean int64 amount; it builds a strict five-field allowlist and persists only that canonical event plus a hash of the raw body. Two deferred tests cover omitted secrets and canonical bounds; all tests remain NOT_RUN. RuntimeHost does not inject a PaymentEventVerifier and MissionControl has no webhook route in the inspected source, so no live payment ingestion is currently configured in this service composition."
+    },
+    {
+      "id": "W01-F031",
+      "severity": "LOW",
+      "statement": "TreasuryCompartmentRegistry.list_compartments accepts an optional caller-owned active SQLite transaction and is called by CashFlowForecastService.forecast in that mode. It assumed the external connection had sqlite3.Row configured even though the helper contract did not require that, so a plain sqlite3 connection with tuple rows would fail on named-column access. It now maps cursor.description plus tuple results to dictionaries without mutating the caller row_factory. In addition, approving a new compartment version previously marked the former approved version SUPERSEDED without an explicit immutable local event; it now appends TREASURY_COMPARTMENT_SUPERSEDED in the same transaction. Tests cover both, but remain NOT_RUN."
+    }
+  ],
+  "limits": [
+    "This is a focused six-component slice, not a complete map of all 150 src/wi Python modules.",
+    "The primary runtime_host composition root was inspected; repository-wide secondary/external construction sites have not been exhaustively reconciled.",
+    "Test names and source assertions were inspected statically; no behavioural test was executed.",
+    "No dynamic call graph, import-time activation, runtime reachability or provider operation was measured.",
+    "No requirement is marked VERIFIED by this mapping.",
+    "The five new integration cases added in AXIOM-110 are authored only; no test collection or execution was performed.",
+    "A bounded text scan covered all 171 Python files under src/ and scripts/ and all 191 Python test files; it is not a semantic review and cannot prove absence of dynamic, generated, non-Python or external consumers.",
+    "AXIOM-111 fixes three identified domain-service split-transaction patterns, not every writer candidate across WI. The repository-wide writer inventory still requires manual classification, especially cross-function helpers and direct append-only events.",
+    "The transaction audit now surfaces same-file direct calls to functions containing transactional ledger appends as DOMAIN_WRITE_WITH_TRANSACTIONAL_HELPER_CANDIDATE. This is a call-name candidate only; it does not prove that the helper receives the same connection or that authorization is transaction-bound.",
+    "InstitutionalGraph raw primitive methods still accept caller-supplied actor_id and allow unscoped internal neighbors when no Owner authority is supplied. The trusted Owner façade is the intended boundary; route/tool exposure and full call-site inventory remain open. No test execution is claimed.",
+    "Active local event-store services are not central EventLedger writers by design in current source. Their append-only tables and transaction-bound authorization must be evaluated against the EventLedger coverage policy; do not infer missing audit solely from DOMAIN_WRITE_WITHOUT_SAME_FUNCTION_LEDGER_CALL.",
+    "AXIOM-116 performs focused source/caller/test review of CommercialSettlementReconciliation and TaxObligationRegistry only; it is not a full financial-domain or route acceptance audit.",
+    "The absence of a MissionControl commercial_reconciliation route reference is based on the inspected PR-head mission_control.py; it does not exclude other launchers or future adapters.",
+    "Tax-obligation domain tests were inspected but remain NOT_RUN; only the Owner GET route currently has a dedicated MissionControl HTTP regression test in the inspected test file.",
+    "MissionControl test mapping for tax obligations is targeted to two methods only; the 135-method test module has not received full semantic review.",
+    "AXIOM-117 performs targeted source/test/route review of AccountingDocumentRegistry, AccountingPeriodCloseService and SubscriptionOperations only; none of these service suites or HTTP paths was executed.",
+    "The absence of subscription MissionControl routes and of a RuntimeHost SubscriptionEventVerifier is specific to the inspected PR-head files; it is not proof that no out-of-repository deployment adapter could exist.",
+    "Subscription provider payload minimization is source-authored and statically compiled by CI, but must be behaviorally verified during the authorized final suite.",
+    "AXIOM-118 reviewed AgentEconomyPolicyRegistry only; the separate ContributionLedger accepts caller-supplied actor identifier strings and is not constructed in the inspected primary RuntimeHost path. Its actual exposure/consumers and trust boundary must be established before changing it.",
+    "AXIOM-119 verifies source-level RuntimeHost and MissionControl references for AgentContributionProjection; it does not dynamically start the host, execute its route, or prove that no alternate external caller exists.",
+    "AXIOM-120 reviews ContributionIntegrityAnalyzer and its direct MissionControl route only; it does not dynamically demonstrate the integrity signals or prove that those signals are not consumed by an unreviewed external workflow.",
+    "AXIOM-121 constructor identity checks are defense in depth; the primary RuntimeHost already validates WI_OWNER_ID == FGT. No live token, market, wallet, exchange or issuer capability is enabled by these changes.",
+    "AXIOM-122 constructor FGT checks harden four additional independently constructible token services; they do not enable issuer/legal clearance, allocation entitlements, token issuance, signing, live trading or publication.",
+    "AXIOM-123's source non-exposure review is limited to the exact PR RuntimeHost and MissionControl modules and repository source paths inspected; external packages, launchers, plugins or out-of-repository consumers are not ruled out.",
+    "AXIOM-124 reviews CommercialEvidenceService metrics and CommercialOrderService payment-event ingress. The local commercial evidence/order/payment-event SQLite stores are canonical domain evidence; do not infer missing central EventLedger coverage from those domain writes. Exact production provider integration remains absent/fail-closed in the inspected RuntimeHost and must be separately authorized and reviewed.",
+    "AXIOM-125 reviews TreasuryCompartmentRegistry's caller-owned row contract and its local supersession event history; it does not certify actual cash, bank balances, custody, transfer authorization or statutory treasury operation."
+  ]
+}

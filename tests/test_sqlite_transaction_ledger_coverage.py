@@ -64,5 +64,151 @@ class SQLiteTransactionLedgerCoverageTests(unittest.TestCase):
             self.assertEqual(record["writes"][0]["operation"], "UPDATE")
 
 
+    def test_pulse_signals_and_stewardship_mutations_are_same_transaction_candidates(self):
+        root = Path(__file__).resolve().parents[1]
+        report = MODULE.scan(root)
+        records = {
+            (item["path"], item["function"]): item
+            for item in report["records"]
+        }
+        expected = {
+            "src/wi/pulse.py": {"create_survey", "respond", "close_survey"},
+            "src/wi/signals.py": {
+                "create", "submit_for_review", "register_reviewer", "review",
+                "register_chamber_member", "vote_chamber", "present_to_owner",
+            },
+            "src/wi/whetzy_stewardship.py": {
+                "create", "transition", "attach_design", "attach_sandbox_evidence",
+                "record_independent_review", "owner_decide", "attach_implementation",
+                "record_release_review", "approve_release",
+            },
+        }
+        for path, methods in expected.items():
+            for method in methods:
+                with self.subTest(path=path, method=method):
+                    record = records[(path, method)]
+                    self.assertEqual(
+                        record["classification"],
+                        "TRANSACTIONAL_LEDGER_CANDIDATE",
+                    )
+                    self.assertTrue(any(
+                        call["kind"] == "APPEND_IN_TRANSACTION"
+                        for call in record["ledger_calls"]
+                    ))
+
+
+    def test_static_audit_recognizes_mailbox_communication_append_as_transactional(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source_dir = root / "src" / "wi"
+            source_dir.mkdir(parents=True)
+            (source_dir / "sample.py").write_text(
+                "def project_message(db, ledger, envelope):\n"
+                "    db.execute('INSERT INTO agent_messages(id) VALUES (?)', ('m1',))\n"
+                "    ledger.append_communication_event_in_transaction(db, envelope)\n",
+                encoding="utf-8",
+            )
+            report = MODULE.scan(root)
+            record = next(item for item in report["records"] if item["function"] == "project_message")
+            self.assertEqual(record["classification"], "TRANSACTIONAL_LEDGER_CANDIDATE")
+            self.assertEqual(record["ledger_calls"][0]["kind"], "APPEND_IN_TRANSACTION")
+
+
+    def test_static_audit_surfaces_same_file_transactional_helper_delegation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source_dir = root / "src" / "wi"
+            source_dir.mkdir(parents=True)
+            (source_dir / "sample.py").write_text(
+                "class Service:\n"
+                "    def record(self, db):\n"
+                "        self.ledger.append_in_transaction(db, actor_id='a')\n"
+                "    def update(self, db):\n"
+                "        db.execute('UPDATE projections SET state=? WHERE id=?', ('READY','p1'))\n"
+                "        self.record(db)\n",
+                encoding="utf-8",
+            )
+            report = MODULE.scan(root)
+            record = next(item for item in report["records"] if item["function"] == "update")
+            self.assertEqual(
+                record["classification"],
+                "DOMAIN_WRITE_WITH_TRANSACTIONAL_HELPER_CANDIDATE",
+            )
+            self.assertEqual(
+                record["transactional_helper_calls"][0]["target"],
+                "record",
+            )
+
+
+    def test_static_audit_recognizes_nested_mutation_callback_passed_to_transactional_coordinator(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source_dir = root / "src" / "wi"
+            source_dir.mkdir(parents=True)
+            (source_dir / "sample.py").write_text(
+                "class Service:\\n"
+                "    def _atomic_transition(self, *, mutate):\\n"
+                "        with closing(sqlite3.connect(self.database)) as db, db:\\n"
+                "            db.execute('BEGIN IMMEDIATE')\\n"
+                "            mutate(db)\\n"
+                "            self.ledger.append_in_transaction(db, actor_id='a')\\n"
+                "    def transition(self):\\n"
+                "        def mutate(db):\\n"
+                "            db.execute('UPDATE task_queue SET status=? WHERE task_id=?', ('DONE','t1'))\\n"
+                "        self._atomic_transition(mutate=mutate)\\n",
+                encoding="utf-8",
+            )
+            report = MODULE.scan(root)
+            record = next(item for item in report["records"] if item["function"] == "mutate")
+            self.assertEqual(
+                record["classification"],
+                "DOMAIN_WRITE_WITH_TRANSACTIONAL_COORDINATOR_CANDIDATE",
+            )
+            self.assertEqual(
+                record["transactional_coordinator_calls"][0]["target"],
+                "_atomic_transition",
+            )
+
+    def test_scheduler_mutation_callbacks_are_linked_to_atomic_transition(self):
+        root = Path(__file__).resolve().parents[1]
+        report = MODULE.scan(root)
+        record = next(
+            item for item in report["records"]
+            if item["path"] == "src/wi/scheduler.py" and item["function"] == "mutate"
+        )
+        self.assertEqual(
+            record["classification"],
+            "DOMAIN_WRITE_WITH_TRANSACTIONAL_COORDINATOR_CANDIDATE",
+        )
+        self.assertTrue(record["writes"])
+        self.assertTrue(all(
+            call["target"] == "_atomic_transition"
+            for call in record["transactional_coordinator_calls"]
+        ))
+
+
+    def test_static_audit_does_not_promote_callback_to_nontransactional_helper(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source_dir = root / "src" / "wi"
+            source_dir.mkdir(parents=True)
+            (source_dir / "sample.py").write_text(
+                "class Service:\\n"
+                "    def dispatch(self, mutate):\\n"
+                "        mutate()\\n"
+                "    def transition(self):\\n"
+                "        def mutate(db):\\n"
+                "            db.execute('UPDATE task_queue SET status=? WHERE task_id=?', ('DONE','t1'))\\n"
+                "        self.dispatch(mutate=mutate)\\n",
+                encoding="utf-8",
+            )
+            report = MODULE.scan(root)
+            record = next(item for item in report["records"] if item["function"] == "mutate")
+            self.assertEqual(
+                record["classification"],
+                "DOMAIN_WRITE_WITHOUT_SAME_FUNCTION_LEDGER_CALL",
+            )
+
+
 if __name__ == "__main__":
     unittest.main()

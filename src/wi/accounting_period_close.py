@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 from .accounting import DoubleEntryBook
 from .accounting_controls import AccountingControlService
+from contextlib import closing
 
 
 class PeriodCloseError(ValueError): pass
@@ -28,10 +29,18 @@ class AccountingPeriodCloseService:
                  accounting:DoubleEntryBook,accounting_controls:AccountingControlService,owner_id="FGT"):
         if owner_sessions is None or runtime_sessions is None or accounting is None or accounting_controls is None or owner_id!="FGT":
             raise ValueError("FGT Owner, runtime and accounting services required")
-        self.database=str(database);self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions
+        canonical_database=str(Path(database).resolve())
+        for label,authority in (("OwnerSessionAuthority",owner_sessions),
+                                ("RuntimeSessionAuthority",runtime_sessions),
+                                ("DoubleEntryBook",accounting),
+                                ("AccountingControlService",accounting_controls)):
+            authority_database=getattr(authority,"database",None)
+            if authority_database is None or Path(authority_database).resolve()!=Path(canonical_database).resolve():
+                raise ValueError(f"AccountingPeriodCloseService and {label} must share one canonical SQLite database")
+        self.database=canonical_database;self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions
         self.accounting=accounting;self.controls=accounting_controls;self.owner_id=owner_id
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.executescript("""BEGIN IMMEDIATE;
             CREATE TABLE IF NOT EXISTS accounting_period_close_packages(
               package_id TEXT PRIMARY KEY,period TEXT NOT NULL,version INTEGER NOT NULL,
@@ -59,27 +68,40 @@ class AccountingPeriodCloseService:
             CREATE TRIGGER IF NOT EXISTS period_close_events_no_delete
               BEFORE DELETE ON accounting_period_close_events BEGIN SELECT RAISE(ABORT,'period close events immutable'); END;
             """)
-    def _owner(self,token):
-        ident=self.owner_sessions.verify(token)
+    def _owner(self,token,*,_connection:sqlite3.Connection):
+        if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
+            raise PermissionError("Period-close Owner authorization requires the consuming transaction")
+        ident=self.owner_sessions.verify(token,_connection=_connection)
         if getattr(ident,"owner_id",None)!=self.owner_id: raise PermissionError("FGT Owner authorization required")
-    def _snapshot(self,period):
-        verification=self.accounting.verify()
-        with sqlite3.connect(self.database) as db:
-            db.row_factory=sqlite3.Row
-            journal_rows=db.execute("SELECT currency,status,COUNT(*) AS count FROM journal_entries WHERE substr(effective_date,1,7)=? GROUP BY currency,status ORDER BY currency,status",(period,)).fetchall()
-            period_totals=db.execute("""SELECT e.currency,l.side,SUM(l.amount_minor) AS amount_minor
-                FROM journal_entries e JOIN journal_lines l ON l.entry_id=e.entry_id
-                WHERE substr(e.effective_date,1,7)=? AND e.status='POSTED'
-                GROUP BY e.currency,l.side ORDER BY e.currency,l.side""",(period,)).fetchall()
-            docs=db.execute("SELECT status,COUNT(*) AS count,COALESCE(SUM(source_stated_gross_minor),0) AS gross_minor FROM accounting_documents WHERE substr(document_date,1,7)=? GROUP BY status",(period,)).fetchall() if self._exists(db,"accounting_documents") else []
-            payment_count=db.execute("SELECT COUNT(*) FROM accounting_document_payment_evidence WHERE substr(payment_date,1,7)=?",(period,)).fetchone()[0] if self._exists(db,"accounting_document_payment_evidence") else 0
-            settlements=db.execute("SELECT currency,COUNT(*) AS count,SUM(gross_minor) AS gross_minor,SUM(fee_minor) AS fee_minor,SUM(net_minor) AS net_minor FROM commercial_settlements WHERE substr(reconciled_at,1,7)=? GROUP BY currency",(period,)).fetchall() if self._exists(db,"commercial_settlements") else []
-            bank_lines=db.execute("SELECT COUNT(*) FROM commercial_bank_statement_lines WHERE substr(booked_at,1,7)=?",(period,)).fetchone()[0] if self._exists(db,"commercial_bank_statement_lines") else 0
-            bank_reviews=db.execute("SELECT COUNT(*) FROM commercial_bank_statement_reviews WHERE substr(reviewed_at,1,7)=?",(period,)).fetchone()[0] if self._exists(db,"commercial_bank_statement_reviews") else 0
-            pending_openings=db.execute("SELECT COUNT(*) FROM accounting_opening_balances WHERE substr(effective_date,1,7)=? AND status IN ('DRAFT','REVIEWED_NOT_FGT_APPROVED')",(period,)).fetchone()[0] if self._exists(db,"accounting_opening_balances") else 0
-            obligations=db.execute("SELECT status,COUNT(*) AS count FROM tax_obligations WHERE substr(due_date,1,7)=? GROUP BY status",(period,)).fetchall() if self._exists(db,"tax_obligations") else []
-            drafts=db.execute("SELECT COUNT(*) FROM journal_entries WHERE substr(effective_date,1,7)=? AND status='DRAFT'",(period,)).fetchone()[0]
-            unreviewed_docs=db.execute("SELECT COUNT(*) FROM accounting_documents WHERE substr(document_date,1,7)=? AND status='RECORDED_UNCLASSIFIED'",(period,)).fetchone()[0] if self._exists(db,"accounting_documents") else 0
+    def _reviewer(self,token,*,_connection:sqlite3.Connection):
+        if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
+            raise PermissionError("Period-close reviewer authorization requires the consuming transaction")
+        try: _,principal=self.runtime_sessions.verify(token,_connection=_connection)
+        except Exception as exc: raise PermissionError("Verified independent accounting reviewer required") from exc
+        reviewer=getattr(principal,"agent_id",None);departments=set(getattr(principal,"departments",()) or ())
+        if not isinstance(reviewer,str) or not reviewer or not departments.intersection(self.REVIEW_DEPARTMENTS):
+            raise PermissionError("Qualified accounting/finance/audit reviewer required")
+        return reviewer
+    def _snapshot(self,period,*,_connection:sqlite3.Connection):
+        if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
+            raise PeriodCloseError("Period-close snapshot requires an active caller transaction")
+        verification=self.accounting.verify(_connection=_connection)
+        db=_connection
+        db.row_factory=sqlite3.Row
+        journal_rows=db.execute("SELECT currency,status,COUNT(*) AS count FROM journal_entries WHERE substr(effective_date,1,7)=? GROUP BY currency,status ORDER BY currency,status",(period,)).fetchall()
+        period_totals=db.execute("""SELECT e.currency,l.side,SUM(l.amount_minor) AS amount_minor
+            FROM journal_entries e JOIN journal_lines l ON l.entry_id=e.entry_id
+            WHERE substr(e.effective_date,1,7)=? AND e.status='POSTED'
+            GROUP BY e.currency,l.side ORDER BY e.currency,l.side""",(period,)).fetchall()
+        docs=db.execute("SELECT status,COUNT(*) AS count,COALESCE(SUM(source_stated_gross_minor),0) AS gross_minor FROM accounting_documents WHERE substr(document_date,1,7)=? GROUP BY status",(period,)).fetchall() if self._exists(db,"accounting_documents") else []
+        payment_count=db.execute("SELECT COUNT(*) FROM accounting_document_payment_evidence WHERE substr(payment_date,1,7)=?",(period,)).fetchone()[0] if self._exists(db,"accounting_document_payment_evidence") else 0
+        settlements=db.execute("SELECT currency,COUNT(*) AS count,SUM(gross_minor) AS gross_minor,SUM(fee_minor) AS fee_minor,SUM(net_minor) AS net_minor FROM commercial_settlements WHERE substr(reconciled_at,1,7)=? GROUP BY currency",(period,)).fetchall() if self._exists(db,"commercial_settlements") else []
+        bank_lines=db.execute("SELECT COUNT(*) FROM commercial_bank_statement_lines WHERE substr(booked_at,1,7)=?",(period,)).fetchone()[0] if self._exists(db,"commercial_bank_statement_lines") else 0
+        bank_reviews=db.execute("SELECT COUNT(*) FROM commercial_bank_statement_reviews WHERE substr(reviewed_at,1,7)=?",(period,)).fetchone()[0] if self._exists(db,"commercial_bank_statement_reviews") else 0
+        pending_openings=db.execute("SELECT COUNT(*) FROM accounting_opening_balances WHERE substr(effective_date,1,7)=? AND status IN ('DRAFT','REVIEWED_NOT_FGT_APPROVED')",(period,)).fetchone()[0] if self._exists(db,"accounting_opening_balances") else 0
+        obligations=db.execute("SELECT status,COUNT(*) AS count FROM tax_obligations WHERE substr(due_date,1,7)=? GROUP BY status",(period,)).fetchall() if self._exists(db,"tax_obligations") else []
+        drafts=db.execute("SELECT COUNT(*) FROM journal_entries WHERE substr(effective_date,1,7)=? AND status='DRAFT'",(period,)).fetchone()[0]
+        unreviewed_docs=db.execute("SELECT COUNT(*) FROM accounting_documents WHERE substr(document_date,1,7)=? AND status='RECORDED_UNCLASSIFIED'",(period,)).fetchone()[0] if self._exists(db,"accounting_documents") else 0
         critical=[]
         warnings=[]
         if not verification["ok"]: critical.append("ACCOUNTING_LEDGER_INTEGRITY_FAILURE")
@@ -108,11 +130,15 @@ class AccountingPeriodCloseService:
         raw=json.dumps(payload,sort_keys=True,separators=(",",":"))
         return hashlib.sha256(raw.encode()).hexdigest()
     def prepare_close(self,*,owner_session,period,source_evidence_ref):
-        self._owner(owner_session);p=_period(period);evidence=_ref(source_evidence_ref,"Period close source evidence")
-        snapshot=self._snapshot(p);raw=json.dumps(snapshot,sort_keys=True,separators=(",",":"))
-        digest=self._fingerprint(snapshot);now=_now();pid="close-"+uuid.uuid4().hex
-        with sqlite3.connect(self.database) as db:
+        p=_period(period);evidence=_ref(source_evidence_ref,"Period close source evidence")
+        now=_now();pid="close-"+uuid.uuid4().hex
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.row_factory=sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
+            self._owner(owner_session,_connection=db)
+            snapshot=self._snapshot(p,_connection=db)
+            raw=json.dumps(snapshot,sort_keys=True,separators=(",",":"))
+            digest=self._fingerprint(snapshot)
             lock=db.execute("SELECT status FROM accounting_period_locks WHERE period=?",(p,)).fetchone()
             if lock and lock[0]=="CLOSED": raise PeriodCloseError("Accounting period is already closed")
             version=db.execute("SELECT COALESCE(MAX(version),0)+1 FROM accounting_period_close_packages WHERE period=?",(p,)).fetchone()[0]
@@ -126,18 +152,14 @@ class AccountingPeriodCloseService:
             "snapshot_sha256":digest,"critical_exceptions":snapshot["exceptions"]["critical"],
             "warnings":snapshot["exceptions"]["warnings"],"close_authorized":False}
     def review(self,*,agent_token,package_id,decision,rationale,evidence_ref,conflict_of_interest,conflict_declaration_ref):
-        try: _,principal=self.runtime_sessions.verify(agent_token)
-        except Exception as exc: raise PermissionError("Verified independent accounting reviewer required") from exc
-        reviewer=getattr(principal,"agent_id",None);departments=set(getattr(principal,"departments",()) or ())
-        if not isinstance(reviewer,str) or not reviewer or not departments.intersection(self.REVIEW_DEPARTMENTS):
-            raise PermissionError("Qualified accounting/finance/audit reviewer required")
         if decision not in {"APPROVE_CLOSE_PACKAGE","REJECT"} or not isinstance(conflict_of_interest,bool):
             raise PeriodCloseError("Invalid close review decision")
         if conflict_of_interest and decision=="APPROVE_CLOSE_PACKAGE": raise PeriodCloseError("Conflicted reviewer cannot approve close package")
         rationale=_ref(rationale,"Review rationale",1000);evidence=_ref(evidence_ref,"Review evidence")
         conflict_ref=_ref(conflict_declaration_ref,"Conflict declaration");now=_now()
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            reviewer=self._reviewer(agent_token,_connection=db)
             row=db.execute("SELECT snapshot_json,status FROM accounting_period_close_packages WHERE package_id=?",(package_id,)).fetchone()
             if not row or row[1]!="DRAFT": raise PeriodCloseError("Only draft close packages may be reviewed")
             snapshot=json.loads(row[0])
@@ -154,41 +176,45 @@ class AccountingPeriodCloseService:
                   "warnings_acknowledged":len(snapshot["exceptions"]["warnings"])},sort_keys=True),now))
         return {"package_id":package_id,"status":status,"warnings":len(snapshot["exceptions"]["warnings"])}
     def approve_close(self,*,owner_session,package_id,approval_evidence_ref):
-        self._owner(owner_session);evidence=_ref(approval_evidence_ref,"FGT period close approval evidence")
-        with sqlite3.connect(self.database) as db:
-            row=db.execute("SELECT period,snapshot_json,status,reviewed_by FROM accounting_period_close_packages WHERE package_id=?",(package_id,)).fetchone()
-        if not row or row[2]!="REVIEWED_NOT_FGT_APPROVED" or not row[3]:
-            raise PeriodCloseError("Independent positive close review required")
-        snapshot=json.loads(row[1])
-        if snapshot["exceptions"]["critical"]: raise PeriodCloseError("Critical close exceptions block period close")
-        # Lock first to prevent journal creation/posting during the final snapshot recheck.
-        self.controls.set_period_lock(owner_session=owner_session,period=row[0],closed=True,evidence_ref=evidence)
-        fresh=self._snapshot(row[0])
-        if fresh["exceptions"]["critical"] or self._fingerprint(fresh)!=self._fingerprint(snapshot):
-            self.controls.set_period_lock(owner_session=owner_session,period=row[0],closed=False,
-                evidence_ref="system:period-close-revalidation-rollback")
-            raise PeriodCloseError("Ledger changed after the immutable close snapshot; prepare a new close package")
+        evidence=_ref(approval_evidence_ref,"FGT period close approval evidence")
         now=_now()
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
+            db.row_factory=sqlite3.Row
+            db.execute("PRAGMA busy_timeout=10000")
             db.execute("BEGIN IMMEDIATE")
+            self._owner(owner_session,_connection=db)
+            row=db.execute("SELECT period,snapshot_json,status,reviewed_by FROM accounting_period_close_packages WHERE package_id=?",
+                           (package_id,)).fetchone()
+            if not row or row["status"]!="REVIEWED_NOT_FGT_APPROVED" or not row["reviewed_by"]:
+                raise PeriodCloseError("Independent positive close review required")
+            snapshot=json.loads(row["snapshot_json"])
+            if snapshot["exceptions"]["critical"]:
+                raise PeriodCloseError("Critical close exceptions block period close")
+            self.controls.set_period_lock(owner_session=owner_session,period=row["period"],
+                closed=True,evidence_ref=evidence,_connection=db)
+            fresh=self._snapshot(row["period"],_connection=db)
+            if fresh["exceptions"]["critical"] or self._fingerprint(fresh)!=self._fingerprint(snapshot):
+                raise PeriodCloseError("Ledger changed after the immutable close snapshot; prepare a new close package")
             db.execute("UPDATE accounting_period_close_packages SET status='CLOSED',approval_evidence_ref=?,updated_at=? WHERE package_id=?",
                 (evidence,now,package_id))
             db.execute("INSERT INTO accounting_period_close_events VALUES(?,?,?,?,?,?,?)",
                 (str(uuid.uuid4()),package_id,self.owner_id,"ACCOUNTING_PERIOD_CLOSED",evidence,
                  json.dumps({"status":"CLOSED","snapshot_sha256":self._fingerprint(snapshot),
                   "bank_authenticity":"NOT_VERIFIED","tax_vat":"UNASSESSED"},sort_keys=True),now))
-        return {"package_id":package_id,"period":row[0],"status":"CLOSED","period_lock":"CLOSED",
+        return {"package_id":package_id,"period":row["period"],"status":"CLOSED","period_lock":"CLOSED",
             "bank_authenticity":"NOT_VERIFIED","statutory_accounting":"NOT_CERTIFIED"}
     def list_packages(self,*,owner_session,limit=50):
-        self._owner(owner_session)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200: raise PeriodCloseError("limit must be 1..200")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute("BEGIN")
+            self._owner(owner_session,_connection=db)
             db.row_factory=sqlite3.Row
             rows=db.execute("SELECT package_id,period,version,snapshot_sha256,source_evidence_ref,status,created_at,updated_at,reviewed_by,review_evidence_ref,approval_evidence_ref FROM accounting_period_close_packages ORDER BY period DESC,version DESC LIMIT ?",(limit,)).fetchall()
         return [dict(x) for x in rows]
     def get_package(self,*,owner_session,package_id):
-        self._owner(owner_session)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute("BEGIN")
+            self._owner(owner_session,_connection=db)
             db.row_factory=sqlite3.Row
             row=db.execute("SELECT * FROM accounting_period_close_packages WHERE package_id=?",(package_id,)).fetchone()
             if not row: raise PeriodCloseError("Unknown period close package")

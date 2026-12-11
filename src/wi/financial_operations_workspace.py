@@ -7,6 +7,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 from typing import Any
+from contextlib import closing
 
 
 class FinancialOperationsWorkspaceError(ValueError): pass
@@ -17,13 +18,19 @@ class FinancialOperationsWorkspace:
                  revenue_assurance: Any, order_service: Any, owner_id: str = "FGT"):
         if owner_sessions is None or accounting is None or revenue_assurance is None or order_service is None or owner_id != "FGT":
             raise ValueError("FGT Owner, accounting, revenue and order services are required")
-        if Path(accounting.database).resolve() != Path(database).resolve():
+        canonical_database = str(Path(database).resolve())
+        if Path(accounting.database).resolve() != Path(canonical_database).resolve():
             raise ValueError("Financial workspace must reuse the canonical accounting database")
-        self.database=str(database);self.owner_sessions=owner_sessions
+        authority_database = getattr(owner_sessions, "database", None)
+        if authority_database is None or Path(authority_database).resolve() != Path(canonical_database).resolve():
+            raise ValueError("Financial workspace and OwnerSessionAuthority must share one canonical SQLite database")
+        self.database=canonical_database;self.owner_sessions=owner_sessions
         self.accounting=accounting;self.revenue=revenue_assurance;self.orders=order_service;self.owner_id=owner_id
 
-    def _owner(self, token: str) -> None:
-        identity=self.owner_sessions.verify(token)
+    def _owner(self, token: str, *, _connection: sqlite3.Connection) -> None:
+        if not isinstance(_connection, sqlite3.Connection) or not _connection.in_transaction:
+            raise PermissionError("Financial workspace authorization requires the consuming read transaction")
+        identity=self.owner_sessions.verify(token,_connection=_connection)
         if getattr(identity,"owner_id",None)!=self.owner_id:
             raise PermissionError("Constitutional FGT Owner authorization required")
 
@@ -32,10 +39,11 @@ class FinancialOperationsWorkspace:
         return db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone() is not None
 
     def snapshot(self, *, owner_session: str, limit: int = 100) -> dict[str, Any]:
-        self._owner(owner_session)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
             raise FinancialOperationsWorkspaceError("limit must be between 1 and 200")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute("BEGIN")
+            self._owner(owner_session,_connection=db)
             db.row_factory=sqlite3.Row
             accounts=[dict(x) for x in db.execute("SELECT account_code,name,account_type,normal_balance,active FROM accounts ORDER BY account_code LIMIT ?",(limit,)).fetchall()]
             journals=[dict(x) for x in db.execute("SELECT entry_id,currency,status,effective_date,created_at,posted_at,source_reference FROM journal_entries ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()]
@@ -51,26 +59,27 @@ class FinancialOperationsWorkspace:
             policy_counts=[dict(x) for x in db.execute("SELECT status,COUNT(*) AS count FROM accounting_entity_policies GROUP BY status").fetchall()] if self._exists(db,"accounting_entity_policies") else []
             chart_counts=[dict(x) for x in db.execute("SELECT status,COUNT(*) AS count FROM accounting_chart_templates GROUP BY status").fetchall()] if self._exists(db,"accounting_chart_templates") else []
             applied_charts=db.execute("SELECT COUNT(*) FROM accounting_applied_charts").fetchone()[0] if self._exists(db,"accounting_applied_charts") else 0
-        currency_codes=sorted({x["currency"] for x in journals if x.get("currency")})
-        trial_balances={currency:self.accounting.trial_balance(currency=currency) for currency in currency_codes}
-        verification=self.accounting.verify()
-        order_summaries=[]
-        for order in orders:
-            try:
-                summary=self.revenue.order_summary(order_id=order["order_id"])
-                order_summaries.append({
-                    "order_id":order["order_id"],"currency":summary["currency"],
-                    "order_amount_minor":summary["order_amount_minor"],
-                    "settlement_recorded":summary["settlement_recorded"],
-                    "captured_or_settled_gross_minor":summary["captured_or_settled_gross_minor"],
-                    "provider_fee_minor":summary["provider_fee_minor"],
-                    "reconciled_net_minor":summary["reconciled_net_minor"],
-                    "reconciliation_status":summary["reconciliation_status"],
-                    "bank_match_state":summary["bank_match_state"],
-                    "accounting_transfer_state":summary["accounting_transfer_state"],
-                    "verified_settlement":False,"bank_verified":False})
-            except Exception:
-                order_summaries.append({"order_id":order["order_id"],"projection_state":"UNAVAILABLE_NOT_INFERRED"})
+            currency_codes=sorted({x["currency"] for x in journals if x.get("currency")})
+            trial_balances={currency:self.accounting.trial_balance(
+                currency=currency,_connection=db) for currency in currency_codes}
+            verification=self.accounting.verify(_connection=db)
+            order_summaries=[]
+            for order in orders:
+                try:
+                    summary=self.revenue.order_summary(order_id=order["order_id"],_connection=db)
+                    order_summaries.append({
+                        "order_id":order["order_id"],"currency":summary["currency"],
+                        "order_amount_minor":summary["order_amount_minor"],
+                        "settlement_recorded":summary["settlement_recorded"],
+                        "captured_or_settled_gross_minor":summary["captured_or_settled_gross_minor"],
+                        "provider_fee_minor":summary["provider_fee_minor"],
+                        "reconciled_net_minor":summary["reconciled_net_minor"],
+                        "reconciliation_status":summary["reconciliation_status"],
+                        "bank_match_state":summary["bank_match_state"],
+                        "accounting_transfer_state":summary["accounting_transfer_state"],
+                        "verified_settlement":False,"bank_verified":False})
+                except Exception:
+                    order_summaries.append({"order_id":order["order_id"],"projection_state":"UNAVAILABLE_NOT_INFERRED"})
         return {
             "read_only":True,"entity_compartment":"WI_OPERATING_ONLY",
             "accounts":accounts,"journal_entries":journals,"journal_counts":journal_counts,

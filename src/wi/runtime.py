@@ -1,6 +1,7 @@
 """Authenticated, policy-gated task execution kernel for WI."""
 from __future__ import annotations
 import base64,hashlib,hmac,json,os,secrets,sqlite3,time
+from contextlib import closing
 from concurrent.futures import ThreadPoolExecutor,as_completed
 from dataclasses import dataclass
 from pathlib import Path
@@ -55,7 +56,7 @@ class SessionAuthority:
         self.database=str(database)
         if len(self._principals)!=len(principals): raise ValueError("Duplicate agent identity")
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS runtime_sessions(
                 nonce TEXT PRIMARY KEY, agent_id TEXT NOT NULL, runtime_version TEXT NOT NULL,
@@ -100,7 +101,7 @@ class SessionAuthority:
         now=int(time.time()); nonce=secrets.token_hex(16); expires=now+self.ttl
         payload={"agent_id":p.agent_id,"runtime_version":p.runtime_version,"expires_at":expires,"nonce":nonce}
         raw=canonical_json(payload).encode(); sig=hmac.new(self._secret,raw,hashlib.sha256).hexdigest()
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             self._assert_key_current(db)
             if db.execute("SELECT 1 FROM runtime_agent_revocations WHERE agent_id=?",(agent_id,)).fetchone():
@@ -118,7 +119,7 @@ class SessionAuthority:
             if (not isinstance(nonce,str) or len(nonce)!=32 or not p.enabled or
                 p.runtime_version!=data["runtime_version"] or expires<=int(time.time())): raise ValueError()
             if _connection is None:
-                with sqlite3.connect(self.database) as db:
+                with closing(sqlite3.connect(self.database)) as db, db:
                     self._assert_key_current(db)
                     row=db.execute("SELECT agent_id,runtime_version,expires_at,revoked_at FROM runtime_sessions WHERE nonce=?",(nonce,)).fetchone()
                     agent_revoked=db.execute("SELECT 1 FROM runtime_agent_revocations WHERE agent_id=?",(p.agent_id,)).fetchone()
@@ -126,13 +127,13 @@ class SessionAuthority:
                 self._assert_key_current(_connection)
                 row=_connection.execute("SELECT agent_id,runtime_version,expires_at,revoked_at FROM runtime_sessions WHERE nonce=?",(nonce,)).fetchone()
                 agent_revoked=_connection.execute("SELECT 1 FROM runtime_agent_revocations WHERE agent_id=?",(p.agent_id,)).fetchone()
-            if agent_revoked or not row or row[3] is not None or row[0]!=p.agent_id or row[1]!=p.runtime_version or row[2]!=expires: raise ValueError()
+            if agent_revoked or not row or row[3] is not None or row[0]!=p.agent_id or row[1]!=p.runtime_version or int(row[2])!=expires: raise ValueError()
             return data,p
         except Exception as exc: raise RuntimeDenied("Invalid, expired, revoked or unknown runtime session") from exc
 
     def revoke_session(self,token:str,*,_connection:sqlite3.Connection|None=None)->None:
         if _connection is None:
-            with sqlite3.connect(self.database,timeout=10) as db:
+            with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
                 db.execute("BEGIN IMMEDIATE")
                 self.revoke_session(token,_connection=db)
             return
@@ -145,7 +146,7 @@ class SessionAuthority:
         if agent_id not in self._principals: raise RuntimeDenied("Unknown agent identity")
         if not isinstance(reason,str) or not reason.strip() or len(reason)>240: raise ValueError("A concise revocation reason is required")
         if _connection is None:
-            with sqlite3.connect(self.database,timeout=10) as db:
+            with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
                 db.execute("BEGIN IMMEDIATE")
                 return self.revoke_agent(agent_id,reason,_connection=db)
         now=utc_now()
@@ -157,13 +158,14 @@ class SessionAuthority:
     def rotate_secret(self,new_secret:bytes)->int:
         if not isinstance(new_secret,bytes) or len(new_secret)<32: raise ValueError("Signing secret must contain at least 32 bytes")
         new_fingerprint=hashlib.sha256(new_secret).hexdigest()
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             self._assert_key_current(db)
             cursor=db.execute("UPDATE runtime_sessions SET revoked_at=? WHERE revoked_at IS NULL",(utc_now(),))
             db.execute("UPDATE runtime_signing_key_state SET fingerprint=?,rotated_at=? WHERE singleton_id=1",
                 (new_fingerprint,utc_now()))
-        self._secret=new_secret
+        # Keep this process bound to its original key; only a newly constructed
+        # authority using the rotated key may issue fresh sessions.
         return cursor.rowcount
 
 class ModelAdapter(Protocol):
@@ -217,7 +219,7 @@ class AgentRuntime:
         # The scheduler and runtime must share the same live session verifier.
         self.scheduler.runtime_sessions=self.sessions
         self.scheduler.knowledge_registry=self.knowledge_registry
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS runtime_runs(
                 run_id TEXT PRIMARY KEY,task_id TEXT NOT NULL,agent_id TEXT NOT NULL,provider TEXT NOT NULL,
@@ -271,7 +273,7 @@ class AgentRuntime:
         payload=task.get("payload")
         if not isinstance(payload,dict):
             raise RuntimeQualificationChanged("Task payload is unavailable for skill-evidence validation")
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             self.sessions.verify(session_token,_connection=db)
             evidence=self.knowledge_registry.latest_assessment_in_transaction(
@@ -401,7 +403,8 @@ class AgentRuntime:
         _,principal=self.sessions.verify(session_token)
         if getattr(self.artifacts,"protection_ready",True) is False:
             raise RuntimeDenied("Protected artifact storage is unavailable; refusing provider execution")
-        task=self.scheduler.claim_next(agent_id=principal.agent_id,runtime_version=principal.runtime_version)
+        task=self.scheduler.claim_next(agent_id=principal.agent_id,runtime_version=principal.runtime_version,
+            session_token=session_token)
         if task is None:return None
         security_denial_event = None
         # Once the provider adapter is invoked, a transport exception may mean
@@ -450,6 +453,9 @@ class AgentRuntime:
             choice=self.gateway.select(task_category=payload.get("task_category","general"),
                 required_context=int(payload.get("required_context",4096)),data_class=payload.get("data_class","PUBLIC"),
                 required_capabilities=set(payload.get("required_capabilities",["reasoning"])))
+            # Revalidate after a potentially blocking model selector and immediately
+            # before adapter invocation to close the concurrent-revocation window.
+            self.sessions.verify(session_token)
             adapter=self.adapters.get(choice.provider)
             if adapter is None: raise NoEligibleModel("Selected provider has no configured adapter")
             allowed_data_classes=getattr(adapter,"allowed_data_classes",("PUBLIC",))
@@ -501,7 +507,7 @@ class AgentRuntime:
                     raise
             usage_date=time.strftime("%Y-%m-%d",time.gmtime())
             try:
-                with sqlite3.connect(self.database) as db:
+                with closing(sqlite3.connect(self.database)) as db, db:
                     db.execute("BEGIN IMMEDIATE")
                     used=db.execute("SELECT requests FROM provider_daily_usage WHERE provider=? AND usage_date=?",(choice.provider,usage_date)).fetchone()
                     if used and used[0]>=daily_limit:
@@ -528,7 +534,7 @@ class AgentRuntime:
             except Exception:
                 # Any failed final-boundary check occurs before adapter invocation.
                 # Release both reservations and undo the local provider-request count.
-                with sqlite3.connect(self.database) as db:
+                with closing(sqlite3.connect(self.database)) as db, db:
                     db.execute("UPDATE provider_daily_usage SET requests=MAX(requests-1,0) WHERE provider=? AND usage_date=?",
                         (choice.provider,usage_date))
                 if self.resource_budgets is not None:
@@ -600,6 +606,7 @@ class AgentRuntime:
             self.scheduler.submit_for_review(task_id=task["task_id"],agent_id=principal.agent_id,
                 runtime_version=principal.runtime_version,lease_token=task["lease_token"],
                 artifact_ref=ref,artifact_hash=digest,evidence_refs=["artifact:"+digest],
+                session_token=session_token,
                 runtime_run={"run_id":run_id,"provider":choice.provider,"model_id":choice.model_id,
                     "status":"AWAITING_REVIEW","created_at":utc_now(),
                     "context_manifest_hash":context_manifest["manifest_hash"],
@@ -634,29 +641,40 @@ class AgentRuntime:
                 })
                 if provider_request_id is not None:
                     failure_payload["provider_request_id"] = provider_request_id
-            if self.scheduler.get(task["task_id"])["status"]=="RUNNING":
-                self.scheduler.fail(task_id=task["task_id"],agent_id=principal.agent_id,
-                    runtime_version=principal.runtime_version,lease_token=task["lease_token"],error_code=code,
-                    runtime_failure_event={"actor_id":principal.agent_id,
-                        "actor_version":principal.runtime_version,"domain":task["department"],
-                        "event_type":"runtime.execution.failed","aggregate_id":task["task_id"],
-                        "correlation_id":task["mission_id"],"payload":failure_payload},
-                    additional_event_kwargs=[security_denial_event] if security_denial_event else None)
-            else:
-                with sqlite3.connect(self.database, timeout=10) as db:
-                    db.execute("BEGIN IMMEDIATE")
-                    self.ledger.append_in_transaction(db,actor_id=principal.agent_id,
-                        actor_version=principal.runtime_version,domain=task["department"],
-                        event_type="runtime.execution.failed",aggregate_id=task["task_id"],
-                        correlation_id=task["mission_id"],payload=failure_payload)
-                    if security_denial_event is not None:
-                        self.ledger.append_in_transaction(db,**security_denial_event)
+            try:
+                if self.scheduler.get(task["task_id"])["status"]=="RUNNING":
+                    self.scheduler.fail(task_id=task["task_id"],agent_id=principal.agent_id,
+                        runtime_version=principal.runtime_version,lease_token=task["lease_token"],
+                        session_token=session_token,error_code=code,
+                        runtime_failure_event={"actor_id":principal.agent_id,
+                            "actor_version":principal.runtime_version,"domain":task["department"],
+                            "event_type":"runtime.execution.failed","aggregate_id":task["task_id"],
+                            "correlation_id":task["mission_id"],"payload":failure_payload},
+                        additional_event_kwargs=[security_denial_event] if security_denial_event else None)
+                else:
+                    with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
+                        db.execute("BEGIN IMMEDIATE")
+                        _, current_principal = self.sessions.verify(session_token, _connection=db)
+                        if (current_principal.agent_id != principal.agent_id
+                                or current_principal.runtime_version != principal.runtime_version):
+                            raise RuntimeDenied("Failure audit session does not match the execution principal")
+                        self.ledger.append_in_transaction(db,actor_id=current_principal.agent_id,
+                            actor_version=current_principal.runtime_version,domain=task["department"],
+                            event_type="runtime.execution.failed",aggregate_id=task["task_id"],
+                            correlation_id=task["mission_id"],payload=failure_payload)
+                        if security_denial_event is not None:
+                            self.ledger.append_in_transaction(db,**security_denial_event)
+            except PermissionError:
+                # A revoked session cannot mutate the lease or append a new failure claim.
+                # The still-running lease will expire into BLOCKED_RECONCILIATION;
+                # no automatic retry is authorized from this path.
+                pass
             raise
     def _close_mailbox_reply(self,*,agent_id:str,runtime_version:str,message_id:str,
                              correlation_id:str,status:str,event_type:str,payload:dict[str,Any],
                              response:dict[str,Any]|None=None,error_code:str|None=None)->None:
         """Atomically persist mailbox terminal/uncertain state and its audit event."""
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             response_json=canonical_json(response) if response is not None else None
             changed=db.execute("""UPDATE runtime_mailbox_replies SET status=?,artifact_ref=?,artifact_hash=?,
@@ -680,7 +698,7 @@ class AgentRuntime:
         if not all(isinstance(value,str) and value.strip()
                    for value in (agent_id,message_id,resolution_ref)):
             raise ValueError("Agent, message and resolution evidence reference are required")
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             identity=owner_sessions.verify(owner_token,_connection=db)
             if identity.owner_id!=self.policy.owner_id:
@@ -775,7 +793,7 @@ class AgentRuntime:
         message_hash=hashlib.sha256(canonical_json({
             "sender_id":sender,"recipient_id":principal.agent_id,"subject":subject,
             "body":body,"correlation_id":correlation_id}).encode("utf-8")).hexdigest()
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             _,live_principal=self.sessions.verify(session_token,_connection=db)
             if live_principal.agent_id!=principal.agent_id:
@@ -816,7 +834,7 @@ class AgentRuntime:
                     reason_code="mailbox_compute_budget_denied")
                 raise
             try:
-                with sqlite3.connect(self.database) as db:
+                with closing(sqlite3.connect(self.database)) as db, db:
                     db.execute("BEGIN IMMEDIATE")
                     used=db.execute("SELECT requests FROM provider_daily_usage WHERE provider=? AND usage_date=?",
                         (choice.provider,usage_date)).fetchone()
@@ -923,19 +941,31 @@ class AgentRuntime:
         if not ({"audit","independent-review"}&set(reviewer.skills)): raise RuntimeDenied("Reviewer lacks audit skill")
         return self.scheduler.review_submission(task_id=task_id,reviewer_session=reviewer_token,
             decision=decision,evidence_refs=evidence_refs)
-    def _assert_mission_tool_allowed(self, *, mission_id: str, tool_name: str) -> None:
-        """Enforce the persisted MissionContract tool allowlist at the runtime boundary."""
+    def _assert_mission_tool_allowed(self, *, mission_id: str, tool_name: str,
+                                     _connection: sqlite3.Connection | None = None) -> None:
+        """Enforce the persisted MissionContract tool allowlist.
+
+        When a caller supplies a connection, the plan integrity check is performed
+        inside that caller's transaction so the plan cannot change before dispatch.
+        """
         if (not isinstance(mission_id, str) or not mission_id.strip()
                 or not isinstance(tool_name, str) or not tool_name.strip()):
             raise RuntimeDenied("Mission/tool identity is invalid")
-        with sqlite3.connect(self.database, timeout=10) as db:
+
+        def read_plan(db):
             tables = {row[0] for row in db.execute(
                 "SELECT name FROM sqlite_master WHERE type='table' AND name='mission_plans'")}
             if not tables:
-                return
-            row = db.execute(
+                return None
+            return db.execute(
                 "SELECT plan_json,plan_digest,status FROM mission_plans WHERE mission_id=?",
                 (mission_id,)).fetchone()
+
+        if _connection is None:
+            with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
+                row = read_plan(db)
+        else:
+            row = read_plan(_connection)
         if row is None:
             return  # Legacy missions not created by MissionPlanDispatcher.
         try:
@@ -986,7 +1016,7 @@ class AgentRuntime:
             compartments=principal.compartments, required_compartment=definition.compartment,
             risk=definition.risk)
         if not clearance.allowed:
-            with sqlite3.connect(self.database, timeout=10) as db:
+            with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
                 db.execute("BEGIN IMMEDIATE")
                 _, transaction_principal = self.sessions.verify(session_token, _connection=db)
                 if transaction_principal.agent_id != principal.agent_id:
@@ -1011,7 +1041,7 @@ class AgentRuntime:
             raise ValueError("Exact-action approval metadata must be non-empty strings when supplied")
         request_hash=hashlib.sha256(canonical_json({"mission_id":mission_id,"tool_name":tool_name,
             "input":input,"approval_context":approval_context}).encode()).hexdigest()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             # Bind the live session check to the durable idempotency claim. A concurrent
             # revocation cannot slip between this check and request registration.
@@ -1046,7 +1076,7 @@ class AgentRuntime:
                         correlation_id=mission_id,period=time.strftime("%Y-%m-%d",time.gmtime()),
                         estimated_units=definition.budget_units)
                 except Exception:
-                    with sqlite3.connect(self.database, timeout=10) as db:
+                    with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
                         db.execute("BEGIN IMMEDIATE")
                         db.execute("DELETE FROM runtime_action_requests WHERE agent_id=? AND idempotency_key=? AND status='IN_PROGRESS'",
                             (principal.agent_id,idempotency_key))
@@ -1070,7 +1100,7 @@ class AgentRuntime:
                 if budget_request_id is not None:
                     self.resource_budgets.release_auxiliary(request_id=budget_request_id,
                         actor_id=principal.agent_id,reason_code="policy_denied")
-                with sqlite3.connect(self.database, timeout=10) as db:
+                with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
                     db.execute("BEGIN IMMEDIATE")
                     db.execute("DELETE FROM runtime_action_requests WHERE agent_id=? AND idempotency_key=? AND status='IN_PROGRESS'",
                         (principal.agent_id,idempotency_key))
@@ -1080,10 +1110,24 @@ class AgentRuntime:
                         payload={"tool":tool_name,"request_hash":request_hash,"reason_code":"policy_denied"})
                 raise RuntimeDenied("Tool denied: "+decision.reason)
             try:
-                # Policy evaluation may take time or consult mutable state. Recheck
-                # the live session at the final boundary before an external action.
-                self.sessions.verify(session_token)
-                self._assert_mission_tool_allowed(mission_id=mission_id,tool_name=tool_name)
+                # Establish a durable dispatch linearization point. The session check,
+                # dispatch authorization event and transition to the adapter boundary
+                # share one IMMEDIATE transaction. A revocation committed first wins;
+                # a dispatch authorization committed first is already authorized.
+                with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
+                    db.execute("BEGIN IMMEDIATE")
+                    self._assert_mission_tool_allowed(
+                        mission_id=mission_id, tool_name=tool_name, _connection=db)
+                    _, dispatch_principal = self.sessions.verify(session_token, _connection=db)
+                    if (dispatch_principal.agent_id != principal.agent_id
+                            or dispatch_principal.runtime_version != principal.runtime_version):
+                        raise RuntimeDenied("Runtime identity changed at the external dispatch boundary")
+                    self.ledger.append_in_transaction(db,actor_id=principal.agent_id,
+                        actor_version=principal.runtime_version,domain="tool",
+                        event_type="runtime.tool.action.dispatch_authorized",
+                        aggregate_id=principal.agent_id+":"+idempotency_key,correlation_id=mission_id,
+                        payload={"tool":tool_name,"request_hash":request_hash,
+                                 "authorization_boundary":"transaction_commit_before_adapter"})
             except Exception:
                 if budget_request_id is not None:
                     self.resource_budgets.release_auxiliary(request_id=budget_request_id,
@@ -1106,8 +1150,12 @@ class AgentRuntime:
             # external outcome is uncertain: do not persist a success or replay it.
             self.sessions.verify(session_token)
             result_json=canonical_json(result)
-            with sqlite3.connect(self.database, timeout=10) as db:
+            with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
                 db.execute("BEGIN IMMEDIATE")
+                _, transaction_principal = self.sessions.verify(session_token,_connection=db)
+                if (transaction_principal.agent_id != principal.agent_id
+                        or transaction_principal.runtime_version != principal.runtime_version):
+                    raise RuntimeDenied("Runtime session changed before tool result commit")
                 changed=db.execute("UPDATE runtime_action_requests SET status='COMPLETED',result_json=?,completed_at=? WHERE agent_id=? AND idempotency_key=? AND status='IN_PROGRESS'",
                     (result_json,utc_now(),principal.agent_id,idempotency_key)).rowcount
                 if changed!=1: raise RuntimeDenied("Action result could not be committed; outcome requires manual reconciliation")
@@ -1117,7 +1165,7 @@ class AgentRuntime:
                     payload={"tool":tool_name,"result_hash":hashlib.sha256(result_json.encode("utf-8")).hexdigest()})
             return json.loads(result_json)
         except Exception:
-            with sqlite3.connect(self.database, timeout=10) as db:
+            with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
                 db.execute("BEGIN IMMEDIATE")
                 outcome_status="UNCERTAIN" if adapter_invoked else "FAILED"
                 outcome_event="runtime.tool.action.uncertain" if adapter_invoked else "runtime.tool.action.failed"

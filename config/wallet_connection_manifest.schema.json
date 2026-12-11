@@ -1,0 +1,192 @@
+{
+  "type": "object",
+  "properties": {
+    "agent_key_access": {
+      "const": false
+    },
+    "allowed_observations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "chain_allowlist": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 0
+    },
+    "custody": {
+      "const": "NON_CUSTODIAL"
+    },
+    "default_permission": {
+      "const": "READ_ONLY"
+    },
+    "live_execution": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "const": false
+        },
+        "requires_independent_security_review": {
+          "const": true
+        },
+        "requires_regulatory_review": {
+          "const": true
+        },
+        "requires_separate_owner_program": {
+          "const": true
+        }
+      },
+      "required": [
+        "enabled",
+        "requires_independent_security_review",
+        "requires_regulatory_review",
+        "requires_separate_owner_program"
+      ],
+      "additionalProperties": false
+    },
+    "notes": {
+      "type": "string"
+    },
+    "owner_wallet_signing_required": {
+      "const": true
+    },
+    "private_key_storage": {
+      "const": false
+    },
+    "prohibited": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "seed_phrase_collection": {
+      "const": false
+    },
+    "supported_connection_families": {
+      "type": "object",
+      "properties": {
+        "evm": {
+          "type": "object",
+          "properties": {
+            "candidate": {
+              "type": "string"
+            },
+            "chains": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 0
+            },
+            "status": {
+              "const": "ADAPTER_DESIGN_ONLY"
+            }
+          },
+          "required": [
+            "candidate",
+            "chains",
+            "status"
+          ],
+          "additionalProperties": false
+        },
+        "solana": {
+          "type": "object",
+          "properties": {
+            "candidate": {
+              "type": "string"
+            },
+            "chains": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 0
+            },
+            "status": {
+              "const": "ADAPTER_DESIGN_ONLY"
+            }
+          },
+          "required": [
+            "candidate",
+            "chains",
+            "status"
+          ],
+          "additionalProperties": false
+        },
+        "trust_wallet": {
+          "type": "object",
+          "properties": {
+            "candidate": {
+              "type": "string"
+            },
+            "chains": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 0
+            },
+            "status": {
+              "const": "ADAPTER_DESIGN_ONLY"
+            }
+          },
+          "required": [
+            "candidate",
+            "chains",
+            "status"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "evm",
+        "solana",
+        "trust_wallet"
+      ],
+      "additionalProperties": false
+    },
+    "token_allowlist": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 0
+    },
+    "transaction_signing_by_agents": {
+      "const": false
+    },
+    "wallet_connection_mode": {
+      "const": "DISABLED_UNTIL_OWNER_SETUP"
+    }
+  },
+  "required": [
+    "agent_key_access",
+    "allowed_observations",
+    "chain_allowlist",
+    "custody",
+    "default_permission",
+    "live_execution",
+    "notes",
+    "owner_wallet_signing_required",
+    "private_key_storage",
+    "prohibited",
+    "schema_version",
+    "seed_phrase_collection",
+    "supported_connection_families",
+    "token_allowlist",
+    "transaction_signing_by_agents",
+    "wallet_connection_mode"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:whetzy:wi:config:wallet_connection_manifest:1.0.0",
+  "title": "WI wallet connection manifest configuration"
+}

@@ -23,11 +23,11 @@ class CoordinationTests(unittest.TestCase):
    agent_directory=lambda:{})
   self.assertEqual(fabric.owner_id,"FGT")
  def test_authenticated_agent_message_and_acknowledgement(self):
-  sent=self.fabric.send(token="a",message_id="m-1",recipient_id="b",message_type="HANDOFF",priority="HIGH",subject="Review",body="Please audit this artifact")
+  sent=self.fabric.send(token="a",message_id="m-1",recipient_id="c",message_type="HANDOFF",priority="HIGH",subject="Review",body="Please audit this artifact")
   self.assertEqual(sent["status"],"UNREAD")
-  self.assertEqual(self.fabric.inbox(token="b")[0]["body"],"Please audit this artifact")
-  self.fabric.acknowledge(token="b",message_id="m-1")
-  self.assertEqual(self.fabric.inbox(token="b")[0]["status"],"ACKNOWLEDGED")
+  self.assertEqual(self.fabric.inbox(token="c")[0]["body"],"Please audit this artifact")
+  self.fabric.acknowledge(token="c",message_id="m-1")
+  self.assertEqual(self.fabric.inbox(token="c")[0]["status"],"ACKNOWLEDGED")
  def test_send_retry_is_idempotent_for_identical_payload(self):
   args=dict(token="a",message_id="m-retry",recipient_id="a",message_type="MESSAGE",
    priority="NORMAL",subject="Retry",body="Same payload",correlation_id="thread-retry")
@@ -42,14 +42,14 @@ class CoordinationTests(unittest.TestCase):
    self.fabric.send(token="a",message_id="m-replay",recipient_id="a",message_type="MESSAGE",
     priority="NORMAL",subject="Changed",body="Changed body")
  def test_inbox_fetch_records_delivery_and_acknowledgement(self):
-  self.fabric.send(token="a",message_id="m-delivery",recipient_id="b",message_type="MESSAGE",
+  self.fabric.send(token="a",message_id="m-delivery",recipient_id="c",message_type="MESSAGE",
    priority="HIGH",subject="Delivery",body="Deliver this")
-  delivered=self.fabric.inbox(token="b")[0]
+  delivered=self.fabric.inbox(token="c")[0]
   self.assertEqual(delivered["delivery_status"],"DELIVERED")
   self.assertTrue(delivered["delivered_at"])
-  ack=self.fabric.acknowledge(token="b",message_id="m-delivery")
+  ack=self.fabric.acknowledge(token="c",message_id="m-delivery")
   self.assertEqual(ack["delivery_status"],"ACKNOWLEDGED")
-  self.assertEqual(self.fabric.acknowledge(token="b",message_id="m-delivery")["status"],"ACKNOWLEDGED")
+  self.assertEqual(self.fabric.acknowledge(token="c",message_id="m-delivery")["status"],"ACKNOWLEDGED")
  def test_compartment_boundaries_and_owner_override(self):
   with self.assertRaises(CoordinationDenied):
    self.fabric.send(token="a",message_id="m-2",recipient_id="b",message_type="MESSAGE",priority="NORMAL",subject="x",body="y")
@@ -57,7 +57,7 @@ class CoordinationTests(unittest.TestCase):
   self.assertEqual(sent["recipient_id"],"b")
  def test_cannot_read_another_agents_inbox_or_forge_session(self):
   self.fabric.send(token="a",message_id="m-4",recipient_id="a",message_type="MESSAGE",priority="NORMAL",subject="Self",body="Private")
-  with self.assertRaises(CoordinationDenied):self.fabric.inbox(token="b")
+  self.assertEqual(self.fabric.inbox(token="b"),[])
   with self.assertRaises(CoordinationDenied):self.fabric.inbox(token="bad")
  def test_missing_compartment_metadata_defaults_to_deny(self):
   self.directory["unknown"]={}

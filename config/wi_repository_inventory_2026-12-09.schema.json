@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:whetzy:wi:repository-inventory:1.0.0",
+  "title": "WI repository file inventory snapshot",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "inventory_id",
+    "repository",
+    "source_branch",
+    "source_snapshot_sha",
+    "generated_from",
+    "generated_at",
+    "counts",
+    "classification_policy",
+    "artifacts"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "inventory_id": {
+      "const": "WI_REPOSITORY_FILE_INVENTORY_2026_12_09"
+    },
+    "repository": {
+      "const": "Neopram/whetzy-intelligence"
+    },
+    "source_branch": {
+      "type": "string"
+    },
+    "source_snapshot_sha": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{40}$"
+    },
+    "generated_from": {
+      "type": "string"
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date"
+    },
+    "counts": {
+      "type": "object",
+      "required": [
+        "tracked_files",
+        "by_root",
+        "by_extension",
+        "by_artifact_class",
+        "tests",
+        "source_python_modules",
+        "config_json_files",
+        "documentation_markdown_files",
+        "axiom_session_markdown_files"
+      ],
+      "properties": {
+        "tracked_files": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "by_root": {
+          "type": "object"
+        },
+        "by_extension": {
+          "type": "object"
+        },
+        "by_artifact_class": {
+          "type": "object"
+        },
+        "tests": {
+          "type": "object"
+        },
+        "source_python_modules": {
+          "type": "integer"
+        },
+        "config_json_files": {
+          "type": "integer"
+        },
+        "documentation_markdown_files": {
+          "type": "integer"
+        },
+        "axiom_session_markdown_files": {
+          "type": "integer"
+        }
+      }
+    },
+    "classification_policy": {
+      "type": "object"
+    },
+    "known_entrypoint_candidates": {
+      "type": "array"
+    },
+    "writer_inventory_candidates": {
+      "type": "object"
+    },
+    "static_limits": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "blob_sha",
+          "mode",
+          "size_bytes",
+          "extension",
+          "artifact_class"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "blob_sha": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{40}$"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "size_bytes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "extension": {
+            "type": "string"
+          },
+          "artifact_class": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": true
+}

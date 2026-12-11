@@ -1,0 +1,426 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://whetzy.local/schemas/communication_sync_contract.schema.json",
+  "title": "WI Communication Synchronization Contract",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "canonical_history",
+    "delivery",
+    "consumer_idempotency_required",
+    "durable_outbox_inbox",
+    "dead_letter_queue",
+    "bounded_retries",
+    "ordering",
+    "mission_graph",
+    "event_required_fields",
+    "projection_freshness_required",
+    "reconciliation_required",
+    "secrets_in_event_payloads",
+    "cross_compartment_requires_sanitized_artifact_approval",
+    "exactly_once_claim_permitted",
+    "event_envelope_schema",
+    "event_ledger_mapping",
+    "privileged_writer_migration",
+    "privileged_service_authorization"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "canonical_history": {
+      "const": "append_only_event_ledger"
+    },
+    "delivery": {
+      "const": "at_least_once"
+    },
+    "consumer_idempotency_required": {
+      "const": true
+    },
+    "durable_outbox_inbox": {
+      "const": true
+    },
+    "dead_letter_queue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "durable",
+        "table",
+        "payload_storage",
+        "message_transport_terminal_status",
+        "queue_disposition",
+        "recipient_scoped_read"
+      ],
+      "properties": {
+        "durable": {
+          "const": true
+        },
+        "table": {
+          "const": "agent_message_dead_letters"
+        },
+        "payload_storage": {
+          "const": "metadata_and_digest_only"
+        },
+        "message_transport_terminal_status": {
+          "const": "EXPIRED"
+        },
+        "queue_disposition": {
+          "const": "DEAD_LETTERED"
+        },
+        "recipient_scoped_read": {
+          "const": true
+        }
+      }
+    },
+    "bounded_retries": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "strategy",
+        "max_attempts",
+        "jitter",
+        "base_delay_seconds",
+        "max_delay_seconds"
+      ],
+      "properties": {
+        "strategy": {
+          "const": "exponential_backoff_with_deterministic_jitter"
+        },
+        "max_attempts": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "jitter": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "algorithm",
+            "multiplier_min",
+            "multiplier_max",
+            "deterministic_per_message_attempt"
+          ],
+          "properties": {
+            "algorithm": {
+              "const": "sha256_message_id_and_attempt"
+            },
+            "multiplier_min": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 1
+            },
+            "multiplier_max": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 2
+            },
+            "deterministic_per_message_attempt": {
+              "const": true
+            }
+          }
+        },
+        "base_delay_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 300
+        },
+        "max_delay_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3600
+        }
+      }
+    },
+    "ordering": {
+      "const": "per_aggregate_only"
+    },
+    "mission_graph": {
+      "const": "validated_dag"
+    },
+    "event_required_fields": {
+      "type": "array",
+      "minItems": 16,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "event_id",
+          "schema_version",
+          "event_type",
+          "occurred_at",
+          "recorded_at",
+          "actor_id",
+          "actor_runtime_version",
+          "mission_id",
+          "correlation_id",
+          "causation_id",
+          "department",
+          "compartment",
+          "classification",
+          "content_hash",
+          "idempotency_key",
+          "provenance_refs"
+        ]
+      }
+    },
+    "projection_freshness_required": {
+      "const": true
+    },
+    "reconciliation_required": {
+      "const": true
+    },
+    "secrets_in_event_payloads": {
+      "const": false
+    },
+    "cross_compartment_requires_sanitized_artifact_approval": {
+      "const": true
+    },
+    "exactly_once_claim_permitted": {
+      "const": false
+    },
+    "event_envelope_schema": {
+      "const": "schemas/communication_event_envelope.schema.json"
+    },
+    "event_ledger_mapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "implementation",
+        "append_api",
+        "canonical_storage",
+        "idempotency_index",
+        "actor_authentication",
+        "duplicate_policy",
+        "atomicity",
+        "active_writers",
+        "transactional_api",
+        "legacy_writer_migration_remaining",
+        "runtime_wiring",
+        "local_mirror",
+        "mailbox_causation",
+        "reconciliation_api",
+        "reconciliation_checks",
+        "reconciliation_mode"
+      ],
+      "properties": {
+        "implementation": {
+          "const": "src/wi/communication_contract.py"
+        },
+        "append_api": {
+          "const": "EventLedger.append_communication_event"
+        },
+        "canonical_storage": {
+          "const": "ledger_events.payload_json.communication_envelope"
+        },
+        "idempotency_index": {
+          "const": "communication_event_idempotency"
+        },
+        "actor_authentication": {
+          "const": "caller_must_authenticate_and_authorize_before_append"
+        },
+        "duplicate_policy": {
+          "type": "string",
+          "minLength": 1
+        },
+        "atomicity": {
+          "type": "string",
+          "minLength": 1
+        },
+        "active_writers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "transactional_api": {
+          "const": "EventLedger.append_communication_event_in_transaction"
+        },
+        "legacy_writer_migration_remaining": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "runtime_wiring": {
+          "const": "src/wi/runtime_host.py passes the canonical EventLedger to AgentMailbox"
+        },
+        "local_mirror": {
+          "const": "agent_message_events remains a local metadata projection; EventLedger receives the canonical envelope in the same transaction"
+        },
+        "mailbox_causation": {
+          "const": "each subsequent event for one message references the preceding agent_message_events.event_id; first event has null causation_id; MESSAGE_RESPONSE_SENT references the latest event of the original message as cross-message cause"
+        },
+        "reconciliation_api": {
+          "const": "EventLedger.verify_communication_event_index"
+        },
+        "reconciliation_checks": {
+          "const": [
+            "envelope_schema_and_content_hash",
+            "ledger_column_agreement",
+            "idempotency_index_coverage",
+            "idempotency_index_content_binding",
+            "orphan_index_rows",
+            "duplicate_envelope_event_ids",
+            "causation_reference_resolution"
+          ]
+        },
+        "reconciliation_mode": {
+          "const": "read_only_report_no_automatic_repair"
+        }
+      }
+    },
+    "privileged_writer_migration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "owner_channel",
+        "council_governance",
+        "readiness"
+      ],
+      "properties": {
+        "owner_channel": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "database",
+            "transaction",
+            "authorizer",
+            "default",
+            "production_authorizer_wired",
+            "session_record"
+          ],
+          "properties": {
+            "database": {
+              "const": "must_equal_event_ledger_canonical_database"
+            },
+            "transaction": {
+              "const": "domain_mutation_and_event_append_same_begin_immediate_transaction"
+            },
+            "authorizer": {
+              "const": "injected_callback_authorize(connection,actor_id,action)"
+            },
+            "default": {
+              "const": "deny"
+            },
+            "production_authorizer_wired": {
+              "const": true
+            },
+            "session_record": {
+              "const": "AXIOM-042"
+            }
+          }
+        },
+        "council_governance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "database",
+            "transaction",
+            "authorizer",
+            "default",
+            "production_authorizer_wired",
+            "session_record"
+          ],
+          "properties": {
+            "database": {
+              "const": "must_equal_event_ledger_canonical_database"
+            },
+            "transaction": {
+              "const": "membership_challenge_vote_ratification_and_event_append_atomic"
+            },
+            "authorizer": {
+              "const": "injected_callback_authorize(connection,actor_id,action)"
+            },
+            "default": {
+              "const": "deny"
+            },
+            "production_authorizer_wired": {
+              "const": true
+            },
+            "session_record": {
+              "const": "AXIOM-043"
+            }
+          }
+        },
+        "readiness": {
+          "const": "NOT_READY_UNTIL_TRUSTED_AUTHORIZERS_ARE_WIRED_AND_INTEGRATION_VERIFIED"
+        }
+      }
+    },
+    "privileged_service_authorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "implementation",
+        "runtime_host_wiring",
+        "session_verification",
+        "token_transport",
+        "database_fence",
+        "owner_actions",
+        "agent_actions",
+        "unknown_actions",
+        "missing_authority",
+        "read_consistency",
+        "session_revocation",
+        "governance_vote_requirement",
+        "connection_requirement"
+      ],
+      "properties": {
+        "implementation": {
+          "const": "src/wi/service_authorization.py"
+        },
+        "runtime_host_wiring": {
+          "const": "src/wi/runtime_host.py constructs OwnerChannel and CouncilGovernance with request-scoped authorizer"
+        },
+        "session_verification": {
+          "const": "OwnerSessionAuthority.verify and SessionAuthority.verify receive the exact active SQLite connection"
+        },
+        "token_transport": {
+          "const": "session_token is mandatory for each protected service operation; actor_id is attribution and must equal the verified principal"
+        },
+        "database_fence": {
+          "const": "OwnerSessionAuthority, SessionAuthority, OwnerChannel, CouncilGovernance and EventLedger must resolve to one canonical SQLite file"
+        },
+        "owner_actions": {
+          "type": "array",
+          "minItems": 9,
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "agent_actions": {
+          "type": "array",
+          "minItems": 4,
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "unknown_actions": {
+          "const": "DENY"
+        },
+        "missing_authority": {
+          "const": "DENY"
+        },
+        "read_consistency": {
+          "const": "authorized reads verify sessions and query domain rows in one SQLite read snapshot"
+        },
+        "session_revocation": {
+          "const": "verified on the same connection and transaction as the protected operation"
+        },
+        "governance_vote_requirement": {
+          "const": "C4 clearance plus explicit COUNCIL-SECRET compartment, in addition to active voting membership"
+        },
+        "connection_requirement": {
+          "const": "authorizer rejects connections without an active transaction or whose main SQLite file is not the canonical WI database"
+        }
+      }
+    }
+  }
+}

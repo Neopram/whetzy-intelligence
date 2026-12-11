@@ -7,6 +7,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 from typing import Any
+from contextlib import closing
 
 
 class CashFlowForecastError(ValueError): pass
@@ -17,12 +18,19 @@ class CashFlowForecastService:
     def __init__(self,database: str|Path,*,owner_sessions:Any,accounting:Any,treasury_registry:Any,owner_id="FGT"):
         if owner_sessions is None or accounting is None or treasury_registry is None or owner_id!="FGT":
             raise ValueError("FGT Owner, accounting and treasury authorities are required")
-        if Path(accounting.database).resolve()!=Path(database).resolve():
-            raise ValueError("Cash-flow forecasts must reuse the canonical accounting database")
-        self.database=str(database);self.owner_sessions=owner_sessions;self.accounting=accounting
+        canonical_database=str(Path(database).resolve())
+        for label,authority in (("OwnerSessionAuthority",owner_sessions),
+                                ("accounting ledger",accounting),
+                                ("TreasuryCompartmentRegistry",treasury_registry)):
+            authority_database=getattr(authority,"database",None)
+            if authority_database is None or Path(authority_database).resolve()!=Path(canonical_database).resolve():
+                raise ValueError(f"CashFlowForecastService and {label} must share one canonical SQLite database")
+        self.database=canonical_database;self.owner_sessions=owner_sessions;self.accounting=accounting
         self.treasury=treasury_registry;self.owner_id=owner_id
-    def _owner(self,token):
-        ident=self.owner_sessions.verify(token)
+    def _owner(self,token,*,_connection:sqlite3.Connection):
+        if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
+            raise PermissionError("Cash-flow Owner authorization requires the consuming read transaction")
+        ident=self.owner_sessions.verify(token,_connection=_connection)
         if getattr(ident,"owner_id",None)!=self.owner_id: raise PermissionError("FGT Owner authorization required")
     @staticmethod
     def _bps(value,label):
@@ -32,7 +40,6 @@ class CashFlowForecastService:
     def forecast(self,*,owner_session,currency,horizon_days,baseline_evidence_ref,
                  inflow_best_bps,inflow_base_bps,inflow_worst_bps,
                  outflow_best_bps,outflow_base_bps,outflow_worst_bps):
-        self._owner(owner_session)
         if not isinstance(currency,str) or len(currency)!=3 or not currency.isascii() or not currency.isalpha():
             raise CashFlowForecastError("Currency must be a three-letter code")
         curr=currency.upper()
@@ -44,20 +51,23 @@ class CashFlowForecastService:
         ob=self._bps(outflow_best_bps,"Best outflow factor");om=self._bps(outflow_base_bps,"Base outflow factor");ow=self._bps(outflow_worst_bps,"Worst outflow factor")
         if not ib>=im>=iw or ib>10000: raise CashFlowForecastError("Inflow factors must satisfy 10000 >= best >= base >= worst >= 0")
         if not 10000<=ob<=om<=ow<=20000: raise CashFlowForecastError("Outflow factors must satisfy 10000 <= best <= base <= worst <= 20000")
-        compartments=self.treasury.list_compartments(owner_session=owner_session,limit=200)
-        cash_codes=[]
-        for item in compartments:
-            if item["status"]=="APPROVED_READ_ONLY_CLASSIFICATION" and item["compartment"] in {"OWNER_RESERVE","OPERATIONAL","RESEARCH"} and item["currency"]==curr:
-                cash_codes.extend(item["account_codes"])
-        balances=self.accounting.trial_balance(currency=curr)
-        balance_by_code={x["account_code"]:x for x in balances}
-        ledger_opening=0
-        for code in set(cash_codes):
-            account=balance_by_code.get(code)
-            if account and account["account_type"]=="ASSET":
-                ledger_opening+=account["normal_balance_minor"]
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute("BEGIN")
             db.row_factory=sqlite3.Row
+            self._owner(owner_session,_connection=db)
+            compartments=self.treasury.list_compartments(
+                owner_session=owner_session,limit=200,_connection=db)
+            cash_codes=[]
+            for item in compartments:
+                if item["status"]=="APPROVED_READ_ONLY_CLASSIFICATION" and item["compartment"] in {"OWNER_RESERVE","OPERATIONAL","RESEARCH"} and item["currency"]==curr:
+                    cash_codes.extend(item["account_codes"])
+            balances=self.accounting.trial_balance(currency=curr,_connection=db)
+            balance_by_code={x["account_code"]:x for x in balances}
+            ledger_opening=0
+            for code in set(cash_codes):
+                account=balance_by_code.get(code)
+                if account and account["account_type"]=="ASSET":
+                    ledger_opening+=account["normal_balance_minor"]
             docs=db.execute("""SELECT document_id,document_type,counterparty_ref_hash,
                 source_stated_gross_minor,due_date,source_document_sha256
                 FROM accounting_documents

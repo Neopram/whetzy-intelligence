@@ -11,6 +11,7 @@ import json
 import re
 import sqlite3
 from datetime import datetime, timezone
+from contextlib import nullcontext
 from typing import Any
 
 from .commercial_evidence import CommercialEvidenceError, CommercialEvidenceLedger, _canonical, _hash, _now
@@ -115,22 +116,23 @@ class ExperimentGovernanceService:
                     BEGIN SELECT RAISE(ABORT,'experiment outcomes are immutable'); END;
             """)
 
-    def _owner(self, token: str):
+    def _owner(self, token: str, *, _connection: sqlite3.Connection | None = None):
         try:
-            identity = self.owner_sessions.verify(token)
+            identity = self.owner_sessions.verify(token, _connection=_connection)
         except Exception as exc:
             raise ExperimentGovernanceDenied("Authenticated FGT Owner session required") from exc
         if getattr(identity, "owner_id", None) != self.owner_id:
             raise ExperimentGovernanceDenied("Only constitutional Owner FGT may perform this action")
         return identity
 
-    def _actor(self, *, owner_token: str | None, agent_token: str | None) -> str:
+    def _actor(self, *, owner_token: str | None, agent_token: str | None,
+               _connection: sqlite3.Connection | None = None) -> str:
         if bool(owner_token) == bool(agent_token):
             raise ExperimentGovernanceDenied("Supply exactly one authenticated Owner or agent session")
         if owner_token:
-            return self._owner(owner_token).owner_id
+            return self._owner(owner_token, _connection=_connection).owner_id
         try:
-            _, principal = self.runtime_sessions.verify(agent_token)
+            _, principal = self.runtime_sessions.verify(agent_token, _connection=_connection)
         except Exception as exc:
             raise ExperimentGovernanceDenied("Valid runtime agent session required") from exc
         departments = set(getattr(principal, "departments", ()))
@@ -193,6 +195,11 @@ class ExperimentGovernanceService:
         plan_digest = _hash(_canonical({"sample_plan": normalized_plan, "stop_rule": normalized_rule, "budget_ceiling_minor": 0}))
         now = _now()
         with self.ledger._connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            transaction_owner = self._owner(owner_token, _connection=db)
+            if transaction_owner.nonce != owner.nonce:
+                raise ExperimentGovernanceDenied("Owner session changed or was revoked before experiment plan commit")
+            owner = transaction_owner
             experiment = self.ledger._experiment(db, experiment_id)
             if experiment["state"] != "DRAFT":
                 raise CommercialEvidenceError("A governed plan must be recorded while the experiment is DRAFT")
@@ -207,8 +214,13 @@ class ExperimentGovernanceService:
                 "stop_rule": normalized_rule, "budget_ceiling_minor": 0,
                 "plan_sha256": plan_digest, "created_at": now}
 
-    def require_plan(self, experiment_id: str) -> dict[str, Any]:
-        with self.ledger._connection() as db:
+    def require_plan(self, experiment_id: str, *,
+                     _connection: sqlite3.Connection | None = None) -> dict[str, Any]:
+        if _connection is not None and (
+            not isinstance(_connection, sqlite3.Connection) or not _connection.in_transaction
+        ):
+            raise CommercialEvidenceError("Shared experiment-plan reads require an active caller transaction")
+        with (self.ledger._connection() if _connection is None else nullcontext(_connection)) as db:
             row = db.execute("SELECT sample_plan_json,stop_rule_json,budget_ceiling_minor,plan_sha256 FROM commercial_experiment_plans WHERE experiment_id=?",
                              (experiment_id,)).fetchone()
         if row is None:
@@ -230,6 +242,12 @@ class ExperimentGovernanceService:
         refs = list(dict.fromkeys(ref.strip() for ref in evidence_refs))
         observed = self._timestamp(observed_at)
         with self.ledger._connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            transaction_actor = self._actor(owner_token=owner_token, agent_token=agent_token,
+                                             _connection=db)
+            if transaction_actor != actor:
+                raise ExperimentGovernanceDenied("Actor session changed or was revoked before measurement commit")
+            actor = transaction_actor
             experiment = self.ledger._experiment(db, experiment_id)
             if experiment["state"] != "ACTIVE":
                 raise CommercialEvidenceError("Measurements require an Owner-approved ACTIVE experiment")
@@ -275,9 +293,14 @@ class ExperimentGovernanceService:
 
     def evaluate(self, *, owner_token: str, experiment_id: str) -> dict[str, Any]:
         owner = self._owner(owner_token)
-        plan_record = self.require_plan(experiment_id)
-        metrics = self.ledger.metrics(experiment_id)
         with self.ledger._connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            transaction_owner = self._owner(owner_token, _connection=db)
+            if transaction_owner.nonce != owner.nonce:
+                raise ExperimentGovernanceDenied("Owner session changed or was revoked before experiment evaluation commit")
+            owner = transaction_owner
+            plan_record = self.require_plan(experiment_id, _connection=db)
+            metrics = self.ledger.metrics(experiment_id, _connection=db)
             experiment = self.ledger._experiment(db, experiment_id)
             if experiment["state"] != "ACTIVE":
                 raise CommercialEvidenceError("Only an ACTIVE experiment can be evaluated")
@@ -332,6 +355,11 @@ class ExperimentGovernanceService:
         now = _now()
         outcome_id = __import__("uuid").uuid4().hex
         with self.ledger._connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            transaction_owner = self._owner(owner_token, _connection=db)
+            if transaction_owner.nonce != owner.nonce:
+                raise ExperimentGovernanceDenied("Owner session changed or was revoked before experiment outcome commit")
+            owner = transaction_owner
             experiment = self.ledger._experiment(db, experiment_id)
             evaluation = db.execute("SELECT result FROM commercial_experiment_evaluations WHERE evaluation_id=? AND experiment_id=?",
                                      (evaluation_id, experiment_id)).fetchone()
@@ -368,3 +396,4 @@ class ExperimentGovernanceService:
                     "EXPERIMENT_STOPPED" if decision == "STOP" else "EXPERIMENT_COMPLETED",
                     {"decision_ref": decision_ref.strip(), "evaluation_id": evaluation_id})
         return digest_payload | {"outcome_sha256": digest}
+

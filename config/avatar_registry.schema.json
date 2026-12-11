@@ -10,7 +10,7 @@
   ],
   "properties": {
     "schema_version": {
-      "const": "1.0.0"
+      "const": "1.1.0"
     },
     "capacity": {
       "type": "integer",
@@ -44,7 +44,9 @@
         "required": [
           "agent_id",
           "asset_id",
-          "license_status"
+          "license_status",
+          "alt_text",
+          "asset_status"
         ],
         "properties": {
           "agent_id": {
@@ -57,7 +59,8 @@
             "enum": [
               "original_created",
               "licensed_verified",
-              "QUARANTINE"
+              "QUARANTINE",
+              "original_artwork_required"
             ]
           },
           "source_url": {
@@ -73,6 +76,9 @@
           "alt_text": {
             "type": "string",
             "minLength": 1
+          },
+          "asset_status": {
+            "const": "BRIEF_ONLY_NOT_RENDERED"
           }
         },
         "additionalProperties": false

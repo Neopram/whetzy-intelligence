@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:whetzy:wi:config:wi_final_verification_gate:1.0.0",
+  "title": "WI final behavioural test execution gate",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "policy_id",
+    "execution_policy",
+    "automatic_test_execution",
+    "final_suite_authorized",
+    "candidate_sha",
+    "readiness_gates",
+    "owner_authorization",
+    "final_execution_scope",
+    "notes"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "policy_id": {
+      "const": "WI_FINAL_BEHAVIOURAL_TEST_EXECUTION_GATE"
+    },
+    "execution_policy": {
+      "const": "DEFER_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_COMPLETE"
+    },
+    "automatic_test_execution": {
+      "const": false
+    },
+    "final_suite_authorized": {
+      "type": "boolean"
+    },
+    "candidate_sha": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-f0-9]{40}$"
+    },
+    "readiness_gates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope_and_acceptance_reconciled",
+        "authoritative_documentation_complete",
+        "required_code_implementation_complete",
+        "cross_component_integration_complete",
+        "authorized_runtime_operational",
+        "backup_restore_and_rollback_evidenced",
+        "security_and_privacy_review_complete",
+        "independent_technical_acceptance_complete"
+      ],
+      "properties": {
+        "scope_and_acceptance_reconciled": {
+          "type": "boolean"
+        },
+        "authoritative_documentation_complete": {
+          "type": "boolean"
+        },
+        "required_code_implementation_complete": {
+          "type": "boolean"
+        },
+        "cross_component_integration_complete": {
+          "type": "boolean"
+        },
+        "authorized_runtime_operational": {
+          "type": "boolean"
+        },
+        "backup_restore_and_rollback_evidenced": {
+          "type": "boolean"
+        },
+        "security_and_privacy_review_complete": {
+          "type": "boolean"
+        },
+        "independent_technical_acceptance_complete": {
+          "type": "boolean"
+        }
+      }
+    },
+    "owner_authorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "approved",
+        "approval_ref"
+      ],
+      "properties": {
+        "approved": {
+          "type": "boolean"
+        },
+        "approval_ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "final_execution_scope": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "unit_and_invariant",
+          "property_based_and_generative",
+          "fuzz_and_parser",
+          "contract_and_schema",
+          "integration",
+          "authorization_and_security",
+          "concurrency_and_race",
+          "persistence_and_migration",
+          "backup_and_recovery",
+          "api_http",
+          "browser_end_to_end",
+          "accessibility_and_visual",
+          "model_and_rag_evaluation",
+          "model_reliability",
+          "performance_and_soak",
+          "fault_injection_and_chaos",
+          "supply_chain_and_packaging",
+          "operational_acceptance",
+          "financial_safety"
+        ]
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  }
+}

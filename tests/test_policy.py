@@ -2,6 +2,7 @@ import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from wi.policy import Action,PolicyEngine
 from wi.owner_auth import OwnerSessionAuthority
 from wi.ledger import EventLedger
@@ -18,6 +19,17 @@ class PolicyTests(unittest.TestCase):
             resource="repo:branch",operation="read",risk="R0",max_calls=2,
             expires_at="2099-01-01T00:00:00+00:00",owner_token=self.owner_token)
     def tearDown(self):self.tmp.cleanup()
+    def _revoke_after_preflight(self, token):
+        original=self.sessions.verify
+        revoked=False
+        def verify(value,*,_connection=None):
+            nonlocal revoked
+            identity=original(value,_connection=_connection)
+            if value==token and _connection is None and not revoked:
+                revoked=True
+                self.sessions.revoke(value)
+            return identity
+        return verify
     def action(self,**kw):
         args=dict(agent_id="road-runner",mission_id="m1",compartment="WHETZY",resource="repo:branch",
             operation="read",risk="R0",payload={"path":"README.md"})
@@ -115,6 +127,35 @@ class PolicyTests(unittest.TestCase):
                 mission_id="m",compartment="GLOBAL",resource="local:test",operation="read",
                 risk="R0",max_calls=1,expires_at="2099-01-01T00:00:00+00:00",
                 owner_token=self.owner_token)
+    def test_owner_revocation_between_preflight_and_policy_writes_is_fenced(self):
+        grant_token=self.sessions.issue()
+        with patch.object(self.sessions,"verify",side_effect=self._revoke_after_preflight(grant_token)):
+            with self.assertRaises(PermissionError):
+                self.engine.grant_authenticated(grant_id="revoked-before-commit",
+                    agent_id="agent-x",mission_id="mission-x",compartment="PUBLIC",
+                    resource="local:test",operation="read",risk="R0",max_calls=1,
+                    expires_at="2099-01-01T00:00:00+00:00",owner_token=grant_token)
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM capability_grants WHERE grant_id='revoked-before-commit'").fetchone()[0],0)
+
+        approval_token=self.sessions.issue()
+        action=Action("road-runner","mission-approval","WHETZY","social:post","create","R3",
+            {"text":"draft"},target_id="social-account-1",scope="CONTENT_DRAFT")
+        with patch.object(self.sessions,"verify",side_effect=self._revoke_after_preflight(approval_token)):
+            with self.assertRaises(PermissionError):
+                self.engine.approve_action_authenticated(approval_ref="revoked-approval",
+                    action=action,expires_at="2099-01-01T00:00:00+00:00",
+                    owner_token=approval_token)
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM action_approvals WHERE approval_ref='revoked-approval'").fetchone()[0],0)
+
+        revoke_token=self.sessions.issue()
+        with patch.object(self.sessions,"verify",side_effect=self._revoke_after_preflight(revoke_token)):
+            with self.assertRaises(PermissionError):
+                self.engine.revoke_authenticated("g1",owner_token=revoke_token)
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(db.execute("SELECT enabled FROM capability_grants WHERE grant_id='g1'").fetchone()[0],1)
+
     def test_legacy_owner_id_string_approval_is_disabled(self):
         with self.assertRaises(PermissionError):
             self.engine.approve_action(approval_ref="legacy",mission_id="m3",agent_id="road-runner",

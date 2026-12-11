@@ -1,20 +1,162 @@
 {
-  "$schema":"https://json-schema.org/draft/2020-12/schema",
-  "title":"WI Knowledge Engine Source and Evidence Policy",
-  "type":"object",
-  "required":["schema_version","default_mode","allowlist","quarantine_unreviewed","require_license_metadata","require_sha256","allow_private_network_targets","allow_paywall_bypass"],
-  "properties":{
-    "schema_version":{"const":"1.0.0"},
-    "default_mode":{"const":"public_read_only"},
-    "allowlist":{"type":"array","items":{"type":"object","required":["source_id","url","publisher","license_status","purpose","department","enabled"],"properties":{"source_id":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{1,62}$"},"url":{"type":"string","format":"uri"},"publisher":{"type":"string","minLength":1},"license_status":{"enum":["verified","public_domain","open_license","permission_required","unknown"]},"purpose":{"type":"string"},"department":{"type":"string"},"enabled":{"type":"boolean"}},"additionalProperties":false}},
-    "quarantine_unreviewed":{"const":true},
-    "require_license_metadata":{"const":true},
-    "require_sha256":{"const":true},
-    "allow_private_network_targets":{"const":false},
-    "allow_paywall_bypass":{"const":false},
-    "allow_login_required_sources":{"const":false},
-    "allow_redistribution_by_default":{"const":false},
-    "max_document_bytes":{"type":"integer","minimum":1024,"maximum":25000000}
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WI Knowledge Engine Source and Evidence Policy",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "mode",
+    "source_allowlist",
+    "default_source_enabled",
+    "document_review_required",
+    "claim_assessment_required",
+    "independent_claim_reviewer_required",
+    "publisher_perspective_scope",
+    "external_content_is_untrusted",
+    "prompt_injection_is_data_not_instruction",
+    "max_document_bytes",
+    "max_sources_per_department",
+    "max_documents_per_source",
+    "accepted_web_content_types",
+    "allow_paywall_bypass",
+    "allow_login_required_sources",
+    "allow_private_network_targets",
+    "allow_redistribution_by_default",
+    "automatic_model_training",
+    "automatic_agent_profile_updates",
+    "automatic_source_activation",
+    "human_review_required_for_institutional_canon"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "mode": {
+      "const": "public_read_only"
+    },
+    "source_allowlist": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "source_id",
+          "url",
+          "publisher",
+          "license_status",
+          "purpose",
+          "department",
+          "enabled"
+        ],
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{1,62}$"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "publisher": {
+            "type": "string",
+            "minLength": 1
+          },
+          "license_status": {
+            "enum": [
+              "verified",
+              "public_domain",
+              "open_license",
+              "permission_required",
+              "unknown"
+            ]
+          },
+          "purpose": {
+            "type": "string",
+            "minLength": 1
+          },
+          "department": {
+            "type": "string",
+            "minLength": 1
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "default_source_enabled": {
+      "const": false
+    },
+    "document_review_required": {
+      "const": true
+    },
+    "claim_assessment_required": {
+      "const": true
+    },
+    "independent_claim_reviewer_required": {
+      "const": true
+    },
+    "publisher_perspective_scope": {
+      "const": "publisher_or_outlet_only"
+    },
+    "external_content_is_untrusted": {
+      "const": true
+    },
+    "prompt_injection_is_data_not_instruction": {
+      "const": true
+    },
+    "max_document_bytes": {
+      "type": "integer",
+      "minimum": 1024,
+      "maximum": 25000000
+    },
+    "max_sources_per_department": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10000
+    },
+    "max_documents_per_source": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000
+    },
+    "accepted_web_content_types": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "text/html",
+          "text/plain",
+          "application/json",
+          "application/xml"
+        ]
+      }
+    },
+    "allow_paywall_bypass": {
+      "const": false
+    },
+    "allow_login_required_sources": {
+      "const": false
+    },
+    "allow_private_network_targets": {
+      "const": false
+    },
+    "allow_redistribution_by_default": {
+      "const": false
+    },
+    "automatic_model_training": {
+      "const": false
+    },
+    "automatic_agent_profile_updates": {
+      "const": false
+    },
+    "automatic_source_activation": {
+      "const": false
+    },
+    "human_review_required_for_institutional_canon": {
+      "const": true
+    }
   },
-  "additionalProperties":true
+  "additionalProperties": false
 }

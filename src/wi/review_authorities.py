@@ -1,5 +1,6 @@
 """Trusted, Owner-granted reviewer authority and runtime artifact authorship provenance."""
 from __future__ import annotations
+from contextlib import closing
 
 import json
 import sqlite3
@@ -27,14 +28,18 @@ class OwnerGrantedReviewerAuthority:
             raise ValueError("Owner and runtime session authorities are required")
         if not isinstance(owner_id, str) or not owner_id.strip():
             raise ValueError("owner_id is required")
-        self.database = str(database)
+        self.database = str(Path(database).resolve())
         self.owner_sessions = owner_sessions
         self.runtime_sessions = runtime_sessions
         self.owner_id = owner_id
-        for authority in (owner_sessions, runtime_sessions):
+        for label, authority in (("OwnerSessionAuthority", owner_sessions),
+                                 ("RuntimeSessionAuthority", runtime_sessions)):
             authority_database = getattr(authority, "database", None)
-            if authority_database is not None and Path(authority_database).resolve() != Path(self.database).resolve():
-                raise ValueError("Reviewer, OwnerSessionAuthority and SessionAuthority must share one database")
+            if (authority_database is None
+                    or Path(authority_database).resolve() != Path(self.database).resolve()):
+                raise ValueError(
+                    f"OwnerGrantedReviewerAuthority and {label} must share one canonical SQLite database"
+                )
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as db:
             db.executescript("""BEGIN IMMEDIATE;
@@ -58,7 +63,9 @@ class OwnerGrantedReviewerAuthority:
                 BEFORE DELETE ON reviewer_grant_revocations BEGIN SELECT RAISE(ABORT,'reviewer revocations are append-only'); END;
             """)
 
-    def _owner(self, token: str, *, _connection: sqlite3.Connection | None = None) -> None:
+    def _owner(self, token: str, *, _connection: sqlite3.Connection) -> None:
+        if not isinstance(_connection, sqlite3.Connection) or not _connection.in_transaction:
+            raise PermissionError("Reviewer grant administration requires the active caller transaction")
         identity = self.owner_sessions.verify(token, _connection=_connection)
         if getattr(identity, "owner_id", None) != self.owner_id:
             raise PermissionError("Only the configured Owner may grant reviewer authority")
@@ -144,6 +151,11 @@ class OwnerGrantedReviewerAuthority:
         return ReviewerIdentity(principal.agent_id, (category,), (scope,), eligible[0][2], True)
 
     def resolve_reviewer(self, session_token: str) -> ReviewerIdentity:
+        """Legacy preflight lookup only; never use this result to authorize a decision.
+
+        Decision recording must call verify_reviewer_in_transaction on the exact
+        transaction connection that inserts the review decision.
+        """
         _, principal = self.runtime_sessions.verify(session_token)
         with self._connect() as db:
             rows = db.execute("""SELECT g.categories_json,g.asset_scopes_json,g.clearance
@@ -177,7 +189,7 @@ class RuntimeArtifactAuthorshipAuthority:
             raise AssetReviewUnavailable("Artifact hash is invalid")
         if artifact_ref != "sha256:" + artifact_sha256:
             raise AssetReviewUnavailable("Artifact reference and SHA-256 do not match")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             columns = {row[1] for row in db.execute("PRAGMA table_info(runtime_runs)")}
             if not {"run_id", "agent_id", "artifact_ref", "artifact_hash"} <= columns:
                 raise AssetReviewUnavailable("Runtime authorship ledger is unavailable")

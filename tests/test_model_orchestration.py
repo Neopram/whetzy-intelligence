@@ -101,6 +101,18 @@ class OrchestrationTests(unittest.TestCase):
   manager.settle(reservation)
   with self.assertRaises(QuotaExhausted):
    manager.reserve(request_id="second",task=task(task_id="second"),provider_id="a")
+ def test_scoped_reservations_have_unique_rows_and_group_settlement(self):
+  reservation=self.quota.reserve(request_id="grouped",task=task(),provider_id="a")
+  with __import__('sqlite3').connect(self.quota.database) as db:
+   rows=db.execute("SELECT id,scope,reservation_group,status FROM quota_reservations WHERE reservation_group=?",(reservation,)).fetchall()
+  self.assertEqual(len(rows),5)
+  self.assertEqual(len({row[0] for row in rows}),5)
+  self.assertEqual({row[1] for row in rows},{"global","department","agent","project","provider"})
+  self.assertTrue(all(row[3]=="RESERVED" for row in rows))
+  self.quota.settle(reservation)
+  with __import__('sqlite3').connect(self.quota.database) as db:
+   statuses=db.execute("SELECT DISTINCT status FROM quota_reservations WHERE reservation_group=?",(reservation,)).fetchall()
+  self.assertEqual(statuses,[("CONSUMED",)])
 
  def test_secret_presence_never_returns_value(self):
   result=credential_status("WI_TEST_PROVIDER_KEY",{"WI_TEST_PROVIDER_KEY":"topsecret"})

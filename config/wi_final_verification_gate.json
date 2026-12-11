@@ -1,0 +1,49 @@
+{
+  "schema_version": "1.0.0",
+  "policy_id": "WI_FINAL_BEHAVIOURAL_TEST_EXECUTION_GATE",
+  "execution_policy": "DEFER_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_COMPLETE",
+  "automatic_test_execution": false,
+  "final_suite_authorized": false,
+  "candidate_sha": null,
+  "readiness_gates": {
+    "scope_and_acceptance_reconciled": false,
+    "authoritative_documentation_complete": false,
+    "required_code_implementation_complete": false,
+    "cross_component_integration_complete": false,
+    "authorized_runtime_operational": false,
+    "backup_restore_and_rollback_evidenced": false,
+    "security_and_privacy_review_complete": false,
+    "independent_technical_acceptance_complete": false
+  },
+  "owner_authorization": {
+    "approved": false,
+    "approval_ref": null
+  },
+  "final_execution_scope": [
+    "unit_and_invariant",
+    "property_based_and_generative",
+    "fuzz_and_parser",
+    "contract_and_schema",
+    "integration",
+    "authorization_and_security",
+    "concurrency_and_race",
+    "persistence_and_migration",
+    "backup_and_recovery",
+    "api_http",
+    "browser_end_to_end",
+    "accessibility_and_visual",
+    "model_and_rag_evaluation",
+    "model_reliability",
+    "performance_and_soak",
+    "fault_injection_and_chaos",
+    "supply_chain_and_packaging",
+    "operational_acceptance",
+    "financial_safety"
+  ],
+  "notes": [
+    "All gates default false. Test execution is blocked until every readiness gate is true.",
+    "Owner approval must be recorded with a non-empty reference and confirmed again at manual workflow dispatch.",
+    "Changing this file is not proof that a gate is satisfied; every true value must be backed by evidence on candidate_sha.",
+    "Static-only CI may inspect source/config/schema and build a private image but must not execute behavioral test suites."
+  ]
+}

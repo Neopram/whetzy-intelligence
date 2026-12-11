@@ -1,0 +1,790 @@
+{
+  "type": "object",
+  "properties": {
+    "capabilities": {
+      "type": "object",
+      "properties": {
+        "agent_principals": {
+          "type": "object",
+          "properties": {
+            "activation": {
+              "type": "string"
+            },
+            "enabled": {
+              "const": false
+            },
+            "expected_count": {
+              "type": "integer"
+            },
+            "manifest": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "activation",
+            "enabled",
+            "expected_count",
+            "manifest"
+          ],
+          "additionalProperties": false
+        },
+        "external_publication": {
+          "type": "object",
+          "properties": {
+            "activation": {
+              "type": "string"
+            },
+            "enabled": {
+              "const": false
+            }
+          },
+          "required": [
+            "activation",
+            "enabled"
+          ],
+          "additionalProperties": false
+        },
+        "live_financial_operations": {
+          "type": "object",
+          "properties": {
+            "activation": {
+              "type": "string"
+            },
+            "default_mode": {
+              "type": "string"
+            },
+            "enabled": {
+              "const": false
+            }
+          },
+          "required": [
+            "activation",
+            "default_mode",
+            "enabled"
+          ],
+          "additionalProperties": false
+        },
+        "model_providers": {
+          "type": "object",
+          "properties": {
+            "activation": {
+              "type": "string"
+            },
+            "catalog": {
+              "type": "string"
+            },
+            "enabled": {
+              "const": false
+            }
+          },
+          "required": [
+            "activation",
+            "catalog",
+            "enabled"
+          ],
+          "additionalProperties": false
+        },
+        "payments": {
+          "type": "object",
+          "properties": {
+            "activation": {
+              "type": "string"
+            },
+            "enabled": {
+              "const": false
+            }
+          },
+          "required": [
+            "activation",
+            "enabled"
+          ],
+          "additionalProperties": false
+        },
+        "research_providers": {
+          "type": "object",
+          "properties": {
+            "activation": {
+              "type": "string"
+            },
+            "catalog": {
+              "type": "string"
+            },
+            "enabled": {
+              "const": false
+            }
+          },
+          "required": [
+            "activation",
+            "catalog",
+            "enabled"
+          ],
+          "additionalProperties": false
+        },
+        "runtime_host": {
+          "type": "object",
+          "properties": {
+            "activation": {
+              "type": "string"
+            },
+            "enabled": {
+              "const": false
+            }
+          },
+          "required": [
+            "activation",
+            "enabled"
+          ],
+          "additionalProperties": false
+        },
+        "wallet_connections": {
+          "type": "object",
+          "properties": {
+            "activation": {
+              "type": "string"
+            },
+            "enabled": {
+              "const": false
+            },
+            "manifest": {
+              "type": "string"
+            },
+            "mode": {
+              "const": "DISCONNECTED"
+            }
+          },
+          "required": [
+            "activation",
+            "enabled",
+            "manifest",
+            "mode"
+          ],
+          "additionalProperties": false
+        },
+        "workers": {
+          "type": "object",
+          "properties": {
+            "activation": {
+              "type": "string"
+            },
+            "enabled": {
+              "const": false
+            }
+          },
+          "required": [
+            "activation",
+            "enabled"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "agent_principals",
+        "external_publication",
+        "live_financial_operations",
+        "model_providers",
+        "payments",
+        "research_providers",
+        "runtime_host",
+        "wallet_connections",
+        "workers"
+      ],
+      "additionalProperties": false
+    },
+    "local_access_gateway": {
+      "type": "object",
+      "properties": {
+        "access_application_must_precede_dns_route": {
+          "type": "boolean"
+        },
+        "access_monthly_price_usd": {
+          "type": "integer"
+        },
+        "access_plan": {
+          "type": "string"
+        },
+        "access_policy": {
+          "type": "string"
+        },
+        "access_user_limit": {
+          "type": "integer"
+        },
+        "account_certificate_acl": {
+          "type": "string"
+        },
+        "browser_origin": {
+          "type": "string"
+        },
+        "cloudflare_credentials_path": {
+          "type": "string"
+        },
+        "cloudflared_release_url": {
+          "type": "string"
+        },
+        "cloudflared_version": {
+          "type": "string"
+        },
+        "cloudflared_windows_amd64_msi_sha256": {
+          "type": "string"
+        },
+        "credentials_acl": {
+          "type": "string"
+        },
+        "hostname_condition": {
+          "type": "string"
+        },
+        "install_script": {
+          "type": "string"
+        },
+        "local_bind_host": {
+          "type": "string"
+        },
+        "local_tunnel_mode": {
+          "type": "boolean"
+        },
+        "msi_verification": {
+          "type": "object",
+          "properties": {
+            "authenticode_policy": {
+              "type": "string"
+            },
+            "pinned_release": {
+              "type": "string"
+            },
+            "pinned_sha256": {
+              "type": "string"
+            },
+            "sha256_required": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "authenticode_policy",
+            "pinned_release",
+            "pinned_sha256",
+            "sha256_required"
+          ],
+          "additionalProperties": false
+        },
+        "notes": {
+          "type": "string"
+        },
+        "origin_access_jwt_validation": {
+          "type": "object",
+          "properties": {
+            "config_keys": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "enabled": {
+              "const": true
+            },
+            "exact_application_aud_required": {
+              "type": "boolean"
+            },
+            "required": {
+              "const": true
+            },
+            "team_name_required": {
+              "type": "boolean"
+            },
+            "validation_point": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "config_keys",
+            "enabled",
+            "exact_application_aud_required",
+            "required",
+            "team_name_required",
+            "validation_point"
+          ],
+          "additionalProperties": false
+        },
+        "origin_service": {
+          "type": "string"
+        },
+        "owner_hostname": {
+          "type": "string"
+        },
+        "powerShell_launcher": {
+          "type": "string"
+        },
+        "prepare_config_parameters": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "prepare_config_script": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "run_parameters": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "run_requires_attestation": {
+          "type": "string"
+        },
+        "run_script": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "upstream_host_header": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "access_application_must_precede_dns_route",
+        "access_monthly_price_usd",
+        "access_plan",
+        "access_policy",
+        "access_user_limit",
+        "account_certificate_acl",
+        "browser_origin",
+        "cloudflare_credentials_path",
+        "cloudflared_release_url",
+        "cloudflared_version",
+        "cloudflared_windows_amd64_msi_sha256",
+        "credentials_acl",
+        "hostname_condition",
+        "install_script",
+        "local_bind_host",
+        "local_tunnel_mode",
+        "msi_verification",
+        "notes",
+        "origin_access_jwt_validation",
+        "origin_service",
+        "owner_hostname",
+        "powerShell_launcher",
+        "prepare_config_parameters",
+        "prepare_config_script",
+        "provider",
+        "run_parameters",
+        "run_requires_attestation",
+        "run_script",
+        "status",
+        "upstream_host_header"
+      ],
+      "additionalProperties": false
+    },
+    "local_windows_setup": {
+      "type": "object",
+      "properties": {
+        "cloudflared_install": {
+          "type": "string"
+        },
+        "daily_backup_local_time": {
+          "type": "string"
+        },
+        "daily_backup_task": {
+          "type": "string"
+        },
+        "default_backup_dir": {
+          "type": "string"
+        },
+        "default_bind_host": {
+          "const": "127.0.0.1"
+        },
+        "default_data_dir": {
+          "type": "string"
+        },
+        "exact_sha_validation": {
+          "type": "string"
+        },
+        "merge_pr": {
+          "type": "integer"
+        },
+        "merge_sha": {
+          "type": "string"
+        },
+        "mission_control_start": {
+          "type": "string"
+        },
+        "runbook": {
+          "type": "string"
+        },
+        "setup_script": {
+          "type": "string"
+        },
+        "status": {
+          "const": "MERGED_NOT_EXECUTED"
+        }
+      },
+      "required": [
+        "cloudflared_install",
+        "daily_backup_local_time",
+        "daily_backup_task",
+        "default_backup_dir",
+        "default_bind_host",
+        "default_data_dir",
+        "exact_sha_validation",
+        "merge_pr",
+        "merge_sha",
+        "mission_control_start",
+        "runbook",
+        "setup_script",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "network": {
+      "type": "object",
+      "properties": {
+        "allowed_browser_origin": {
+          "type": "string"
+        },
+        "allowed_forwarded_headers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 0
+        },
+        "allowed_upstream_host": {
+          "type": "string"
+        },
+        "default_mode": {
+          "const": "LOOPBACK_ONLY"
+        },
+        "direct_public_ingress": {
+          "const": false
+        },
+        "gateway_authentication_required": {
+          "const": true
+        },
+        "gateway_required": {
+          "const": true
+        },
+        "notes": {
+          "type": "string"
+        },
+        "private_bind_host": {
+          "type": "string"
+        },
+        "private_mode_opt_in": {
+          "type": "boolean"
+        },
+        "supported_modes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tls_required": {
+          "const": true
+        }
+      },
+      "required": [
+        "allowed_browser_origin",
+        "allowed_forwarded_headers",
+        "allowed_upstream_host",
+        "default_mode",
+        "direct_public_ingress",
+        "gateway_authentication_required",
+        "gateway_required",
+        "notes",
+        "private_bind_host",
+        "private_mode_opt_in",
+        "supported_modes",
+        "tls_required"
+      ],
+      "additionalProperties": false
+    },
+    "profile_id": {
+      "type": "string"
+    },
+    "release_gates": {
+      "type": "object",
+      "properties": {
+        "account_configuration": {
+          "type": "string"
+        },
+        "backup_restore_drill": {
+          "type": "string"
+        },
+        "browser_e2e": {
+          "type": "string"
+        },
+        "ci_execution": {
+          "type": "string"
+        },
+        "ci_last_run_id": {
+          "type": "integer"
+        },
+        "ci_last_run_sha": {
+          "type": "string"
+        },
+        "cloudflare_access_application": {
+          "type": "string"
+        },
+        "cloudflare_dns_route": {
+          "type": "string"
+        },
+        "code_integration": {
+          "type": "string"
+        },
+        "deployment": {
+          "const": "NOT_STARTED"
+        },
+        "documentation_checkpoint_base_sha": {
+          "type": "string"
+        },
+        "exact_sha_verification": {
+          "type": "string"
+        },
+        "independent_security_review": {
+          "type": "string"
+        },
+        "integration_base_sha": {
+          "type": "string"
+        },
+        "local_cloudflare_tunnel": {
+          "type": "string"
+        },
+        "owner_secrets": {
+          "type": "string"
+        },
+        "post_deployment_smoke": {
+          "const": "NOT_STARTED"
+        },
+        "private_gateway": {
+          "type": "string"
+        },
+        "railway_project": {
+          "const": "BLOCKED_TRIAL_EXPIRED"
+        },
+        "windows_bootstrap_merge_sha": {
+          "type": "string"
+        },
+        "windows_cloudflared_bootstrap": {
+          "type": "string"
+        },
+        "windows_cloudflared_bootstrap_merge_sha": {
+          "type": "string"
+        },
+        "windows_execution": {
+          "type": "string"
+        },
+        "windows_local_bootstrap": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "account_configuration",
+        "backup_restore_drill",
+        "browser_e2e",
+        "ci_execution",
+        "ci_last_run_id",
+        "ci_last_run_sha",
+        "cloudflare_access_application",
+        "cloudflare_dns_route",
+        "code_integration",
+        "deployment",
+        "documentation_checkpoint_base_sha",
+        "exact_sha_verification",
+        "independent_security_review",
+        "integration_base_sha",
+        "local_cloudflare_tunnel",
+        "owner_secrets",
+        "post_deployment_smoke",
+        "private_gateway",
+        "railway_project",
+        "windows_bootstrap_merge_sha",
+        "windows_cloudflared_bootstrap",
+        "windows_cloudflared_bootstrap_merge_sha",
+        "windows_execution",
+        "windows_local_bootstrap"
+      ],
+      "additionalProperties": false
+    },
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "startup": {
+      "type": "object",
+      "properties": {
+        "bind_host": {
+          "type": "string"
+        },
+        "data_dir": {
+          "type": "string"
+        },
+        "owner_access_token": {
+          "type": "string"
+        },
+        "owner_id": {
+          "const": "FGT"
+        },
+        "owner_session_secret": {
+          "type": "string"
+        },
+        "port": {
+          "type": "integer"
+        },
+        "prepare_runtime_host": {
+          "const": false
+        },
+        "private_deployment": {
+          "const": true
+        },
+        "runtime_host_expected": {
+          "type": "string"
+        },
+        "runtime_session_secret": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "bind_host",
+        "data_dir",
+        "owner_access_token",
+        "owner_id",
+        "owner_session_secret",
+        "port",
+        "prepare_runtime_host",
+        "private_deployment",
+        "runtime_host_expected",
+        "runtime_session_secret"
+      ],
+      "additionalProperties": false
+    },
+    "status": {
+      "const": "PREPARED_NOT_PROVISIONED"
+    },
+    "storage": {
+      "type": "object",
+      "properties": {
+        "backup_command": {
+          "type": "string"
+        },
+        "database_path": {
+          "type": "string"
+        },
+        "engine": {
+          "const": "SQLite"
+        },
+        "initial_size_mb": {
+          "type": "integer"
+        },
+        "mount_path": {
+          "type": "string"
+        },
+        "multi_replica_allowed": {
+          "const": false
+        },
+        "single_writer": {
+          "const": true
+        },
+        "volume_name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "backup_command",
+        "database_path",
+        "engine",
+        "initial_size_mb",
+        "mount_path",
+        "multi_replica_allowed",
+        "single_writer",
+        "volume_name"
+      ],
+      "additionalProperties": false
+    },
+    "target": {
+      "type": "object",
+      "properties": {
+        "builder": {
+          "type": "string"
+        },
+        "container_port": {
+          "type": "integer"
+        },
+        "dockerfile": {
+          "type": "string"
+        },
+        "environment": {
+          "type": "string"
+        },
+        "private_network_endpoint": {
+          "type": "string"
+        },
+        "project_name": {
+          "type": "string"
+        },
+        "provider": {
+          "const": "Railway"
+        },
+        "public_domain": {
+          "const": false
+        },
+        "public_tcp_proxy": {
+          "const": false
+        },
+        "replicas": {
+          "const": 1
+        },
+        "repository": {
+          "const": "Neopram/whetzy-intelligence"
+        },
+        "restart_policy": {
+          "type": "string"
+        },
+        "service_name": {
+          "type": "string"
+        },
+        "sleep_application": {
+          "type": "boolean"
+        },
+        "source_branch": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "builder",
+        "container_port",
+        "dockerfile",
+        "environment",
+        "private_network_endpoint",
+        "project_name",
+        "provider",
+        "public_domain",
+        "public_tcp_proxy",
+        "replicas",
+        "repository",
+        "restart_policy",
+        "service_name",
+        "sleep_application",
+        "source_branch"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "capabilities",
+    "local_access_gateway",
+    "local_windows_setup",
+    "network",
+    "profile_id",
+    "release_gates",
+    "schema_version",
+    "startup",
+    "status",
+    "storage",
+    "target"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:whetzy:wi:config:deployment_profile:1.0.0",
+  "title": "WI deployment profile configuration"
+}

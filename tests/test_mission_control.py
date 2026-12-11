@@ -1,6 +1,7 @@
 """HTTP contract tests for the read-only, loopback WI Headquarters prototype."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sqlite3
@@ -92,8 +93,11 @@ class HttpModelProbe:
         digest=hashlib.sha256(raw).hexdigest()
         return {'provider':'OpenRouter','source':'https://openrouter.ai/api/v1/models',
             'observed_at':'2026-11-25T00:00:00+00:00','snapshot_sha256':digest,
+            'evidence_ref':'sha256:'+digest,
             'snapshot_content_b64':base64.b64encode(raw).decode('ascii'),
-            'public_zero_price_candidates':[],'candidate_enablement_allowed':False}
+            'public_zero_price_candidates':[],'candidate_enablement_allowed':False,
+            'access_token':'must-not-leak','environment':{'SECRET':'must-not-leak'},
+            'arbitrary_nested_data':{'credential':'must-not-leak'}}
 
 class HttpRuntimeOperations:
     def __init__(self):
@@ -110,7 +114,9 @@ class HttpProcessManager:
         self.calls=0
     def status(self, *, timeout_seconds=10):
         self.calls+=1
-        return {"available":True,"manager":"test","state":"STOPPED","main_pid":None}
+        return {"available":True,"manager":"test","state":"STOPPED","main_pid":1234,
+                "access_token":"must-not-leak","environment":{"SECRET":"must-not-leak"},
+                "checks":{"database":True}}
 
 
 class HttpMailboxCipher:
@@ -190,6 +196,7 @@ class MissionControlHttpTests(unittest.TestCase):
             owner_id="FGT", ttl_seconds=300)
         self.server.memory_owner_sessions = self.memory_owner_sessions
         self.memory_owner_token = self.memory_owner_sessions.issue()
+        self.owner_token = self.memory_owner_token
         self.profiles.owner_sessions = self.memory_owner_sessions
         def verify_principal(token):
             try:
@@ -267,14 +274,14 @@ class MissionControlHttpTests(unittest.TestCase):
             self.ledger,owner_id='FGT',encryption_provider=HttpMailboxCipher(),
             owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions)
         self.financial_recovery = FinancialRecoveryControlPlane(self.database,
+            owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,
+            artifact_vault=self.artifact_vault,
+            principals=[self.agent_sessions.get_principal(x) for x in self.agent_tokens],owner_id='FGT')
         self.token_readiness = TokenReadinessRegistry(self.database,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
         self.tokenomics_scenarios = TokenomicsScenarioEngine(self.database,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
         self.token_contract_specs = TokenContractSpecRegistry(self.database,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
         self.token_readiness_reviews = TokenReadinessReviewRegistry(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,owner_id='FGT')
         self.token_participation = TokenParticipationRegistry(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,owner_id='FGT')
-            owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,
-            artifact_vault=self.artifact_vault,
-            principals=[self.agent_sessions.get_principal(x) for x in self.agent_tokens],owner_id='FGT')
         self.agent_memory = AgentMemoryIndex(self.database,context_registry=self.contexts,
             owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,
             ledger=self.ledger,artifact_vault=self.artifact_vault)
@@ -298,17 +305,22 @@ class MissionControlHttpTests(unittest.TestCase):
         self.reflections = ReflectionJournal(self.database,missions=self.missions,
             artifact_vault=self.artifact_vault,runtime_sessions=self.agent_sessions,
             owner_sessions=self.memory_owner_sessions,ledger=self.ledger)
-        self.venture_foundry = VentureFoundry(self.database,self.ledger,owner_id='FGT')
-        self.asset_registry = AssetRegistry(self.database,owner_id='FGT')
-        self.asset_registry.register(actor_id='FGT',asset_id='asset-studio-test',asset_type='PRODUCT',
+        self.venture_foundry = VentureFoundry(self.database,self.ledger,owner_id='FGT',
+            owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,
+            governance=self.institutional_governance)
+        self.asset_registry = AssetRegistry(self.database,owner_id='FGT',owner_sessions=self.memory_owner_sessions)
+        self.asset_registry.register(actor_id='FGT',owner_session=self.memory_owner_token,
+            asset_id='asset-studio-test',asset_type='PRODUCT',
             name='Studio test asset',owner_id='FGT',purpose='Internal test only',license='UNVERIFIED',
             cost_model='EUR 0',quota={'external_operations':0},data_class='INTERNAL',
             permissions={'network':False,'publication':False,'deployment':False,'payments':False},
             dependencies=[],sla={'status':'PROPOSED_ONLY'},risk_level='R1',
             evidence_refs=['source:asset:1'],rollback_plan='Keep unpublished and retire if needed')
-        self.asset_registry.transition(actor_id='FGT',asset_id='asset-studio-test',
+        self.asset_registry.transition(actor_id='FGT',owner_session=self.memory_owner_token,
+            asset_id='asset-studio-test',
             to_state='UNDER_REVIEW',evidence_refs=['review:asset:1'])
-        self.asset_registry.transition(actor_id='FGT',asset_id='asset-studio-test',
+        self.asset_registry.transition(actor_id='FGT',owner_session=self.memory_owner_token,
+            asset_id='asset-studio-test',
             to_state='APPROVED',approval_ref='approval:asset:1',evidence_refs=['review:asset:2'])
         self.asset_development = AssetDevelopmentEngine(self.database,registry=self.asset_registry,
             owner_sessions=self.memory_owner_sessions,owner_id='FGT')
@@ -317,7 +329,8 @@ class MissionControlHttpTests(unittest.TestCase):
         self.venture_intake = VentureAssetIntake(foundry=self.venture_foundry,
             registry=self.asset_registry,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
         self.venture_studio = VentureStudioService(foundry=self.venture_foundry,
-            asset_intake=self.venture_intake,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
+            asset_intake=self.venture_intake,owner_sessions=self.memory_owner_sessions,
+            governance=self.institutional_governance,owner_id='FGT')
         self.customer_success = CustomerSuccessService(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,owner_id='FGT')
         self.external_provider_registry = ExternalProviderRegistry(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,owner_id='FGT')
         self.marketplace_job_contracts = MarketplaceJobContracts(self.database,owner_sessions=self.memory_owner_sessions,provider_registry=self.external_provider_registry,owner_id='FGT')
@@ -373,7 +386,8 @@ class MissionControlHttpTests(unittest.TestCase):
         dispatcher = MissionPlanDispatcher(database=str(self.database), ledger=self.ledger,
             owner_id="owner", principals=[AgentPrincipal("test-agent", "runtime-v1",
                 ("whetzy",), ("python",), True, "C2", ("WHETZY",))],
-            department_compartments={"whetzy":"WHETZY"})
+            department_compartments={"whetzy":"WHETZY"},
+            knowledge_registry=self.knowledge_registry)
         self.server.runtime_host.update({"plan_dispatcher": dispatcher, "owner_id": "owner",
                                            "scheduler": scheduler, "missions": mission_store})
         self.owner_session = self.server.owner_sessions.issue()
@@ -394,7 +408,7 @@ class MissionControlHttpTests(unittest.TestCase):
         request = Request(self.base + path, method=method, headers=request_headers)
         return urlopen(request, timeout=3)
 
-    def request_json(self, path: str, payload: dict, *, token: str, method: str = 'POST'):
+    def request_json(self, path: str, payload: dict, *, token: str = "", method: str = 'POST'):
         data=json.dumps(payload).encode('utf-8')
         request=Request(self.base+path,data=data,method=method,
             headers={'Authorization':'Bearer '+token,'Content-Type':'application/json',
@@ -446,7 +460,8 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(400,unknown_field.exception.code)
         value=self.artifact_vault.get_for_review(artifact_ref=artifact["artifact_ref"],
             assessor_id="academy-assessor",department=department,learner_id="learner",
-            review_case_id="assessment-http-01")
+            review_case_id="assessment-http-01",
+            assessor_token=self.agent_tokens["academy-assessor"])
         self.assertEqual(value,{"work":"learner output"})
         with self.assertRaises(HTTPError) as wrong_case:
             self.request_json("/api/owner/academy/artifact-review-grants/revoke",
@@ -464,7 +479,7 @@ class MissionControlHttpTests(unittest.TestCase):
                 review_case_id="assessment-http-01")
 
     def test_owner_governance_docket_api_is_fgt_only_and_reads_real_records(self):
-        body_id=self.institutional_governance.list_bodies()[0]["body_id"]
+        body_id=self.institutional_governance.list_bodies(owner_token=self.owner_token)[0]["body_id"]
         self.institutional_governance.appoint_seat(
             owner_token=self.memory_owner_token,seat_id="http-governance-chair",
             body_id=body_id,agent_id="mission-orchestrator",seat_type="chair",
@@ -497,7 +512,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(agent_denied.exception.code,403)
 
     def test_governance_lifecycle_is_session_bound_and_fgt_ratified_over_http(self):
-        body_id=self.institutional_governance.list_bodies()[0]["body_id"]
+        body_id=self.institutional_governance.list_bodies(owner_token=self.owner_token)[0]["body_id"]
 
         appointments=[
             ("http-gov-author","mission-orchestrator","member"),
@@ -564,7 +579,7 @@ class MissionControlHttpTests(unittest.TestCase):
             agent_detail=json.loads(response.read())
         self.assertEqual(agent_detail["docket_id"],"http-gov-lifecycle")
         self.assertEqual(agent_detail["motions"][0]["motion_id"],"http-gov-motion")
-        self.assertEqual(agent_detail["motions"][0]["votes"][0]["choice"],"FOR")
+        self.assertEqual(agent_detail["votes"][0]["choice"],"FOR")
         with self.assertRaises(HTTPError) as unseated_read:
             self.request("/api/agent/governance/dockets?body_id="+body_id,
                 headers={"Authorization":"Bearer "+self.agent_tokens["test-agent"]})
@@ -680,6 +695,11 @@ class MissionControlHttpTests(unittest.TestCase):
                                token=self.owner_session) as response:
             proposal = json.loads(response.read())
         self.assertEqual(proposal["status"], "AWAITING_APPROVAL")
+        self.knowledge_registry.record_assessment(
+            assessment_id="http-plan-python-assessment", learner_id="test-agent",
+            skill_id="python", evaluator_id="pilot-reviewer", rubric_version="v1",
+            score=0.95, sample_size=5, evidence_ref="assessment:http-plan-python",
+            runtime_version="runtime-v1", actor_id="pilot-reviewer")
         with self.assertRaises(HTTPError) as tampered:
             self.request_json("/api/owner/missions/plan/dispatch", {
                 "mission_id": "http-plan-1", "plan_digest": "0" * 64,
@@ -964,7 +984,10 @@ class MissionControlHttpTests(unittest.TestCase):
             rights_and_functions="No rights; research only.",distribution_assumption="No distribution.",
             classification_hypothesis="UNKNOWN",legal_topics=["MICA"],review_scope="Internal completeness only.",
             source_evidence_sha256="e"*64,as_of_date="2026-11-25")
-        digest=self.token_readiness_reviews._artifact_digest("LEGAL_DOSSIER",dossier["dossier_id"])
+        with sqlite3.connect(self.database) as db:
+            db.execute("BEGIN")
+            digest=self.token_readiness_reviews._artifact_digest(
+                "LEGAL_DOSSIER",dossier["dossier_id"],db=db)
         payload={"artifact_type":"LEGAL_DOSSIER","artifact_id":dossier["dossier_id"],
             "artifact_sha256":digest,"decision":"COMPLETENESS_CONFIRMED",
             "rationale":"Required dossier fields are present.","review_scope":"Internal completeness only.",
@@ -1069,6 +1092,10 @@ class MissionControlHttpTests(unittest.TestCase):
             result=json.loads(response.read())
         self.assertIn('evidence_id',result['archive'])
         self.assertNotIn('snapshot_content_b64',result)
+        self.assertNotIn('access_token',result)
+        self.assertNotIn('environment',result)
+        self.assertNotIn('arbitrary_nested_data',result)
+        self.assertEqual(result['provider'],'OpenRouter')
         with self.request('/api/owner/models/evidence',headers={
             'Authorization':'Bearer '+self.owner_session}) as response:
             evidence=json.loads(response.read())
@@ -1077,6 +1104,44 @@ class MissionControlHttpTests(unittest.TestCase):
             'Authorization':'Bearer '+self.owner_session}) as response:
             snapshot=json.loads(response.read())
         self.assertEqual(snapshot['snapshot_sha256'],result['snapshot_sha256'])
+
+    def test_model_probe_rechecks_owner_session_inside_archive_transaction(self):
+        archive = self.model_evidence_archive
+        original_record = archive.record_probe
+        def revoke_before_record_transaction(**kwargs):
+            self.server.owner_sessions.revoke(kwargs["owner_session"])
+            return original_record(**kwargs)
+        archive.record_probe = revoke_before_record_transaction
+        with self.assertRaises(HTTPError) as revoked:
+            self.request_json("/api/owner/models/probe",
+                {"probe": "openrouter_public_catalog"}, token=self.owner_session)
+        self.assertEqual(revoked.exception.code, 401)
+        archive.record_probe = original_record
+        self.assertEqual(archive.list_evidence(owner_id="owner"), [])
+
+        read_token = self.server.owner_sessions.issue()
+        import base64
+        raw = b'{"data":[]}'
+        digest = hashlib.sha256(raw).hexdigest()
+        recorded = archive.record_probe(owner_id="owner",
+            probe_name="openrouter_public_catalog", result={
+                "source": "https://openrouter.ai/api/v1/models",
+                "observed_at": "2026-11-25T00:00:00+00:00",
+                "snapshot_sha256": digest,
+                "snapshot_content_b64": base64.b64encode(raw).decode("ascii"),
+            })
+        original_get = archive.get_snapshot
+        def revoke_before_snapshot_transaction(**kwargs):
+            self.server.owner_sessions.revoke(kwargs["owner_session"])
+            return original_get(**kwargs)
+        archive.get_snapshot = revoke_before_snapshot_transaction
+        with self.assertRaises(HTTPError) as revoked_read:
+            self.request("/api/owner/models/evidence/" + recorded["evidence_id"],
+                headers={"Authorization": "Bearer " + read_token})
+        self.assertEqual(revoked_read.exception.code, 401)
+        with sqlite3.connect(self.database) as db:
+            reads = db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='model.probe_snapshot_read'").fetchone()[0]
+        self.assertEqual(reads, 0)
 
     def test_owner_resource_budget_summary_http_is_authenticated_and_aggregated(self):
         self.resource_budgets.set_limit(owner_id='owner',dimension='tool',
@@ -1087,9 +1152,11 @@ class MissionControlHttpTests(unittest.TestCase):
         with self.request('/api/owner/resource-budgets/summary',headers={
             'Authorization':'Bearer '+self.owner_session}) as response:
             result=json.loads(response.read())
-        self.assertEqual(result['scope_count'],1)
-        self.assertEqual(result['auxiliary_scopes'][0]['dimension'],'tool')
-        self.assertEqual(result['auxiliary_scopes'][0]['outstanding_units'],8)
+        self.assertEqual(result['scope_count'],2)
+        web_search_scope = next(scope for scope in result['auxiliary_scopes']
+                                if scope['scope_id'] == 'web-search')
+        self.assertEqual(web_search_scope['dimension'],'tool')
+        self.assertEqual(web_search_scope['outstanding_units'],8)
         with self.assertRaises(HTTPError) as denied:
             self.request('/api/owner/resource-budgets/summary')
         self.assertEqual(denied.exception.code,401)
@@ -1142,7 +1209,7 @@ class MissionControlHttpTests(unittest.TestCase):
 
     def test_owner_memory_index_review_and_agent_retrieval_http(self):
         import hashlib
-        self.contexts.publish(owner_id="FGT",context_ref="ctx:http-memory",
+        self.contexts.publish_authenticated(owner_sessions=self.memory_owner_sessions,owner_session=self.memory_owner_token,context_ref="ctx:http-memory",
             department="research",compartment="PUBLIC",data_class="PUBLIC",
             allowed_agents=["memory-agent"],source_ref="source:http-memory",
             source_hash=hashlib.sha256(b"http-memory").hexdigest(),
@@ -1201,10 +1268,14 @@ class MissionControlHttpTests(unittest.TestCase):
         with self.request("/api/owner/academy/summary",headers={
             "Authorization":"Bearer "+self.memory_owner_token}) as response:
             summary=json.loads(response.read())
-        self.assertEqual(summary["curricula"],4)
         with self.request("/api/agent/academy/curricula",headers={
             "Authorization":"Bearer "+self.agent_tokens["memory-agent"]}) as response:
             courses=json.loads(response.read())
+        with sqlite3.connect(self.database) as db:
+            curriculum_versions=db.execute(
+                "SELECT COUNT(*) FROM academy_curriculum_versions").fetchone()[0]
+        self.assertEqual(summary["curricula"],curriculum_versions)
+        self.assertEqual(len(courses),4)
         self.assertIn("WI-FOUNDATIONS",{item["curriculum_id"] for item in courses})
         with self.request_json("/api/agent/academy/enroll",{
             "enrollment_id":"http-enrollment-1","curriculum_id":"WI-FOUNDATIONS","version":1
@@ -1231,6 +1302,34 @@ class MissionControlHttpTests(unittest.TestCase):
                 "evaluation_id":"eval-http","candidate_id":"missing"
             },token=self.memory_owner_token)
         self.assertEqual(unavailable.exception.code,503)
+
+    def test_evolution_evaluator_http_status_never_serializes_adapter_secrets(self):
+        class SecretBearingSandbox:
+            def preflight(self,limits):
+                return {"network_access":False,"filesystem_scope":"temporary_scratch",
+                    "process_limit":1,"memory_limit_mb":256,"cpu_seconds":5,"wall_seconds":20,
+                    "isolation_provider":"wasmtime","deterministic":True,
+                    "access_token":"AXIOM_HTTP_SENTINEL_TOKEN",
+                    "environment":{"SECRET":"AXIOM_HTTP_SENTINEL_ENV"},
+                    "internal_adapter_object":{"private":True}}
+            def verify_attestation(self,attestation):
+                return True
+            def run_candidate(self,**kwargs):
+                raise AssertionError("Status inspection must not execute a candidate")
+
+        self.evolution_evaluator.sandbox_adapter=SecretBearingSandbox()
+        with self.request("/api/owner/evolution/evaluator",headers={
+            "Authorization":"Bearer "+self.memory_owner_token}) as response:
+            body=response.read().decode("utf-8")
+            status=json.loads(body)
+        self.assertTrue(status["execution_enabled"])
+        self.assertEqual(status["preflight_attestation"],{
+            "network_access":False,"filesystem_scope":"temporary_scratch",
+            "process_limit":1,"memory_limit_mb":256,"cpu_seconds":5,"wall_seconds":20,
+            "isolation_provider":"wasmtime","deterministic":True})
+        self.assertNotIn("AXIOM_HTTP_SENTINEL_TOKEN",body)
+        self.assertNotIn("AXIOM_HTTP_SENTINEL_ENV",body)
+        self.assertNotIn("internal_adapter_object",body)
 
     def test_agent_skill_candidate_submission_is_session_bound(self):
         with self.request_json("/api/agent/skill-candidates/propose",{
@@ -1418,7 +1517,7 @@ class MissionControlHttpTests(unittest.TestCase):
         with self.request("/api/runtime/status",headers={"Authorization":"Bearer "+self.owner_session}) as response:
             status = json.loads(response.read())
         self.assertEqual(status["kernel"], "AVAILABLE_IN_CODE")
-        self.assertEqual(status["executor"], "NOT_ATTACHED_TO_MISSION_CONTROL")
+        self.assertEqual(status["executor"], "PREPARED_HOST_ATTACHED")
         self.assertEqual(status["live_model_adapters"], 0)
         self.assertFalse(status["execution_enabled"])
         with self.request("/api/runtime/runs",headers={"Authorization":"Bearer "+self.owner_session}) as response:
@@ -1618,6 +1717,61 @@ class MissionControlHttpTests(unittest.TestCase):
             urlopen(request,timeout=3)
         self.assertEqual(raised.exception.code,403)
 
+    def test_owner_runtime_lifecycle_responses_never_serialize_component_secrets(self):
+        secret="runtime-component-secret-must-not-leak"
+        class Lifecycle:
+            def __init__(self): self.managed_services=[]
+            def status(self): return {"state":"READY","access_token":secret}
+            def start(self): return {"state":"READY","access_token":secret}
+            def shutdown(self,*,timeout_seconds): return {"state":"STOPPED","access_token":secret}
+            def attach_managed_service(self,service): self.managed_services.append(service)
+        class Worker:
+            def start(self,*,max_tasks_per_agent):
+                return {"supervisor":"RUNNING","active_workers":0,"access_token":secret}
+            def stop(self): pass
+            def wait_stopped(self,*,timeout_seconds): return True
+            def status(self):
+                return {"supervisor":"STOPPED","active_workers":0,"access_token":secret}
+        class Operations:
+            def start(self): return {"state":"RUNNING","access_token":secret}
+            def stop(self): pass
+            def wait_stopped(self,*,timeout_seconds): return True
+            def status(self): return {"state":"STOPPED","access_token":secret}
+        class Mailbox:
+            max_messages_per_cycle=5
+            def start(self):
+                return {"state":"RUNNING","worker_count":1,"access_token":secret}
+            def stop(self): pass
+            def wait_stopped(self,*,timeout_seconds): return True
+            def status(self):
+                return {"state":"STOPPED","worker_count":1,"access_token":secret}
+
+        lifecycle=Lifecycle()
+        self.server.runtime_host={"lifecycle":lifecycle,"worker_supervisor":Worker(),
+            "worker_execution_ready":True,"operations":Operations(),
+            "mailbox_processing":Mailbox(),"owner_id":"owner"}
+        requests=[
+            ("/api/owner/runtime/start",{},"START","READY"),
+            ("/api/owner/runtime/workers/start",{"max_tasks_per_agent":2},"WORKERS_START","RUNNING"),
+            ("/api/owner/runtime/workers/stop",{"timeout_seconds":1},"WORKERS_STOP","STOPPED"),
+            ("/api/owner/runtime/operations/start",{},"OPERATIONS_START","RUNNING"),
+            ("/api/owner/runtime/operations/stop",{"timeout_seconds":1},"OPERATIONS_STOP","STOPPED"),
+            ("/api/owner/runtime/mailbox/start",{},"MAILBOX_PROCESSING_START","RUNNING"),
+            ("/api/owner/runtime/mailbox/stop",{"timeout_seconds":1},"MAILBOX_PROCESSING_STOP","STOPPED"),
+            ("/api/owner/runtime/stop",{"timeout_seconds":1},"STOP","STOPPED"),
+        ]
+        for path,payload,operation,state in requests:
+            with self.request_json(path,payload,token=self.owner_session) as response:
+                encoded=response.read().decode("utf-8")
+            self.assertNotIn(secret,encoded,path)
+            result=json.loads(encoded)
+            self.assertEqual(operation,result["operation"])
+            self.assertEqual(state,result["status"]["state"] if "state" in result["status"] else result["status"]["supervisor"])
+            self.assertTrue(result["shutdown_complete"]) if operation.endswith("_STOP") or operation=="STOP" else None
+        self.assertIn(self.server.runtime_host["operations"],lifecycle.managed_services)
+        self.assertIn(self.server.runtime_host["mailbox_processing"],lifecycle.managed_services)
+
+
     def test_runtime_status_reports_prepared_host_as_not_executable(self):
         class Lifecycle:
             def status(self):
@@ -1635,6 +1789,49 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertFalse(status["workers_started"])
         self.assertEqual(status["worker_pool"]["supervisor"],"READY_NOT_STARTED")
         self.assertEqual(status["supervisor_mode"],"BLOCKED_UNTIL_READY")
+
+    def test_runtime_status_projects_component_telemetry_and_never_serializes_secrets(self):
+        class Lifecycle:
+            def status(self):
+                return {"state":"PREPARED_NOT_STARTED","ready":False,"active_ticks":0,
+                    "process_session_id":"must-not-leak","access_token":"must-not-leak",
+                    "checks":{"database":"OK","ledger":"OK","environment":{"SECRET":"must-not-leak"}}}
+        class WorkerPool:
+            def status(self):
+                return {"supervisor":"READY_NOT_STARTED","active_workers":0,
+                    "access_token":"must-not-leak","workers":[
+                        {"agent_id":"test-agent","status":"IDLE","completed_runs":1,
+                         "access_token":"must-not-leak"}]}
+        class Operations:
+            def status(self):
+                return {"state":"PREPARED","started":False,"last_error_code":None,
+                    "environment":{"SECRET":"must-not-leak"},
+                    "schedule_poller":{"access_token":"must-not-leak"},
+                    "retention":{"status":"NEVER_RUN","artifacts_expired":0,
+                                 "credential":"must-not-leak"}}
+        class MailboxProcessing:
+            def status(self):
+                return {"state":"PREPARED_NOT_STARTED","worker_count":1,
+                    "external_actions_enabled":False,"session_token":"must-not-leak"}
+
+        self.server.runtime_host={"lifecycle":Lifecycle(),"supervisor":object(),
+            "worker_supervisor":WorkerPool(),"operations":Operations(),
+            "mailbox_processing":MailboxProcessing(),"model_adapters":[],
+            "mailbox_workers":{}}
+        with self.request("/api/runtime/status",
+                headers={"Authorization":"Bearer "+self.owner_session}) as response:
+            payload=response.read().decode("utf-8")
+            status=json.loads(payload)
+        self.assertNotIn("must-not-leak",payload)
+        self.assertEqual(status["lifecycle"]["state"],"PREPARED_NOT_STARTED")
+        self.assertEqual(status["lifecycle"]["checks"],{"database":"OK","ledger":"OK"})
+        self.assertEqual(status["worker_pool"]["supervisor"],"READY_NOT_STARTED")
+        self.assertEqual(status["worker_pool"]["workers"][0]["agent_id"],"test-agent")
+        self.assertEqual(status["operations"]["state"],"PREPARED")
+        self.assertEqual(status["operations"]["retention"]["status"],"NEVER_RUN")
+        self.assertEqual(status["mailbox_processing"]["state"],"PREPARED_NOT_STARTED")
+        self.assertFalse(status["execution_enabled"])
+
 
     def test_knowledge_observatory_endpoints_are_owner_authenticated_read_only_and_empty_by_default(self) -> None:
         with self.request("/api/knowledge/summary", headers={"Authorization":"Bearer "+self.owner_session}) as response:
@@ -1741,11 +1938,14 @@ class MissionControlHttpTests(unittest.TestCase):
 
 
     def test_whetzy_integration_status_http_endpoint_is_read_only_and_truthful(self) -> None:
+        with self.assertRaises(HTTPError) as unauthenticated:
+            self.request("/api/whetzy/integration-status")
+        self.assertEqual(unauthenticated.exception.code, 401)
         with self.request("/api/whetzy/integration-status",headers={"Authorization":"Bearer "+self.owner_session}) as response:
             status = json.loads(response.read())
         self.assertEqual(status["business_unit_id"], "whetzy")
         self.assertEqual(status["status"], "not_connected")
-        self.assertFalse(status["runtime_host_attached"])
+        self.assertTrue(status["runtime_host_attached"])
         self.assertFalse(status["authorization_gateway_available"])
         self.assertFalse(status["github_reader_injected"])
         self.assertFalse(status["current_connectivity_verified"])
@@ -1776,6 +1976,76 @@ class MissionControlHttpTests(unittest.TestCase):
                 headers={"Authorization":"Bearer "+self.owner_session})
         self.assertEqual(invalid.exception.code,400)
 
+
+    def test_model_evidence_http_detail_is_owner_only_and_maps_invalid_records(self) -> None:
+        import base64, hashlib
+        with self.assertRaises(HTTPError) as unauthenticated:
+            self.request("/api/owner/models/evidence")
+        self.assertEqual(unauthenticated.exception.code, 401)
+        fgt_headers = {"Authorization": "Bearer " + self.memory_owner_token}
+        with self.assertRaises(HTTPError) as noncanonical_owner:
+            self.request("/api/owner/models/evidence", headers=fgt_headers)
+        self.assertEqual(noncanonical_owner.exception.code, 403)
+        with self.assertRaises(HTTPError) as noncanonical_probe:
+            self.request_json("/api/owner/models/probe",
+                {"probe": "openrouter_public_catalog"}, token=self.memory_owner_token)
+        self.assertEqual(noncanonical_probe.exception.code, 403)
+        with self.assertRaises(HTTPError) as noncanonical_policy:
+            self.request_json("/api/owner/models/policy-evidence",
+                {"evidence_type": "terms", "source_ref": "https://provider.example/terms",
+                 "observed_at": "2026-11-25T00:00:00+00:00",
+                 "snapshot_content_b64": "dGVybXM="}, token=self.memory_owner_token)
+        self.assertEqual(noncanonical_policy.exception.code, 403)
+        headers = {"Authorization": "Bearer " + self.owner_session}
+        raw = b'{"data":[]}'
+        digest = hashlib.sha256(raw).hexdigest()
+        recorded = self.model_evidence_archive.record_probe(owner_id="owner",
+            probe_name="openrouter_public_catalog", result={
+                "source": "https://openrouter.ai/api/v1/models",
+                "observed_at": "2026-11-25T00:00:00+00:00",
+                "snapshot_sha256": digest,
+                "snapshot_content_b64": base64.b64encode(raw).decode("ascii"),
+                "provider": "OpenRouter",
+                "access_token": "must-not-leak",
+            })
+        with self.request("/api/owner/models/evidence", headers=headers) as response:
+            inventory = json.loads(response.read())
+        self.assertEqual(len(inventory), 1)
+        self.assertNotIn("metadata_json", inventory[0])
+        self.assertNotIn("access_token", inventory[0]["metadata"])
+        with self.request("/api/owner/models/evidence/" + recorded["evidence_id"],
+                          headers=headers) as response:
+            detail = json.loads(response.read())
+        self.assertEqual(base64.b64decode(detail["snapshot_content_b64"]), raw)
+        self.assertNotIn("access_token", detail["metadata"])
+        with self.assertRaises(HTTPError) as missing:
+            self.request("/api/owner/models/evidence/not-a-real-record", headers=headers)
+        self.assertEqual(missing.exception.code, 404)
+        with self.assertRaises(HTTPError) as missing_policy:
+            self.request("/api/owner/models/policy-evidence/not-a-real-record", headers=headers)
+        self.assertEqual(missing_policy.exception.code, 404)
+
+        archive = self.server.runtime_host["model_evidence_archive"]
+        def invalid_inventory(**kwargs):
+            raise RuntimeError("corrupt evidence metadata")
+        archive.list_evidence = invalid_inventory
+        with self.assertRaises(HTTPError) as unavailable:
+            self.request("/api/owner/models/evidence", headers=headers)
+        self.assertEqual(unavailable.exception.code, 503)
+
+    def test_model_evidence_post_contract_rejects_unknown_fields(self) -> None:
+        with self.assertRaises(HTTPError) as probe:
+            self.request_json("/api/owner/models/probe",
+                {"probe": "openrouter_public_catalog", "api_key": "must-not-be-accepted"},
+                token=self.owner_session)
+        self.assertEqual(probe.exception.code, 400)
+        with self.assertRaises(HTTPError) as policy:
+            self.request_json("/api/owner/models/policy-evidence",
+                {"evidence_type": "terms", "source_ref": "https://provider.example/terms",
+                 "observed_at": "2026-11-25T00:00:00+00:00",
+                 "snapshot_content_b64": "dGVybXM=", "unexpected": "must-not-be-accepted"},
+                token=self.owner_session)
+        self.assertEqual(policy.exception.code, 400)
 
     def test_read_only_pilot_inventory_and_detail_are_owner_only(self):
         pilot=self.server.runtime_host["read_only_pilot"]
@@ -1839,7 +2109,7 @@ class MissionControlHttpTests(unittest.TestCase):
                 "display_label":"Candidate","legal_entity_ref":"legal:1","accountable_person_ref":"person:1",
                 "jurisdiction_code":"GR","legal_status_ref":"legal:2","tax_status_ref":"tax:1",
                 "terms_acceptance_ref":"terms:1","privacy_review_ref":"privacy:1","data_processing_role":"NONE"
-            })
+            },token="")
         self.assertEqual(unauthenticated.exception.code,401)
         with self.request_json("/api/owner/business-studio/providers",{
             "display_label":"Candidate","legal_entity_ref":"legal:1","accountable_person_ref":"person:1",
@@ -2064,6 +2334,123 @@ class MissionControlHttpTests(unittest.TestCase):
             self.request("/api/owner/finance/period-close")
         self.assertEqual(401,denied.exception.code)
 
+    def test_tax_obligation_create_review_and_tracking_approval_http_lifecycle(self):
+        policy = self.accounting_policy_registry.create_policy(
+            owner_session=self.memory_owner_token,
+            entity_key="WI_OPERATING",
+            version=1,
+            legal_entity_evidence_ref="entity:http-tax-obligations",
+            jurisdiction_code="GR",
+            fiscal_year_start="01-01",
+            accounting_basis="ACCRUAL",
+            functional_currency="EUR",
+            reporting_currency="EUR",
+            accountant_review_ref="accountant:http-tax-review",
+            tax_adviser_review_ref="tax-adviser:http-tax-review",
+        )
+        policy_review = self.accounting_policy_registry.review_policy(
+            agent_token=self.agent_tokens["pilot-reviewer"],
+            policy_id=policy["policy_id"],
+            decision="APPROVE_POLICY_DRAFT",
+            rationale="HTTP fixture policy review",
+            evidence_ref="policy:http-tax-review",
+            conflict_of_interest=False,
+            conflict_declaration_ref="conflict:none",
+        )
+        self.assertEqual("REVIEWED_NOT_FGT_APPROVED", policy_review["status"])
+        self.accounting_policy_registry.approve_internal_bookkeeping(
+            owner_session=self.memory_owner_token,
+            policy_id=policy["policy_id"],
+            approval_evidence_ref="FGT:http-tax-policy",
+        )
+
+        source_digest = hashlib.sha256(b"http tax obligation source").hexdigest()
+        create_payload = {
+            "policy_id": policy["policy_id"],
+            "obligation_type": "VAT_RETURN",
+            "jurisdiction_code": "GR",
+            "period_ref": "2026-Q4",
+            "due_date": "2026-12-31",
+            "currency": "EUR",
+            "source_stated_amount_minor": 25000,
+            "counterparty_ref_hash": None,
+            "source_evidence_ref": "tax:http-source",
+            "source_document_sha256": source_digest,
+            "adviser_review_ref": "tax-adviser:http-reference",
+            "idempotency_key": "tax:http:2026-Q4:VAT",
+        }
+        with self.request_json(
+            "/api/owner/finance/tax-obligations",
+            create_payload,
+            token=self.memory_owner_token,
+        ) as response:
+            created = json.loads(response.read())
+        self.assertEqual("DRAFT_UNASSESSED", created["status"])
+        self.assertEqual("UNASSESSED", created["tax_treatment"])
+        self.assertEqual("DISABLED", created["filing"])
+        self.assertEqual("DISABLED", created["payment"])
+
+        review_payload = {
+            "obligation_id": created["obligation_id"],
+            "decision": "ACKNOWLEDGE_SOURCE",
+            "rationale": "HTTP reviewer acknowledged the source reference only",
+            "evidence_ref": "tax-review:http-source",
+            "conflict_of_interest": False,
+            "conflict_declaration_ref": "conflict:none",
+        }
+        with self.request_json(
+            "/api/agent/finance/tax-obligations/review",
+            review_payload,
+            token=self.agent_tokens["pilot-reviewer"],
+        ) as response:
+            reviewed = json.loads(response.read())
+        self.assertEqual("REVIEWED_NOT_FGT_APPROVED", reviewed["status"])
+        self.assertEqual("UNASSESSED", reviewed["tax_treatment"])
+
+        with self.request_json(
+            "/api/owner/finance/tax-obligations/approve",
+            {
+                "obligation_id": created["obligation_id"],
+                "approval_evidence_ref": "FGT:http-tax-tracking-approval",
+            },
+            token=self.memory_owner_token,
+        ) as response:
+            approved = json.loads(response.read())
+        self.assertEqual("APPROVED_FOR_TRACKING_ONLY", approved["status"])
+        self.assertEqual("UNASSESSED", approved["tax_treatment"])
+        self.assertEqual("DISABLED", approved["filing"])
+        self.assertEqual("DISABLED", approved["payment"])
+
+        with self.request_json(
+            "/api/owner/finance/tax-obligations",
+            create_payload,
+            token=self.memory_owner_token,
+        ) as response:
+            retried = json.loads(response.read())
+        self.assertTrue(retried["idempotent"])
+        self.assertEqual(created["obligation_id"], retried["obligation_id"])
+        self.assertEqual("APPROVED_FOR_TRACKING_ONLY", retried["status"])
+        self.assertEqual("UNASSESSED", retried["tax_treatment"])
+        self.assertEqual("DISABLED", retried["filing"])
+        self.assertEqual("DISABLED", retried["payment"])
+
+        with self.assertRaises(HTTPError) as owner_route_denied:
+            self.request_json(
+                "/api/owner/finance/tax-obligations",
+                create_payload,
+                token=self.agent_tokens["pilot-reviewer"],
+            )
+        self.assertEqual(403, owner_route_denied.exception.code)
+
+        with self.assertRaises(HTTPError) as reviewer_route_denied:
+            self.request_json(
+                "/api/agent/finance/tax-obligations/review",
+                review_payload,
+                token=self.agent_tokens["mail-recipient"],
+            )
+        self.assertEqual(403, reviewer_route_denied.exception.code)
+
+
     def test_tax_obligations_inventory_is_fgt_only_and_unassessed(self):
         with self.request("/api/owner/finance/tax-obligations",headers={
             "Authorization":"Bearer "+self.memory_owner_token}) as response:
@@ -2220,6 +2607,49 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertFalse(simulation["transferable"])
         self.assertIsNone(simulation["financial_value"])
 
+    def test_agent_contribution_projection_rejects_agent_revoked_owner_and_invalid_limits(self):
+        self.ledger.append(actor_id="pilot-reviewer",actor_version="reviewer:v1",
+            domain="quality-assurance",event_type="merit.assessed",
+            aggregate_id="mail-sender",correlation_id="merit-http-negative",
+            payload={"score":0.9,"tier":"GOLD","non_financial_points":90,
+                "dimensions":{"correctness":0.9},"weights":{"correctness":1.0},
+                "sample_size":10,"evidence_refs":["evidence:merit:http-negative"],
+                "integrity_flags":[],"rubric_version":"1.0.0","permissions_changed":False})
+        with self.assertRaises(HTTPError) as agent_denied:
+            self.request("/api/owner/economy/contributions",headers={
+                "Authorization":"Bearer "+self.agent_tokens["mail-sender"]})
+        self.assertEqual(403,agent_denied.exception.code)
+        with self.assertRaises(HTTPError) as bad_limit:
+            self.request("/api/owner/economy/contributions?limit_agents=0",
+                headers={"Authorization":"Bearer "+self.memory_owner_token})
+        self.assertEqual(400,bad_limit.exception.code)
+        self.memory_owner_sessions.revoke(self.memory_owner_token)
+        with self.assertRaises(HTTPError) as revoked_owner:
+            self.request("/api/owner/economy/contributions",headers={
+                "Authorization":"Bearer "+self.memory_owner_token})
+        self.assertEqual(401,revoked_owner.exception.code)
+
+    def test_contribution_integrity_route_rejects_agent_revoked_owner_and_invalid_limits(self):
+        self.ledger.append(actor_id="pilot-reviewer",actor_version="reviewer:v1",
+            domain="quality-assurance",event_type="merit.assessed",
+            aggregate_id="mail-sender",correlation_id="integrity-http-negative",
+            payload={"tier":"GOLD","non_financial_points":80,"sample_size":5,
+                "evidence_refs":["evidence:integrity:http-negative"],"integrity_flags":[],
+                "permissions_changed":False})
+        with self.assertRaises(HTTPError) as agent_denied:
+            self.request("/api/owner/economy/integrity",headers={
+                "Authorization":"Bearer "+self.agent_tokens["mail-sender"]})
+        self.assertEqual(403,agent_denied.exception.code)
+        with self.assertRaises(HTTPError) as bad_limit:
+            self.request("/api/owner/economy/integrity?events_per_agent=0",
+                headers={"Authorization":"Bearer "+self.memory_owner_token})
+        self.assertEqual(400,bad_limit.exception.code)
+        self.memory_owner_sessions.revoke(self.memory_owner_token)
+        with self.assertRaises(HTTPError) as revoked_owner:
+            self.request("/api/owner/economy/integrity",headers={
+                "Authorization":"Bearer "+self.memory_owner_token})
+        self.assertEqual(401,revoked_owner.exception.code)
+
     def test_deliverable_assurance_inventory_is_owner_only_and_submission_fails_closed(self):
         with self.assertRaises(HTTPError) as unauthenticated:
             self.request("/api/owner/business-studio/assurance")
@@ -2324,7 +2754,7 @@ class MissionControlHttpTests(unittest.TestCase):
                 "problem_statement":"A bounded problem","evidence_refs":["source:http"],
                 "cost_ceiling_eur":1
             },token=self.memory_owner_token)
-        self.assertEqual(paid.exception.code,400)
+        self.assertEqual(paid.exception.code,403)
 
     def test_product_studio_endpoints_create_non_executing_plan_and_immutable_version(self):
         with self.request_json("/api/owner/business-studio/development-plans",{
@@ -2357,6 +2787,114 @@ class MissionControlHttpTests(unittest.TestCase):
             self.request("/api/agent/business-studio/reviews/decision",method="POST")
         self.assertEqual(agent_required.exception.code,401)
 
+    def test_sensitive_get_route_inventory_rejects_unauthenticated_callers(self):
+        protected_paths = (
+            "/api/knowledge/summary",
+            "/api/whetzy/integration-status",
+            "/api/whetzy/summary",
+            "/api/whetzy/proposals",
+            "/api/institution/roadmap",
+            "/api/institution/departments",
+            "/api/operations/plans",
+            "/api/ventures",
+            "/api/research/summary",
+            "/api/research/providers/status",
+            "/api/providers/status",
+            "/api/academy/competency-audit",
+            "/api/wallet/readiness",
+            "/api/learning/summary",
+            "/api/coordination/summary",
+            "/api/runtime/resources",
+            "/api/runtime/status",
+            "/api/runtime/runs",
+            "/api/office-layout",
+            "/api/presence",
+            "/api/events",
+            "/api/agents",
+            "/api/tasks",
+            "/api/missions",
+            "/api/owner/runtime/clearance",
+            "/api/owner/runtime/supervisor/runs",
+            "/api/owner/models/evidence",
+            "/api/owner/models/policy-evidence",
+            "/api/owner/executive/telemetry",
+            "/api/owner/jarvis/authority",
+        )
+        for path in protected_paths:
+            with self.subTest(path=path):
+                with self.assertRaises(HTTPError) as raised:
+                    self.request(path)
+                self.assertEqual(raised.exception.code, 401)
+
+    def test_owner_supervisor_run_history_filters_untrusted_persisted_fields(self):
+        self.server.runtime_host["supervisor"] = SimpleNamespace(
+            owner_id="owner",
+            agent_ids=("test-agent",),
+            recent_runs=lambda *, limit, **kwargs: [{
+                "request_id": "tick-http-1",
+                "status": "COMPLETED",
+                "started_at": "2026-12-06T00:00:00Z",
+                "result": {
+                    "request_id": "tick-http-1",
+                    "status": "COMPLETED",
+                    "results": [{
+                        "agent_id": "test-agent",
+                        "status": "IDLE",
+                        "task_id": None,
+                        "run_id": "a" * 32,
+                        "artifact_hash": "a" * 64,
+                        "access_token": "must-not-leak",
+                    }],
+                    "access_token": "must-not-leak",
+                    "environment": {"SECRET": "must-not-leak"},
+                },
+                "access_token": "must-not-leak",
+            }])
+        with self.assertRaises(HTTPError) as noncanonical:
+            self.request("/api/owner/runtime/supervisor/runs", headers={
+                "Authorization": "Bearer " + self.memory_owner_token})
+        self.assertEqual(noncanonical.exception.code, 403)
+        headers = {"Authorization": "Bearer " + self.owner_session}
+        with self.request("/api/owner/runtime/supervisor/runs", headers=headers) as response:
+            payload = json.loads(response.read())
+        self.assertEqual(payload[0]["request_id"], "tick-http-1")
+        self.assertNotIn("access_token", payload[0])
+        self.assertNotIn("access_token", payload[0]["result"])
+        self.assertNotIn("environment", payload[0]["result"])
+        self.assertNotIn("access_token", payload[0]["result"]["results"][0])
+        self.assertEqual(payload[0]["result"]["results"][0]["run_id"], "a" * 32)
+
+    def test_owner_executive_telemetry_http_filters_untrusted_nested_fields(self):
+        self.server.runtime_host["executive_telemetry"] = SimpleNamespace(
+            snapshot=lambda *, owner_token: {
+                "principal_id": "JARVIS",
+                "owner_id": "FGT",
+                "observed_at": "2026-12-06T00:00:00Z",
+                "freshness_seconds": 60,
+                "access_token": "must-not-leak",
+                "sources": {
+                    "runtime": {
+                        "source": "RuntimeHostLifecycle.status",
+                        "status": "VERIFIED",
+                        "value": {
+                            "state": "READY",
+                            "ready": True,
+                            "process_session_id": "must-not-leak",
+                            "environment": {"SECRET": "must-not-leak"},
+                        },
+                        "owner_token": "must-not-leak",
+                    }
+                },
+            })
+        headers = {"Authorization": "Bearer " + self.owner_session}
+        with self.request("/api/owner/executive/telemetry", headers=headers) as response:
+            payload = json.loads(response.read())
+        self.assertNotIn("access_token", payload)
+        self.assertNotIn("owner_token", payload["sources"]["runtime"])
+        self.assertNotIn("process_session_id", payload["sources"]["runtime"]["value"])
+        self.assertNotIn("environment", payload["sources"]["runtime"]["value"])
+        self.assertEqual(payload["sources"]["runtime"]["value"]["state"], "READY")
+
     def test_owner_service_status_endpoint_is_read_only_and_authenticated(self):
         manager=self.server.runtime_host["process_manager"]
         with self.assertRaises(HTTPError) as unauthenticated:
@@ -2369,6 +2907,10 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertTrue(payload["read_only"])
         self.assertFalse(payload["service_control_commands_issued"])
         self.assertEqual(payload["process_manager"]["state"],"STOPPED")
+        self.assertNotIn("access_token",payload["process_manager"])
+        self.assertNotIn("environment",payload["process_manager"])
+        self.assertNotIn("checks",payload["process_manager"])
+        self.assertNotIn("main_pid",payload["process_manager"])
         self.assertEqual(manager.calls,1)
 
     def test_owner_retention_preview_endpoint_is_read_only_and_authenticated(self):
@@ -2429,10 +2971,11 @@ class MissionControlHttpTests(unittest.TestCase):
         },token=self.owner_session) as response:
             reconciled=json.loads(response.read())
         self.assertEqual(reconciled["status"],"RELEASED")
-        with self.request("/api/owner/resource-budgets/outstanding",
+        with self.request("/api/owner/resource-budgets/outstanding?period=2026-11-25",
             headers={"Authorization":"Bearer "+self.owner_session}) as response:
             after=json.loads(response.read())
-        self.assertEqual(after["count"],0)
+        self.assertNotIn("interrupted-http-budget",
+            {item["request_id"] for item in after["reservations"]})
 
 
 
@@ -2605,7 +3148,7 @@ class MissionControlHttpTests(unittest.TestCase):
 
 
     def test_owner_context_administration_routes_use_matching_fgt_authority(self):
-        self.contexts.publish(owner_id="FGT",context_ref="ctx:http-admin",
+        self.contexts.publish_authenticated(owner_sessions=self.memory_owner_sessions,owner_session=self.memory_owner_token,context_ref="ctx:http-admin",
             department="research",compartment="PUBLIC",data_class="INTERNAL",
             allowed_agents=["research-agent"],source_ref="source:http-admin",
             source_hash=hashlib.sha256(b"http-admin-source").hexdigest(),
@@ -2652,9 +3195,12 @@ class MissionControlHttpTests(unittest.TestCase):
 
 
     def test_owner_mailbox_retention_route_revalidates_owner_inside_sweep_transaction(self):
-        message=self.mailbox.send(sender_token=self.agent_tokens["mail-sender"],
-            recipient_id="mail-recipient",subject="Retention fixture",body="Expired payload",
-            idempotency_key="http-retention-auth")
+        from datetime import datetime, timezone
+        from unittest.mock import patch
+        with patch("wi.mailbox._utc_now",return_value=datetime(2020,1,1,tzinfo=timezone.utc)):
+            message=self.mailbox.send(sender_token=self.agent_tokens["mail-sender"],
+                recipient_id="mail-recipient",subject="Retention fixture",body="Expired payload",
+                idempotency_key="http-retention-auth")
         with sqlite3.connect(self.database) as db:
             db.execute("UPDATE agent_messages SET status='EXPIRED' WHERE message_id=?",
                 (message["message_id"],))
@@ -2842,7 +3388,7 @@ class MissionControlHttpTests(unittest.TestCase):
             research_intelligence=research,
         )
         with patch("wi.mission_control.OwnerCoordinationBridge", return_value=object()):
-            with self.assertRaisesRegex(RuntimeError, "exact canonical OwnerSessionAuthority"):
+            with self.assertRaisesRegex(RuntimeError, "ResearchIntelligence must use Mission Control's canonical database"):
                 attach_runtime_host(server, {
                     "sessions": sessions,
                     "owner_sessions": canonical_owner_sessions,

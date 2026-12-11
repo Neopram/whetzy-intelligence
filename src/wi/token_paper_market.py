@@ -9,6 +9,7 @@ import uuid
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation, ROUND_DOWN, localcontext
 from pathlib import Path
+from .service_authorization import require_canonical_authority_database
 from typing import Any
 
 
@@ -45,8 +46,10 @@ class TokenPaperMarketEngine:
     def __init__(self,database: str|Path,*,owner_sessions: Any,runtime_sessions: Any,owner_id: str="FGT"):
         if owner_sessions is None or runtime_sessions is None:
             raise ValueError("Owner and runtime session authorities are required")
-        self.database=str(database);self.owner_sessions=owner_sessions
-        self.runtime_sessions=runtime_sessions;self.owner_id=owner_id
+        if owner_id != "FGT":
+            raise ValueError("TokenPaperMarketEngine requires the canonical FGT Owner identity")
+        self.database=require_canonical_authority_database(database,OwnerSessionAuthority=owner_sessions,RuntimeSessionAuthority=runtime_sessions)
+        self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions;self.owner_id=owner_id
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
         with self._connect() as db:
             db.executescript("""BEGIN IMMEDIATE;
@@ -73,18 +76,25 @@ class TokenPaperMarketEngine:
             BEFORE DELETE ON token_paper_orders BEGIN SELECT RAISE(ABORT,'paper orders are immutable'); END;
             """)
 
-    def _owner(self,token: str)->str:
-        try: ident=self.owner_sessions.verify(token)
+    def _owner(self,token: str,*,_connection:sqlite3.Connection)->str:
+        if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
+            raise PermissionError("Owner authorization requires the active paper-market transaction")
+        try: ident=self.owner_sessions.verify(token,_connection=_connection)
         except Exception as exc: raise PermissionError("Valid FGT Owner session required") from exc
         if getattr(ident,"owner_id",None)!=self.owner_id:
             raise PermissionError("Constitutional FGT Owner authorization required")
         return self.owner_id
 
+    def _agent(self,token: str,*,_connection:sqlite3.Connection):
+        if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
+            raise PermissionError("Agent authorization requires the active paper-market transaction")
+        try: return self.runtime_sessions.verify(token,_connection=_connection)
+        except Exception as exc: raise PermissionError("Verified internal Agent session required") from exc
+
     def create_market(self,*,owner_session: str,proposal_id: str,scenario_id: str,
                       reference_price: str,liquidity_capacity: str,fee_bps: int,
                       slippage_bps: int,virtual_quote_budget: str,
                       source_sha256: str,observed_at: str)->dict[str,Any]:
-        actor=self._owner(owner_session)
         price=_d(reference_price,"reference_price",positive=True)
         capacity=_d(liquidity_capacity,"liquidity_capacity",positive=True)
         budget=_d(virtual_quote_budget,"virtual_quote_budget",positive=True)
@@ -102,6 +112,7 @@ class TokenPaperMarketEngine:
         now=datetime.now(timezone.utc).isoformat(timespec="seconds")
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            actor=self._owner(owner_session,_connection=db)
             proposal=db.execute("SELECT status FROM token_readiness_proposals WHERE proposal_id=?",(proposal_id,)).fetchone()
             if proposal is None: raise TokenPaperMarketError("Unknown token proposal")
             if proposal[0]=="NO_GO": raise TokenPaperMarketError("NO_GO proposal cannot create paper market snapshots")
@@ -135,12 +146,6 @@ class TokenPaperMarketEngine:
 
     def submit_order(self,*,agent_token: str,market_id: str,side: str,quantity: str,
                      rationale_sha256: str,idempotency_key: str)->dict[str,Any]:
-        try: _,principal=self.runtime_sessions.verify(agent_token)
-        except Exception as exc: raise PermissionError("Verified internal Agent session required") from exc
-        agent_id=getattr(principal,"agent_id",None)
-        departments={str(x).casefold() for x in (getattr(principal,"departments",()) or ())}
-        if not isinstance(agent_id,str) or not agent_id: raise PermissionError("Verified Agent identity unavailable")
-        if "whetzy" in departments: raise PermissionError("Whetzy-domain agents are excluded from WI paper markets")
         if side not in {"BUY","SELL"}: raise TokenPaperMarketError("side must be BUY or SELL")
         qty=_d(quantity,"quantity",positive=True)
         rationale=_sha(rationale_sha256,"rationale_sha256")
@@ -148,6 +153,11 @@ class TokenPaperMarketEngine:
         now=datetime.now(timezone.utc).isoformat(timespec="seconds")
         with self._connect() as db:
             db.row_factory=sqlite3.Row;db.execute("BEGIN IMMEDIATE")
+            _,principal=self._agent(agent_token,_connection=db)
+            agent_id=getattr(principal,"agent_id",None)
+            departments={str(x).casefold() for x in (getattr(principal,"departments",()) or ())}
+            if not isinstance(agent_id,str) or not agent_id: raise PermissionError("Verified Agent identity unavailable")
+            if "whetzy" in departments: raise PermissionError("Whetzy-domain agents are excluded from WI paper markets")
             market=db.execute("SELECT * FROM token_paper_markets WHERE market_id=?",(market_id,)).fetchone()
             if market is None: raise TokenPaperMarketError("Unknown paper market")
             # Participation must be currently opted in for PAPER_SIMULATION.
@@ -203,10 +213,11 @@ class TokenPaperMarketEngine:
             "exchange":"DISABLED","wallet":"DISABLED","live_orders":"DISABLED"}
 
     def list_markets(self,*,owner_session: str,limit: int=50)->list[dict[str,Any]]:
-        self._owner(owner_session)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
             raise TokenPaperMarketError("limit must be between 1 and 200")
         with self._connect() as db:
+            db.execute("BEGIN")
+            self._owner(owner_session,_connection=db)
             db.row_factory=sqlite3.Row
             rows=db.execute("SELECT * FROM token_paper_markets ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()
             return [{"market_id":r["market_id"],"proposal_id":r["proposal_id"],"scenario_id":r["scenario_id"],
@@ -217,10 +228,11 @@ class TokenPaperMarketEngine:
                 "market_data_verification":"NOT_VERIFIED","exchange":"DISABLED","wallet":"DISABLED"} for r in rows]
 
     def portfolio(self,*,owner_session: str,market_id: str,limit: int=100)->dict[str,Any]:
-        self._owner(owner_session)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=300:
             raise TokenPaperMarketError("limit must be between 1 and 300")
         with self._connect() as db:
+            db.execute("BEGIN")
+            self._owner(owner_session,_connection=db)
             db.row_factory=sqlite3.Row
             market=db.execute("SELECT * FROM token_paper_markets WHERE market_id=?",(market_id,)).fetchone()
             if market is None: raise TokenPaperMarketError("Unknown paper market")

@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import sqlite3
 import secrets
 import threading
@@ -33,6 +34,7 @@ from .resource_telemetry import resource_snapshot
 from .whetzy_integration_status import whetzy_integration_status
 from .clearance import RISK_MINIMUM_CLEARANCE, COMPARTMENT_MINIMUM_CLEARANCE
 from .policy import Action
+from contextlib import closing
 
 ROOT=Path(__file__).resolve().parents[2]
 UI_ROOT=ROOT/"ui"
@@ -41,6 +43,413 @@ _OWNER_AUTH_FAILURES={}
 _OWNER_AUTH_LOCK=threading.Lock()
 
 ASSETS={"index.html":"text/html; charset=utf-8","app.js":"text/javascript; charset=utf-8","office-3d.js":"text/javascript; charset=utf-8","wealth-capital.js":"text/javascript; charset=utf-8","style.css":"text/css; charset=utf-8","quant-lab.html":"text/html; charset=utf-8","quant-lab.js":"text/javascript; charset=utf-8","quant-lab.css":"text/css; charset=utf-8"}
+
+
+def project_process_manager_status(value):
+    """Expose only primitive operational flags from an untrusted process adapter."""
+    if not isinstance(value, dict):
+        raise TypeError("Process manager status must be an object")
+    result = {"available": True}
+    state = value.get("state")
+    if isinstance(state, str) and state in {
+            "PREPARED_NOT_STARTED", "STARTING", "READY", "DEGRADED", "STOPPING", "STOPPED", "FAILED"}:
+        result["state"] = state
+    for key in ("live", "ready", "degraded"):
+        item = value.get(key)
+        if isinstance(item, bool):
+            result[key] = item
+    service_count = value.get("service_count")
+    if isinstance(service_count, int) and not isinstance(service_count, bool) and service_count >= 0:
+        result["service_count"] = service_count
+    return result
+
+
+def project_model_probe_result(probe_name, value):
+    """Expose a bounded provider-specific model-probe DTO, never adapter passthrough data."""
+    if not isinstance(value, dict):
+        raise TypeError("Model probe result must be an object")
+    if probe_name == "openrouter_public_catalog":
+        expected_source = "https://openrouter.ai/api/v1/models"
+        expected_provider = "OpenRouter"
+    elif probe_name == "ollama_local":
+        expected_source = "http://127.0.0.1:11434/api/tags + /api/version"
+        expected_provider = "Ollama Local"
+    else:
+        raise ValueError("Unsupported model probe")
+
+    source = value.get("source")
+    provider = value.get("provider")
+    digest = value.get("snapshot_sha256")
+    observed_at = value.get("observed_at")
+    evidence_ref = value.get("evidence_ref")
+    if source != expected_source or provider != expected_provider:
+        raise ValueError("Model probe provenance does not match its configured adapter")
+    if (not isinstance(digest, str) or len(digest) != 64
+            or any(char not in "0123456789abcdef" for char in digest)
+            or evidence_ref != "sha256:" + digest):
+        raise ValueError("Model probe content address is invalid")
+    if (not isinstance(observed_at, str) or not observed_at or len(observed_at) > 64
+            or any(ord(char) < 32 for char in observed_at)):
+        raise ValueError("Model probe observation timestamp is invalid")
+
+    projected = {
+        "provider": expected_provider,
+        "source": expected_source,
+        "evidence_ref": evidence_ref,
+        "snapshot_sha256": digest,
+        "observed_at": observed_at,
+    }
+    boolean_fields = ("read_only", "prompt_sent", "credentials_sent",
+                      "candidate_enablement_allowed")
+    if probe_name == "openrouter_public_catalog":
+        boolean_fields += ("account_quota_verified", "terms_verified", "benchmark_verified")
+        count = value.get("public_catalog_entries")
+        if isinstance(count, int) and not isinstance(count, bool) and 0 <= count <= 1000000:
+            projected["public_catalog_entries"] = count
+        candidates = value.get("public_zero_price_candidates")
+        if isinstance(candidates, list):
+            projected["public_zero_price_candidates"] = [
+                item for item in candidates[:32]
+                if isinstance(item, str) and 0 < len(item) <= 128
+                and not any(ord(char) < 32 for char in item)
+            ]
+    else:
+        boolean_fields += ("local_host_verified", "model_generation_invoked")
+        version = value.get("version")
+        if isinstance(version, str) and len(version) <= 80 and not any(ord(char) < 32 for char in version):
+            projected["version"] = version
+        models = value.get("installed_models")
+        if isinstance(models, list):
+            projected["installed_models"] = [
+                item for item in models[:32]
+                if isinstance(item, str) and 0 < len(item) <= 128
+                and not any(ord(char) < 32 for char in item)
+            ]
+    for key in boolean_fields:
+        if isinstance(value.get(key), bool):
+            projected[key] = value[key]
+    return projected
+
+
+def project_model_probe_archive(value, *, digest):
+    if not isinstance(value, dict):
+        raise TypeError("Model probe archive receipt must be an object")
+    evidence_id = value.get("evidence_id")
+    evidence_ref = value.get("evidence_ref")
+    if (not isinstance(evidence_id, str) or not evidence_id or len(evidence_id) > 64
+            or value.get("snapshot_sha256") != digest
+            or evidence_ref != "sha256:" + digest
+            or not isinstance(value.get("idempotent"), bool)):
+        raise ValueError("Model probe archive receipt is invalid")
+    return {"evidence_id": evidence_id, "snapshot_sha256": digest,
+            "evidence_ref": evidence_ref, "idempotent": value["idempotent"]}
+
+
+def project_supervisor_runs(value, *, allowed_agent_ids=None):
+    """Project supervisor history onto a bounded DTO with typed identifier contracts."""
+    if not isinstance(value, list):
+        raise TypeError("Supervisor run history must be a list")
+    allowed_agents = set(allowed_agent_ids) if allowed_agent_ids is not None else None
+
+    def safe_text(item, maximum):
+        if (not isinstance(item, str) or len(item) > maximum
+                or any(ord(character) < 32 for character in item)):
+            return None
+        return item
+
+    def safe_integer(item):
+        return item if isinstance(item, int) and not isinstance(item, bool) and item >= 0 else None
+
+    def safe_identifier(item, maximum):
+        value = safe_text(item, maximum)
+        if value is None or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]*", value):
+            return None
+        if re.search(r"(?i)(bearer|access[_-]?token|api[_-]?key|secret|password|credential|sk-[A-Za-z0-9]{12,})", value):
+            return None
+        return value
+
+    def safe_agent_result(item):
+        if not isinstance(item, dict):
+            return None
+        projected = {}
+        agent_id = item.get("agent_id")
+        if (isinstance(agent_id, str) and len(agent_id) <= 128
+                and (allowed_agents is None or agent_id in allowed_agents)):
+            projected["agent_id"] = agent_id
+        status = item.get("status")
+        if isinstance(status, str) and status in {"IDLE", "AWAITING_REVIEW", "ERROR", "UNKNOWN"}:
+            projected["status"] = status
+        if "task_id" in item:
+            raw = item["task_id"]
+            projected["task_id"] = None if raw is None else safe_identifier(raw, 160)
+            if projected["task_id"] is None and raw is not None:
+                projected.pop("task_id")
+        if "run_id" in item:
+            raw = item["run_id"]
+            if raw is None:
+                projected["run_id"] = None
+            elif isinstance(raw, str) and re.fullmatch(r"[0-9a-f]{32}", raw):
+                projected["run_id"] = raw
+        if "artifact_hash" in item:
+            raw = item["artifact_hash"]
+            if raw is None:
+                projected["artifact_hash"] = None
+            elif isinstance(raw, str) and re.fullmatch(r"[0-9a-f]{64}", raw):
+                projected["artifact_hash"] = raw
+        if "error" in item:
+            raw = item["error"]
+            if raw is None:
+                projected["error"] = None
+            elif isinstance(raw, str) and re.fullmatch(r"[A-Z][A-Za-z0-9]{0,63}", raw):
+                projected["error"] = raw
+        return projected
+
+    projected_rows = []
+    for row in value[:50]:
+        if not isinstance(row, dict):
+            raise TypeError("Supervisor run record must be an object")
+        raw_result = row.get("result")
+        row_request_id = safe_identifier(row.get("request_id"), 128)
+        result_request_id = (safe_identifier(raw_result.get("request_id"), 128)
+                             if isinstance(raw_result, dict) else None)
+        request_id_matches = (row_request_id is not None
+                              and row_request_id == result_request_id)
+        projected = {}
+        if request_id_matches:
+            projected["request_id"] = row_request_id
+        status = row.get("status")
+        if isinstance(status, str) and status in {
+                "RUNNING", "COMPLETED", "CANCELLED", "RECONCILED_NO_REPLAY"}:
+            projected["status"] = status
+        if request_id_matches:
+            for key in ("started_at", "completed_at"):
+                raw = row.get(key)
+                if raw is None and key == "completed_at":
+                    projected[key] = None
+                elif (isinstance(raw, str) and re.fullmatch(
+                        r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z", raw)):
+                    projected[key] = raw
+
+        if isinstance(raw_result, dict):
+            result = {}
+            if request_id_matches:
+                result["request_id"] = result_request_id
+            for key, maximum in (("reconciliation_decision", 128),
+                                 ("uncertain_side_effects_disposition", 64)):
+                if key not in raw_result:
+                    continue
+                item = safe_identifier(raw_result[key], maximum)
+                if item is not None:
+                    result[key] = item
+            status = raw_result.get("status")
+            if isinstance(status, str) and status in {
+                    "RUNNING", "COMPLETED", "CANCELLED", "IN_PROGRESS_OR_INTERRUPTED",
+                    "RECONCILED_NO_REPLAY"}:
+                result["status"] = status
+            in_flight = raw_result.get("agent_in_flight")
+            if in_flight is None and "agent_in_flight" in raw_result:
+                result["agent_in_flight"] = None
+            elif (isinstance(in_flight, str) and
+                    (allowed_agents is None or in_flight in allowed_agents)):
+                result["agent_in_flight"] = in_flight
+            for key in ("agents_considered", "completed_agents"):
+                if key in raw_result:
+                    item = safe_integer(raw_result[key])
+                    if item is not None:
+                        result[key] = item
+            for key in ("continuous_supervision", "automatic_replay",
+                        "idempotent_replay", "uncertain_side_effects_review_required"):
+                if isinstance(raw_result.get(key), bool):
+                    result[key] = raw_result[key]
+            for key in ("results", "partial_results"):
+                records = raw_result.get(key)
+                if isinstance(records, list):
+                    result[key] = [item for item in
+                                   (safe_agent_result(record) for record in records[:50])
+                                   if item is not None]
+            refs = raw_result.get("reconciliation_evidence_refs")
+            if isinstance(refs, list):
+                result["reconciliation_evidence_refs"] = [
+                    item for item in (safe_identifier(ref, 256) for ref in refs[:50])
+                    if item is not None
+                ]
+            projected["result"] = result
+        elif raw_result is None:
+            projected["result"] = None
+        projected_rows.append(projected)
+    return projected_rows
+
+
+def project_executive_telemetry(value):
+    """Project executive telemetry onto bounded, source-specific public DTOs."""
+    if not isinstance(value, dict) or not isinstance(value.get("sources"), dict):
+        raise TypeError("Executive telemetry must contain a source mapping")
+    if value.get("principal_id") != "JARVIS" or value.get("owner_id") != "FGT":
+        raise ValueError("Executive telemetry principal is invalid")
+
+    def text_value(item, maximum=160):
+        if (not isinstance(item, str) or not item or len(item) > maximum
+                or any(ord(character) < 32 for character in item)):
+            return None
+        return item
+
+    def integer_value(item):
+        return item if isinstance(item, int) and not isinstance(item, bool) and item >= 0 else None
+
+    def boolean_fields(source, keys):
+        return {key: source[key] for key in keys if isinstance(source.get(key), bool)}
+
+    def integer_fields(source, keys):
+        return {key: integer_value(source[key]) for key in keys
+                if key in source and integer_value(source[key]) is not None}
+
+    def text_fields(source, keys, maximum=160):
+        result = {}
+        for key in keys:
+            if key not in source:
+                continue
+            raw = source[key]
+            if raw is None and key in {"latest_event_at", "stopped_at", "runner_error_code",
+                                       "oldest_materialized_utc", "last_materialized_at"}:
+                result[key] = None
+                continue
+            item = text_value(raw, maximum)
+            if item is not None:
+                result[key] = item
+        return result
+
+    def project_value(name, raw):
+        if raw is None:
+            return None
+        if not isinstance(raw, dict):
+            raise TypeError("Executive telemetry source value must be an object")
+        if name == "ledger":
+            result = boolean_fields(raw, ("chain_valid",))
+            result.update(integer_fields(raw, ("event_count",)))
+            result.update(text_fields(raw, ("latest_event_at",), 64))
+            return result
+        if name == "missions":
+            result = integer_fields(raw, ("total",))
+            counts = raw.get("by_status")
+            if isinstance(counts, dict):
+                result["by_status"] = {
+                    key: count for key, count in
+                    ((text_value(k, 64), integer_value(v)) for k, v in list(counts.items())[:32])
+                    if key is not None and count is not None
+                }
+            return result
+        if name == "runtime":
+            result = boolean_fields(raw, ("live", "ready", "workers_started", "providers_called",
+                "shutdown_requested", "automatic_replay", "workers_drained"))
+            result.update(text_fields(raw, ("state", "started_at", "stopped_at", "recovery_status"), 64))
+            result.update(integer_fields(raw, ("worker_supervisors", "managed_services", "active_ticks")))
+            checks = raw.get("checks")
+            if isinstance(checks, dict):
+                result["checks"] = {
+                    key: item for key, item in
+                    ((text_value(k, 64), v) for k, v in list(checks.items())[:32])
+                    if key is not None and isinstance(item, bool)
+                }
+            return result
+        if name == "workers":
+            result = boolean_fields(raw, ("background_thread_alive",))
+            result.update(text_fields(raw, ("supervisor", "runner_error_code"), 64))
+            result.update(integer_fields(raw, ("active_workers", "heartbeat_errors")))
+            workers = raw.get("workers")
+            if isinstance(workers, list):
+                projected = []
+                for worker in workers[:100]:
+                    if not isinstance(worker, dict):
+                        continue
+                    item = text_fields(worker, ("agent_id", "status"), 128)
+                    item.update(integer_fields(worker, ("completed_runs", "errors", "cancelled_runs")))
+                    projected.append(item)
+                result["workers"] = projected
+            return result
+        if name == "scheduler":
+            result = boolean_fields(raw, ("read_only", "automatic_dispatch", "automatic_replay"))
+            result.update(integer_fields(raw, ("schedule_count",)))
+            result.update(text_fields(raw, ("observed_at",), 64))
+            schedules = raw.get("schedules")
+            if isinstance(schedules, list):
+                projected = []
+                for schedule in schedules[:100]:
+                    if not isinstance(schedule, dict):
+                        continue
+                    item = boolean_fields(schedule, ("enabled",))
+                    item.update(text_fields(schedule, ("schedule_id", "oldest_materialized_utc",
+                        "last_materialized_at"), 160))
+                    item.update(integer_fields(schedule, ("total_occurrences", "materialized",
+                        "dispatched", "overdue_materialized_count", "oldest_materialized_age_seconds")))
+                    projected.append(item)
+                result["schedules"] = projected
+            return result
+        if name == "resource_budgets":
+            result = {"scope_count": integer_value(raw.get("scope_count"))}
+            for collection, fields in (
+                ("primary_scopes", ("period", "provider", "task_id", "agent_id", "department", "unit")),
+                ("auxiliary_scopes", ("period", "dimension", "scope_id", "unit")),
+            ):
+                rows = raw.get(collection)
+                if isinstance(rows, list):
+                    projected = []
+                    for row in rows[:100]:
+                        if not isinstance(row, dict):
+                            continue
+                        item = text_fields(row, fields, 160)
+                        item.update(integer_fields(row, ("reservation_count", "outstanding_units",
+                            "settled_units", "overrun_count", "measured_settled_units",
+                            "estimated_settled_units", "estimated_settlement_count")))
+                        projected.append(item)
+                    result[collection] = projected
+            return {key: item for key, item in result.items() if item is not None}
+        if name == "provider_adapters":
+            result = boolean_fields(raw, ("configured_ready",))
+            return result
+        return {}
+
+    expected_sources = {
+        "ledger": "EventLedger.verify_chain+ledger_events",
+        "missions": "SQLite.missions",
+        "runtime": "RuntimeHostLifecycle.status",
+        "workers": "WorkerSupervisor.status",
+        "scheduler": "ScheduleRegistry.metrics",
+        "resource_budgets": "ResourceBudgetLedger.summary",
+        "provider_adapters": "runtime_host.provider_execution_ready+model_adapters",
+        "security_findings": "security_findings_registry",
+        "business_finance": "business_finance_registry",
+    }
+    sources = {}
+    for name, expected_source in expected_sources.items():
+        source = value["sources"].get(name)
+        if not isinstance(source, dict) or source.get("source") != expected_source:
+            continue
+        projected = {"source": expected_source}
+        status = source.get("status")
+        if isinstance(status, str) and status in {"VERIFIED", "UNAVAILABLE", "MISSING", "STALE", "ERROR"}:
+            projected["status"] = status
+        for key in ("observed_at", "expires_at"):
+            item = text_value(source.get(key), 64)
+            if item is not None:
+                projected[key] = item
+        freshness = integer_value(source.get("freshness_seconds"))
+        if freshness is not None and freshness <= 86400:
+            projected["freshness_seconds"] = freshness
+        detail = text_value(source.get("detail"), 256)
+        if detail is not None:
+            projected["detail"] = detail
+        projected["value"] = project_value(name, source.get("value"))
+        sources[name] = projected
+
+    observed_at = text_value(value.get("observed_at"), 64)
+    freshness_seconds = integer_value(value.get("freshness_seconds"))
+    if observed_at is None or freshness_seconds is None or freshness_seconds > 86400:
+        raise ValueError("Executive telemetry envelope freshness is invalid")
+    return {"principal_id": "JARVIS", "owner_id": "FGT",
+            "observed_at": observed_at,
+            "freshness_seconds": freshness_seconds, "read_only": True,
+            "polling_performed": False, "external_calls_performed": False,
+            "sources": sources}
 
 
 def resolve_deployment_network_policy(bind_host: str, environ=None, port: int = 8765) -> dict:
@@ -219,6 +628,73 @@ def attach_runtime_host(server, runtime_host):
         "owner_bridge":"ATTACHED","workers_started":False}
 
 
+def _project_runtime_component_status(value, fields):
+    """Project component telemetry through an explicit scalar-field allowlist."""
+    if not isinstance(value, dict):
+        return {}
+    projected = {}
+    for field in fields:
+        if field not in value:
+            continue
+        item = value[field]
+        if item is None or type(item) in (str, bool, int, float):
+            projected[field] = item
+    return projected
+
+
+def _project_runtime_lifecycle_status(value):
+    projected = _project_runtime_component_status(value, (
+        "state", "live", "ready", "started_at", "stopped_at",
+        "workers_started", "providers_called", "shutdown_requested",
+        "automatic_replay", "worker_supervisors", "managed_services",
+        "active_ticks", "workers_drained",
+    ))
+    checks = value.get("checks") if isinstance(value, dict) else None
+    if isinstance(checks, dict):
+        projected["checks"] = _project_runtime_component_status(
+            checks, ("database", "ledger"))
+    return projected
+
+
+def _project_runtime_worker_status(value):
+    projected = _project_runtime_component_status(value, (
+        "supervisor", "background_thread_alive", "runner_error_code",
+        "active_workers", "heartbeat_errors",
+    ))
+    workers = value.get("workers") if isinstance(value, dict) else None
+    if isinstance(workers, list):
+        projected["workers"] = [
+            _project_runtime_component_status(worker, (
+                "agent_id", "status", "completed_runs", "errors", "cancelled_runs"))
+            for worker in workers[:32] if isinstance(worker, dict)
+        ]
+    return projected
+
+
+def _project_runtime_operations_status(value):
+    projected = _project_runtime_component_status(value, (
+        "state", "started", "watchdog_interval_seconds",
+        "retention_interval_seconds", "last_watchdog",
+        "last_error_code", "external_effects_enabled",
+    ))
+    retention = value.get("retention") if isinstance(value, dict) else None
+    if isinstance(retention, dict):
+        projected["retention"] = _project_runtime_component_status(
+            retention, ("last_success_at", "status", "mailbox_payloads_erased",
+                        "artifacts_expired", "contexts_expired"))
+    return projected
+
+
+def _project_runtime_mailbox_status(value):
+    return _project_runtime_component_status(value, (
+        "state", "started", "worker_count", "poll_interval_seconds",
+        "max_messages_per_cycle", "processed_messages", "failed_messages",
+        "attempted_messages", "empty_cycles", "error_count",
+        "last_error_code", "last_activity_at", "model_calls_possible",
+        "external_actions_enabled",
+    ))
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version="WI-MissionControl/0.1"
     def log_message(self,fmt,*args):
@@ -272,25 +748,43 @@ class Handler(BaseHTTPRequestHandler):
         token=header[7:]
         client=self.client_address[0] if self.client_address else "unknown"
         now=time.monotonic()
+        # Keep throttle state on the serving instance. A module-global IP bucket
+        # leaks failed attempts across independent embedded/test servers that all
+        # originate from 127.0.0.1, and can lock a healthy new server out.
         with _OWNER_AUTH_LOCK:
-            attempts=[stamp for stamp in _OWNER_AUTH_FAILURES.get(client,[]) if now-stamp<60]
-            _OWNER_AUTH_FAILURES[client]=attempts
+            failures=getattr(self.server,"_owner_auth_failures",None)
+            if failures is None:
+                failures={}
+                setattr(self.server,"_owner_auth_failures",failures)
+            attempts=[stamp for stamp in failures.get(client,[]) if now-stamp<60]
+            failures[client]=attempts
             if len(attempts)>=20:
                 raise PermissionError("Owner authentication rate limit exceeded")
         try:
             self.server.verify_principal(token)
         except PermissionError:
             with _OWNER_AUTH_LOCK:
-                _OWNER_AUTH_FAILURES.setdefault(client,[]).append(now)
+                failures=getattr(self.server,"_owner_auth_failures",{})
+                failures.setdefault(client,[]).append(now)
             raise
         return token
 
-    def _owner_sessions_for(self, owner_id: str):
-        """Resolve the attached OwnerSessionAuthority matching a service's configured identity."""
-        for authority in (getattr(self.server,"owner_sessions",None),
-                          getattr(self.server,"memory_owner_sessions",None)):
-            if getattr(authority,"owner_id",None)==owner_id:
-                return authority
+    def _owner_sessions_for(self, owner_id: str, owner_session: str | None = None):
+        """Resolve the authority for this Owner identity and, when supplied, this token."""
+        candidates = [authority for authority in (
+            getattr(self.server,"owner_sessions",None),
+            getattr(self.server,"memory_owner_sessions",None))
+            if getattr(authority,"owner_id",None)==owner_id]
+        if owner_session is not None:
+            for authority in candidates:
+                try:
+                    authority.verify(owner_session)
+                    return authority
+                except PermissionError:
+                    continue
+            raise PermissionError("No attached OwnerSessionAuthority accepts this session")
+        if candidates:
+            return candidates[0]
         raise PermissionError("Matching OwnerSessionAuthority is not attached")
 
     def _owner_principal(self):
@@ -382,7 +876,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json(self.server.learning_memory.summary()); return
         if path in {"/api/agent/academy/curricula","/api/agent/academy/certifications","/api/agent/academy/progress"}:
             header=self.headers.get("Authorization","")
-            if not header.startswith("Bearer "):
+            if not header.startswith("Bearer ") or not header[7:].strip():
                 self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
             host=getattr(self.server,"runtime_host",None);service=host.get("academy") if host else None
             if service is None:
@@ -584,8 +1078,20 @@ class Handler(BaseHTTPRequestHandler):
             archive=host.get("model_evidence_archive") if host else None
             if archive is None:
                 self._send(503,"Model evidence archive is not attached","text/plain; charset=utf-8"); return
+            if principal.get("actor_id") != getattr(archive,"owner_id",None):
+                self._send(403,"Canonical model archive Owner principal required","text/plain; charset=utf-8"); return
             evidence_id=unquote(path[len("/api/owner/models/evidence/"):])
-            self._json(archive.get_snapshot(owner_id=principal.get("actor_id"),evidence_id=evidence_id)); return
+            try:
+                self._json(archive.get_snapshot(owner_id=principal.get("actor_id"),evidence_id=evidence_id,
+                    owner_sessions=self._owner_sessions_for(archive.owner_id,owner_session=token),owner_session=token)); return
+            except PermissionError:
+                self._send(401,"Invalid, revoked or non-canonical Owner session","text/plain; charset=utf-8"); return
+            except KeyError:
+                self._send(404,"Model evidence not found","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+            except RuntimeError:
+                self._send(503,"Model evidence is unavailable or invalid","text/plain; charset=utf-8"); return
         if path == "/api/owner/runtime/retention-preview":
             try: token=self._owner_token()
             except PermissionError:
@@ -623,7 +1129,7 @@ class Handler(BaseHTTPRequestHandler):
                 result=manager.status(timeout_seconds=10)
                 if not isinstance(result,dict):
                     raise TypeError("Process manager status must return an object")
-                self._json({"read_only":True,"service_control_commands_issued":False,"process_manager":result}); return
+                self._json({"read_only":True,"service_control_commands_issued":False,"process_manager":project_process_manager_status(result)}); return
             except Exception:
                 self._send(503,"Process manager status query failed","text/plain; charset=utf-8"); return
         if path == "/api/owner/runtime/clearance":
@@ -1712,6 +2218,8 @@ class Handler(BaseHTTPRequestHandler):
             archive=host.get("model_evidence_archive") if host else None
             if archive is None:
                 self._send(503,"Model evidence archive is not attached","text/plain; charset=utf-8"); return
+            if principal.get("actor_id") != getattr(archive,"owner_id",None):
+                self._send(403,"Canonical model archive Owner principal required","text/plain; charset=utf-8"); return
             query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
             evidence_type=query.get("type",[None])[0]
             try:
@@ -1719,9 +2227,14 @@ class Handler(BaseHTTPRequestHandler):
                 if not raw_limit.isdigit(): raise ValueError("limit must be an integer")
                 limit=int(raw_limit)
                 self._json(archive.list_policy_evidence(owner_id=principal.get("actor_id"),
-                    evidence_type=evidence_type,limit=limit)); return
+                    evidence_type=evidence_type,limit=limit,
+                    owner_sessions=self._owner_sessions_for(archive.owner_id),owner_session=token)); return
+            except PermissionError:
+                self._send(401,"Invalid, revoked or non-canonical Owner session","text/plain; charset=utf-8"); return
             except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
+            except RuntimeError:
+                self._send(503,"Model policy evidence is unavailable or invalid","text/plain; charset=utf-8"); return
         if path.startswith("/api/owner/models/policy-evidence/"):
             try: token=self._owner_token()
             except PermissionError:
@@ -1733,8 +2246,20 @@ class Handler(BaseHTTPRequestHandler):
             archive=host.get("model_evidence_archive") if host else None
             if archive is None:
                 self._send(503,"Model evidence archive is not attached","text/plain; charset=utf-8"); return
+            if principal.get("actor_id") != getattr(archive,"owner_id",None):
+                self._send(403,"Canonical model archive Owner principal required","text/plain; charset=utf-8"); return
             evidence_id=unquote(path[len("/api/owner/models/policy-evidence/"):])
-            self._json(archive.get_policy_evidence(owner_id=principal.get("actor_id"),evidence_id=evidence_id)); return
+            try:
+                self._json(archive.get_policy_evidence(owner_id=principal.get("actor_id"),evidence_id=evidence_id,
+                    owner_sessions=self._owner_sessions_for(archive.owner_id),owner_session=token)); return
+            except PermissionError:
+                self._send(401,"Invalid, revoked or non-canonical Owner session","text/plain; charset=utf-8"); return
+            except KeyError:
+                self._send(404,"Model policy evidence not found","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+            except RuntimeError:
+                self._send(503,"Model policy evidence is unavailable or invalid","text/plain; charset=utf-8"); return
         if path in {"/api/agent/mailbox/inbox","/api/agent/mailbox/outbox"}:
             header=self.headers.get("Authorization","")
             if not header.startswith("Bearer "):
@@ -1816,8 +2341,11 @@ class Handler(BaseHTTPRequestHandler):
             raw_limit=query.get("limit",["500"])[0]
             try:
                 limit=int(raw_limit)
-                self._json(budgets.list_outstanding(owner_id=principal.get("actor_id"),
+                self._json(budgets.list_outstanding_authenticated(
+                    owner_sessions=self._owner_sessions_for(budgets.owner_id),owner_session=token,
                     period=period or None,limit=limit)); return
+            except PermissionError:
+                self._send(401,"Invalid, revoked or non-canonical Owner session","text/plain; charset=utf-8"); return
             except (ValueError,TypeError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path=="/api/owner/resource-budgets/alerts":
@@ -1836,7 +2364,11 @@ class Handler(BaseHTTPRequestHandler):
             if not period:
                 self._send(400,"period is required","text/plain; charset=utf-8"); return
             try:
-                self._json(budgets.evaluate_alerts(owner_id=principal.get("actor_id"),period=period)); return
+                self._json(budgets.evaluate_alerts_authenticated(
+                    owner_sessions=self._owner_sessions_for(budgets.owner_id),owner_session=token,
+                    period=period)); return
+            except PermissionError:
+                self._send(401,"Invalid, revoked or non-canonical Owner session","text/plain; charset=utf-8"); return
             except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path=="/api/owner/resource-budgets/summary":
@@ -1850,8 +2382,11 @@ class Handler(BaseHTTPRequestHandler):
             budgets=host.get("resource_budgets") if host else None
             if budgets is None:
                 self._send(503,"Prepared resource budget ledger is not attached","text/plain; charset=utf-8"); return
-            self._json(budgets.summary(owner_id=principal.get("actor_id")))
-            return
+            try:
+                self._json(budgets.summary_authenticated(
+                    owner_sessions=self._owner_sessions_for(budgets.owner_id),owner_session=token)); return
+            except PermissionError:
+                self._send(401,"Invalid, revoked or non-canonical Owner session","text/plain; charset=utf-8"); return
         if path=="/api/owner/models/evidence":
             try: token=self._owner_token()
             except PermissionError:
@@ -1863,7 +2398,17 @@ class Handler(BaseHTTPRequestHandler):
             archive=host.get("model_evidence_archive") if host else None
             if archive is None:
                 self._send(503,"Model evidence archive is not attached","text/plain; charset=utf-8"); return
-            self._json(archive.list_evidence(owner_id=principal.get("actor_id"),limit=100)); return
+            if principal.get("actor_id") != getattr(archive,"owner_id",None):
+                self._send(403,"Canonical model archive Owner principal required","text/plain; charset=utf-8"); return
+            try:
+                self._json(archive.list_evidence(owner_id=principal.get("actor_id"),limit=100,
+                    owner_sessions=self._owner_sessions_for(archive.owner_id),owner_session=token)); return
+            except PermissionError:
+                self._send(401,"Invalid, revoked or non-canonical Owner session","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+            except RuntimeError:
+                self._send(503,"Model evidence inventory is unavailable or invalid","text/plain; charset=utf-8"); return
         if path=="/api/owner/mailbox/outbox":
             try: token=self._owner_token()
             except PermissionError:
@@ -1901,7 +2446,19 @@ class Handler(BaseHTTPRequestHandler):
             supervisor=host.get("supervisor") if host else None
             if supervisor is None:
                 self._send(503,"Prepared runtime supervisor is not attached","text/plain; charset=utf-8"); return
-            self._json(supervisor.recent_runs(limit=50)); return
+            principal=self.server.verify_principal(token)
+            if (principal.get("role")!="OWNER"
+                    or principal.get("actor_id")!=getattr(supervisor,"owner_id",None)):
+                self._send(403,"Canonical supervisor Owner principal required","text/plain; charset=utf-8"); return
+            try:
+                sessions=self._owner_sessions_for(supervisor.owner_id,owner_session=token)
+                self._json(project_supervisor_runs(supervisor.recent_runs(
+                    limit=50,owner_sessions=sessions,owner_session=token),
+                    allowed_agent_ids=supervisor.agent_ids)); return
+            except PermissionError:
+                self._send(401,"Invalid, revoked or non-canonical Owner session","text/plain; charset=utf-8"); return
+            except (TypeError, ValueError, RuntimeError, sqlite3.Error):
+                self._send(503,"Supervisor run history is unavailable or invalid","text/plain; charset=utf-8"); return
         if path.startswith("/api/owner/governance/decisions/") and path.endswith("/journal"):
             try: token=self._owner_token()
             except PermissionError:
@@ -1976,9 +2533,13 @@ class Handler(BaseHTTPRequestHandler):
             telemetry=host.get("executive_telemetry") if host else None
             if telemetry is None:
                 self._send(503,"Executive telemetry is not attached","text/plain; charset=utf-8"); return
-            try: self._json(telemetry.snapshot(owner_token=token))
+            try:
+                snapshot=telemetry.snapshot(owner_token=token)
+                self._json(project_executive_telemetry(snapshot))
             except PermissionError:
                 self._send(401,"Owner authentication required","text/plain; charset=utf-8")
+            except (TypeError, ValueError):
+                self._send(503,"Executive telemetry is unavailable or invalid","text/plain; charset=utf-8")
             return
         if path=="/api/owner/jarvis/authority":
             try: token=self._owner_token()
@@ -1996,7 +2557,7 @@ class Handler(BaseHTTPRequestHandler):
             try: token=self._owner_token()
             except PermissionError:
                 self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
-            with sqlite3.connect(self.server.database) as db:
+            with closing(sqlite3.connect(self.server.database)) as db, db:
                 counts={}
                 for table,key in (("missions","missions"),("task_queue","tasks"),("runtime_runs","runtime_runs")):
                     try: counts[key]=db.execute("SELECT COUNT(*) FROM "+table).fetchone()[0]
@@ -2026,7 +2587,7 @@ class Handler(BaseHTTPRequestHandler):
                 enabled=[x for x in models if x.get("enabled") is True and x.get("available") is True]
             except (OSError,json.JSONDecodeError):
                 enabled=[]
-            with sqlite3.connect(self.server.database) as db:
+            with closing(sqlite3.connect(self.server.database)) as db, db:
                 tables={r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
                 runs=0; pending=0
                 if "runtime_runs" in tables:
@@ -2034,19 +2595,23 @@ class Handler(BaseHTTPRequestHandler):
                     pending=db.execute("SELECT COUNT(*) FROM runtime_runs WHERE status='AWAITING_REVIEW'").fetchone()[0]
             attached=getattr(self.server,"runtime_host",None)
             lifecycle=attached.get("lifecycle") if isinstance(attached,dict) else None
-            lifecycle_status=lifecycle.status() if lifecycle is not None else {"state":"NOT_ATTACHED","ready":False}
+            lifecycle_raw=lifecycle.status() if lifecycle is not None else {"state":"NOT_ATTACHED","ready":False}
+            lifecycle_status=_project_runtime_lifecycle_status(lifecycle_raw)
             supervisor=attached.get("supervisor") if attached else None
             worker_pool=attached.get("worker_supervisor") if attached else None
-            worker_status=worker_pool.status() if worker_pool is not None else {"supervisor":"NOT_CONFIGURED","active_workers":0}
+            worker_raw=worker_pool.status() if worker_pool is not None else {"supervisor":"NOT_CONFIGURED","active_workers":0}
+            worker_status=_project_runtime_worker_status(worker_raw)
             worker_state=worker_status.get("supervisor")
             workers_started=worker_state in {"RUNNING","STOPPING"}
             operations=attached.get("operations") if attached else None
-            operations_status=(operations.status() if operations is not None and callable(getattr(operations,"status",None))
+            operations_raw=(operations.status() if operations is not None and callable(getattr(operations,"status",None))
                 else {"state":"STATUS_UNAVAILABLE" if operations is not None else "NOT_CONFIGURED"})
+            operations_status=_project_runtime_operations_status(operations_raw)
             mailbox_processing=attached.get("mailbox_processing") if attached else None
-            mailbox_processing_status=(mailbox_processing.status() if mailbox_processing is not None
+            mailbox_raw=(mailbox_processing.status() if mailbox_processing is not None
                 and callable(getattr(mailbox_processing,"status",None))
                 else {"state":"NOT_CONFIGURED"})
+            mailbox_processing_status=_project_runtime_mailbox_status(mailbox_raw)
             ready=lifecycle_status.get("state")=="READY"
             self._json({"kernel":"AVAILABLE_IN_CODE",
                 "executor":"PREPARED_HOST_ATTACHED" if attached else "NOT_ATTACHED_TO_MISSION_CONTROL",
@@ -2067,7 +2632,7 @@ class Handler(BaseHTTPRequestHandler):
                 "note":"Host is prepared but dormant until Owner activation. Activation does not start background workers, periodic operations, or provider calls." if attached and not ready else "Host lifecycle is READY; bounded Owner-invoked ticks are available. Worker-pool state is reported separately." if ready else "The runtime kernel is implemented, but no runtime host is attached or agent worker activated."})
             return
         if path=="/api/runtime/runs":
-            with sqlite3.connect(self.server.database) as db:
+            with closing(sqlite3.connect(self.server.database)) as db, db:
                 try:
                     rows=db.execute("SELECT run_id,task_id,agent_id,provider,model_id,status,artifact_hash,created_at FROM runtime_runs ORDER BY created_at DESC LIMIT 50").fetchall()
                 except sqlite3.OperationalError: rows=[]
@@ -2137,7 +2702,7 @@ class Handler(BaseHTTPRequestHandler):
                 "hash":e.event_hash} for e in events])
             return
         if path=="/api/agents":
-            with sqlite3.connect(self.server.database) as db:
+            with closing(sqlite3.connect(self.server.database)) as db, db:
                 try:
                     rows=db.execute("""SELECT p.agent_id,p.display_name,p.department,p.role,
                         p.runtime_version,p.profile_version,COALESCE(m.metadata_json,'{}'),
@@ -2159,7 +2724,7 @@ class Handler(BaseHTTPRequestHandler):
                 "metadata_version":r[7]} for r in rows])
             return
         if path=="/api/tasks":
-            with sqlite3.connect(self.server.database) as db:
+            with closing(sqlite3.connect(self.server.database)) as db, db:
                 try:
                     rows = db.execute("""SELECT task_id, mission_id, title, department,
                         assigned_agent_id, required_skill, status, attempt_count, max_attempts,
@@ -2175,7 +2740,7 @@ class Handler(BaseHTTPRequestHandler):
                 for r in rows])
             return
         if path=="/api/missions":
-            with sqlite3.connect(self.server.database) as db:
+            with closing(sqlite3.connect(self.server.database)) as db, db:
                 try:
                     rows=db.execute("SELECT mission_id,title,department,status,acceptance_json,owner_approval_required,approval_ref FROM missions ORDER BY updated_at DESC LIMIT 100").fetchall()
                 except sqlite3.OperationalError: rows=[]
@@ -2922,17 +3487,20 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/agent/business-studio/support/cases":
             header=self.headers.get("Authorization","")
-            if not header.startswith("Bearer "):
+            if not header.startswith("Bearer ") or not header[7:].strip():
                 self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            token=header[7:].strip()
+            try:
+                principal=self.server.verify_principal(token)
+            except PermissionError:
+                self._send(401,"Invalid or expired agent session","text/plain; charset=utf-8"); return
+            if not isinstance(principal,dict) or principal.get("role")!="AGENT":
+                self._send(403,"Verified internal Agent principal required","text/plain; charset=utf-8"); return
             host=getattr(self.server,"runtime_host",None)
             service=host.get("customer_success") if host else None
             if service is None:
                 self._send(503,"Customer Success service is not attached","text/plain; charset=utf-8"); return
             try:
-                token=header[7:]
-                principal=self.server.verify_principal(token)
-                if principal.get("role")!="AGENT":
-                    self._send(403,"Verified internal Agent principal required","text/plain; charset=utf-8"); return
                 length=int(self.headers.get("Content-Length","0"))
                 if not 1<=length<=8000: raise ValueError("Request body size is invalid")
                 payload=json.loads(self.rfile.read(length))
@@ -3174,7 +3742,32 @@ class Handler(BaseHTTPRequestHandler):
             "/api/owner/token-readiness/proposals","/api/owner/token-readiness/decisions",
             "/api/owner/token-readiness/legal-dossiers","/api/owner/token-readiness/issuer-dossiers",
             "/api/owner/token-readiness/tokenomics-scenarios","/api/owner/token-readiness/contract-specs",
-            "/api/owner/token-readiness/paper-markets"}:
+            "/api/owner/token-readiness/paper-markets",
+            "/api/owner/finance/documents","/api/owner/finance/documents/approve",
+            "/api/owner/finance/documents/payment-evidence",
+            "/api/owner/finance/accounting-policies","/api/owner/finance/accounting-policies/approve",
+            "/api/owner/economy/reward-simulation",
+            "/api/owner/business-studio/providers",
+            "/api/owner/business-studio/providers/capabilities",
+            "/api/owner/business-studio/providers/capabilities/approve",
+            "/api/owner/business-studio/providers/revoke",
+            "/api/owner/finance/cash-flow/forecast",
+            "/api/owner/finance/chart-templates","/api/owner/finance/chart-templates/approve",
+            "/api/owner/finance/period-close","/api/owner/finance/period-close/approve",
+            "/api/owner/finance/accounting-controls/chart-apply",
+            "/api/owner/finance/accounting-controls/opening-balances",
+            "/api/owner/finance/accounting-controls/opening-balances/approve",
+            "/api/owner/finance/accounting-controls/period-locks",
+            "/api/owner/economy/policies","/api/owner/economy/policies/approve",
+            "/api/owner/economy/policies/suspend","/api/owner/economy/reward-simulation/policy",
+            "/api/owner/business-studio/jobs","/api/owner/business-studio/jobs/approve",
+            "/api/owner/business-studio/jobs/cancel",
+            "/api/owner/business-studio/assurance/submissions",
+            "/api/owner/runtime/reconcile-key-rotation",
+            "/api/owner/academy/artifact-review-grants",
+            "/api/owner/academy/artifact-review-grants/revoke",
+            "/api/owner/resource-budgets/reconcile",
+            "/api/owner/resource-budgets/alert-policy"}:
             self._send(405,"Mutation is not exposed","text/plain; charset=utf-8"); return
         try: token=self._owner_token()
         except PermissionError:
@@ -4004,14 +4597,14 @@ class Handler(BaseHTTPRequestHandler):
                 if request_path=="/api/owner/runtime/start":
                     if payload:
                         raise ValueError("Runtime start accepts an empty JSON object")
-                    result=lifecycle.start()
+                    result=_project_runtime_lifecycle_status(lifecycle.start())
                     self._json({"operation":"START","status":result,"workers_started":False,
                         "operations_started":False,"providers_called":False}); return
                 allowed={"timeout_seconds"}
                 if not set(payload).issubset(allowed):
                     raise ValueError("Runtime stop accepts only timeout_seconds")
                 timeout_seconds=payload.get("timeout_seconds",30)
-                result=lifecycle.shutdown(timeout_seconds=timeout_seconds)
+                result=_project_runtime_lifecycle_status(lifecycle.shutdown(timeout_seconds=timeout_seconds))
                 if result.get("state")!="STOPPED":
                     self._send(503,json.dumps({"operation":"STOP","status":result,
                         "shutdown_complete":False}),"application/json; charset=utf-8"); return
@@ -4038,7 +4631,8 @@ class Handler(BaseHTTPRequestHandler):
                     limit=payload.get("max_tasks_per_agent",1)
                     if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=3:
                         raise ValueError("max_tasks_per_agent must be between 1 and 3")
-                    self._json({"operation":"WORKERS_START","status":worker.start(max_tasks_per_agent=limit),
+                    worker_result=_project_runtime_worker_status(worker.start(max_tasks_per_agent=limit))
+                    self._json({"operation":"WORKERS_START","status":worker_result,
                         "max_tasks_per_agent":limit,"provider_calls_possible":True,
                         "note":"Only eligible zero-cost models and configured resource budgets can be selected by AgentRuntime."}); return
                 if request_path=="/api/owner/runtime/workers/stop":
@@ -4052,7 +4646,7 @@ class Handler(BaseHTTPRequestHandler):
                         self._send(503,"Worker supervisor is not attached","text/plain; charset=utf-8"); return
                     worker.stop()
                     stopped=worker.wait_stopped(timeout_seconds=timeout)
-                    status=worker.status()
+                    status=_project_runtime_worker_status(worker.status())
                     if not stopped:
                         self._send(503,json.dumps({"operation":"WORKERS_STOP","status":status,
                             "shutdown_complete":False}),"application/json; charset=utf-8"); return
@@ -4065,8 +4659,9 @@ class Handler(BaseHTTPRequestHandler):
                         self._send(503,"Mailbox processing prerequisites are not ready","text/plain; charset=utf-8"); return
                     if mailbox_processing not in getattr(lifecycle,"managed_services",[]):
                         lifecycle.attach_managed_service(mailbox_processing)
+                    mailbox_result=_project_runtime_mailbox_status(mailbox_processing.start())
                     self._json({"operation":"MAILBOX_PROCESSING_START",
-                        "status":mailbox_processing.start(),
+                        "status":mailbox_result,
                         "max_messages_per_cycle":mailbox_processing.max_messages_per_cycle,
                         "note":"Starts bounded internal agent message processing. Model calls may occur under the configured AgentRuntime policy."}); return
                 if request_path=="/api/owner/runtime/mailbox/stop":
@@ -4079,7 +4674,7 @@ class Handler(BaseHTTPRequestHandler):
                         self._send(503,"Mailbox processing supervisor is not attached","text/plain; charset=utf-8"); return
                     mailbox_processing.stop()
                     stopped=mailbox_processing.wait_stopped(timeout_seconds=timeout)
-                    status=mailbox_processing.status()
+                    status=_project_runtime_mailbox_status(mailbox_processing.status())
                     if not stopped:
                         self._send(503,json.dumps({"operation":"MAILBOX_PROCESSING_STOP",
                             "status":status,"shutdown_complete":False}),"application/json; charset=utf-8"); return
@@ -4093,7 +4688,8 @@ class Handler(BaseHTTPRequestHandler):
                         raise ValueError("Operations start accepts an empty JSON object")
                     if operations not in getattr(lifecycle,"managed_services",[]):
                         lifecycle.attach_managed_service(operations)
-                    self._json({"operation":"OPERATIONS_START","status":operations.start(),
+                    operations_result=_project_runtime_operations_status(operations.start())
+                    self._json({"operation":"OPERATIONS_START","status":operations_result,
                         "automatic_provider_calls":False,"note":"Starts watchdog, schedule polling and bounded retention maintenance."}); return
                 if set(payload)-{"timeout_seconds"}:
                     raise ValueError("Operations stop accepts only timeout_seconds")
@@ -4102,7 +4698,7 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("timeout_seconds must be between 0 and 300")
                 operations.stop()
                 stopped=operations.wait_stopped(timeout_seconds=timeout)
-                status=operations.status()
+                status=_project_runtime_operations_status(operations.status())
                 if not stopped:
                     self._send(503,json.dumps({"operation":"OPERATIONS_STOP","status":status,
                         "shutdown_complete":False}),"application/json; charset=utf-8"); return
@@ -4503,18 +5099,29 @@ class Handler(BaseHTTPRequestHandler):
                 principal=self.server.verify_principal(token)
                 if principal.get("role")!="OWNER":
                     self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
-                probe_name=payload.get("probe")
-                if not isinstance(probe_name,str) or probe_name not in {"openrouter_public_catalog","ollama_local"}:
-                    raise ValueError("Unsupported read-only model probe")
-                result=probes[probe_name].probe()
                 archive=host.get("model_evidence_archive")
                 if archive is None:
                     self._send(503,"Model evidence archive is not attached","text/plain; charset=utf-8"); return
-                archived=archive.record_probe(owner_id=principal.get("actor_id"),
-                    probe_name=probe_name,result=result)
-                result.pop("snapshot_content_b64",None)
-                result["archive"]=archived
-                self._json(result)
+                if principal.get("actor_id") != getattr(archive,"owner_id",None):
+                    self._send(403,"Canonical model archive Owner principal required","text/plain; charset=utf-8"); return
+                if set(payload) != {"probe"}:
+                    raise ValueError("Model probe accepts exactly one probe field")
+                probe_name=payload.get("probe")
+                if not isinstance(probe_name,str) or probe_name not in {"openrouter_public_catalog","ollama_local"}:
+                    raise ValueError("Unsupported read-only model probe")
+                try:
+                    result=probes[probe_name].probe()
+                    projected=project_model_probe_result(probe_name,result)
+                    archived=archive.record_probe(owner_id=principal.get("actor_id"),
+                        probe_name=probe_name,result=result,
+                        owner_sessions=self._owner_sessions_for(archive.owner_id),owner_session=token)
+                    projected["archive"]=project_model_probe_archive(
+                        archived,digest=projected["snapshot_sha256"])
+                except PermissionError:
+                    self._send(401,"Invalid, revoked or non-canonical Owner session","text/plain; charset=utf-8"); return
+                except (KeyError, TypeError, ValueError, RuntimeError, sqlite3.Error):
+                    self._send(503,"Model probe is unavailable or invalid","text/plain; charset=utf-8"); return
+                self._json(projected)
                 return
             if request_path=="/api/owner/models/policy-evidence":
                 host=getattr(self.server,"runtime_host",None)
@@ -4524,12 +5131,23 @@ class Handler(BaseHTTPRequestHandler):
                 principal=self.server.verify_principal(token)
                 if principal.get("role")!="OWNER":
                     self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
-                result=archive.record_policy_evidence(owner_id=principal.get("actor_id"),
-                    evidence_type=payload.get("evidence_type"),
-                    source_ref=payload.get("source_ref"),
-                    observed_at=payload.get("observed_at"),
-                    snapshot_content_b64=payload.get("snapshot_content_b64"),
-                    metadata=payload.get("metadata"))
+                if principal.get("actor_id") != getattr(archive,"owner_id",None):
+                    self._send(403,"Canonical model archive Owner principal required","text/plain; charset=utf-8"); return
+                required={"evidence_type","source_ref","observed_at","snapshot_content_b64"}
+                if not required.issubset(payload) or not set(payload).issubset(required | {"metadata"}):
+                    raise ValueError("Policy evidence requires exactly the documented fields and optional metadata")
+                try:
+                    result=archive.record_policy_evidence(owner_id=principal.get("actor_id"),
+                        owner_sessions=self._owner_sessions_for(archive.owner_id),owner_session=token,
+                        evidence_type=payload["evidence_type"],
+                        source_ref=payload["source_ref"],
+                        observed_at=payload["observed_at"],
+                        snapshot_content_b64=payload["snapshot_content_b64"],
+                        metadata=payload.get("metadata"))
+                except PermissionError:
+                    self._send(401,"Invalid, revoked or non-canonical Owner session","text/plain; charset=utf-8"); return
+                except RuntimeError:
+                    self._send(503,"Model policy evidence archival is unavailable","text/plain; charset=utf-8"); return
                 self._json(result)
                 return
             if request_path=="/api/owner/mailbox/retention-sweep":
@@ -4777,7 +5395,7 @@ def main():
         department_catalog=ROOT/"config"/"departments.json")
     httpd.research_intelligence=ResearchIntelligence(database,httpd.ledger,owner_id=owner_id)
     def agent_directory():
-        with sqlite3.connect(database) as db:
+        with closing(sqlite3.connect(database)) as db, db:
             try:
                 rows=db.execute("SELECT p.agent_id,COALESCE(m.metadata_json,'{}') FROM agent_profiles p LEFT JOIN agent_profile_metadata m ON m.agent_id=p.agent_id AND m.metadata_version=(SELECT MAX(m2.metadata_version) FROM agent_profile_metadata m2 WHERE m2.agent_id=p.agent_id)").fetchall()
             except sqlite3.OperationalError:

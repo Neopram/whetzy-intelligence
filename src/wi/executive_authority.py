@@ -10,6 +10,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 from .ledger import EventLedger, canonical_json, utc_now
+from contextlib import closing
 
 class ExecutiveAuthorityError(PermissionError):
     """JARVIS mandate or Owner authentication boundary rejected a request."""
@@ -53,7 +54,7 @@ class ExecutiveAuthority:
         self.ledger = ledger
         self.owner_id = owner_id
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS executive_authority_audit(
                 audit_id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL,
@@ -87,7 +88,7 @@ class ExecutiveAuthority:
                 context: dict[str, Any]) -> None:
         digest = hashlib.sha256(canonical_json(context).encode("utf-8")).hexdigest()
         at = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             identity = self.owner_sessions.verify(owner_token, _connection=db)
             if identity.owner_id != self.owner_id or identity.owner_id != owner_id:
@@ -136,7 +137,7 @@ class ExecutiveAuthority:
                 "execution_performed": False, "authority_granted": False}
 
     def snapshot(self, *, owner_token: str) -> dict[str, Any]:
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN")
             try:
                 identity=self.owner_sessions.verify(owner_token,_connection=db)

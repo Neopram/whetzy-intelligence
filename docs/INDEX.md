@@ -27,6 +27,10 @@ This index separates live operational guidance from architecture, domain specifi
 ## Current operational authority
 
 - [Current continuation handoff — 2026-11-29](WI_CURRENT_CONTINUATION_HANDOFF_2026-11-29.md) — latest WI branch snapshot, GDI-00B progress, transaction-bound AQIL/provider authorization and next work.
+- [AXIOM Session 102 — closure registry coherence](axiom/sessions/AXIOM-102-2026-12-08.md) — requirement/workstream consistency checks, exact-SHA traceability and live verification runbook reconciliation.
+- [WI automated completion and final test programme — 2026-12-09](WI_AUTOMATED_COMPLETION_AND_FINAL_TEST_PLAN_2026-12-09.md) — deep state, exact 100-line completion plan, full deferred test portfolio and final gate.
+- [AXIOM Session 103 — final test deferral and CI guard](axiom/sessions/AXIOM-103-2026-12-09.md) — fail-closed test-execution gate, static-only CI and local verifier protection.
+- [AXIOM Session 107 — W00/W01 live inventory and unknown-session handoff](axiom/sessions/AXIOM-107-2026-12-09.md) — current tracked-tree manifest, test-file portfolio, branch provenance, unresolved traceability and mandatory continuation protocol.
 
 Read these first when reviewing the live implementation or deciding whether a change is safe:
 
@@ -310,3 +314,34 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [AXIOM-029 Mailbox and SQLite assurance closure — 2026-12-03](axiom/sessions/AXIOM-029-2026-12-03.md) — closes the mailbox/storage audit tranche with an evidence matrix; implementation and test authoring complete, runtime verification blocked.
 - [AXIOM-010 request/response/persistence contract — 2026-12-02](axiom/AXIOM_REQUEST_RESPONSE_PERSISTENCE_CONTRACT_2026-12-02.json) — static end-to-end traces across Owner memory review, financial recovery, Business Studio and Coordination; tests not executed.
 - [AXIOM-010 session record — 2026-12-02](axiom/sessions/AXIOM-010-2026-12-02.md) — findings AX010-001–007 and next route-audit work order.
+
+- [AXIOM-108 session record — 2026-12-09](axiom/sessions/AXIOM-108-2026-12-09.md) — W01 symbol-to-test mapping, main-ahead commit crosswalk, canonical communication-event test authoring and the conditional AgentMailbox-to-EventLedger integration finding; 23 tests authored, none executed.
+- [W01 symbol-to-test traceability slice](../config/wi_w01_symbol_test_traceability_2026-12-09.json) — focused source-symbol, test-method, provenance and residual-gap map for communication contract, EventLedger, mailbox, coordination and mailbox worker.
+
+- [AXIOM-109 session record — 2026-12-09](axiom/sessions/AXIOM-109-2026-12-09.md) — runtime-host EventLedger injection verified statically; mailbox send/claim/respond tests and AST composition checks authored, none executed.
+- [W01 symbol-to-test traceability slice](../config/wi_w01_symbol_test_traceability_2026-12-09.json) — focused communication writer and primary host composition map; secondary consumers and full repository coverage remain open.
+
+- [AXIOM-110 session record — 2026-12-09](axiom/sessions/AXIOM-110-2026-12-09.md) — source review of mailbox lifecycle projection and transaction coupling; five central-ledger lifecycle/rollback integration cases authored, none executed.
+
+- [AXIOM-111 session record — 2026-12-09](axiom/sessions/AXIOM-111-2026-12-09.md) — remediation of split SQLite/EventLedger transaction boundaries in Pulse, Signals and Whetzy Stewardship; nine deferred regression cases authored, none executed.
+
+- [AXIOM-112 session record — 2026-12-09](axiom/sessions/AXIOM-112-2026-12-09.md) — corrected communication-envelope append detection and same-file helper-delegation triage; tests authored, none executed.
+
+- [AXIOM-113 session record — 2026-12-09](axiom/sessions/AXIOM-113-2026-12-09.md) — reconciles stale InstitutionalGraph audit claims against current atomic writes, Owner façade and existing deferred tests.
+
+- [AXIOM-114 session record — 2026-12-09](axiom/sessions/AXIOM-114-2026-12-09.md) — maps four active privileged services with local immutable domain stores and records the central EventLedger scope decision still required.
+
+- [AXIOM-115 session record — 2026-12-11](axiom/sessions/AXIOM-115-2026-12-11.md) — improves static recognition of nested scheduler mutation callbacks passed to transactional coordinators and begins manual triage of Owner/runtime authority and financial-domain writers; all new tests remain unexecuted.
+
+- [AXIOM-116 session record — 2026-12-11](axiom/sessions/AXIOM-116-2026-12-11.md) — maps CommercialSettlementReconciliation and TaxObligationRegistry, adds canonical database binding and transaction-fenced privileged reads to the former, and records the tax route-test gap; all behavioural tests remain NOT_RUN.
+
+- [AXIOM-117 session record — 2026-12-11](axiom/sessions/AXIOM-117-2026-12-11.md) — maps accounting-document evidence, immutable period-close snapshots and subscription lifecycle controls; adds subscription webhook payload minimization and two deferred regression cases. All behavioural tests remain NOT_RUN.
+- [AXIOM-118 session record — 2026-12-11](axiom/sessions/AXIOM-118-2026-12-11.md) — closes canonical Owner database binding and transaction-fenced privileged reads in the RuntimeHost agent-economy policy registry; three deferred regression cases added, none executed.
+- [AXIOM-119 session record — 2026-12-11](axiom/sessions/AXIOM-119-2026-12-11.md) — maps RuntimeHost/FGT contribution projection reads to the canonical EventLedger transaction, adds same-database Owner binding and three deferred revocation regression cases; all remain NOT_RUN.
+- [AXIOM-120 session record — 2026-12-11](axiom/sessions/AXIOM-120-2026-12-11.md) — closes canonical FGT Owner database binding and transaction-fenced reads for ContributionIntegrityAnalyzer; adds three deferred domain regressions and one HTTP negative-path test, none executed.
+- [AXIOM-121 session record — 2026-12-11](axiom/sessions/AXIOM-121-2026-12-11.md) — requires FGT identity in token-readiness, token-disclosure and paper-market constructors, with one deferred regression per service; existing transaction-bound checks and all operational blocks remain.
+- [AXIOM-122 session record — 2026-12-11](axiom/sessions/AXIOM-122-2026-12-11.md) — extends direct FGT constructor enforcement to readiness reviews, participation declarations, tokenomics scenarios and contract specs; adds one deferred regression per service.
+- [AXIOM-123 session record — 2026-12-11](axiom/sessions/AXIOM-123-2026-12-11.md) — documents the isolated legacy ContributionLedger's unverified actor strings, its lack of RuntimeHost/MissionControl exposure at the reviewed SHA, and a deferred source guard against accidental wiring.
+- [AXIOM-124 session record — 2026-12-11](axiom/sessions/AXIOM-124-2026-12-11.md) — transaction-fences Owner/Agent commercial metrics reads, binds both authority databases to the evidence ledger, and stores only canonical five-field payment-event payloads; seven deferred regression cases, all NOT_RUN.
+- [AXIOM-125 session record — 2026-12-11](axiom/sessions/AXIOM-125-2026-12-11.md) — supports plain caller-owned SQLite transactions in treasury compartment reads and records superseded versions as immutable local events; one new deferred test, all nine remain NOT_RUN.
+- [AXIOM-126 session record — 2026-12-11](axiom/sessions/AXIOM-126-2026-12-11.md) — separates provisional WI completion estimates for code/documentation, cross-component integration and validation/acceptance; records exact-HEAD provenance limits, stale requirement baseline and deferred final test policy.

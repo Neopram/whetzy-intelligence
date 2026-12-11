@@ -223,13 +223,6 @@ def validate_decision_envelope(value: Mapping[str, Any]) -> dict[str, Any]:
     if len(proposer_opinions) != 1:
         raise ValueError("A decision envelope requires exactly one proposer opinion")
     proposer = proposer_opinions[0]
-    for item in normalized_opinions:
-        if item["role"] in {"DOMAIN_REVIEWER", "RED_TEAM", "EVIDENCE_REVIEWER"}:
-            if "different_model_family" in item["independence_basis"] and item["model_family"] == proposer["model_family"]:
-                raise ValueError("Different-model-family independence claim does not match model metadata")
-            if "different_provider" in item["independence_basis"] and item["model_provider"] == proposer["model_provider"]:
-                raise ValueError("Different-provider independence claim does not match provider metadata")
-
     objections = _bounded_list(value.get("objections", []), "objections", maximum=100)
     normalized_objections = []
     objection_ids: set[str] = set()
@@ -284,6 +277,13 @@ def validate_decision_envelope(value: Mapping[str, Any]) -> dict[str, Any]:
         if not any(item["role"] == "RED_TEAM" and item["independence_status"] == "INDEPENDENT"
                    for item in normalized_opinions):
             raise ValueError("Policy readiness requires an independently evidenced red-team review")
+
+    for item in normalized_opinions:
+        if item["role"] in {"DOMAIN_REVIEWER", "RED_TEAM", "EVIDENCE_REVIEWER"}:
+            if "different_model_family" in item["independence_basis"] and item["model_family"] == proposer["model_family"]:
+                raise ValueError("Different-model-family independence claim does not match model metadata")
+            if "different_provider" in item["independence_basis"] and item["model_provider"] == proposer["model_provider"]:
+                raise ValueError("Different-provider independence claim does not match provider metadata")
 
     assumptions = _bounded_list(value.get("assumptions", []), "assumptions", maximum=100)
     unknowns = _bounded_list(value.get("unknowns", []), "unknowns", maximum=100)

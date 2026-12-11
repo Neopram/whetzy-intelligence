@@ -8,9 +8,16 @@ from wi.channel_governance import ChannelGovernanceService,ChannelGovernanceErro
 
 
 class FakeOwner:
-    def verify(self,token):
+    def __init__(self,database):
+        self.database=database
+        self.connection_checks=0
+
+    def verify(self,token,*,_connection=None):
         if token!="owner": raise PermissionError("bad session")
-        return SimpleNamespace(owner_id="FGT")
+        if _connection is None or not _connection.in_transaction:
+            raise PermissionError("session verification must share the caller transaction")
+        self.connection_checks+=1
+        return SimpleNamespace(owner_id="FGT",nonce="test-owner-session")
 
 
 class ChannelGovernanceTests(unittest.TestCase):
@@ -23,7 +30,8 @@ class ChannelGovernanceTests(unittest.TestCase):
             INSERT INTO commercial_offers VALUES('of-1',1);
             INSERT INTO commercial_offer_events VALUES('of-1','OFFER_APPROVED_FOR_CHANNEL_CONFIGURATION');
             """)
-        self.service=ChannelGovernanceService(self.db,owner_sessions=FakeOwner(),owner_id="FGT")
+        self.owner=FakeOwner(self.db)
+        self.service=ChannelGovernanceService(self.db,owner_sessions=self.owner,owner_id="FGT")
         self.evidence={key:"evidence:"+key for key in REQUIRED_EVIDENCE}
 
     def tearDown(self): self.tmp.cleanup()
@@ -73,6 +81,16 @@ class ChannelGovernanceTests(unittest.TestCase):
         self.assertNotIn("legal_entity_ref",rows[0])
         with self.assertRaises(ChannelGovernanceError):
             self.service.list_channels(owner_session="owner",limit=0)
+
+    def test_owner_session_is_verified_inside_each_service_transaction(self):
+        self.register()
+        self.service.list_channels(owner_session="owner")
+        self.assertGreaterEqual(self.owner.connection_checks,2)
+
+    def test_owner_authority_must_share_the_canonical_database(self):
+        other=str(Path(self.tmp.name)/"other.sqlite")
+        with self.assertRaisesRegex(ValueError,"share one canonical SQLite database"):
+            ChannelGovernanceService(self.db,owner_sessions=FakeOwner(other),owner_id="FGT")
 
     def test_channel_configuration_is_immutable(self):
         channel=self.register()

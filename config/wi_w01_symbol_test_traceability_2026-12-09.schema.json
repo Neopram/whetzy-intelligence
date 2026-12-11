@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:whetzy:wi:w01-symbol-test-traceability:1.0.0",
+  "title": "WI W01 symbol-to-test traceability slice",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "map_id",
+    "repository",
+    "source_branch",
+    "source_snapshot_sha",
+    "review_mode",
+    "execution_status",
+    "branch_provenance",
+    "component_mappings",
+    "supporting_static_tests",
+    "findings",
+    "limits"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "map_id": {
+      "const": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09"
+    },
+    "repository": {
+      "const": "Neopram/whetzy-intelligence"
+    },
+    "source_branch": {
+      "type": "string"
+    },
+    "source_snapshot_sha": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{40}$"
+    },
+    "review_mode": {
+      "type": "string"
+    },
+    "execution_status": {
+      "const": "DEFERRED_BY_OWNER_ORDER"
+    },
+    "branch_provenance": {
+      "type": "object"
+    },
+    "component_mappings": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "type": "object",
+        "required": [
+          "source",
+          "source_symbols",
+          "test_files",
+          "mapping_status",
+          "execution"
+        ]
+      }
+    },
+    "supporting_static_tests": {
+      "type": "array"
+    },
+    "findings": {
+      "type": "array"
+    },
+    "limits": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false
+}

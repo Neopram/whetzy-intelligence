@@ -34,8 +34,9 @@ class GDIConsumerInventoryTests(unittest.TestCase):
             )
             report = build_inventory(root)
             self.assertEqual([], report["parse_errors"])
-            self.assertEqual(1, len(report["constructor_calls"]))
-            self.assertEqual("KnowledgeStore", report["constructor_calls"][0]["class"])
+            self.assertEqual(2, len(report["constructor_calls"]))
+            self.assertEqual(1, len([item for item in report["constructor_calls"] if item["class"] == "KnowledgeStore"]))
+            self.assertEqual("KnowledgeStore", next(item["class"] for item in report["constructor_calls"] if item["class"] == "KnowledgeStore"))
             self.assertTrue(any(
                 item["candidate_class"] == "KnowledgeStore"
                 and item["method"] == "register_source"

@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
-from contextlib import nullcontext
+from contextlib import closing, nullcontext
 from pathlib import Path
 from typing import Any
 from .ledger import EventLedger, utc_now
@@ -17,6 +17,7 @@ class RuntimeSupervisor:
     """
     def __init__(self, *, database: str | Path, ledger: EventLedger, runtime: Any,
                  session_issuer: Any, agent_ids: list[str], owner_id: str,
+                 owner_sessions: Any,
                  shutdown_event: Any = None, shutdown_lock: Any = None, lifecycle: Any = None):
         if not owner_id.strip() or not agent_ids or len(agent_ids) > 32:
             raise ValueError("Owner and 1–32 enabled agents are required")
@@ -28,56 +29,80 @@ class RuntimeSupervisor:
         self.session_issuer = session_issuer
         self.agent_ids = tuple(agent_ids)
         self.owner_id = owner_id
+        if owner_sessions is None or not callable(getattr(owner_sessions, "verify", None)):
+            raise ValueError("Trusted OwnerSessionAuthority is required for runtime supervision")
+        if getattr(owner_sessions, "owner_id", None) != owner_id:
+            raise ValueError("RuntimeSupervisor Owner authority does not match configured Owner")
+        if Path(getattr(owner_sessions, "database", "")).resolve() != Path(self.database).resolve():
+            raise ValueError("RuntimeSupervisor and OwnerSessionAuthority must share one canonical database")
+        self.owner_sessions = owner_sessions
         self.shutdown_event = shutdown_event
         self.shutdown_lock = shutdown_lock
         self.lifecycle = lifecycle
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS runtime_supervisor_runs(
                 request_id TEXT PRIMARY KEY, status TEXT NOT NULL,
                 result_json TEXT, started_at TEXT NOT NULL, completed_at TEXT)""")
-            required = new Set(["request_id","status","result_json","started_at","completed_at"])
+            required = {"request_id","status","result_json","started_at","completed_at"}
             actual = {row[1] for row in db.execute("PRAGMA table_info(runtime_supervisor_runs)")}
             missing = required - actual
             if missing:
                 raise RuntimeError("Legacy runtime_supervisor_runs schema is missing required columns: "
                     + ", ".join(sorted(missing)))
 
-    def _persist_progress(self, *, request_id: str, payload: dict[str, Any],
+    def _persist_progress(self, *, owner_session: str, request_id: str, payload: dict[str, Any],
                           event_type: str, event_payload: dict[str, Any]) -> None:
         if Path(self.ledger.database).resolve() != Path(self.database).resolve():
             raise RuntimeError("Runtime supervisor and event ledger must share one database for atomic transitions")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            owner_actor = self._verify_owner_in_transaction(db, owner_session)
             changed = db.execute("""UPDATE runtime_supervisor_runs SET result_json=?
                 WHERE request_id=? AND status='RUNNING'""",
                 (json.dumps(payload, sort_keys=True), request_id)).rowcount
             if changed != 1:
                 raise RuntimeError("Supervisor tick is no longer running")
-            self.ledger.append_in_transaction(db,actor_id=self.owner_id,actor_version="owner-session",
+            self.ledger.append_in_transaction(db,actor_id=owner_actor,actor_version="owner-session",
                 domain="operations",event_type=event_type,aggregate_id=request_id,
                 correlation_id=request_id,payload=event_payload)
 
-    def run_once(self, *, owner_principal: dict[str, Any], request_id: str,
+    def run_once(self, *, owner_session: str, request_id: str,
                  max_agents: int = 4, cancellation_event: Any = None) -> dict[str, Any]:
+        """Run one bounded tick only under a live Owner session."""
+        # Reject unauthenticated callers before entering the host's active-tick set.
+        self._verify_owner_preflight(owner_session)
         if self.lifecycle is not None:
-            if (not isinstance(owner_principal,dict) or owner_principal.get("role")!="OWNER"
-                    or owner_principal.get("actor_id")!=self.owner_id):
-                raise PermissionError("Only the authenticated configured Owner may invoke supervision")
             self.lifecycle.begin_tick()
             try:
-                return self._run_once_admitted(owner_principal=owner_principal,
+                return self._run_once_admitted(owner_session=owner_session,
                     request_id=request_id,max_agents=max_agents,cancellation_event=cancellation_event)
             finally:
                 self.lifecycle.end_tick()
-        return self._run_once_admitted(owner_principal=owner_principal,
+        return self._run_once_admitted(owner_session=owner_session,
             request_id=request_id,max_agents=max_agents,cancellation_event=cancellation_event)
 
-    def _run_once_admitted(self, *, owner_principal: dict[str, Any], request_id: str,
+    def _verify_owner_in_transaction(self, db: sqlite3.Connection, owner_session: str) -> str:
+        if not db.in_transaction:
+            raise RuntimeError("RuntimeSupervisor Owner authorization requires the consuming transaction")
+        if not isinstance(owner_session, str) or not owner_session:
+            raise PermissionError("A live authenticated Owner session is required")
+        try:
+            identity = self.owner_sessions.verify(owner_session, _connection=db)
+        except Exception as exc:
+            raise PermissionError("Invalid, expired, revoked or unknown Owner session") from exc
+        if identity.owner_id != self.owner_id:
+            raise PermissionError("Authenticated session is not the configured Owner")
+        return identity.owner_id
+
+    def _verify_owner_preflight(self, owner_session: str) -> str:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db:
+            db.execute("BEGIN")
+            return self._verify_owner_in_transaction(db, owner_session)
+
+    def _run_once_admitted(self, *, owner_session: str, request_id: str,
                  max_agents: int = 4, cancellation_event: Any = None) -> dict[str, Any]:
-        if not isinstance(owner_principal, dict) or owner_principal.get("role") != "OWNER" or owner_principal.get("actor_id") != self.owner_id:
-            raise PermissionError("Only the authenticated configured Owner may invoke supervision")
         if not isinstance(request_id, str) or not re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", request_id):
             raise ValueError("A bounded idempotency request_id is required")
         if isinstance(max_agents, bool) or not isinstance(max_agents, int) or not 1 <= max_agents <= 8:
@@ -89,8 +114,9 @@ class RuntimeSupervisor:
         # The shared lifecycle lock makes shutdown and tick admission linearizable.
         # If shutdown wins, no tick is persisted; if admission wins, shutdown cancels it cooperatively.
         with self.shutdown_lock if self.shutdown_lock is not None else nullcontext():
-            with sqlite3.connect(self.database, timeout=10) as db:
+            with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
                 db.execute("BEGIN IMMEDIATE")
+                owner_actor = self._verify_owner_in_transaction(db, owner_session)
                 existing = db.execute("SELECT status,result_json FROM runtime_supervisor_runs WHERE request_id=?",
                                       (request_id,)).fetchone()
                 if existing:
@@ -110,7 +136,7 @@ class RuntimeSupervisor:
                            (request_id, "RUNNING", json.dumps({"request_id":request_id,"results":[],
                             "agents_considered":0,"agent_in_flight":None,"continuous_supervision":False},
                             sort_keys=True), utc_now(), None))
-                self.ledger.append_in_transaction(db,actor_id=self.owner_id,actor_version="owner-session",
+                self.ledger.append_in_transaction(db,actor_id=owner_actor,actor_version="owner-session",
                     domain="operations",event_type="runtime.supervisor.tick_started",
                     aggregate_id=request_id,correlation_id=request_id,
                     payload={"max_agents":max_agents,"configured_agents":len(self.agent_ids),
@@ -121,10 +147,11 @@ class RuntimeSupervisor:
                 break
             partial = {"request_id":request_id,"status":"RUNNING","agents_considered":len(results),
                 "results":results,"agent_in_flight":agent_id,"continuous_supervision":False}
-            self._persist_progress(request_id=request_id,payload=partial,
+            self._persist_progress(owner_session=owner_session,request_id=request_id,payload=partial,
                 event_type="runtime.supervisor.agent_started",
                 event_payload={"agent_id":agent_id,"completed_agents":len(results)})
             try:
+                self._verify_owner_preflight(owner_session)
                 token = self.session_issuer(agent_id)
                 if cancellation_event is not None and cancellation_event.is_set():
                     raise RuntimeError("supervisor_cancelled_before_agent_execution")
@@ -144,7 +171,7 @@ class RuntimeSupervisor:
             results.append(item)
             partial = {"request_id":request_id,"status":"RUNNING","agents_considered":len(results),
                 "results":results,"agent_in_flight":None,"continuous_supervision":False}
-            self._persist_progress(request_id=request_id,payload=partial,
+            self._persist_progress(owner_session=owner_session,request_id=request_id,payload=partial,
                 event_type="runtime.supervisor.agent_finished",
                 event_payload={"agent_id":agent_id,"status":item["status"],
                     "task_id":item["task_id"],"run_id":item["run_id"],
@@ -158,14 +185,15 @@ class RuntimeSupervisor:
             "idle_agents":sum(1 for item in results if item["status"]=="IDLE"),
             "errors":sum(1 for item in results if item["status"]=="ERROR"),
             "results":results,"agent_in_flight":None,"continuous_supervision":False}
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            owner_actor = self._verify_owner_in_transaction(db, owner_session)
             changed=db.execute("""UPDATE runtime_supervisor_runs
                 SET status=?,result_json=?,completed_at=? WHERE request_id=? AND status='RUNNING'""",
                 (summary["status"],json.dumps(summary,sort_keys=True),utc_now(),request_id)).rowcount
             if changed != 1:
                 raise RuntimeError("Supervisor tick state changed unexpectedly")
-            self.ledger.append_in_transaction(db,actor_id=self.owner_id,actor_version="owner-session",
+            self.ledger.append_in_transaction(db,actor_id=owner_actor,actor_version="owner-session",
                 domain="operations",event_type="runtime.supervisor.tick_cancelled" if cancelled
                     else "runtime.supervisor.tick_completed",
                 aggregate_id=request_id,correlation_id=request_id,
@@ -175,25 +203,10 @@ class RuntimeSupervisor:
                     "automatic_replay":False})
         return summary
 
-    def resolve_interrupted_authenticated(self, *, owner_sessions: Any, owner_session: str,
-            request_id: str, decision: str, evidence_refs: list[str],
-            uncertain_side_effects_disposition: str | None = None) -> dict[str, Any]:
-        """Resolve a supervisor tick with Owner verification in its write transaction."""
-        return self.resolve_interrupted(owner_principal={"role":"OWNER","actor_id":self.owner_id},
-            request_id=request_id,decision=decision,evidence_refs=evidence_refs,
-            uncertain_side_effects_disposition=uncertain_side_effects_disposition,
-            _owner_sessions=owner_sessions,_owner_session=owner_session)
-
-    def resolve_interrupted(self, *, owner_principal: dict[str, Any], request_id: str,
+    def resolve_interrupted(self, *, owner_session: str, request_id: str,
                              decision: str, evidence_refs: list[str],
-                             uncertain_side_effects_disposition: str | None = None,
-                             _owner_sessions: Any = None,
-                             _owner_session: str | None = None) -> dict[str, Any]:
-        """Owner-close an interrupted tick without replay; uncertain effects stay held."""
-        if _owner_sessions is None and (not isinstance(owner_principal, dict)
-                or owner_principal.get("role") != "OWNER"
-                or owner_principal.get("actor_id") != self.owner_id):
-            raise PermissionError("Only the authenticated configured Owner may reconcile a supervisor tick")
+                             uncertain_side_effects_disposition: str | None = None) -> dict[str, Any]:
+        """Owner-close an interrupted tick only with a live Owner session; never replay effects."""
         if not isinstance(request_id, str) or not re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", request_id):
             raise ValueError("A bounded request_id is required")
         if decision != "CLOSE_WITHOUT_REPLAY":
@@ -209,12 +222,9 @@ class RuntimeSupervisor:
             raise ValueError("Uncertain side effects may only remain held for manual review")
         if Path(self.ledger.database).resolve() != Path(self.database).resolve():
             raise RuntimeError("Runtime supervisor and event ledger must share one database for atomic transitions")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            if _owner_sessions is not None:
-                identity = _owner_sessions.verify(_owner_session, _connection=db)
-                if identity.owner_id != self.owner_id:
-                    raise PermissionError("Authenticated session is not the configured Owner")
+            owner_actor = self._verify_owner_in_transaction(db, owner_session)
             row = db.execute("SELECT status,result_json FROM runtime_supervisor_runs WHERE request_id=?",
                              (request_id,)).fetchone()
             if row is None:
@@ -228,6 +238,7 @@ class RuntimeSupervisor:
                 return {"request_id": request_id, "status": row[0],
                     "evidence_refs": evidence_refs, "agent_in_flight": payload.get("agent_in_flight"),
                     "completed_agents": len(payload.get("results", [])),
+                    "uncertain_side_effects_disposition": payload.get("uncertain_side_effects_disposition", "NOT_APPLICABLE"),
                     "uncertain_side_effects_review_required": bool(payload.get("agent_in_flight")),
                     "automatic_replay": False, "idempotent_replay": True}
             if row[0] != "RUNNING":
@@ -247,7 +258,7 @@ class RuntimeSupervisor:
                 (json.dumps(payload, sort_keys=True), utc_now(), request_id)).rowcount
             if changed != 1:
                 raise ValueError("Supervisor tick changed during reconciliation")
-            self.ledger.append_in_transaction(db,actor_id=self.owner_id,actor_version="owner-session",
+            self.ledger.append_in_transaction(db,actor_id=owner_actor,actor_version="owner-session",
                 domain="operations",event_type="runtime.supervisor.tick_reconciled",
                 aggregate_id=request_id,correlation_id=request_id,
                 payload={"decision":decision,"evidence_refs":evidence_refs,
@@ -262,10 +273,13 @@ class RuntimeSupervisor:
             "uncertain_side_effects_review_required":bool(uncertain_agent),
             "automatic_replay": False, "idempotent_replay": False}
 
-    def recent_runs(self, *, limit: int = 20) -> list[dict[str, Any]]:
+    def recent_runs(self, *, owner_session: str, limit: int = 20) -> list[dict[str, Any]]:
+        """Read supervisor history only under a live Owner session transaction."""
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
             raise ValueError("limit must be 1–100")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
+            db.execute("BEGIN")
+            self._verify_owner_in_transaction(db, owner_session)
             rows = db.execute("""SELECT request_id,status,result_json,started_at,completed_at
                 FROM runtime_supervisor_runs ORDER BY started_at DESC LIMIT ?""", (limit,)).fetchall()
         return [{"request_id": row[0], "status": row[1],

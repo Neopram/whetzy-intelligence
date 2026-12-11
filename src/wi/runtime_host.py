@@ -24,6 +24,9 @@ from .academy import AcademyService
 from .training import KnowledgeRegistry
 from .model_probes import LocalOllamaProbe, OpenRouterPublicCatalogProbe, ModelEvidenceArchive
 from .mailbox import AgentMailbox
+from .owner_channel import OwnerChannel
+from .governance import CouncilGovernance
+from .service_authorization import build_service_authorizer
 from .mailbox_worker import AgentMailboxWorker, AgentMailboxProcessingSupervisor
 from .asset_registry import AssetRegistry
 from .commercial_evidence import CommercialEvidenceLedger
@@ -103,6 +106,7 @@ from .external_notifications import ExternalNotificationPolicy
 from .runtime_administration import RuntimeAdministration
 from .whetzy_gateway import WhetzyGovernanceGateway
 from .whetzy_github_reader import GitHubRESTContentsClient, WhetzyGitHubReadAdapter
+from contextlib import closing
 
 class RuntimeHostUnavailable(RuntimeError):pass
 
@@ -174,11 +178,13 @@ class RuntimeHostLifecycle:
    return True
  def _open_process_session(self):
   """Atomically detect abandoned host sessions and register this process; never replay work."""
-  with sqlite3.connect(self.database,timeout=10) as db:
-   db.execute("BEGIN IMMEDIATE")
+  with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
+   # Persist the schema independently so an audit failure rolls back only the
+   # process registration, not the table needed to inspect the failed startup.
    db.execute("""CREATE TABLE IF NOT EXISTS runtime_host_sessions(
     session_id TEXT PRIMARY KEY,status TEXT NOT NULL,started_at TEXT NOT NULL,
     stopped_at TEXT,interrupted_by TEXT,process_id INTEGER)""")
+   db.execute("BEGIN IMMEDIATE")
    columns={row[1] for row in db.execute("PRAGMA table_info(runtime_host_sessions)")}
    if "process_id" not in columns:db.execute("ALTER TABLE runtime_host_sessions ADD COLUMN process_id INTEGER")
    required={"session_id","status","started_at","stopped_at","interrupted_by","process_id"}
@@ -222,7 +228,7 @@ class RuntimeHostLifecycle:
    # Unknown OS errors are treated as alive: fail closed rather than steal a live lease.
    return getattr(exc,"errno",None)!=errno.ESRCH
  def _close_process_session(self):
-  with sqlite3.connect(self.database,timeout=10) as db:
+  with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
    db.execute("BEGIN IMMEDIATE")
    changed=db.execute("""UPDATE runtime_host_sessions SET status='STOPPED',stopped_at=?
     WHERE session_id=? AND status='RUNNING'""",(utc_now(),self.process_session_id)).rowcount
@@ -239,7 +245,7 @@ class RuntimeHostLifecycle:
    raise RuntimeHostUnavailable("Host lifecycle cannot start from its current state")
   self.state="STARTING";self.started_at=utc_now()
   try:
-   with sqlite3.connect(self.database,timeout=5) as db:
+   with closing(sqlite3.connect(self.database,timeout=5)) as db, db:
     db.execute("SELECT 1").fetchone()
    self.last_checks["database"]="PASS"
    valid,bad_event=self.ledger.verify_chain()
@@ -481,6 +487,28 @@ def validate_runtime_catalog_grants(*,departments,skills,known_departments,known
   raise RuntimeHostUnavailable("Principal references an unknown skill")
  return tuple(departments),tuple(skills)
 
+def project_runtime_host_public_status(host):
+ """Return an allowlisted, serialization-safe runtime status DTO.
+
+ Never expose the trusted composition registry itself: it contains live
+ authority objects, bearer tokens and a session issuer.
+ """
+ if not isinstance(host,dict):
+  raise TypeError("Runtime host registry must be a mapping")
+ status=host.get("status")
+ if status not in {"PREPARED_NOT_STARTED","STARTING","READY","DEGRADED","STOPPING","STOPPED"}:
+  raise RuntimeHostUnavailable("Runtime host status is unknown")
+ boolean_fields=("agent_execution_ready","worker_execution_ready","provider_execution_ready",
+  "headquarters_presence_ready")
+ result={"schema_version":"1.0.0","status":status}
+ for field in boolean_fields:
+  value=host.get(field)
+  if type(value) is not bool:
+   raise RuntimeHostUnavailable(f"Runtime host readiness field {field} is not boolean")
+  result[field]=value
+ return result
+
+
 def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whetzy_github_client=None,whetzy_github_token_provider=None,whetzy_github_app_opt_in=False,whetzy_github_app_config_path=None,whetzy_github_credential_vault_path=None,artifact_encryption_provider=None,secret_manager_adapter=None,process_manager_adapter=None):
  if not isinstance(whetzy_github_app_opt_in,bool):
   raise RuntimeHostUnavailable("Whetzy GitHub App opt-in must be boolean")
@@ -497,6 +525,8 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  manifest=json.loads((root/"config"/"runtime_principals.json").read_text(encoding="utf-8"))
  entries=manifest.get("principals",[])
  if not isinstance(entries,list):raise RuntimeHostUnavailable("Runtime principals manifest must contain a list")
+ if not any(isinstance(item,dict) and item.get("enabled") is True for item in entries):
+  raise RuntimeHostUnavailable("Runtime host requires at least one explicitly enabled principal")
  department_catalog=json.loads((root/"config"/"departments.json").read_text(encoding="utf-8"))
  department_entries=department_catalog.get("departments",[])
  known_departments={item["id"] for item in department_entries}
@@ -508,7 +538,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  ledger=EventLedger(database);profile_store=ProfileStore(database,ledger,owner_sessions=owner_sessions)
  knowledge_registry=KnowledgeRegistry(database,ledger);career_service=CareerService(ledger)
  merit_engine=MeritEngine(ledger,root/"config"/"merit_rubric.json");principals=[]
- with sqlite3.connect(database) as db:
+ with closing(sqlite3.connect(database)) as db, db:
   profiles={r[0]:(r[1],r[2]) for r in db.execute("SELECT p.agent_id,p.department,p.runtime_version FROM agent_profiles p JOIN (SELECT agent_id,MAX(profile_version) AS v FROM agent_profiles GROUP BY agent_id) latest ON latest.agent_id=p.agent_id AND latest.v=p.profile_version")}
   for item in entries:
    if item.get("enabled") is not True:continue
@@ -555,6 +585,9 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
    tools["public-web-research"]=ToolDefinition("public_web_research","search","R1","KNOWLEDGE-SOURCE",search)
  except (ProviderUnavailable,OSError,json.JSONDecodeError):pass
  sessions=SessionAuthority(secret_bytes,principals,database=database)
+ service_authorizer=build_service_authorizer(owner_sessions=owner_sessions,runtime_sessions=sessions,owner_id=owner_id,database=str(database))
+ owner_channel=OwnerChannel(database,ledger,owner_id=owner_id,authorize=service_authorizer)
+ council_governance=CouncilGovernance(database,ledger,owner_id=owner_id,authorize=service_authorizer)
  # Task acceptance must resolve the reviewer from this live runtime authority.
  scheduler.runtime_sessions=sessions
  contribution_projection=(AgentContributionProjection(ledger=ledger,owner_sessions=owner_sessions,agent_ids=[p.agent_id for p in principals],owner_id=owner_id)
@@ -596,10 +629,10 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  external_notifications=(ExternalNotificationPolicy(database,owner_sessions=owner_sessions,
   ledger=ledger,config_path=root/"config"/"external_notifications.json",owner_id=owner_id)
   if owner_sessions is not None and owner_id=="FGT" else None)
- mailbox=AgentMailbox(database,sessions,encryption_provider=artifact_encryption_provider,owner_id=owner_id)
+ mailbox=AgentMailbox(database,sessions,encryption_provider=artifact_encryption_provider,owner_id=owner_id,ledger=ledger)
  model_probes={"openrouter_public_catalog":OpenRouterPublicCatalogProbe(),"ollama_local":LocalOllamaProbe()}
  model_evidence_archive=ModelEvidenceArchive(database,ledger,owner_id=owner_id,encryption_provider=artifact_encryption_provider)
- asset_registry=AssetRegistry(database,owner_id=owner_id)
+ asset_registry=AssetRegistry(database,owner_id=owner_id,owner_sessions=owner_sessions,runtime_sessions=sessions)
  commercial_evidence_store=CommercialEvidenceLedger(database,owner_id=owner_id)
  commercial_evidence=(CommercialEvidenceService(commercial_evidence_store,
   owner_sessions=owner_sessions,runtime_sessions=sessions,owner_id=owner_id)
@@ -608,7 +641,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   runtime_sessions=sessions,owner_id=owner_id)
   if owner_sessions is not None and owner_id=="FGT" else None)
  venture_foundry=VentureFoundry(database,ledger,owner_id=owner_id,
-  owner_sessions=owner_sessions,governance=institutional_governance)
+  owner_sessions=owner_sessions,runtime_sessions=sessions,governance=institutional_governance)
  prototype_dossiers=(PrototypeDossierService(database,foundry=venture_foundry,ledger=ledger,
   owner_sessions=owner_sessions,runtime_sessions=sessions,owner_id=owner_id)
   if owner_sessions is not None and owner_id=="FGT" else None)
@@ -768,7 +801,8 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  watchdog=RuntimeWatchdog(database=database,ledger=ledger,lifecycle=lifecycle)
  supervisor=RuntimeSupervisor(database=database,ledger=ledger,runtime=runtime,
   session_issuer=sessions.issue,agent_ids=[p.agent_id for p in principals],owner_id=owner_id,
-  shutdown_event=lifecycle.shutdown_event,shutdown_lock=lifecycle.shutdown_lock,lifecycle=lifecycle)
+  owner_sessions=owner_sessions,shutdown_event=lifecycle.shutdown_event,
+  shutdown_lock=lifecycle.shutdown_lock,lifecycle=lifecycle)
  worker_execution_ready=bool(agent_execution_ready and artifact_vault.protection_ready
   and context_registry.protection_ready)
  presence_service=PresenceService(ledger,root/"config"/"office_layout.json")
@@ -791,9 +825,13 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  schedule_poller=SchedulePoller(schedule_registry,min_interval_seconds=15,max_lookback_days=366)
  operations=RuntimeOperationsSupervisor(database=database,ledger=ledger,lifecycle=lifecycle,
   watchdog=watchdog,schedule_poller=schedule_poller,mailbox=mailbox,
-  artifact_vault=artifact_vault,context_registry=context_registry,owner_id=owner_id)
+  artifact_vault=artifact_vault,context_registry=context_registry,owner_id=owner_id,
+  owner_sessions=owner_sessions,owner_session_issuer=owner_sessions.issue)
+ # This registry is a trusted in-process composition object. It contains authority
+ # objects, a token issuer and live agent bearer tokens; never serialize it or expose
+ # it directly through an HTTP/API boundary. Public adapters must project safe DTOs.
  host_result={"presence_service":presence_service,"headquarters_presence_ready":headquarters_presence_ready,"lifecycle":lifecycle,"operations":operations,"watchdog":watchdog,"key_rotation":key_rotation,"process_manager":process_manager_adapter,"model_probes":model_probes,"model_evidence_archive":model_evidence_archive,"provider_execution_ready":provider_execution_ready,"agent_execution_ready":agent_execution_ready,"worker_execution_ready":worker_execution_ready,"runtime":runtime,"sessions":sessions,"profile_store":profile_store,"scheduler":scheduler,"missions":missions,"plan_dispatcher":plan_dispatcher,"owner_id":owner_id,"runtime_administration":runtime_administration,"whetzy_governance_gateway":whetzy_governance_gateway,"whetzy_github_reader":whetzy_github_reader,
-  "institutional_governance":institutional_governance,"executive_authority":executive_authority,"executive_telemetry":executive_telemetry,"executive_alerts":executive_alerts,"executive_briefing":executive_briefing,"external_notifications":external_notifications,"mailbox":mailbox,"mailbox_workers":mailbox_workers,"mailbox_processing":mailbox_processing,
+  "owner_channel":owner_channel,"council_governance":council_governance,"institutional_governance":institutional_governance,"executive_authority":executive_authority,"executive_telemetry":executive_telemetry,"executive_alerts":executive_alerts,"executive_briefing":executive_briefing,"external_notifications":external_notifications,"mailbox":mailbox,"mailbox_workers":mailbox_workers,"mailbox_processing":mailbox_processing,
   "supervisor":supervisor,"worker_heartbeat":worker_heartbeat,"worker_supervisor":worker_pool,"schedule_registry":schedule_registry,"schedule_poller":schedule_poller,"resource_budgets":resource_budgets,"action_reconciler":action_reconciler,"context_registry":context_registry,"agent_memory":agent_memory,"skill_candidates":skill_candidates,"artifact_vault":artifact_vault,"reflections":reflections,"evolution_evaluator":evolution_evaluator,"academy":academy,
   "knowledge_registry":knowledge_registry,"career_service":career_service,
   "merit_engine":merit_engine,"succession_registry":succession_registry,

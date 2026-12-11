@@ -12,6 +12,7 @@ import sqlite3
 import uuid
 from datetime import date, datetime, timezone
 from pathlib import Path
+from .service_authorization import require_canonical_authority_database
 from typing import Any
 
 
@@ -60,9 +61,11 @@ class TokenReadinessRegistry:
     def __init__(self, database: str | Path, *, owner_sessions: Any, owner_id: str = "FGT"):
         if owner_sessions is None:
             raise ValueError("FGT Owner session authority is required")
-        self.database = str(database)
+        self.database = require_canonical_authority_database(database, OwnerSessionAuthority=owner_sessions)
         self.owner_sessions = owner_sessions
         self.owner_id = _text(owner_id, "owner_id", 128)
+        if self.owner_id != "FGT":
+            raise ValueError("TokenReadinessRegistry requires the canonical FGT Owner identity")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as db:
             db.execute("PRAGMA foreign_keys=ON")
@@ -171,9 +174,11 @@ class TokenReadinessRegistry:
                 BEFORE DELETE ON token_readiness_events BEGIN SELECT RAISE(ABORT,'token readiness events are append-only'); END;
             """)
 
-    def _owner(self, token: str) -> str:
+    def _owner(self, token: str, *, _connection: sqlite3.Connection) -> str:
+        if not isinstance(_connection, sqlite3.Connection) or not _connection.in_transaction:
+            raise PermissionError("Owner authorization requires the active token-readiness transaction")
         try:
-            identity = self.owner_sessions.verify(token)
+            identity = self.owner_sessions.verify(token, _connection=_connection)
         except Exception as exc:
             raise PermissionError("Valid FGT Owner session required") from exc
         if getattr(identity, "owner_id", None) != self.owner_id:
@@ -190,7 +195,6 @@ class TokenReadinessRegistry:
                         token_necessity: str, alternatives: list[str], issuer_hypothesis: str,
                         jurisdiction_hypotheses: list[str], rights_summary: str,
                         distribution_model: str = "NONE") -> dict[str, Any]:
-        actor = self._owner(owner_session)
         name = _text(name, "name", 120)
         symbol = _text(symbol, "symbol", 20).upper()
         if not re.fullmatch(r"[A-Z0-9_]+", symbol):
@@ -215,6 +219,7 @@ class TokenReadinessRegistry:
         with self._connect() as db:
             db.execute("PRAGMA foreign_keys=ON")
             db.execute("BEGIN IMMEDIATE")
+            actor = self._owner(owner_session,_connection=db)
             db.execute("INSERT INTO token_readiness_proposals VALUES(?,1,'RESEARCH_ONLY',?,?)",
                 (proposal_id,now,now))
             db.execute("""INSERT INTO token_readiness_revisions VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
@@ -232,7 +237,6 @@ class TokenReadinessRegistry:
                              source_evidence_sha256: str, as_of_date: str,
                              counsel_identity_ref: str | None = None,
                              counsel_memo_sha256: str | None = None) -> dict[str, Any]:
-        actor=self._owner(owner_session)
         jurisdiction=_text(jurisdiction_code,"jurisdiction_code",12).upper()
         if not re.fullmatch(r"[A-Z0-9-]{2,12}",jurisdiction):
             raise TokenReadinessError("jurisdiction_code must be a bounded jurisdiction identifier")
@@ -258,6 +262,7 @@ class TokenReadinessRegistry:
         with self._connect() as db:
             db.execute("PRAGMA foreign_keys=ON")
             db.execute("BEGIN IMMEDIATE")
+            actor = self._owner(owner_session,_connection=db)
             row=db.execute("SELECT current_revision FROM token_readiness_proposals WHERE proposal_id=?",(proposal_id,)).fetchone()
             if row is None:
                 raise TokenReadinessError("Unknown token proposal")
@@ -276,10 +281,11 @@ class TokenReadinessRegistry:
 
     def list_legal_dossiers(self, *, owner_session: str, proposal_id: str | None = None,
                             limit: int = 50) -> list[dict[str, Any]]:
-        self._owner(owner_session)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
             raise TokenReadinessError("limit must be between 1 and 200")
         with self._connect() as db:
+            db.execute("BEGIN")
+            self._owner(owner_session,_connection=db)
             db.row_factory=sqlite3.Row
             if proposal_id is None:
                 rows=db.execute("SELECT * FROM token_readiness_legal_dossiers ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()
@@ -301,7 +307,6 @@ class TokenReadinessRegistry:
                               legal_entity_evidence_sha256: str | None = None,
                               beneficial_ownership_evidence_sha256: str | None = None,
                               governance_evidence_sha256: str | None = None) -> dict[str, Any]:
-        actor=self._owner(owner_session)
         if issuer_type not in {"WI_ENTITY_CANDIDATE","EXTERNAL_ENTITY_CANDIDATE","NO_ISSUER"}:
             raise TokenReadinessError("Issuer type must be a legal-entity hypothesis or NO_ISSUER; AI agents are never issuers")
         party=_text(accountable_party_ref,"accountable_party_ref",256)
@@ -322,6 +327,7 @@ class TokenReadinessRegistry:
         with self._connect() as db:
             db.execute("PRAGMA foreign_keys=ON")
             db.execute("BEGIN IMMEDIATE")
+            actor = self._owner(owner_session,_connection=db)
             row=db.execute("SELECT current_revision FROM token_readiness_proposals WHERE proposal_id=?",(proposal_id,)).fetchone()
             if row is None:
                 raise TokenReadinessError("Unknown token proposal")
@@ -339,10 +345,11 @@ class TokenReadinessRegistry:
 
     def list_issuer_dossiers(self, *, owner_session: str, proposal_id: str | None = None,
                              limit: int = 50) -> list[dict[str, Any]]:
-        self._owner(owner_session)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
             raise TokenReadinessError("limit must be between 1 and 200")
         with self._connect() as db:
+            db.execute("BEGIN")
+            self._owner(owner_session,_connection=db)
             db.row_factory=sqlite3.Row
             if proposal_id is None:
                 rows=db.execute("SELECT * FROM token_readiness_issuer_dossiers ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()
@@ -361,7 +368,6 @@ class TokenReadinessRegistry:
 
     def record_decision(self, *, owner_session: str, proposal_id: str, decision: str,
                         rationale: str, evidence_ref: str) -> dict[str, Any]:
-        actor = self._owner(owner_session)
         if decision not in self.DECISIONS:
             raise TokenReadinessError("Decision must be NO_GO, DEFER or DESIGN_ONLY")
         rationale = _text(rationale,"rationale",1600)
@@ -371,6 +377,7 @@ class TokenReadinessRegistry:
         with self._connect() as db:
             db.execute("PRAGMA foreign_keys=ON")
             db.execute("BEGIN IMMEDIATE")
+            actor = self._owner(owner_session,_connection=db)
             row = db.execute("SELECT current_revision FROM token_readiness_proposals WHERE proposal_id=?",
                 (proposal_id,)).fetchone()
             if row is None:
@@ -388,10 +395,11 @@ class TokenReadinessRegistry:
             "decision":decision,"status":status,"issuance":"DISABLED","financial_rights":"NONE"}
 
     def list_proposals(self, *, owner_session: str, limit: int = 50) -> list[dict[str, Any]]:
-        self._owner(owner_session)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1 <= limit <= 200:
             raise TokenReadinessError("limit must be between 1 and 200")
         with self._connect() as db:
+            db.execute("BEGIN")
+            self._owner(owner_session,_connection=db)
             db.row_factory=sqlite3.Row
             rows=db.execute("""SELECT p.proposal_id,p.current_revision,p.status,p.created_at,p.updated_at,
                 r.name,r.symbol,r.purpose,r.token_necessity,r.alternatives_json,r.issuer_hypothesis,

@@ -1,6 +1,7 @@
 import subprocess
 import unittest
-from unittest.mock import patch, SimpleNamespace
+from types import SimpleNamespace
+from unittest.mock import patch
 from wi.process_manager import (
     ServiceManagerUnavailable, SystemdProcessManager, WindowsServiceProcessManager
 )
@@ -49,7 +50,7 @@ class ProcessManagerTests(unittest.TestCase):
         adapter=SystemdProcessManager("wi-runtime-prod.service")
         with patch("wi.process_manager.sys.platform","linux"),patch(
                 "wi.process_manager.subprocess.run",
-                return_value=SimpleNamespace(returncode=0,stdout="ActiveState=active\\nSubState=running\\nMainPID=4321")) as run:
+                return_value=SimpleNamespace(returncode=0,stdout="ActiveState=active\nSubState=running\nMainPID=4321")) as run:
             status=adapter.status()
         self.assertEqual(status["state"],"RUNNING")
         self.assertEqual(status["main_pid"],4321)

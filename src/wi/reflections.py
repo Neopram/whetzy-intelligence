@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -34,7 +35,7 @@ class ReflectionJournal:
         if runtime_sessions is None or owner_sessions is None:
             raise ValueError("Trusted runtime and Owner session authorities are required")
         self.agent_data_class_ceilings = dict(agent_data_class_ceilings or {})
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("""CREATE TABLE IF NOT EXISTS agent_reflections(
                 reflection_id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, mission_id TEXT NOT NULL,
                 task_id TEXT NOT NULL, run_id TEXT NOT NULL, content_ref TEXT NOT NULL,
@@ -52,15 +53,15 @@ class ReflectionJournal:
                 db.execute(f"""CREATE TRIGGER IF NOT EXISTS {table}_no_delete BEFORE DELETE ON {table}
                     BEGIN SELECT RAISE(ABORT,'{table} is append-only'); END""")
 
-    def _agent(self, token: str):
+    def _agent(self, token: str, *, _connection: sqlite3.Connection | None = None):
         try:
-            return self.runtime_sessions.verify(token)
+            return self.runtime_sessions.verify(token, _connection=_connection)
         except Exception as exc:
             raise ReflectionDenied("A valid runtime agent session is required") from exc
 
-    def _owner(self, token: str):
+    def _owner(self, token: str, *, _connection: sqlite3.Connection | None = None):
         try:
-            identity = self.owner_sessions.verify(token)
+            identity = self.owner_sessions.verify(token, _connection=_connection)
         except Exception as exc:
             raise ReflectionDenied("A valid FGT Owner session is required") from exc
         if identity.owner_id != "FGT":
@@ -92,7 +93,13 @@ class ReflectionJournal:
                 raise ValueError(f"{name} must be a bounded list of non-empty strings")
         if not evidence_refs:
             raise ValueError("At least one canonical evidence reference is required")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute("BEGIN")
+            _, transaction_principal = self._agent(agent_token, _connection=db)
+            if (transaction_principal.agent_id != principal.agent_id
+                    or transaction_principal.runtime_version != principal.runtime_version):
+                raise ReflectionDenied("Agent session changed or was revoked before reflection evidence read")
+            principal = transaction_principal
             row = db.execute("""SELECT r.task_id,r.agent_id,r.status,r.artifact_ref,r.artifact_hash,
                 q.mission_id,q.department,q.assigned_agent_id,q.status,m.status
                 FROM runtime_runs r JOIN task_queue q ON q.task_id=r.task_id
@@ -120,8 +127,11 @@ class ReflectionJournal:
         if "artifact:"+artifact_hash not in evidence_refs or f"event:{source_event[0]}" not in evidence_refs:
             raise ReflectionDenied("Reflection evidence must include the exact run artifact hash and persisted event")
         ceiling=self.agent_data_class_ceilings.get(principal.agent_id,"PUBLIC")
-        artifact=self.artifact_vault.get(artifact_ref,agent_id=principal.agent_id,
-            department=department,max_data_class=ceiling)
+        try:
+            artifact=self.artifact_vault.get(artifact_ref,agent_id=principal.agent_id,
+                department=department,max_data_class=ceiling,agent_token=agent_token)
+        except PermissionError as exc:
+            raise ReflectionDenied("Live Agent authority could not authorize the evidence read") from exc
         actual_hash=hashlib.sha256(canonical_json(artifact).encode("utf-8")).hexdigest()
         if actual_hash != artifact_hash:
             raise ReflectionDenied("Runtime artifact digest does not match the canonical run record")
@@ -136,8 +146,13 @@ class ReflectionJournal:
         content_ref,content_hash=self.artifact_vault.put_runtime(content,actor_id=principal.agent_id,
             department=department,agent_id=principal.agent_id,data_class="INTERNAL")
         now=utc_now()
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            _, transaction_principal = self._agent(agent_token, _connection=db)
+            if (transaction_principal.agent_id != principal.agent_id
+                    or transaction_principal.runtime_version != principal.runtime_version):
+                raise ReflectionDenied("Agent session changed or was revoked before reflection commit")
+            principal = transaction_principal
             db.execute("""INSERT INTO agent_reflections
                 (reflection_id,agent_id,mission_id,task_id,run_id,content_ref,content_hash,
                  mission_status,task_status,run_status,source_event_id,source_artifact_hash,created_at)
@@ -167,8 +182,13 @@ class ReflectionJournal:
             raise ValueError("decision must be ACCEPT or REJECT")
         if not isinstance(evidence_ref,str) or not evidence_ref.strip() or len(evidence_ref)>512:
             raise ValueError("Independent review evidence reference is required")
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            _, transaction_reviewer = self._agent(reviewer_token, _connection=db)
+            if (transaction_reviewer.agent_id != reviewer.agent_id
+                    or transaction_reviewer.runtime_version != reviewer.runtime_version):
+                raise ReflectionDenied("Reviewer session changed or was revoked before reflection review")
+            reviewer = transaction_reviewer
             row=db.execute("SELECT agent_id,mission_id FROM agent_reflections WHERE reflection_id=?",
                 (reflection_id,)).fetchone()
             if row is None:raise KeyError(reflection_id)
@@ -192,16 +212,19 @@ class ReflectionJournal:
         return {"reflection_id":reflection_id,"state":state,"mission_mutated":False}
 
     def get(self, *, owner_token: str, reflection_id: str) -> dict[str, Any]:
-        self._owner(owner_token)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory=sqlite3.Row
+            db.execute("BEGIN")
+            identity=self._owner(owner_token,_connection=db)
             row=db.execute("SELECT * FROM agent_reflections WHERE reflection_id=?",
                 (reflection_id,)).fetchone()
             events=db.execute("""SELECT state,actor_id,actor_kind,evidence_ref,created_at
                 FROM agent_reflection_events WHERE reflection_id=? ORDER BY event_id""",
                 (reflection_id,)).fetchall()
-        if row is None:raise KeyError(reflection_id)
-        content=self.artifact_vault.get_owner(row["content_ref"])
+            if row is None:raise KeyError(reflection_id)
+            content=self.artifact_vault.get_owner(row["content_ref"],
+                owner_id=identity.owner_id,owner_token=owner_token,
+                owner_sessions=self.owner_sessions,_connection=db)
         digest=hashlib.sha256(canonical_json(content).encode("utf-8")).hexdigest()
         if digest!=row["content_hash"]:
             raise RuntimeError("Reflection content integrity verification failed")
@@ -212,7 +235,7 @@ class ReflectionJournal:
         self._owner(owner_token)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
             raise ValueError("limit must be between 1 and 200")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             rows=db.execute("""SELECT r.reflection_id,r.agent_id,r.mission_id,r.task_id,r.run_id,
                 r.mission_status,r.task_status,r.run_status,r.created_at,e.state
                 FROM agent_reflections r JOIN agent_reflection_events e

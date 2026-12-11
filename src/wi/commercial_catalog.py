@@ -87,8 +87,8 @@ class CommercialCatalogService:
                 BEFORE DELETE ON commercial_offer_events BEGIN SELECT RAISE(ABORT,'offer events are append-only'); END;
             """)
 
-    def _owner(self, token: str):
-        identity = self.owner_sessions.verify(token)
+    def _owner(self, token: str, *, _connection: sqlite3.Connection | None = None):
+        identity = self.owner_sessions.verify(token, _connection=_connection)
         if getattr(identity, "owner_id", None) != self.owner_id:
             raise PermissionError("Only the configured authenticated Owner may manage offers")
         return identity
@@ -102,7 +102,7 @@ class CommercialCatalogService:
                      pricing_details: dict[str, Any] | None = None,
                      territory_codes: list[str] | None = None,
                      entitlement_ref: str | None = None) -> dict[str, Any]:
-        self._owner(owner_session)
+        identity = self._owner(owner_session)
         if product_type not in PRODUCT_TYPES or billing_interval not in BILLING_INTERVALS or fulfillment_type not in FULFILLMENT_TYPES:
             raise CommercialCatalogError("Unsupported product, billing or fulfillment type")
         if pricing_model not in PRICING_MODELS:
@@ -166,6 +166,11 @@ class CommercialCatalogService:
             if not isinstance(value,str) or not value.strip() or len(value)>4000:
                 raise CommercialCatalogError(f"{key} must be a non-empty bounded string")
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            transaction_identity = self._owner(owner_session, _connection=db)
+            if transaction_identity.nonce != identity.nonce:
+                raise PermissionError("Owner session changed or was revoked before offer creation commit")
+            identity = transaction_identity
             approval = db.execute("""SELECT asset_id,version_id,approval_id FROM owner_release_approvals
                 WHERE version_id=? AND owner_id=? AND status='OWNER_RELEASE_APPROVED_NOT_PUBLISHED'""",
                 (version_id,self.owner_id)).fetchone()
@@ -185,7 +190,7 @@ class CommercialCatalogService:
                 (offer_id,revision,previous_offer_id,approval[0],version_id,approval[2],product_type,
                  title.strip(),description.strip(),currency,amount_minor,billing_interval,
                  fulfillment_type,fulfillment_ref.strip(),terms_ref.strip(),support_policy_ref.strip(),
-                 self.owner_id,created))
+                 identity.owner_id,created))
             db.execute("""INSERT INTO commercial_offer_pricing
                 (offer_id,pricing_model,pricing_details_json,territory_codes_json,
                  entitlement_ref,tax_treatment,fee_treatment,created_at)
@@ -199,16 +204,21 @@ class CommercialCatalogService:
                        "entitlement_ref":entitlement_ref.strip(),
                        "tax_treatment":"UNASSESSED","fee_treatment":"UNASSESSED","status":"DRAFT"}
             db.execute("INSERT INTO commercial_offer_events VALUES(?,?,?,?,?,?,?)",
-                (str(uuid.uuid4()),offer_id,"OFFER_CREATED",self.owner_id,
+                (str(uuid.uuid4()),offer_id,"OFFER_CREATED",identity.owner_id,
                  approval[2],_json(payload),created))
         return payload
 
     def approve_for_channel_configuration(self, *, owner_session: str, offer_id: str,
                                           approval_evidence_ref: str) -> dict[str, Any]:
-        self._owner(owner_session)
+        identity = self._owner(owner_session)
         if not isinstance(approval_evidence_ref,str) or not approval_evidence_ref.strip():
             raise CommercialCatalogError("Explicit Owner offer approval evidence is required")
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            transaction_identity = self._owner(owner_session, _connection=db)
+            if transaction_identity.nonce != identity.nonce:
+                raise PermissionError("Owner session changed or was revoked before offer approval commit")
+            identity = transaction_identity
             offer = db.execute("SELECT offer_id,version_id,release_approval_id FROM commercial_offers WHERE offer_id=? AND owner_id=?",
                                (offer_id,self.owner_id)).fetchone()
             if not offer:
@@ -222,7 +232,7 @@ class CommercialCatalogService:
                        "status":"APPROVED_FOR_CHANNEL_CONFIGURATION_NOT_PUBLISHED"}
             db.execute("INSERT INTO commercial_offer_events VALUES(?,?,?,?,?,?,?)",
                 (str(uuid.uuid4()),offer_id,"OFFER_APPROVED_FOR_CHANNEL_CONFIGURATION",
-                 self.owner_id,approval_evidence_ref.strip(),_json(payload),_now()))
+                 identity.owner_id,approval_evidence_ref.strip(),_json(payload),_now()))
         return payload
 
     def list_offers(self, *, owner_session: str, limit: int = 50) -> list[dict[str, Any]]:

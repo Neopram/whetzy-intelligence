@@ -10,6 +10,7 @@ import json
 import os
 import shutil
 import sqlite3
+from contextlib import closing
 import time
 import secrets
 import uuid
@@ -82,7 +83,7 @@ class EncryptedArtifactVault:
         if not isinstance(storage_scope_id, str) or not storage_scope_id.strip():
             raise ValueError("A storage budget scope identifier is required")
         self.storage_scope_id = storage_scope_id
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS protected_artifacts (
                 digest TEXT PRIMARY KEY, relative_path TEXT NOT NULL,
@@ -155,6 +156,52 @@ class EncryptedArtifactVault:
                 and callable(getattr(self.encryption_provider, "encrypt", None))
                 and callable(getattr(self.encryption_provider, "decrypt", None)))
 
+
+    def _verify_owner_admin_session(self, owner_token: str,
+                                    db: sqlite3.Connection):
+        """Verify canonical Owner authority on the active vault transaction."""
+        if self.owner_sessions is None:
+            raise ArtifactAccessDenied("Trusted Owner session authority is required")
+        if Path(getattr(self.owner_sessions, "database", "")).resolve() != Path(self.database).resolve():
+            raise ArtifactAccessDenied("OwnerSessionAuthority must use the vault's canonical database")
+        if not isinstance(owner_token, str) or not owner_token:
+            raise ArtifactAccessDenied("A live Owner session is required")
+        if not db.in_transaction:
+            raise RuntimeError("Owner authorization requires the consuming vault transaction")
+        try:
+            identity = self.owner_sessions.verify(owner_token, _connection=db)
+        except Exception:
+            raise ArtifactAccessDenied("Invalid, expired, revoked or unknown Owner session") from None
+        if getattr(identity, "owner_id", None) != self.owner_id:
+            raise ArtifactAccessDenied("Canonical vault Owner session required")
+        return identity
+
+    def _verify_owner_read_session(self, owner_token: str,
+                                   owner_sessions: Any,
+                                   db: sqlite3.Connection):
+        """Verify Owner authority from the same or an explicitly attached auth database."""
+        if owner_sessions is None:
+            raise ArtifactAccessDenied("Trusted Owner session authority is required")
+        if not isinstance(owner_token, str) or not owner_token:
+            raise ArtifactAccessDenied("A live Owner session is required")
+        if not db.in_transaction:
+            raise RuntimeError("Owner artifact reads require the caller's active transaction")
+        authority_path = Path(getattr(owner_sessions, "database", "")).resolve()
+        attached_paths = {
+            Path(row[2]).resolve()
+            for row in db.execute("PRAGMA database_list").fetchall()
+            if isinstance(row[2], str) and row[2]
+        }
+        if authority_path not in attached_paths:
+            raise ArtifactAccessDenied("Owner authority database is not attached to the artifact read transaction")
+        try:
+            identity = owner_sessions.verify(owner_token, _connection=db)
+        except Exception:
+            raise ArtifactAccessDenied("Invalid, expired, revoked or unknown Owner session") from None
+        if getattr(identity, "owner_id", None) != self.owner_id:
+            raise ArtifactAccessDenied("Canonical vault Owner session required")
+        return identity
+
     def put(self, value: dict[str, Any], *, actor_id: str, department: str,
             allowed_agents: list[str], data_class: str = "INTERNAL",
             retention_days: int = 90) -> dict[str, Any]:
@@ -174,7 +221,7 @@ class EncryptedArtifactVault:
             raise ValueError("Artifact exceeds 2 MiB")
         digest = hashlib.sha256(plaintext).hexdigest()
         allowed_json = canonical_json(sorted(allowed_agents))
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             existing = db.execute("""SELECT relative_path,department,data_class,allowed_agents_json,
                 expires_at,encryption_state,enabled FROM protected_artifacts WHERE digest=?""",
                 (digest,)).fetchone()
@@ -213,7 +260,7 @@ class EncryptedArtifactVault:
             now = datetime.now(timezone.utc)
             expires = (now + timedelta(days=retention_days)).isoformat(timespec="seconds").replace("+00:00", "Z")
             relative = target.relative_to(self.root).as_posix()
-            with sqlite3.connect(self.database, timeout=10) as db:
+            with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
                 db.execute("BEGIN IMMEDIATE")
                 db.execute("""INSERT INTO protected_artifacts
                     (digest,relative_path,department,data_class,allowed_agents_json,created_at,
@@ -246,22 +293,48 @@ class EncryptedArtifactVault:
                           allowed_agents=[agent_id], data_class=data_class)
         return result["artifact_ref"], result["artifact_hash"]
 
-    def get_owner(self, artifact_ref: str) -> dict[str, Any]:
+    def get_owner(self, artifact_ref: str, *, owner_id: str | None = None,
+                  owner_token: str | None = None, owner_sessions: Any = None,
+                  _connection: sqlite3.Connection | None = None) -> dict[str, Any]:
+        """Read a private Owner artifact only under a live Owner-authenticated transaction."""
+        if owner_id != self.owner_id:
+            raise ArtifactAccessDenied("Explicit canonical Owner identity required for artifact access")
         if not isinstance(artifact_ref, str) or not artifact_ref.startswith("sha256:"):
             raise ArtifactAccessDenied("Invalid artifact reference")
         digest = artifact_ref[7:]
-        with sqlite3.connect(self.database) as db:
-            row = db.execute("SELECT department FROM protected_artifacts WHERE digest=? AND enabled=1",
-                             (digest,)).fetchone()
-        if row is None:
-            raise ArtifactAccessDenied("Artifact is unavailable")
-        return self._get_authorized(artifact_ref=artifact_ref, agent_id=self.owner_id,
-                        department=row[0], max_data_class="RESTRICTED", owner_id=self.owner_id)
+        authority = owner_sessions if owner_sessions is not None else self.owner_sessions
+        if _connection is not None:
+            if _connection.row_factory is None:
+                _connection.row_factory = sqlite3.Row
+            identity = self._verify_owner_read_session(owner_token, authority, _connection)
+            row = _connection.execute(
+                "SELECT department FROM protected_artifacts WHERE digest=? AND enabled=1",
+                (digest,)).fetchone()
+            if row is None:
+                raise ArtifactAccessDenied("Artifact is unavailable")
+            return self._get_authorized(artifact_ref=artifact_ref, agent_id=self.owner_id,
+                department=row[0], max_data_class="RESTRICTED", owner_id=self.owner_id,
+                _owner_identity=identity, _connection=_connection)
+        if authority is None or Path(getattr(authority, "database", "")).resolve() != Path(self.database).resolve():
+            raise ArtifactAccessDenied("An attached Owner transaction is required for external Owner authority")
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
+            db.row_factory = sqlite3.Row
+            db.execute("BEGIN IMMEDIATE")
+            identity = self._verify_owner_read_session(owner_token, authority, db)
+            row = db.execute(
+                "SELECT department FROM protected_artifacts WHERE digest=? AND enabled=1",
+                (digest,)).fetchone()
+            if row is None:
+                raise ArtifactAccessDenied("Artifact is unavailable")
+            return self._get_authorized(artifact_ref=artifact_ref, agent_id=self.owner_id,
+                department=row["department"], max_data_class="RESTRICTED", owner_id=self.owner_id,
+                _owner_identity=identity, _connection=db)
 
     def _get_authorized(self, *, artifact_ref: str, agent_id: str, department: str,
             max_data_class: str = "INTERNAL", owner_id: str | None = None,
             review_grant_id: str | None = None, learner_id: str | None = None,
-            review_case_id: str | None = None) -> dict[str, Any]:
+            review_case_id: str | None = None, _owner_identity: Any = None,
+            _connection: sqlite3.Connection | None = None) -> dict[str, Any]:
         if not self.protection_ready:
             raise RuntimeError("Encrypted artifact reads are disabled: no approved encryption provider is configured")
         if max_data_class not in _CLASSES or not isinstance(artifact_ref, str) or not artifact_ref.startswith("sha256:"):
@@ -269,21 +342,35 @@ class EncryptedArtifactVault:
         digest = artifact_ref[7:]
         if len(digest) != 64 or any(ch not in "0123456789abcdef" for ch in digest):
             raise ArtifactAccessDenied("Invalid artifact reference")
-        with sqlite3.connect(self.database) as db:
-            db.row_factory = sqlite3.Row
-            row = db.execute("SELECT * FROM protected_artifacts WHERE digest=? AND enabled=1",
-                             (digest,)).fetchone()
+        if _connection is not None:
+            if not _connection.in_transaction:
+                raise RuntimeError("Caller-owned artifact reads require an active transaction")
+            row = _connection.execute(
+                "SELECT * FROM protected_artifacts WHERE digest=? AND enabled=1",
+                (digest,)).fetchone()
+        else:
+            with closing(sqlite3.connect(self.database)) as db, db:
+                db.row_factory = sqlite3.Row
+                row = db.execute("SELECT * FROM protected_artifacts WHERE digest=? AND enabled=1",
+                                 (digest,)).fetchone()
         if row is None or row["expires_at"] <= utc_now():
             raise ArtifactAccessDenied("Artifact is unavailable or expired")
-        owner_access = owner_id == self.owner_id and agent_id == self.owner_id
+        owner_access = (getattr(_owner_identity, "owner_id", None) == self.owner_id
+                        and agent_id == self.owner_id)
         review_access=False
         if review_grant_id is not None:
-            with sqlite3.connect(self.database) as db:
+            def read_grant(db):
                 grant=db.execute("""SELECT digest,learner_id,assessor_id,department,review_case_id,
                     data_class,expires_at FROM artifact_review_grants WHERE grant_id=?""",
                     (review_grant_id,)).fetchone()
                 latest=db.execute("""SELECT event_type FROM artifact_review_grant_events
                     WHERE grant_id=? ORDER BY event_id DESC LIMIT 1""",(review_grant_id,)).fetchone()
+                return grant,latest
+            if _connection is not None:
+                grant,latest=read_grant(_connection)
+            else:
+                with closing(sqlite3.connect(self.database)) as db, db:
+                    grant,latest=read_grant(db)
             review_access=bool(grant and latest and latest[0]=="GRANTED"
                 and grant[0]==digest and grant[1]==learner_id and grant[2]==agent_id
                 and grant[3]==department and grant[4]==review_case_id
@@ -299,24 +386,35 @@ class EncryptedArtifactVault:
         payload={"data_class":row["data_class"],"byte_length":row["byte_length"],
             "review_grant_id":review_grant_id,"review_case_id":review_case_id}
         audit_error=None
-        with sqlite3.connect(self.database,timeout=10) as db:
-            db.execute("BEGIN IMMEDIATE")
+        if _connection is not None:
+            # Join the caller's write transaction. Opening a second IMMEDIATE
+            # transaction here deadlocks when a parent operation already owns
+            # the SQLite writer lock; the caller will roll back on audit failure.
             try:
-                self.ledger.append_in_transaction(db,actor_id=agent_id,actor_version="artifact-vault",
+                self.ledger.append_in_transaction(_connection,actor_id=agent_id,actor_version="artifact-vault",
                     domain=department,event_type="artifact.encrypted.read",aggregate_id=digest,
                     correlation_id=digest,payload=payload)
             except Exception as exc:
-                db.execute("""INSERT INTO artifact_audit_outbox
-                    (outbox_id,actor_id,actor_version,domain,event_type,aggregate_id,
-                     correlation_id,payload_json,status,created_at,reconciled_at,last_error)
-                    VALUES(?,?,? ,?,'artifact.encrypted.read',?,?,?,'PENDING',?,NULL,?)""",
-                    (uuid.uuid4().hex,agent_id,"artifact-vault",department,digest,digest,
-                     canonical_json(payload),utc_now(),str(exc)[:500]))
                 audit_error=exc
-        # A read is fail-closed when its audit append fails: retain a durable outbox
-        # record, but do not return plaintext until an Owner reconciles the event.
+        else:
+            with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
+                db.execute("BEGIN IMMEDIATE")
+                try:
+                    self.ledger.append_in_transaction(db,actor_id=agent_id,actor_version="artifact-vault",
+                        domain=department,event_type="artifact.encrypted.read",aggregate_id=digest,
+                        correlation_id=digest,payload=payload)
+                except Exception as exc:
+                    db.execute("""INSERT INTO artifact_audit_outbox
+                        (outbox_id,actor_id,actor_version,domain,event_type,aggregate_id,
+                         correlation_id,payload_json,status,created_at,reconciled_at,last_error)
+                        VALUES(?,?,? ,?,'artifact.encrypted.read',?,?,?,'PENDING',?,NULL,?)""",
+                        (uuid.uuid4().hex,agent_id,"artifact-vault",department,digest,digest,
+                         canonical_json(payload),utc_now(),str(exc)[:500]))
+                    audit_error=exc
+        # A read is fail-closed when its audit append fails. A caller-owned
+        # transaction rolls back its work; standalone reads retain an outbox item.
         if audit_error is not None:
-            raise ArtifactAccessDenied("Artifact read audit unavailable; read denied and audit queued") from audit_error
+            raise ArtifactAccessDenied("Artifact read audit unavailable; read denied") from audit_error
         return json.loads(plaintext.decode("utf-8"))
 
     def reconcile_audit_outbox(self, *, owner_token: str, limit: int = 100) -> dict[str, int]:
@@ -324,7 +422,7 @@ class EncryptedArtifactVault:
             raise ArtifactAccessDenied("Trusted Owner session authority is required")
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=500:
             raise ValueError("limit must be between 1 and 500")
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.row_factory=sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             identity=self.owner_sessions.verify(owner_token,_connection=db)
@@ -362,7 +460,7 @@ class EncryptedArtifactVault:
         root = self.root.resolve()
         now_epoch = time.time()
         discovered = 0
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             identity = self.owner_sessions.verify(owner_token, _connection=db)
@@ -417,7 +515,7 @@ class EncryptedArtifactVault:
                         payload={"relative_path": relative, "byte_length": size})
                     discovered += 1
         deleted = 0
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             identity = self.owner_sessions.verify(owner_token, _connection=db)
@@ -445,14 +543,15 @@ class EncryptedArtifactVault:
                     continue
             except FileNotFoundError:
                 stat = None
-            with sqlite3.connect(self.database, timeout=10) as db:
+            with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
                 db.row_factory = sqlite3.Row
                 db.execute("BEGIN IMMEDIATE")
                 identity = self.owner_sessions.verify(owner_token, _connection=db)
                 if getattr(identity, "owner_id", None) != self.owner_id:
                     raise ArtifactAccessDenied("Constitutional Owner session required")
-                if db.execute("SELECT 1 FROM protected_artifacts WHERE relative_path=?",
-                              (relative,)).fetchone():
+                if db.execute("""SELECT 1 FROM protected_artifacts
+                    WHERE relative_path=? AND (enabled=1 OR legal_hold=1)""",
+                    (relative,)).fetchone():
                     continue
                 current = db.execute("""SELECT status,observed_size,observed_mtime_ns
                     FROM artifact_file_recovery WHERE recovery_id=?""",
@@ -477,7 +576,7 @@ class EncryptedArtifactVault:
                     correlation_id=item["recovery_id"],
                     payload={"relative_path": relative, "file_was_present": stat is not None})
                 deleted += 1
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             remaining = db.execute("SELECT COUNT(*) FROM artifact_file_recovery WHERE status='DISCOVERED'").fetchone()[0]
         return {"discovered": discovered, "deleted": deleted, "pending": remaining}
 
@@ -506,8 +605,11 @@ class EncryptedArtifactVault:
             raise ArtifactAccessDenied("Assessor must be an enabled, department-scoped Academy reviewer")
         now=datetime.now(timezone.utc)
         grant_id="arg-"+secrets.token_hex(16)
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            identity=self.owner_sessions.verify(owner_token,_connection=db)
+            if getattr(identity,"owner_id",None)!=self.owner_id:
+                raise ArtifactAccessDenied("Constitutional Owner session required")
             row=db.execute("""SELECT department,data_class,allowed_agents_json,expires_at,enabled,encryption_state
                 FROM protected_artifacts WHERE digest=?""",(digest,)).fetchone()
             if (row is None or row[0]!=department or row[4]!=1 or row[5]!="ENCRYPTED"
@@ -557,8 +659,11 @@ class EncryptedArtifactVault:
         if not isinstance(reason_ref,str) or not reason_ref.strip() or len(reason_ref)>512:
             raise ValueError("A bounded revocation reason is required")
         now=utc_now()
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            identity=self.owner_sessions.verify(owner_token,_connection=db)
+            if getattr(identity,"owner_id",None)!=self.owner_id:
+                raise ArtifactAccessDenied("Constitutional Owner session required")
             row=db.execute("SELECT digest,department FROM artifact_review_grants WHERE grant_id=?",
                 (grant_id,)).fetchone()
             if row is None:raise KeyError(grant_id)
@@ -575,19 +680,47 @@ class EncryptedArtifactVault:
         return {"grant_id":grant_id,"status":"REVOKED","read_only":True}
 
     def get_for_review(self, *, artifact_ref: str, assessor_id: str, department: str,
-                       learner_id: str, review_case_id: str) -> dict[str, Any]:
+                       learner_id: str, review_case_id: str,
+                       assessor_token: str | None = None,
+                       owner_token: str | None = None) -> dict[str, Any]:
+        """Read a delegated review artifact under one live authority/grant transaction.
+
+        An assessor must present their live runtime session. Owner-driven certificate
+        revalidation may instead present the canonical Owner session. The grant,
+        artifact ACL and read-audit event are checked/appended on the same connection.
+        """
         if not all(isinstance(x,str) and x.strip() for x in
                    (artifact_ref,assessor_id,department,learner_id,review_case_id)):
             raise ArtifactAccessDenied("Review access identity is incomplete")
+        if (assessor_token is None) == (owner_token is None):
+            raise ArtifactAccessDenied("Exactly one live assessor or Owner session is required")
         if self.runtime_sessions is None:
             raise ArtifactAccessDenied("Trusted runtime session authority is required")
-        principal=self.runtime_sessions.get_principal(assessor_id)
-        if (department not in principal.departments
-                or not ({"academy-assessor","review","audit"} & set(principal.skills))):
-            raise ArtifactAccessDenied("Assessor is no longer an enabled, qualified reviewer")
-        digest=artifact_ref[7:] if artifact_ref.startswith("sha256:") else ""
-        now=utc_now()
-        with sqlite3.connect(self.database) as db:
+        if Path(self.runtime_sessions.database).resolve() != Path(self.database).resolve():
+            raise ArtifactAccessDenied("Runtime session authority must use the vault's canonical database")
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
+            db.row_factory=sqlite3.Row
+            db.execute("BEGIN IMMEDIATE")
+            if assessor_token is not None:
+                try:
+                    _,principal=self.runtime_sessions.verify(assessor_token,_connection=db)
+                except PermissionError as exc:
+                    raise ArtifactAccessDenied("Live assessor runtime session is invalid or revoked") from exc
+                if principal.agent_id != assessor_id:
+                    raise ArtifactAccessDenied("Live assessor session does not match the requested reviewer")
+            else:
+                if self.owner_sessions is None:
+                    raise ArtifactAccessDenied("Trusted Owner session authority is required")
+                if Path(self.owner_sessions.database).resolve() != Path(self.database).resolve():
+                    raise ArtifactAccessDenied("Owner session authority must use the vault's canonical database")
+                identity=self.owner_sessions.verify(owner_token,_connection=db)
+                if getattr(identity,"owner_id",None)!=self.owner_id:
+                    raise ArtifactAccessDenied("Constitutional Owner session required")
+                principal=self.runtime_sessions.get_principal(assessor_id)
+            if (department not in principal.departments
+                    or not ({"academy-assessor","review","audit"} & set(principal.skills))):
+                raise ArtifactAccessDenied("Assessor is no longer an enabled, qualified reviewer")
+            digest=artifact_ref[7:] if artifact_ref.startswith("sha256:") else ""
             rows=db.execute("""SELECT g.grant_id,g.expires_at,e.event_type
                 FROM artifact_review_grants g JOIN artifact_review_grant_events e
                   ON e.event_id=(SELECT MAX(e2.event_id) FROM artifact_review_grant_events e2
@@ -595,80 +728,127 @@ class EncryptedArtifactVault:
                 WHERE g.digest=? AND g.assessor_id=? AND g.learner_id=? AND g.department=?
                   AND g.review_case_id=? ORDER BY g.rowid DESC""",
                 (digest,assessor_id,learner_id,department,review_case_id)).fetchall()
-        # Only the newest grant governs this exact scope. A revoked newest grant
-        # must not fall back to an older grant record.
-        grant=rows[0] if rows else None
-        if grant is None or grant[2]!="GRANTED" or grant[1]<=now:
-            raise ArtifactAccessDenied("No active Owner-authorized grant exists for this exact review")
-        return self._get_authorized(artifact_ref=artifact_ref,agent_id=assessor_id,
-            department=department,max_data_class="INTERNAL",
-            review_grant_id=grant[0],learner_id=learner_id,review_case_id=review_case_id)
+            # Only the newest grant governs this exact scope; revocation never falls
+            # back to an older grant. BEGIN IMMEDIATE prevents a concurrent revoke
+            # from committing between this decision and the encrypted artifact read.
+            grant=rows[0] if rows else None
+            if grant is None or grant[2]!="GRANTED" or grant[1]<=utc_now():
+                raise ArtifactAccessDenied("No active Owner-authorized grant exists for this exact review")
+            return self._get_authorized(artifact_ref=artifact_ref,agent_id=assessor_id,
+                department=department,max_data_class="INTERNAL",
+                review_grant_id=grant[0],learner_id=learner_id,
+                review_case_id=review_case_id,_connection=db)
 
     def get(self, artifact_ref: str, agent_id: str | None = None,
             department: str | None = None, max_data_class: str = "INTERNAL",
-            owner_id: str | None = None) -> dict[str, Any]:
-        """ACL-checked agent read, or Owner-only compatibility read when no agent is supplied."""
+            owner_id: str | None = None, owner_token: str | None = None,
+            owner_sessions: Any = None, agent_token: str | None = None,
+            _connection: sqlite3.Connection | None = None) -> dict[str, Any]:
+        """ACL-checked Agent read, or authenticated Owner read when no Agent is supplied.
+
+        Supplying agent_token binds live runtime authorization, ACL lookup, plaintext
+        read and audit append to one caller-owned or vault-owned transaction.
+        """
         if agent_id is None and department is None:
-            return self.get_owner(artifact_ref)
+            return self.get_owner(artifact_ref, owner_id=owner_id, owner_token=owner_token,
+                owner_sessions=owner_sessions, _connection=_connection)
         if not agent_id or not department:
             raise ArtifactAccessDenied("Agent and department must be supplied together")
-        return self._get_authorized(artifact_ref=artifact_ref, agent_id=agent_id,
-            department=department, max_data_class=max_data_class, owner_id=owner_id)
+        if agent_token is None:
+            if self.runtime_sessions is not None:
+                raise ArtifactAccessDenied("A live runtime session is required for Agent artifact reads")
+            return self._get_authorized(artifact_ref=artifact_ref, agent_id=agent_id,
+                department=department, max_data_class=max_data_class, owner_id=owner_id,
+                _connection=_connection)
+        if self.runtime_sessions is None:
+            raise ArtifactAccessDenied("Trusted runtime session authority is required for authenticated Agent reads")
+        if Path(self.runtime_sessions.database).resolve() != Path(self.database).resolve():
+            raise ArtifactAccessDenied("Runtime session authority must use the vault's canonical database")
 
-    def retention_preview(self, *, owner_id: str, now: datetime | None = None, limit: int = 500) -> dict:
-        """Owner-only dry run; legal holds are excluded and no files or metadata are changed."""
-        if owner_id != self.owner_id:
-            raise PermissionError("Only the canonical Owner may inspect artifact retention")
+        def read_with_connection(db):
+            if not db.in_transaction:
+                raise RuntimeError("Authenticated Agent artifact reads require an active transaction")
+            try:
+                _,principal=self.runtime_sessions.verify(agent_token,_connection=db)
+            except PermissionError as exc:
+                raise ArtifactAccessDenied("Live Agent runtime session is invalid or revoked") from exc
+            if principal.agent_id!=agent_id or department not in principal.departments:
+                raise ArtifactAccessDenied("Live Agent session does not match the requested artifact identity")
+            return self._get_authorized(artifact_ref=artifact_ref,agent_id=agent_id,
+                department=department,max_data_class=max_data_class,owner_id=owner_id,
+                _connection=db)
+
+        if _connection is not None:
+            return read_with_connection(_connection)
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
+            db.row_factory=sqlite3.Row
+            db.execute("BEGIN IMMEDIATE")
+            return read_with_connection(db)
+
+    def retention_preview(self, *, owner_token: str,
+                          now: datetime | None = None, limit: int = 500) -> dict:
+        """Owner-authenticated dry run; legal holds are excluded and nothing is changed."""
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 5000:
             raise ValueError("Artifact retention preview limit must be between 1 and 5000")
         moment = now or datetime.now(timezone.utc)
         if moment.tzinfo is None:
             raise ValueError("Retention preview time must be timezone-aware")
         cutoff = moment.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
+            db.execute("BEGIN")
+            self._verify_owner_admin_session(owner_token, db)
             eligible = db.execute("""SELECT COUNT(*) FROM protected_artifacts
-                WHERE enabled=1 AND legal_hold=0 AND expires_at<=?""", (cutoff,)).fetchone()[0]
+                WHERE enabled=1 AND legal_hold=0 AND julianday(expires_at)<=julianday(?)""",
+                (cutoff,)).fetchone()[0]
             held = db.execute("""SELECT COUNT(*) FROM protected_artifacts
-                WHERE enabled=1 AND legal_hold=1 AND expires_at<=?""", (cutoff,)).fetchone()[0]
+                WHERE enabled=1 AND legal_hold=1 AND julianday(expires_at)<=julianday(?)""",
+                (cutoff,)).fetchone()[0]
         return {"artifacts_eligible": eligible, "artifacts_in_next_batch": min(eligible, limit),
                 "legal_hold_artifacts_excluded": held, "batch_limit": limit,
                 "read_only": True, "deletion_performed": False}
 
-    def retention_sweep(self, *, owner_id: str, now: datetime | None = None) -> int:
-        if owner_id != self.owner_id:
-            raise PermissionError("Only the canonical Owner may run artifact retention")
+    def retention_sweep(self, *, owner_token: str, now: datetime | None = None) -> int:
+        """Disable expired artifacts under Owner authority; recheck before deleting ciphertext."""
         now = now or datetime.now(timezone.utc)
         if now.tzinfo is None:
             raise ValueError("Retention time must be timezone-aware")
         cutoff = now.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
         expired_paths = []
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
-            rows = db.execute("SELECT * FROM protected_artifacts WHERE enabled=1 AND legal_hold=0 AND expires_at<=?",
-                              (cutoff,)).fetchall()
+            identity = self._verify_owner_admin_session(owner_token, db)
+            rows = db.execute("""SELECT * FROM protected_artifacts
+                WHERE enabled=1 AND legal_hold=0 AND julianday(expires_at)<=julianday(?)""",
+                (cutoff,)).fetchall()
             for row in rows:
-                db.execute("UPDATE protected_artifacts SET enabled=0 WHERE digest=?", (row["digest"],))
-                self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
+                changed = db.execute("UPDATE protected_artifacts SET enabled=0 WHERE digest=? AND enabled=1 AND legal_hold=0",
+                                     (row["digest"],)).rowcount
+                if changed != 1:
+                    raise RuntimeError("Artifact retention state changed during its transaction")
+                self.ledger.append_in_transaction(db, actor_id=identity.owner_id, actor_version="owner-session",
                     domain=row["department"], event_type="artifact.retention.expired",
                     aggregate_id=row["digest"], correlation_id=row["digest"],
                     payload={"expires_at": row["expires_at"], "encryption_state": row["encryption_state"]})
                 expired_paths.append(self.root / row["relative_path"])
-        # Filesystem deletion occurs only after metadata and audit commit. If deletion fails,
-        # the artifact remains inaccessible because its metadata is already disabled.
-        for path in expired_paths:
-            try:
-                if path.exists():
-                    path.unlink()
-            except OSError:
-                continue
+        # The metadata/audit decision is already committed. Revalidate on a second
+        # write transaction before irreversible filesystem deletion. If revocation
+        # wins between phases, ciphertext remains inaccessible and orphan cleanup
+        # can remove it later under a fresh Owner session.
+        if expired_paths:
+            with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
+                db.execute("BEGIN IMMEDIATE")
+                self._verify_owner_admin_session(owner_token, db)
+                for path in expired_paths:
+                    try:
+                        if path.exists() and not path.is_symlink() and path.is_file():
+                            path.unlink()
+                    except OSError:
+                        continue
         return len(expired_paths)
 
-
-    def set_legal_hold(self, *, owner_id: str, artifact_ref: str,
+    def set_legal_hold(self, *, owner_token: str, artifact_ref: str,
                        held: bool, reason_code: str) -> dict[str, Any]:
-        if owner_id != self.owner_id:
-            raise PermissionError("Only the canonical Owner may change artifact legal holds")
         if not isinstance(held, bool):
             raise ValueError("held must be a boolean")
         if not isinstance(artifact_ref, str) or not artifact_ref.startswith("sha256:"):
@@ -678,110 +858,122 @@ class EncryptedArtifactVault:
             raise ValueError("Artifact reference must contain a SHA-256 digest")
         if not isinstance(reason_code, str) or not reason_code.replace("_", "").replace("-", "").isalnum() or len(reason_code) > 64:
             raise ValueError("A sanitized legal-hold reason code is required")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            identity = self._verify_owner_admin_session(owner_token, db)
             row = db.execute("SELECT department,legal_hold FROM protected_artifacts WHERE digest=? AND enabled=1",
                              (digest,)).fetchone()
             if row is None:
                 raise KeyError(artifact_ref)
             if bool(row[1]) == held:
                 return {"artifact_ref": artifact_ref, "legal_hold": held, "idempotent": True}
-            db.execute("UPDATE protected_artifacts SET legal_hold=? WHERE digest=?",
+            db.execute("UPDATE protected_artifacts SET legal_hold=? WHERE digest=? AND enabled=1",
                        (int(held), digest))
-            self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
+            self.ledger.append_in_transaction(db, actor_id=identity.owner_id, actor_version="owner-session",
                 domain=row[0], event_type="artifact.legal_hold.changed",
                 aggregate_id=digest, correlation_id=digest,
                 payload={"legal_hold": held, "reason_code": reason_code})
         return {"artifact_ref": artifact_ref, "legal_hold": held, "idempotent": False}
 
-    def backup(self, destination: str | Path) -> dict[str, Any]:
+    def backup(self, *, owner_token: str, destination: str | Path) -> dict[str, Any]:
+        """Copy enabled ciphertext only while a live Owner session is transaction-fenced."""
         if not self.protection_ready:
             raise RuntimeError("Artifact backup is disabled until encryption is configured")
         destination = Path(destination)
-        destination.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database) as db:
-            db.row_factory = sqlite3.Row
-            rows = db.execute("SELECT * FROM protected_artifacts WHERE enabled=1 ORDER BY digest").fetchall()
-        manifest_rows = []
-        for row in rows:
-            source = _artifact_file_path(self.root, row["relative_path"], row["digest"])
-            if not source.is_file():
-                raise FileNotFoundError("Enabled artifact ciphertext is missing")
-            payload = source.read_bytes()
-            cipher_hash = hashlib.sha256(payload).hexdigest()
-            target = _artifact_file_path(destination, row["relative_path"], row["digest"],
-                                         create_parent=True)
-            temp = target.with_name(target.name + "." + uuid.uuid4().hex + ".tmp")
-            try:
-                shutil.copy2(source, temp)
-                os.replace(temp, target)
-            finally:
-                temp.unlink(missing_ok=True)
-            manifest_rows.append({"digest": row["digest"], "relative_path": row["relative_path"],
-                "ciphertext_sha256": cipher_hash, "department": row["department"],
-                "data_class": row["data_class"], "allowed_agents_json": row["allowed_agents_json"],
-                "created_at": row["created_at"], "expires_at": row["expires_at"],
-                "byte_length": row["byte_length"], "encryption_state": row["encryption_state"],
-                "legal_hold": bool(row["legal_hold"])})
-        manifest = {"format": "WI-ENCRYPTED-ARTIFACT-BACKUP-V1", "created_at": utc_now(),
-                    "artifacts": manifest_rows}
-        encoded = canonical_json(manifest).encode("utf-8")
-        manifest_path = destination / "manifest.json"
-        if manifest_path.is_symlink() or (manifest_path.exists() and not manifest_path.is_file()):
-            raise ValueError("Backup manifest path must be a regular non-symlink file")
-        manifest_temp = destination / ("manifest.json." + uuid.uuid4().hex + ".tmp")
+        if destination.is_symlink():
+            raise ValueError("Backup destination must not be a symlink")
+        created_paths: list[Path] = []
         try:
-            manifest_temp.write_bytes(encoded)
-            os.replace(manifest_temp, manifest_path)
-        finally:
-            manifest_temp.unlink(missing_ok=True)
-        return {"manifest_sha256": hashlib.sha256(encoded).hexdigest(),
-                "artifact_count": len(manifest_rows), "destination": str(destination)}
+            with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
+                db.row_factory = sqlite3.Row
+                db.execute("BEGIN IMMEDIATE")
+                identity = self._verify_owner_admin_session(owner_token, db)
+                destination.mkdir(parents=True, exist_ok=True)
+                if any(destination.iterdir()):
+                    raise ValueError("Backup destination must be empty")
+                rows = db.execute("SELECT * FROM protected_artifacts WHERE enabled=1 ORDER BY digest").fetchall()
+                manifest_rows = []
+                for row in rows:
+                    source = _artifact_file_path(self.root, row["relative_path"], row["digest"])
+                    if not source.is_file() or source.is_symlink():
+                        raise FileNotFoundError("Enabled artifact ciphertext is missing or unsafe")
+                    payload = source.read_bytes()
+                    cipher_hash = hashlib.sha256(payload).hexdigest()
+                    target = _artifact_file_path(destination, row["relative_path"], row["digest"],
+                                                 create_parent=True)
+                    temp = target.with_name(target.name + "." + uuid.uuid4().hex + ".tmp")
+                    try:
+                        shutil.copy2(source, temp)
+                        if hashlib.sha256(temp.read_bytes()).hexdigest() != cipher_hash:
+                            raise RuntimeError("Backup ciphertext failed integrity verification")
+                        os.replace(temp, target)
+                        created_paths.append(target)
+                    finally:
+                        temp.unlink(missing_ok=True)
+                    manifest_rows.append({"digest": row["digest"], "relative_path": row["relative_path"],
+                        "ciphertext_sha256": cipher_hash, "department": row["department"],
+                        "data_class": row["data_class"], "allowed_agents_json": row["allowed_agents_json"],
+                        "created_at": row["created_at"], "expires_at": row["expires_at"],
+                        "byte_length": row["byte_length"], "encryption_state": row["encryption_state"],
+                        "legal_hold": bool(row["legal_hold"])})
+                manifest = {"format": "WI-ENCRYPTED-ARTIFACT-BACKUP-V1", "created_at": utc_now(),
+                            "artifacts": manifest_rows}
+                encoded = canonical_json(manifest).encode("utf-8")
+                manifest_path = destination / "manifest.json"
+                if manifest_path.is_symlink() or (manifest_path.exists() and not manifest_path.is_file()):
+                    raise ValueError("Backup manifest path must be a regular non-symlink file")
+                manifest_temp = destination / ("manifest.json." + uuid.uuid4().hex + ".tmp")
+                try:
+                    manifest_temp.write_bytes(encoded)
+                    os.replace(manifest_temp, manifest_path)
+                    created_paths.append(manifest_path)
+                finally:
+                    manifest_temp.unlink(missing_ok=True)
+                manifest_sha = hashlib.sha256(encoded).hexdigest()
+                self.ledger.append_in_transaction(db, actor_id=identity.owner_id, actor_version="owner-session",
+                    domain="artifact-vault", event_type="artifact.backup.created",
+                    aggregate_id=manifest_sha, correlation_id=manifest_sha,
+                    payload={"manifest_sha256": manifest_sha, "artifact_count": len(manifest_rows)})
+            return {"manifest_sha256": manifest_sha, "artifact_count": len(manifest_rows),
+                    "destination": str(destination)}
+        except Exception:
+            for path in reversed(created_paths):
+                try:
+                    path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+            raise
 
-    def restore_backup(self, *, owner_id: str, source: str | Path) -> dict[str, Any]:
-        if owner_id != self.owner_id:
-            raise PermissionError("Only the canonical Owner may restore artifact backups")
+    def restore_backup(self, *, owner_token: str, source: str | Path) -> dict[str, Any]:
+        """Restore verified ciphertext and metadata only under a live Owner transaction."""
         if not self.protection_ready:
             raise RuntimeError("Artifact restore is disabled until encryption is configured")
         source = Path(source)
-        verified = self.verify_backup(source)
-        manifest = json.loads((source / "manifest.json").read_text("utf-8"))
         restored = 0
-        prepared = []
+        temp_paths: list[Path] = []
         try:
-            # Stage ciphertext under ignored .tmp names first. The final content-
-            # addressed path is created only while the metadata transaction holds
-            # BEGIN IMMEDIATE, fencing the concurrent orphan reconciler.
-            for item in manifest["artifacts"]:
-                digest = item["digest"]
-                src = _artifact_file_path(source, item["relative_path"], digest)
-                target = _artifact_file_path(self.root, item["relative_path"], digest,
-                                             create_parent=True)
-                if not src.is_file():
-                    raise FileNotFoundError("Backup artifact ciphertext is missing")
-                temp = None
-                if not target.exists():
-                    temp = target.with_name(target.name + "." + uuid.uuid4().hex + ".tmp")
-                    prepared.append((item, target, temp))
-                    shutil.copy2(src, temp)
-                    if hashlib.sha256(temp.read_bytes()).hexdigest() != item["ciphertext_sha256"]:
-                        raise RuntimeError("Copied restore ciphertext failed integrity verification")
-                else:
-                    if hashlib.sha256(target.read_bytes()).hexdigest() != item["ciphertext_sha256"]:
-                        raise RuntimeError("Existing vault ciphertext conflicts with verified backup")
-                    prepared.append((item, target, None))
-            with sqlite3.connect(self.database, timeout=10) as db:
+            with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
                 db.execute("BEGIN IMMEDIATE")
-                for item, staged_target, temp in prepared:
-                    target = _artifact_file_path(self.root, item["relative_path"], item["digest"],
+                identity = self._verify_owner_admin_session(owner_token, db)
+                verified = self.verify_backup(source)
+                manifest = json.loads((source / "manifest.json").read_text("utf-8"))
+                for item in manifest["artifacts"]:
+                    digest = item["digest"]
+                    src = _artifact_file_path(source, item["relative_path"], digest)
+                    target = _artifact_file_path(self.root, item["relative_path"], digest,
                                                  create_parent=True)
-                    if target.exists():
-                        if hashlib.sha256(target.read_bytes()).hexdigest() != item["ciphertext_sha256"]:
-                            raise RuntimeError("Existing vault ciphertext conflicts with verified backup")
-                    elif temp is not None:
+                    if not src.is_file() or src.is_symlink():
+                        raise FileNotFoundError("Backup artifact ciphertext is missing or unsafe")
+                    if not target.exists():
+                        temp = target.with_name(target.name + "." + uuid.uuid4().hex + ".tmp")
+                        temp_paths.append(temp)
+                        shutil.copy2(src, temp)
+                        if hashlib.sha256(temp.read_bytes()).hexdigest() != item["ciphertext_sha256"]:
+                            raise RuntimeError("Copied restore ciphertext failed integrity verification")
                         os.replace(temp, target)
-                    else:
-                        raise FileNotFoundError("Staged restore target disappeared before metadata commit")
+                        temp_paths.remove(temp)
+                    elif target.is_symlink() or hashlib.sha256(target.read_bytes()).hexdigest() != item["ciphertext_sha256"]:
+                        raise RuntimeError("Existing vault ciphertext conflicts with verified backup")
                     db.execute("""INSERT INTO protected_artifacts
                         (digest,relative_path,department,data_class,allowed_agents_json,created_at,
                          expires_at,byte_length,encryption_state,enabled,legal_hold)
@@ -790,17 +982,24 @@ class EncryptedArtifactVault:
                         (item["digest"], item["relative_path"], item["department"], item["data_class"],
                          item["allowed_agents_json"], item["created_at"], item["expires_at"],
                          item["byte_length"], item["encryption_state"], int(bool(item.get("legal_hold", False)))))
-                    self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
+                    self.ledger.append_in_transaction(db, actor_id=identity.owner_id, actor_version="owner-session",
                         domain=item["department"], event_type="artifact.backup.restored",
                         aggregate_id=item["digest"], correlation_id=item["digest"],
                         payload={"backup_manifest_sha256": verified["manifest_sha256"],
                                  "ciphertext_sha256": item["ciphertext_sha256"]})
                     restored += 1
+            return {"restored": restored, "manifest_sha256": verified["manifest_sha256"]}
+        except Exception:
+            # Final ciphertext paths created before a failed metadata/audit commit
+            # remain encrypted and unreferenced; the Owner-only orphan reconciler
+            # discovers and removes them after its age gate.
+            raise
         finally:
-            for _, _, temp in prepared:
-                if temp is not None:
-                    temp.unlink(missing_ok=True)
-        return {"restored": restored, "manifest_sha256": verified["manifest_sha256"]}
+            for path in temp_paths:
+                try:
+                    path.unlink(missing_ok=True)
+                except OSError:
+                    pass
 
     def verify_backup(self, source: str | Path) -> dict[str, Any]:
         source = Path(source)

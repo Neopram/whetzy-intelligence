@@ -51,7 +51,12 @@ class CustomerSuccessService:
             raise ValueError("Owner and runtime session authorities are required")
         if not isinstance(owner_id, str) or not owner_id.strip():
             raise ValueError("Owner identity is required")
-        self.database = str(database)
+        self.database = str(Path(database).resolve())
+        for label, authority in (("OwnerSessionAuthority", owner_sessions),
+                                 ("RuntimeSessionAuthority", runtime_sessions)):
+            authority_database = getattr(authority, "database", None)
+            if authority_database is None or Path(authority_database).resolve() != Path(self.database).resolve():
+                raise ValueError(f"CustomerSuccessService and {label} must share one canonical SQLite database")
         self.sessions = owner_sessions
         self.runtime_sessions = runtime_sessions
         self.owner_id = owner_id
@@ -83,11 +88,25 @@ class CustomerSuccessService:
         if column not in columns:
             db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
 
-    def _owner(self, token: str):
-        ident = self.sessions.verify(token)
+    def _owner(self, token: str, *, _connection: sqlite3.Connection):
+        if not isinstance(_connection, sqlite3.Connection) or not _connection.in_transaction:
+            raise PermissionError("Customer-success Owner authorization requires the consuming transaction")
+        ident = self.sessions.verify(token, _connection=_connection)
         if getattr(ident, "owner_id", None) != self.owner_id:
             raise PermissionError("Constitutional Owner authorization required")
         return ident
+
+    def _agent(self, token: str, *, _connection: sqlite3.Connection):
+        if not isinstance(_connection, sqlite3.Connection) or not _connection.in_transaction:
+            raise PermissionError("Customer-success agent authorization requires the consuming transaction")
+        try:
+            _, principal = self.runtime_sessions.verify(token, _connection=_connection)
+        except Exception as exc:
+            raise PermissionError("A valid internal agent session is required for support intake") from exc
+        actor_id = getattr(principal, "agent_id", None)
+        if not isinstance(actor_id, str) or not actor_id:
+            raise PermissionError("Verified internal agent identity is unavailable")
+        return actor_id
 
     @staticmethod
     def _validate_ref(value: str, label: str, max_length: int = 256) -> str:
@@ -106,13 +125,6 @@ class CustomerSuccessService:
     def open_case(self, *, agent_token: str, customer_ref_hash: str, category: str,
                   severity: str, summary: str, purpose_ref: str,
                   order_id: str | None = None) -> dict[str, Any]:
-        try:
-            _, principal = self.runtime_sessions.verify(agent_token)
-        except Exception as exc:
-            raise PermissionError("A valid internal agent session is required for support intake") from exc
-        actor_id = getattr(principal, "agent_id", None)
-        if not isinstance(actor_id, str) or not actor_id:
-            raise PermissionError("Verified internal agent identity is unavailable")
         if not isinstance(customer_ref_hash, str) or not re.fullmatch(r"[0-9a-f]{64}", customer_ref_hash):
             raise CustomerSuccessError("Customer reference must be a lowercase SHA-256 pseudonym")
         if category not in self.CATEGORIES:
@@ -128,6 +140,8 @@ class CustomerSuccessService:
         retention_until = now + timedelta(days=self.RETENTION_DAYS)
         escalation = severity in {"HIGH", "CRITICAL"} or category in {"PRIVACY", "COMPLAINT"}
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            actor_id = self._agent(agent_token, _connection=db)
             if order_id:
                 order = db.execute("SELECT buyer_ref_hash FROM commercial_orders WHERE order_id=?", (order_id,)).fetchone()
                 if not order or order[0] != customer_ref_hash:
@@ -155,10 +169,11 @@ class CustomerSuccessService:
                 "external_contact": "DISABLED"}
 
     def list_cases(self, *, owner_session: str, limit: int = 50) -> list[dict[str, Any]]:
-        self._owner(owner_session)
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
             raise CustomerSuccessError("limit must be between 1 and 200")
         with self._connect() as db:
+            db.execute("BEGIN")
+            self._owner(owner_session, _connection=db)
             db.row_factory = sqlite3.Row
             rows = db.execute("""SELECT case_id,order_id,category,severity,status,summary,
                 created_at,updated_at,purpose_ref,intake_actor_id,retention_until,legal_hold,redacted_at
@@ -173,12 +188,13 @@ class CustomerSuccessService:
 
     def update_case(self, *, owner_session: str, case_id: str, status: str,
                     evidence_ref: str, decision_note: str) -> dict[str, Any]:
-        ident = self._owner(owner_session)
         if status not in self.STATUSES:
             raise CustomerSuccessError("Unsupported case status")
         evidence = self._validate_ref(evidence_ref, "Decision evidence reference")
         note = self._validate_summary(decision_note)
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            self._owner(owner_session, _connection=db)
             row = db.execute("SELECT status,legal_hold,redacted_at FROM support_cases WHERE case_id=?", (case_id,)).fetchone()
             if not row:
                 raise CustomerSuccessError("Unknown support case")
@@ -199,11 +215,12 @@ class CustomerSuccessService:
 
     def set_legal_hold(self, *, owner_session: str, case_id: str, enabled: bool,
                        evidence_ref: str) -> dict[str, Any]:
-        self._owner(owner_session)
         if not isinstance(enabled, bool):
             raise CustomerSuccessError("Legal hold state must be boolean")
         evidence = self._validate_ref(evidence_ref, "Legal hold evidence")
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            self._owner(owner_session, _connection=db)
             row = db.execute("SELECT legal_hold FROM support_cases WHERE case_id=?", (case_id,)).fetchone()
             if not row:
                 raise CustomerSuccessError("Unknown support case")
@@ -218,11 +235,12 @@ class CustomerSuccessService:
 
     def redact_case(self, *, owner_session: str, case_id: str, evidence_ref: str,
                     reason: str) -> dict[str, Any]:
-        self._owner(owner_session)
         evidence = self._validate_ref(evidence_ref, "Erasure authorization evidence")
         reason = self._validate_ref(reason, "Erasure reason", 500)
         now = _stamp()
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            self._owner(owner_session, _connection=db)
             row = db.execute("SELECT status,legal_hold,redacted_at FROM support_cases WHERE case_id=?", (case_id,)).fetchone()
             if not row:
                 raise CustomerSuccessError("Unknown support case")
@@ -243,9 +261,10 @@ class CustomerSuccessService:
         return {"case_id": case_id, "redacted": True, "event_history": "RETAINED_IMMUTABLE"}
 
     def retention_preview(self, *, owner_session: str) -> dict[str, Any]:
-        self._owner(owner_session)
         now = _stamp()
         with self._connect() as db:
+            db.execute("BEGIN")
+            self._owner(owner_session, _connection=db)
             expired = db.execute("""SELECT COUNT(*) FROM support_cases
                 WHERE retention_until IS NOT NULL AND retention_until<=?
                 AND status IN ('RESOLVED','CLOSED') AND legal_hold=0 AND redacted_at IS NULL""", (now,)).fetchone()[0]
@@ -255,12 +274,13 @@ class CustomerSuccessService:
                 "open_or_unresolved_cases": open_cases, "automatic_deletion": "DISABLED"}
 
     def redact_expired(self, *, owner_session: str, evidence_ref: str, limit: int = 50) -> dict[str, Any]:
-        self._owner(owner_session)
         evidence = self._validate_ref(evidence_ref, "Retention review evidence")
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
             raise CustomerSuccessError("limit must be between 1 and 200")
         now = _stamp()
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            self._owner(owner_session, _connection=db)
             rows = db.execute("""SELECT case_id FROM support_cases WHERE retention_until<=?
                 AND status IN ('RESOLVED','CLOSED') AND legal_hold=0 AND redacted_at IS NULL
                 ORDER BY retention_until LIMIT ?""", (now, limit)).fetchall()

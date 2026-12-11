@@ -1,0 +1,3916 @@
+{
+  "schema_version": "1.0.0",
+  "portfolio_id": "WI_TEST_PORTFOLIO_2026_12_09",
+  "repository": "Neopram/whetzy-intelligence",
+  "source_branch": "execution/wi-code-config-closure-2026-12-04",
+  "source_snapshot_sha": "b54eb125c371ae678c13243f1198865a68523522",
+  "policy": {
+    "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
+    "execution_status": "DEFERRED_BY_OWNER_ORDER",
+    "tests_authored_in_this_inventory_batch": 65,
+    "tests_executed_in_this_session": 0,
+    "semantic_review_of_existing_test_files": "TARGETED_PARTIAL_REVIEW_ONLY",
+    "same_name_mapping_is_not_proof": true,
+    "explicit_file_reference_is_not_semantic_coverage_proof": true,
+    "semantic_review_count_full": 0,
+    "targeted_reviewed_test_files": 21,
+    "tests_authored_in_this_session": 20
+  },
+  "counts": {
+    "test_files": 193,
+    "python": 191,
+    "javascript": 1,
+    "typescript": 1,
+    "files_with_source_candidates": 163,
+    "files_without_established_source_relation": 30,
+    "files_explicitly_referenced_by_at_least_one_requirement": 6,
+    "semantically_reviewed_files": 0,
+    "behaviourally_executed_in_session": 0
+  },
+  "mapping_method": {
+    "explicit_requirement_links": "Exact tests/... paths in config/wi_requirement_traceability.json contract_refs.",
+    "source_candidates": "Exact basename match under src/wi/ or selected explicit audit/UI mappings.",
+    "confidence": "PARTIAL_STATIC_SYMBOL_AND_TEST_METHOD_LINKS; NOT_EXECUTION_COVERAGE",
+    "limitations": "No AST/test-function extraction, no assertions review, no fixture/dependency analysis, no runtime coverage, no route-to-test execution graph, no semantic equivalence review. Three focused test files were authored in this session. Existing test-file inspection is targeted and partial; no complete assertion/fixture/dynamic call-graph review has been completed.",
+    "symbol_level_review": "Focused static review of source symbols and selected test method names for communication contract, EventLedger, mailbox, coordination and mailbox worker paths."
+  },
+  "required_test_categories": [
+    {
+      "category": "unit_and_invariant",
+      "reconciliation_status": "PARTIAL_CANDIDATES_IDENTIFIED_NOT_EXECUTED",
+      "candidate_artifacts": [
+        "tests/test_communication_contract.py"
+      ],
+      "execution_status": "DEFERRED_BY_OWNER_ORDER",
+      "acceptance_note": "Selected source-to-test candidates and new authored cases are identified; complete category coverage and all behavioural execution remain deferred."
+    },
+    {
+      "category": "property_based_and_generative",
+      "reconciliation_status": "NOT_RECONCILED",
+      "candidate_artifacts": [],
+      "execution_status": "DEFERRED_BY_OWNER_ORDER",
+      "acceptance_note": "No category-level coverage claim is made until test contents and requirement semantics are reviewed."
+    },
+    {
+      "category": "fuzz_and_parser",
+      "reconciliation_status": "NOT_RECONCILED",
+      "candidate_artifacts": [],
+      "execution_status": "DEFERRED_BY_OWNER_ORDER",
+      "acceptance_note": "No category-level coverage claim is made until test contents and requirement semantics are reviewed."
+    },
+    {
+      "category": "contract_and_schema",
+      "reconciliation_status": "PARTIAL_CANDIDATES_IDENTIFIED_NOT_EXECUTED",
+      "candidate_artifacts": [
+        "tests/test_communication_contract.py"
+      ],
+      "execution_status": "DEFERRED_BY_OWNER_ORDER",
+      "acceptance_note": "Selected source-to-test candidates and new authored cases are identified; complete category coverage and all behavioural execution remain deferred."
+    },
+    {
+      "category": "integration",
+      "reconciliation_status": "PARTIAL_CANDIDATES_IDENTIFIED_NOT_EXECUTED",
+      "candidate_artifacts": [
+        "tests/test_ledger_communication_events.py",
+        "tests/test_mailbox_eventledger_integration.py",
+        "tests/test_coordination.py",
+        "tests/test_runtime_host_mailbox_ledger_wiring.py"
+      ],
+      "execution_status": "DEFERRED_BY_OWNER_ORDER",
+      "acceptance_note": "Send/claim/respond, read acknowledgement, retry/dead-letter, TTL expiry, uncertain quarantine, retention erasure, injected send/claim ledger-failure rollback projection cases are authored in the central-ledger integration fixture; runtime-host AST wiring cases are also authored. All remain unexecuted; full system integration remains open."
+    },
+    {
+      "category": "authorization_and_security",
+      "reconciliation_status": "NOT_RECONCILED",
+      "candidate_artifacts": [],
+      "execution_status": "DEFERRED_BY_OWNER_ORDER",
+      "acceptance_note": "No category-level coverage claim is made until test contents and requirement semantics are reviewed."
+    },
+    {
+      "category": "concurrency_and_race",
+      "reconciliation_status": "NOT_RECONCILED",
+      "candidate_artifacts": [],
+      "execution_status": "DEFERRED_BY_OWNER_ORDER",
+      "acceptance_note": "No category-level coverage claim is made until test contents and requirement semantics are reviewed."
+    },
+    {
+      "category": "persistence_and_migration",
+      "reconciliation_status": "PARTIAL_CANDIDATES_IDENTIFIED_NOT_EXECUTED",
+      "candidate_artifacts": [
+        "tests/test_ledger_communication_events.py",
+        "tests/test_mailbox_eventledger_integration.py",
+        "tests/test_mailbox.py"
+      ],
+      "execution_status": "DEFERRED_BY_OWNER_ORDER",
+      "acceptance_note": "Selected source-to-test candidates and new authored cases are identified; complete category coverage and all behavioural execution remain deferred."
+    },
+    {
+      "category": "backup_and_recovery",
+      "reconciliation_status": "NOT_RECONCILED",
+      "candidate_artifacts": [],
+      "execution_status": "DEFERRED_BY_OWNER_ORDER",
+      "acceptance_note": "No category-level coverage claim is made until test contents and requirement semantics are reviewed."
+    },
+    {
+      "category": "api_http",
+      "reconciliation_status": "NOT_RECONCILED",
+      "candidate_artifacts": [],
+      "execution_status": "DEFERRED_BY_OWNER_ORDER",
+      "acceptance_note": "No category-level coverage claim is made until test contents and requirement semantics are reviewed."
+    },
+    {
+      "category": "browser_end_to_end",
+      "reconciliation_status": "KNOWN_LIMITED_COVERAGE_REQUIRES_EXPANSION",
+      "candidate_artifacts": [
+        "tests/e2e/headquarters.spec.ts"
+      ],
+      "execution_status": "DEFERRED_BY_OWNER_ORDER",
+      "acceptance_note": "One Headquarters navigation smoke spec is present; complete mission, agent, provider, mailbox, budget, recovery and operational journeys are not demonstrated by this inventory."
+    },
+    {
+      "category": "accessibility_and_visual",
+      "reconciliation_status": "NOT_RECONCILED",
+      "candidate_artifacts": [],
+      "execution_status": "DEFERRED_BY_OWNER_ORDER",
+      "acceptance_note": "No category-level coverage claim is made until test contents and requirement semantics are reviewed."
+    },
+    {
+      "category": "model_and_rag_evaluation",
+      "reconciliation_status": "NOT_RECONCILED",
+      "candidate_artifacts": [],
+      "execution_status": "DEFERRED_BY_OWNER_ORDER",
+      "acceptance_note": "No category-level coverage claim is made until test contents and requirement semantics are reviewed."
+    },
+    {
+      "category": "model_reliability",
+      "reconciliation_status": "NOT_RECONCILED",
+      "candidate_artifacts": [],
+      "execution_status": "DEFERRED_BY_OWNER_ORDER",
+      "acceptance_note": "No category-level coverage claim is made until test contents and requirement semantics are reviewed."
+    },
+    {
+      "category": "performance_and_soak",
+      "reconciliation_status": "NOT_RECONCILED",
+      "candidate_artifacts": [],
+      "execution_status": "DEFERRED_BY_OWNER_ORDER",
+      "acceptance_note": "No category-level coverage claim is made until test contents and requirement semantics are reviewed."
+    },
+    {
+      "category": "fault_injection_and_chaos",
+      "reconciliation_status": "NOT_RECONCILED",
+      "candidate_artifacts": [],
+      "execution_status": "DEFERRED_BY_OWNER_ORDER",
+      "acceptance_note": "No category-level coverage claim is made until test contents and requirement semantics are reviewed."
+    },
+    {
+      "category": "supply_chain_and_packaging",
+      "reconciliation_status": "NOT_RECONCILED",
+      "candidate_artifacts": [],
+      "execution_status": "DEFERRED_BY_OWNER_ORDER",
+      "acceptance_note": "No category-level coverage claim is made until test contents and requirement semantics are reviewed."
+    },
+    {
+      "category": "operational_acceptance",
+      "reconciliation_status": "NOT_RECONCILED",
+      "candidate_artifacts": [],
+      "execution_status": "DEFERRED_BY_OWNER_ORDER",
+      "acceptance_note": "No category-level coverage claim is made until test contents and requirement semantics are reviewed."
+    },
+    {
+      "category": "financial_safety",
+      "reconciliation_status": "NOT_RECONCILED",
+      "candidate_artifacts": [],
+      "execution_status": "DEFERRED_BY_OWNER_ORDER",
+      "acceptance_note": "No category-level coverage claim is made until test contents and requirement semantics are reviewed."
+    }
+  ],
+  "requirement_crosswalk": [
+    {
+      "requirement_id": "W00-R01",
+      "workstream_id": "W00",
+      "requirement_status": "IMPLEMENTATION_IN_PROGRESS",
+      "implementation_refs": [
+        "docs/axiom/sessions/AXIOM-107-2026-12-09.md"
+      ],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W00-R02",
+      "workstream_id": "W00",
+      "requirement_status": "IMPLEMENTATION_IN_PROGRESS",
+      "implementation_refs": [
+        "docs/axiom/sessions/AXIOM-107-2026-12-09.md"
+      ],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W00-R03",
+      "workstream_id": "W00",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W01-R01",
+      "workstream_id": "W01",
+      "requirement_status": "IMPLEMENTATION_IN_PROGRESS",
+      "implementation_refs": [
+        "docs/axiom/sessions/AXIOM-107-2026-12-09.md"
+      ],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W01-R02",
+      "workstream_id": "W01",
+      "requirement_status": "IMPLEMENTATION_IN_PROGRESS",
+      "implementation_refs": [
+        "docs/axiom/sessions/AXIOM-107-2026-12-09.md"
+      ],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W01-R03",
+      "workstream_id": "W01",
+      "requirement_status": "IMPLEMENTATION_IN_PROGRESS",
+      "implementation_refs": [
+        "config/wi_test_portfolio_2026-12-09.json",
+        "docs/axiom/sessions/AXIOM-107-2026-12-09.md"
+      ],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W01-R04",
+      "workstream_id": "W01",
+      "requirement_status": "IMPLEMENTATION_IN_PROGRESS",
+      "implementation_refs": [
+        "docs/axiom/sessions/AXIOM-107-2026-12-09.md"
+      ],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W02-R01",
+      "workstream_id": "W02",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W02-R02",
+      "workstream_id": "W02",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W02-R03",
+      "workstream_id": "W02",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W03-R01",
+      "workstream_id": "W03",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W03-R02",
+      "workstream_id": "W03",
+      "requirement_status": "IMPLEMENTATION_IN_PROGRESS",
+      "implementation_refs": [
+        "scripts/validate_config_schemas.py"
+      ],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W03-R03",
+      "workstream_id": "W03",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W03-R04",
+      "workstream_id": "W03",
+      "requirement_status": "IMPLEMENTATION_IN_PROGRESS",
+      "implementation_refs": [
+        "scripts/wi_environment_contract_audit.py"
+      ],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W04-R01",
+      "workstream_id": "W04",
+      "requirement_status": "IMPLEMENTATION_IN_PROGRESS",
+      "implementation_refs": [
+        "src/wi/owner_auth.py",
+        "src/wi/runtime.py",
+        "src/wi/artifact_vault.py",
+        "src/wi/opportunity_registry.py",
+        "src/wi/skill_candidates.py",
+        "src/wi/commercial_service.py",
+        "src/wi/commercial_reconciliation.py",
+        "src/wi/experiment_governance.py",
+        "src/wi/commercial_evidence.py",
+        "src/wi/accounting.py",
+        "src/wi/agent_economy_policies.py",
+        "src/wi/commercial_catalog.py",
+        "src/wi/policy.py",
+        "src/wi/profiles.py",
+        "scripts/wi_privileged_service_authorization_inventory.py"
+      ],
+      "explicit_test_file_refs": [
+        "tests/test_artifact_vault.py",
+        "tests/test_opportunity_registry.py",
+        "tests/test_skill_candidates.py",
+        "tests/test_commercial_service.py",
+        "tests/test_commercial_reconciliation.py",
+        "tests/test_experiment_governance.py"
+      ],
+      "matching_test_files": [
+        "tests/test_artifact_vault.py",
+        "tests/test_opportunity_registry.py",
+        "tests/test_skill_candidates.py",
+        "tests/test_commercial_service.py",
+        "tests/test_commercial_reconciliation.py",
+        "tests/test_experiment_governance.py"
+      ],
+      "evidence_refs": [
+        "https://github.com/Neopram/whetzy-intelligence/actions/runs/48008743549"
+      ],
+      "mapping_status": "EXPLICIT_FILE_LINK_PRESENT_SEMANTIC_REVIEW_PENDING"
+    },
+    {
+      "requirement_id": "W04-R02",
+      "workstream_id": "W04",
+      "requirement_status": "IMPLEMENTATION_IN_PROGRESS",
+      "implementation_refs": [
+        "src/wi/owner_auth.py",
+        "src/wi/runtime.py",
+        "src/wi/artifact_vault.py",
+        "src/wi/opportunity_registry.py",
+        "src/wi/skill_candidates.py",
+        "src/wi/commercial_service.py",
+        "src/wi/commercial_reconciliation.py",
+        "src/wi/experiment_governance.py",
+        "src/wi/commercial_evidence.py",
+        "src/wi/accounting.py",
+        "src/wi/agent_economy_policies.py",
+        "src/wi/commercial_catalog.py",
+        "src/wi/policy.py",
+        "src/wi/profiles.py",
+        "scripts/wi_privileged_service_authorization_inventory.py"
+      ],
+      "explicit_test_file_refs": [
+        "tests/test_artifact_vault.py",
+        "tests/test_opportunity_registry.py",
+        "tests/test_skill_candidates.py",
+        "tests/test_commercial_service.py",
+        "tests/test_commercial_reconciliation.py",
+        "tests/test_experiment_governance.py"
+      ],
+      "matching_test_files": [
+        "tests/test_artifact_vault.py",
+        "tests/test_opportunity_registry.py",
+        "tests/test_skill_candidates.py",
+        "tests/test_commercial_service.py",
+        "tests/test_commercial_reconciliation.py",
+        "tests/test_experiment_governance.py"
+      ],
+      "evidence_refs": [
+        "https://github.com/Neopram/whetzy-intelligence/actions/runs/48008743549"
+      ],
+      "mapping_status": "EXPLICIT_FILE_LINK_PRESENT_SEMANTIC_REVIEW_PENDING"
+    },
+    {
+      "requirement_id": "W04-R03",
+      "workstream_id": "W04",
+      "requirement_status": "IMPLEMENTATION_IN_PROGRESS",
+      "implementation_refs": [
+        "src/wi/owner_auth.py",
+        "src/wi/runtime.py",
+        "src/wi/artifact_vault.py",
+        "src/wi/opportunity_registry.py",
+        "src/wi/skill_candidates.py",
+        "src/wi/commercial_service.py",
+        "src/wi/commercial_reconciliation.py",
+        "src/wi/experiment_governance.py",
+        "src/wi/commercial_evidence.py",
+        "src/wi/accounting.py",
+        "src/wi/agent_economy_policies.py",
+        "src/wi/commercial_catalog.py",
+        "src/wi/policy.py",
+        "src/wi/profiles.py",
+        "scripts/wi_privileged_service_authorization_inventory.py"
+      ],
+      "explicit_test_file_refs": [
+        "tests/test_artifact_vault.py",
+        "tests/test_opportunity_registry.py",
+        "tests/test_skill_candidates.py",
+        "tests/test_commercial_service.py",
+        "tests/test_commercial_reconciliation.py",
+        "tests/test_experiment_governance.py"
+      ],
+      "matching_test_files": [
+        "tests/test_artifact_vault.py",
+        "tests/test_opportunity_registry.py",
+        "tests/test_skill_candidates.py",
+        "tests/test_commercial_service.py",
+        "tests/test_commercial_reconciliation.py",
+        "tests/test_experiment_governance.py"
+      ],
+      "evidence_refs": [
+        "https://github.com/Neopram/whetzy-intelligence/actions/runs/48008743549",
+        "https://github.com/Neopram/whetzy-intelligence/actions/runs/48006505754",
+        "https://github.com/Neopram/whetzy-intelligence/actions/runs/48007803936"
+      ],
+      "mapping_status": "EXPLICIT_FILE_LINK_PRESENT_SEMANTIC_REVIEW_PENDING"
+    },
+    {
+      "requirement_id": "W04-R04",
+      "workstream_id": "W04",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W05-R01",
+      "workstream_id": "W05",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W05-R02",
+      "workstream_id": "W05",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W05-R03",
+      "workstream_id": "W05",
+      "requirement_status": "IMPLEMENTATION_IN_PROGRESS",
+      "implementation_refs": [
+        "src/wi/commercial_reconciliation.py",
+        "src/wi/accounting.py",
+        "src/wi/commercial_evidence.py",
+        "src/wi/commercial_service.py",
+        "src/wi/experiment_governance.py"
+      ],
+      "explicit_test_file_refs": [
+        "tests/test_commercial_reconciliation.py",
+        "tests/test_commercial_service.py",
+        "tests/test_experiment_governance.py"
+      ],
+      "matching_test_files": [
+        "tests/test_commercial_reconciliation.py",
+        "tests/test_commercial_service.py",
+        "tests/test_experiment_governance.py"
+      ],
+      "evidence_refs": [
+        "https://github.com/Neopram/whetzy-intelligence/actions/runs/48006505754",
+        "https://github.com/Neopram/whetzy-intelligence/actions/runs/48007803936"
+      ],
+      "mapping_status": "EXPLICIT_FILE_LINK_PRESENT_SEMANTIC_REVIEW_PENDING"
+    },
+    {
+      "requirement_id": "W05-R04",
+      "workstream_id": "W05",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W06-R01",
+      "workstream_id": "W06",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W06-R02",
+      "workstream_id": "W06",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W06-R03",
+      "workstream_id": "W06",
+      "requirement_status": "IMPLEMENTATION_IN_PROGRESS",
+      "implementation_refs": [
+        "src/wi/ledger.py",
+        "src/wi/coordination.py",
+        "src/wi/mailbox.py",
+        "src/wi/runtime_host.py",
+        "EventLedger.verify_communication_event_index",
+        "src/wi/owner_channel.py",
+        "src/wi/governance.py",
+        "src/wi/service_authorization.py",
+        "tests/test_service_authorization.py",
+        "tests/test_owner_channel.py",
+        "tests/test_governance.py",
+        "scripts/wi_privileged_service_authorization_inventory.py",
+        "docs/axiom/PRIVILEGED_SERVICE_API_MIGRATION.md",
+        "src/wi/owner_auth.py",
+        "src/wi/runtime.py",
+        "src/wi/artifact_vault.py",
+        "src/wi/opportunity_registry.py",
+        "src/wi/skill_candidates.py",
+        "src/wi/commercial_service.py",
+        "src/wi/commercial_reconciliation.py",
+        "src/wi/experiment_governance.py",
+        "src/wi/commercial_evidence.py",
+        "src/wi/accounting.py",
+        "src/wi/agent_economy_policies.py",
+        "src/wi/commercial_catalog.py",
+        "src/wi/policy.py",
+        "src/wi/profiles.py"
+      ],
+      "explicit_test_file_refs": [
+        "tests/test_artifact_vault.py",
+        "tests/test_opportunity_registry.py",
+        "tests/test_skill_candidates.py",
+        "tests/test_commercial_service.py",
+        "tests/test_commercial_reconciliation.py",
+        "tests/test_experiment_governance.py"
+      ],
+      "matching_test_files": [
+        "tests/test_artifact_vault.py",
+        "tests/test_opportunity_registry.py",
+        "tests/test_skill_candidates.py",
+        "tests/test_commercial_service.py",
+        "tests/test_commercial_reconciliation.py",
+        "tests/test_experiment_governance.py"
+      ],
+      "evidence_refs": [
+        "https://github.com/Neopram/whetzy-intelligence/actions/runs/48008743549",
+        "https://github.com/Neopram/whetzy-intelligence/actions/runs/48006505754",
+        "https://github.com/Neopram/whetzy-intelligence/actions/runs/48007803936"
+      ],
+      "mapping_status": "EXPLICIT_FILE_LINK_PRESENT_SEMANTIC_REVIEW_PENDING"
+    },
+    {
+      "requirement_id": "W06-R04",
+      "workstream_id": "W06",
+      "requirement_status": "IMPLEMENTATION_IN_PROGRESS",
+      "implementation_refs": [
+        "src/wi/commercial_reconciliation.py",
+        "src/wi/accounting.py",
+        "src/wi/commercial_evidence.py",
+        "src/wi/commercial_service.py",
+        "src/wi/experiment_governance.py",
+        "src/wi/opportunity_registry.py",
+        "src/wi/skill_candidates.py"
+      ],
+      "explicit_test_file_refs": [
+        "tests/test_artifact_vault.py",
+        "tests/test_opportunity_registry.py",
+        "tests/test_skill_candidates.py",
+        "tests/test_commercial_service.py",
+        "tests/test_commercial_reconciliation.py",
+        "tests/test_experiment_governance.py"
+      ],
+      "matching_test_files": [
+        "tests/test_artifact_vault.py",
+        "tests/test_opportunity_registry.py",
+        "tests/test_skill_candidates.py",
+        "tests/test_commercial_service.py",
+        "tests/test_commercial_reconciliation.py",
+        "tests/test_experiment_governance.py"
+      ],
+      "evidence_refs": [
+        "https://github.com/Neopram/whetzy-intelligence/actions/runs/48006505754",
+        "https://github.com/Neopram/whetzy-intelligence/actions/runs/48007803936"
+      ],
+      "mapping_status": "EXPLICIT_FILE_LINK_PRESENT_SEMANTIC_REVIEW_PENDING"
+    },
+    {
+      "requirement_id": "W07-R01",
+      "workstream_id": "W07",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W07-R02",
+      "workstream_id": "W07",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W07-R03",
+      "workstream_id": "W07",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W07-R04",
+      "workstream_id": "W07",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W08-R01",
+      "workstream_id": "W08",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W08-R02",
+      "workstream_id": "W08",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W08-R03",
+      "workstream_id": "W08",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W08-R04",
+      "workstream_id": "W08",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W09-R01",
+      "workstream_id": "W09",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W09-R02",
+      "workstream_id": "W09",
+      "requirement_status": "IMPLEMENTATION_IN_PROGRESS",
+      "implementation_refs": [
+        "src/wi/coordination.py",
+        "src/wi/mailbox.py",
+        "src/wi/runtime_host.py",
+        "src/wi/ledger.py",
+        "src/wi/owner_channel.py",
+        "src/wi/governance.py",
+        "src/wi/service_authorization.py",
+        "tests/test_service_authorization.py",
+        "scripts/wi_privileged_service_authorization_inventory.py",
+        "docs/axiom/PRIVILEGED_SERVICE_API_MIGRATION.md"
+      ],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W09-R03",
+      "workstream_id": "W09",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W09-R04",
+      "workstream_id": "W09",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W10-R01",
+      "workstream_id": "W10",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W10-R02",
+      "workstream_id": "W10",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W10-R03",
+      "workstream_id": "W10",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W10-R04",
+      "workstream_id": "W10",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W11-R01",
+      "workstream_id": "W11",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W11-R02",
+      "workstream_id": "W11",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W11-R03",
+      "workstream_id": "W11",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W11-R04",
+      "workstream_id": "W11",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W12-R01",
+      "workstream_id": "W12",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W12-R02",
+      "workstream_id": "W12",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W12-R03",
+      "workstream_id": "W12",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W12-R04",
+      "workstream_id": "W12",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W13-R01",
+      "workstream_id": "W13",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W13-R02",
+      "workstream_id": "W13",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W13-R03",
+      "workstream_id": "W13",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W13-R04",
+      "workstream_id": "W13",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W14-R01",
+      "workstream_id": "W14",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W14-R02",
+      "workstream_id": "W14",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W14-R03",
+      "workstream_id": "W14",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W14-R04",
+      "workstream_id": "W14",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W15-R01",
+      "workstream_id": "W15",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W15-R02",
+      "workstream_id": "W15",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W15-R03",
+      "workstream_id": "W15",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W15-R04",
+      "workstream_id": "W15",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W16-R01",
+      "workstream_id": "W16",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W16-R02",
+      "workstream_id": "W16",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W16-R03",
+      "workstream_id": "W16",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W16-R04",
+      "workstream_id": "W16",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W17-R01",
+      "workstream_id": "W17",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W17-R02",
+      "workstream_id": "W17",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W17-R03",
+      "workstream_id": "W17",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    },
+    {
+      "requirement_id": "W17-R04",
+      "workstream_id": "W17",
+      "requirement_status": "DISCOVERED",
+      "implementation_refs": [],
+      "explicit_test_file_refs": [],
+      "matching_test_files": [],
+      "evidence_refs": [],
+      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+    }
+  ],
+  "test_files": [
+    {
+      "path": "tests/e2e/headquarters.spec.ts",
+      "blob_sha": "6fe53df48c90fe6afb50e946c084a74edba125ef",
+      "size_bytes": 1149,
+      "language": "typescript",
+      "candidate_source_files": [
+        "ui/index.html",
+        "ui/app.js",
+        "src/wi/mission_control.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_academy.py",
+      "blob_sha": "1868ddbcc678d9595f2635c26f634c43444c8c1c",
+      "size_bytes": 40661,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/academy.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_accounting_chart_templates.py",
+      "blob_sha": "f782cedcb1057d0d1cfa40dd7f90a839ccdd2549",
+      "size_bytes": 6025,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/accounting_chart_templates.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_accounting_controls.py",
+      "blob_sha": "3725909a034db70000a51101febc27a6dc87ba69",
+      "size_bytes": 17144,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/accounting_controls.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_accounting_document_registry.py",
+      "blob_sha": "97f48b8dfb00e64f4629073613194d098c8e4e93",
+      "size_bytes": 6923,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/accounting_document_registry.py"
+      ],
+      "source_mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX117",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "mapped_test_method_count": 8,
+      "review_note": "Reviewed the eight document-register tests against canonical database identity, transaction-bound Owner/reviewer checks, append-only document/review/payment evidence, idempotency, and explicit UNASSESSED/NOT_BANK_VERIFIED/no-journal semantics. All remain NOT_RUN."
+    },
+    {
+      "path": "tests/test_accounting_period_close.py",
+      "blob_sha": "81d40669aff724cb572acf74924904fea0ea96a8",
+      "size_bytes": 7064,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/accounting_period_close.py"
+      ],
+      "source_mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX117",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "mapped_test_method_count": 6,
+      "review_note": "Reviewed six tests against immutable snapshot fingerprints, Owner/reviewer revocation in transactions, critical-exception blocking, snapshot revalidation rollback, and final FGT period-lock approval. All remain NOT_RUN."
+    },
+    {
+      "path": "tests/test_accounting_policy_registry.py",
+      "blob_sha": "108ed3c10ed2c320198836b8cb8280b73030fd04",
+      "size_bytes": 5379,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/accounting_policy_registry.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_accounting.py",
+      "blob_sha": "763c3b08d2eac84ae8549227cd57043e91ede68e",
+      "size_bytes": 9211,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/accounting.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_agent_contribution_projection.py",
+      "blob_sha": "8e8431c1da37379c098804d4fc3ed23b66f15a1d",
+      "size_bytes": 3860,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/agent_contribution_projection.py"
+      ],
+      "source_mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX119",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "mapped_test_method_count": 5,
+      "authored_test_case_count": 3,
+      "review_note": "Reviewed five methods against canonical EventLedger projection, void/integrity separation, Owner authentication, bounded inputs, same-database FGT Owner binding, and transaction-fenced protected reads through EventLedger.list_events_in_transaction. Three new cases cover database mismatch, transaction-bound Owner revalidation, and Owner revocation between preflight/read. All five remain NOT_RUN."
+    },
+    {
+      "path": "tests/test_agent_economy_policies.py",
+      "blob_sha": "bd0a29295ef809be756207b25d9f9250264e89ad",
+      "size_bytes": 5569,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/agent_economy_policies.py"
+      ],
+      "source_mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX118",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "mapped_test_method_count": 6,
+      "authored_test_case_count": 3,
+      "review_note": "Reviewed six methods against FGT-only identity, canonical Owner/database binding, immutable versioned non-financial policy terms, preflight plus transaction-bound session nonce revalidation on writes, and transaction-fenced get/list reads. Three new cases cover database mismatch, active read transactions and revocation between preflight/read. All six remain NOT_RUN."
+    },
+    {
+      "path": "tests/test_agent_economy.py",
+      "blob_sha": "129dc1b7d41996f9df94101acaaf5d38a09777c0",
+      "size_bytes": 4232,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/agent_economy.py"
+      ],
+      "source_mapping_status": "DIRECT_ISOLATED_API_AND_RUNTIME_NONEXPOSURE_REVIEW",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AXIOM123",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "mapped_test_method_count": 7,
+      "authored_test_case_count": 1,
+      "review_note": "Reviewed the legacy standalone ContributionLedger API: submit/review/owner_approve accept actor identity strings without cryptographic session verification; local events/reviews are append-only and no settlement API exists. Exact current RuntimeHost and MissionControl sources contain no import, construction or reference to ContributionLedger; test module is its only in-repository consumer found in targeted source review. Added an AST/source regression to prevent accidental wiring into RuntimeHost/MissionControl without explicit authenticated-adapter redesign. Six behavior tests remain NOT_RUN; the new static contract test also NOT_RUN."
+    },
+    {
+      "path": "tests/test_agent_memory.py",
+      "blob_sha": "2d7d2b7ac56b878fa0e343bcc1ccbfd637795c53",
+      "size_bytes": 25696,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/agent_memory.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_agent_operating_system.py",
+      "blob_sha": "f4a389e1219425849102186af314a349e07aa644",
+      "size_bytes": 18404,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/agent_operating_system.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_agent_reward_simulator.py",
+      "blob_sha": "d197137a40b3ea09f3e191a326c6f3741353ee78",
+      "size_bytes": 5145,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/agent_reward_simulator.py"
+      ],
+      "source_mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX119",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "mapped_test_method_count": 6,
+      "authored_test_case_count": 4,
+      "review_note": "Reviewed six methods against deterministic allocation, total-slot conservation, capped share limits, bounded/non-boolean parameters, empty evidence behavior, FGT-approved policy simulation, and explicit no-award/no-transfer/no-financial-value semantics. Four new cases cover allocation invariants, policy approval gate, boolean numeric bounds, and empty projection no-award result. All remain NOT_RUN."
+    },
+    {
+      "path": "tests/test_aqil_experiment_registry.py",
+      "blob_sha": "07294279ec0dbf10b7ce0ef1b935cf5268442c7a",
+      "size_bytes": 4086,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/aqil_experiment_registry.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_aqil_paper_portfolio.py",
+      "blob_sha": "05c21b4bb8c72ca8505dfcb089e87bbcc1d23f8a",
+      "size_bytes": 5775,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/aqil_paper_portfolio.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_aqil_research_pipeline.py",
+      "blob_sha": "3932a47ba1e0f4f88e37330010ef4a7feb93584d",
+      "size_bytes": 4039,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/aqil_research_pipeline.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_aqil_risk_governance.py",
+      "blob_sha": "dca63c2ed12f7c1b12520356a801179b6d99edd6",
+      "size_bytes": 6559,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/aqil_risk_governance.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_artifact_vault.py",
+      "blob_sha": "ae4b687bd48f4550abf45b262c5f86c45b78b388",
+      "size_bytes": 30245,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/artifact_vault.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [
+        "W04-R01",
+        "W04-R02",
+        "W04-R03",
+        "W06-R03",
+        "W06-R04"
+      ],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_asset_development.py",
+      "blob_sha": "2607eb2a45c58f27cbcbaa59bbed3086e1b6ec02",
+      "size_bytes": 3572,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/asset_development.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_asset_lifecycle.py",
+      "blob_sha": "fe15b1c059cf5e5209c3658c8de1d53d4967d9f3",
+      "size_bytes": 6022,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/asset_lifecycle.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_asset_registry.py",
+      "blob_sha": "7d31b98c34b0e2e115a8b7c354f3ace10d0e1e79",
+      "size_bytes": 13665,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/asset_registry.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_asset_review.py",
+      "blob_sha": "9f581a1d4f52a2d3d6d4d769a9c4cece9f9e27b0",
+      "size_bytes": 8847,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/asset_review.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_backup_wi.py",
+      "blob_sha": "eb0f3a246694da25941e662f8eef062bc8e2647b",
+      "size_bytes": 5756,
+      "language": "python",
+      "candidate_source_files": [
+        "scripts/backup_wi.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_bootstrap.py",
+      "blob_sha": "c0a927cea66d9303fc8cdfaef8061dcbfdbe5c23",
+      "size_bytes": 4867,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/bootstrap.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_business_intelligence_contracts.py",
+      "blob_sha": "f491fff4d1e377977323416bef55f96903289da3",
+      "size_bytes": 2922,
+      "language": "python",
+      "candidate_source_files": [],
+      "source_mapping_status": "NO_SOURCE_RELATION_ESTABLISHED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_business_studio.py",
+      "blob_sha": "87acc107f7e838dc5bc17a3d1a4f31f91b112b2d",
+      "size_bytes": 9967,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/business_studio.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_career.py",
+      "blob_sha": "251fd6352b02f6c6ec4655099abdbaa92fa60dba",
+      "size_bytes": 2354,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/career.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_cash_flow_forecast.py",
+      "blob_sha": "df721d64b6a5642f560f66710fa1b0475795f26b",
+      "size_bytes": 5325,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/cash_flow_forecast.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_channel_governance.py",
+      "blob_sha": "a78e9e75ce549ffd8dc7b4108849fced95f2000e",
+      "size_bytes": 5007,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/channel_governance.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_clearance.py",
+      "blob_sha": "5f488a5d325b2359c64d4e637c4f7df986fa581b",
+      "size_bytes": 3839,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/clearance.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_commercial_catalog.py",
+      "blob_sha": "294e1b629501c78a8d415edab0cc99a4f20f21d4",
+      "size_bytes": 8264,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/commercial_catalog.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_commercial_evidence.py",
+      "blob_sha": "dd006efca990ce881557eda9aac1239ce7a0f328",
+      "size_bytes": 11543,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/commercial_evidence.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_commercial_orders.py",
+      "blob_sha": "8df70a65386000a3dc0ac25ab2cf4652f098b932",
+      "size_bytes": 13091,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/commercial_orders.py",
+        "src/wi/runtime_host.py"
+      ],
+      "source_mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "explicitly_referenced_by_requirement_ids": [
+        "W01-R02",
+        "W01-R03",
+        "W01-R04"
+      ],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AXIOM124",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 2,
+      "mapped_test_method_count": 16,
+      "review_note": "Reviewed the 16-method order test module against quote/order immutability, Owner DB binding, payment event idempotency, provider verifier fail-closed behavior, settlement evidence semantics and the receive_payment_event normalization boundary. Verifier-returned payloads are now validated with bounded canonical fields and persisted only through a five-field allowlist; raw body is not stored, only its SHA-256 digest. Additional tests prove PII/credential/metadata fields are excluded and non-canonical IDs/provider names are rejected. RuntimeHost injects no verifier and MissionControl exposes no payment webhook in the inspected source; no live payment endpoint is enabled. All methods remain NOT_RUN."
+    },
+    {
+      "path": "tests/test_commercial_reconciliation.py",
+      "blob_sha": "227cc81b5f087373484070000ab91a841c7b98b5",
+      "size_bytes": 20210,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/commercial_reconciliation.py"
+      ],
+      "source_mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "explicitly_referenced_by_requirement_ids": [
+        "W04-R01",
+        "W04-R02",
+        "W04-R03",
+        "W05-R03",
+        "W06-R03",
+        "W06-R04"
+      ],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX116",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "mapped_test_method_count": 17,
+      "review_note": "Reviewed against CommercialSettlementReconciliation source methods, transaction boundaries, owner/reviewer checks and read-revocation race cases. All methods remain NOT_RUN."
+    },
+    {
+      "path": "tests/test_commercial_service.py",
+      "blob_sha": "dec13ed16d685fc6ecac77c261d8d615da83ab33",
+      "size_bytes": 14843,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/commercial_service.py",
+        "src/wi/commercial_evidence.py",
+        "src/wi/experiment_governance.py"
+      ],
+      "source_mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "explicitly_referenced_by_requirement_ids": [
+        "W04-R01",
+        "W04-R02",
+        "W04-R03",
+        "W05-R03",
+        "W06-R03",
+        "W06-R04"
+      ],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AXIOM124",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "mapped_test_method_count": 16,
+      "authored_test_case_count": 5,
+      "review_note": "Reviewed the authenticated commercial façade's direct RuntimeHost construction, Owner/Agent authorization, evidence writes and experiment-governance delegation. The ledger metrics method already accepts a caller transaction; CommercialEvidenceService.metrics now preflights exactly one Owner/Agent, opens BEGIN IMMEDIATE on the canonical ledger DB, revalidates the same Owner nonce or Agent ID/runtime version in that connection, and calls ledger.metrics(_connection=db). The constructor now requires both OwnerSessionAuthority.database and RuntimeSessionAuthority.database to match CommercialEvidenceLedger.database. Five deferred regression methods cover both authority DB mismatches, Owner/Agent revocation races on metrics reads and active-transaction delegation. All 16 methods remain NOT_RUN."
+    },
+    {
+      "path": "tests/test_commercial_workspace.py",
+      "blob_sha": "8a004d57403978a69241ed5ecc5dfbf5e174de7a",
+      "size_bytes": 12992,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/commercial_workspace.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_competency_audit.py",
+      "blob_sha": "4e09f8e4a28e7da0864a1073de5f29651e956a75",
+      "size_bytes": 1151,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/competency_audit.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_context_registry.py",
+      "blob_sha": "938d2cf3061b2b261c59d26aabcd6a670e3bd274",
+      "size_bytes": 26303,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/context_registry.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_continuity.py",
+      "blob_sha": "e4d046b554254f73bd4042343d1254a21bcb3d75",
+      "size_bytes": 473,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/continuity.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_contribution_integrity.py",
+      "blob_sha": "47559a10231bff082b5490e1092c5e76b67f6ab1",
+      "size_bytes": 3676,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/contribution_integrity.py"
+      ],
+      "source_mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX120",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "mapped_test_method_count": 5,
+      "authored_test_case_count": 3,
+      "review_note": "Reviewed all five methods against self-review, reciprocal-review, duplicate-evidence and reviewer-concentration signal generation; FGT authentication; canonical EventLedger history; same-database Owner binding; active-transaction revalidation and revocation fencing. Three new cases cover database mismatch, transaction-bound Owner verification and revocation between preflight/read. All five remain NOT_RUN."
+    },
+    {
+      "path": "tests/test_coordination.py",
+      "blob_sha": "ab11d4c99611bcc6bbc1773f57987e0ad48ee052",
+      "size_bytes": 5707,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/coordination.py"
+      ],
+      "source_mapping_status": "PARTIAL_STATIC_SYMBOL_MAPPING_NOT_COVERAGE_PROOF",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "TARGETED_PARTIAL_STATIC_REVIEW",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_crypto_cfd_signals.py",
+      "blob_sha": "db8b7b41613e7526b8c4e246d13a9f086059b17a",
+      "size_bytes": 8279,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/crypto_cfd_signals.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_customer_success.py",
+      "blob_sha": "4156da77cf900c4370524657c5689c1eb6435d97",
+      "size_bytes": 6378,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/customer_success.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_decision_envelope.py",
+      "blob_sha": "13eda4a750afe1c12c00f663357a8e317008a4be",
+      "size_bytes": 14704,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/decision_envelope.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_department_controls.py",
+      "blob_sha": "995c24f1ea7d403acedec1651ab4836c572c4c74",
+      "size_bytes": 2181,
+      "language": "python",
+      "candidate_source_files": [],
+      "source_mapping_status": "NO_SOURCE_RELATION_ESTABLISHED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_digital_twin.py",
+      "blob_sha": "64fabd51bca37e8c2a9542773944b892f0396b04",
+      "size_bytes": 2719,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/digital_twin.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_eventledger_actor_inventory.py",
+      "blob_sha": "c7959094a7fc67867141e8d1dbb14dadcfb8ab33",
+      "size_bytes": 4171,
+      "language": "python",
+      "candidate_source_files": [
+        "scripts/wi_eventledger_actor_inventory.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [
+        "W01-R02",
+        "W01-R04"
+      ],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX112",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 3
+    },
+    {
+      "path": "tests/test_evolution_evaluator.py",
+      "blob_sha": "837579ffdcee71ffe6d26254b755a877460fc44c",
+      "size_bytes": 11118,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/evolution_evaluator.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_executive_alerts.py",
+      "blob_sha": "6c62fa605bd2d85a75d3e2fc673a7083b2588174",
+      "size_bytes": 5753,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/executive_alerts.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_executive_authority.py",
+      "blob_sha": "5f80b295d83e65a8c16977a596925735056ac553",
+      "size_bytes": 5733,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/executive_authority.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_executive_briefing.py",
+      "blob_sha": "cbb2ca2ed7beee639537eb637d34e3bbad7beebc",
+      "size_bytes": 4460,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/executive_briefing.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_executive_telemetry_projection.py",
+      "blob_sha": "eb211601798a3d495c90229dc44d937d08e8d4c1",
+      "size_bytes": 6368,
+      "language": "python",
+      "candidate_source_files": [],
+      "source_mapping_status": "NO_SOURCE_RELATION_ESTABLISHED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_executive_telemetry.py",
+      "blob_sha": "89e3facec27af519b1457f57ead02893f86cd7de",
+      "size_bytes": 4103,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/executive_telemetry.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_executive_workspace_ui.py",
+      "blob_sha": "8a561399242c71c3650613fe29e66435bd71539e",
+      "size_bytes": 1656,
+      "language": "python",
+      "candidate_source_files": [],
+      "source_mapping_status": "NO_SOURCE_RELATION_ESTABLISHED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_experiment_governance.py",
+      "blob_sha": "f23d4eb048523a2ced5d85162fa9b9b1c400201c",
+      "size_bytes": 14625,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/experiment_governance.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [
+        "W04-R01",
+        "W04-R02",
+        "W04-R03",
+        "W05-R03",
+        "W06-R03",
+        "W06-R04"
+      ],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_external_notifications.py",
+      "blob_sha": "8a118ffd1f4912be84d29cdb1c6344d61edbd983",
+      "size_bytes": 4322,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/external_notifications.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_external_provider_registry.py",
+      "blob_sha": "e1a89a1ffbf53c76010667b9c81fd45de9d1ed95",
+      "size_bytes": 6276,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/external_provider_registry.py"
+      ],
+      "source_mapping_status": "DIRECT_SOURCE_TO_TEST_LINK",
+      "explicitly_referenced_by_requirement_ids": [
+        "W01-R02",
+        "W01-R03",
+        "W01-R04"
+      ],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX114",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 5
+    },
+    {
+      "path": "tests/test_feed_ingestion.py",
+      "blob_sha": "5777e4431b652deba881cf683e6484f6e2439bb4",
+      "size_bytes": 1803,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/feed_ingestion.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_final_verification_gate.py",
+      "blob_sha": "60d149d77f335bb936ac23f94b67159e182b3bcc",
+      "size_bytes": 4120,
+      "language": "python",
+      "candidate_source_files": [
+        "scripts/check_final_verification_gate.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_financial_operations_workspace.py",
+      "blob_sha": "c0a385522165815c4bd67ebe99f8a5ee0cd7a8ce",
+      "size_bytes": 5064,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/financial_operations_workspace.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_financial_recovery.py",
+      "blob_sha": "5e72fa31082ac1615727787d0c7edf73e8c1114b",
+      "size_bytes": 6290,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/financial_recovery.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_forecast_validation.py",
+      "blob_sha": "2c222e0036bd6d31c7062105be1adbdd60a6e823",
+      "size_bytes": 3720,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/forecast_validation.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_founder_portfolio_reconciliation.py",
+      "blob_sha": "594e79202070bd34f1176a1b88ccab9eeca738f6",
+      "size_bytes": 7429,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/founder_portfolio_reconciliation.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_founder_portfolio_risk.py",
+      "blob_sha": "bc5d90477bc3e4eb0eb203a97143591bc41376c5",
+      "size_bytes": 3409,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/founder_portfolio_risk.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_founder_portfolio_snapshots.py",
+      "blob_sha": "3929c2630ee6897301c93c71ba4e10e3f21f82ce",
+      "size_bytes": 8425,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/founder_portfolio_snapshots.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_founder_wealth_boundary.py",
+      "blob_sha": "ca72015a8a2ed4fc21f0c9bc5a61b4e4b6d639ca",
+      "size_bytes": 2624,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/founder_wealth_boundary.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_founder_wealth_policy.py",
+      "blob_sha": "b6e1832676867148ee3ee97773737ef78526b0e0",
+      "size_bytes": 4244,
+      "language": "python",
+      "candidate_source_files": [],
+      "source_mapping_status": "NO_SOURCE_RELATION_ESTABLISHED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_gdi_consumer_inventory.py",
+      "blob_sha": "9e3aa70aba499018fa5dc04d04c99ca3f1535923",
+      "size_bytes": 10724,
+      "language": "python",
+      "candidate_source_files": [
+        "scripts/wi_gdi_consumer_inventory.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_governance.py",
+      "blob_sha": "34991befc79250b37ed96c609a2c22322fcdc065",
+      "size_bytes": 7275,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/governance.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_headquarters_runtime_projection.py",
+      "blob_sha": "c4ea89423649f5aaf540fd7f1e420d0f43925dc5",
+      "size_bytes": 1463,
+      "language": "python",
+      "candidate_source_files": [],
+      "source_mapping_status": "NO_SOURCE_RELATION_ESTABLISHED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_institutional_division_model.py",
+      "blob_sha": "c12c096a0b9005474e85ff1b8029b19f43fabf22",
+      "size_bytes": 4986,
+      "language": "python",
+      "candidate_source_files": [],
+      "source_mapping_status": "NO_SOURCE_RELATION_ESTABLISHED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_institutional_governance.py",
+      "blob_sha": "c1c8cb037144cbc38f0e4037dab322f7fae07f93",
+      "size_bytes": 43124,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/institutional_governance.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_institutional_market_data.py",
+      "blob_sha": "2a5fe48ae0479011ee602ba7262b16b39d53167d",
+      "size_bytes": 5836,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/institutional_market_data.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_institutional.py",
+      "blob_sha": "cf99fe13ca00b8c7450d871752d0541b4207cd30",
+      "size_bytes": 33463,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/institutional.py"
+      ],
+      "source_mapping_status": "DIRECT_SOURCE_TO_AUTHORED_TEST_LINK",
+      "explicitly_referenced_by_requirement_ids": [
+        "W01-R03",
+        "W01-R04"
+      ],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX113",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 36
+    },
+    {
+      "path": "tests/test_jarvis_mission_contracts.py",
+      "blob_sha": "bdc34bfdcca4b2ee7c0a02b4cd3076889ee456db",
+      "size_bytes": 14183,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/jarvis_mission_contracts.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_knowledge.py",
+      "blob_sha": "5cb9beb8251311f9a247336a72f05216df8f2d20",
+      "size_bytes": 37722,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/knowledge.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_learning_memory.py",
+      "blob_sha": "7a4d549f1a98c36ef3fed07ba1f27000326c8893",
+      "size_bytes": 5103,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/learning_memory.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_ledger.py",
+      "blob_sha": "fcae4d1be14d741c9e1c6693584fcc37c885713a",
+      "size_bytes": 6246,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/ledger.py"
+      ],
+      "source_mapping_status": "PARTIAL_STATIC_SYMBOL_MAPPING_NOT_COVERAGE_PROOF",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "TARGETED_PARTIAL_STATIC_REVIEW",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_mailbox_worker.py",
+      "blob_sha": "ba84b33c1d588bb6230d5a5bea0ad6e48d91e407",
+      "size_bytes": 9099,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/mailbox_worker.py"
+      ],
+      "source_mapping_status": "PARTIAL_STATIC_SYMBOL_MAPPING_NOT_COVERAGE_PROOF",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "TARGETED_PARTIAL_STATIC_REVIEW",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_mailbox.py",
+      "blob_sha": "705d559e07cd68d334a9fbfbb6dff0ce20d205c4",
+      "size_bytes": 54067,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/mailbox.py"
+      ],
+      "source_mapping_status": "PARTIAL_STATIC_SYMBOL_MAPPING_NOT_COVERAGE_PROOF",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "TARGETED_PARTIAL_STATIC_REVIEW",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_marketplace_deliverable_assurance.py",
+      "blob_sha": "3d0c9b9d852f4de2845675353f48f8447bf88806",
+      "size_bytes": 4427,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/marketplace_deliverable_assurance.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_marketplace_job_contracts.py",
+      "blob_sha": "9b55585709ce07a02c24a44ad3b9d3da01e24ec3",
+      "size_bytes": 4545,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/marketplace_job_contracts.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_master_continuation_acceptance.py",
+      "blob_sha": "04c5df34ea4206e58616c5e093345ebf7a70c1ee",
+      "size_bytes": 6347,
+      "language": "python",
+      "candidate_source_files": [],
+      "source_mapping_status": "NO_SOURCE_RELATION_ESTABLISHED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_merit.py",
+      "blob_sha": "9e73687207205f47fea7aa9717d19094746c9ad9",
+      "size_bytes": 3441,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/merit.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_mission_control_deployment.py",
+      "blob_sha": "a6c75b34d0da0ada48825bf57826b76307575eca",
+      "size_bytes": 9122,
+      "language": "python",
+      "candidate_source_files": [],
+      "source_mapping_status": "NO_SOURCE_RELATION_ESTABLISHED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_mission_control.py",
+      "blob_sha": "b7e4f1859a92c1085112765a0364b7fb114cda7f",
+      "size_bytes": 217347,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/mission_control.py"
+      ],
+      "source_mapping_status": "TARGETED_FINANCE_ROUTE_REGRESSION_REVIEW",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "TARGETED_FINANCE_DOCUMENT_PERIOD_CLOSE_AND_TAX_HTTP_REVIEW_AX117",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "test_method_count": 137,
+      "targeted_test_method_count": 7,
+      "targeted_test_methods": [
+        "test_accounting_document_evidence_requires_agent_review_and_fgt_approval",
+        "test_period_close_requires_agent_review_and_fgt_final_lock",
+        "test_period_close_packages_are_fgt_only_and_not_auto_approved",
+        "test_tax_obligations_inventory_is_fgt_only_and_unassessed",
+        "test_tax_obligation_create_review_and_tracking_approval_http_lifecycle",
+        "test_agent_contribution_projection_rejects_agent_revoked_owner_and_invalid_limits",
+        "test_contribution_integrity_route_rejects_agent_revoked_owner_and_invalid_limits"
+      ],
+      "review_note": "Only seven selected accounting-document, period-close, tax-obligation and contribution-economy HTTP methods have targeted review in this 137-method module. The selected lifecycle, disclosure and Owner-route denial assertions are mapped; the remaining module has not received full semantic review. All methods remain NOT_RUN. The new negative-path cases cover runtime-agent denial, invalid bounds and revoked FGT Owner denial for both contribution projection and integrity endpoints."
+    },
+    {
+      "path": "tests/test_mission_plan_contract_bridge.py",
+      "blob_sha": "d45f165deba5c9c2fe2b2033ab5d9ae1c338580c",
+      "size_bytes": 16229,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/mission_plan_contract_bridge.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_mission_plan_dispatcher.py",
+      "blob_sha": "69b255634854a486e6a2c8a551711af8e1a2c23b",
+      "size_bytes": 27917,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/mission_plan_dispatcher.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_missions.py",
+      "blob_sha": "3a489e4c338f2c27474626ba463df71c93e76de6",
+      "size_bytes": 12143,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/missions.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_model_gateway.py",
+      "blob_sha": "b062464b9c937c5189eeb57a7092867cbc0e5de6",
+      "size_bytes": 11152,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/model_gateway.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_model_orchestration_e2e.py",
+      "blob_sha": "53a78952f6aa76a308245a267361712da2c8c407",
+      "size_bytes": 3984,
+      "language": "python",
+      "candidate_source_files": [],
+      "source_mapping_status": "NO_SOURCE_RELATION_ESTABLISHED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_model_orchestration_policy.py",
+      "blob_sha": "9fcd7ab73102201065c2e0a897d2b6eb413cbbfb",
+      "size_bytes": 643,
+      "language": "python",
+      "candidate_source_files": [],
+      "source_mapping_status": "NO_SOURCE_RELATION_ESTABLISHED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_model_orchestration.py",
+      "blob_sha": "8a3f9bce717aa0add271040da32866cf6c3cba22",
+      "size_bytes": 7672,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/model_orchestration.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_model_probe_projection.py",
+      "blob_sha": "ca7a45aa1eb715a10be28c24c2fea89aa9c82326",
+      "size_bytes": 3252,
+      "language": "python",
+      "candidate_source_files": [],
+      "source_mapping_status": "NO_SOURCE_RELATION_ESTABLISHED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_model_probes.py",
+      "blob_sha": "6d77312c68d6411d51103842d086dc60695737af",
+      "size_bytes": 20331,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/model_probes.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_office_layout.py",
+      "blob_sha": "f0e9395af27e841532a5d7a14b4b7f9fd466ba82",
+      "size_bytes": 2628,
+      "language": "python",
+      "candidate_source_files": [],
+      "source_mapping_status": "NO_SOURCE_RELATION_ESTABLISHED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_office_renderer.js",
+      "blob_sha": "5f88b5dfb8806cd760fb9be2aa83bd1944c43dd4",
+      "size_bytes": 1171,
+      "language": "javascript",
+      "candidate_source_files": [
+        "ui/office-3d.js"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_operations.py",
+      "blob_sha": "ab670d6f2cec32d36b95113a0fc205a598898f4f",
+      "size_bytes": 4496,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/operations.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_opportunity_registry.py",
+      "blob_sha": "6f5c6b3fa2636ceeb277dd0213575b981c465530",
+      "size_bytes": 8906,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/opportunity_registry.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [
+        "W04-R01",
+        "W04-R02",
+        "W04-R03",
+        "W06-R03",
+        "W06-R04"
+      ],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_orchestration.py",
+      "blob_sha": "37f5fa8504079425df8032d70247206c3286215c",
+      "size_bytes": 3115,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/orchestration.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_org_config.py",
+      "blob_sha": "2ab6d8c8df600b475104873b97ab8488eb070adb",
+      "size_bytes": 3500,
+      "language": "python",
+      "candidate_source_files": [],
+      "source_mapping_status": "NO_SOURCE_RELATION_ESTABLISHED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_owner_auth.py",
+      "blob_sha": "fa84ea218ca56f271849cc8a885d5617f9cc3f71",
+      "size_bytes": 5197,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/owner_auth.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_owner_channel.py",
+      "blob_sha": "0c884d613ca24903660d5f8d1897e9fbbc21dc83",
+      "size_bytes": 6720,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/owner_channel.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_owner_coordination_bridge.py",
+      "blob_sha": "0d5291c568d0785a996028ce777f4ba79155559a",
+      "size_bytes": 5558,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/owner_coordination_bridge.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_pdf_ingestion.py",
+      "blob_sha": "414df265ab90ba48291fdb5a9acc20acfb480872",
+      "size_bytes": 4012,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/pdf_ingestion.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_policy.py",
+      "blob_sha": "883ea4d56a0c71080c709bd0e3d8e793d4cb6078",
+      "size_bytes": 11270,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/policy.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_portfolio_risk.py",
+      "blob_sha": "b7b61bd5a5ed832d3a791b6d3a17d82827d876f6",
+      "size_bytes": 891,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/portfolio_risk.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_presence.py",
+      "blob_sha": "c3e3f4c93ca2f4cfcc85c47e268f03108ae2805f",
+      "size_bytes": 2635,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/presence.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_privileged_authority_surface_inventory.py",
+      "blob_sha": "7b41bdb0b3406d5c0cc4c20a95eb9880cce03800",
+      "size_bytes": 3087,
+      "language": "python",
+      "candidate_source_files": [
+        "scripts/wi_privileged_authority_surface_inventory.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_process_manager_status_projection.py",
+      "blob_sha": "80f457e38752b68d261dabce56f0fa635ea90885",
+      "size_bytes": 1980,
+      "language": "python",
+      "candidate_source_files": [],
+      "source_mapping_status": "NO_SOURCE_RELATION_ESTABLISHED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_process_manager.py",
+      "blob_sha": "8a17311783a2be306513692dc43fbb51ea0410f5",
+      "size_bytes": 3843,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/process_manager.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_profiles_leadership.py",
+      "blob_sha": "328a3fdda26d72afba67513484d301c0eb3be2c7",
+      "size_bytes": 7631,
+      "language": "python",
+      "candidate_source_files": [],
+      "source_mapping_status": "NO_SOURCE_RELATION_ESTABLISHED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_profiles.py",
+      "blob_sha": "77c85add4c56e23be40d36d6b858f45a6d70f57e",
+      "size_bytes": 8417,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/profiles.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_prototype_dossier.py",
+      "blob_sha": "15d2bffa99b27ea355caab0ed6c8adf8af66fdd3",
+      "size_bytes": 6697,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/prototype_dossier.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_provider_readiness.py",
+      "blob_sha": "571169b99da4c69345a1a3e9d8bfa3b18d10a048",
+      "size_bytes": 7912,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/provider_readiness.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_providers.py",
+      "blob_sha": "eb90b1fc3b62a7941f3a04a7b08cfabca3ca2700",
+      "size_bytes": 5877,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/providers.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_public_web_research.py",
+      "blob_sha": "7216a3da37a51828021c555266c68eba7192223d",
+      "size_bytes": 3338,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/public_web_research.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_pulse.py",
+      "blob_sha": "a72d13332e565677057b633df7d6c46a6fc2b0e2",
+      "size_bytes": 4901,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/pulse.py"
+      ],
+      "source_mapping_status": "DIRECT_SOURCE_LINK_STATICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [
+        "W01-R03",
+        "W01-R04"
+      ],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX111",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 6
+    },
+    {
+      "path": "tests/test_quant_lab_policy.py",
+      "blob_sha": "ea388ba1976e82549a8c3dfebda5286cc5028efc",
+      "size_bytes": 2909,
+      "language": "python",
+      "candidate_source_files": [],
+      "source_mapping_status": "NO_SOURCE_RELATION_ESTABLISHED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_quant_statistics.py",
+      "blob_sha": "4d1e81b7570f69192a1182cb73033c3c427052eb",
+      "size_bytes": 1923,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/quant_statistics.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_read_only_pilot.py",
+      "blob_sha": "8ce9d50e989e119b6ba3f6079000de0c6d090f59",
+      "size_bytes": 8869,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/read_only_pilot.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_reconciliation.py",
+      "blob_sha": "b1c7435eef673eaef201cb62c7070430ddc6da59",
+      "size_bytes": 15206,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/reconciliation.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_reflections.py",
+      "blob_sha": "ac8e471ccb5d4b8b3734c65161aa7736f2cd1139",
+      "size_bytes": 10161,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/reflections.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_release_readiness.py",
+      "blob_sha": "f3278ec1a6680ee09984525cd307d0d2d4d8f647",
+      "size_bytes": 11324,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/release_readiness.py"
+      ],
+      "source_mapping_status": "DIRECT_SOURCE_TO_TEST_LINK",
+      "explicitly_referenced_by_requirement_ids": [
+        "W01-R02",
+        "W01-R03",
+        "W01-R04"
+      ],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX114",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 12
+    },
+    {
+      "path": "tests/test_research_intelligence.py",
+      "blob_sha": "fb587950e46391fbef56d6b5adda3bc5efa292eb",
+      "size_bytes": 23157,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/research_intelligence.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_resource_budgets.py",
+      "blob_sha": "b9a4b72e7ab72f8699bd27ed7b056d511e1fe05f",
+      "size_bytes": 47198,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/resource_budgets.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_resource_telemetry.py",
+      "blob_sha": "aafda8defccd9f64b1b6d90b654d0228510d73dd",
+      "size_bytes": 1039,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/resource_telemetry.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_revenue_assurance.py",
+      "blob_sha": "2a2c4a9aac1fea41ba1806c78c3ff77f49e3f65f",
+      "size_bytes": 4317,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/revenue_assurance.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_review_authorities.py",
+      "blob_sha": "78a926dcafb31f5080582c8d69072cc26e43e69d",
+      "size_bytes": 8309,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/review_authorities.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_runtime_administration.py",
+      "blob_sha": "59a6edc6be29fa866f5aa555918c0235896c4c2a",
+      "size_bytes": 5613,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/runtime_administration.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_runtime_host_public_projection.py",
+      "blob_sha": "5b828d34158e38da5a1e1e1f85fc52779c2c50a1",
+      "size_bytes": 2562,
+      "language": "python",
+      "candidate_source_files": [],
+      "source_mapping_status": "NO_SOURCE_RELATION_ESTABLISHED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_runtime_host.py",
+      "blob_sha": "2cb2a296c3713d7bddbe15f5d2a87dc17811230d",
+      "size_bytes": 20734,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/runtime_host.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_runtime_key_rotation.py",
+      "blob_sha": "41082c1e291ebf63114c573c93d694406fc718de",
+      "size_bytes": 25192,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/runtime_key_rotation.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_runtime_operations.py",
+      "blob_sha": "947b328caecc231eaf0b21f391dbf46f32b359f2",
+      "size_bytes": 11081,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/runtime_operations.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_runtime_service_runner.py",
+      "blob_sha": "d6bd909ae8951b07bc2c1833e94ac8e3769539f7",
+      "size_bytes": 4169,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/runtime_service_runner.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_runtime_supervisor.py",
+      "blob_sha": "551e19c66b526be0d4daf0eb045f4ff312ffe758",
+      "size_bytes": 29023,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/runtime_supervisor.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_runtime_watchdog.py",
+      "blob_sha": "e88b5a2c0c2ffb02e80e976815fc575e76d1c5c6",
+      "size_bytes": 2475,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/runtime_watchdog.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_runtime.py",
+      "blob_sha": "cc24d4e62a023a139e842f978cb5acfe2de8f0bd",
+      "size_bytes": 96683,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/runtime.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_schedule_registry.py",
+      "blob_sha": "97a2b3473d77111610fe538a4b11b37a64f37d53",
+      "size_bytes": 19625,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/schedule_registry.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_scheduler.py",
+      "blob_sha": "8c7244d259d8e2f0f03eef840a291ddea6788c51",
+      "size_bytes": 73687,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/scheduler.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_service_authorization.py",
+      "blob_sha": "56cae9d2f12a3cdd2b77d14584c158b02347bd9f",
+      "size_bytes": 5195,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/service_authorization.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_signals.py",
+      "blob_sha": "f2ff940bc40657607765e701059578864a14fe68",
+      "size_bytes": 7945,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/signals.py"
+      ],
+      "source_mapping_status": "DIRECT_SOURCE_LINK_STATICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [
+        "W01-R03",
+        "W01-R04"
+      ],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX111",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 7
+    },
+    {
+      "path": "tests/test_skill_candidates.py",
+      "blob_sha": "4785ceaf43f0c371e7a1b2cc3e56655116ff7460",
+      "size_bytes": 8226,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/skill_candidates.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [
+        "W04-R01",
+        "W04-R02",
+        "W04-R03",
+        "W06-R03",
+        "W06-R04"
+      ],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_sqlite_connection_lifecycle.py",
+      "blob_sha": "dd1687f64dd7e13a43e55ab3694dba2ad6aac9b0",
+      "size_bytes": 3369,
+      "language": "python",
+      "candidate_source_files": [],
+      "source_mapping_status": "NO_SOURCE_RELATION_ESTABLISHED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_sqlite_foreign_key_connection_policy.py",
+      "blob_sha": "aaac5d4031a1230058e96224a71580621202ae3e",
+      "size_bytes": 9798,
+      "language": "python",
+      "candidate_source_files": [],
+      "source_mapping_status": "NO_SOURCE_RELATION_ESTABLISHED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_sqlite_foreign_key_integrity_audit.py",
+      "blob_sha": "aaafbe32a0dee6b00c57206abb86cc7866544467",
+      "size_bytes": 3384,
+      "language": "python",
+      "candidate_source_files": [],
+      "source_mapping_status": "NO_SOURCE_RELATION_ESTABLISHED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_sqlite_migration_matrix.py",
+      "blob_sha": "6a55c4a2bba53ebe8c4cbb2f0bde6eb8f11b9f6a",
+      "size_bytes": 8288,
+      "language": "python",
+      "candidate_source_files": [],
+      "source_mapping_status": "NO_SOURCE_RELATION_ESTABLISHED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_sqlite_transaction_ledger_coverage.py",
+      "blob_sha": "b3d811414578c88d289d9ddd77749c4c8ba4a68e",
+      "size_bytes": 9768,
+      "language": "python",
+      "candidate_source_files": [],
+      "source_mapping_status": "DIRECT_SOURCE_TO_STATIC_AUDIT_REGRESSION_TEST",
+      "explicitly_referenced_by_requirement_ids": [
+        "W01-R04"
+      ],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX112",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 9
+    },
+    {
+      "path": "tests/test_subscription_operations.py",
+      "blob_sha": "7854801e7fa6e63c55bd77a497310b119daa35e4",
+      "size_bytes": 10468,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/subscription_operations.py"
+      ],
+      "source_mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX117",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "mapped_test_method_count": 14,
+      "authored_test_case_count": 2,
+      "review_note": "Reviewed fourteen tests against signed-event verifier fail-closed behavior, event idempotency/state transitions, Owner revocation and database binding, cancellation-not-sent semantics, canonical event-field allowlisting and PII/credential non-persistence. All remain NOT_RUN."
+    },
+    {
+      "path": "tests/test_succession.py",
+      "blob_sha": "212d2d1e7389a7714b7abd32eeae4f1b18a7ac6c",
+      "size_bytes": 5357,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/succession.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_supervisor_run_projection.py",
+      "blob_sha": "0e46a30665b2e10c11ae66dd114153ef74cc81f6",
+      "size_bytes": 5450,
+      "language": "python",
+      "candidate_source_files": [],
+      "source_mapping_status": "NO_SOURCE_RELATION_ESTABLISHED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_tax_obligations.py",
+      "blob_sha": "f64b11444e0b70223c6062e9696f410c215c3759",
+      "size_bytes": 6132,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/tax_obligations.py"
+      ],
+      "source_mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX116",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "mapped_test_method_count": 8,
+      "review_note": "Reviewed against TaxObligationRegistry source methods, approval lifecycle, idempotency, canonical database binding and explicit filing/payment-disabled semantics. All domain tests remain NOT_RUN."
+    },
+    {
+      "path": "tests/test_token_authority_database_binding.py",
+      "blob_sha": "10576a21039df3cd66b0759d1aaf46a5977aecbf",
+      "size_bytes": 9537,
+      "language": "python",
+      "candidate_source_files": [],
+      "source_mapping_status": "NO_SOURCE_RELATION_ESTABLISHED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_token_contract_specs.py",
+      "blob_sha": "aafd8af53afe181559d24ecb6bb4482a87c08e70",
+      "size_bytes": 4689,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/token_contract_specs.py"
+      ],
+      "source_mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX122",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "mapped_test_method_count": 7,
+      "authored_test_case_count": 1,
+      "review_note": "Reviewed 7 methods at source/method level for the FGT-only service boundary, canonical DB binding, transaction-bound Owner/Agent authorization, evidence integrity and no-launch/no-live-entitlement constraints. One deferred regression rejects owner_id != FGT at this service constructor. All remain NOT_RUN."
+    },
+    {
+      "path": "tests/test_token_disclosures.py",
+      "blob_sha": "3438b5f892fc7f244510951da09906ed1f48d887",
+      "size_bytes": 7122,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/token_disclosures.py"
+      ],
+      "source_mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX121",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "mapped_test_method_count": 9,
+      "authored_test_case_count": 1,
+      "review_note": "Reviewed 9 methods against canonical same-database Owner/Runtime authorities, token readiness/disclosure/paper-market state constraints, revocation within active service transactions, and the explicit non-launch/non-publication/non-live execution semantics. One new method rejects non-FGT Owner identity at the service constructor. All remain NOT_RUN."
+    },
+    {
+      "path": "tests/test_token_launch_agent.py",
+      "blob_sha": "90bb4bf6f8ea5039bcbc7d1481ccd0bedb4e386b",
+      "size_bytes": 6182,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/token_launch_agent.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_token_paper_market.py",
+      "blob_sha": "39abdff44a7630fe434ed4607e1c44eccf475cae",
+      "size_bytes": 8587,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/token_paper_market.py"
+      ],
+      "source_mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX121",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "mapped_test_method_count": 12,
+      "authored_test_case_count": 1,
+      "review_note": "Reviewed 12 methods against canonical same-database Owner/Runtime authorities, token readiness/disclosure/paper-market state constraints, revocation within active service transactions, and the explicit non-launch/non-publication/non-live execution semantics. One new method rejects non-FGT Owner identity at the service constructor. All remain NOT_RUN."
+    },
+    {
+      "path": "tests/test_token_participation.py",
+      "blob_sha": "4a9ee66a2968c7578dbe3662243893a0342c4495",
+      "size_bytes": 4477,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/token_participation.py"
+      ],
+      "source_mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX122",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "mapped_test_method_count": 7,
+      "authored_test_case_count": 1,
+      "review_note": "Reviewed 7 methods at source/method level for the FGT-only service boundary, canonical DB binding, transaction-bound Owner/Agent authorization, evidence integrity and no-launch/no-live-entitlement constraints. One deferred regression rejects owner_id != FGT at this service constructor. All remain NOT_RUN."
+    },
+    {
+      "path": "tests/test_token_readiness_overview.py",
+      "blob_sha": "6092660df335d6cb868285a6c903c9cc072290a4",
+      "size_bytes": 2240,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/token_readiness_overview.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_token_readiness_reviews.py",
+      "blob_sha": "08e3543d613b6a3e89e116b7014e98690abc44be",
+      "size_bytes": 5311,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/token_readiness_reviews.py"
+      ],
+      "source_mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX122",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "mapped_test_method_count": 9,
+      "authored_test_case_count": 1,
+      "review_note": "Reviewed 9 methods at source/method level for the FGT-only service boundary, canonical DB binding, transaction-bound Owner/Agent authorization, evidence integrity and no-launch/no-live-entitlement constraints. One deferred regression rejects owner_id != FGT at this service constructor. All remain NOT_RUN."
+    },
+    {
+      "path": "tests/test_token_readiness.py",
+      "blob_sha": "2280d8898428050729b28665d2e86ac8e97d91ad",
+      "size_bytes": 8078,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/token_readiness.py"
+      ],
+      "source_mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX121",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "mapped_test_method_count": 13,
+      "authored_test_case_count": 1,
+      "review_note": "Reviewed 13 methods against canonical same-database Owner/Runtime authorities, token readiness/disclosure/paper-market state constraints, revocation within active service transactions, and the explicit non-launch/non-publication/non-live execution semantics. One new method rejects non-FGT Owner identity at the service constructor. All remain NOT_RUN."
+    },
+    {
+      "path": "tests/test_tokenomics_scenarios.py",
+      "blob_sha": "62c86da87bf6006887cc878c270dcad0e05f94b6",
+      "size_bytes": 5447,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/tokenomics_scenarios.py"
+      ],
+      "source_mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX122",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "mapped_test_method_count": 8,
+      "authored_test_case_count": 1,
+      "review_note": "Reviewed 8 methods at source/method level for the FGT-only service boundary, canonical DB binding, transaction-bound Owner/Agent authorization, evidence integrity and no-launch/no-live-entitlement constraints. One deferred regression rejects owner_id != FGT at this service constructor. All remain NOT_RUN."
+    },
+    {
+      "path": "tests/test_training.py",
+      "blob_sha": "3a9f6bff589958a4a5ff19d44821c2ecaa1b826c",
+      "size_bytes": 11083,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/training.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_treasury_compartments.py",
+      "blob_sha": "2b7156b3b1ae7123d28d7d0e5e308336b99c8c60",
+      "size_bytes": 9758,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/treasury_compartments.py"
+      ],
+      "source_mapping_status": "DIRECT_SOURCE_TO_TEST_LINK",
+      "explicitly_referenced_by_requirement_ids": [
+        "W01-R02",
+        "W01-R03",
+        "W01-R04"
+      ],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AXIOM125",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 9,
+      "mapped_test_method_count": 9,
+      "authored_test_case_count_this_session": 1,
+      "review_note": "Reviewed all nine methods against FGT-only identity, canonical Owner/Runtime databases, same-transaction Owner/reviewer checks, independent accounting review, zero-risk limits for trading/DeFi/rewards, monotonic versions, immutability and RuntimeHost/CashFlowForecast/MissionControl consumers. One new method covers list_compartments using a plain caller-owned sqlite3 transaction with default tuple rows; the existing supersession lifecycle assertion now also requires an append-only TREASURY_COMPARTMENT_SUPERSEDED event tied to the replacement ID. All methods remain NOT_RUN."
+    },
+    {
+      "path": "tests/test_venture_asset_intake.py",
+      "blob_sha": "ce11e6141ed0bd9e3f9e01f69f8e7f067cbf166f",
+      "size_bytes": 6991,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/venture_asset_intake.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_venture_studio_mission_templates.py",
+      "blob_sha": "ad97fc994835938615ce2a02d7f3493558c750cf",
+      "size_bytes": 2409,
+      "language": "python",
+      "candidate_source_files": [],
+      "source_mapping_status": "NO_SOURCE_RELATION_ESTABLISHED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_venture_studio.py",
+      "blob_sha": "70e8bf15bd76f27e185f9832ce3b68d50387aba6",
+      "size_bytes": 9654,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/venture_studio.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_venture.py",
+      "blob_sha": "f1b59e6ec1bfdf0a5d1c29f6a7faad249cee03a2",
+      "size_bytes": 10572,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/venture.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_verify_wi.py",
+      "blob_sha": "d6488911f877a4bcb4bc5715eb1e1e3670461d1a",
+      "size_bytes": 7145,
+      "language": "python",
+      "candidate_source_files": [
+        "scripts/verify_wi.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_w10_founder_wealth_http.py",
+      "blob_sha": "be3683b6194d60ce1944635de6dd8ead4cb35c78",
+      "size_bytes": 9113,
+      "language": "python",
+      "candidate_source_files": [],
+      "source_mapping_status": "NO_SOURCE_RELATION_ESTABLISHED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_w10_mission_control_contracts.py",
+      "blob_sha": "579c17342def0857849b7e6947fef3842afd946c",
+      "size_bytes": 1448,
+      "language": "python",
+      "candidate_source_files": [],
+      "source_mapping_status": "NO_SOURCE_RELATION_ESTABLISHED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_web_ingestion.py",
+      "blob_sha": "93f1aa21fd066e8597c07d533ac0df7b8523b9a5",
+      "size_bytes": 2946,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/web_ingestion.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_web_research_fetcher.py",
+      "blob_sha": "aed21ad5b92dc70a81f8552b6e05a98de9973491",
+      "size_bytes": 1260,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/web_research_fetcher.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_whetzy_gateway.py",
+      "blob_sha": "37189cc5f9f18b897b34778afe1cdd24e3704696",
+      "size_bytes": 16919,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/whetzy_gateway.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_whetzy_github_app_provider.py",
+      "blob_sha": "0fcd747ad13ac3df12131b503b9416d849834446",
+      "size_bytes": 10194,
+      "language": "python",
+      "candidate_source_files": [],
+      "source_mapping_status": "NO_SOURCE_RELATION_ESTABLISHED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_whetzy_github_reader.py",
+      "blob_sha": "5eb10cf3c05981e65f8ee7597791553f2fbc198d",
+      "size_bytes": 12114,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/whetzy_github_reader.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_whetzy_integration_config.py",
+      "blob_sha": "5bead8a91c043e169ce27b3a7a9736cf266fe831",
+      "size_bytes": 6499,
+      "language": "python",
+      "candidate_source_files": [],
+      "source_mapping_status": "NO_SOURCE_RELATION_ESTABLISHED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_whetzy_integration_status.py",
+      "blob_sha": "cb34e68ba18dfe534158f2cb55751e970576cf1e",
+      "size_bytes": 3490,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/whetzy_integration_status.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_whetzy_stewardship.py",
+      "blob_sha": "66f5e8efa2d69a5e8f34470250f46aafb236b002",
+      "size_bytes": 5313,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/whetzy_stewardship.py"
+      ],
+      "source_mapping_status": "DIRECT_SOURCE_LINK_STATICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [
+        "W01-R03",
+        "W01-R04"
+      ],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX111",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 7
+    },
+    {
+      "path": "tests/test_wi_2_0_transformation_acceptance.py",
+      "blob_sha": "eab6c954282aaa502e91ff6de758fe3fd68b597a",
+      "size_bytes": 5577,
+      "language": "python",
+      "candidate_source_files": [],
+      "source_mapping_status": "NO_SOURCE_RELATION_ESTABLISHED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_wi_closure_manifest.py",
+      "blob_sha": "d167321f3ec1349db5bba1f172559e824b99fbe5",
+      "size_bytes": 3154,
+      "language": "python",
+      "candidate_source_files": [
+        "scripts/wi_closure_manifest.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_wi_engineering_audit.py",
+      "blob_sha": "c3684119518f4751f1ca8e683ba59124e79c7ea1",
+      "size_bytes": 8266,
+      "language": "python",
+      "candidate_source_files": [
+        "scripts/wi_engineering_audit.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_wi_institutional_roster_audit.py",
+      "blob_sha": "396b087e56c4104a7bc94d65e20c3e8cdde81f37",
+      "size_bytes": 3660,
+      "language": "python",
+      "candidate_source_files": [
+        "scripts/wi_institutional_roster_audit.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_wi_release_contract_audit.py",
+      "blob_sha": "d4406a00f9f5e88ab648f0b83c2db4ace835813c",
+      "size_bytes": 4736,
+      "language": "python",
+      "candidate_source_files": [
+        "scripts/wi_release_contract_audit.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_wi_requirement_traceability.py",
+      "blob_sha": "bed6104b48e0df651344eaa6382e848fcf3fa9f6",
+      "size_bytes": 6799,
+      "language": "python",
+      "candidate_source_files": [
+        "scripts/wi_requirement_traceability.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_wi_scheduler_call_graph.py",
+      "blob_sha": "52bf00a2b0e698b45b2f4c290953031bdac83ea2",
+      "size_bytes": 3690,
+      "language": "python",
+      "candidate_source_files": [
+        "scripts/wi_scheduler_call_graph.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_windows_dpapi.py",
+      "blob_sha": "66da1a5cf63dcdfa040f00f636973a8280a2ef0e",
+      "size_bytes": 7047,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/windows_dpapi.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_worker_supervisor.py",
+      "blob_sha": "a829a3d02b09ea06a21c74334367b5911af775b9",
+      "size_bytes": 17014,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/worker_supervisor.py"
+      ],
+      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "NOT_REVIEWED",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN"
+    },
+    {
+      "path": "tests/test_communication_contract.py",
+      "blob_sha": "97fb47f2e02d785ec4d4fa829befc3f0db263fa1",
+      "size_bytes": 4621,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/communication_contract.py"
+      ],
+      "source_mapping_status": "DIRECT_SOURCE_LINK_STATICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "AUTHOR_AUTHORED_FROM_SOURCE_CONTRACT",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 13
+    },
+    {
+      "path": "tests/test_ledger_communication_events.py",
+      "blob_sha": "e33d3a82950610edbdb27690c824f4624d5c4fb5",
+      "size_bytes": 5658,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/ledger.py",
+        "src/wi/communication_contract.py"
+      ],
+      "source_mapping_status": "DIRECT_SOURCE_LINK_STATICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "AUTHOR_AUTHORED_FROM_SOURCE_CONTRACT",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 8
+    },
+    {
+      "path": "tests/test_mailbox_eventledger_integration.py",
+      "blob_sha": "5da31218c9478af76a0003afab5f4c34561299e8",
+      "size_bytes": 16305,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/mailbox.py",
+        "src/wi/ledger.py"
+      ],
+      "source_mapping_status": "DIRECT_SOURCE_LINK_STATICALLY_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [
+        "W01-R03",
+        "W01-R04"
+      ],
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX110",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 10
+    },
+    {
+      "path": "tests/test_runtime_host_mailbox_ledger_wiring.py",
+      "blob_sha": null,
+      "size_bytes": 1860,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/runtime_host.py",
+        "src/wi/mailbox.py",
+        "src/wi/mailbox_worker.py"
+      ],
+      "source_mapping_status": "DIRECT_AST_SOURCE_CONTRACT_TEST_AUTHORED",
+      "explicitly_referenced_by_requirement_ids": [
+        "W01-R02",
+        "W01-R03"
+      ],
+      "test_intent_review": "AUTHORED_FROM_COMPOSITION_ROOT_INSPECTION",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 2
+    }
+  ],
+  "limitations": [
+    "The runtime-host composition root was statically inspected and found to pass its EventLedger to AgentMailbox. This is not a dynamic proof and does not reconcile every possible external/secondary consumer."
+  ]
+}

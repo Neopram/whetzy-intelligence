@@ -8,6 +8,7 @@ import hashlib, json, re, sqlite3, uuid
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
+from contextlib import closing
 
 
 class TaxObligationError(ValueError): pass
@@ -37,10 +38,16 @@ class TaxObligationRegistry:
     def __init__(self,database: str|Path,*,owner_sessions:Any,runtime_sessions:Any,policy_registry:Any,owner_id="FGT"):
         if owner_sessions is None or runtime_sessions is None or policy_registry is None or owner_id!="FGT":
             raise ValueError("FGT Owner, runtime and accounting policy authorities required")
-        self.database=str(database);self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions
+        self.database=str(Path(database).resolve())
+        for label,authority in (("OwnerSessionAuthority",owner_sessions),("RuntimeSessionAuthority",runtime_sessions),
+                                ("AccountingPolicyRegistry",policy_registry)):
+            authority_database=getattr(authority,"database",None)
+            if authority_database is None or Path(authority_database).resolve()!=Path(self.database):
+                raise ValueError(f"TaxObligationRegistry and {label} must share one canonical SQLite database")
+        self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions
         self.policies=policy_registry;self.owner_id=owner_id
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.executescript("""BEGIN IMMEDIATE;
             CREATE TABLE IF NOT EXISTS tax_obligations(
               obligation_id TEXT PRIMARY KEY,policy_id TEXT NOT NULL,entity_key TEXT NOT NULL CHECK(entity_key='WI_OPERATING'),
@@ -71,19 +78,27 @@ class TaxObligationRegistry:
             CREATE TRIGGER IF NOT EXISTS tax_obligation_events_no_delete
               BEFORE DELETE ON tax_obligation_events BEGIN SELECT RAISE(ABORT,'tax events immutable'); END;
             """)
-    def _owner(self,token):
-        ident=self.owner_sessions.verify(token)
-        if getattr(ident,"owner_id",None)!=self.owner_id: raise PermissionError("FGT Owner authorization required")
+    def _owner(self,token,*,_connection:sqlite3.Connection):
+        if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
+            raise PermissionError("Tax-obligation Owner authorization requires the consuming transaction")
+        ident=self.owner_sessions.verify(token,_connection=_connection)
+        if getattr(ident,"owner_id",None)!=self.owner_id:
+            raise PermissionError("FGT Owner authorization required")
+    def _reviewer(self,token,*,_connection:sqlite3.Connection):
+        if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
+            raise PermissionError("Tax-obligation reviewer authorization requires the consuming transaction")
+        try: _,principal=self.runtime_sessions.verify(token,_connection=_connection)
+        except Exception as exc: raise PermissionError("Verified qualified adviser/reviewer session required") from exc
+        reviewer=getattr(principal,"agent_id",None)
+        departments=set(getattr(principal,"departments",()) or ())
+        if not isinstance(reviewer,str) or not reviewer or not departments.intersection(self.REVIEW_DEPARTMENTS):
+            raise PermissionError("Qualified accounting/legal/audit reviewer required")
+        return reviewer
     def create_draft(self,*,owner_session,policy_id,obligation_type,jurisdiction_code,period_ref,due_date,
                      currency,source_stated_amount_minor,counterparty_ref_hash,source_evidence_ref,
                      source_document_sha256,adviser_review_ref,idempotency_key):
-        self._owner(owner_session)
-        policy=self.policies.get_policy(owner_session=owner_session,policy_id=policy_id)
-        if policy["entity_key"]!="WI_OPERATING" or policy["status"]!="APPROVED_FOR_INTERNAL_BOOKKEEPING_ONLY":
-            raise TaxObligationError("Approved WI_OPERATING accounting policy required")
         if obligation_type not in self.TYPES: raise TaxObligationError("Unsupported obligation type")
         jurisdiction=_ref(jurisdiction_code,"Jurisdiction",8).upper()
-        if jurisdiction!=policy["jurisdiction_code"]: raise TaxObligationError("Obligation jurisdiction must match the approved WI policy")
         period=_ref(period_ref,"Obligation period",32);due=_iso(due_date,"Due date")
         curr=_ref(currency,"Currency",3).upper()
         if not re.fullmatch(r"[A-Z]{3}",curr): raise TaxObligationError("Currency must be three letters")
@@ -96,13 +111,21 @@ class TaxObligationRegistry:
         adviser=_ref(adviser_review_ref,"Qualified adviser review reference")
         key=_ref(idempotency_key,"Idempotency key",160);now=_now()
         oid="tax-ob-"+uuid.uuid4().hex
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            existing=db.execute("SELECT obligation_id,policy_id,obligation_type,jurisdiction_code,period_ref,due_date,currency,source_stated_amount_minor,counterparty_ref_hash,source_evidence_ref,source_document_sha256,adviser_review_ref FROM tax_obligations WHERE idempotency_key=?",(key,)).fetchone()
+            self._owner(owner_session,_connection=db)
+            policy=db.execute("""SELECT entity_key,jurisdiction_code,status
+                FROM accounting_entity_policies WHERE policy_id=?""",(policy_id,)).fetchone()
+            if not policy or policy[0]!="WI_OPERATING" or policy[2]!="APPROVED_FOR_INTERNAL_BOOKKEEPING_ONLY":
+                raise TaxObligationError("Approved WI_OPERATING accounting policy required")
+            if jurisdiction!=policy[1]:
+                raise TaxObligationError("Obligation jurisdiction must match the approved WI policy")
+            existing=db.execute("SELECT obligation_id,status,tax_treatment,policy_id,obligation_type,jurisdiction_code,period_ref,due_date,currency,source_stated_amount_minor,counterparty_ref_hash,source_evidence_ref,source_document_sha256,adviser_review_ref FROM tax_obligations WHERE idempotency_key=?",(key,)).fetchone()
             expected=(policy_id,obligation_type,jurisdiction,period,due,curr,amount,counterparty_ref_hash,source,digest,adviser)
             if existing:
-                if tuple(existing[1:])!=expected: raise TaxObligationError("Idempotency key belongs to a different obligation payload")
-                return {"obligation_id":existing[0],"status":"DRAFT_UNASSESSED","tax_treatment":"UNASSESSED","idempotent":True}
+                if tuple(existing[3:])!=expected: raise TaxObligationError("Idempotency key belongs to a different obligation payload")
+                return {"obligation_id":existing[0],"status":existing[1],"tax_treatment":existing[2],
+                    "idempotent":True,"filing":"DISABLED","payment":"DISABLED"}
             db.execute("INSERT INTO tax_obligations VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,'DRAFT_UNASSESSED','UNASSESSED',?,?,?)",
                 (oid,policy_id,"WI_OPERATING",obligation_type,jurisdiction,period,due,curr,amount,counterparty_ref_hash,source,digest,adviser,now,now,key))
             db.execute("INSERT INTO tax_obligation_events VALUES(?,?,?,?,?,?,?)",
@@ -110,18 +133,14 @@ class TaxObligationRegistry:
                  json.dumps({"status":"DRAFT_UNASSESSED","tax_treatment":"UNASSESSED","filing":"DISABLED","payment":"DISABLED"},sort_keys=True),now))
         return {"obligation_id":oid,"status":"DRAFT_UNASSESSED","tax_treatment":"UNASSESSED","filing":"DISABLED","payment":"DISABLED"}
     def review(self,*,agent_token,obligation_id,decision,rationale,evidence_ref,conflict_of_interest,conflict_declaration_ref):
-        try: _,principal=self.runtime_sessions.verify(agent_token)
-        except Exception as exc: raise PermissionError("Verified qualified adviser/reviewer session required") from exc
-        reviewer=getattr(principal,"agent_id",None);departments=set(getattr(principal,"departments",()) or ())
-        if not isinstance(reviewer,str) or not reviewer or not departments.intersection(self.REVIEW_DEPARTMENTS):
-            raise PermissionError("Qualified accounting/legal/audit reviewer required")
         if decision not in {"ACKNOWLEDGE_SOURCE","REJECT_SOURCE"} or not isinstance(conflict_of_interest,bool):
             raise TaxObligationError("Invalid obligation review decision")
         if conflict_of_interest and decision=="ACKNOWLEDGE_SOURCE": raise TaxObligationError("Conflicted reviewer cannot acknowledge source")
         rationale=_ref(rationale,"Review rationale",1000);evidence=_ref(evidence_ref,"Review evidence")
         conflict_ref=_ref(conflict_declaration_ref,"Conflict declaration");now=_now()
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            reviewer=self._reviewer(agent_token,_connection=db)
             row=db.execute("SELECT status FROM tax_obligations WHERE obligation_id=?",(obligation_id,)).fetchone()
             if not row or row[0]!="DRAFT_UNASSESSED": raise TaxObligationError("Only draft obligations may be reviewed")
             db.execute("INSERT INTO tax_obligation_reviews VALUES(?,?,?,?,?,?,?,?,?)",
@@ -133,9 +152,10 @@ class TaxObligationRegistry:
                  json.dumps({"decision":decision,"status":status,"tax_treatment":"UNASSESSED"},sort_keys=True),now))
         return {"obligation_id":obligation_id,"status":status,"tax_treatment":"UNASSESSED"}
     def approve_tracking(self,*,owner_session,obligation_id,approval_evidence_ref):
-        self._owner(owner_session);evidence=_ref(approval_evidence_ref,"FGT approval evidence");now=_now()
-        with sqlite3.connect(self.database) as db:
+        evidence=_ref(approval_evidence_ref,"FGT approval evidence");now=_now()
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            self._owner(owner_session,_connection=db)
             row=db.execute("SELECT status FROM tax_obligations WHERE obligation_id=?",(obligation_id,)).fetchone()
             if not row or row[0]!="REVIEWED_NOT_FGT_APPROVED": raise TaxObligationError("Independent source review required")
             db.execute("UPDATE tax_obligations SET status='APPROVED_FOR_TRACKING_ONLY',updated_at=? WHERE obligation_id=?",(now,obligation_id))
@@ -145,10 +165,11 @@ class TaxObligationRegistry:
         return {"obligation_id":obligation_id,"status":"APPROVED_FOR_TRACKING_ONLY",
             "tax_treatment":"UNASSESSED","filing":"DISABLED","payment":"DISABLED"}
     def list_obligations(self,*,owner_session,limit=100):
-        self._owner(owner_session)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200: raise TaxObligationError("limit must be 1..200")
         today=datetime.now(timezone.utc).date().isoformat()
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute("BEGIN")
+            self._owner(owner_session,_connection=db)
             db.row_factory=sqlite3.Row
             rows=db.execute("SELECT obligation_id,policy_id,obligation_type,jurisdiction_code,period_ref,due_date,currency,source_stated_amount_minor,source_evidence_ref,source_document_sha256,adviser_review_ref,status,tax_treatment,created_at,updated_at FROM tax_obligations ORDER BY due_date LIMIT ?",(limit,)).fetchall()
         return [dict(x)|{"counterparty_identity":"PSEUDONYMOUS_REFERENCE_NOT_EXPOSED",

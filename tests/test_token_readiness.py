@@ -33,6 +33,10 @@ class TokenReadinessRegistryTests(unittest.TestCase):
         payload.update(overrides)
         return self.service.create_proposal(owner_session=self.token,**payload)
 
+    def test_constructor_rejects_non_fgt_owner_identity(self):
+        with self.assertRaises(ValueError):
+            TokenReadinessRegistry(self.database, owner_sessions=self.sessions, owner_id="owner")
+
     def test_fgt_can_create_design_only_charter_and_read_inventory(self):
         created=self.proposal()
         self.assertEqual("RESEARCH_ONLY",created["status"])
@@ -128,6 +132,18 @@ class TokenReadinessRegistryTests(unittest.TestCase):
             with self.assertRaises(sqlite3.IntegrityError):
                 db.execute("DELETE FROM token_readiness_events WHERE proposal_id=?",
                     (created["proposal_id"],))
+
+    def test_owner_revocation_is_checked_inside_all_read_and_write_paths(self):
+        created=self.proposal()
+        self.sessions.revoke(self.token)
+        with self.assertRaises(PermissionError):
+            self.service.list_proposals(owner_session=self.token)
+        with self.assertRaises(PermissionError):
+            self.service.record_decision(owner_session=self.token,
+                proposal_id=created["proposal_id"],decision="DEFER",
+                rationale="Revoked Owner",evidence_ref="f"*64)
+        with self.assertRaises(PermissionError):
+            self.proposal(name="Revoked proposal")
 
     def test_invalid_limit_is_rejected(self):
         with self.assertRaises(TokenReadinessError):

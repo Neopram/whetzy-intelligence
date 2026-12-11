@@ -6,11 +6,17 @@ build-backend = "setuptools.build_meta"
 name = "whetzy-intelligence"
 version = "0.1.0"
 description = "Local-first governed intelligence operating system"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 license = { text = "Proprietary" }
 dependencies = []
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+]
 
 [project.optional-dependencies]
+validation = ["jsonschema>=4.22,<5"]
 documents = ["docling>=2.0"]
 github-app = ["cryptography>=42.0"]
 

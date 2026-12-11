@@ -4,19 +4,28 @@ from types import SimpleNamespace
 from wi.customer_success import CustomerSuccessService,CustomerSuccessError
 
 class Owner:
- def verify(self,t):
-  if t!="ok": raise PermissionError()
+ def __init__(self,database):
+  self.database=str(Path(database).resolve());self.revoked=False
+ def verify(self,t,*,_connection=None):
+  if _connection is None or not _connection.in_transaction:
+   raise AssertionError("Owner authorization must share the support transaction")
+  if t!="ok" or self.revoked: raise PermissionError()
   return SimpleNamespace(owner_id="FGT")
 
 class Runtime:
- def verify(self,t):
-  if t!="agent": raise PermissionError()
+ def __init__(self,database):
+  self.database=str(Path(database).resolve());self.revoked=False
+ def verify(self,t,*,_connection=None):
+  if _connection is None or not _connection.in_transaction:
+   raise AssertionError("Agent authorization must share the support transaction")
+  if t!="agent" or self.revoked: raise PermissionError()
   return {},SimpleNamespace(agent_id="AGENT_SUPPORT_1",enabled=True)
 
 class CustomerSuccessTests(unittest.TestCase):
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory();self.db=str(Path(self.tmp.name)/"wi.sqlite")
-  self.s=CustomerSuccessService(self.db,owner_sessions=Owner(),runtime_sessions=Runtime(),owner_id="FGT")
+  self.owner=Owner(self.db);self.runtime=Runtime(self.db)
+  self.s=CustomerSuccessService(self.db,owner_sessions=self.owner,runtime_sessions=self.runtime,owner_id="FGT")
   self.ref=hashlib.sha256(b"customer-ref").hexdigest()
  def tearDown(self): self.tmp.cleanup()
  def open(self,**kwargs):
@@ -35,6 +44,27 @@ class CustomerSuccessTests(unittest.TestCase):
  def test_invalid_agent_session_rejected(self):
   with self.assertRaises(PermissionError):
    self.open(agent_token="forged")
+ def test_revoked_agent_session_cannot_open_case(self):
+  self.runtime.revoked=True
+  with self.assertRaises(PermissionError): self.open()
+  with sqlite3.connect(self.db) as db:
+   self.assertEqual(0,db.execute("SELECT COUNT(*) FROM support_cases").fetchone()[0])
+ def test_revoked_owner_session_cannot_update_case(self):
+  x=self.open()
+  self.owner.revoked=True
+  with self.assertRaises(PermissionError):
+   self.s.update_case(owner_session="ok",case_id=x["case_id"],status="RESOLVED",
+    evidence_ref="e",decision_note="should not persist")
+  with sqlite3.connect(self.db) as db:
+   status=db.execute("SELECT status FROM support_cases WHERE case_id=?",(x["case_id"],)).fetchone()[0]
+  self.assertEqual("OPEN",status)
+ def test_authorities_must_share_support_database(self):
+  class WrongOwner:
+   def __init__(self,database): self.database=str(Path(database).resolve())
+   def verify(self,t,*,_connection=None): return SimpleNamespace(owner_id="FGT")
+  with self.assertRaises(ValueError):
+   CustomerSuccessService(self.db,owner_sessions=WrongOwner(Path(self.db).with_name("other.sqlite")),
+    runtime_sessions=self.runtime,owner_id="FGT")
  def test_missing_purpose_rejected(self):
   with self.assertRaises(CustomerSuccessError):
    self.open(purpose_ref="")

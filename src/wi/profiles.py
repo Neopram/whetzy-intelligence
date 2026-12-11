@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 from .ledger import EventLedger,utc_now
+from contextlib import closing
 
 PROFILE_DIMENSIONS=(
  "epistemic_humility","calibration","curiosity","persistence","risk_sensitivity",
@@ -44,7 +45,7 @@ class ProfileStore:
         self.database=str(database);self.ledger=ledger
         self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("""CREATE TABLE IF NOT EXISTS agent_profiles(
                 agent_id TEXT NOT NULL,profile_version INTEGER NOT NULL,
                 display_name TEXT NOT NULL,department TEXT NOT NULL,role TEXT NOT NULL,
@@ -68,10 +69,10 @@ class ProfileStore:
             db.execute("""CREATE TRIGGER IF NOT EXISTS agent_profile_metadata_no_delete BEFORE DELETE ON agent_profile_metadata
                 BEGIN SELECT RAISE(ABORT,'agent profile metadata versions are immutable'); END""")
 
-    def _owner(self,token:str):
+    def _owner(self,token:str,*,_connection:sqlite3.Connection|None=None):
         if self.owner_sessions is None or not callable(getattr(self.owner_sessions,"verify",None)):
             raise PermissionError("Trusted OwnerSessionAuthority is required")
-        identity=self.owner_sessions.verify(token)
+        identity=self.owner_sessions.verify(token,_connection=_connection)
         if identity.owner_id!="FGT":raise PermissionError("Only constitutional Owner FGT may administer profiles")
         return identity
 
@@ -92,7 +93,7 @@ class ProfileStore:
         observed={key:{"value":None,"status":"UNKNOWN","sample_size":0,
             "confidence":None,"source_event_ids":[]} for key in PROFILE_DIMENSIONS}
         at=utc_now()
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             if db.execute("SELECT 1 FROM agent_profiles WHERE agent_id=?",(agent_id,)).fetchone():
                 raise ValueError(f"Agent already exists: {agent_id}")
@@ -115,7 +116,7 @@ class ProfileStore:
         return self.get(agent_id)
 
     def get(self,agent_id:str)->AgentProfile:
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.row_factory=sqlite3.Row
             row=db.execute("SELECT * FROM agent_profiles WHERE agent_id=? ORDER BY profile_version DESC LIMIT 1",
                 (agent_id,)).fetchone()
@@ -131,7 +132,7 @@ class ProfileStore:
     def profile_version_history(self,agent_id:str,*,owner_token:str)->list[dict[str,Any]]:
         """Return immutable descriptive profile lineage to an authenticated FGT Owner."""
         self._owner(owner_token)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             rows=db.execute("""SELECT agent_id,profile_version,display_name,department,role,
                 runtime_version,created_at,parent_profile_version,change_kind,approval_ref
                 FROM agent_profiles WHERE agent_id=? ORDER BY profile_version""",(agent_id,)).fetchall()
@@ -156,8 +157,12 @@ class ProfileStore:
         current=self.get(agent_id)
         if current.metadata==metadata:return current
         next_version=current.metadata_version+1;at=utc_now()
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            transaction_owner=self._owner(owner_token,_connection=db)
+            if transaction_owner.nonce!=owner.nonce:
+                raise PermissionError("Owner session changed or was revoked before profile metadata commit")
+            owner=transaction_owner
             latest=db.execute("SELECT MAX(metadata_version) FROM agent_profile_metadata WHERE agent_id=?",
                 (agent_id,)).fetchone()[0] or 0
             if latest!=current.metadata_version:raise ValueError("Profile metadata changed concurrently; reload before retrying")
@@ -181,8 +186,12 @@ class ProfileStore:
         if current.runtime_version!=expected_runtime_version:
             raise ValueError("Expected runtime version does not match the current profile")
         next_version=current.profile_version+1;at=utc_now()
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            transaction_owner=self._owner(owner_token,_connection=db)
+            if transaction_owner.nonce!=owner.nonce:
+                raise PermissionError("Owner session changed or was revoked before runtime-version assignment commit")
+            owner=transaction_owner
             latest=db.execute("SELECT MAX(profile_version) FROM agent_profiles WHERE agent_id=?",
                 (agent_id,)).fetchone()[0]
             if latest!=current.profile_version:raise ValueError("Profile changed concurrently; reload before retrying")
@@ -222,8 +231,14 @@ class ProfileStore:
         current=self.get(agent_id);observed=dict(current.observed_dimensions)
         dimension_value=dict(observed[dimension])
         next_version=current.profile_version+1;at=utc_now()
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            transaction_token_data,transaction_evaluator=self.runtime_sessions.verify(
+                evaluator_token,_connection=db)
+            if (transaction_token_data.get("nonce")!=token_data.get("nonce")
+                    or transaction_evaluator.agent_id!=evaluator_id
+                    or transaction_evaluator.runtime_version!=runtime_version):
+                raise PermissionError("Evaluator session changed or was revoked before profile observation commit")
             latest=db.execute("SELECT MAX(profile_version) FROM agent_profiles WHERE agent_id=?",
                 (agent_id,)).fetchone()[0]
             if latest!=current.profile_version:raise ValueError("Profile changed concurrently; reload before retrying")

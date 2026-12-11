@@ -53,14 +53,15 @@ class ResourceBudgetTests(unittest.TestCase):
         self.db = Path(self.tmp.name) / "wi.sqlite3"
         self.ledger = EventLedger(self.db)
         self.budgets = ResourceBudgetLedger(self.db, self.ledger, owner_id="FGT")
-        self.scopes = {"provider":"local-model", "task":"task-1",
-                       "agent":"agent-1", "department":"research"}
+        self.scopes = {"provider":"local-model", "task_id":"task-1",
+                       "agent_id":"agent-1", "department":"research"}
 
     def tearDown(self):
         self.tmp.cleanup()
 
     def configure(self, limit=100, period="2026-11-24"):
         for dimension, scope_id in self.scopes.items():
+            dimension = {"task_id": "task", "agent_id": "agent"}.get(dimension, dimension)
             self.budgets.set_limit(owner_id="FGT", dimension=dimension,
                 scope_id=scope_id, period=period, max_units=limit)
 
@@ -551,7 +552,7 @@ class ResourceBudgetTests(unittest.TestCase):
         self.assertEqual(self.budgets.summary(owner_id="FGT",period="2026-11-24")
             ["primary_scopes"][0]["outstanding_units"],40)
 
-    def test_owner_can_list_and_reconcile_interrupted_primary_reservation_at_estimate(self):
+    def test_owner_can_reconcile_estimate_but_keeps_it_visible_until_measured_usage(self):
         self.configure()
         self.reserve(request_id="interrupted-primary",units=37)
         with self.assertRaises(PermissionError):
@@ -565,7 +566,12 @@ class ResourceBudgetTests(unittest.TestCase):
         self.assertEqual(result["status"],"SETTLED")
         self.assertTrue(result["accounted_units_are_estimated"])
         self.assertEqual(result["accounted_units"],37)
-        self.assertEqual(self.budgets.list_outstanding(owner_id="FGT")["count"],0)
+        # A reservation settled only at its estimate is accounted, but remains visible
+        # as unresolved until measured usage or confirmed non-use is evidenced.
+        outstanding=self.budgets.list_outstanding(owner_id="FGT")
+        self.assertEqual(outstanding["count"],1)
+        self.assertEqual(outstanding["reservations"][0]["status"],"SETTLED")
+        self.assertTrue(outstanding["reservations"][0]["actual_is_estimate"])
         with sqlite3.connect(self.db) as db:
             row=db.execute("SELECT status,actual_units,actual_is_estimate FROM resource_budget_reservations WHERE request_id=?",
                 ("interrupted-primary",)).fetchone()
@@ -767,6 +773,69 @@ class ResourceBudgetTests(unittest.TestCase):
         auth.revoke(revoked)
         with self.assertRaises(OwnerAuthenticationError):
             self.budgets.summary_authenticated(owner_sessions=auth,owner_session=revoked)
+
+    def test_owner_budget_read_projections_revalidate_session_inside_read_transactions(self):
+        from wi.owner_auth import OwnerAuthenticationError,OwnerSessionAuthority
+        auth=OwnerSessionAuthority(b"resource-budget-owner-auth-secret-32-bytes",
+            self.db,owner_id="FGT",ttl_seconds=300)
+        token=auth.issue()
+        self.configure(limit=100)
+        self.reserve(request_id="read-projection-reservation",units=40)
+        self.budgets.set_alert_policy_authenticated(owner_sessions=auth,owner_session=token,
+            dimension="provider",scope_id="local-model",period="2026-11-24",
+            warning_percent=30,critical_percent=80)
+        original=auth.verify
+        observed=[]
+        def verify_in_transaction(value,*,_connection=None):
+            observed.append(_connection is not None and _connection.in_transaction)
+            return original(value,_connection=_connection)
+        auth.verify=verify_in_transaction
+        outstanding=self.budgets.list_outstanding_authenticated(
+            owner_sessions=auth,owner_session=token,period="2026-11-24")
+        alerts=self.budgets.evaluate_alerts_authenticated(
+            owner_sessions=auth,owner_session=token,period="2026-11-24")
+        self.assertEqual(outstanding["count"],1)
+        self.assertEqual(alerts["alerts"][0]["level"],"WARNING")
+        self.assertEqual(observed,[True,True])
+        revoked=auth.issue()
+        auth.revoke(revoked)
+        with self.assertRaises(OwnerAuthenticationError):
+            self.budgets.list_outstanding_authenticated(owner_sessions=auth,
+                owner_session=revoked,period="2026-11-24")
+        with self.assertRaises(OwnerAuthenticationError):
+            self.budgets.evaluate_alerts_authenticated(owner_sessions=auth,
+                owner_session=revoked,period="2026-11-24")
+
+
+    def test_owner_mutation_and_read_authorities_cannot_cross_database_boundaries(self):
+        from wi.owner_auth import OwnerSessionAuthority
+        other_db=Path(self.tmp.name)/"other-owner.sqlite3"
+        other=OwnerSessionAuthority(b"resource-budget-owner-auth-secret-32-bytes",
+            other_db,owner_id="FGT",ttl_seconds=300)
+        token=other.issue()
+        calls=[
+            lambda:self.budgets.set_limit_authenticated(owner_sessions=other,owner_session=token,
+                dimension="tool",scope_id="foreign",period="2026-11-25",max_units=10),
+            lambda:self.budgets.set_alert_policy_authenticated(owner_sessions=other,owner_session=token,
+                dimension="tool",scope_id="foreign",period="2026-11-25",
+                warning_percent=70,critical_percent=90),
+            lambda:self.budgets.record_provider_usage_evidence_authenticated(
+                owner_sessions=other,owner_session=token,evidence_id="foreign-evidence",
+                provider="local-model",model_id="model-v1",evidence_ref="provider-export:foreign",
+                evidence_sha256="f"*64,estimated_input_tokens=1,estimated_output_tokens=1,
+                reported_input_tokens=1,reported_output_tokens=1,observed_at="2026-11-25T10:00:00Z"),
+            lambda:self.budgets.summary_authenticated(owner_sessions=other,owner_session=token),
+            lambda:self.budgets.list_outstanding_authenticated(owner_sessions=other,owner_session=token),
+            lambda:self.budgets.evaluate_alerts_authenticated(owner_sessions=other,owner_session=token,
+                period="2026-11-25"),
+            lambda:self.budgets.reconcile_reservation_authenticated(owner_sessions=other,
+                owner_session=token,reservation_type="PRIMARY",request_id="foreign",
+                disposition="RELEASE_CONFIRMED_UNUSED",evidence_ref="incident:foreign"),
+        ]
+        for invoke in calls:
+            with self.subTest(call=invoke),self.assertRaisesRegex(ValueError,"share one database"):
+                invoke()
+
 
 if __name__ == "__main__":
     unittest.main()

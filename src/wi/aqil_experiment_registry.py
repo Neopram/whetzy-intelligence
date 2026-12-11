@@ -1,10 +1,12 @@
 """W10.6 immutable preregistered AQIL experiment manifests."""
 from __future__ import annotations
+from contextlib import closing
 import hashlib,json,re,sqlite3,uuid
 from datetime import datetime,timezone
 from decimal import Decimal,InvalidOperation
 from typing import Any
 from pathlib import Path
+from .aqil_authorization import canonical_authority_database, connect_aqil_authorized
 class AQILExperimentError(ValueError):pass
 _SHA=re.compile(r"[0-9a-f]{64}")
 _GIT=re.compile(r"[0-9a-f]{40,64}")
@@ -41,8 +43,11 @@ class AQILExperimentRegistry:
   database=str(Path(database).resolve())
   if database!=str(Path(market_data_catalog.database).resolve()):raise ValueError("Experiments must use the dedicated AQIL database")
   self.database=database;self.owner_sessions=owner_sessions
-  if hasattr(owner_sessions,"database") and Path(owner_sessions.database).resolve()!=Path(self.database).resolve():
-   raise ValueError("AQIL experiment registry and OwnerSessionAuthority must share one database")
+  if owner_sessions is not market_data_catalog.owner_sessions:
+   raise ValueError("AQIL experiment registry and market catalog must share one Owner authority")
+  self.operational_database=canonical_authority_database(owner_sessions,fallback=self.database)
+  if self.operational_database!=getattr(market_data_catalog,"operational_database",self.database):
+   raise ValueError("AQIL experiment registry and market catalog must share one WI_OPERATING authority database")
   with self._connect() as db:
    db.executescript("""BEGIN IMMEDIATE;
    CREATE TABLE IF NOT EXISTS aqil_experiment_manifests(
@@ -66,7 +71,11 @@ class AQILExperimentRegistry:
    CREATE TRIGGER IF NOT EXISTS aqil_experiment_events_no_delete BEFORE DELETE ON aqil_experiment_events
     BEGIN SELECT RAISE(ABORT,'AQIL experiment events are immutable'); END;
    """)
+ def _authorized_connection(self,*,write):
+  return connect_aqil_authorized(self.database,owner_sessions=self.owner_sessions,write=write)
  def _owner(self,t,*,_connection=None):
+  if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
+   raise PermissionError("AQIL Owner authorization requires the active caller transaction")
   identity=self.owner_sessions.verify(t,_connection=_connection)
   if getattr(identity,"owner_id",None)!=self.OWNER_ID:raise PermissionError("Constitutional FGT Owner authorization required")
  def preregister(self,*,owner_session,experiment_key,version,hypothesis,universe,benchmark,horizon,signal,
@@ -96,8 +105,7 @@ class AQILExperimentRegistry:
   if len(set(hashes))!=len(hashes):raise AQILExperimentError("source_hashes must be unique")
   if not isinstance(code_commit,str) or not _GIT.fullmatch(code_commit):raise AQILExperimentError("code_commit must be a full Git SHA")
   holdout=_digest(holdout_commitment_sha256,"holdout_commitment_sha256")
-  with self._connect() as db:
-   db.execute("BEGIN IMMEDIATE")
+  with closing(self._authorized_connection(write=True)) as db, db:
    self._owner(owner_session,_connection=db)
    for dataset_id in dataset_ids:
     if db.execute("SELECT 1 FROM aqil_dataset_manifests WHERE dataset_id=?",(dataset_id,)).fetchone() is None:
@@ -123,8 +131,7 @@ class AQILExperimentRegistry:
    "data_rights":"NOT_INDEPENDENTLY_VERIFIED","research_execution":"DISABLED"}
  def snapshot(self,*,owner_session,limit=100):
   if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:raise AQILExperimentError("limit must be between 1 and 200")
-  with self._connect() as db:
-   db.execute("BEGIN")
+  with closing(self._authorized_connection(write=False)) as db, db:
    self._owner(owner_session,_connection=db)
    db.row_factory=sqlite3.Row
    rows=[dict(x) for x in db.execute("SELECT experiment_id,experiment_key,version,manifest_sha256,status,holdout_access,data_rights,created_at FROM aqil_experiment_manifests ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()]

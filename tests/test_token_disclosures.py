@@ -51,6 +51,10 @@ class TokenDisclosureRegistryTests(unittest.TestCase):
         result.update(overrides)
         return result
 
+    def test_constructor_rejects_non_fgt_owner_identity(self):
+        with self.assertRaises(ValueError):
+            TokenDisclosureRegistry(self.database, owner_sessions=self.owners, owner_id="owner")
+
     def test_draft_is_evidence_bound_and_never_publishable(self):
         result = self.service.create_draft(owner_session=self.owner, **self.payload())
         self.assertEqual("PENDING_HUMAN_REVIEW", result["status"])
@@ -112,6 +116,17 @@ class TokenDisclosureRegistryTests(unittest.TestCase):
             with self.assertRaises(sqlite3.IntegrityError):
                 db.execute("UPDATE token_disclosure_drafts SET title='mutated' WHERE disclosure_id=?",
                            (first["disclosure_id"],))
+
+    def test_owner_revocation_is_checked_inside_disclosure_transactions(self):
+        draft=self.service.create_draft(owner_session=self.owner,**self.payload())
+        self.owners.revoke(self.owner)
+        with self.assertRaises(PermissionError):
+            self.service.create_draft(owner_session=self.owner,**self.payload(title="Revoked"))
+        with self.assertRaises(PermissionError):
+            self.service.review(owner_session=self.owner,disclosure_id=draft["disclosure_id"],
+                decision="REJECT",rationale="Revoked Owner")
+        with self.assertRaises(PermissionError):
+            self.service.list_drafts(owner_session=self.owner)
 
     def test_owner_inventory_is_bounded_and_reflects_review_projection(self):
         draft = self.service.create_draft(owner_session=self.owner, **self.payload())

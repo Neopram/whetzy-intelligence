@@ -26,12 +26,12 @@ class FounderPortfolioRiskAnalytics:
  def __init__(self,*,owner_sessions:Any,reconciliation_registry:FounderPortfolioReconciliationRegistry,owner_id="FGT"):
   if owner_sessions is None or reconciliation_registry is None or owner_id!="FGT":
    raise ValueError("FGT Owner and portfolio reconciliation services are required")
+  if owner_sessions is not reconciliation_registry.owner_sessions:
+   raise ValueError("Risk analytics must share the reconciliation registry's canonical Owner authority")
   self.owner_sessions=owner_sessions;self.reconciliations=reconciliation_registry;self.owner_id=owner_id
- def _owner(self,token):
-  identity=self.owner_sessions.verify(token)
-  if getattr(identity,"owner_id",None)!=self.owner_id:raise PermissionError("Constitutional FGT Owner authorization required")
  def analyze(self,*,owner_session,reconciliation_id,scenarios=None):
-  self._owner(owner_session)
+  # The reconciliation read owns the transaction-bound Owner check. A separate
+  # preflight verification would reintroduce a revocation race and adds no authority.
   report=self.reconciliations.read_reconciliation(owner_session=owner_session,reconciliation_id=reconciliation_id)
   if report.get("status")!="OWNER_PREPARED_NOT_INDEPENDENTLY_RECONCILED":
    raise FounderPortfolioRiskError("Only owner-prepared, source-bound reconciliation reports are supported")

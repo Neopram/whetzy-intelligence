@@ -1,0 +1,81 @@
+{
+  "type": "object",
+  "properties": {
+    "activation_policy": {
+      "type": "object",
+      "properties": {
+        "clearance_policy": {
+          "const": "C0-C4 only; C5 is Owner-reserved and is never assignable to agent principals"
+        },
+        "default_enabled": {
+          "const": false
+        },
+        "minimum_sample_size": {
+          "const": 3
+        },
+        "minimum_skill_score": {
+          "const": 0.8
+        },
+        "notes": {
+          "type": "string"
+        },
+        "require_assigned_runtime_version": {
+          "const": true
+        },
+        "require_independent_skill_assessment": {
+          "const": true
+        },
+        "require_registered_profile": {
+          "const": true
+        },
+        "required_clearance_fields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "uniqueItems": true
+        },
+        "risk_policy": {
+          "type": "string"
+        },
+        "self_assessment_allowed": {
+          "const": false
+        }
+      },
+      "required": [
+        "clearance_policy",
+        "default_enabled",
+        "minimum_sample_size",
+        "minimum_skill_score",
+        "notes",
+        "require_assigned_runtime_version",
+        "require_independent_skill_assessment",
+        "require_registered_profile",
+        "required_clearance_fields",
+        "risk_policy",
+        "self_assessment_allowed"
+      ],
+      "additionalProperties": false
+    },
+    "principals": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 0
+    },
+    "schema_version": {
+      "const": "1.0.0"
+    }
+  },
+  "required": [
+    "activation_policy",
+    "principals",
+    "schema_version"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:whetzy:wi:config:runtime_principals:1.0.0",
+  "title": "WI runtime principals configuration"
+}

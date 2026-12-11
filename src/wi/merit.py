@@ -53,7 +53,8 @@ class MeritEngine:
 
     def assess(self, *, agent_id: str, evaluator_id: str, actor_version: str,
                department: str, evidence_refs: list[str], sample_size: int,
-               dimensions: dict[str, float], integrity_flags: list[str] | None = None) -> dict[str, Any]:
+               dimensions: dict[str, float], integrity_flags: list[str] | None = None,
+               _connection=None) -> dict[str, Any]:
         """Assess one contribution; invalidating integrity flags void the award."""
         if not all(isinstance(value, str) and value.strip() for value in
                    (agent_id, evaluator_id, actor_version, department)):
@@ -82,14 +83,18 @@ class MeritEngine:
             key=lambda item: item[1],
         )[0]
         points = 0 if invalid else int(round(score * 100))
-        event = self.ledger.append(actor_id=evaluator_id, actor_version=actor_version,
-            domain=department, event_type="merit.assessed", aggregate_id=agent_id,
-            correlation_id=agent_id, payload={
+        payload={
                 "score": round(score, 6), "tier": tier, "non_financial_points": points,
                 "dimensions": normalized, "weights": weights, "evidence_refs": evidence_refs,
                 "sample_size": sample_size, "integrity_flags": flags,
                 "rubric_version": rubric["schema_version"], "permissions_changed": False,
-            })
+            }
+        event = (self.ledger.append_in_transaction(_connection,actor_id=evaluator_id,
+            actor_version=actor_version,domain=department,event_type="merit.assessed",
+            aggregate_id=agent_id,correlation_id=agent_id,payload=payload)
+            if _connection is not None else self.ledger.append(actor_id=evaluator_id,
+            actor_version=actor_version,domain=department,event_type="merit.assessed",
+            aggregate_id=agent_id,correlation_id=agent_id,payload=payload))
         return {"agent_id": agent_id, "evaluator_id": evaluator_id, "score": round(score, 6),
                 "tier": tier, "non_financial_points": points, "dimensions": normalized,
                 "evidence_refs": evidence_refs, "sample_size": sample_size,
