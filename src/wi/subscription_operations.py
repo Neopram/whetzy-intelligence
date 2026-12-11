@@ -138,7 +138,7 @@ class SubscriptionOperations:
                   ("se-"+uuid.uuid4().hex,provider,provider_event_ref,row[0],event_type,digest,_json(canonical_event),_now()))
             except sqlite3.IntegrityError:
                 old=db.execute("SELECT payload_sha256 FROM subscription_events WHERE provider=? AND provider_event_ref=?",
-                               (provider,event["provider_event_ref"])).fetchone()
+                               (provider,provider_event_ref)).fetchone()
                 if old and old[0]==digest: return {"subscription_id":row[0],"status":row[1],"duplicate":True}
                 raise SubscriptionError("Provider event replayed with different content")
             transitions={
