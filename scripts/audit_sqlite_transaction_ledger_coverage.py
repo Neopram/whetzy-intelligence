@@ -110,6 +110,8 @@ def scan(root: Path) -> dict[str, Any]:
                             "target": target,
                             "enclosing_function": getattr(enclosing, "name", "<lambda>"),
                             "callback": callback_name,
+                            "callback_start": callback.lineno,
+                            "callback_end": callback.end_lineno,
                         })
 
         for node in ast.walk(tree):
@@ -181,13 +183,18 @@ def scan(root: Path) -> dict[str, Any]:
             call for call in callback_coordinator_candidates.get((item["path"], item["function"]), [])
             if call["target"] in transactional_helpers_by_file[item["path"]]
         ]
+        coordinated_write_lines = {
+            write["line"] for write in writes
+            if any(call["callback_start"] <= write["line"] <= call["callback_end"]
+                   for call in transactional_coordinator_calls)
+        }
         if writes and has_plain_append and not has_transactional_append:
             classification = "REVIEW_SPLIT_TRANSACTION_RISK"
         elif writes and has_transactional_append:
             classification = "TRANSACTIONAL_LEDGER_CANDIDATE"
         elif writes and transactional_helper_calls:
             classification = "DOMAIN_WRITE_WITH_TRANSACTIONAL_HELPER_CANDIDATE"
-        elif writes and transactional_coordinator_calls:
+        elif writes and transactional_coordinator_calls and len(coordinated_write_lines) == len(writes):
             classification = "DOMAIN_WRITE_WITH_TRANSACTIONAL_COORDINATOR_CANDIDATE"
         elif writes:
             classification = "DOMAIN_WRITE_WITHOUT_SAME_FUNCTION_LEDGER_CALL"
