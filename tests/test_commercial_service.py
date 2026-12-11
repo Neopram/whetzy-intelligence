@@ -68,6 +68,22 @@ class CommercialEvidenceServiceTests(unittest.TestCase):
             return result
         return verify
 
+    def test_owner_authority_must_share_commercial_evidence_database(self):
+        other_db=Path(self.temp.name)/"other-owner.sqlite"
+        other_owner=OwnerSessionAuthority(b"x"*32,other_db,owner_id="FGT")
+        with self.assertRaises(ValueError):
+            CommercialEvidenceService(self.ledger,owner_sessions=other_owner,
+                runtime_sessions=self.runtime_sessions,owner_id="FGT")
+
+    def test_runtime_authority_must_share_commercial_evidence_database(self):
+        other_db=Path(self.temp.name)/"other-runtime.sqlite"
+        other_runtime=SessionAuthority(b"y"*32,[
+            AgentPrincipal("researcher","research-v1",("research-ventures",),("source-evaluation",))
+        ],database=other_db)
+        with self.assertRaises(ValueError):
+            CommercialEvidenceService(self.ledger,owner_sessions=self.owner_sessions,
+                runtime_sessions=other_runtime,owner_id="FGT")
+
     def test_owner_revocation_between_preflight_and_experiment_creation_is_fenced(self):
         token=self.owner_sessions.issue()
         with patch.object(self.owner_sessions,"verify",side_effect=self._revoke_owner_after_preflight(token)):
