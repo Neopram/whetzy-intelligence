@@ -3,11 +3,11 @@
   "portfolio_id": "WI_TEST_PORTFOLIO_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "4c4fa862ec4b7eda6af5e48237dffe59fe0a32ac",
+  "source_snapshot_sha": "70eb748ad75912ecf0e80e140531d24b364e434c",
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
-    "tests_authored_in_this_inventory_batch": 24,
+    "tests_authored_in_this_inventory_batch": 27,
     "tests_executed_in_this_session": 0,
     "semantic_review_of_existing_test_files": "TARGETED_PARTIAL_REVIEW_ONLY",
     "same_name_mapping_is_not_proof": true,
@@ -3201,8 +3201,8 @@
     },
     {
       "path": "tests/test_sqlite_transaction_ledger_coverage.py",
-      "blob_sha": "e87f5f1ce6071aa71708656bf4c25aaea56fe447",
-      "size_bytes": 6596,
+      "blob_sha": "b3d811414578c88d289d9ddd77749c4c8ba4a68e",
+      "size_bytes": 9768,
       "language": "python",
       "candidate_source_files": [],
       "source_mapping_status": "DIRECT_SOURCE_TO_STATIC_AUDIT_REGRESSION_TEST",
@@ -3212,7 +3212,7 @@
       "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX112",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
       "current_session_execution": "NOT_RUN",
-      "authored_test_case_count": 6
+      "authored_test_case_count": 9
     },
     {
       "path": "tests/test_subscription_operations.py",
