@@ -3,17 +3,17 @@
   "portfolio_id": "WI_TEST_PORTFOLIO_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "0915360592932ebeb8d89efb35604786e803ab58",
+  "source_snapshot_sha": "076edc97934ca5225142321800ad1e8d7dd2c4cc",
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
-    "tests_authored_in_this_inventory_batch": 32,
+    "tests_authored_in_this_inventory_batch": 34,
     "tests_executed_in_this_session": 0,
     "semantic_review_of_existing_test_files": "TARGETED_PARTIAL_REVIEW_ONLY",
     "same_name_mapping_is_not_proof": true,
     "explicit_file_reference_is_not_semantic_coverage_proof": true,
     "semantic_review_count_full": 0,
-    "targeted_reviewed_test_files": 3
+    "targeted_reviewed_test_files": 6
   },
   "counts": {
     "test_files": 193,
@@ -1166,11 +1166,13 @@
       "candidate_source_files": [
         "src/wi/accounting_document_registry.py"
       ],
-      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "source_mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
       "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "NOT_REVIEWED",
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX117",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
-      "current_session_execution": "NOT_RUN"
+      "current_session_execution": "NOT_RUN",
+      "mapped_test_method_count": 8,
+      "review_note": "Reviewed the eight document-register tests against canonical database identity, transaction-bound Owner/reviewer checks, append-only document/review/payment evidence, idempotency, and explicit UNASSESSED/NOT_BANK_VERIFIED/no-journal semantics. All remain NOT_RUN."
     },
     {
       "path": "tests/test_accounting_period_close.py",
@@ -1180,11 +1182,13 @@
       "candidate_source_files": [
         "src/wi/accounting_period_close.py"
       ],
-      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "source_mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
       "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "NOT_REVIEWED",
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX117",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
-      "current_session_execution": "NOT_RUN"
+      "current_session_execution": "NOT_RUN",
+      "mapped_test_method_count": 6,
+      "review_note": "Reviewed six tests against immutable snapshot fingerprints, Owner/reviewer revocation in transactions, critical-exception blocking, snapshot revalidation rollback, and final FGT period-lock approval. All remain NOT_RUN."
     },
     {
       "path": "tests/test_accounting_policy_registry.py",
@@ -2343,18 +2347,21 @@
       "candidate_source_files": [
         "src/wi/mission_control.py"
       ],
-      "source_mapping_status": "TARGETED_ROUTE_REGRESSION_REVIEW",
+      "source_mapping_status": "TARGETED_FINANCE_ROUTE_REGRESSION_REVIEW",
       "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "TARGETED_TAX_OBLIGATION_HTTP_ROUTE_REVIEW_AX116",
+      "test_intent_review": "TARGETED_FINANCE_DOCUMENT_PERIOD_CLOSE_AND_TAX_HTTP_REVIEW_AX117",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
       "current_session_execution": "NOT_RUN",
       "test_method_count": 135,
-      "targeted_test_method_count": 2,
+      "targeted_test_method_count": 5,
       "targeted_test_methods": [
+        "test_accounting_document_evidence_requires_agent_review_and_fgt_approval",
+        "test_period_close_requires_agent_review_and_fgt_final_lock",
+        "test_period_close_packages_are_fgt_only_and_not_auto_approved",
         "test_tax_obligations_inventory_is_fgt_only_and_unassessed",
         "test_tax_obligation_create_review_and_tracking_approval_http_lifecycle"
       ],
-      "review_note": "Only the tax-obligation HTTP surface was reviewed in this large test module. Existing GET/list and new POST create/review/approve lifecycle, authorization denials and idempotent retry state preservation are mapped; the remaining module has not received full semantic review. All methods remain NOT_RUN."
+      "review_note": "Only the accounting-document, period-close and tax-obligation HTTP surfaces were reviewed in this 135-method module. The selected lifecycle, disclosure and Owner-route denial assertions are mapped; the remaining module has not received full semantic review. All methods remain NOT_RUN."
     },
     {
       "path": "tests/test_mission_plan_contract_bridge.py",
@@ -3226,17 +3233,20 @@
     },
     {
       "path": "tests/test_subscription_operations.py",
-      "blob_sha": "4c44ec5dc59b7d73088e45206d9a188db829da7e",
-      "size_bytes": 8595,
+      "blob_sha": "7854801e7fa6e63c55bd77a497310b119daa35e4",
+      "size_bytes": 10468,
       "language": "python",
       "candidate_source_files": [
         "src/wi/subscription_operations.py"
       ],
-      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "source_mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
       "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "NOT_REVIEWED",
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX117",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
-      "current_session_execution": "NOT_RUN"
+      "current_session_execution": "NOT_RUN",
+      "mapped_test_method_count": 14,
+      "authored_test_case_count": 2,
+      "review_note": "Reviewed fourteen tests against signed-event verifier fail-closed behavior, event idempotency/state transitions, Owner revocation and database binding, cancellation-not-sent semantics, canonical event-field allowlisting and PII/credential non-persistence. All remain NOT_RUN."
     },
     {
       "path": "tests/test_succession.py",
