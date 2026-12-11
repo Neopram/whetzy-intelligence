@@ -5,14 +5,15 @@ from types import SimpleNamespace
 from wi.agent_economy_policies import AgentEconomyPolicyRegistry,AgentEconomyPolicyError
 
 class Owner:
- def __init__(self): self.revoked=False
+ def __init__(self,database):
+  self.database=str(Path(database).resolve());self.owner_id="FGT";self.revoked=False
  def verify(self,t,*,_connection=None):
   if t!="owner" or self.revoked: raise PermissionError()
   return SimpleNamespace(owner_id="FGT",nonce="owner-session")
 class PolicyRegistryTests(unittest.TestCase):
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory();self.db=str(Path(self.tmp.name)/"wi.sqlite")
-  self.owner=Owner()
+  self.owner=Owner(self.db)
   self.registry=AgentEconomyPolicyRegistry(self.db,owner_sessions=self.owner)
  def tearDown(self): self.tmp.cleanup()
  def create(self,**kwargs):
@@ -45,6 +46,34 @@ class PolicyRegistryTests(unittest.TestCase):
     self.registry.suspend_policy(owner_session="owner",policy_id=policy["policy_id"],evidence_ref="FGT:suspend",reason="review")
   self.owner.revoked=False
   self.assertEqual(self.registry.get_policy(owner_session="owner",policy_id=policy["policy_id"])["status"],"APPROVED_FOR_SIMULATION_ONLY")
+ def test_constructor_rejects_owner_authority_bound_to_another_database(self):
+  other=Owner(Path(self.tmp.name)/"other.sqlite")
+  with self.assertRaises(ValueError):
+   AgentEconomyPolicyRegistry(self.db,owner_sessions=other)
+ def test_privileged_reads_revalidate_owner_inside_their_transactions(self):
+  policy=self.create()
+  original=self.owner.verify
+  transactions=[]
+  def verify(token,*,_connection=None):
+   if _connection is not None:
+    self.assertTrue(_connection.in_transaction)
+    transactions.append(_connection)
+   return original(token,_connection=_connection)
+  with patch.object(self.owner,"verify",side_effect=verify):
+   self.registry.get_policy(owner_session="owner",policy_id=policy["policy_id"])
+   self.registry.list_policies(owner_session="owner")
+  self.assertEqual(len(transactions),2)
+ def test_owner_revocation_between_preflight_and_policy_reads_is_fenced(self):
+  policy=self.create()
+  with patch.object(self.owner,"verify",side_effect=self._revoke_after_preflight()):
+   with self.assertRaises(PermissionError):
+    self.registry.get_policy(owner_session="owner",policy_id=policy["policy_id"])
+  self.owner.revoked=False
+  with patch.object(self.owner,"verify",side_effect=self._revoke_after_preflight()):
+   with self.assertRaises(PermissionError):
+    self.registry.list_policies(owner_session="owner")
+  self.owner.revoked=False
+  self.assertEqual(self.registry.get_policy(owner_session="owner",policy_id=policy["policy_id"])["status"],"DRAFT")
  def test_policy_is_versioned_nonfinancial_and_requires_owner_approval(self):
   p=self.create()
   self.assertEqual("DRAFT",p["status"])
