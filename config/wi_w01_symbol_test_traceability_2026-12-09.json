@@ -3,7 +3,7 @@
   "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "bc52e81b3187591967d4cb9d23c8644b839793d1",
+  "source_snapshot_sha": "b54eb125c371ae678c13243f1198865a68523522",
   "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117_AX118_AX119_AX120_AX121_AX122_AX123_AX124",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {
@@ -385,10 +385,16 @@
         "test_owner_revocation_is_checked_inside_draft_and_approval_transactions",
         "test_reviewer_revocation_is_checked_inside_review_transaction",
         "test_owner_and_runtime_authorities_must_share_treasury_database",
-        "test_owner_authentication_is_required"
+        "test_owner_authentication_is_required",
+        "test_list_compartments_supports_plain_shared_sqlite_transaction"
       ],
       "mapping_status": "LOCAL_IMMUTABLE_EVENT_STORE_AND_ROUTE_SURFACE_MAPPED",
-      "execution": "NOT_RUN"
+      "execution": "NOT_RUN",
+      "source_blob_sha": "75a64c9ad8e68a99791272dbd8a22480c23e2505",
+      "test_blob_shas": {
+        "tests/test_treasury_compartments.py": "2b7156b3b1ae7123d28d7d0e5e308336b99c8c60"
+      },
+      "critical_condition": "TreasuryCompartmentRegistry is constructed in RuntimeHost, consumed by CashFlowForecastService and exposed by FGT Owner / qualified Agent MissionControl routes. Its version, reviews and local append-only events are canonical treasury classification evidence; they are not bank balances, custody or transfer authority. Every write and protected read uses same-transaction FGT/Agent verification with Owner/Runtime databases bound to the same canonical database. Shared list_compartments reads now convert cursor columns/tuple rows to dictionaries without changing the caller row_factory. Approving a replacement now appends a TREASURY_COMPARTMENT_SUPERSEDED event for every prior approved version in the same transaction. Trading, DeFi and Rewards max exposure remain forced to zero; execution/custody/withdrawals remain DISABLED. Nine test methods, all NOT_RUN."
     },
     {
       "source": "src/wi/commercial_orders.py",
@@ -1344,6 +1350,11 @@
       "id": "W01-F030",
       "severity": "MEDIUM",
       "statement": "CommercialOrderService.receive_payment_event persisted the full verified-provider dictionary even though the state machine requires only five canonical fields. That could retain unnecessary customer PII, provider credentials or opaque metadata returned by an adapter. It now validates bounded canonical provider/event identifiers, supported event type, three-letter uppercase currency and non-boolean int64 amount; it builds a strict five-field allowlist and persists only that canonical event plus a hash of the raw body. Two deferred tests cover omitted secrets and canonical bounds; all tests remain NOT_RUN. RuntimeHost does not inject a PaymentEventVerifier and MissionControl has no webhook route in the inspected source, so no live payment ingestion is currently configured in this service composition."
+    },
+    {
+      "id": "W01-F031",
+      "severity": "LOW",
+      "statement": "TreasuryCompartmentRegistry.list_compartments accepts an optional caller-owned active SQLite transaction and is called by CashFlowForecastService.forecast in that mode. It assumed the external connection had sqlite3.Row configured even though the helper contract did not require that, so a plain sqlite3 connection with tuple rows would fail on named-column access. It now maps cursor.description plus tuple results to dictionaries without mutating the caller row_factory. In addition, approving a new compartment version previously marked the former approved version SUPERSEDED without an explicit immutable local event; it now appends TREASURY_COMPARTMENT_SUPERSEDED in the same transaction. Tests cover both, but remain NOT_RUN."
     }
   ],
   "limits": [
@@ -1371,6 +1382,7 @@
     "AXIOM-121 constructor identity checks are defense in depth; the primary RuntimeHost already validates WI_OWNER_ID == FGT. No live token, market, wallet, exchange or issuer capability is enabled by these changes.",
     "AXIOM-122 constructor FGT checks harden four additional independently constructible token services; they do not enable issuer/legal clearance, allocation entitlements, token issuance, signing, live trading or publication.",
     "AXIOM-123's source non-exposure review is limited to the exact PR RuntimeHost and MissionControl modules and repository source paths inspected; external packages, launchers, plugins or out-of-repository consumers are not ruled out.",
-    "AXIOM-124 reviews CommercialEvidenceService metrics and CommercialOrderService payment-event ingress. The local commercial evidence/order/payment-event SQLite stores are canonical domain evidence; do not infer missing central EventLedger coverage from those domain writes. Exact production provider integration remains absent/fail-closed in the inspected RuntimeHost and must be separately authorized and reviewed."
+    "AXIOM-124 reviews CommercialEvidenceService metrics and CommercialOrderService payment-event ingress. The local commercial evidence/order/payment-event SQLite stores are canonical domain evidence; do not infer missing central EventLedger coverage from those domain writes. Exact production provider integration remains absent/fail-closed in the inspected RuntimeHost and must be separately authorized and reviewed.",
+    "AXIOM-125 reviews TreasuryCompartmentRegistry's caller-owned row contract and its local supersession event history; it does not certify actual cash, bank balances, custody, transfer authorization or statutory treasury operation."
   ]
 }
