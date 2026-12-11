@@ -3,18 +3,18 @@
   "portfolio_id": "WI_TEST_PORTFOLIO_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "259fabea0015e199ea82845ac0db7ca7d425d885",
+  "source_snapshot_sha": "a93410c18ce6bcfdb404175f5975493a90198588",
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
-    "tests_authored_in_this_inventory_batch": 56,
+    "tests_authored_in_this_inventory_batch": 57,
     "tests_executed_in_this_session": 0,
     "semantic_review_of_existing_test_files": "TARGETED_PARTIAL_REVIEW_ONLY",
     "same_name_mapping_is_not_proof": true,
     "explicit_file_reference_is_not_semantic_coverage_proof": true,
     "semantic_review_count_full": 0,
-    "targeted_reviewed_test_files": 17,
-    "tests_authored_in_this_session": 11
+    "targeted_reviewed_test_files": 18,
+    "tests_authored_in_this_session": 12
   },
   "counts": {
     "test_files": 193,
@@ -1255,17 +1255,20 @@
     },
     {
       "path": "tests/test_agent_economy.py",
-      "blob_sha": "e4848f53e2a205f86192d58c3c79f8fa3a8c9d4b",
-      "size_bytes": 3238,
+      "blob_sha": "129dc1b7d41996f9df94101acaaf5d38a09777c0",
+      "size_bytes": 4232,
       "language": "python",
       "candidate_source_files": [
         "src/wi/agent_economy.py"
       ],
-      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "source_mapping_status": "DIRECT_ISOLATED_API_AND_RUNTIME_NONEXPOSURE_REVIEW",
       "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "NOT_REVIEWED",
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AXIOM123",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
-      "current_session_execution": "NOT_RUN"
+      "current_session_execution": "NOT_RUN",
+      "mapped_test_method_count": 7,
+      "authored_test_case_count": 1,
+      "review_note": "Reviewed the legacy standalone ContributionLedger API: submit/review/owner_approve accept actor identity strings without cryptographic session verification; local events/reviews are append-only and no settlement API exists. Exact current RuntimeHost and MissionControl sources contain no import, construction or reference to ContributionLedger; test module is its only in-repository consumer found in targeted source review. Added an AST/source regression to prevent accidental wiring into RuntimeHost/MissionControl without explicit authenticated-adapter redesign. Six behavior tests remain NOT_RUN; the new static contract test also NOT_RUN."
     },
     {
       "path": "tests/test_agent_memory.py",
