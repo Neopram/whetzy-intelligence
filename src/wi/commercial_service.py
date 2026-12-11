@@ -6,6 +6,7 @@ actor identities from trusted Owner/runtime sessions and never accepts actor_id.
 from __future__ import annotations
 
 import sqlite3
+from pathlib import Path
 from typing import Any
 
 from .commercial_evidence import CommercialEvidenceLedger
@@ -35,6 +36,17 @@ class CommercialEvidenceService:
             raise ValueError("Trusted OwnerSessionAuthority is required")
         if runtime_sessions is None or not callable(getattr(runtime_sessions, "verify", None)):
             raise ValueError("Trusted runtime SessionAuthority is required")
+        canonical_database = Path(ledger.database).resolve()
+        for authority_name, authority in (
+            ("OwnerSessionAuthority", owner_sessions),
+            ("RuntimeSessionAuthority", runtime_sessions),
+        ):
+            authority_database = getattr(authority, "database", None)
+            if (authority_database is None
+                    or Path(authority_database).resolve() != canonical_database):
+                raise ValueError(
+                    f"CommercialEvidenceService and {authority_name} must share one canonical SQLite database"
+                )
         self.ledger = ledger
         self.owner_sessions = owner_sessions
         self.runtime_sessions = runtime_sessions
