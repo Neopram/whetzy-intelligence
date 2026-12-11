@@ -33,6 +33,10 @@ class TokenReadinessRegistryTests(unittest.TestCase):
         payload.update(overrides)
         return self.service.create_proposal(owner_session=self.token,**payload)
 
+    def test_constructor_rejects_non_fgt_owner_identity(self):
+        with self.assertRaises(ValueError):
+            TokenReadinessRegistry(self.database, owner_sessions=self.sessions, owner_id="owner")
+
     def test_fgt_can_create_design_only_charter_and_read_inventory(self):
         created=self.proposal()
         self.assertEqual("RESEARCH_ONLY",created["status"])
