@@ -2629,6 +2629,27 @@ class MissionControlHttpTests(unittest.TestCase):
                 "Authorization":"Bearer "+self.memory_owner_token})
         self.assertEqual(401,revoked_owner.exception.code)
 
+    def test_contribution_integrity_route_rejects_agent_revoked_owner_and_invalid_limits(self):
+        self.ledger.append(actor_id="pilot-reviewer",actor_version="reviewer:v1",
+            domain="quality-assurance",event_type="merit.assessed",
+            aggregate_id="mail-sender",correlation_id="integrity-http-negative",
+            payload={"tier":"GOLD","non_financial_points":80,"sample_size":5,
+                "evidence_refs":["evidence:integrity:http-negative"],"integrity_flags":[],
+                "permissions_changed":False})
+        with self.assertRaises(HTTPError) as agent_denied:
+            self.request("/api/owner/economy/integrity",headers={
+                "Authorization":"Bearer "+self.agent_tokens["mail-sender"]})
+        self.assertEqual(403,agent_denied.exception.code)
+        with self.assertRaises(HTTPError) as bad_limit:
+            self.request("/api/owner/economy/integrity?events_per_agent=0",
+                headers={"Authorization":"Bearer "+self.memory_owner_token})
+        self.assertEqual(400,bad_limit.exception.code)
+        self.memory_owner_sessions.revoke(self.memory_owner_token)
+        with self.assertRaises(HTTPError) as revoked_owner:
+            self.request("/api/owner/economy/integrity",headers={
+                "Authorization":"Bearer "+self.memory_owner_token})
+        self.assertEqual(401,revoked_owner.exception.code)
+
     def test_deliverable_assurance_inventory_is_owner_only_and_submission_fails_closed(self):
         with self.assertRaises(HTTPError) as unauthenticated:
             self.request("/api/owner/business-studio/assurance")
