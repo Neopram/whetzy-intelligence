@@ -140,5 +140,57 @@ class SQLiteTransactionLedgerCoverageTests(unittest.TestCase):
             )
 
 
+    def test_static_audit_recognizes_nested_mutation_callback_passed_to_transactional_coordinator(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source_dir = root / "src" / "wi"
+            source_dir.mkdir(parents=True)
+            (source_dir / "sample.py").write_text(
+                "class Service:\\n"
+                "    def _atomic_transition(self, *, mutate):\\n"
+                "        with closing(sqlite3.connect(self.database)) as db, db:\\n"
+                "            db.execute('BEGIN IMMEDIATE')\\n"
+                "            mutate(db)\\n"
+                "            self.ledger.append_in_transaction(db, actor_id='a')\\n"
+                "    def transition(self):\\n"
+                "        def mutate(db):\\n"
+                "            db.execute('UPDATE task_queue SET status=? WHERE task_id=?', ('DONE','t1'))\\n"
+                "        self._atomic_transition(mutate=mutate)\\n",
+                encoding="utf-8",
+            )
+            report = MODULE.scan(root)
+            record = next(item for item in report["records"] if item["function"] == "mutate")
+            self.assertEqual(
+                record["classification"],
+                "DOMAIN_WRITE_WITH_TRANSACTIONAL_COORDINATOR_CANDIDATE",
+            )
+            self.assertEqual(
+                record["transactional_coordinator_calls"][0]["target"],
+                "_atomic_transition",
+            )
+
+    def test_static_audit_does_not_promote_callback_to_nontransactional_helper(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source_dir = root / "src" / "wi"
+            source_dir.mkdir(parents=True)
+            (source_dir / "sample.py").write_text(
+                "class Service:\\n"
+                "    def dispatch(self, mutate):\\n"
+                "        mutate()\\n"
+                "    def transition(self):\\n"
+                "        def mutate(db):\\n"
+                "            db.execute('UPDATE task_queue SET status=? WHERE task_id=?', ('DONE','t1'))\\n"
+                "        self.dispatch(mutate=mutate)\\n",
+                encoding="utf-8",
+            )
+            report = MODULE.scan(root)
+            record = next(item for item in report["records"] if item["function"] == "mutate")
+            self.assertEqual(
+                record["classification"],
+                "DOMAIN_WRITE_WITHOUT_SAME_FUNCTION_LEDGER_CALL",
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
