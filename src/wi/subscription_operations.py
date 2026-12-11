@@ -14,6 +14,13 @@ class SubscriptionEventVerifier(Protocol):
 def _now(): return datetime.now(timezone.utc).isoformat(timespec="microseconds")
 def _json(v): return json.dumps(v,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False)
 
+def _event_text(value: Any, label: str, limit: int = 256) -> str:
+    if (not isinstance(value, str) or not value or value != value.strip()
+            or len(value) > limit or any(ord(char) < 32 or ord(char) == 127 for char in value)):
+        raise SubscriptionError(f"{label} must be a bounded, canonical text identifier")
+    return value
+
+
 class SubscriptionOperations:
     """Stores recurring entitlement state from verified provider events only."""
     def _connect(self) -> sqlite3.Connection:
@@ -92,19 +99,40 @@ class SubscriptionOperations:
     def receive_event(self,*,provider:str,raw_body:bytes,signature:str,headers:dict[str,str])->dict[str,Any]:
         if self.event_verifier is None: raise SubscriptionUnavailable("No verified subscription provider adapter is configured")
         if not isinstance(raw_body,bytes) or not raw_body or len(raw_body)>1_000_000: raise SubscriptionError("Event body must be 1 byte to 1 MB")
+        provider = _event_text(provider, "Provider", 128)
         event=self.event_verifier.verify(provider=provider,raw_body=raw_body,signature=signature,headers=headers)
         required={"provider_event_ref","provider_subscription_ref","event_type","currency","amount_minor"}
         if not isinstance(event,dict) or not required<=set(event): raise SubscriptionError("Verified event is missing canonical fields")
-        if event["event_type"] not in {"SUBSCRIPTION_ACTIVATED","RENEWAL_PAID","PAYMENT_FAILED","CANCEL_SCHEDULED","SUBSCRIPTION_CANCELED","SUBSCRIPTION_SUSPENDED"}:
+        provider_event_ref = _event_text(event["provider_event_ref"], "Provider event reference")
+        provider_subscription_ref = _event_text(event["provider_subscription_ref"], "Provider subscription reference")
+        event_type = _event_text(event["event_type"], "Subscription event type", 64)
+        if event_type not in {"SUBSCRIPTION_ACTIVATED","RENEWAL_PAID","PAYMENT_FAILED","CANCEL_SCHEDULED","SUBSCRIPTION_CANCELED","SUBSCRIPTION_SUSPENDED"}:
             raise SubscriptionError("Unsupported subscription event")
-        if not isinstance(event["amount_minor"],int) or isinstance(event["amount_minor"],bool) or event["amount_minor"]<0: raise SubscriptionError("Invalid amount")
+        currency = event["currency"]
+        if (not isinstance(currency, str) or len(currency) != 3
+                or any(char < "A" or char > "Z" for char in currency)):
+            raise SubscriptionError("Event currency must be a three-letter uppercase code")
+        amount = event["amount_minor"]
+        if (not isinstance(amount, int) or isinstance(amount, bool)
+                or amount < 0 or amount > (1 << 63) - 1):
+            raise SubscriptionError("Invalid amount")
+        # Provider payloads may contain customer PII, credentials or opaque fields.
+        # Only the five fields used by the subscription state machine are persisted;
+        # the complete raw body is represented by its SHA-256 digest only.
+        canonical_event = {
+            "provider_event_ref": provider_event_ref,
+            "provider_subscription_ref": provider_subscription_ref,
+            "event_type": event_type,
+            "currency": currency,
+            "amount_minor": amount,
+        }
         digest=hashlib.sha256(raw_body).hexdigest()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             row=db.execute("""SELECT subscription_id,status,currency,amount_minor FROM commercial_subscriptions
-                WHERE provider=? AND provider_subscription_ref=?""",(provider,event["provider_subscription_ref"])).fetchone()
+                WHERE provider=? AND provider_subscription_ref=?""",(provider,provider_subscription_ref)).fetchone()
             if not row: raise SubscriptionError("Unknown provider subscription")
-            if row[2]!=event["currency"] or row[3]!=event["amount_minor"]: raise SubscriptionError("Event amount/currency mismatch")
+            if row[2]!=currency or row[3]!=amount: raise SubscriptionError("Event amount/currency mismatch")
             try:
                 db.execute("INSERT INTO subscription_events VALUES(?,?,?,?,?,?,?,?)",
                   ("se-"+uuid.uuid4().hex,provider,event["provider_event_ref"],row[0],event["event_type"],digest,_json(event),_now()))
@@ -120,7 +148,7 @@ class SubscriptionOperations:
               "CANCEL_SCHEDULED":{"ACTIVE":"CANCEL_AT_PERIOD_END","PAST_DUE":"CANCEL_AT_PERIOD_END"},
               "SUBSCRIPTION_CANCELED":{"ACTIVE":"CANCELED","PAST_DUE":"CANCELED","CANCEL_AT_PERIOD_END":"CANCELED"},
               "SUBSCRIPTION_SUSPENDED":{"ACTIVE":"SUSPENDED","PAST_DUE":"SUSPENDED"}}
-            new=transitions[event["event_type"]].get(row[1])
+            new=transitions[event_type].get(row[1])
             if new is None: raise SubscriptionError("Invalid subscription state transition")
             db.execute("UPDATE commercial_subscriptions SET status=?,updated_at=? WHERE subscription_id=?",(new,_now(),row[0]))
         return {"subscription_id":row[0],"status":new,"duplicate":False}
