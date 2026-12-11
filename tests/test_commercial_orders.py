@@ -148,6 +148,49 @@ class CommercialOrderTests(unittest.TestCase):
             self.service.create_order(owner_token=self.owner_token,offer_id="unknown",provider="x",provider_order_ref="x",
                 buyer_ref_hash="a"*64,quote_id=self.quote["quote_id"])
 
+    def test_payment_event_payload_is_allowlisted_and_extra_secrets_are_not_persisted(self):
+        body=json.dumps({
+            "provider_event_ref":"evt-private-fields",
+            "provider_order_ref":"checkout-1",
+            "event_type":"PAYMENT_CAPTURED",
+            "currency":"EUR",
+            "amount_minor":1999,
+            "customer_email":"person@example.invalid",
+            "access_token":"sensitive-provider-token",
+            "opaque_metadata":{"customer_name":"Private Name"},
+        }).encode()
+        self.service.receive_payment_event(provider="test-provider",raw_body=body,
+            signature="valid",headers={})
+        with sqlite3.connect(self.db) as db:
+            payload=db.execute(
+                "SELECT payload_json FROM commercial_payment_events WHERE provider_event_ref=?",
+                ("evt-private-fields",),
+            ).fetchone()[0]
+        stored=json.loads(payload)
+        self.assertEqual(set(stored),{
+            "provider_event_ref","provider_order_ref","event_type","currency","amount_minor"
+        })
+        self.assertNotIn("person@example.invalid",payload)
+        self.assertNotIn("sensitive-provider-token",payload)
+        self.assertNotIn("Private Name",payload)
+
+    def test_payment_event_identifiers_are_bounded_and_canonical(self):
+        body=json.dumps({
+            "provider_event_ref":" "+("x"*512),
+            "provider_order_ref":"checkout-1",
+            "event_type":"PAYMENT_CAPTURED",
+            "currency":"EUR",
+            "amount_minor":1999,
+        }).encode()
+        with self.assertRaises(OrderIntegrityError):
+            self.service.receive_payment_event(provider="test-provider",raw_body=body,
+                signature="valid",headers={})
+        with self.assertRaises(OrderIntegrityError):
+            self.service.receive_payment_event(provider=" test-provider ",raw_body=json.dumps({
+                "provider_event_ref":"evt-canonical","provider_order_ref":"checkout-1",
+                "event_type":"PAYMENT_CAPTURED","currency":"EUR","amount_minor":1999
+            }).encode(),signature="valid",headers={})
+
     def test_payment_events_are_idempotent(self):
         body=json.dumps({"provider_event_ref":"evt-1","provider_order_ref":"checkout-1",
             "event_type":"PAYMENT_CAPTURED","currency":"EUR","amount_minor":1999}).encode()
