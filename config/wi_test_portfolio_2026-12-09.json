@@ -3,18 +3,18 @@
   "portfolio_id": "WI_TEST_PORTFOLIO_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "b77f5238cf07295b0a331ffff05e07dee1164f13",
+  "source_snapshot_sha": "259fabea0015e199ea82845ac0db7ca7d425d885",
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
-    "tests_authored_in_this_inventory_batch": 52,
+    "tests_authored_in_this_inventory_batch": 56,
     "tests_executed_in_this_session": 0,
     "semantic_review_of_existing_test_files": "TARGETED_PARTIAL_REVIEW_ONLY",
     "same_name_mapping_is_not_proof": true,
     "explicit_file_reference_is_not_semantic_coverage_proof": true,
     "semantic_review_count_full": 0,
-    "targeted_reviewed_test_files": 13,
-    "tests_authored_in_this_session": 7
+    "targeted_reviewed_test_files": 17,
+    "tests_authored_in_this_session": 11
   },
   "counts": {
     "test_files": 193,
@@ -3319,17 +3319,20 @@
     },
     {
       "path": "tests/test_token_contract_specs.py",
-      "blob_sha": "974f1db83febf034c7f3f5a49c9cf8411e4b988d",
-      "size_bytes": 4480,
+      "blob_sha": "aafd8af53afe181559d24ecb6bb4482a87c08e70",
+      "size_bytes": 4689,
       "language": "python",
       "candidate_source_files": [
         "src/wi/token_contract_specs.py"
       ],
-      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "source_mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
       "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "NOT_REVIEWED",
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX122",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
-      "current_session_execution": "NOT_RUN"
+      "current_session_execution": "NOT_RUN",
+      "mapped_test_method_count": 7,
+      "authored_test_case_count": 1,
+      "review_note": "Reviewed 7 methods at source/method level for the FGT-only service boundary, canonical DB binding, transaction-bound Owner/Agent authorization, evidence integrity and no-launch/no-live-entitlement constraints. One deferred regression rejects owner_id != FGT at this service constructor. All remain NOT_RUN."
     },
     {
       "path": "tests/test_token_disclosures.py",
@@ -3381,17 +3384,20 @@
     },
     {
       "path": "tests/test_token_participation.py",
-      "blob_sha": "e39522591427ee7f70ef4eb8d8680e3e4a0d8ce6",
-      "size_bytes": 4223,
+      "blob_sha": "4a9ee66a2968c7578dbe3662243893a0342c4495",
+      "size_bytes": 4477,
       "language": "python",
       "candidate_source_files": [
         "src/wi/token_participation.py"
       ],
-      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "source_mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
       "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "NOT_REVIEWED",
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX122",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
-      "current_session_execution": "NOT_RUN"
+      "current_session_execution": "NOT_RUN",
+      "mapped_test_method_count": 7,
+      "authored_test_case_count": 1,
+      "review_note": "Reviewed 7 methods at source/method level for the FGT-only service boundary, canonical DB binding, transaction-bound Owner/Agent authorization, evidence integrity and no-launch/no-live-entitlement constraints. One deferred regression rejects owner_id != FGT at this service constructor. All remain NOT_RUN."
     },
     {
       "path": "tests/test_token_readiness_overview.py",
@@ -3409,17 +3415,20 @@
     },
     {
       "path": "tests/test_token_readiness_reviews.py",
-      "blob_sha": "c145d5b8d6be7178c826950340c121a6599cf220",
-      "size_bytes": 5055,
+      "blob_sha": "08e3543d613b6a3e89e116b7014e98690abc44be",
+      "size_bytes": 5311,
       "language": "python",
       "candidate_source_files": [
         "src/wi/token_readiness_reviews.py"
       ],
-      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "source_mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
       "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "NOT_REVIEWED",
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX122",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
-      "current_session_execution": "NOT_RUN"
+      "current_session_execution": "NOT_RUN",
+      "mapped_test_method_count": 9,
+      "authored_test_case_count": 1,
+      "review_note": "Reviewed 9 methods at source/method level for the FGT-only service boundary, canonical DB binding, transaction-bound Owner/Agent authorization, evidence integrity and no-launch/no-live-entitlement constraints. One deferred regression rejects owner_id != FGT at this service constructor. All remain NOT_RUN."
     },
     {
       "path": "tests/test_token_readiness.py",
@@ -3440,17 +3449,20 @@
     },
     {
       "path": "tests/test_tokenomics_scenarios.py",
-      "blob_sha": "a6bbd5d3079e17ef58caceacea56a2b08943a33d",
-      "size_bytes": 5239,
+      "blob_sha": "62c86da87bf6006887cc878c270dcad0e05f94b6",
+      "size_bytes": 5447,
       "language": "python",
       "candidate_source_files": [
         "src/wi/tokenomics_scenarios.py"
       ],
-      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "source_mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
       "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "NOT_REVIEWED",
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX122",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
-      "current_session_execution": "NOT_RUN"
+      "current_session_execution": "NOT_RUN",
+      "mapped_test_method_count": 8,
+      "authored_test_case_count": 1,
+      "review_note": "Reviewed 8 methods at source/method level for the FGT-only service boundary, canonical DB binding, transaction-bound Owner/Agent authorization, evidence integrity and no-launch/no-live-entitlement constraints. One deferred regression rejects owner_id != FGT at this service constructor. All remain NOT_RUN."
     },
     {
       "path": "tests/test_training.py",
