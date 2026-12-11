@@ -35,6 +35,11 @@ class TokenParticipationRegistryTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
+    def test_constructor_rejects_non_fgt_owner_identity(self):
+        with self.assertRaises(ValueError):
+            TokenParticipationRegistry(self.database, owner_sessions=self.owners,
+                runtime_sessions=self.agents, owner_id="owner")
+
     def test_opt_in_and_opt_out_are_append_only_and_create_no_rights(self):
         first=self.service.declare(agent_token=self.agent,proposal_id=self.proposal_id,
             interested=True,scope="RESEARCH",conflict_disclosure_sha256="a"*64,
