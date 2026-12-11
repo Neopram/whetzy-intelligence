@@ -3,18 +3,18 @@
   "portfolio_id": "WI_TEST_PORTFOLIO_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "8b21281449b27625f0452d27c4f3b303985d3db4",
+  "source_snapshot_sha": "28abe3567135e03390064d5786228d0a5d4a2dc1",
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
-    "tests_authored_in_this_inventory_batch": 40,
+    "tests_authored_in_this_inventory_batch": 41,
     "tests_executed_in_this_session": 0,
     "semantic_review_of_existing_test_files": "TARGETED_PARTIAL_REVIEW_ONLY",
     "same_name_mapping_is_not_proof": true,
     "explicit_file_reference_is_not_semantic_coverage_proof": true,
     "semantic_review_count_full": 0,
     "targeted_reviewed_test_files": 8,
-    "tests_authored_in_this_session": 3
+    "tests_authored_in_this_session": 4
   },
   "counts": {
     "test_files": 193,
@@ -2348,8 +2348,8 @@
     },
     {
       "path": "tests/test_mission_control.py",
-      "blob_sha": "d10e46a7c367ef18f3c99cb5d2de4360b6a96517",
-      "size_bytes": 214454,
+      "blob_sha": "0a5aadbfcb88707502ad74b4639b02b97c19c2b5",
+      "size_bytes": 215960,
       "language": "python",
       "candidate_source_files": [
         "src/wi/mission_control.py"
@@ -2360,15 +2360,16 @@
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
       "current_session_execution": "NOT_RUN",
       "test_method_count": 135,
-      "targeted_test_method_count": 5,
+      "targeted_test_method_count": 6,
       "targeted_test_methods": [
         "test_accounting_document_evidence_requires_agent_review_and_fgt_approval",
         "test_period_close_requires_agent_review_and_fgt_final_lock",
         "test_period_close_packages_are_fgt_only_and_not_auto_approved",
         "test_tax_obligations_inventory_is_fgt_only_and_unassessed",
-        "test_tax_obligation_create_review_and_tracking_approval_http_lifecycle"
+        "test_tax_obligation_create_review_and_tracking_approval_http_lifecycle",
+        "test_agent_contribution_projection_rejects_agent_revoked_owner_and_invalid_limits"
       ],
-      "review_note": "Only the accounting-document, period-close and tax-obligation HTTP surfaces were reviewed in this 135-method module. The selected lifecycle, disclosure and Owner-route denial assertions are mapped; the remaining module has not received full semantic review. All methods remain NOT_RUN."
+      "review_note": "Only the accounting-document, period-close and tax-obligation HTTP surfaces were reviewed in this 135-method module. The selected lifecycle, disclosure and Owner-route denial assertions are mapped; the remaining module has not received full semantic review. All methods remain NOT_RUN. Added one focused HTTP negative-path method for FGT contribution projection: Agent denied, invalid limit rejected, and revoked Owner session denied. The 136-method module remains only partially reviewed; all cases remain NOT_RUN."
     },
     {
       "path": "tests/test_mission_plan_contract_bridge.py",
