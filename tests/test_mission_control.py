@@ -2421,6 +2421,19 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual("DISABLED", approved["filing"])
         self.assertEqual("DISABLED", approved["payment"])
 
+        with self.request_json(
+            "/api/owner/finance/tax-obligations",
+            create_payload,
+            token=self.memory_owner_token,
+        ) as response:
+            retried = json.loads(response.read())
+        self.assertTrue(retried["idempotent"])
+        self.assertEqual(created["obligation_id"], retried["obligation_id"])
+        self.assertEqual("APPROVED_FOR_TRACKING_ONLY", retried["status"])
+        self.assertEqual("UNASSESSED", retried["tax_treatment"])
+        self.assertEqual("DISABLED", retried["filing"])
+        self.assertEqual("DISABLED", retried["payment"])
+
         with self.assertRaises(HTTPError) as owner_route_denied:
             self.request_json(
                 "/api/owner/finance/tax-obligations",
