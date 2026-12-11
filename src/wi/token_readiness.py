@@ -64,6 +64,8 @@ class TokenReadinessRegistry:
         self.database = require_canonical_authority_database(database, OwnerSessionAuthority=owner_sessions)
         self.owner_sessions = owner_sessions
         self.owner_id = _text(owner_id, "owner_id", 128)
+        if self.owner_id != "FGT":
+            raise ValueError("TokenReadinessRegistry requires the canonical FGT Owner identity")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as db:
             db.execute("PRAGMA foreign_keys=ON")
