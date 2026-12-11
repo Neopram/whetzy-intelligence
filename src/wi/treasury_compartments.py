@@ -149,7 +149,15 @@ class TreasuryCompartmentRegistry:
             active=db.execute("SELECT compartment,account_codes_json FROM treasury_compartment_versions WHERE status='APPROVED_READ_ONLY_CLASSIFICATION'").fetchall()
             used={code for item in active if item[0]!=row[0] for code in json.loads(item[1])}
             if any(code in used for code in codes): raise TreasuryCompartmentError("An ASSET account cannot be assigned to multiple active treasury compartments")
+            superseded=db.execute("""SELECT compartment_id,version FROM treasury_compartment_versions
+                WHERE compartment=? AND status='APPROVED_READ_ONLY_CLASSIFICATION'""",(row[0],)).fetchall()
             db.execute("UPDATE treasury_compartment_versions SET status='SUPERSEDED',updated_at=? WHERE compartment=? AND status='APPROVED_READ_ONLY_CLASSIFICATION'",(now,row[0]))
+            for previous_id,previous_version in superseded:
+                db.execute("INSERT INTO treasury_compartment_events VALUES(?,?,?,?,?,?,?)",
+                    (str(uuid.uuid4()),previous_id,self.owner_id,"TREASURY_COMPARTMENT_SUPERSEDED",evidence,
+                     json.dumps({"status":"SUPERSEDED","version":previous_version,
+                         "superseded_by_compartment_id":compartment_id,
+                         "execution":"DISABLED"},sort_keys=True),now))
             db.execute("UPDATE treasury_compartment_versions SET status='APPROVED_READ_ONLY_CLASSIFICATION',updated_at=? WHERE compartment_id=?",(now,compartment_id))
             db.execute("INSERT INTO treasury_compartment_events VALUES(?,?,?,?,?,?,?)",
                 (str(uuid.uuid4()),compartment_id,self.owner_id,"TREASURY_COMPARTMENT_APPROVED_READ_ONLY",evidence,
@@ -176,7 +184,9 @@ class TreasuryCompartmentRegistry:
             if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
                 raise PermissionError("Shared treasury reads require an active caller transaction")
             self._owner(owner_session,_connection=_connection)
-            rows=_connection.execute("SELECT compartment_id,compartment,version,currency,account_codes_json,max_exposure_minor,risk_limit_evidence_ref,classification_evidence_ref,risk_notes,status,created_at,updated_at FROM treasury_compartment_versions ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()
+            cursor=_connection.execute("SELECT compartment_id,compartment,version,currency,account_codes_json,max_exposure_minor,risk_limit_evidence_ref,classification_evidence_ref,risk_notes,status,created_at,updated_at FROM treasury_compartment_versions ORDER BY created_at DESC LIMIT ?",(limit,))
+            columns=[column[0] for column in cursor.description]
+            rows=[dict(zip(columns,row)) for row in cursor.fetchall()]
         else:
             with closing(sqlite3.connect(self.database)) as db, db:
                 db.execute("BEGIN")
