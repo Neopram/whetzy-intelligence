@@ -3,16 +3,17 @@
   "portfolio_id": "WI_TEST_PORTFOLIO_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "70eb748ad75912ecf0e80e140531d24b364e434c",
+  "source_snapshot_sha": "a1d8581bbc0ee8dd2e716f9209625f99f5f57e3e",
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
-    "tests_authored_in_this_inventory_batch": 27,
+    "tests_authored_in_this_inventory_batch": 30,
     "tests_executed_in_this_session": 0,
     "semantic_review_of_existing_test_files": "TARGETED_PARTIAL_REVIEW_ONLY",
     "same_name_mapping_is_not_proof": true,
     "explicit_file_reference_is_not_semantic_coverage_proof": true,
-    "semantic_review_count_full": 0
+    "semantic_review_count_full": 0,
+    "targeted_reviewed_test_files": 2
   },
   "counts": {
     "test_files": 193,
@@ -1588,13 +1589,13 @@
     },
     {
       "path": "tests/test_commercial_reconciliation.py",
-      "blob_sha": "25b5a20257ee1f3531eac47fde69537d47f03635",
-      "size_bytes": 18073,
+      "blob_sha": "227cc81b5f087373484070000ab91a841c7b98b5",
+      "size_bytes": 20210,
       "language": "python",
       "candidate_source_files": [
         "src/wi/commercial_reconciliation.py"
       ],
-      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "source_mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
       "explicitly_referenced_by_requirement_ids": [
         "W04-R01",
         "W04-R02",
@@ -1603,9 +1604,11 @@
         "W06-R03",
         "W06-R04"
       ],
-      "test_intent_review": "NOT_REVIEWED",
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX116",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
-      "current_session_execution": "NOT_RUN"
+      "current_session_execution": "NOT_RUN",
+      "mapped_test_method_count": 17,
+      "review_note": "Reviewed against CommercialSettlementReconciliation source methods, transaction boundaries, owner/reviewer checks and read-revocation race cases. All methods remain NOT_RUN."
     },
     {
       "path": "tests/test_commercial_service.py",
@@ -3262,11 +3265,13 @@
       "candidate_source_files": [
         "src/wi/tax_obligations.py"
       ],
-      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "source_mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
       "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "NOT_REVIEWED",
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX116",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
-      "current_session_execution": "NOT_RUN"
+      "current_session_execution": "NOT_RUN",
+      "mapped_test_method_count": 7,
+      "review_note": "Reviewed against TaxObligationRegistry source methods, approval lifecycle, idempotency, canonical database binding and explicit filing/payment-disabled semantics. All methods remain NOT_RUN."
     },
     {
       "path": "tests/test_token_authority_database_binding.py",
