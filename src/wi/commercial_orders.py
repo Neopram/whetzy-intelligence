@@ -339,34 +339,53 @@ class CommercialOrderService:
         required={"provider_event_ref","provider_order_ref","event_type","currency","amount_minor"}
         if not isinstance(verified,dict) or not required <= set(verified):
             raise OrderIntegrityError("Verified provider event is missing required canonical fields")
-        for key in ("provider_event_ref", "provider_order_ref", "event_type", "currency"):
-            if not isinstance(verified[key], str) or not verified[key].strip():
-                raise OrderIntegrityError(f"Verified provider field {key} must be a non-empty string")
-        if verified["currency"] != verified["currency"].upper() or len(verified["currency"]) != 3:
+        if (not isinstance(provider, str) or not provider or provider != provider.strip()
+                or len(provider) > 128 or any(ord(ch) < 32 or ord(ch) == 127 for ch in provider)):
+            raise OrderIntegrityError("Provider identifier must be canonical bounded text")
+        text_bounds = {
+            "provider_event_ref": 512,
+            "provider_order_ref": 512,
+            "event_type": 64,
+            "currency": 3,
+        }
+        for key, maximum in text_bounds.items():
+            value = verified[key]
+            if (not isinstance(value, str) or not value or value != value.strip()
+                    or len(value) > maximum or any(ord(ch) < 32 or ord(ch) == 127 for ch in value)):
+                raise OrderIntegrityError(f"Verified provider field {key} must be canonical bounded text")
+        if not re.fullmatch(r"[A-Z]{3}", canonical_event["currency"]):
             raise OrderIntegrityError("Verified provider currency must be a three-letter uppercase code")
-        if verified["event_type"] not in {"PAYMENT_AUTHORIZED","PAYMENT_CAPTURED","PAYMENT_FAILED",
+        if canonical_event["event_type"] not in {"PAYMENT_AUTHORIZED","PAYMENT_CAPTURED","PAYMENT_FAILED",
             "PAYMENT_REFUNDED","CHARGEBACK_OPENED","PAYMENT_DISPUTED"}:
             raise OrderIntegrityError("Unsupported payment event type")
-        if not isinstance(verified["amount_minor"],int) or isinstance(verified["amount_minor"],bool) or verified["amount_minor"]<0:
-            raise OrderIntegrityError("Provider amount must be a non-negative integer")
+        if (not isinstance(canonical_event["amount_minor"],int) or isinstance(canonical_event["amount_minor"],bool)
+                or canonical_event["amount_minor"] < 0 or canonical_event["amount_minor"] > (1 << 63) - 1):
+            raise OrderIntegrityError("Provider amount must be a bounded non-negative integer")
+        canonical_event = {
+            "provider_event_ref": canonical_event["provider_event_ref"],
+            "provider_order_ref": canonical_event["provider_order_ref"],
+            "event_type": canonical_event["event_type"],
+            "currency": canonical_event["currency"],
+            "amount_minor": canonical_event["amount_minor"],
+        }
         digest=hashlib.sha256(raw_body).hexdigest()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             order=db.execute("""SELECT order_id,currency,amount_minor,status FROM commercial_orders
-                WHERE provider=? AND provider_order_ref=?""",(provider,verified["provider_order_ref"])).fetchone()
+                WHERE provider=? AND provider_order_ref=?""",(provider,canonical_event["provider_order_ref"])).fetchone()
             if not order:
                 raise OrderIntegrityError("Payment event does not match a known order")
-            if order[1] != verified["currency"] or order[2] != verified["amount_minor"]:
+            if order[1] != canonical_event["currency"] or order[2] != canonical_event["amount_minor"]:
                 raise OrderIntegrityError("Provider amount or currency does not match the immutable order")
             event_id="pe-"+uuid.uuid4().hex
             try:
                 db.execute("INSERT INTO commercial_payment_events VALUES(?,?,?,?,?,?,?,?)",
-                    (event_id,provider,verified["provider_event_ref"],order[0],
-                     verified["event_type"],digest,_canonical(verified),_now()))
+                    (event_id,provider,canonical_event["provider_event_ref"],order[0],
+                     canonical_event["event_type"],digest,_canonical(canonical_event),_now()))
             except sqlite3.IntegrityError:
                 existing=db.execute("""SELECT payload_sha256,order_id FROM commercial_payment_events
                     WHERE provider=? AND provider_event_ref=?""",
-                    (provider,verified["provider_event_ref"])).fetchone()
+                    (provider,canonical_event["provider_event_ref"])).fetchone()
                 if existing and existing[0]==digest and existing[1]==order[0]:
                     return {"order_id":order[0],"status":order[3],"duplicate":True}
                 raise OrderIntegrityError("Provider event reference replayed with different content or order")
@@ -377,7 +396,7 @@ class CommercialOrderService:
                 "PAYMENT_REFUNDED":{"PAID_UNSETTLED":"REFUNDED","SETTLED":"REFUNDED"},
                 "CHARGEBACK_OPENED":{"PAID_UNSETTLED":"CHARGEBACK","SETTLED":"CHARGEBACK"},
                 "PAYMENT_DISPUTED":{"PAID_UNSETTLED":"DISPUTED","SETTLED":"DISPUTED"}}
-            next_status=transitions[verified["event_type"]].get(order[3])
+            next_status=transitions[canonical_event["event_type"]].get(order[3])
             if next_status is None:
                 raise OrderIntegrityError("Payment event is invalid for the current order state")
             db.execute("UPDATE commercial_orders SET status=?,updated_at=? WHERE order_id=?",
