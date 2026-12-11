@@ -2362,7 +2362,7 @@
       "test_intent_review": "TARGETED_FINANCE_DOCUMENT_PERIOD_CLOSE_AND_TAX_HTTP_REVIEW_AX117",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
       "current_session_execution": "NOT_RUN",
-      "test_method_count": 135,
+      "test_method_count": 136,
       "targeted_test_method_count": 6,
       "targeted_test_methods": [
         "test_accounting_document_evidence_requires_agent_review_and_fgt_approval",
@@ -2372,7 +2372,7 @@
         "test_tax_obligation_create_review_and_tracking_approval_http_lifecycle",
         "test_agent_contribution_projection_rejects_agent_revoked_owner_and_invalid_limits"
       ],
-      "review_note": "Only the accounting-document, period-close and tax-obligation HTTP surfaces were reviewed in this 135-method module. The selected lifecycle, disclosure and Owner-route denial assertions are mapped; the remaining module has not received full semantic review. All methods remain NOT_RUN. Added one focused HTTP negative-path method for FGT contribution projection: Agent denied, invalid limit rejected, and revoked Owner session denied. The 136-method module remains only partially reviewed; all cases remain NOT_RUN."
+      "review_note": "Only six selected accounting-document, period-close, tax-obligation and contribution-economy HTTP methods have targeted review in this 136-method module. The selected lifecycle, disclosure and Owner-route denial assertions are mapped; the remaining module has not received full semantic review. All methods remain NOT_RUN. The new HTTP negative path covers runtime-agent denial, invalid bounds and revoked FGT Owner denial."
     },
     {
       "path": "tests/test_mission_plan_contract_bridge.py",
