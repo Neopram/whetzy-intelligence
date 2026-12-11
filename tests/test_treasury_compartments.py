@@ -1,4 +1,4 @@
-import tempfile, unittest
+import json, sqlite3, tempfile, unittest
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -108,6 +108,14 @@ class TreasuryCompartmentTests(unittest.TestCase):
         states={x["version"]:x["status"] for x in rows}
         self.assertEqual("SUPERSEDED",states[1])
         self.assertEqual("APPROVED_READ_ONLY_CLASSIFICATION",states[2])
+        with sqlite3.connect(self.db) as db:
+            events=db.execute("""SELECT event_type,payload_json FROM treasury_compartment_events
+                WHERE compartment_id=? AND event_type='TREASURY_COMPARTMENT_SUPERSEDED'""",
+                (first["compartment_id"],)).fetchall()
+        self.assertEqual(1,len(events))
+        self.assertEqual("TREASURY_COMPARTMENT_SUPERSEDED",events[0][0])
+        self.assertEqual(second["compartment_id"],
+            json.loads(events[0][1])["superseded_by_compartment_id"])
 
     def test_owner_revocation_is_checked_inside_draft_and_approval_transactions(self):
         self.owner.revoked=True
@@ -135,6 +143,17 @@ class TreasuryCompartmentTests(unittest.TestCase):
         wrong=Owner(Path(self.tmp.name)/"other.sqlite")
         with self.assertRaises(ValueError):
             TreasuryCompartmentRegistry(self.db,owner_sessions=wrong,runtime_sessions=self.runtime)
+
+    def test_list_compartments_supports_plain_shared_sqlite_transaction(self):
+        self.draft()
+        with sqlite3.connect(self.db) as db:
+            db.execute("BEGIN")
+            self.assertIsNone(db.row_factory)
+            rows=self.registry.list_compartments(owner_session="owner",_connection=db)
+            self.assertEqual(1,len(rows))
+            self.assertEqual("OPERATIONAL",rows[0]["compartment"])
+            self.assertEqual("DISABLED",rows[0]["execution"])
+            self.assertIsNone(db.row_factory)
 
     def test_owner_authentication_is_required(self):
         with self.assertRaises(PermissionError):
