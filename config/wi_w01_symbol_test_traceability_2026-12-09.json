@@ -3,7 +3,7 @@
   "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "8b21281449b27625f0452d27c4f3b303985d3db4",
+  "source_snapshot_sha": "28abe3567135e03390064d5786228d0a5d4a2dc1",
   "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117_AX118_AX119",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {
@@ -748,22 +748,26 @@
         "AgentRewardSimulator projection dependency"
       ],
       "test_files": [
-        "tests/test_agent_contribution_projection.py"
+        "tests/test_agent_contribution_projection.py",
+        "tests/test_mission_control.py"
       ],
       "test_methods": [
         "test_constructor_rejects_owner_authority_bound_to_another_database",
         "test_projection_revalidates_owner_inside_canonical_ledger_transaction",
         "test_owner_revocation_between_preflight_and_projection_read_is_fenced",
         "test_projection_uses_canonical_ledger_and_keeps_void_separate",
-        "test_owner_authentication_and_bounded_limits"
+        "test_owner_authentication_and_bounded_limits",
+        "test_agent_contribution_projection_rejects_agent_revoked_owner_and_invalid_limits"
       ],
       "mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
       "execution": "NOT_RUN",
       "source_blob_sha": "25d57344b6174cc96e18bdbacd58ca231f3efd32",
       "test_blob_shas": {
-        "tests/test_agent_contribution_projection.py": "8e8431c1da37379c098804d4fc3ed23b66f15a1d"
+        "tests/test_agent_contribution_projection.py": "8e8431c1da37379c098804d4fc3ed23b66f15a1d",
+        "tests/test_mission_control.py": "0a5aadbfcb88707502ad74b4639b02b97c19c2b5"
       },
-      "critical_condition": "AgentContributionProjection is constructed in RuntimeHost, exposed through the trusted host object and read by the FGT-only MissionControl contributions route; AgentRewardSimulator consumes the same canonical projection. The service now requires OwnerSessionAuthority.database to match EventLedger.database and FGT identity, revalidates the Owner session nonce on the same BEGIN IMMEDIATE transaction used to read all agent events, and calls EventLedger.list_events_in_transaction after verifying the canonical database. Projection remains read-only and non-financial; merit has no authority, transfer or financial effect. Source-level fix only; tests remain NOT_RUN."
+      "critical_condition": "AgentContributionProjection is constructed in RuntimeHost, exposed through the trusted host object and read by the FGT-only MissionControl contributions route; AgentRewardSimulator consumes the same canonical projection. The service now requires OwnerSessionAuthority.database to match EventLedger.database and FGT identity, revalidates the Owner session nonce on the same BEGIN IMMEDIATE transaction used to read all agent events, and calls EventLedger.list_events_in_transaction after verifying the canonical database. Projection remains read-only and non-financial; merit has no authority, transfer or financial effect. Source-level fix only; tests remain NOT_RUN. One additional deferred MissionControl HTTP case denies runtime agents, rejects zero limits and rejects a revoked Owner session; the 136-method file is still only partially reviewed.",
+      "route_surface": "GET /api/owner/economy/contributions — targeted MissionControl HTTP negative-path case verifies agent denial (403), invalid bound (400) and revoked FGT Owner session (401). Existing route-success test remains in test_mission_control.py."
     }
   ],
   "supporting_static_tests": [
