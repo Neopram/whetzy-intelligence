@@ -3,18 +3,18 @@
   "portfolio_id": "WI_TEST_PORTFOLIO_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "28abe3567135e03390064d5786228d0a5d4a2dc1",
+  "source_snapshot_sha": "a284fabb050626cb6dda611fff4ab099f002632e",
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
-    "tests_authored_in_this_inventory_batch": 41,
+    "tests_authored_in_this_inventory_batch": 45,
     "tests_executed_in_this_session": 0,
     "semantic_review_of_existing_test_files": "TARGETED_PARTIAL_REVIEW_ONLY",
     "same_name_mapping_is_not_proof": true,
     "explicit_file_reference_is_not_semantic_coverage_proof": true,
     "semantic_review_count_full": 0,
-    "targeted_reviewed_test_files": 8,
-    "tests_authored_in_this_session": 4
+    "targeted_reviewed_test_files": 9,
+    "tests_authored_in_this_session": 8
   },
   "counts": {
     "test_files": 193,
@@ -1297,17 +1297,20 @@
     },
     {
       "path": "tests/test_agent_reward_simulator.py",
-      "blob_sha": "e2fcae35ea478660e1bb3b9bcc8b5f0c54e8477d",
-      "size_bytes": 2274,
+      "blob_sha": "d197137a40b3ea09f3e191a326c6f3741353ee78",
+      "size_bytes": 5145,
       "language": "python",
       "candidate_source_files": [
         "src/wi/agent_reward_simulator.py"
       ],
-      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "source_mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
       "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "NOT_REVIEWED",
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX119",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
-      "current_session_execution": "NOT_RUN"
+      "current_session_execution": "NOT_RUN",
+      "mapped_test_method_count": 6,
+      "authored_test_case_count": 4,
+      "review_note": "Reviewed six methods against deterministic allocation, total-slot conservation, capped share limits, bounded/non-boolean parameters, empty evidence behavior, FGT-approved policy simulation, and explicit no-award/no-transfer/no-financial-value semantics. Four new cases cover allocation invariants, policy approval gate, boolean numeric bounds, and empty projection no-award result. All remain NOT_RUN."
     },
     {
       "path": "tests/test_aqil_experiment_registry.py",
