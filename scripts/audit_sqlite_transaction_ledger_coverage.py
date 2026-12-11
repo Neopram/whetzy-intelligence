@@ -70,6 +70,48 @@ def scan(root: Path) -> dict[str, Any]:
             node for node in ast.walk(tree)
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda))
         ]
+        # Retain lexical parent relationships so nested mutation callbacks can be
+        # reconciled with a same-file transaction coordinator such as
+        # TaskScheduler._atomic_transition. A callback is only a static candidate:
+        # runtime connection identity and invocation order still require review.
+        parents: dict[ast.AST, ast.AST] = {}
+        for parent in ast.walk(tree):
+            for child in ast.iter_child_nodes(parent):
+                parents[child] = parent
+
+        def enclosing_function(node: ast.AST) -> ast.AST | None:
+            parent = parents.get(node)
+            while parent is not None:
+                if isinstance(parent, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+                    return parent
+                parent = parents.get(parent)
+            return None
+
+        callback_coordinator_candidates: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+        for callback in nodes:
+            if not isinstance(callback, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+                continue
+            enclosing = enclosing_function(callback)
+            if enclosing is None:
+                continue
+            callback_name = getattr(callback, "name", None)
+            if not callback_name:
+                continue
+            for candidate_call in ast.walk(enclosing):
+                if not isinstance(candidate_call, ast.Call):
+                    continue
+                target = candidate_call.func.attr if isinstance(candidate_call.func, ast.Attribute) else (
+                    candidate_call.func.id if isinstance(candidate_call.func, ast.Name) else ""
+                )
+                for keyword in candidate_call.keywords:
+                    if keyword.arg in {"mutate", "mutation"} and isinstance(keyword.value, ast.Name) and keyword.value.id == callback_name:
+                        callback_coordinator_candidates[(rel, callback_name)].append({
+                            "line": candidate_call.lineno,
+                            "target": target,
+                            "enclosing_function": getattr(enclosing, "name", "<lambda>"),
+                            "callback": callback_name,
+                        })
+
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call):
                 continue
@@ -135,12 +177,18 @@ def scan(root: Path) -> dict[str, Any]:
             call for call in item["helper_calls"]
             if call["target"] in transactional_helpers_by_file[item["path"]]
         ]
+        transactional_coordinator_calls = [
+            call for call in callback_coordinator_candidates.get((item["path"], item["function"]), [])
+            if call["target"] in transactional_helpers_by_file[item["path"]]
+        ]
         if writes and has_plain_append and not has_transactional_append:
             classification = "REVIEW_SPLIT_TRANSACTION_RISK"
         elif writes and has_transactional_append:
             classification = "TRANSACTIONAL_LEDGER_CANDIDATE"
         elif writes and transactional_helper_calls:
             classification = "DOMAIN_WRITE_WITH_TRANSACTIONAL_HELPER_CANDIDATE"
+        elif writes and transactional_coordinator_calls:
+            classification = "DOMAIN_WRITE_WITH_TRANSACTIONAL_COORDINATOR_CANDIDATE"
         elif writes:
             classification = "DOMAIN_WRITE_WITHOUT_SAME_FUNCTION_LEDGER_CALL"
         elif ledger_calls:
@@ -150,6 +198,7 @@ def scan(root: Path) -> dict[str, Any]:
         records.append({
             **item,
             "transactional_helper_calls": transactional_helper_calls,
+            "transactional_coordinator_calls": transactional_coordinator_calls,
             "classification": classification,
         })
 
@@ -173,8 +222,8 @@ def scan(root: Path) -> dict[str, Any]:
         "parse_errors": parse_errors,
         "limitations": [
             "Static source triage only; classifications are not findings of proven defects.",
-            "Same-file direct helper calls are surfaced as delegated candidates, but helper identity, arguments and connection sharing still require manual review.",
-            "Dynamic SQL, indirect helpers, imported aliases, decorators and cross-function transaction coordinators may be missed.",
+            "Same-file direct helper calls and nested mutation callbacks passed to same-file transactional coordinators are surfaced as candidates; helper identity, invocation order and connection sharing still require manual review.",
+            "Dynamic SQL, indirect helpers, imported aliases, decorators and cross-file transaction coordinators may be missed.",
             "Same-function append_in_transaction is not proof that the same SQLite connection/database is used.",
             "A domain write without a ledger call may be intentionally non-audited, delegated to an outbox, or audited by a caller.",
             "Every candidate requires manual call-graph, connection-identity and failure-path review.",
