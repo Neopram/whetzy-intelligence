@@ -353,20 +353,20 @@ class CommercialOrderService:
             if (not isinstance(value, str) or not value or value != value.strip()
                     or len(value) > maximum or any(ord(ch) < 32 or ord(ch) == 127 for ch in value)):
                 raise OrderIntegrityError(f"Verified provider field {key} must be canonical bounded text")
-        if not re.fullmatch(r"[A-Z]{3}", canonical_event["currency"]):
+        if not re.fullmatch(r"[A-Z]{3}", verified["currency"]):
             raise OrderIntegrityError("Verified provider currency must be a three-letter uppercase code")
-        if canonical_event["event_type"] not in {"PAYMENT_AUTHORIZED","PAYMENT_CAPTURED","PAYMENT_FAILED",
+        if verified["event_type"] not in {"PAYMENT_AUTHORIZED","PAYMENT_CAPTURED","PAYMENT_FAILED",
             "PAYMENT_REFUNDED","CHARGEBACK_OPENED","PAYMENT_DISPUTED"}:
             raise OrderIntegrityError("Unsupported payment event type")
-        if (not isinstance(canonical_event["amount_minor"],int) or isinstance(canonical_event["amount_minor"],bool)
-                or canonical_event["amount_minor"] < 0 or canonical_event["amount_minor"] > (1 << 63) - 1):
+        if (not isinstance(verified["amount_minor"],int) or isinstance(verified["amount_minor"],bool)
+                or verified["amount_minor"] < 0 or verified["amount_minor"] > (1 << 63) - 1):
             raise OrderIntegrityError("Provider amount must be a bounded non-negative integer")
         canonical_event = {
-            "provider_event_ref": canonical_event["provider_event_ref"],
-            "provider_order_ref": canonical_event["provider_order_ref"],
-            "event_type": canonical_event["event_type"],
-            "currency": canonical_event["currency"],
-            "amount_minor": canonical_event["amount_minor"],
+            "provider_event_ref": verified["provider_event_ref"],
+            "provider_order_ref": verified["provider_order_ref"],
+            "event_type": verified["event_type"],
+            "currency": verified["currency"],
+            "amount_minor": verified["amount_minor"],
         }
         digest=hashlib.sha256(raw_body).hexdigest()
         with self._connect() as db:
