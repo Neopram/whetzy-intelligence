@@ -1,4 +1,4 @@
-import json,sqlite3,tempfile,unittest
+import hashlib,json,sqlite3,tempfile,unittest
 from pathlib import Path
 from types import SimpleNamespace
 from wi.subscription_operations import SubscriptionOperations,SubscriptionError,SubscriptionUnavailable
