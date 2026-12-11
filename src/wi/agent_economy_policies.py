@@ -15,7 +15,11 @@ def _ref(v,label):
 class AgentEconomyPolicyRegistry:
  def __init__(self,database:str|Path,*,owner_sessions:Any,owner_id:str="FGT"):
   if owner_sessions is None or owner_id!="FGT": raise ValueError("FGT Owner authority required")
-  self.database=str(database);self.owner_sessions=owner_sessions;self.owner_id=owner_id
+  self.database=str(Path(database).resolve());self.owner_sessions=owner_sessions;self.owner_id=owner_id
+  authority_database=getattr(owner_sessions,"database",None)
+  if (authority_database is None or Path(authority_database).resolve()!=Path(self.database).resolve()
+      or getattr(owner_sessions,"owner_id",None)!=owner_id):
+   raise ValueError("AgentEconomyPolicyRegistry and canonical FGT OwnerSessionAuthority must share one database and identity")
   Path(self.database).parent.mkdir(parents=True,exist_ok=True)
   with closing(sqlite3.connect(self.database)) as db, db:
    db.executescript("""BEGIN IMMEDIATE;
@@ -43,6 +47,8 @@ class AgentEconomyPolicyRegistry:
    BEFORE DELETE ON agent_economy_policy_events BEGIN SELECT RAISE(ABORT,'policy events immutable'); END;
    """)
  def _owner(self,token,*,_connection=None):
+  if _connection is not None and not _connection.in_transaction:
+   raise PermissionError("Owner authorization must use the active caller transaction")
   ident=self.owner_sessions.verify(token,_connection=_connection)
   if getattr(ident,"owner_id",None)!=self.owner_id: raise PermissionError("FGT Owner authorization required")
   return ident
@@ -98,17 +104,23 @@ class AgentEconomyPolicyRegistry:
     (str(uuid.uuid4()),policy_id,self.owner_id,"POLICY_SUSPENDED",evidence,json.dumps({"reason":reason},sort_keys=True),now))
   return {"policy_id":policy_id,"status":"SUSPENDED","award_execution":"DISABLED"}
  def get_policy(self,*,owner_session,policy_id):
-  self._owner(owner_session)
-  with closing(sqlite3.connect(self.database)) as db, db:
+  identity=self._owner(owner_session)
+  with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
    db.row_factory=sqlite3.Row
+   db.execute("BEGIN IMMEDIATE")
+   transaction_identity=self._owner(owner_session,_connection=db)
+   if transaction_identity.nonce!=identity.nonce: raise PermissionError("Owner session changed or was revoked before economy policy read")
    row=db.execute("SELECT * FROM agent_economy_policies WHERE policy_id=?",(policy_id,)).fetchone()
    if not row: raise AgentEconomyPolicyError("Unknown economy policy")
    events=db.execute("SELECT actor_id,event_type,evidence_ref,payload_json,occurred_at FROM agent_economy_policy_events WHERE policy_id=? ORDER BY occurred_at",(policy_id,)).fetchall()
   return dict(row)|{"events":[dict(x) for x in events],"award_execution":"DISABLED"}
  def list_policies(self,*,owner_session,limit=100):
-  self._owner(owner_session)
   if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200: raise AgentEconomyPolicyError("limit must be 1..200")
-  with closing(sqlite3.connect(self.database)) as db, db:
+  identity=self._owner(owner_session)
+  with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
    db.row_factory=sqlite3.Row
+   db.execute("BEGIN IMMEDIATE")
+   transaction_identity=self._owner(owner_session,_connection=db)
+   if transaction_identity.nonce!=identity.nonce: raise PermissionError("Owner session changed or was revoked before economy policy listing")
    rows=db.execute("SELECT policy_id,policy_name,version,max_agent_share_percent,min_assessments,minimum_sample_size,supersedes_policy_id,status,created_at,updated_at FROM agent_economy_policies ORDER BY policy_name,version DESC LIMIT ?",(limit,)).fetchall()
   return [dict(x)|{"recognition_type":"NON_FINANCIAL_RECOGNITION_ONLY","transferable":False,"financial_value":None,"award_execution":"DISABLED"} for x in rows]
