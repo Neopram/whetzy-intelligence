@@ -3,13 +3,13 @@
   "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "2cbc7316169e9e1a18e625ec3bbef737e002024b",
-  "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117_AX118",
+  "source_snapshot_sha": "8b21281449b27625f0452d27c4f3b303985d3db4",
+  "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117_AX118_AX119",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {
     "current_main_sha": "893a520f2edc21c06ffd1a34016d654956738b6f",
     "merge_base_sha": "d9b7c076606086d26bfb819629fb058b9ece387a",
-    "ahead_by": 1272,
+    "ahead_by": 1280,
     "behind_by": 2,
     "main_ahead_commits": [
       {
@@ -734,6 +734,36 @@
         "tests/test_agent_economy_policies.py": "bd0a29295ef809be756207b25d9f9250264e89ad"
       },
       "critical_condition": "RuntimeHost constructs this FGT-gated policy registry and AgentRewardSimulator consumes it. Policies are versioned NON_FINANCIAL_RECOGNITION_ONLY; transferable, tokenization, financial_value_minor and permission_grants are constrained to zero, while award_execution remains DISABLED. The constructor now requires the OwnerSessionAuthority to expose the same canonical database and FGT identity. get_policy and list_policies preflight then revalidate the same session nonce inside BEGIN IMMEDIATE before reading. This source-level remediation is not behaviorally verified. The separate low-level ContributionLedger API is not the same service and requires its own caller-boundary review."
+    },
+    {
+      "source": "src/wi/agent_contribution_projection.py",
+      "source_symbols": [
+        "AgentContributionProjection.__init__",
+        "AgentContributionProjection._owner",
+        "AgentContributionProjection.snapshot",
+        "EventLedger._require_same_database",
+        "EventLedger.list_events_in_transaction",
+        "RuntimeHost contribution_projection composition",
+        "MissionControl GET /api/owner/economy/contributions",
+        "AgentRewardSimulator projection dependency"
+      ],
+      "test_files": [
+        "tests/test_agent_contribution_projection.py"
+      ],
+      "test_methods": [
+        "test_constructor_rejects_owner_authority_bound_to_another_database",
+        "test_projection_revalidates_owner_inside_canonical_ledger_transaction",
+        "test_owner_revocation_between_preflight_and_projection_read_is_fenced",
+        "test_projection_uses_canonical_ledger_and_keeps_void_separate",
+        "test_owner_authentication_and_bounded_limits"
+      ],
+      "mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "25d57344b6174cc96e18bdbacd58ca231f3efd32",
+      "test_blob_shas": {
+        "tests/test_agent_contribution_projection.py": "8e8431c1da37379c098804d4fc3ed23b66f15a1d"
+      },
+      "critical_condition": "AgentContributionProjection is constructed in RuntimeHost, exposed through the trusted host object and read by the FGT-only MissionControl contributions route; AgentRewardSimulator consumes the same canonical projection. The service now requires OwnerSessionAuthority.database to match EventLedger.database and FGT identity, revalidates the Owner session nonce on the same BEGIN IMMEDIATE transaction used to read all agent events, and calls EventLedger.list_events_in_transaction after verifying the canonical database. Projection remains read-only and non-financial; merit has no authority, transfer or financial effect. Source-level fix only; tests remain NOT_RUN."
     }
   ],
   "supporting_static_tests": [
@@ -846,6 +876,11 @@
       "id": "W01-F018",
       "severity": "MEDIUM",
       "statement": "AgentEconomyPolicyRegistry is constructed in RuntimeHost and feeds AgentRewardSimulator. Its mutation paths already preflighted and revalidated Owner session nonce inside BEGIN IMMEDIATE, but get_policy/list_policies authorized on a separate connection before opening their read connection, and the constructor did not enforce OwnerSessionAuthority database/FGT identity binding. The source now canonicalizes and checks the same database plus FGT identity and fences both privileged reads inside BEGIN IMMEDIATE with nonce equality. One constructor-binding case and two focused read-boundary cases were authored (alongside an active-transaction assertion); all remain NOT_RUN, so runtime revocation behavior is not yet demonstrated. This remains a simulation-only recognition policy registry, not a financial/reward payment system."
+    },
+    {
+      "id": "W01-F019",
+      "severity": "MEDIUM",
+      "statement": "AgentContributionProjection is an active RuntimeHost/FGT MissionControl contribution-read path and a dependency of AgentRewardSimulator. Its snapshot previously verified the Owner session outside the data-read connection and queried EventLedger using separate connections per agent; the constructor also did not require a matching canonical FGT Owner authority database. It now enforces same-database/FGT identity, revalidates the same session nonce inside BEGIN IMMEDIATE on the EventLedger database, and reads all selected agent events via list_events_in_transaction in that same transaction. Three deferred regression cases cover database mismatch, transaction-bound revalidation and revocation between preflight/read. They are NOT_RUN; static source does not prove runtime behavior."
     }
   ],
   "limits": [
@@ -867,6 +902,7 @@
     "AXIOM-117 performs targeted source/test/route review of AccountingDocumentRegistry, AccountingPeriodCloseService and SubscriptionOperations only; none of these service suites or HTTP paths was executed.",
     "The absence of subscription MissionControl routes and of a RuntimeHost SubscriptionEventVerifier is specific to the inspected PR-head files; it is not proof that no out-of-repository deployment adapter could exist.",
     "Subscription provider payload minimization is source-authored and statically compiled by CI, but must be behaviorally verified during the authorized final suite.",
-    "AXIOM-118 reviewed AgentEconomyPolicyRegistry only; the separate ContributionLedger accepts caller-supplied actor identifier strings and is not constructed in the inspected primary RuntimeHost path. Its actual exposure/consumers and trust boundary must be established before changing it."
+    "AXIOM-118 reviewed AgentEconomyPolicyRegistry only; the separate ContributionLedger accepts caller-supplied actor identifier strings and is not constructed in the inspected primary RuntimeHost path. Its actual exposure/consumers and trust boundary must be established before changing it.",
+    "AXIOM-119 verifies source-level RuntimeHost and MissionControl references for AgentContributionProjection; it does not dynamically start the host, execute its route, or prove that no alternate external caller exists."
   ]
 }
