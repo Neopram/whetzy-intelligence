@@ -2334,6 +2334,110 @@ class MissionControlHttpTests(unittest.TestCase):
             self.request("/api/owner/finance/period-close")
         self.assertEqual(401,denied.exception.code)
 
+    def test_tax_obligation_create_review_and_tracking_approval_http_lifecycle(self):
+        policy = self.accounting_policy_registry.create_policy(
+            owner_session=self.memory_owner_token,
+            entity_key="WI_OPERATING",
+            version=1,
+            legal_entity_evidence_ref="entity:http-tax-obligations",
+            jurisdiction_code="GR",
+            fiscal_year_start="01-01",
+            accounting_basis="ACCRUAL",
+            functional_currency="EUR",
+            reporting_currency="EUR",
+            accountant_review_ref="accountant:http-tax-review",
+            tax_adviser_review_ref="tax-adviser:http-tax-review",
+        )
+        policy_review = self.accounting_policy_registry.review_policy(
+            agent_token=self.agent_tokens["pilot-reviewer"],
+            policy_id=policy["policy_id"],
+            decision="APPROVE_POLICY_DRAFT",
+            rationale="HTTP fixture policy review",
+            evidence_ref="policy:http-tax-review",
+            conflict_of_interest=False,
+            conflict_declaration_ref="conflict:none",
+        )
+        self.assertEqual("REVIEWED_NOT_FGT_APPROVED", policy_review["status"])
+        self.accounting_policy_registry.approve_internal_bookkeeping(
+            owner_session=self.memory_owner_token,
+            policy_id=policy["policy_id"],
+            approval_evidence_ref="FGT:http-tax-policy",
+        )
+
+        source_digest = hashlib.sha256(b"http tax obligation source").hexdigest()
+        create_payload = {
+            "policy_id": policy["policy_id"],
+            "obligation_type": "VAT_RETURN",
+            "jurisdiction_code": "GR",
+            "period_ref": "2026-Q4",
+            "due_date": "2026-12-31",
+            "currency": "EUR",
+            "source_stated_amount_minor": 25000,
+            "counterparty_ref_hash": None,
+            "source_evidence_ref": "tax:http-source",
+            "source_document_sha256": source_digest,
+            "adviser_review_ref": "tax-adviser:http-reference",
+            "idempotency_key": "tax:http:2026-Q4:VAT",
+        }
+        with self.request_json(
+            "/api/owner/finance/tax-obligations",
+            create_payload,
+            token=self.memory_owner_token,
+        ) as response:
+            created = json.loads(response.read())
+        self.assertEqual("DRAFT_UNASSESSED", created["status"])
+        self.assertEqual("UNASSESSED", created["tax_treatment"])
+        self.assertEqual("DISABLED", created["filing"])
+        self.assertEqual("DISABLED", created["payment"])
+
+        review_payload = {
+            "obligation_id": created["obligation_id"],
+            "decision": "ACKNOWLEDGE_SOURCE",
+            "rationale": "HTTP reviewer acknowledged the source reference only",
+            "evidence_ref": "tax-review:http-source",
+            "conflict_of_interest": False,
+            "conflict_declaration_ref": "conflict:none",
+        }
+        with self.request_json(
+            "/api/agent/finance/tax-obligations/review",
+            review_payload,
+            token=self.agent_tokens["pilot-reviewer"],
+        ) as response:
+            reviewed = json.loads(response.read())
+        self.assertEqual("REVIEWED_NOT_FGT_APPROVED", reviewed["status"])
+        self.assertEqual("UNASSESSED", reviewed["tax_treatment"])
+
+        with self.request_json(
+            "/api/owner/finance/tax-obligations/approve",
+            {
+                "obligation_id": created["obligation_id"],
+                "approval_evidence_ref": "FGT:http-tax-tracking-approval",
+            },
+            token=self.memory_owner_token,
+        ) as response:
+            approved = json.loads(response.read())
+        self.assertEqual("APPROVED_FOR_TRACKING_ONLY", approved["status"])
+        self.assertEqual("UNASSESSED", approved["tax_treatment"])
+        self.assertEqual("DISABLED", approved["filing"])
+        self.assertEqual("DISABLED", approved["payment"])
+
+        with self.assertRaises(HTTPError) as owner_route_denied:
+            self.request_json(
+                "/api/owner/finance/tax-obligations",
+                create_payload,
+                token=self.agent_tokens["pilot-reviewer"],
+            )
+        self.assertEqual(403, owner_route_denied.exception.code)
+
+        with self.assertRaises(HTTPError) as reviewer_route_denied:
+            self.request_json(
+                "/api/agent/finance/tax-obligations/review",
+                review_payload,
+                token=self.agent_tokens["mail-recipient"],
+            )
+        self.assertEqual(403, reviewer_route_denied.exception.code)
+
+
     def test_tax_obligations_inventory_is_fgt_only_and_unassessed(self):
         with self.request("/api/owner/finance/tax-obligations",headers={
             "Authorization":"Bearer "+self.memory_owner_token}) as response:
