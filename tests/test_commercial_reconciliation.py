@@ -142,6 +142,54 @@ class CommercialSettlementReconciliationTests(unittest.TestCase):
             statement_line_id=line["statement_line_id"],
         )
 
+    def test_constructor_rejects_session_authorities_on_other_databases(self):
+        other_database = Path(self.temp.name) / "other.sqlite"
+        other_owner = OwnerSessionAuthority(b"x" * 32, other_database, owner_id="FGT")
+        with self.assertRaises(ValueError):
+            CommercialSettlementReconciliation(
+                self.database, accounting=self.book, owner_sessions=other_owner,
+                runtime_sessions=self.runtime_sessions, owner_id="FGT",
+            )
+
+        other_runtime = SessionAuthority(
+            b"y" * 32,
+            [AgentPrincipal(
+                "finance-reviewer", "finance-review-v1", ("finance-operations",),
+                ("accounting", "review"),
+            )],
+            database=other_database,
+        )
+        with self.assertRaises(ValueError):
+            CommercialSettlementReconciliation(
+                self.database, accounting=self.book, owner_sessions=self.owner_sessions,
+                runtime_sessions=other_runtime, owner_id="FGT",
+            )
+
+    def test_reviewer_revocation_before_statement_evidence_read_is_fenced(self):
+        line = self.record_line()
+        token = self.runtime_sessions.issue("finance-reviewer")
+        with patch.object(
+            self.runtime_sessions, "verify",
+            side_effect=self._revoke_reviewer_after_preflight(token),
+        ):
+            with self.assertRaises(CommercialReconciliationDenied):
+                self.service.get_statement_line_for_review(
+                    agent_token=token, statement_line_id=line["statement_line_id"],
+                )
+
+    def test_owner_revocation_before_reconciliation_read_is_fenced(self):
+        reconciliation = self.reviewed_match()
+        token = self.owner_sessions.issue()
+        with patch.object(
+            self.owner_sessions, "verify",
+            side_effect=self._revoke_owner_after_preflight(token),
+        ):
+            with self.assertRaises(CommercialReconciliationDenied):
+                self.service.get_reconciliation(
+                    owner_token=token, reconciliation_id=reconciliation["reconciliation_id"],
+                )
+
+
     def test_owner_revocation_between_preflight_and_statement_write_is_fenced(self):
         token=self.owner_sessions.issue()
         with patch.object(self.owner_sessions,"verify",side_effect=self._revoke_owner_after_preflight(token)):
