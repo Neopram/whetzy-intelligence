@@ -3,8 +3,8 @@
   "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "0915360592932ebeb8d89efb35604786e803ab58",
-  "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX116",
+  "source_snapshot_sha": "076edc97934ca5225142321800ad1e8d7dd2c4cc",
+  "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {
     "current_main_sha": "893a520f2edc21c06ffd1a34016d654956738b6f",
@@ -563,6 +563,145 @@
       "mapping_status": "LOCAL_IMMUTABLE_TAX_TRACKING_AND_ROUTE_SURFACE_MAPPED",
       "critical_condition": "Records remain DRAFT_UNASSESSED or APPROVED_FOR_TRACKING_ONLY with tax_treatment=UNASSESSED; filing and payment remain disabled. No tax treatment, return, submission or payment is calculated or performed. Reviews and events are immutable; Owner/reviewer checks occur inside their write transaction. An idempotent retry now returns the persisted current obligation status and tax_treatment, and consistently includes filing/payment disabled markers; this correction is covered by deferred domain and HTTP regression cases.",
       "execution": "NOT_RUN"
+    },
+    {
+      "source": "src/wi/accounting_document_registry.py",
+      "source_symbols": [
+        "AccountingDocumentRegistry.__init__",
+        "AccountingDocumentRegistry._owner",
+        "AccountingDocumentRegistry._reviewer",
+        "record_document",
+        "review_document",
+        "approve_for_bookkeeping",
+        "record_payment_evidence",
+        "list_documents",
+        "RuntimeHost accounting_documents composition",
+        "MissionControl finance document routes"
+      ],
+      "test_files": [
+        "tests/test_accounting_document_registry.py",
+        "tests/test_mission_control.py"
+      ],
+      "test_methods": [
+        "test_owner_revocation_is_checked_inside_document_record_and_approval",
+        "test_reviewer_revocation_is_checked_inside_document_review",
+        "test_document_authorities_must_share_database",
+        "test_document_is_evidence_only_and_requires_review_and_fgt",
+        "test_duplicate_digest_and_wrong_entity_rejected",
+        "test_payment_evidence_is_immutable_idempotent_and_never_bank_verified",
+        "test_payment_evidence_requires_approved_document_and_matching_direction",
+        "test_tax_stated_amount_does_not_become_tax_classification",
+        "test_accounting_document_evidence_requires_agent_review_and_fgt_approval"
+      ],
+      "route_surface": {
+        "owner_get": "GET /api/owner/finance/documents",
+        "owner_create": "POST /api/owner/finance/documents",
+        "owner_approve": "POST /api/owner/finance/documents/approve",
+        "owner_payment_evidence": "POST /api/owner/finance/documents/payment-evidence",
+        "agent_review": "POST /api/agent/finance/documents/review",
+        "http_test_coverage": "One integrated HTTP test covers Owner record, qualified Agent review, Owner bookkeeping approval, payment-evidence recording and redacted Owner listing."
+      },
+      "mapping_status": "LOCAL_IMMUTABLE_ACCOUNTING_EVIDENCE_REGISTER",
+      "critical_condition": "Documents are source evidence only, with tax_treatment/accounting_treatment UNASSESSED. FGT approval is APPROVED_FOR_INTERNAL_BOOKKEEPING_NOT_POSTED, not journal posting. Payment evidence remains RECORDED_NOT_BANK_VERIFIED; payment execution, cash movement and invoice issuance/sending remain disabled. Local append-only events/reviews/payment evidence are canonical for this service pending the shared central audit coverage decision.",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "3fedab1ae770995cfad83eb8d39980dec211f43c",
+      "test_blob_shas": {
+        "tests/test_accounting_document_registry.py": "97f48b8dfb00e64f4629073613194d098c8e4e93",
+        "tests/test_mission_control.py": "d10e46a7c367ef18f3c99cb5d2de4360b6a96517"
+      }
+    },
+    {
+      "source": "src/wi/accounting_period_close.py",
+      "source_symbols": [
+        "AccountingPeriodCloseService.__init__",
+        "AccountingPeriodCloseService._owner",
+        "AccountingPeriodCloseService._reviewer",
+        "_snapshot",
+        "_fingerprint",
+        "prepare_close",
+        "review",
+        "approve_close",
+        "list_packages",
+        "get_package",
+        "RuntimeHost accounting_period_close composition",
+        "MissionControl period-close routes"
+      ],
+      "test_files": [
+        "tests/test_accounting_period_close.py",
+        "tests/test_mission_control.py"
+      ],
+      "test_methods": [
+        "test_owner_revocation_is_checked_inside_prepare_and_approval_transactions",
+        "test_reviewer_revocation_is_checked_inside_period_review_transaction",
+        "test_failed_snapshot_revalidation_rolls_back_period_lock",
+        "test_period_close_requires_review_and_fgt_approval_then_locks_period",
+        "test_unposted_journal_drafts_are_critical_close_exceptions",
+        "test_owner_authentication_is_required",
+        "test_period_close_requires_agent_review_and_fgt_final_lock",
+        "test_period_close_packages_are_fgt_only_and_not_auto_approved"
+      ],
+      "route_surface": {
+        "owner_list": "GET /api/owner/finance/period-close",
+        "owner_detail": "GET /api/owner/finance/period-close/{package_id}",
+        "owner_prepare": "POST /api/owner/finance/period-close",
+        "agent_review": "POST /api/agent/finance/period-close/review",
+        "owner_lock": "POST /api/owner/finance/period-close/approve",
+        "http_test_coverage": "MissionControl tests cover Owner prepare, qualified Agent review, FGT lock, detail retrieval, FGT-only list and unauthenticated denial."
+      },
+      "mapping_status": "IMMUTABLE_ACCOUNTING_CLOSE_SNAPSHOT_AND_FGT_LOCK",
+      "critical_condition": "The package is a source-bound snapshot and internal period lock only; bank_authenticity remains NOT_VERIFIED, tax/VAT remains UNASSESSED, statutory_accounting remains NOT_CERTIFIED and cash_movement is DISABLED. Approval requires no critical exceptions and revalidation of the same snapshot fingerprint inside the transaction. Local immutable reviews/events remain canonical pending the shared central audit coverage decision.",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "3f2ee3fda409c7155c166372fa124927d390f2bf",
+      "test_blob_shas": {
+        "tests/test_accounting_period_close.py": "81d40669aff724cb572acf74924904fea0ea96a8",
+        "tests/test_mission_control.py": "d10e46a7c367ef18f3c99cb5d2de4360b6a96517"
+      }
+    },
+    {
+      "source": "src/wi/subscription_operations.py",
+      "source_symbols": [
+        "SubscriptionOperations.__init__",
+        "SubscriptionOperations._owner",
+        "register_from_settled_order",
+        "receive_event",
+        "verify_owner_decisions",
+        "request_cancellation",
+        "RuntimeHost subscription_operations composition",
+        "provider event verifier injection",
+        "MissionControl route inventory"
+      ],
+      "test_files": [
+        "tests/test_subscription_operations.py"
+      ],
+      "test_methods": [
+        "test_verified_activation_and_replay",
+        "test_provider_event_payload_is_allowlisted_and_extra_secrets_are_not_persisted",
+        "test_subscription_event_canonical_identifiers_and_integer_bounds",
+        "test_failed_renewal_then_recovery",
+        "test_cancellation_is_only_a_recorded_request",
+        "test_owner_decision_integrity_verifier_accepts_valid_evidence",
+        "test_owner_decision_integrity_verifier_detects_digest_tampering",
+        "test_missing_verifier_fails_closed",
+        "test_owner_revocation_is_checked_inside_registration_transaction",
+        "test_owner_revocation_is_checked_inside_cancellation_transaction",
+        "test_owner_authority_must_share_canonical_database",
+        "test_real_owner_session_revocation_fences_registration",
+        "test_real_owner_session_revocation_fences_cancellation",
+        "test_nonrecurring_order_rejected"
+      ],
+      "route_surface": {
+        "runtime_host": "Constructed and attached as subscription_operations, but RuntimeHost does not inject a SubscriptionEventVerifier.",
+        "webhook": "No provider webhook endpoint found in inspected MissionControl.",
+        "owner_routes": "No subscription management route found in inspected MissionControl.",
+        "operational_boundary": "receive_event fails closed when event_verifier is absent; request_cancellation records a decision only and never calls the provider."
+      },
+      "mapping_status": "LOCAL_IMMUTABLE_SUBSCRIPTION_EVENT_AND_OWNER_DECISION_STORE",
+      "critical_condition": "Provider event records and Owner cancellation decisions are append-only local audit facts. The subscription payload now stores only provider_event_ref, provider_subscription_ref, event_type, currency and amount_minor; the original body is represented by SHA-256 only. Extra provider PII/credentials are discarded. No verifier, webhook, charge or provider-side cancellation is enabled in the inspected host composition. Central EventLedger projection is an architecture decision, not a confirmed defect.",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "b4644d036775b881df6046e2b4a583c009b6b338",
+      "test_blob_shas": {
+        "tests/test_subscription_operations.py": "7854801e7fa6e63c55bd77a497310b119daa35e4"
+      }
     }
   ],
   "supporting_static_tests": [
@@ -655,6 +794,21 @@
       "id": "W01-F014",
       "severity": "LOW",
       "statement": "A matching idempotency retry in TaxObligationRegistry.create_draft previously returned DRAFT_UNASSESSED regardless of the stored lifecycle state, so a retry after independent review/FGT tracking approval could misreport the record. The lookup now selects and returns the persisted status and tax_treatment and returns filing/payment disabled markers consistently. Deferred domain and MissionControl HTTP cases cover retry after approval. This correction has not been behaviourally executed."
+    },
+    {
+      "id": "W01-F015",
+      "severity": "LOW",
+      "statement": "AccountingDocumentRegistry is a canonical, transaction-bound evidence register with local immutable document events, reviewer decisions and payment-evidence records. It deliberately keeps tax/accounting treatment UNASSESSED, journals unposted, bank verification false, cash movement disabled and invoice issuance/sending false. FGT bookkeeping approval is not financial posting. The absence of a central EventLedger append is a central-audit-scope decision, not a confirmed defect."
+    },
+    {
+      "id": "W01-F016",
+      "severity": "LOW",
+      "statement": "AccountingPeriodCloseService creates an immutable period snapshot, requires qualified independent review plus final FGT approval, checks critical exceptions, and revalidates the snapshot fingerprint inside the lock transaction; a mismatch rolls back the period lock. The package is not statutory certification or proof of bank authenticity, tax/VAT, or cash. Local immutable package/review/events are canonical pending the shared central audit coverage decision."
+    },
+    {
+      "id": "W01-F017",
+      "severity": "MEDIUM",
+      "statement": "SubscriptionOperations previously persisted the entire provider-verifier-returned event dictionary in subscription_events.payload_json, although the state machine consumes only five canonical fields. Extra provider PII, credentials or opaque metadata could therefore be retained. The source now validates bounded identifiers/currency/amount and persists only provider_event_ref, provider_subscription_ref, event_type, currency and amount_minor plus a SHA-256 of raw_body. Two deferred tests cover payload minimization and field bounds. RuntimeHost attaches the service without a SubscriptionEventVerifier and MissionControl has no subscription endpoint, so event ingestion remains fail-closed and provider cancellation remains NOT_SENT."
     }
   ],
   "limits": [
@@ -672,6 +826,9 @@
     "AXIOM-116 performs focused source/caller/test review of CommercialSettlementReconciliation and TaxObligationRegistry only; it is not a full financial-domain or route acceptance audit.",
     "The absence of a MissionControl commercial_reconciliation route reference is based on the inspected PR-head mission_control.py; it does not exclude other launchers or future adapters.",
     "Tax-obligation domain tests were inspected but remain NOT_RUN; only the Owner GET route currently has a dedicated MissionControl HTTP regression test in the inspected test file.",
-    "MissionControl test mapping for tax obligations is targeted to two methods only; the 135-method test module has not received full semantic review."
+    "MissionControl test mapping for tax obligations is targeted to two methods only; the 135-method test module has not received full semantic review.",
+    "AXIOM-117 performs targeted source/test/route review of AccountingDocumentRegistry, AccountingPeriodCloseService and SubscriptionOperations only; none of these service suites or HTTP paths was executed.",
+    "The absence of subscription MissionControl routes and of a RuntimeHost SubscriptionEventVerifier is specific to the inspected PR-head files; it is not proof that no out-of-repository deployment adapter could exist.",
+    "Subscription provider payload minimization is source-authored and statically compiled by CI, but must be behaviorally verified during the authorized final suite."
   ]
 }
