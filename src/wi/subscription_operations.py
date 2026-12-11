@@ -135,7 +135,7 @@ class SubscriptionOperations:
             if row[2]!=currency or row[3]!=amount: raise SubscriptionError("Event amount/currency mismatch")
             try:
                 db.execute("INSERT INTO subscription_events VALUES(?,?,?,?,?,?,?,?)",
-                  ("se-"+uuid.uuid4().hex,provider,event["provider_event_ref"],row[0],event["event_type"],digest,_json(event),_now()))
+                  ("se-"+uuid.uuid4().hex,provider,provider_event_ref,row[0],event_type,digest,_json(canonical_event),_now()))
             except sqlite3.IntegrityError:
                 old=db.execute("SELECT payload_sha256 FROM subscription_events WHERE provider=? AND provider_event_ref=?",
                                (provider,event["provider_event_ref"])).fetchone()
