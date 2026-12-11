@@ -53,6 +53,11 @@ class TokenReadinessReviewRegistryTests(unittest.TestCase):
         result.update(overrides)
         return result
 
+    def test_constructor_rejects_non_fgt_owner_identity(self):
+        with self.assertRaises(ValueError):
+            TokenReadinessReviewRegistry(self.database, owner_sessions=self.owners,
+                runtime_sessions=self.agents, owner_id="owner")
+
     def test_qualified_agent_can_only_confirm_internal_completeness(self):
         result=self.service.review(agent_token=self.legal_token,**self.payload())
         self.assertEqual("INTERNAL_COMPLETENESS_ONLY_NOT_EXTERNAL_CLEARANCE",result["review_status"])
