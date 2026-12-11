@@ -37,13 +37,23 @@ class CommercialSettlementReconciliation:
                  owner_sessions: Any, runtime_sessions: Any, owner_id: str = "FGT"):
         if owner_id != "FGT":
             raise ValueError("Commercial reconciliation authority must be bound to FGT")
-        if Path(accounting.database).resolve() != Path(database).resolve():
-            raise ValueError("Commercial reconciliation and accounting must share one database")
+        canonical_database = Path(database).resolve()
+        for label, authority in (
+            ("DoubleEntryBook", accounting),
+            ("OwnerSessionAuthority", owner_sessions),
+            ("RuntimeSessionAuthority", runtime_sessions),
+        ):
+            authority_database = getattr(authority, "database", None)
+            if (authority_database is None
+                    or Path(authority_database).resolve() != canonical_database):
+                raise ValueError(
+                    f"CommercialSettlementReconciliation and {label} must share one canonical SQLite database"
+                )
         if not callable(getattr(owner_sessions, "verify", None)):
             raise ValueError("Trusted OwnerSessionAuthority is required")
         if not callable(getattr(runtime_sessions, "verify", None)):
             raise ValueError("Trusted runtime SessionAuthority is required")
-        self.database = str(database)
+        self.database = str(canonical_database)
         self.accounting = accounting
         self.owner_sessions = owner_sessions
         self.runtime_sessions = runtime_sessions
@@ -247,15 +257,25 @@ class CommercialSettlementReconciliation:
                                        statement_line_id: str) -> dict[str, Any]:
         reviewer = self._reviewer(agent_token)
         with self._connection() as db:
+            # Linearize this privileged read against session revocation and keep
+            # identity verification plus evidence access on one canonical connection.
+            db.execute("BEGIN IMMEDIATE")
+            transaction_reviewer = self._reviewer(agent_token, _connection=db)
+            if (transaction_reviewer.agent_id != reviewer.agent_id
+                    or transaction_reviewer.runtime_version != reviewer.runtime_version):
+                raise CommercialReconciliationDenied(
+                    "Reviewer session changed or was revoked before statement evidence read"
+                )
+            reviewer = transaction_reviewer
             row = db.execute("""SELECT statement_line_id,statement_ref,source_sha256,
                 bank_account_ref_hash,bank_account_code,line_ref,external_reference,currency,amount_minor,
                 direction,booked_at,recorded_by,recorded_at
                 FROM commercial_bank_statement_lines WHERE statement_line_id=?""",
                 (statement_line_id,)).fetchone()
-        if row is None:
-            raise CommercialReconciliationError("Unknown bank statement line")
-        if row["recorded_by"] == reviewer.agent_id:
-            raise CommercialReconciliationDenied("Evidence authors cannot independently review their own statement line")
+            if row is None:
+                raise CommercialReconciliationError("Unknown bank statement line")
+            if row["recorded_by"] == reviewer.agent_id:
+                raise CommercialReconciliationDenied("Evidence authors cannot independently review their own statement line")
         return dict(row) | {
             "review_scope": "RECORDED_REFERENCE_AND_METADATA_ONLY",
             "source_bytes_available": False,
@@ -436,8 +456,16 @@ class CommercialSettlementReconciliation:
                 "tax_classification_performed": False}
 
     def get_reconciliation(self, *, owner_token: str, reconciliation_id: str) -> dict[str, Any]:
-        self._owner(owner_token)
+        owner = self._owner(owner_token)
         with self._connection() as db:
+            # Keep privileged reconciliation metadata behind a revocation-fenced
+            # transaction, just like the write and approval paths.
+            db.execute("BEGIN IMMEDIATE")
+            transaction_owner = self._owner(owner_token, _connection=db)
+            if transaction_owner.nonce != owner.nonce:
+                raise CommercialReconciliationDenied(
+                    "Owner session changed or was revoked before reconciliation read"
+                )
             row = db.execute("""SELECT r.reconciliation_id,r.settlement_id,r.statement_line_id,
                 r.match_state,l.statement_ref,l.line_ref,l.currency,l.amount_minor,l.booked_at,
                 l.source_sha256,
