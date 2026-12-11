@@ -3,8 +3,8 @@
   "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "70eb748ad75912ecf0e80e140531d24b364e434c",
-  "review_mode": "STATIC_SOURCE_AND_TEST_TEXT_INSPECTION_ONLY",
+  "source_snapshot_sha": "a1d8581bbc0ee8dd2e716f9209625f99f5f57e3e",
+  "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX116",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {
     "current_main_sha": "893a520f2edc21c06ffd1a34016d654956738b6f",
@@ -472,6 +472,94 @@
       "mapping_status": "STATIC_NESTED_CALLBACK_TO_TRANSACTIONAL_COORDINATOR_CANDIDATE",
       "critical_condition": "The scanner links nested mutation callbacks to a same-file helper that appends to EventLedger. This remains a static candidate only; connection identity, callback invocation order and rollback still require runtime verification.",
       "execution": "NOT_RUN"
+    },
+    {
+      "source": "src/wi/commercial_reconciliation.py",
+      "source_symbols": [
+        "CommercialSettlementReconciliation.__init__",
+        "record_statement_line",
+        "get_statement_line_for_review",
+        "review_statement_line",
+        "approve_match",
+        "prepare_accounting_draft",
+        "post_accounting_draft",
+        "get_reconciliation",
+        "RuntimeHost commercial_reconciliation composition",
+        "MissionControl route inventory"
+      ],
+      "test_files": [
+        "tests/test_commercial_reconciliation.py"
+      ],
+      "test_methods": [
+        "test_constructor_rejects_session_authorities_on_other_databases",
+        "test_reviewer_revocation_before_statement_evidence_read_is_fenced",
+        "test_owner_revocation_before_reconciliation_read_is_fenced",
+        "test_owner_revocation_between_preflight_and_statement_write_is_fenced",
+        "test_reviewer_revocation_between_preflight_and_review_write_is_fenced",
+        "test_owner_revocation_between_preflight_and_match_write_is_fenced",
+        "test_owner_revocation_between_preflight_and_accounting_draft_is_fenced",
+        "test_owner_revocation_between_preflight_and_accounting_posting_is_fenced",
+        "test_reviewed_exact_match_is_explicitly_not_bank_verified",
+        "test_amount_currency_and_payout_reference_must_all_match",
+        "test_non_owner_cannot_record_or_approve_statement_matches",
+        "test_review_requires_independent_qualified_runtime_agent",
+        "test_statement_evidence_and_reviews_are_immutable",
+        "test_accounting_bridge_creates_and_owner_posts_only_payout_transfer",
+        "test_posting_rejects_mutated_draft_account_mapping",
+        "test_accounting_draft_requires_distinct_active_asset_accounts",
+        "test_invalid_timezone_and_unhashed_bank_identity_are_rejected"
+      ],
+      "new_test_methods": [
+        "test_constructor_rejects_session_authorities_on_other_databases",
+        "test_reviewer_revocation_before_statement_evidence_read_is_fenced",
+        "test_owner_revocation_before_reconciliation_read_is_fenced"
+      ],
+      "route_surface": {
+        "runtime_host": "Constructed and attached as runtime_host['commercial_reconciliation']",
+        "mission_control": "No commercial_reconciliation route reference found in inspected mission_control.py",
+        "external_access": "No HTTP exposure established; do not infer service is externally callable"
+      },
+      "mapping_status": "LOCAL_IMMUTABLE_FINANCIAL_EVIDENCE_AND_REVOCATION_FENCED_READS",
+      "critical_condition": "Bank statement bytes are not retained or independently authenticated. Owner match is not bank verification. Accounting draft/post represents payout transfer only, not revenue recognition or tax treatment. All local evidence/reconciliation/accounting-link tables are append-only by triggers; central EventLedger projection contract remains undecided.",
+      "execution": "NOT_RUN"
+    },
+    {
+      "source": "src/wi/tax_obligations.py",
+      "source_symbols": [
+        "TaxObligationRegistry.__init__",
+        "TaxObligationRegistry._owner",
+        "TaxObligationRegistry._reviewer",
+        "create_draft",
+        "review",
+        "approve_tracking",
+        "list_obligations",
+        "RuntimeHost tax_obligations composition",
+        "MissionControl tax-obligation routes"
+      ],
+      "test_files": [
+        "tests/test_tax_obligations.py",
+        "tests/test_mission_control.py"
+      ],
+      "test_methods": [
+        "test_tracking_requires_independent_review_and_fgt_approval_without_tax_determination",
+        "test_jurisdiction_must_match_approved_entity_policy",
+        "test_idempotency_binds_full_obligation_payload",
+        "test_owner_authentication_required",
+        "test_owner_revocation_is_checked_for_the_read_transaction",
+        "test_reviewer_revocation_is_checked_for_the_review_transaction",
+        "test_authorities_must_share_the_canonical_database",
+        "test_tax_obligations_inventory_is_fgt_only_and_unassessed"
+      ],
+      "route_surface": {
+        "owner_get": "GET /api/owner/finance/tax-obligations",
+        "owner_create": "POST /api/owner/finance/tax-obligations",
+        "owner_approve": "POST /api/owner/finance/tax-obligations/approve",
+        "agent_review": "POST /api/agent/finance/tax-obligations/review",
+        "http_test_coverage": "MissionControl test coverage found for Owner GET only; POST create/review/approve routes lack a dedicated HTTP regression test in the inspected test module."
+      },
+      "mapping_status": "LOCAL_IMMUTABLE_TAX_TRACKING_AND_ROUTE_SURFACE_MAPPED",
+      "critical_condition": "Records remain DRAFT_UNASSESSED or APPROVED_FOR_TRACKING_ONLY with tax_treatment=UNASSESSED; filing and payment remain disabled. No tax treatment, return, submission or payment is calculated or performed. Reviews and events are immutable; Owner/reviewer checks occur inside their write transaction.",
+      "execution": "NOT_RUN"
     }
   ],
   "supporting_static_tests": [
@@ -544,6 +632,16 @@
       "id": "W01-F010",
       "severity": "LOW",
       "statement": "TaskScheduler.heartbeat, checkpoint and fail pass nested mutation callbacks to _atomic_transition, which appends the canonical EventLedger event in its transaction. The original same-function inventory classified the nested callback writes as domain-write-only. The scanner now reports DOMAIN_WRITE_WITH_TRANSACTIONAL_COORDINATOR_CANDIDATE and deferred regression tests protect this mapping. This does not prove runtime connection identity or rollback."
+    },
+    {
+      "id": "W01-F011",
+      "severity": "MEDIUM",
+      "statement": "CommercialSettlementReconciliation maintains immutable local statement-line, independent-review, Owner-match, accounting-draft and accounting-linkage records. It verifies canonical database identity for accounting, Owner sessions and runtime sessions; privileged writes are transaction-bound; the two privileged read methods now revalidate sessions inside BEGIN IMMEDIATE transactions. It is composed in RuntimeHost but no MissionControl HTTP route reference was found in the inspected source. Statement bytes and bank authenticity are not independently verified, and local-to-central EventLedger projection remains an explicit audit-contract decision rather than a confirmed defect."
+    },
+    {
+      "id": "W01-F012",
+      "severity": "MEDIUM",
+      "statement": "TaxObligationRegistry maintains append-only tax_obligation_events and immutable review rows, with source terms guarded by triggers and Owner/reviewer authorization inside each mutation transaction. Its state is explicitly UNASSESSED/APPROVED_FOR_TRACKING_ONLY and filing/payment are disabled. RuntimeHost and MissionControl expose Owner list/create/approve and Agent review routes, but the inspected MissionControl tests cover only the Owner GET route; HTTP tests for POST create/review/approve remain an authored-coverage gap. No statutory tax determination or filing is established."
     }
   ],
   "limits": [
@@ -557,6 +655,9 @@
     "AXIOM-111 fixes three identified domain-service split-transaction patterns, not every writer candidate across WI. The repository-wide writer inventory still requires manual classification, especially cross-function helpers and direct append-only events.",
     "The transaction audit now surfaces same-file direct calls to functions containing transactional ledger appends as DOMAIN_WRITE_WITH_TRANSACTIONAL_HELPER_CANDIDATE. This is a call-name candidate only; it does not prove that the helper receives the same connection or that authorization is transaction-bound.",
     "InstitutionalGraph raw primitive methods still accept caller-supplied actor_id and allow unscoped internal neighbors when no Owner authority is supplied. The trusted Owner façade is the intended boundary; route/tool exposure and full call-site inventory remain open. No test execution is claimed.",
-    "Active local event-store services are not central EventLedger writers by design in current source. Their append-only tables and transaction-bound authorization must be evaluated against the EventLedger coverage policy; do not infer missing audit solely from DOMAIN_WRITE_WITHOUT_SAME_FUNCTION_LEDGER_CALL."
+    "Active local event-store services are not central EventLedger writers by design in current source. Their append-only tables and transaction-bound authorization must be evaluated against the EventLedger coverage policy; do not infer missing audit solely from DOMAIN_WRITE_WITHOUT_SAME_FUNCTION_LEDGER_CALL.",
+    "AXIOM-116 performs focused source/caller/test review of CommercialSettlementReconciliation and TaxObligationRegistry only; it is not a full financial-domain or route acceptance audit.",
+    "The absence of a MissionControl commercial_reconciliation route reference is based on the inspected PR-head mission_control.py; it does not exclude other launchers or future adapters.",
+    "Tax-obligation domain tests were inspected but remain NOT_RUN; only the Owner GET route currently has a dedicated MissionControl HTTP regression test in the inspected test file."
   ]
 }
