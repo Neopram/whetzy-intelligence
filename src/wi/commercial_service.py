@@ -227,5 +227,23 @@ class CommercialEvidenceService:
 
     def metrics(self, *, experiment_id: str,
                 agent_token: str | None = None, owner_token: str | None = None):
-        self._actor(owner_token=owner_token, agent_token=agent_token)
-        return self.ledger.metrics(experiment_id)
+        if bool(owner_token) == bool(agent_token):
+            raise CommercialServiceDenied("Supply exactly one authenticated Owner or agent session")
+        owner_preflight = self._owner(owner_token) if owner_token else None
+        agent_preflight = self._agent(agent_token) if agent_token else None
+        with self.ledger._connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            if owner_token:
+                owner_transaction = self._owner(owner_token, _connection=db)
+                if owner_transaction.nonce != owner_preflight.nonce:
+                    raise CommercialServiceDenied(
+                        "Owner session changed or was revoked before commercial metrics read"
+                    )
+            else:
+                agent_transaction = self._agent(agent_token, _connection=db)
+                if (agent_transaction.agent_id != agent_preflight.agent_id
+                        or agent_transaction.runtime_version != agent_preflight.runtime_version):
+                    raise CommercialServiceDenied(
+                        "Agent session changed or was revoked before commercial metrics read"
+                    )
+            return self.ledger.metrics(experiment_id, _connection=db)
