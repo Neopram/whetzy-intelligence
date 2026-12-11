@@ -42,6 +42,10 @@ class TokenContractSpecRegistryTests(unittest.TestCase):
             "invariants":["MAX_SUPPLY_ENFORCED","NO_UNAUTHORIZED_MINT","VESTING_CANNOT_BE_BYPASSED","DECIMAL_PRECISION_BOUNDED","EVENTS_AUDITABLE"],
             "source_spec_sha256":"a"*64,"invariant_test_plan_sha256":"b"*64}
 
+    def test_constructor_rejects_non_fgt_owner_identity(self):
+        with self.assertRaises(ValueError):
+            TokenContractSpecRegistry(self.database, owner_sessions=self.sessions, owner_id="owner")
+
     def test_spec_is_immutable_and_never_compiled_or_deployed(self):
         result=self.service.record_spec(owner_session=self.token,**self.payload())
         self.assertEqual("NOT_COMPILED",result["compilation"])
