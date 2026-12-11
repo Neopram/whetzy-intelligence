@@ -3,7 +3,7 @@
   "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "28abe3567135e03390064d5786228d0a5d4a2dc1",
+  "source_snapshot_sha": "a284fabb050626cb6dda611fff4ab099f002632e",
   "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117_AX118_AX119",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {
@@ -768,6 +768,42 @@
       },
       "critical_condition": "AgentContributionProjection is constructed in RuntimeHost, exposed through the trusted host object and read by the FGT-only MissionControl contributions route; AgentRewardSimulator consumes the same canonical projection. The service now requires OwnerSessionAuthority.database to match EventLedger.database and FGT identity, revalidates the Owner session nonce on the same BEGIN IMMEDIATE transaction used to read all agent events, and calls EventLedger.list_events_in_transaction after verifying the canonical database. Projection remains read-only and non-financial; merit has no authority, transfer or financial effect. Source-level fix only; tests remain NOT_RUN. One additional deferred MissionControl HTTP case denies runtime agents, rejects zero limits and rejects a revoked Owner session; the 136-method file is still only partially reviewed.",
       "route_surface": "GET /api/owner/economy/contributions — targeted MissionControl HTTP negative-path case verifies agent denial (403), invalid bound (400) and revoked FGT Owner session (401). Existing route-success test remains in test_mission_control.py."
+    },
+    {
+      "source": "src/wi/agent_reward_simulator.py",
+      "source_symbols": [
+        "AgentRewardSimulator.__init__",
+        "_allocate",
+        "simulate",
+        "simulate_with_policy",
+        "_gini",
+        "AgentEconomyPolicyRegistry.get_policy",
+        "AgentContributionProjection.snapshot",
+        "RuntimeHost reward_simulator composition",
+        "MissionControl POST /api/owner/economy/reward-simulation",
+        "MissionControl POST /api/owner/economy/reward-simulation/policy"
+      ],
+      "test_files": [
+        "tests/test_agent_reward_simulator.py",
+        "tests/test_mission_control.py"
+      ],
+      "test_methods": [
+        "test_simulation_is_deterministic_and_non_financial",
+        "test_scenarios_conserve_slots_and_capped_scenario_respects_share_limit",
+        "test_policy_simulation_requires_fgt_approval_and_never_awards",
+        "test_boolean_simulation_parameters_are_rejected",
+        "test_empty_projection_returns_no_award",
+        "test_invalid_or_infeasible_simulation_inputs_rejected",
+        "test_economy_policy_requires_fgt_approval_and_simulates_without_award"
+      ],
+      "mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "2956860820eeef316fbc19c637c5ebc1592339f1",
+      "test_blob_shas": {
+        "tests/test_agent_reward_simulator.py": "d197137a40b3ea09f3e191a326c6f3741353ee78",
+        "tests/test_mission_control.py": "0a5aadbfcb88707502ad74b4639b02b97c19c2b5"
+      },
+      "critical_condition": "AgentRewardSimulator is composed in RuntimeHost and exposed only behind FGT Owner MissionControl routes. It consumes the canonical AgentContributionProjection and, for policy simulations, the FGT-approved AgentEconomyPolicyRegistry. Source returns SIMULATION_ONLY_NOT_AWARD with transferable=false, token_balance_created=false, financial_value=null, permissions_changed=false and owner approval required for any real recognition. The six-method simulator module now covers deterministic non-financial output, slot conservation, share caps, FGT approval, boolean bounds, empty evidence/no-award and invalid/infeasible bounds; MissionControl has a policy approval/simulation lifecycle case. Four new simulator test cases were authored; all remain NOT_RUN. The route and simulator contract is still not behaviorally accepted."
     }
   ],
   "supporting_static_tests": [
