@@ -205,6 +205,32 @@ class CommercialEvidenceServiceTests(unittest.TestCase):
                 rationale_ref="review:self",
             )
 
+    def test_owner_revocation_between_preflight_and_metrics_read_is_fenced(self):
+        token=self.owner_sessions.issue()
+        with patch.object(self.owner_sessions,"verify",side_effect=self._revoke_owner_after_preflight(token)):
+            with self.assertRaises(CommercialServiceDenied):
+                self.service.metrics(experiment_id="exp-001",owner_token=token)
+
+    def test_agent_revocation_between_preflight_and_metrics_read_is_fenced(self):
+        token=self.runtime_sessions.issue("researcher")
+        with patch.object(self.runtime_sessions,"verify",
+                          side_effect=self._revoke_agent_after_preflight(self.runtime_sessions,token)):
+            with self.assertRaises(CommercialServiceDenied):
+                self.service.metrics(experiment_id="exp-001",agent_token=token)
+
+    def test_metrics_use_the_same_active_transaction_as_actor_revalidation(self):
+        original=self.ledger.metrics
+        observed=[]
+        def metrics(experiment_id,*,_connection=None):
+            self.assertIsNotNone(_connection)
+            self.assertTrue(_connection.in_transaction)
+            observed.append(_connection)
+            return original(experiment_id,_connection=_connection)
+        with patch.object(self.ledger,"metrics",side_effect=metrics):
+            self.service.metrics(experiment_id="exp-001",owner_token=self.owner_token)
+            self.service.metrics(experiment_id="exp-001",agent_token=self.researcher_token)
+        self.assertEqual(len(observed),2)
+
     def test_exactly_one_authenticated_identity_is_required(self):
         with self.assertRaises(CommercialServiceDenied):
             self.service.metrics(experiment_id="exp-001")
