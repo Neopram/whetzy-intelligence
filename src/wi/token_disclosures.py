@@ -58,6 +58,8 @@ class TokenDisclosureRegistry:
     def __init__(self, database: str | Path, *, owner_sessions: Any, owner_id: str = "FGT"):
         if owner_sessions is None:
             raise ValueError("FGT Owner session authority is required")
+        if owner_id != "FGT":
+            raise ValueError("TokenDisclosureRegistry requires the canonical FGT Owner identity")
         self.database = require_canonical_authority_database(database, OwnerSessionAuthority=owner_sessions)
         self.owner_sessions = owner_sessions
         self.owner_id = owner_id
