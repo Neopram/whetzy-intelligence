@@ -120,11 +120,12 @@ class TaxObligationRegistry:
                 raise TaxObligationError("Approved WI_OPERATING accounting policy required")
             if jurisdiction!=policy[1]:
                 raise TaxObligationError("Obligation jurisdiction must match the approved WI policy")
-            existing=db.execute("SELECT obligation_id,policy_id,obligation_type,jurisdiction_code,period_ref,due_date,currency,source_stated_amount_minor,counterparty_ref_hash,source_evidence_ref,source_document_sha256,adviser_review_ref FROM tax_obligations WHERE idempotency_key=?",(key,)).fetchone()
+            existing=db.execute("SELECT obligation_id,status,tax_treatment,policy_id,obligation_type,jurisdiction_code,period_ref,due_date,currency,source_stated_amount_minor,counterparty_ref_hash,source_evidence_ref,source_document_sha256,adviser_review_ref FROM tax_obligations WHERE idempotency_key=?",(key,)).fetchone()
             expected=(policy_id,obligation_type,jurisdiction,period,due,curr,amount,counterparty_ref_hash,source,digest,adviser)
             if existing:
-                if tuple(existing[1:])!=expected: raise TaxObligationError("Idempotency key belongs to a different obligation payload")
-                return {"obligation_id":existing[0],"status":"DRAFT_UNASSESSED","tax_treatment":"UNASSESSED","idempotent":True}
+                if tuple(existing[3:])!=expected: raise TaxObligationError("Idempotency key belongs to a different obligation payload")
+                return {"obligation_id":existing[0],"status":existing[1],"tax_treatment":existing[2],
+                    "idempotent":True,"filing":"DISABLED","payment":"DISABLED"}
             db.execute("INSERT INTO tax_obligations VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,'DRAFT_UNASSESSED','UNASSESSED',?,?,?)",
                 (oid,policy_id,"WI_OPERATING",obligation_type,jurisdiction,period,due,curr,amount,counterparty_ref_hash,source,digest,adviser,now,now,key))
             db.execute("INSERT INTO tax_obligation_events VALUES(?,?,?,?,?,?,?)",
