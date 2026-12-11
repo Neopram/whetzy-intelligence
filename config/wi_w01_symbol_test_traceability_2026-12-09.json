@@ -3,13 +3,13 @@
   "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "076edc97934ca5225142321800ad1e8d7dd2c4cc",
-  "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117",
+  "source_snapshot_sha": "2cbc7316169e9e1a18e625ec3bbef737e002024b",
+  "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117_AX118",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {
     "current_main_sha": "893a520f2edc21c06ffd1a34016d654956738b6f",
     "merge_base_sha": "d9b7c076606086d26bfb819629fb058b9ece387a",
-    "ahead_by": 1203,
+    "ahead_by": 1272,
     "behind_by": 2,
     "main_ahead_commits": [
       {
@@ -702,6 +702,38 @@
       "test_blob_shas": {
         "tests/test_subscription_operations.py": "7854801e7fa6e63c55bd77a497310b119daa35e4"
       }
+    },
+    {
+      "source": "src/wi/agent_economy_policies.py",
+      "source_symbols": [
+        "AgentEconomyPolicyRegistry.__init__",
+        "_owner",
+        "create_policy",
+        "approve_for_simulation",
+        "suspend_policy",
+        "get_policy",
+        "list_policies",
+        "RuntimeHost economy_policy_registry composition",
+        "AgentRewardSimulator policy_registry dependency"
+      ],
+      "test_files": [
+        "tests/test_agent_economy_policies.py"
+      ],
+      "test_methods": [
+        "test_owner_revocation_between_preflight_and_policy_mutations_is_fenced",
+        "test_constructor_rejects_owner_authority_bound_to_another_database",
+        "test_privileged_reads_revalidate_owner_inside_their_transactions",
+        "test_owner_revocation_between_preflight_and_policy_reads_is_fenced",
+        "test_policy_is_versioned_nonfinancial_and_requires_owner_approval",
+        "test_monotonic_versions_and_suspension_are_append_only"
+      ],
+      "mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "462de7bd731d15c864deecd8ac363ce4247d939f",
+      "test_blob_shas": {
+        "tests/test_agent_economy_policies.py": "bd0a29295ef809be756207b25d9f9250264e89ad"
+      },
+      "critical_condition": "RuntimeHost constructs this FGT-gated policy registry and AgentRewardSimulator consumes it. Policies are versioned NON_FINANCIAL_RECOGNITION_ONLY; transferable, tokenization, financial_value_minor and permission_grants are constrained to zero, while award_execution remains DISABLED. The constructor now requires the OwnerSessionAuthority to expose the same canonical database and FGT identity. get_policy and list_policies preflight then revalidate the same session nonce inside BEGIN IMMEDIATE before reading. This source-level remediation is not behaviorally verified. The separate low-level ContributionLedger API is not the same service and requires its own caller-boundary review."
     }
   ],
   "supporting_static_tests": [
@@ -809,6 +841,11 @@
       "id": "W01-F017",
       "severity": "MEDIUM",
       "statement": "SubscriptionOperations previously persisted the entire provider-verifier-returned event dictionary in subscription_events.payload_json, although the state machine consumes only five canonical fields. Extra provider PII, credentials or opaque metadata could therefore be retained. The source now validates bounded identifiers/currency/amount and persists only provider_event_ref, provider_subscription_ref, event_type, currency and amount_minor plus a SHA-256 of raw_body. Two deferred tests cover payload minimization and field bounds. RuntimeHost attaches the service without a SubscriptionEventVerifier and MissionControl has no subscription endpoint, so event ingestion remains fail-closed and provider cancellation remains NOT_SENT."
+    },
+    {
+      "id": "W01-F018",
+      "severity": "MEDIUM",
+      "statement": "AgentEconomyPolicyRegistry is constructed in RuntimeHost and feeds AgentRewardSimulator. Its mutation paths already preflighted and revalidated Owner session nonce inside BEGIN IMMEDIATE, but get_policy/list_policies authorized on a separate connection before opening their read connection, and the constructor did not enforce OwnerSessionAuthority database/FGT identity binding. The source now canonicalizes and checks the same database plus FGT identity and fences both privileged reads inside BEGIN IMMEDIATE with nonce equality. One constructor-binding case and two focused read-boundary cases were authored (alongside an active-transaction assertion); all remain NOT_RUN, so runtime revocation behavior is not yet demonstrated. This remains a simulation-only recognition policy registry, not a financial/reward payment system."
     }
   ],
   "limits": [
@@ -829,6 +866,7 @@
     "MissionControl test mapping for tax obligations is targeted to two methods only; the 135-method test module has not received full semantic review.",
     "AXIOM-117 performs targeted source/test/route review of AccountingDocumentRegistry, AccountingPeriodCloseService and SubscriptionOperations only; none of these service suites or HTTP paths was executed.",
     "The absence of subscription MissionControl routes and of a RuntimeHost SubscriptionEventVerifier is specific to the inspected PR-head files; it is not proof that no out-of-repository deployment adapter could exist.",
-    "Subscription provider payload minimization is source-authored and statically compiled by CI, but must be behaviorally verified during the authorized final suite."
+    "Subscription provider payload minimization is source-authored and statically compiled by CI, but must be behaviorally verified during the authorized final suite.",
+    "AXIOM-118 reviewed AgentEconomyPolicyRegistry only; the separate ContributionLedger accepts caller-supplied actor identifier strings and is not constructed in the inspected primary RuntimeHost path. Its actual exposure/consumers and trust boundary must be established before changing it."
   ]
 }
