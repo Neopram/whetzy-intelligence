@@ -3,18 +3,18 @@
   "portfolio_id": "WI_TEST_PORTFOLIO_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "a284fabb050626cb6dda611fff4ab099f002632e",
+  "source_snapshot_sha": "cf6ba93ec0f026f84ed8865ccbf314bf818018b1",
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
-    "tests_authored_in_this_inventory_batch": 45,
+    "tests_authored_in_this_inventory_batch": 49,
     "tests_executed_in_this_session": 0,
     "semantic_review_of_existing_test_files": "TARGETED_PARTIAL_REVIEW_ONLY",
     "same_name_mapping_is_not_proof": true,
     "explicit_file_reference_is_not_semantic_coverage_proof": true,
     "semantic_review_count_full": 0,
-    "targeted_reviewed_test_files": 9,
-    "tests_authored_in_this_session": 8
+    "targeted_reviewed_test_files": 10,
+    "tests_authored_in_this_session": 4
   },
   "counts": {
     "test_files": 193,
@@ -1703,17 +1703,20 @@
     },
     {
       "path": "tests/test_contribution_integrity.py",
-      "blob_sha": "ca2ac441f64f8a1d002fa0833751bb29df7321b5",
-      "size_bytes": 2022,
+      "blob_sha": "47559a10231bff082b5490e1092c5e76b67f6ab1",
+      "size_bytes": 3676,
       "language": "python",
       "candidate_source_files": [
         "src/wi/contribution_integrity.py"
       ],
-      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "source_mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
       "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "NOT_REVIEWED",
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX120",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
-      "current_session_execution": "NOT_RUN"
+      "current_session_execution": "NOT_RUN",
+      "mapped_test_method_count": 5,
+      "authored_test_case_count": 3,
+      "review_note": "Reviewed all five methods against self-review, reciprocal-review, duplicate-evidence and reviewer-concentration signal generation; FGT authentication; canonical EventLedger history; same-database Owner binding; active-transaction revalidation and revocation fencing. Three new cases cover database mismatch, transaction-bound Owner verification and revocation between preflight/read. All five remain NOT_RUN."
     },
     {
       "path": "tests/test_coordination.py",
@@ -2351,8 +2354,8 @@
     },
     {
       "path": "tests/test_mission_control.py",
-      "blob_sha": "0a5aadbfcb88707502ad74b4639b02b97c19c2b5",
-      "size_bytes": 215960,
+      "blob_sha": "b7e4f1859a92c1085112765a0364b7fb114cda7f",
+      "size_bytes": 217347,
       "language": "python",
       "candidate_source_files": [
         "src/wi/mission_control.py"
@@ -2362,17 +2365,18 @@
       "test_intent_review": "TARGETED_FINANCE_DOCUMENT_PERIOD_CLOSE_AND_TAX_HTTP_REVIEW_AX117",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
       "current_session_execution": "NOT_RUN",
-      "test_method_count": 136,
-      "targeted_test_method_count": 6,
+      "test_method_count": 137,
+      "targeted_test_method_count": 7,
       "targeted_test_methods": [
         "test_accounting_document_evidence_requires_agent_review_and_fgt_approval",
         "test_period_close_requires_agent_review_and_fgt_final_lock",
         "test_period_close_packages_are_fgt_only_and_not_auto_approved",
         "test_tax_obligations_inventory_is_fgt_only_and_unassessed",
         "test_tax_obligation_create_review_and_tracking_approval_http_lifecycle",
-        "test_agent_contribution_projection_rejects_agent_revoked_owner_and_invalid_limits"
+        "test_agent_contribution_projection_rejects_agent_revoked_owner_and_invalid_limits",
+        "test_contribution_integrity_route_rejects_agent_revoked_owner_and_invalid_limits"
       ],
-      "review_note": "Only six selected accounting-document, period-close, tax-obligation and contribution-economy HTTP methods have targeted review in this 136-method module. The selected lifecycle, disclosure and Owner-route denial assertions are mapped; the remaining module has not received full semantic review. All methods remain NOT_RUN. The new HTTP negative path covers runtime-agent denial, invalid bounds and revoked FGT Owner denial."
+      "review_note": "Only seven selected accounting-document, period-close, tax-obligation and contribution-economy HTTP methods have targeted review in this 137-method module. The selected lifecycle, disclosure and Owner-route denial assertions are mapped; the remaining module has not received full semantic review. All methods remain NOT_RUN. The new negative-path cases cover runtime-agent denial, invalid bounds and revoked FGT Owner denial for both contribution projection and integrity endpoints."
     },
     {
       "path": "tests/test_mission_plan_contract_bridge.py",
