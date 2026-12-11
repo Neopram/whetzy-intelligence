@@ -3,7 +3,7 @@
   "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "a1d8581bbc0ee8dd2e716f9209625f99f5f57e3e",
+  "source_snapshot_sha": "d77bcfb66f4774785c5b5827fb3aaa4c800da20f",
   "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX116",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {
@@ -548,14 +548,16 @@
         "test_owner_revocation_is_checked_for_the_read_transaction",
         "test_reviewer_revocation_is_checked_for_the_review_transaction",
         "test_authorities_must_share_the_canonical_database",
-        "test_tax_obligations_inventory_is_fgt_only_and_unassessed"
+        "test_tax_obligations_inventory_is_fgt_only_and_unassessed",
+        "test_tax_obligations_inventory_is_fgt_only_and_unassessed",
+        "test_tax_obligation_create_review_and_tracking_approval_http_lifecycle"
       ],
       "route_surface": {
         "owner_get": "GET /api/owner/finance/tax-obligations",
         "owner_create": "POST /api/owner/finance/tax-obligations",
         "owner_approve": "POST /api/owner/finance/tax-obligations/approve",
         "agent_review": "POST /api/agent/finance/tax-obligations/review",
-        "http_test_coverage": "MissionControl test coverage found for Owner GET only; POST create/review/approve routes lack a dedicated HTTP regression test in the inspected test module."
+        "http_test_coverage": "MissionControl tests now cover Owner GET/list and one integrated HTTP POST lifecycle covering Owner create, Agent review, Owner tracking approval, Owner-route denial for an Agent and review denial for an unqualified Agent. All cases remain NOT_RUN."
       },
       "mapping_status": "LOCAL_IMMUTABLE_TAX_TRACKING_AND_ROUTE_SURFACE_MAPPED",
       "critical_condition": "Records remain DRAFT_UNASSESSED or APPROVED_FOR_TRACKING_ONLY with tax_treatment=UNASSESSED; filing and payment remain disabled. No tax treatment, return, submission or payment is calculated or performed. Reviews and events are immutable; Owner/reviewer checks occur inside their write transaction.",
@@ -641,7 +643,12 @@
     {
       "id": "W01-F012",
       "severity": "MEDIUM",
-      "statement": "TaxObligationRegistry maintains append-only tax_obligation_events and immutable review rows, with source terms guarded by triggers and Owner/reviewer authorization inside each mutation transaction. Its state is explicitly UNASSESSED/APPROVED_FOR_TRACKING_ONLY and filing/payment are disabled. RuntimeHost and MissionControl expose Owner list/create/approve and Agent review routes, but the inspected MissionControl tests cover only the Owner GET route; HTTP tests for POST create/review/approve remain an authored-coverage gap. No statutory tax determination or filing is established."
+      "statement": "TaxObligationRegistry maintains append-only tax_obligation_events and immutable review rows, with source terms guarded by triggers and Owner/reviewer authorization inside each mutation transaction. Its state remains UNASSESSED/APPROVED_FOR_TRACKING_ONLY with filing/payment disabled. RuntimeHost and MissionControl expose Owner list/create/approve and Agent review routes. A targeted MissionControl HTTP regression now covers Owner create, qualified Agent review, Owner tracking approval and role/department denials; the tax domain test module adds idempotency, jurisdiction, revocation and database-binding coverage. All are authored or existing artifacts and remain NOT_RUN. No statutory tax determination or filing is established."
+    },
+    {
+      "id": "W01-F013",
+      "severity": "LOW",
+      "statement": "The MissionControl tax-obligation HTTP surface now has a focused integrated POST lifecycle test covering create, independent review, tracking-only Owner approval, filing/payment-disabled outputs and authorization denials. This is one targeted method in a 135-method test module, not a full semantic review of that module, and it has not been executed."
     }
   ],
   "limits": [
@@ -658,6 +665,7 @@
     "Active local event-store services are not central EventLedger writers by design in current source. Their append-only tables and transaction-bound authorization must be evaluated against the EventLedger coverage policy; do not infer missing audit solely from DOMAIN_WRITE_WITHOUT_SAME_FUNCTION_LEDGER_CALL.",
     "AXIOM-116 performs focused source/caller/test review of CommercialSettlementReconciliation and TaxObligationRegistry only; it is not a full financial-domain or route acceptance audit.",
     "The absence of a MissionControl commercial_reconciliation route reference is based on the inspected PR-head mission_control.py; it does not exclude other launchers or future adapters.",
-    "Tax-obligation domain tests were inspected but remain NOT_RUN; only the Owner GET route currently has a dedicated MissionControl HTTP regression test in the inspected test file."
+    "Tax-obligation domain tests were inspected but remain NOT_RUN; only the Owner GET route currently has a dedicated MissionControl HTTP regression test in the inspected test file.",
+    "MissionControl test mapping for tax obligations is targeted to two methods only; the 135-method test module has not received full semantic review."
   ]
 }
