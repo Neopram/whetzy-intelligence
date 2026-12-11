@@ -51,6 +51,10 @@ class TokenDisclosureRegistryTests(unittest.TestCase):
         result.update(overrides)
         return result
 
+    def test_constructor_rejects_non_fgt_owner_identity(self):
+        with self.assertRaises(ValueError):
+            TokenDisclosureRegistry(self.database, owner_sessions=self.owners, owner_id="owner")
+
     def test_draft_is_evidence_bound_and_never_publishable(self):
         result = self.service.create_draft(owner_session=self.owner, **self.payload())
         self.assertEqual("PENDING_HUMAN_REVIEW", result["status"])
