@@ -28,6 +28,8 @@ class TokenParticipationRegistry:
     def __init__(self,database: str|Path,*,owner_sessions: Any,runtime_sessions: Any,owner_id: str="FGT"):
         if owner_sessions is None or runtime_sessions is None:
             raise ValueError("Owner and runtime session authorities are required")
+        if owner_id != "FGT":
+            raise ValueError("TokenParticipationRegistry requires the canonical FGT Owner identity")
         self.database=require_canonical_authority_database(database,OwnerSessionAuthority=owner_sessions,RuntimeSessionAuthority=runtime_sessions)
         self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions;self.owner_id=owner_id
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
