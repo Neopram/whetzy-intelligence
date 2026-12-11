@@ -3,18 +3,18 @@
   "portfolio_id": "WI_TEST_PORTFOLIO_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "bc52e81b3187591967d4cb9d23c8644b839793d1",
+  "source_snapshot_sha": "b54eb125c371ae678c13243f1198865a68523522",
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
-    "tests_authored_in_this_inventory_batch": 64,
+    "tests_authored_in_this_inventory_batch": 65,
     "tests_executed_in_this_session": 0,
     "semantic_review_of_existing_test_files": "TARGETED_PARTIAL_REVIEW_ONLY",
     "same_name_mapping_is_not_proof": true,
     "explicit_file_reference_is_not_semantic_coverage_proof": true,
     "semantic_review_count_full": 0,
-    "targeted_reviewed_test_files": 20,
-    "tests_authored_in_this_session": 19
+    "targeted_reviewed_test_files": 21,
+    "tests_authored_in_this_session": 20
   },
   "counts": {
     "test_files": 193,
@@ -3491,8 +3491,8 @@
     },
     {
       "path": "tests/test_treasury_compartments.py",
-      "blob_sha": "28a9410fcd3bf853372eba4a546d9aa82f16bd3b",
-      "size_bytes": 8692,
+      "blob_sha": "2b7156b3b1ae7123d28d7d0e5e308336b99c8c60",
+      "size_bytes": 9758,
       "language": "python",
       "candidate_source_files": [
         "src/wi/treasury_compartments.py"
@@ -3503,10 +3503,13 @@
         "W01-R03",
         "W01-R04"
       ],
-      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX114",
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AXIOM125",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
       "current_session_execution": "NOT_RUN",
-      "authored_test_case_count": 8
+      "authored_test_case_count": 9,
+      "mapped_test_method_count": 9,
+      "authored_test_case_count_this_session": 1,
+      "review_note": "Reviewed all nine methods against FGT-only identity, canonical Owner/Runtime databases, same-transaction Owner/reviewer checks, independent accounting review, zero-risk limits for trading/DeFi/rewards, monotonic versions, immutability and RuntimeHost/CashFlowForecast/MissionControl consumers. One new method covers list_compartments using a plain caller-owned sqlite3 transaction with default tuple rows; the existing supersession lifecycle assertion now also requires an append-only TREASURY_COMPARTMENT_SUPERSEDED event tied to the replacement ID. All methods remain NOT_RUN."
     },
     {
       "path": "tests/test_venture_asset_intake.py",
