@@ -334,3 +334,5 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [AXIOM-115 session record — 2026-12-11](axiom/sessions/AXIOM-115-2026-12-11.md) — improves static recognition of nested scheduler mutation callbacks passed to transactional coordinators and begins manual triage of Owner/runtime authority and financial-domain writers; all new tests remain unexecuted.
 
 - [AXIOM-116 session record — 2026-12-11](axiom/sessions/AXIOM-116-2026-12-11.md) — maps CommercialSettlementReconciliation and TaxObligationRegistry, adds canonical database binding and transaction-fenced privileged reads to the former, and records the tax route-test gap; all behavioural tests remain NOT_RUN.
+
+- [AXIOM-117 session record — 2026-12-11](axiom/sessions/AXIOM-117-2026-12-11.md) — maps accounting-document evidence, immutable period-close snapshots and subscription lifecycle controls; adds subscription webhook payload minimization and two deferred regression cases. All behavioural tests remain NOT_RUN.
