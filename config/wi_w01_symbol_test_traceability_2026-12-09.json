@@ -3,8 +3,8 @@
   "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "cf6ba93ec0f026f84ed8865ccbf314bf818018b1",
-  "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117_AX118_AX119_AX120",
+  "source_snapshot_sha": "b77f5238cf07295b0a331ffff05e07dee1164f13",
+  "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117_AX118_AX119_AX120_AX121",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {
     "current_main_sha": "893a520f2edc21c06ffd1a34016d654956738b6f",
@@ -836,6 +836,115 @@
         "tests/test_mission_control.py": "b7e4f1859a92c1085112765a0364b7fb114cda7f"
       },
       "critical_condition": "ContributionIntegrityAnalyzer is composed in RuntimeHost and exposed by the FGT-only MissionControl GET /api/owner/economy/integrity route. It reads canonical EventLedger merit history and generates triage signals only; its policy explicitly forbids automatic sanctions, score changes and permission changes. The constructor now requires the Owner authority database to match the canonical ledger database and FGT identity. analyze preflights Owner, opens BEGIN IMMEDIATE on the EventLedger DB, verifies the same DB, revalidates the Owner on that connection, compares the nonce and reads each agent with list_events_in_transaction. Three new unit cases cover database mismatch, active-transaction verification and revocation between preflight/read; an HTTP case covers agent denial, invalid limits and revoked Owner. All tests are NOT_RUN."
+    },
+    {
+      "source": "src/wi/token_readiness.py",
+      "source_symbols": [
+        "TokenReadinessRegistry.__init__",
+        "_owner",
+        "create_proposal",
+        "record_legal_dossier",
+        "list_legal_dossiers",
+        "record_issuer_dossier",
+        "list_issuer_dossiers",
+        "record_decision",
+        "list_proposals",
+        "RuntimeHost token_readiness composition"
+      ],
+      "test_files": [
+        "tests/test_token_readiness.py"
+      ],
+      "test_methods": [
+        "test_constructor_rejects_non_fgt_owner_identity",
+        "test_fgt_can_create_design_only_charter_and_read_inventory",
+        "test_no_token_alternative_is_mandatory",
+        "test_decisions_cannot_authorize_launch",
+        "test_legal_dossier_never_claims_a_legal_conclusion",
+        "test_counsel_reference_and_memo_digest_must_be_paired",
+        "test_issuer_dossier_keeps_domains_separate_and_unverified",
+        "test_agent_cannot_be_issuer_type",
+        "test_launch_or_financial_decisions_are_not_supported",
+        "test_actor_identity_cannot_be_supplied_by_caller",
+        "test_revision_and_decision_records_are_immutable",
+        "test_owner_revocation_is_checked_inside_all_read_and_write_paths",
+        "test_invalid_limit_is_rejected"
+      ],
+      "mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "bb322f1c8d0830a15fae177b1d86f4b0e0be0133",
+      "test_blob_shas": {
+        "tests/test_token_readiness.py": "2280d8898428050729b28665d2e86ac8e97d91ad"
+      },
+      "critical_condition": "The registry is FGT-only, canonical-DB-bound and verifies Owner inside active read/write transactions. It supports research/design dossiers only, with legal conclusion UNASSESSED and launch/issuance/wallet/publication DISABLED. Constructor now explicitly rejects owner_id != FGT."
+    },
+    {
+      "source": "src/wi/token_disclosures.py",
+      "source_symbols": [
+        "TokenDisclosureRegistry.__init__",
+        "_owner",
+        "create_draft",
+        "review",
+        "list_drafts",
+        "RuntimeHost token_disclosures composition"
+      ],
+      "test_files": [
+        "tests/test_token_disclosures.py"
+      ],
+      "test_methods": [
+        "test_constructor_rejects_non_fgt_owner_identity",
+        "test_draft_is_evidence_bound_and_never_publishable",
+        "test_risky_promotional_claim_is_flagged_and_cannot_be_approved",
+        "test_human_approval_is_internal_only_and_immutable",
+        "test_publication_or_launch_decisions_are_not_supported",
+        "test_unknown_proposal_revision_and_invalid_evidence_are_rejected",
+        "test_versions_are_monotonic_and_records_are_immutable",
+        "test_owner_revocation_is_checked_inside_disclosure_transactions",
+        "test_owner_inventory_is_bounded_and_reflects_review_projection"
+      ],
+      "mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "ce6cf649eab9513cee63598afdd31b19576325fd",
+      "test_blob_shas": {
+        "tests/test_token_disclosures.py": "3438b5f892fc7f244510951da09906ed1f48d887"
+      },
+      "critical_condition": "The registry is canonical-DB-bound, uses transaction-bound FGT Owner verification and keeps approval internal-reference-only. Publication, investor solicitation and launch remain DISABLED/BLOCKED. Constructor now explicitly rejects owner_id != FGT."
+    },
+    {
+      "source": "src/wi/token_paper_market.py",
+      "source_symbols": [
+        "TokenPaperMarketEngine.__init__",
+        "_owner",
+        "_agent",
+        "create_market",
+        "submit_order",
+        "list_markets",
+        "portfolio",
+        "RuntimeHost token_paper_market composition"
+      ],
+      "test_files": [
+        "tests/test_token_paper_market.py"
+      ],
+      "test_methods": [
+        "test_constructor_rejects_non_fgt_owner_identity",
+        "test_buy_is_virtual_and_never_creates_cash_or_live_order",
+        "test_idempotent_replay_returns_original_order_even_at_capacity",
+        "test_idempotency_key_cannot_be_reused_for_different_payload",
+        "test_whetzy_agent_is_excluded",
+        "test_order_requires_explicit_paper_participation",
+        "test_invalid_numeric_values_and_precision_are_rejected",
+        "test_market_and_order_records_are_immutable",
+        "test_owner_revocation_is_checked_inside_market_transactions",
+        "test_agent_revocation_is_checked_inside_order_transaction",
+        "test_authorities_must_share_the_market_database",
+        "test_owner_inventory_is_bounded_and_reports_unverified_provenance"
+      ],
+      "mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "212d8bdf026d353752af955bdf6ce08c9b158ff5",
+      "test_blob_shas": {
+        "tests/test_token_paper_market.py": "39abdff44a7630fe434ed4607e1c44eccf475cae"
+      },
+      "critical_condition": "The paper market verifies Owner and Agent in the same active transaction and is canonical-DB-bound to both authorities. Orders are PAPER_FILLED_NOT_REAL, with exchange/wallet/live orders DISABLED and SIM_QUOTE only. Constructor now explicitly rejects owner_id != FGT."
     }
   ],
   "supporting_static_tests": [
@@ -958,6 +1067,21 @@
       "id": "W01-F020",
       "severity": "MEDIUM",
       "statement": "ContributionIntegrityAnalyzer is a RuntimeHost service surfaced on a FGT-only MissionControl route. Before this tranche, analyze verified Owner on a separate connection and then read event history through separate EventLedger connections; its constructor also lacked a same-database FGT Owner binding. It now verifies canonical database identity and revalidates the same Owner session nonce inside BEGIN IMMEDIATE while reading all selected agents through list_events_in_transaction on that connection. Three unit regression cases and one HTTP negative-path method were authored. All remain NOT_RUN; static review does not prove runtime behavior."
+    },
+    {
+      "id": "W01-F021",
+      "severity": "LOW",
+      "statement": "TokenReadinessRegistry is already canonical-DB-bound and verifies FGT Owner within each active read/write transaction; RuntimeHost also rejects a non-FGT configured owner. The service constructor itself previously accepted an alternate owner_id, which could weaken its documented FGT-only contract when instantiated outside RuntimeHost. It now rejects owner_id != FGT; one deferred constructor regression was added. Existing twelve other test methods remain NOT_RUN."
+    },
+    {
+      "id": "W01-F022",
+      "severity": "LOW",
+      "statement": "TokenDisclosureRegistry already uses canonical database identity and transaction-bound FGT Owner checks, with internal-reference-only approvals and publication disabled. Its constructor previously accepted an alternate owner_id even though the service is documented as FGT-only. It now rejects owner_id != FGT; one deferred constructor regression was added. All test methods remain NOT_RUN."
+    },
+    {
+      "id": "W01-F023",
+      "severity": "LOW",
+      "statement": "TokenPaperMarketEngine already binds Owner and RuntimeSessionAuthority to its canonical database and verifies the relevant identity inside active transactions; exchange, wallet and live orders remain disabled. Its constructor previously accepted an alternate owner_id despite the FGT-only design. It now rejects owner_id != FGT; one deferred constructor regression was added. All test methods remain NOT_RUN."
     }
   ],
   "limits": [
@@ -981,6 +1105,7 @@
     "Subscription provider payload minimization is source-authored and statically compiled by CI, but must be behaviorally verified during the authorized final suite.",
     "AXIOM-118 reviewed AgentEconomyPolicyRegistry only; the separate ContributionLedger accepts caller-supplied actor identifier strings and is not constructed in the inspected primary RuntimeHost path. Its actual exposure/consumers and trust boundary must be established before changing it.",
     "AXIOM-119 verifies source-level RuntimeHost and MissionControl references for AgentContributionProjection; it does not dynamically start the host, execute its route, or prove that no alternate external caller exists.",
-    "AXIOM-120 reviews ContributionIntegrityAnalyzer and its direct MissionControl route only; it does not dynamically demonstrate the integrity signals or prove that those signals are not consumed by an unreviewed external workflow."
+    "AXIOM-120 reviews ContributionIntegrityAnalyzer and its direct MissionControl route only; it does not dynamically demonstrate the integrity signals or prove that those signals are not consumed by an unreviewed external workflow.",
+    "AXIOM-121 constructor identity checks are defense in depth; the primary RuntimeHost already validates WI_OWNER_ID == FGT. No live token, market, wallet, exchange or issuer capability is enabled by these changes."
   ]
 }
