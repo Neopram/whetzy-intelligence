@@ -3,7 +3,7 @@
   "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "d77bcfb66f4774785c5b5827fb3aaa4c800da20f",
+  "source_snapshot_sha": "0915360592932ebeb8d89efb35604786e803ab58",
   "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX116",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {
@@ -550,7 +550,8 @@
         "test_authorities_must_share_the_canonical_database",
         "test_tax_obligations_inventory_is_fgt_only_and_unassessed",
         "test_tax_obligations_inventory_is_fgt_only_and_unassessed",
-        "test_tax_obligation_create_review_and_tracking_approval_http_lifecycle"
+        "test_tax_obligation_create_review_and_tracking_approval_http_lifecycle",
+        "test_idempotent_create_returns_current_status_after_tracking_approval"
       ],
       "route_surface": {
         "owner_get": "GET /api/owner/finance/tax-obligations",
@@ -560,7 +561,7 @@
         "http_test_coverage": "MissionControl tests now cover Owner GET/list and one integrated HTTP POST lifecycle covering Owner create, Agent review, Owner tracking approval, Owner-route denial for an Agent and review denial for an unqualified Agent. All cases remain NOT_RUN."
       },
       "mapping_status": "LOCAL_IMMUTABLE_TAX_TRACKING_AND_ROUTE_SURFACE_MAPPED",
-      "critical_condition": "Records remain DRAFT_UNASSESSED or APPROVED_FOR_TRACKING_ONLY with tax_treatment=UNASSESSED; filing and payment remain disabled. No tax treatment, return, submission or payment is calculated or performed. Reviews and events are immutable; Owner/reviewer checks occur inside their write transaction.",
+      "critical_condition": "Records remain DRAFT_UNASSESSED or APPROVED_FOR_TRACKING_ONLY with tax_treatment=UNASSESSED; filing and payment remain disabled. No tax treatment, return, submission or payment is calculated or performed. Reviews and events are immutable; Owner/reviewer checks occur inside their write transaction. An idempotent retry now returns the persisted current obligation status and tax_treatment, and consistently includes filing/payment disabled markers; this correction is covered by deferred domain and HTTP regression cases.",
       "execution": "NOT_RUN"
     }
   ],
@@ -649,6 +650,11 @@
       "id": "W01-F013",
       "severity": "LOW",
       "statement": "The MissionControl tax-obligation HTTP surface now has a focused integrated POST lifecycle test covering create, independent review, tracking-only Owner approval, filing/payment-disabled outputs and authorization denials. This is one targeted method in a 135-method test module, not a full semantic review of that module, and it has not been executed."
+    },
+    {
+      "id": "W01-F014",
+      "severity": "LOW",
+      "statement": "A matching idempotency retry in TaxObligationRegistry.create_draft previously returned DRAFT_UNASSESSED regardless of the stored lifecycle state, so a retry after independent review/FGT tracking approval could misreport the record. The lookup now selects and returns the persisted status and tax_treatment and returns filing/payment disabled markers consistently. Deferred domain and MissionControl HTTP cases cover retry after approval. This correction has not been behaviourally executed."
     }
   ],
   "limits": [
