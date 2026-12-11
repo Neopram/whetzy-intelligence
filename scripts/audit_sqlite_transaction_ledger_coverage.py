@@ -58,6 +58,7 @@ def scan(root: Path) -> dict[str, Any]:
     root = root.resolve()
     functions: dict[tuple[str, str], dict[str, Any]] = {}
     parse_errors: list[dict[str, str]] = []
+    callback_coordinator_candidates: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
     python_files = sorted((root / "src" / "wi").glob("*.py"))
     for path in python_files:
         rel = path.relative_to(root).as_posix()
@@ -87,7 +88,6 @@ def scan(root: Path) -> dict[str, Any]:
                 parent = parents.get(parent)
             return None
 
-        callback_coordinator_candidates: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
         for callback in nodes:
             if not isinstance(callback, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
                 continue
