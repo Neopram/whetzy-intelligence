@@ -3,8 +3,8 @@
   "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "a93410c18ce6bcfdb404175f5975493a90198588",
-  "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117_AX118_AX119_AX120_AX121_AX122_AX123",
+  "source_snapshot_sha": "bc52e81b3187591967d4cb9d23c8644b839793d1",
+  "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117_AX118_AX119_AX120_AX121_AX122_AX123_AX124",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {
     "current_main_sha": "893a520f2edc21c06ffd1a34016d654956738b6f",
@@ -1097,6 +1097,81 @@
         "tests/test_agent_economy.py": "129dc1b7d41996f9df94101acaaf5d38a09777c0"
       },
       "critical_condition": "ContributionLedger is an independently constructible legacy evidence ledger. submit/review/owner_approve accept caller-supplied actor identity strings and do not verify Owner/Agent sessions, so it must not be used as an authenticated authority boundary. Its local reviews and events are append-only; it exposes no settlement method. At this exact PR SHA, targeted source inspection found no ContributionLedger import/construction/reference in RuntimeHost or MissionControl; the test module is the only in-repository consumer located in the scoped source review. Added a deferred structural regression that keeps it out of those primary runtime entrypoints until a separately reviewed authenticated adapter is designed. This does not prove absence of all out-of-repository callers."
+    },
+    {
+      "source": "src/wi/commercial_service.py",
+      "source_symbols": [
+        "CommercialEvidenceService.__init__",
+        "_owner",
+        "_agent",
+        "_actor",
+        "metrics",
+        "CommercialEvidenceLedger.metrics",
+        "RuntimeHost commercial_evidence composition",
+        "CommercialEvidenceService.experiment_governance delegation",
+        "ExperimentGovernanceService.evaluate"
+      ],
+      "test_files": [
+        "tests/test_commercial_service.py",
+        "tests/test_experiment_governance.py"
+      ],
+      "test_methods": [
+        "test_owner_authority_must_share_commercial_evidence_database",
+        "test_runtime_authority_must_share_commercial_evidence_database",
+        "test_owner_revocation_between_preflight_and_metrics_read_is_fenced",
+        "test_agent_revocation_between_preflight_and_metrics_read_is_fenced",
+        "test_metrics_use_the_same_active_transaction_as_actor_revalidation",
+        "test_owner_revocation_between_preflight_and_experiment_creation_is_fenced",
+        "test_owner_revocation_between_preflight_and_experiment_approval_is_fenced",
+        "test_agent_revocation_between_preflight_and_buyer_registration_is_fenced",
+        "test_agent_revocation_between_preflight_and_evidence_write_is_fenced",
+        "test_reviewer_revocation_between_preflight_and_evidence_review_is_fenced",
+        "test_agent_identity_is_derived_from_session_not_caller_input",
+        "test_agent_cannot_record_financial_evidence_or_approve_experiment",
+        "test_agent_requires_both_research_department_and_competency",
+        "test_buyer_evidence_review_is_independent_and_not_external_verification",
+        "test_evidence_author_cannot_review_own_evidence",
+        "test_exactly_one_authenticated_identity_is_required"
+      ],
+      "mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "29055596b56babf45e696d79ac58adb9973df5db",
+      "test_blob_shas": {
+        "tests/test_commercial_service.py": "dec13ed16d685fc6ecac77c261d8d615da83ab33",
+        "tests/test_experiment_governance.py": "943716271628e8b768f1567abb6cd3544642cdc6"
+      },
+      "critical_condition": "CommercialEvidenceService is constructed in RuntimeHost with the canonical CommercialEvidenceLedger, OwnerSessionAuthority and RuntimeSessionAuthority; it derives all actor IDs from verified sessions. Constructor now enforces Owner and Runtime authority database identity equals ledger.database. metrics now authorizes exactly one principal and revalidates same Owner nonce or Agent ID/runtime version inside BEGIN IMMEDIATE before reading CommercialEvidenceLedger.metrics through the same active connection. ExperimentGovernanceService.evaluate was already transaction-bound with Owner nonce verification and reads metrics on the same connection. Five new tests are deferred; all tests in both modules remain NOT_RUN. Local append-only commercial evidence is canonical for that domain and should not be blindly duplicated to EventLedger."
+    },
+    {
+      "source": "src/wi/commercial_orders.py",
+      "source_symbols": [
+        "CommercialOrderService.__init__",
+        "PaymentEventVerifier.verify",
+        "receive_payment_event",
+        "commercial_payment_events canonical payload_json",
+        "RuntimeHost commercial_orders composition",
+        "MissionControl webhook exposure check"
+      ],
+      "test_files": [
+        "tests/test_commercial_orders.py"
+      ],
+      "test_methods": [
+        "test_payment_event_payload_is_allowlisted_and_extra_secrets_are_not_persisted",
+        "test_payment_event_identifiers_are_bounded_and_canonical",
+        "test_payment_events_are_idempotent",
+        "test_payment_amount_mismatch_rejected",
+        "test_missing_verifier_fails_closed",
+        "test_settlement_requires_gross_fee_net_identity",
+        "test_settlement_and_fulfillment_are_separate",
+        "test_owner_authority_must_share_commercial_order_database"
+      ],
+      "mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "3e638dc6a6e19c549c180914d6d550dab204cad5",
+      "test_blob_shas": {
+        "tests/test_commercial_orders.py": "8df70a65386000a3dc0ac25ab2cf4652f098b932"
+      },
+      "critical_condition": "receive_payment_event requires a verified injected PaymentEventVerifier, bounds the raw body and validates bounded canonical provider/event identifiers, enumerated type, uppercase currency and int64 minor units. It persists only provider_event_ref, provider_order_ref, event_type, currency and amount_minor; arbitrary extra fields from verifier output are not retained, while only SHA-256(raw_body) is stored for idempotent replay comparison. The payment event table is immutable and local to CommercialOrderService. In the inspected primary RuntimeHost construction no payment_verifier is injected; MissionControl has no payment webhook route. Missing verifier fails closed, so no live payment ingestion was enabled. Two new tests cover allowlist privacy and canonical bounds; all tests remain NOT_RUN."
     }
   ],
   "supporting_static_tests": [
@@ -1259,6 +1334,16 @@
       "id": "W01-F028",
       "severity": "LOW",
       "statement": "The standalone legacy ContributionLedger accepts contributor_id/reviewer_id/owner_id text and uses those values as audit actors without session verification. It has no settlement API and was not found in the inspected primary RuntimeHost or MissionControl call graph; tests/test_agent_economy.py is the only in-repository consumer found in the targeted review. The API is therefore isolated, not a demonstrated runtime bypass. A deferred AST/source contract guards against accidental wiring into the primary runtime entrypoints. Any future integration requires canonical authenticated principal binding and independently verified reviewer/FGT Owner authority before trusting actor labels."
+    },
+    {
+      "id": "W01-F029",
+      "severity": "MEDIUM",
+      "statement": "CommercialEvidenceService.metrics previously verified Owner/Agent before calling CommercialEvidenceLedger.metrics on a separate connection, leaving a revocation window and no shared read snapshot. The ledger metrics method already supports caller-owned active transactions. CommercialEvidenceService now requires both authority databases to match the canonical ledger database, opens BEGIN IMMEDIATE, revalidates the same Owner nonce or Agent ID/runtime version on that connection and reads metrics with _connection=db. Five regression cases were authored for authority DB mismatch, revocation of both principal types between preflight/read, and active-transaction use. They remain NOT_RUN. ExperimentGovernanceService.evaluate already uses a protected transaction and same-connection ledger metrics, so it was preserved."
+    },
+    {
+      "id": "W01-F030",
+      "severity": "MEDIUM",
+      "statement": "CommercialOrderService.receive_payment_event persisted the full verified-provider dictionary even though the state machine requires only five canonical fields. That could retain unnecessary customer PII, provider credentials or opaque metadata returned by an adapter. It now validates bounded canonical provider/event identifiers, supported event type, three-letter uppercase currency and non-boolean int64 amount; it builds a strict five-field allowlist and persists only that canonical event plus a hash of the raw body. Two deferred tests cover omitted secrets and canonical bounds; all tests remain NOT_RUN. RuntimeHost does not inject a PaymentEventVerifier and MissionControl has no webhook route in the inspected source, so no live payment ingestion is currently configured in this service composition."
     }
   ],
   "limits": [
@@ -1285,6 +1370,7 @@
     "AXIOM-120 reviews ContributionIntegrityAnalyzer and its direct MissionControl route only; it does not dynamically demonstrate the integrity signals or prove that those signals are not consumed by an unreviewed external workflow.",
     "AXIOM-121 constructor identity checks are defense in depth; the primary RuntimeHost already validates WI_OWNER_ID == FGT. No live token, market, wallet, exchange or issuer capability is enabled by these changes.",
     "AXIOM-122 constructor FGT checks harden four additional independently constructible token services; they do not enable issuer/legal clearance, allocation entitlements, token issuance, signing, live trading or publication.",
-    "AXIOM-123's source non-exposure review is limited to the exact PR RuntimeHost and MissionControl modules and repository source paths inspected; external packages, launchers, plugins or out-of-repository consumers are not ruled out."
+    "AXIOM-123's source non-exposure review is limited to the exact PR RuntimeHost and MissionControl modules and repository source paths inspected; external packages, launchers, plugins or out-of-repository consumers are not ruled out.",
+    "AXIOM-124 reviews CommercialEvidenceService metrics and CommercialOrderService payment-event ingress. The local commercial evidence/order/payment-event SQLite stores are canonical domain evidence; do not infer missing central EventLedger coverage from those domain writes. Exact production provider integration remains absent/fail-closed in the inspected RuntimeHost and must be separately authorized and reviewed."
   ]
 }
