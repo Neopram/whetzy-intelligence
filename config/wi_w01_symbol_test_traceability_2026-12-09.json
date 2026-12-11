@@ -3,8 +3,8 @@
   "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "259fabea0015e199ea82845ac0db7ca7d425d885",
-  "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117_AX118_AX119_AX120_AX121_AX122",
+  "source_snapshot_sha": "a93410c18ce6bcfdb404175f5975493a90198588",
+  "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117_AX118_AX119_AX120_AX121_AX122_AX123",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {
     "current_main_sha": "893a520f2edc21c06ffd1a34016d654956738b6f",
@@ -1066,6 +1066,37 @@
         "tests/test_token_contract_specs.py": "aafd8af53afe181559d24ecb6bb4482a87c08e70"
       },
       "critical_condition": "FGT Owner is canonical-DB-bound and transaction-verified for writes and reads. Contract specs are immutable, versioned research artifacts, not compiled or deployed; signing/deployment disabled. Constructor now rejects non-FGT Owner identity."
+    },
+    {
+      "source": "src/wi/agent_economy.py",
+      "source_symbols": [
+        "ContributionLedger.__init__",
+        "submit",
+        "review",
+        "owner_approve",
+        "get",
+        "RuntimeHost non-exposure check",
+        "MissionControl non-exposure check"
+      ],
+      "test_files": [
+        "tests/test_agent_economy.py"
+      ],
+      "test_methods": [
+        "test_legacy_contribution_ledger_is_not_wired_to_runtime_host_or_mission_control",
+        "test_self_review_is_rejected",
+        "test_two_distinct_reviews_then_independent_owner_approval",
+        "test_rejection_closes_review_and_cannot_be_overridden",
+        "test_duplicate_reviewer_is_rejected_by_unique_constraint",
+        "test_reviews_and_events_are_immutable",
+        "test_invalid_hash_is_rejected"
+      ],
+      "mapping_status": "ISOLATED_API_AND_RUNTIME_NONEXPOSURE_REVIEW",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "f7f3c92652868911f58e5cc19bc454b07ecdae15",
+      "test_blob_shas": {
+        "tests/test_agent_economy.py": "129dc1b7d41996f9df94101acaaf5d38a09777c0"
+      },
+      "critical_condition": "ContributionLedger is an independently constructible legacy evidence ledger. submit/review/owner_approve accept caller-supplied actor identity strings and do not verify Owner/Agent sessions, so it must not be used as an authenticated authority boundary. Its local reviews and events are append-only; it exposes no settlement method. At this exact PR SHA, targeted source inspection found no ContributionLedger import/construction/reference in RuntimeHost or MissionControl; the test module is the only in-repository consumer located in the scoped source review. Added a deferred structural regression that keeps it out of those primary runtime entrypoints until a separately reviewed authenticated adapter is designed. This does not prove absence of all out-of-repository callers."
     }
   ],
   "supporting_static_tests": [
@@ -1223,6 +1254,11 @@
       "id": "W01-F027",
       "severity": "LOW",
       "statement": "src/wi/token_contract_specs.py already had canonical database binding and transaction-bound Owner/Agent verification, but its independently constructible FGT-only service constructor did not reject owner_id values other than FGT. The constructor now enforces owner_id == FGT. One deferred constructor regression was added; all module tests remain NOT_RUN. The primary RuntimeHost also validates canonical FGT identity, so this is defense-in-depth rather than evidence of a current RuntimeHost identity bypass."
+    },
+    {
+      "id": "W01-F028",
+      "severity": "LOW",
+      "statement": "The standalone legacy ContributionLedger accepts contributor_id/reviewer_id/owner_id text and uses those values as audit actors without session verification. It has no settlement API and was not found in the inspected primary RuntimeHost or MissionControl call graph; tests/test_agent_economy.py is the only in-repository consumer found in the targeted review. The API is therefore isolated, not a demonstrated runtime bypass. A deferred AST/source contract guards against accidental wiring into the primary runtime entrypoints. Any future integration requires canonical authenticated principal binding and independently verified reviewer/FGT Owner authority before trusting actor labels."
     }
   ],
   "limits": [
@@ -1248,6 +1284,7 @@
     "AXIOM-119 verifies source-level RuntimeHost and MissionControl references for AgentContributionProjection; it does not dynamically start the host, execute its route, or prove that no alternate external caller exists.",
     "AXIOM-120 reviews ContributionIntegrityAnalyzer and its direct MissionControl route only; it does not dynamically demonstrate the integrity signals or prove that those signals are not consumed by an unreviewed external workflow.",
     "AXIOM-121 constructor identity checks are defense in depth; the primary RuntimeHost already validates WI_OWNER_ID == FGT. No live token, market, wallet, exchange or issuer capability is enabled by these changes.",
-    "AXIOM-122 constructor FGT checks harden four additional independently constructible token services; they do not enable issuer/legal clearance, allocation entitlements, token issuance, signing, live trading or publication."
+    "AXIOM-122 constructor FGT checks harden four additional independently constructible token services; they do not enable issuer/legal clearance, allocation entitlements, token issuance, signing, live trading or publication.",
+    "AXIOM-123's source non-exposure review is limited to the exact PR RuntimeHost and MissionControl modules and repository source paths inspected; external packages, launchers, plugins or out-of-repository consumers are not ruled out."
   ]
 }
