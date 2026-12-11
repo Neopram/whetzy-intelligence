@@ -36,6 +36,10 @@ class TokenomicsScenarioEngineTests(unittest.TestCase):
             "max_supply":"1000000","decimals":2,
             "allocation_percentages":cats,"vesting_schedule":vest}
 
+    def test_constructor_rejects_non_fgt_owner_identity(self):
+        with self.assertRaises(ValueError):
+            TokenomicsScenarioEngine(self.database, owner_sessions=self.sessions, owner_id="owner")
+
     def test_decimal_scenario_is_immutable_and_not_an_entitlement(self):
         result=self.engine.create_scenario(owner_session=self.token,**self.payload())
         self.assertEqual("SIMULATION_ONLY_NOT_AWARD",result["status"])
