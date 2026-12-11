@@ -3,18 +3,18 @@
   "portfolio_id": "WI_TEST_PORTFOLIO_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "a93410c18ce6bcfdb404175f5975493a90198588",
+  "source_snapshot_sha": "bc52e81b3187591967d4cb9d23c8644b839793d1",
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
-    "tests_authored_in_this_inventory_batch": 57,
+    "tests_authored_in_this_inventory_batch": 64,
     "tests_executed_in_this_session": 0,
     "semantic_review_of_existing_test_files": "TARGETED_PARTIAL_REVIEW_ONLY",
     "same_name_mapping_is_not_proof": true,
     "explicit_file_reference_is_not_semantic_coverage_proof": true,
     "semantic_review_count_full": 0,
-    "targeted_reviewed_test_files": 18,
-    "tests_authored_in_this_session": 12
+    "targeted_reviewed_test_files": 20,
+    "tests_authored_in_this_session": 19
   },
   "counts": {
     "test_files": 193,
@@ -1587,22 +1587,25 @@
     },
     {
       "path": "tests/test_commercial_orders.py",
-      "blob_sha": "5cc11dbe440e47a3f9c86e44da56c20fd4850c3f",
-      "size_bytes": 10968,
+      "blob_sha": "8df70a65386000a3dc0ac25ab2cf4652f098b932",
+      "size_bytes": 13091,
       "language": "python",
       "candidate_source_files": [
-        "src/wi/commercial_orders.py"
+        "src/wi/commercial_orders.py",
+        "src/wi/runtime_host.py"
       ],
-      "source_mapping_status": "DIRECT_SOURCE_TO_TEST_LINK",
+      "source_mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
       "explicitly_referenced_by_requirement_ids": [
         "W01-R02",
         "W01-R03",
         "W01-R04"
       ],
-      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AX114",
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AXIOM124",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
       "current_session_execution": "NOT_RUN",
-      "authored_test_case_count": 14
+      "authored_test_case_count": 2,
+      "mapped_test_method_count": 16,
+      "review_note": "Reviewed the 16-method order test module against quote/order immutability, Owner DB binding, payment event idempotency, provider verifier fail-closed behavior, settlement evidence semantics and the receive_payment_event normalization boundary. Verifier-returned payloads are now validated with bounded canonical fields and persisted only through a five-field allowlist; raw body is not stored, only its SHA-256 digest. Additional tests prove PII/credential/metadata fields are excluded and non-canonical IDs/provider names are rejected. RuntimeHost injects no verifier and MissionControl exposes no payment webhook in the inspected source; no live payment endpoint is enabled. All methods remain NOT_RUN."
     },
     {
       "path": "tests/test_commercial_reconciliation.py",
@@ -1629,13 +1632,15 @@
     },
     {
       "path": "tests/test_commercial_service.py",
-      "blob_sha": "635eaf7c1301747886d9a95dc133e640196e0123",
-      "size_bytes": 12412,
+      "blob_sha": "dec13ed16d685fc6ecac77c261d8d615da83ab33",
+      "size_bytes": 14843,
       "language": "python",
       "candidate_source_files": [
-        "src/wi/commercial_service.py"
+        "src/wi/commercial_service.py",
+        "src/wi/commercial_evidence.py",
+        "src/wi/experiment_governance.py"
       ],
-      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "source_mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
       "explicitly_referenced_by_requirement_ids": [
         "W04-R01",
         "W04-R02",
@@ -1644,9 +1649,12 @@
         "W06-R03",
         "W06-R04"
       ],
-      "test_intent_review": "NOT_REVIEWED",
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AXIOM124",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
-      "current_session_execution": "NOT_RUN"
+      "current_session_execution": "NOT_RUN",
+      "mapped_test_method_count": 16,
+      "authored_test_case_count": 5,
+      "review_note": "Reviewed the authenticated commercial façade's direct RuntimeHost construction, Owner/Agent authorization, evidence writes and experiment-governance delegation. The ledger metrics method already accepts a caller transaction; CommercialEvidenceService.metrics now preflights exactly one Owner/Agent, opens BEGIN IMMEDIATE on the canonical ledger DB, revalidates the same Owner nonce or Agent ID/runtime version in that connection, and calls ledger.metrics(_connection=db). The constructor now requires both OwnerSessionAuthority.database and RuntimeSessionAuthority.database to match CommercialEvidenceLedger.database. Five deferred regression methods cover both authority DB mismatches, Owner/Agent revocation races on metrics reads and active-transaction delegation. All 16 methods remain NOT_RUN."
     },
     {
       "path": "tests/test_commercial_workspace.py",
