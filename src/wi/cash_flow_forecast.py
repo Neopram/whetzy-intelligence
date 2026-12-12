@@ -37,6 +37,21 @@ class CashFlowForecastService:
         if isinstance(value,bool) or not isinstance(value,int) or not 0<=value<=20000:
             raise CashFlowForecastError(f"{label} must be integer basis points between 0 and 20000")
         return value
+
+    @classmethod
+    def _checked_minor_units(cls,value,label,*,allow_negative=False):
+        lower=-cls.MAX_MINOR if allow_negative else 0
+        if isinstance(value,bool) or not isinstance(value,int) or not lower<=value<=cls.MAX_MINOR:
+            raise CashFlowForecastError(f"{label} exceeds the supported integer minor-unit range")
+        return value
+
+    @classmethod
+    def _checked_minor_sum(cls,values,label,*,allow_negative=False):
+        total=0
+        for value in values:
+            total+=cls._checked_minor_units(value,label,allow_negative=allow_negative)
+            cls._checked_minor_units(total,label,allow_negative=True)
+        return total
     def forecast(self,*,owner_session,currency,horizon_days,baseline_evidence_ref,
                  inflow_best_bps,inflow_base_bps,inflow_worst_bps,
                  outflow_best_bps,outflow_base_bps,outflow_worst_bps):
@@ -63,11 +78,15 @@ class CashFlowForecastService:
                     cash_codes.extend(item["account_codes"])
             balances=self.accounting.trial_balance(currency=curr,_connection=db)
             balance_by_code={x["account_code"]:x for x in balances}
-            ledger_opening=0
+            opening_balances=[]
             for code in set(cash_codes):
                 account=balance_by_code.get(code)
-                if account and account["account_type"]=="ASSET":
-                    ledger_opening+=account["normal_balance_minor"]
+                if account is None or account["account_type"]!="ASSET" or not account["active"]:
+                    raise CashFlowForecastError(
+                        "Approved treasury classification references a missing, inactive or non-ASSET account")
+                opening_balances.append(account["normal_balance_minor"])
+            ledger_opening=self._checked_minor_sum(
+                opening_balances,"Opening ledger balance",allow_negative=True)
             docs=db.execute("""SELECT document_id,document_type,counterparty_ref_hash,
                 source_stated_gross_minor,due_date,source_document_sha256
                 FROM accounting_documents
@@ -83,30 +102,39 @@ class CashFlowForecastService:
                     WHERE d.currency=? GROUP BY d.document_id""",(curr,)).fetchall()}
         from datetime import date,timedelta,datetime,timezone
         today=datetime.now(timezone.utc).date();end=today+timedelta(days=horizon_days)
-        inflows=[];outflows=[];payment_evidence_total=0;counterparty_totals={}
-        overdue_count=0;overdue_minor=0
+        inflows=[];outflows=[];payment_evidence_amounts=[];counterparty_totals={}
+        overdue_count=0;overdue_amounts=[]
         for doc in docs:
             due=date.fromisoformat(doc["due_date"])
             if due>end: continue
-            amount=int(doc["source_stated_gross_minor"])
+            amount=self._checked_minor_units(doc["source_stated_gross_minor"],"Source document amount")
             if amount<=0: continue
             if due<today:
-                overdue_count+=1;overdue_minor+=amount
+                overdue_count+=1;overdue_amounts.append(amount)
             direction="INFLOW" if doc["document_type"]=="CUSTOMER_INVOICE_EVIDENCE" else "OUTFLOW"
             target=inflows if direction=="INFLOW" else outflows
             target.append({"due_date":doc["due_date"],"amount_minor":amount,"document_id":doc["document_id"]})
-            payment_evidence_total+=payments.get(doc["document_id"],0)
+            payment_evidence_amounts.append(payments.get(doc["document_id"],0))
             counterparty_totals[doc["counterparty_ref_hash"]]=counterparty_totals.get(doc["counterparty_ref_hash"],0)+amount
-        total_in=sum(x["amount_minor"] for x in inflows);total_out=sum(x["amount_minor"] for x in outflows)
+        total_in=self._checked_minor_sum((x["amount_minor"] for x in inflows),"Scheduled inflows")
+        total_out=self._checked_minor_sum((x["amount_minor"] for x in outflows),"Scheduled outflows")
+        overdue_minor=self._checked_minor_sum(overdue_amounts,"Overdue source amounts")
+        payment_evidence_total=self._checked_minor_sum(
+            payment_evidence_amounts,"Unverified payment evidence")
         def calc(in_bps,out_bps):
-            projected_in=(total_in*in_bps)//10000;projected_out=(total_out*out_bps)//10000
+            projected_in=self._checked_minor_units((total_in*in_bps)//10000,"Projected inflows")
+            projected_out=self._checked_minor_units((total_out*out_bps)//10000,"Projected outflows")
+            net_movement=self._checked_minor_units(
+                projected_in-projected_out,"Projected net movement",allow_negative=True)
+            ending=(self._checked_minor_units(
+                ledger_opening+net_movement,"Projected ending ledger balance",allow_negative=True)
+                if cash_codes else None)
             return {"inflows_minor":projected_in,"outflows_minor":projected_out,
-                "net_movement_minor":projected_in-projected_out,
-                "ending_ledger_balance_minor":ledger_opening+projected_in-projected_out if cash_codes else None}
+                "net_movement_minor":net_movement,"ending_ledger_balance_minor":ending}
         scenarios={"best":calc(ib,ob),"base":calc(im,om),"worst":calc(iw,ow)}
         concentration=max(counterparty_totals.values(),default=0)
         concentration_bps=(concentration*10000//(total_in+total_out)) if total_in+total_out else 0
-        daily_outflow=(total_out*ow//10000)//horizon_days if total_out else 0
+        daily_outflow=(scenarios["worst"]["outflows_minor"]//horizon_days) if total_out else 0
         runway=(ledger_opening//daily_outflow) if cash_codes and daily_outflow>0 and ledger_opening>=0 else None
         return {"forecast_type":"DETERMINISTIC_LEDGER_BASIS_SCENARIOS",
             "entity_compartment":"WI_OPERATING_ONLY","currency":curr,"horizon_days":horizon_days,
