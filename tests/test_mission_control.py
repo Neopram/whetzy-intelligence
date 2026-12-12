@@ -2492,6 +2492,98 @@ class MissionControlHttpTests(unittest.TestCase):
             self.request("/api/owner/finance/treasury-compartments")
         self.assertEqual(denied.exception.code,401)
 
+    def test_cash_flow_forecast_rejects_non_fgt_before_parsing_payload(self):
+        raw=b'{"currency":'
+        headers=lambda token: {
+            "Authorization":"Bearer "+token,
+            "Content-Type":"application/json",
+            "Origin":self.base,
+        }
+        with patch.object(self.cash_flow_forecast,"forecast") as forecast:
+            for token in (self.owner_session,self.agent_tokens["mission-orchestrator"]):
+                request=Request(self.base+"/api/owner/finance/cash-flow/forecast",
+                    data=raw,method="POST",headers=headers(token))
+                with self.assertRaises(HTTPError) as denied:
+                    urlopen(request,timeout=3)
+                self.assertEqual(403,denied.exception.code)
+            invalid=Request(self.base+"/api/owner/finance/cash-flow/forecast",
+                data=raw,method="POST",headers=headers("invalid"))
+            with self.assertRaises(HTTPError) as unauthenticated:
+                urlopen(invalid,timeout=3)
+            self.assertEqual(401,unauthenticated.exception.code)
+            self.assertFalse(forecast.called)
+
+        # The POST draft endpoint shares the FGT-only treasury authority boundary.
+        with patch.object(self.treasury_compartments,"create_draft") as create_draft:
+            request=Request(self.base+"/api/owner/finance/treasury-compartments",
+                data=raw,method="POST",headers=headers(self.owner_session))
+            with self.assertRaises(HTTPError) as denied:
+                urlopen(request,timeout=3)
+            self.assertEqual(403,denied.exception.code)
+            self.assertFalse(create_draft.called)
+
+    def test_cash_flow_forecast_http_rejects_contract_bounds_and_oversized_body(self):
+        payload={
+            "currency":"EUR","horizon_days":30,"baseline_evidence_ref":"FGT:forecast:assumptions",
+            "inflow_best_bps":10000,"inflow_base_bps":8000,"inflow_worst_bps":5000,
+            "outflow_best_bps":10000,"outflow_base_bps":10000,"outflow_worst_bps":12000,
+        }
+        invalid_payloads=[
+            {key:value for key,value in payload.items() if key!="currency"},
+            {**payload,"unexpected_owner_id":"owner"},
+            {**payload,"horizon_days":0},
+        ]
+        for invalid_payload in invalid_payloads:
+            with self.assertRaises(HTTPError) as invalid:
+                self.request_json("/api/owner/finance/cash-flow/forecast",
+                    invalid_payload,token=self.memory_owner_token)
+            self.assertEqual(400,invalid.exception.code)
+        oversized={**payload,"padding":"x"*16000}
+        with self.assertRaises(HTTPError) as too_large:
+            self.request_json("/api/owner/finance/cash-flow/forecast",
+                oversized,token=self.memory_owner_token)
+        self.assertEqual(400,too_large.exception.code)
+
+    def test_cash_flow_forecast_http_returns_503_when_service_is_not_attached(self):
+        payload={
+            "currency":"EUR","horizon_days":30,"baseline_evidence_ref":"FGT:forecast:assumptions",
+            "inflow_best_bps":10000,"inflow_base_bps":8000,"inflow_worst_bps":5000,
+            "outflow_best_bps":10000,"outflow_base_bps":10000,"outflow_worst_bps":12000,
+        }
+        service=self.server.runtime_host.pop("cash_flow_forecast")
+        try:
+            with self.assertRaises(HTTPError) as unavailable:
+                self.request_json("/api/owner/finance/cash-flow/forecast",
+                    payload,token=self.memory_owner_token)
+            self.assertEqual(503,unavailable.exception.code)
+        finally:
+            self.server.runtime_host["cash_flow_forecast"]=service
+
+    def test_treasury_inventory_denials_are_fgt_only_and_do_not_call_registry(self):
+        with patch.object(self.treasury_compartments,"list_compartments") as listing:
+            for token in (self.owner_session,self.agent_tokens["mission-orchestrator"]):
+                with self.assertRaises(HTTPError) as denied:
+                    self.request("/api/owner/finance/treasury-compartments?limit=not-an-integer",
+                        headers={"Authorization":"Bearer "+token})
+                self.assertEqual(403,denied.exception.code)
+            self.assertFalse(listing.called)
+
+    def test_treasury_inventory_enforces_limit_and_missing_service_contract(self):
+        for query in ("limit=not-an-integer","limit=0","limit=201"):
+            with self.assertRaises(HTTPError) as invalid:
+                self.request("/api/owner/finance/treasury-compartments?"+query,
+                    headers={"Authorization":"Bearer "+self.memory_owner_token})
+            self.assertEqual(400,invalid.exception.code)
+
+        service=self.server.runtime_host.pop("treasury_compartments")
+        try:
+            with self.assertRaises(HTTPError) as unavailable:
+                self.request("/api/owner/finance/treasury-compartments",
+                    headers={"Authorization":"Bearer "+self.memory_owner_token})
+            self.assertEqual(503,unavailable.exception.code)
+        finally:
+            self.server.runtime_host["treasury_compartments"]=service
+
     def test_financial_operations_overview_is_fgt_only_read_only_and_truthful(self):
         with self.request("/api/owner/finance/operations",headers={
             "Authorization":"Bearer "+self.memory_owner_token}) as response:

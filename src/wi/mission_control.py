@@ -1415,10 +1415,9 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/finance/treasury-compartments":
-            try: token=self._owner_token()
+            try: token,principal=self._owner_principal()
             except PermissionError:
                 self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
-            principal=self.server.verify_principal(token)
             if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
                 self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
             host=getattr(self.server,"runtime_host",None)
@@ -3772,6 +3771,25 @@ class Handler(BaseHTTPRequestHandler):
         try: token=self._owner_token()
         except PermissionError:
             self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+        # These finance routes are constitutionally FGT-only. Authorize the
+        # principal before parsing or reading the request body so an authenticated
+        # non-FGT principal receives a stable denial, not payload-validation detail.
+        fgt_finance_paths={
+            "/api/owner/finance/cash-flow/forecast",
+            "/api/owner/finance/treasury-compartments",
+            "/api/owner/finance/treasury-compartments/approve",
+            "/api/owner/finance/treasury-compartments/suspend",
+        }
+        fgt_principal=None
+        if request_path in fgt_finance_paths:
+            try:
+                fgt_principal=self.server.verify_principal(token)
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            if (not isinstance(fgt_principal,dict)
+                    or fgt_principal.get("role")!="OWNER"
+                    or fgt_principal.get("actor_id")!="FGT"):
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
         try:
             length=int(self.headers.get("Content-Length","0"))
             body_limit=700000 if request_path=="/api/owner/models/policy-evidence" else 16000
@@ -4042,7 +4060,7 @@ class Handler(BaseHTTPRequestHandler):
                     result=service.create_draft(owner_session=token,**payload)
                 self._json(result); return
             if request_path=="/api/owner/finance/cash-flow/forecast":
-                principal=self.server.verify_principal(token)
+                principal=fgt_principal if fgt_principal is not None else self.server.verify_principal(token)
                 if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
                     self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
                 host=getattr(self.server,"runtime_host",None)
@@ -4057,7 +4075,7 @@ class Handler(BaseHTTPRequestHandler):
             if request_path in {"/api/owner/finance/treasury-compartments",
                 "/api/owner/finance/treasury-compartments/approve",
                 "/api/owner/finance/treasury-compartments/suspend"}:
-                principal=self.server.verify_principal(token)
+                principal=fgt_principal if fgt_principal is not None else self.server.verify_principal(token)
                 if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
                     self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
                 host=getattr(self.server,"runtime_host",None)
