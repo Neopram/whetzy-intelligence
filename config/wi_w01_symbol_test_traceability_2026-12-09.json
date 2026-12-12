@@ -3,14 +3,14 @@
   "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "b54eb125c371ae678c13243f1198865a68523522",
-  "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117_AX118_AX119_AX120_AX121_AX122_AX123_AX124",
+  "source_snapshot_sha": "323dc90d72bf1fec069bd70427b1430b93ed7448",
+  "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117_AX118_AX119_AX120_AX121_AX122_AX123_AX124_AXIOM127_CASH_FLOW_FORECAST",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {
-    "current_main_sha": "893a520f2edc21c06ffd1a34016d654956738b6f",
+    "current_main_sha": "fc27dcbdb603a3e2e0ba2bd5e35e787d59672096",
     "merge_base_sha": "d9b7c076606086d26bfb819629fb058b9ece387a",
-    "ahead_by": 1280,
-    "behind_by": 2,
+    "ahead_by": 1348,
+    "behind_by": 4,
     "main_ahead_commits": [
       {
         "sha": "64598ca6a5c32be748acfc854312e97b90b219ab",
@@ -29,6 +29,24 @@
         ],
         "classification": "DOCUMENTATION_ONLY",
         "integration": "REVIEWED_NOT_INTEGRATED"
+      },
+      {
+        "sha": "088a9e2a818689690583b691dddff57f8d723d9f",
+        "subject": "Document isolated legacy ContributionLedger and authenticated caller boundary",
+        "changed_paths": [
+          "docs/axiom/sessions/AXIOM-123-2026-12-11.md"
+        ],
+        "classification": "DOCUMENTATION_ONLY",
+        "integration": "TEMPORARY_ENTRY_REMOVED_BY_FC27DCB; NO_CURRENT_TREE_CONTENT"
+      },
+      {
+        "sha": "fc27dcbdb603a3e2e0ba2bd5e35e787d59672096",
+        "subject": "Remove accidentally created AXIOM-123 record from main; retain work on PR branch",
+        "changed_paths": [
+          "docs/axiom/sessions/AXIOM-123-2026-12-11.md"
+        ],
+        "classification": "DOCUMENTATION_ONLY_DELETE",
+        "integration": "NET_ZERO_ON_MAIN; PR_BRANCH_RECORD_REMAINS"
       }
     ],
     "merge_or_cherry_pick_performed": false
@@ -1178,6 +1196,53 @@
         "tests/test_commercial_orders.py": "8df70a65386000a3dc0ac25ab2cf4652f098b932"
       },
       "critical_condition": "receive_payment_event requires a verified injected PaymentEventVerifier, bounds the raw body and validates bounded canonical provider/event identifiers, enumerated type, uppercase currency and int64 minor units. It persists only provider_event_ref, provider_order_ref, event_type, currency and amount_minor; arbitrary extra fields from verifier output are not retained, while only SHA-256(raw_body) is stored for idempotent replay comparison. The payment event table is immutable and local to CommercialOrderService. In the inspected primary RuntimeHost construction no payment_verifier is injected; MissionControl has no payment webhook route. Missing verifier fails closed, so no live payment ingestion was enabled. Two new tests cover allowlist privacy and canonical bounds; all tests remain NOT_RUN."
+    },
+    {
+      "source": "src/wi/cash_flow_forecast.py",
+      "source_symbols": [
+        "CashFlowForecastService.__init__",
+        "CashFlowForecastService._owner",
+        "CashFlowForecastService._bps",
+        "CashFlowForecastService._checked_minor_units",
+        "CashFlowForecastService._checked_minor_sum",
+        "CashFlowForecastService.forecast",
+        "RuntimeHost cash_flow_forecast composition",
+        "TreasuryCompartmentRegistry.list_compartments caller-owned read",
+        "DoubleEntryBook.trial_balance caller-owned read",
+        "AccountingDocumentRegistry approved due-date document and payment-evidence tables",
+        "MissionControl POST /api/owner/finance/cash-flow/forecast"
+      ],
+      "test_files": [
+        "tests/test_cash_flow_forecast.py",
+        "tests/test_mission_control.py"
+      ],
+      "test_methods": [
+        "test_owner_revocation_is_checked_inside_cash_flow_snapshot",
+        "test_cash_flow_authorities_must_share_canonical_database",
+        "test_scenarios_use_only_approved_due_date_evidence_and_keep_cash_unverified",
+        "test_scenario_factor_ordering_is_explicit_and_validated",
+        "test_owner_authentication_and_horizon_are_required",
+        "test_invoice_aggregate_cannot_exceed_supported_int64_minor_units",
+        "test_scaled_scenario_cannot_exceed_supported_int64_minor_units",
+        "test_unverified_payment_evidence_is_reported_but_not_subtracted",
+        "test_opening_ledger_aggregate_cannot_exceed_supported_minor_units",
+        "test_opening_ledger_fails_closed_for_missing_inactive_or_non_asset_accounts",
+        "test_cash_flow_forecast_is_fgt_invoked_and_not_actual_cash",
+        "test_treasury_compartment_inventory_is_fgt_only_and_non_executable"
+      ],
+      "route_surface": {
+        "runtime_host": "Constructed from the canonical WI database and attached as runtime_host['cash_flow_forecast']; consumes the composed treasury registry and accounting book.",
+        "mission_control": "POST /api/owner/finance/cash-flow/forecast; FGT Owner principal required; closed schema for currency, horizon, evidence reference and six explicit scenario factors.",
+        "http_test_coverage": "Selected test verifies FGT Owner request, forecast type, NOT_VERIFIED actual cash, NOT_ASSESSED revenue recognition and DISABLED payments; unauthenticated request is denied. Treasury inventory route is separately FGT-only and non-executable."
+      },
+      "mapping_status": "BOUNDED_LEDGER_FORECAST_WITH_SHARED_TRANSACTION_AND_FAIL_CLOSED_MONETARY_LIMITS",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "f3dd61c2a98a5e3171b22a89d53dea53e9cb5f3c",
+      "test_blob_shas": {
+        "tests/test_cash_flow_forecast.py": "b31836399423dcb20eb824db875afaa8f05cc285",
+        "tests/test_mission_control.py": "b7e4f1859a92c1085112765a0364b7fb114cda7f"
+      },
+      "critical_condition": "The forecast is a deterministic WI_OPERATING ledger-basis scenario, not actual cash or bank evidence. Owner, TreasuryCompartmentRegistry and DoubleEntryBook reads share one active SQLite transaction. Scheduled document totals, overdue/payment evidence totals, opening ledger totals and projected scenarios are bounded to the supported integer minor-unit range. An approved classification pointing to a missing, inactive or non-ASSET account fails closed. Payment evidence remains NOT_BANK_VERIFIED and is reported but not deducted from scheduled invoice amounts. Payments, transfers, custody and trading remain DISABLED."
     }
   ],
   "supporting_static_tests": [
@@ -1355,6 +1420,11 @@
       "id": "W01-F031",
       "severity": "LOW",
       "statement": "TreasuryCompartmentRegistry.list_compartments accepts an optional caller-owned active SQLite transaction and is called by CashFlowForecastService.forecast in that mode. It assumed the external connection had sqlite3.Row configured even though the helper contract did not require that, so a plain sqlite3 connection with tuple rows would fail on named-column access. It now maps cursor.description plus tuple results to dictionaries without mutating the caller row_factory. In addition, approving a new compartment version previously marked the former approved version SUPERSEDED without an explicit immutable local event; it now appends TREASURY_COMPARTMENT_SUPERSEDED in the same transaction. Tests cover both, but remain NOT_RUN."
+    },
+    {
+      "id": "W01-F032",
+      "severity": "MEDIUM",
+      "statement": "CashFlowForecastService declared MAX_MINOR but did not apply it to aggregate ledger/document amounts or scenario outputs. Multiple individually valid SQLite int64 document/account values could therefore produce out-of-range forecast totals, and missing/inactive/non-ASSET accounts referenced by an approved treasury classification were silently skipped, allowing a partial/zero opening balance to look like a complete classification result. The service now validates each amount and bounded sums for opening ledger balance, scheduled inflows/outflows, overdue amounts, unverified payment evidence and projected scenario outputs; it fails closed for missing, inactive or non-ASSET classified accounts. Five deferred tests cover document aggregation overflow, worst-case scaling overflow, opening balance overflow, invalid account classification and the rule that unverified payment evidence is reported but not subtracted. All remain NOT_RUN."
     }
   ],
   "limits": [
@@ -1383,6 +1453,7 @@
     "AXIOM-122 constructor FGT checks harden four additional independently constructible token services; they do not enable issuer/legal clearance, allocation entitlements, token issuance, signing, live trading or publication.",
     "AXIOM-123's source non-exposure review is limited to the exact PR RuntimeHost and MissionControl modules and repository source paths inspected; external packages, launchers, plugins or out-of-repository consumers are not ruled out.",
     "AXIOM-124 reviews CommercialEvidenceService metrics and CommercialOrderService payment-event ingress. The local commercial evidence/order/payment-event SQLite stores are canonical domain evidence; do not infer missing central EventLedger coverage from those domain writes. Exact production provider integration remains absent/fail-closed in the inspected RuntimeHost and must be separately authorized and reviewed.",
-    "AXIOM-125 reviews TreasuryCompartmentRegistry's caller-owned row contract and its local supersession event history; it does not certify actual cash, bank balances, custody, transfer authorization or statutory treasury operation."
+    "AXIOM-125 reviews TreasuryCompartmentRegistry's caller-owned row contract and its local supersession event history; it does not certify actual cash, bank balances, custody, transfer authorization or statutory treasury operation.",
+    "AXIOM-127 reviews CashFlowForecastService, its RuntimeHost and MissionControl links, and selected forecast/treasury tests only. The new monetary-limit guards and five regressions remain behaviorally unverified; this is not evidence of actual cash, bank authenticity, accounting certification or a full finance integration."
   ]
 }

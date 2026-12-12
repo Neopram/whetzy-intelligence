@@ -3,18 +3,18 @@
   "portfolio_id": "WI_TEST_PORTFOLIO_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "b54eb125c371ae678c13243f1198865a68523522",
+  "source_snapshot_sha": "323dc90d72bf1fec069bd70427b1430b93ed7448",
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
-    "tests_authored_in_this_inventory_batch": 65,
+    "tests_authored_in_this_inventory_batch": 70,
     "tests_executed_in_this_session": 0,
     "semantic_review_of_existing_test_files": "TARGETED_PARTIAL_REVIEW_ONLY",
     "same_name_mapping_is_not_proof": true,
     "explicit_file_reference_is_not_semantic_coverage_proof": true,
     "semantic_review_count_full": 0,
-    "targeted_reviewed_test_files": 21,
-    "tests_authored_in_this_session": 20
+    "targeted_reviewed_test_files": 22,
+    "tests_authored_in_this_session": 5
   },
   "counts": {
     "test_files": 193,
@@ -31,7 +31,7 @@
     "explicit_requirement_links": "Exact tests/... paths in config/wi_requirement_traceability.json contract_refs.",
     "source_candidates": "Exact basename match under src/wi/ or selected explicit audit/UI mappings.",
     "confidence": "PARTIAL_STATIC_SYMBOL_AND_TEST_METHOD_LINKS; NOT_EXECUTION_COVERAGE",
-    "limitations": "No AST/test-function extraction, no assertions review, no fixture/dependency analysis, no runtime coverage, no route-to-test execution graph, no semantic equivalence review. Three focused test files were authored in this session. Existing test-file inspection is targeted and partial; no complete assertion/fixture/dynamic call-graph review has been completed.",
+    "limitations": "No AST/test-function extraction, runtime coverage, full assertion/fixture/dependency analysis or dynamic call graph has been completed. AXIOM-127 added a targeted semantic review of the ten cash-flow forecast test methods and five new deferred cases; MissionControl review remains limited to selected HTTP methods. No complete repository-wide semantic review has been completed.",
     "symbol_level_review": "Focused static review of source symbols and selected test method names for communication contract, EventLedger, mailbox, coordination and mailbox worker paths."
   },
   "required_test_categories": [
@@ -39,10 +39,11 @@
       "category": "unit_and_invariant",
       "reconciliation_status": "PARTIAL_CANDIDATES_IDENTIFIED_NOT_EXECUTED",
       "candidate_artifacts": [
-        "tests/test_communication_contract.py"
+        "tests/test_communication_contract.py",
+        "tests/test_cash_flow_forecast.py"
       ],
       "execution_status": "DEFERRED_BY_OWNER_ORDER",
-      "acceptance_note": "Selected source-to-test candidates and new authored cases are identified; complete category coverage and all behavioural execution remain deferred."
+      "acceptance_note": "The targeted forecast unit slice covers bounded monetary aggregation, scenario arithmetic, approved due-date evidence, transaction-bound Owner access and non-bank-verified payment evidence. Five new regression cases are authored and remain NOT_RUN; full category coverage is not claimed."
     },
     {
       "category": "property_based_and_generative",
@@ -74,10 +75,12 @@
         "tests/test_ledger_communication_events.py",
         "tests/test_mailbox_eventledger_integration.py",
         "tests/test_coordination.py",
-        "tests/test_runtime_host_mailbox_ledger_wiring.py"
+        "tests/test_runtime_host_mailbox_ledger_wiring.py",
+        "tests/test_cash_flow_forecast.py",
+        "tests/test_mission_control.py"
       ],
       "execution_status": "DEFERRED_BY_OWNER_ORDER",
-      "acceptance_note": "Send/claim/respond, read acknowledgement, retry/dead-letter, TTL expiry, uncertain quarantine, retention erasure, injected send/claim ledger-failure rollback projection cases are authored in the central-ledger integration fixture; runtime-host AST wiring cases are also authored. All remain unexecuted; full system integration remains open."
+      "acceptance_note": "The focused financial forecast tests exercise the service's composition contract with Owner, TreasuryCompartmentRegistry and DoubleEntryBook on one caller-owned transaction; MissionControl contains selected Owner route coverage. This is a bounded service/route slice, not a complete institutional end-to-end journey. All cases remain NOT_RUN."
     },
     {
       "category": "authorization_and_security",
@@ -113,10 +116,12 @@
     },
     {
       "category": "api_http",
-      "reconciliation_status": "NOT_RECONCILED",
-      "candidate_artifacts": [],
+      "reconciliation_status": "PARTIAL_CANDIDATES_IDENTIFIED_NOT_EXECUTED",
+      "candidate_artifacts": [
+        "tests/test_mission_control.py"
+      ],
       "execution_status": "DEFERRED_BY_OWNER_ORDER",
-      "acceptance_note": "No category-level coverage claim is made until test contents and requirement semantics are reviewed."
+      "acceptance_note": "Selected MissionControl HTTP methods cover FGT-only cash-flow forecast and read-only treasury compartment inventory, including unauthenticated denial. Full route inventory and all HTTP edge cases remain unreconciled; tests remain NOT_RUN."
     },
     {
       "category": "browser_end_to_end",
@@ -178,10 +183,13 @@
     },
     {
       "category": "financial_safety",
-      "reconciliation_status": "NOT_RECONCILED",
-      "candidate_artifacts": [],
+      "reconciliation_status": "PARTIAL_CANDIDATES_IDENTIFIED_NOT_EXECUTED",
+      "candidate_artifacts": [
+        "tests/test_cash_flow_forecast.py",
+        "tests/test_mission_control.py"
+      ],
       "execution_status": "DEFERRED_BY_OWNER_ORDER",
-      "acceptance_note": "No category-level coverage claim is made until test contents and requirement semantics are reviewed."
+      "acceptance_note": "The cash-flow forecast slice asserts bounded signed/unsigned minor-unit arithmetic, fails closed for invalid approved asset classifications, reports unverified payment evidence without treating it as bank-confirmed cash, and keeps payment execution disabled. The tests are authored only and remain NOT_RUN."
     }
   ],
   "requirement_crosswalk": [
@@ -1517,17 +1525,19 @@
     },
     {
       "path": "tests/test_cash_flow_forecast.py",
-      "blob_sha": "df721d64b6a5642f560f66710fa1b0475795f26b",
-      "size_bytes": 5325,
+      "blob_sha": "b31836399423dcb20eb824db875afaa8f05cc285",
+      "size_bytes": 9940,
       "language": "python",
       "candidate_source_files": [
         "src/wi/cash_flow_forecast.py"
       ],
-      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "source_mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
       "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "NOT_REVIEWED",
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AXIOM127",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
-      "current_session_execution": "NOT_RUN"
+      "current_session_execution": "NOT_RUN",
+      "mapped_test_method_count": 10,
+      "review_note": "Reviewed all ten forecast methods against canonical Owner/Accounting/Treasury database binding, same-transaction reads, approved document evidence, scenario factor bounds, signed/unsigned int64 minor-unit aggregation, fail-closed account classification and explicit NOT_VERIFIED payment semantics. Five cases were added for aggregate/scenario overflow, unverified payment evidence, opening-balance overflow and invalid classified accounts. All ten remain NOT_RUN."
     },
     {
       "path": "tests/test_channel_governance.py",
@@ -2373,11 +2383,11 @@
       ],
       "source_mapping_status": "TARGETED_FINANCE_ROUTE_REGRESSION_REVIEW",
       "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "TARGETED_FINANCE_DOCUMENT_PERIOD_CLOSE_AND_TAX_HTTP_REVIEW_AX117",
+      "test_intent_review": "TARGETED_FINANCE_DOCUMENT_PERIOD_CLOSE_TAX_AND_CASHFLOW_HTTP_REVIEW_AXIOM117_AXIOM127",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
       "current_session_execution": "NOT_RUN",
       "test_method_count": 137,
-      "targeted_test_method_count": 7,
+      "targeted_test_method_count": 9,
       "targeted_test_methods": [
         "test_accounting_document_evidence_requires_agent_review_and_fgt_approval",
         "test_period_close_requires_agent_review_and_fgt_final_lock",
@@ -2385,9 +2395,11 @@
         "test_tax_obligations_inventory_is_fgt_only_and_unassessed",
         "test_tax_obligation_create_review_and_tracking_approval_http_lifecycle",
         "test_agent_contribution_projection_rejects_agent_revoked_owner_and_invalid_limits",
-        "test_contribution_integrity_route_rejects_agent_revoked_owner_and_invalid_limits"
+        "test_contribution_integrity_route_rejects_agent_revoked_owner_and_invalid_limits",
+        "test_cash_flow_forecast_is_fgt_invoked_and_not_actual_cash",
+        "test_treasury_compartment_inventory_is_fgt_only_and_non_executable"
       ],
-      "review_note": "Only seven selected accounting-document, period-close, tax-obligation and contribution-economy HTTP methods have targeted review in this 137-method module. The selected lifecycle, disclosure and Owner-route denial assertions are mapped; the remaining module has not received full semantic review. All methods remain NOT_RUN. The new negative-path cases cover runtime-agent denial, invalid bounds and revoked FGT Owner denial for both contribution projection and integrity endpoints."
+      "review_note": "Nine selected finance/document/period-close/tax/cash-flow/treasury and contribution-economy HTTP methods have targeted review in this large module. The forecast route confirms FGT Owner invocation and explicitly non-actual-cash semantics; the treasury inventory route is FGT-only and non-executable. The remaining module has not received full semantic review. All methods remain NOT_RUN."
     },
     {
       "path": "tests/test_mission_plan_contract_bridge.py",
@@ -3911,6 +3923,7 @@
     }
   ],
   "limitations": [
-    "The runtime-host composition root was statically inspected and found to pass its EventLedger to AgentMailbox. This is not a dynamic proof and does not reconcile every possible external/secondary consumer."
+    "The runtime-host composition root was statically inspected and found to pass its EventLedger to AgentMailbox. This is not a dynamic proof and does not reconcile every possible external/secondary consumer.",
+    "AXIOM-127 reviewed the ten tests/test_cash_flow_forecast.py methods and two selected MissionControl finance route tests at source/test snapshot 323dc90d72bf1fec069bd70427b1430b93ed7448. Five new forecast regressions remain NOT_RUN. This does not certify operational cash, bank authenticity, statutory accounting or production readiness."
   ]
 }
