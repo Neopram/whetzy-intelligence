@@ -347,3 +347,5 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [AXIOM-126 session record — 2026-12-11](axiom/sessions/AXIOM-126-2026-12-11.md) — separates provisional WI completion estimates for code/documentation, cross-component integration and validation/acceptance; records exact-HEAD provenance limits, stale requirement baseline and deferred final test policy.
 
 - [AXIOM-127 session record — 2026-12-12](axiom/sessions/AXIOM-127-2026-12-12.md) — bounds CashFlowForecastService monetary aggregation and scenarios, fails closed for invalid approved asset classifications, maps five deferred forecast regressions and selected MissionControl routes; exact-SHA static CI passes, all behavioral tests remain NOT_RUN.
+
+- [AXIOM-128 session record — 2026-12-12](axiom/sessions/AXIOM-128-2026-12-12.md) — moves FGT authorization for cash-flow and treasury POST routes ahead of body parsing, uses the verified Owner principal for treasury GET, and adds five deferred HTTP boundary regressions for 401/403, payload/size, service availability and no-service-call denial. Static exact-SHA CI passes; all behavioral tests remain NOT_RUN.

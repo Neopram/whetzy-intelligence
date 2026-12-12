@@ -3,13 +3,13 @@
   "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "323dc90d72bf1fec069bd70427b1430b93ed7448",
-  "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117_AX118_AX119_AX120_AX121_AX122_AX123_AX124_AXIOM127_CASH_FLOW_FORECAST",
+  "source_snapshot_sha": "b794b5daf73a37433df232833e88421f84e0db5c",
+  "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117_AX118_AX119_AX120_AX121_AX122_AX123_AX124_AXIOM127_CASH_FLOW_FORECAST_AXIOM128_FGT_FINANCE_HTTP_AUTHORIZATION",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {
     "current_main_sha": "fc27dcbdb603a3e2e0ba2bd5e35e787d59672096",
     "merge_base_sha": "d9b7c076606086d26bfb819629fb058b9ece387a",
-    "ahead_by": 1348,
+    "ahead_by": 1350,
     "behind_by": 4,
     "main_ahead_commits": [
       {
@@ -1228,21 +1228,62 @@
         "test_opening_ledger_aggregate_cannot_exceed_supported_minor_units",
         "test_opening_ledger_fails_closed_for_missing_inactive_or_non_asset_accounts",
         "test_cash_flow_forecast_is_fgt_invoked_and_not_actual_cash",
-        "test_treasury_compartment_inventory_is_fgt_only_and_non_executable"
+        "test_treasury_compartment_inventory_is_fgt_only_and_non_executable",
+        "test_cash_flow_forecast_rejects_non_fgt_before_parsing_payload",
+        "test_cash_flow_forecast_http_rejects_contract_bounds_and_oversized_body",
+        "test_cash_flow_forecast_http_returns_503_when_service_is_not_attached",
+        "test_treasury_inventory_denials_are_fgt_only_and_do_not_call_registry",
+        "test_treasury_inventory_enforces_limit_and_missing_service_contract"
       ],
       "route_surface": {
         "runtime_host": "Constructed from the canonical WI database and attached as runtime_host['cash_flow_forecast']; consumes the composed treasury registry and accounting book.",
-        "mission_control": "POST /api/owner/finance/cash-flow/forecast; FGT Owner principal required; closed schema for currency, horizon, evidence reference and six explicit scenario factors.",
-        "http_test_coverage": "Selected test verifies FGT Owner request, forecast type, NOT_VERIFIED actual cash, NOT_ASSESSED revenue recognition and DISABLED payments; unauthenticated request is denied. Treasury inventory route is separately FGT-only and non-executable."
+        "mission_control": "POST /api/owner/finance/cash-flow/forecast; FGT Owner is pre-authorized before request body parsing; closed payload schema, service attachment and bounded forecast inputs are enforced. The paired GET /api/owner/finance/treasury-compartments is FGT-only and read-only.",
+        "http_test_coverage": "Existing positive test asserts the deterministic ledger forecast, NOT_VERIFIED actual cash, NOT_ASSESSED revenue recognition and DISABLED payments. AXIOM-128 adds deferred negative HTTP coverage for authenticated non-FGT Owner/Agent denial before JSON parsing, malformed credentials, no service call, closed payload/size/horizon contracts, missing service and treasury inventory limits. All remain NOT_RUN."
       },
       "mapping_status": "BOUNDED_LEDGER_FORECAST_WITH_SHARED_TRANSACTION_AND_FAIL_CLOSED_MONETARY_LIMITS",
       "execution": "NOT_RUN",
       "source_blob_sha": "f3dd61c2a98a5e3171b22a89d53dea53e9cb5f3c",
       "test_blob_shas": {
         "tests/test_cash_flow_forecast.py": "b31836399423dcb20eb824db875afaa8f05cc285",
-        "tests/test_mission_control.py": "b7e4f1859a92c1085112765a0364b7fb114cda7f"
+        "tests/test_mission_control.py": "7e3835f14b4ff3e791ad92c54519f96efc54de74"
       },
-      "critical_condition": "The forecast is a deterministic WI_OPERATING ledger-basis scenario, not actual cash or bank evidence. Owner, TreasuryCompartmentRegistry and DoubleEntryBook reads share one active SQLite transaction. Scheduled document totals, overdue/payment evidence totals, opening ledger totals and projected scenarios are bounded to the supported integer minor-unit range. An approved classification pointing to a missing, inactive or non-ASSET account fails closed. Payment evidence remains NOT_BANK_VERIFIED and is reported but not deducted from scheduled invoice amounts. Payments, transfers, custody and trading remain DISABLED."
+      "critical_condition": "The forecast is a deterministic WI_OPERATING ledger-basis scenario, not actual cash or bank evidence. Owner, TreasuryCompartmentRegistry and DoubleEntryBook reads share one active SQLite transaction. Scheduled document totals, overdue/payment evidence totals, opening ledger totals and projected scenarios are bounded to the supported integer minor-unit range. An approved classification pointing to a missing, inactive or non-ASSET account fails closed. Payment evidence remains NOT_BANK_VERIFIED and is reported but not deducted from scheduled invoice amounts. Payments, transfers, custody and trading remain DISABLED. HTTP access is FGT-gated before POST body parsing for cash-flow forecast and treasury compartment draft/approve/suspend routes; the GET treasury listing maps Owner revalidation failures to 401 and denies valid non-FGT principals with 403. These HTTP regressions remain NOT_RUN."
+    },
+    {
+      "source": "src/wi/mission_control.py",
+      "source_symbols": [
+        "Handler._owner_token",
+        "Handler._owner_principal",
+        "Handler.do_GET GET /api/owner/finance/treasury-compartments",
+        "Handler.do_POST FGT finance pre-body authorization gate",
+        "Handler.do_POST POST /api/owner/finance/cash-flow/forecast",
+        "Handler.do_POST POST /api/owner/finance/treasury-compartments",
+        "RuntimeHost treasury_compartments and cash_flow_forecast service attachment"
+      ],
+      "test_files": [
+        "tests/test_mission_control.py"
+      ],
+      "test_methods": [
+        "test_cash_flow_forecast_is_fgt_invoked_and_not_actual_cash",
+        "test_treasury_compartment_inventory_is_fgt_only_and_non_executable",
+        "test_cash_flow_forecast_rejects_non_fgt_before_parsing_payload",
+        "test_cash_flow_forecast_http_rejects_contract_bounds_and_oversized_body",
+        "test_cash_flow_forecast_http_returns_503_when_service_is_not_attached",
+        "test_treasury_inventory_denials_are_fgt_only_and_do_not_call_registry",
+        "test_treasury_inventory_enforces_limit_and_missing_service_contract"
+      ],
+      "route_surface": {
+        "runtime_host": "Primary RuntimeHost composes the FGT-owned treasury registry and cash-flow forecast service against the canonical WI database; the inspected HTTP fixture attaches both services without starting RuntimeHost workers.",
+        "mission_control": "GET treasury inventory and POST cash-flow forecast/treasury draft-approve-suspend are FGT Owner-only. POST preflight now occurs before Content-Length/body read. GET uses _owner_principal so verification PermissionError is mapped to 401.",
+        "http_contract": "401 for absent/invalid/revoked credential; 403 for authenticated non-FGT Owner/Agent; 400 for malformed/unknown/missing forecast fields, invalid horizon, oversized body and invalid treasury limit; 503 when required service is not attached; valid FGT calls remain read-only forecast/list or bounded local draft operation."
+      },
+      "mapping_status": "FOCUSED_FGT_AUTHORIZATION_AND_PREBODY_HTTP_CONTRACT",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "46a4dfd208d295de45a40ae6fac7d96217a11346",
+      "test_blob_shas": {
+        "tests/test_mission_control.py": "7e3835f14b4ff3e791ad92c54519f96efc54de74"
+      },
+      "critical_condition": "The route checks are source-reviewed and tests are authored only. The pre-body FGT gate limits validation detail disclosed to authenticated non-FGT principals and prevents invocation of forecast/treasury services on denied requests. It does not certify the full MissionControl route surface, production session revocation behavior, actual cash, banking, custody or live financial execution."
     }
   ],
   "supporting_static_tests": [
@@ -1425,6 +1466,11 @@
       "id": "W01-F032",
       "severity": "MEDIUM",
       "statement": "CashFlowForecastService declared MAX_MINOR but did not apply it to aggregate ledger/document amounts or scenario outputs. Multiple individually valid SQLite int64 document/account values could therefore produce out-of-range forecast totals, and missing/inactive/non-ASSET accounts referenced by an approved treasury classification were silently skipped, allowing a partial/zero opening balance to look like a complete classification result. The service now validates each amount and bounded sums for opening ledger balance, scheduled inflows/outflows, overdue amounts, unverified payment evidence and projected scenario outputs; it fails closed for missing, inactive or non-ASSET classified accounts. Five deferred tests cover document aggregation overflow, worst-case scaling overflow, opening balance overflow, invalid account classification and the rule that unverified payment evidence is reported but not subtracted. All remain NOT_RUN."
+    },
+    {
+      "id": "W01-F033",
+      "severity": "LOW",
+      "statement": "The FGT-only MissionControl cash-flow forecast and treasury compartment POST routes authenticated a bearer token before body parsing but deferred the role=OWNER and actor_id=FGT check until after the generic handler had read and parsed the request body. An authenticated non-FGT Owner/Agent could therefore receive a 400 parsing/size response before the expected 403, although the service branch remained role-gated. The POST handler now pre-authorizes these finance paths before reading Content-Length/body and reuses the verified principal at dispatch; the GET treasury inventory uses _owner_principal so Owner revalidation failures are mapped to 401. Five deferred HTTP regressions cover malformed-body denial before parsing, invalid credentials, no service call, closed payload/size/horizon contracts, missing services and treasury inventory limit/identity behavior. All remain NOT_RUN."
     }
   ],
   "limits": [
@@ -1454,6 +1500,7 @@
     "AXIOM-123's source non-exposure review is limited to the exact PR RuntimeHost and MissionControl modules and repository source paths inspected; external packages, launchers, plugins or out-of-repository consumers are not ruled out.",
     "AXIOM-124 reviews CommercialEvidenceService metrics and CommercialOrderService payment-event ingress. The local commercial evidence/order/payment-event SQLite stores are canonical domain evidence; do not infer missing central EventLedger coverage from those domain writes. Exact production provider integration remains absent/fail-closed in the inspected RuntimeHost and must be separately authorized and reviewed.",
     "AXIOM-125 reviews TreasuryCompartmentRegistry's caller-owned row contract and its local supersession event history; it does not certify actual cash, bank balances, custody, transfer authorization or statutory treasury operation.",
-    "AXIOM-127 reviews CashFlowForecastService, its RuntimeHost and MissionControl links, and selected forecast/treasury tests only. The new monetary-limit guards and five regressions remain behaviorally unverified; this is not evidence of actual cash, bank authenticity, accounting certification or a full finance integration."
+    "AXIOM-127 reviews CashFlowForecastService, its RuntimeHost and MissionControl links, and selected forecast/treasury tests only. The new monetary-limit guards and five regressions remain behaviorally unverified; this is not evidence of actual cash, bank authenticity, accounting certification or a full finance integration.",
+    "AXIOM-128 adds a focused MissionControl finance HTTP authorization-order and error-contract slice. It does not semantically review the full 142-method MissionControl test module or all finance routes, and no behavioral test was discovered, collected or executed."
   ]
 }
