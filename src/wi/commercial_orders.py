@@ -383,12 +383,13 @@ class CommercialOrderService:
                     (event_id,provider,canonical_event["provider_event_ref"],order[0],
                      canonical_event["event_type"],digest,_canonical(canonical_event),_now()))
             except sqlite3.IntegrityError:
-                existing=db.execute("""SELECT payload_sha256,order_id FROM commercial_payment_events
+                existing=db.execute("""SELECT payload_sha256,order_id,payload_json FROM commercial_payment_events
                     WHERE provider=? AND provider_event_ref=?""",
                     (provider,canonical_event["provider_event_ref"])).fetchone()
-                if existing and existing[0]==digest and existing[1]==order[0]:
-                    return {"order_id":order[0],"status":order[3],"duplicate":True}
-                raise OrderIntegrityError("Provider event reference replayed with different content or order")
+                if (existing and existing[0] == digest and existing[1] == order[0]
+                        and existing[2] == _canonical(canonical_event)):
+                    return {"order_id": order[0], "status": order[3], "duplicate": True}
+                raise OrderIntegrityError("Provider event reference replayed with different content, canonical payload or order")
             transitions={
                 "PAYMENT_AUTHORIZED":{"PENDING_PAYMENT":"PENDING_PAYMENT"},
                 "PAYMENT_CAPTURED":{"PENDING_PAYMENT":"PAID_UNSETTLED"},
@@ -417,8 +418,22 @@ class CommercialOrderService:
             self._owner(owner_token,_connection=db)
             order=db.execute("SELECT provider,currency,amount_minor,status FROM commercial_orders WHERE order_id=?",
                              (order_id,)).fetchone()
-            if not order or order[0]!=provider or order[1]!=currency or order[3]!="PAID_UNSETTLED":
-                raise OrderIntegrityError("Only a captured, unsettled order with matching provider/currency can reconcile")
+            if not order or order[0] != provider or order[1] != currency:
+                raise OrderIntegrityError("Settlement provider and currency must match a known order")
+            existing = db.execute("""SELECT settlement_id,currency,gross_minor,fee_minor,net_minor,evidence_ref
+                FROM commercial_settlements WHERE provider=? AND payout_ref=? AND order_id=?""",
+                (provider, payout_ref, order_id)).fetchone()
+            if existing is not None:
+                if (existing["currency"] == currency and existing["gross_minor"] == gross_minor
+                        and existing["fee_minor"] == fee_minor and existing["net_minor"] == net_minor
+                        and existing["evidence_ref"] == evidence_ref):
+                    return {"settlement_id": existing["settlement_id"], "order_id": order_id,
+                        "gross_minor": gross_minor, "fee_minor": fee_minor, "net_minor": net_minor,
+                        "status": "PAYOUT_EVIDENCE_RECORDED_NOT_BANK_VERIFIED",
+                        "bank_verified": False, "duplicate": True}
+                raise OrderIntegrityError("Provider payout reference replayed with different settlement content")
+            if order[3] != "PAID_UNSETTLED":
+                raise OrderIntegrityError("Only a captured, unsettled order can record a new settlement")
             if gross_minor!=order[2]:
                 raise OrderIntegrityError("Settlement gross must match the captured order amount")
             settlement_id="st-"+uuid.uuid4().hex
