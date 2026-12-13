@@ -3,7 +3,7 @@
   "portfolio_id": "WI_TEST_PORTFOLIO_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "b89b903062cc549cc6222e2d7ffdc8b383041646",
+  "source_snapshot_sha": "bc33a6a09cc5783c8ae3b9f9f8da5cbde9b2597c",
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
@@ -14,7 +14,7 @@
     "explicit_file_reference_is_not_semantic_coverage_proof": true,
     "semantic_review_count_full": 0,
     "targeted_reviewed_test_files": 22,
-    "tests_authored_in_this_session": 10
+    "tests_authored_in_this_session": 11
   },
   "counts": {
     "test_files": 193,
@@ -1599,7 +1599,7 @@
     },
     {
       "path": "tests/test_commercial_orders.py",
-      "blob_sha": "78803ab9f22d418abd820009077d2099ca098e14",
+      "blob_sha": "5a1d52af690bb7b3b68aaef850047d3ea54bfcbc",
       "size_bytes": 15596,
       "language": "python",
       "candidate_source_files": [
@@ -1617,7 +1617,7 @@
       "current_session_execution": "NOT_RUN",
       "authored_test_case_count": 4,
       "mapped_test_method_count": 17,
-      "review_note": "AXIOM-135 extends the prior payment-event review: duplicate provider event references must match both raw-body digest and canonical allowlisted payload, not digest/order alone. Exact duplicate settlement retries now return the existing settlement; conflicting replay content is rejected. Two deferred regressions cover canonical-payload replay conflict and exact/conflicting payout retries. Provider signature verification remains an injected protocol; no live provider is enabled. All methods remain NOT_RUN. New settlement responses explicitly return duplicate=false; exact retries return duplicate=true."
+      "review_note": "AXIOM-135 extends the prior payment-event review: duplicate provider event references must match both raw-body digest and canonical allowlisted payload, not digest/order alone. Exact duplicate settlement retries now return the existing settlement; conflicting replay content is rejected. Two deferred regressions cover canonical-payload replay conflict and exact/conflicting payout retries. Provider signature verification remains an injected protocol; no live provider is enabled. All methods remain NOT_RUN. New settlement responses explicitly return duplicate=false; exact retries return duplicate=true. AXIOM-136 separates revoked/invalid Owner sessions from missing authority configuration with OrderAuthorizationDenied; MissionControl maps the former to HTTP 401."
     },
     {
       "path": "tests/test_commercial_reconciliation.py",
@@ -2377,8 +2377,8 @@
     },
     {
       "path": "tests/test_mission_control.py",
-      "blob_sha": "4f9fd981bc6ed180394d38f045236ddec45af353",
-      "size_bytes": 241018,
+      "blob_sha": "01c20853ded25ce4e6b341bc1207fa1408eed135",
+      "size_bytes": 242235,
       "language": "python",
       "candidate_source_files": [
         "src/wi/mission_control.py",
@@ -2388,11 +2388,11 @@
       ],
       "source_mapping_status": "TARGETED_FINANCE_HTTP_RECOVERY_AND_PROJECTION_CONSISTENCY_REVIEW",
       "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "TARGETED_FINANCE_HTTP_AUTHORIZATION_AND_RESPONSE_BOUNDARY_REVIEW_AXIOM117_AXIOM127_AXIOM128_AXIOM129_AXIOM130_AXIOM131_AXIOM132_SQLITE_INTEGRITY_CONFLICT_HTTP_MAPPING_AXIOM132_TRANSACTION_ROLLBACK_AXIOM132_RECOVERY_RECEIPT_EVENT_IMMUTABILITY_AXIOM133_FINANCE_SNAPSHOT_AND_CANONICAL_DATABASE",
+      "test_intent_review": "TARGETED_FINANCE_HTTP_AUTHORIZATION_AND_RESPONSE_BOUNDARY_REVIEW_AXIOM117_AXIOM127_AXIOM128_AXIOM129_AXIOM130_AXIOM131_AXIOM132_SQLITE_INTEGRITY_CONFLICT_HTTP_MAPPING_AXIOM132_TRANSACTION_ROLLBACK_AXIOM132_RECOVERY_RECEIPT_EVENT_IMMUTABILITY_AXIOM133_FINANCE_SNAPSHOT_AND_CANONICAL_DATABASE_AXIOM136_COMMERCIAL_OWNER_REVOCATION_401",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
       "current_session_execution": "NOT_RUN",
-      "test_method_count": 155,
-      "targeted_test_method_count": 27,
+      "test_method_count": 156,
+      "targeted_test_method_count": 28,
       "targeted_test_methods": [
         "test_accounting_document_evidence_requires_agent_review_and_fgt_approval",
         "test_period_close_requires_agent_review_and_fgt_final_lock",
@@ -2420,9 +2420,10 @@
         "test_accounting_document_event_failure_rolls_back_document_insert",
         "test_financial_recovery_backup_receipts_and_events_are_immutable",
         "test_revenue_assurance_reuses_the_callers_read_transaction",
-        "test_financial_workspace_rejects_noncanonical_projection_databases"
+        "test_financial_workspace_rejects_noncanonical_projection_databases",
+        "test_commercial_order_owner_revocation_is_mapped_to_401"
       ],
-      "review_note": "Twenty-five selected HTTP methods across finance documents, period close, tax, recovery, accounting controls, chart templates, accounting policies, treasury and contribution-economy boundaries have targeted review in this large module. AXIOM-129 covers all 21 FGT-only finance POST paths, the 11 FGT-only finance GET paths and all seven Agent finance-review POST paths. AXIOM-130 distinguishes revoked OwnerSessionAuthority credentials (401) from domain PermissionError denials (403) on period-close package detail, and preserves RuntimeDenied as 401 on all seven Agent review routes. The global Owner POST allowlist remains reconciled with seven local recovery/tax-tracking/treasury-classification paths. This is a focused route slice, not a full semantic review of this 153-method module. All behavioral methods remain NOT_RUN. AXIOM-131 expands the targeted HTTP slice: ten FGT finance GET handlers now preserve transaction-bound OwnerAuthenticationError as 401 while generic domain PermissionError remains 403; the shared POST boundary now maps transaction-bound OwnerAuthenticationError to 401. Two deferred regressions cover ten GET routes and one representative POST dispatch path. This remains a focused 22-method review, not a complete semantic review of the 153-method module. AXIOM-132 adds one deferred HTTP regression for a repeated accounting-document source SHA-256: the schema UNIQUE constraint is preserved, the duplicate request must map to 409, and the original document/event count must remain one. This remains source-level contract coverage; no test was discovered, collected or executed. A second deferred regression injects an SQLite abort at accounting_document_events insertion and asserts the domain document insert is rolled back too. Both AXIOM-132 regressions remain NOT_RUN; this is authored rollback evidence intent, not execution proof. The financial-recovery service's backup receipt and recovery event tables now receive database-level UPDATE/DELETE guards; the new deferred regression checks both rows resist mutation and deletion. This is a focused two-source mapping, not a complete service review. AXIOM-133 adds two deferred regressions: RevenueAssurance must reuse a caller-owned read transaction for settlement/bank-evidence projection, and FinancialOperationsWorkspace must reject RevenueAssurance or CommercialOrderService instances bound to a different SQLite database. This is focused multi-source review, not complete finance-system coverage."
+      "review_note": "Twenty-five selected HTTP methods across finance documents, period close, tax, recovery, accounting controls, chart templates, accounting policies, treasury and contribution-economy boundaries have targeted review in this large module. AXIOM-129 covers all 21 FGT-only finance POST paths, the 11 FGT-only finance GET paths and all seven Agent finance-review POST paths. AXIOM-130 distinguishes revoked OwnerSessionAuthority credentials (401) from domain PermissionError denials (403) on period-close package detail, and preserves RuntimeDenied as 401 on all seven Agent review routes. The global Owner POST allowlist remains reconciled with seven local recovery/tax-tracking/treasury-classification paths. This is a focused route slice, not a full semantic review of this 153-method module. All behavioral methods remain NOT_RUN. AXIOM-131 expands the targeted HTTP slice: ten FGT finance GET handlers now preserve transaction-bound OwnerAuthenticationError as 401 while generic domain PermissionError remains 403; the shared POST boundary now maps transaction-bound OwnerAuthenticationError to 401. Two deferred regressions cover ten GET routes and one representative POST dispatch path. This remains a focused 22-method review, not a complete semantic review of the 153-method module. AXIOM-132 adds one deferred HTTP regression for a repeated accounting-document source SHA-256: the schema UNIQUE constraint is preserved, the duplicate request must map to 409, and the original document/event count must remain one. This remains source-level contract coverage; no test was discovered, collected or executed. A second deferred regression injects an SQLite abort at accounting_document_events insertion and asserts the domain document insert is rolled back too. Both AXIOM-132 regressions remain NOT_RUN; this is authored rollback evidence intent, not execution proof. The financial-recovery service's backup receipt and recovery event tables now receive database-level UPDATE/DELETE guards; the new deferred regression checks both rows resist mutation and deletion. This is a focused two-source mapping, not a complete service review. AXIOM-133 adds two deferred regressions: RevenueAssurance must reuse a caller-owned read transaction for settlement/bank-evidence projection, and FinancialOperationsWorkspace must reject RevenueAssurance or CommercialOrderService instances bound to a different SQLite database. This is focused multi-source review, not complete finance-system coverage. AXIOM-136 adds one deferred HTTP regression: transaction-time commercial Owner authorization denial is mapped to 401 on both GET order inventory and POST quote creation. This remains a targeted route slice, not a full semantic review of MissionControl."
     },
     {
       "path": "tests/test_mission_plan_contract_bridge.py",
