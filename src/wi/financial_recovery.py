@@ -80,7 +80,7 @@ class FinancialRecoveryControlPlane:
                     SUM(CASE WHEN revoked_at IS NOT NULL THEN 1 ELSE 0 END) AS revoked
                     FROM runtime_sessions GROUP BY agent_id ORDER BY agent_id""",(now,)).fetchall()]
             backups=[dict(x) for x in db.execute("SELECT backup_id,artifact_ref,database_sha256,artifact_sha256,compressed_bytes,created_at,status FROM financial_backup_records ORDER BY created_at DESC LIMIT 100").fetchall()]
-            try: retention=self.vault.retention_preview(owner_id=self.owner_id,limit=500)
+            try: retention=self.vault.retention_preview(owner_token=owner_session,limit=500)
             except Exception: retention={"read_only":True,"preview_state":"UNAVAILABLE"}
         return {"database_integrity":{"integrity_check":integrity,"foreign_key_errors":fk_errors,
                 "ok":integrity=="ok" and fk_errors==0,"schema_version":schema_version},
@@ -217,4 +217,4 @@ class FinancialRecoveryControlPlane:
         with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN")
             self._owner(owner_session,_connection=db)
-            return self.vault.retention_preview(owner_id=self.owner_id,limit=limit)
+            return self.vault.retention_preview(owner_token=owner_session,limit=limit)
