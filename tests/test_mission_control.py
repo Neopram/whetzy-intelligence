@@ -2673,14 +2673,21 @@ class MissionControlHttpTests(unittest.TestCase):
                     self.request(path,headers={"Authorization":"Bearer "+self.memory_owner_token})
                 self.assertEqual(401,revoked.exception.code,path)
 
-    def test_finance_post_maps_transaction_bound_owner_revocation_to_401(self):
+    def test_finance_post_maps_owner_revocation_to_401_and_domain_denial_to_403(self):
+        payload={"period":"2026-12","source_evidence_ref":"period-close:source"}
         with patch.object(self.accounting_period_close,"prepare_close",
             side_effect=OwnerAuthenticationError("Owner session revoked during transaction-bound write")):
             with self.assertRaises(HTTPError) as revoked:
-                self.request_json("/api/owner/finance/period-close",
-                    {"period":"2026-12","source_evidence_ref":"period-close:source"},
+                self.request_json("/api/owner/finance/period-close",payload,
                     token=self.memory_owner_token)
             self.assertEqual(401,revoked.exception.code)
+
+        with patch.object(self.accounting_period_close,"prepare_close",
+            side_effect=PermissionError("Domain-level period-close denial")):
+            with self.assertRaises(HTTPError) as denied:
+                self.request_json("/api/owner/finance/period-close",payload,
+                    token=self.memory_owner_token)
+            self.assertEqual(403,denied.exception.code)
 
     def test_agent_finance_review_routes_authenticate_before_service_lookup(self):
         routes=[
