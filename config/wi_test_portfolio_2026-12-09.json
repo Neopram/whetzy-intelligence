@@ -17,11 +17,11 @@
     "tests_authored_in_this_session": 4
   },
   "counts": {
-    "test_files": 195,
-    "python": 193,
+    "test_files": 196,
+    "python": 194,
     "javascript": 1,
     "typescript": 1,
-    "files_with_source_candidates": 163,
+    "files_with_source_candidates": 164,
     "files_without_established_source_relation": 30,
     "files_explicitly_referenced_by_at_least_one_requirement": 6,
     "semantically_reviewed_files": 0,
@@ -4002,6 +4002,36 @@
       "current_session_execution": "NOT_RUN",
       "authored_test_case_count": 6,
       "review_note": "Deferred cases cover valid read-only projection verification, altered index digest, missing projection index, orphan projection/FK violation, broken EventLedger hash chain, and online backup preserving a verifiable commercial projection. Tests are authored only; no backup command or test was executed."
+    },
+    {
+      "path": "tests/test_data_estate_backup_contract.py",
+      "blob_sha": "343301b481eda0bcbe387efbbc150a2aa5927fb6",
+      "size_bytes": 3225,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/runtime_host.py",
+        "src/wi/runtime.py",
+        "scripts/backup_wi.py",
+        "scripts/backup_local.ps1",
+        "docs/axiom/AXIOM_DATA_ESTATE_BACKUP_SCHEMA_MATRIX_2026-12-13.json"
+      ],
+      "source_mapping_status": "AXIOM142_STATIC_DATA_ESTATE_BACKUP_SCHEMA_CONTRACT_REVIEWED",
+      "explicitly_referenced_by_requirement_ids": [
+        "W01-F055",
+        "W01-F056",
+        "W01-F057"
+      ],
+      "test_intent_review": "AUTHORED_FROM_AXIOM142_THREE_STORE_FOUR_ARTIFACT_ROOT_AND_SCHEMA_VERSION_REVIEW",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 4,
+      "authored_test_methods": [
+        "test_manifest_tracks_all_three_runtime_composed_sqlite_stores",
+        "test_manifest_tracks_all_four_persistent_artifact_roots",
+        "test_current_backup_entrypoint_is_explicitly_single_database_not_estate_backup",
+        "test_schema_version_is_not_misrepresented_as_whole_wi_contract"
+      ],
+      "review_note": "Four static source-contract regressions for the current three-store/four-root composition, single-database backup boundary and ambiguous whole-WI schema versioning. Authored only; NOT_RUN."
     }
   ],
   "limitations": [
