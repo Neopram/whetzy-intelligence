@@ -55,6 +55,8 @@ class CommercialOrderService:
         self.database = str(Path(raw_database).resolve())
         self.payment_verifier = payment_verifier
         self.ledger = ledger
+        if payment_verifier is not None and ledger is None:
+            raise ValueError("Verified payment-event ingestion requires the canonical EventLedger")
         if ledger is not None:
             ledger_database = getattr(ledger, "database", None)
             if ledger_database is None or Path(ledger_database).resolve() != Path(self.database).resolve():
