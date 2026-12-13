@@ -5451,6 +5451,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(403,"Permission denied","text/plain; charset=utf-8")
         except RuntimeError:
             self._send(503,"Runtime operation unavailable","text/plain; charset=utf-8")
+        except sqlite3.IntegrityError:
+            self._send(409,"Request conflicts with an existing record or integrity constraint","text/plain; charset=utf-8")
         except ValueError as exc:
             self._send(400,str(exc),"text/plain; charset=utf-8")
         except Exception:
