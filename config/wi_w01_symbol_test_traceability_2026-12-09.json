@@ -224,7 +224,8 @@
       "test_files": [
         "tests/test_runtime_host_mailbox_ledger_wiring.py",
         "tests/test_runtime_host.py",
-        "tests/test_commercial_event_ledger_wiring.py"
+        "tests/test_commercial_event_ledger_wiring.py",
+        "tests/test_data_estate_backup_contract.py"
       ],
       "new_test_methods": [
         "test_runtime_host_injects_its_canonical_ledger_into_mailbox",
@@ -232,10 +233,17 @@
         "test_every_order_service_composition_injects_a_named_ledger",
         "test_every_reconciliation_service_composition_injects_a_named_ledger"
       ],
-      "mapping_status": "STATIC_COMPOSITION_ROOT_INSPECTED_AND_AST_TESTS_AUTHORED",
+      "mapping_status": "AXIOM142_THREE_DATABASE_AND_FOUR_ARTIFACT_ROOT_COMPOSITION_REVIEWED",
       "execution": "NOT_RUN",
       "finding": "The primary runtime host explicitly passes ledger=ledger to AgentMailbox and passes that mailbox instance to AgentMailboxWorker. The constructor still permits omission in secondary consumers.",
-      "source_blob_sha": "257c562714372bc71b99c4758a08cc759bbb43ce"
+      "source_blob_sha": "257c562714372bc71b99c4758a08cc759bbb43ce",
+      "test_methods": [
+        "test_manifest_tracks_all_three_runtime_composed_sqlite_stores",
+        "test_manifest_tracks_all_four_persistent_artifact_roots"
+      ],
+      "test_blob_shas": {
+        "tests/test_data_estate_backup_contract.py": "343301b481eda0bcbe387efbbc150a2aa5927fb6"
+      }
     },
     {
       "source": "src/wi/pulse.py",
@@ -1575,6 +1583,60 @@
       "finding_ids": [
         "W01-F053"
       ]
+    },
+    {
+      "source": "scripts/backup_wi.py",
+      "source_symbols": [
+        "backup_database",
+        "main single --data-dir/--destination entrypoint",
+        "SQLite one-file online backup boundary"
+      ],
+      "test_files": [
+        "tests/test_data_estate_backup_contract.py"
+      ],
+      "test_methods": [
+        "test_current_backup_entrypoint_is_explicitly_single_database_not_estate_backup",
+        "test_schema_version_is_not_misrepresented_as_whole_wi_contract"
+      ],
+      "mapping_status": "AXIOM142_SINGLE_STORE_BACKUP_AND_SCHEMA_VERSION_LIMITS_REVIEWED",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "16f2ac3fa7a1f24548f23628b1a7a6b732ed7bd0",
+      "test_blob_shas": {
+        "tests/test_data_estate_backup_contract.py": "343301b481eda0bcbe387efbbc150a2aa5927fb6"
+      },
+      "finding_ids": [
+        "W01-F055",
+        "W01-F056",
+        "W01-F057"
+      ]
+    },
+    {
+      "source": "docs/axiom/AXIOM_DATA_ESTATE_BACKUP_SCHEMA_MATRIX_2026-12-13.json",
+      "source_symbols": [
+        "Three SQLite stores",
+        "Four persistent artifact roots",
+        "cross-store snapshot consistency",
+        "schema version and migration contract"
+      ],
+      "test_files": [
+        "tests/test_data_estate_backup_contract.py"
+      ],
+      "test_methods": [
+        "test_manifest_tracks_all_three_runtime_composed_sqlite_stores",
+        "test_manifest_tracks_all_four_persistent_artifact_roots",
+        "test_current_backup_entrypoint_is_explicitly_single_database_not_estate_backup",
+        "test_schema_version_is_not_misrepresented_as_whole_wi_contract"
+      ],
+      "mapping_status": "AXIOM142_STRUCTURED_DATA_ESTATE_MANIFEST_WITH_DEFERRED_STATIC_REGRESSIONS",
+      "execution": "NOT_RUN",
+      "test_blob_shas": {
+        "tests/test_data_estate_backup_contract.py": "343301b481eda0bcbe387efbbc150a2aa5927fb6"
+      },
+      "finding_ids": [
+        "W01-F055",
+        "W01-F056",
+        "W01-F057"
+      ]
     }
   ],
   "supporting_static_tests": [
@@ -1867,6 +1929,21 @@
       "id": "W01-F054",
       "severity": "MEDIUM",
       "statement": "AXIOM-141 hardens scripts/backup_wi.py: after SQLite Online Backup it checks PRAGMA integrity_check, PRAGMA foreign_key_check, the EventLedger chain and, when the commercial projection table exists, verify_commercial_projection(). A failed check rejects and removes the unverified destination. A local adjacent SHA-256 manifest records file digest, size, schema version, event count, FK/integrity/chain status and commercial projection status. Two deferred regressions cover manifest evidence and FK-corrupt backup rejection. The manifest shares the backup's storage location, so it is not an independent external trust anchor. No backup/restore or test was executed; off-host copies, retention/rotation, schema compatibility and production recovery remain unverified."
+    },
+    {
+      "id": "W01-F055",
+      "severity": "HIGH",
+      "statement": "AXIOM-142 confirms the current backup wrapper invokes scripts/backup_wi.py for only <data_dir>/wi.sqlite3. RuntimeHost composes three SQLite stores: WI-OPS, founder_personal/founder_personal.sqlite3 and institutional_research/aqil_market_data.sqlite3. Founder-personal and AQIL databases are not included by the current wrapper. No coordinated all-store backup set or restore drill is evidenced."
+    },
+    {
+      "id": "W01-F056",
+      "severity": "HIGH",
+      "statement": "AXIOM-142 confirms no central whole-WI schema migration/version registry in the inspected tracked tree. Accounting writes PRAGMA user_version=2; FinancialRecovery reads the same database-wide integer as generic schema_version. This does not establish a version for the complete WI-OPS schema. Founder-personal and AQIL have no dedicated whole-store schema version contract in the reviewed composition. Historical migration matrix is partial and does not cover every store/release."
+    },
+    {
+      "id": "W01-F057",
+      "severity": "HIGH",
+      "statement": "AXIOM-142 identifies four persistent artifact roots: WI-OPS protected-artifacts, skill-candidate-artifacts, Founder-personal artifacts and the nested financial-backup-manifests directory. scripts/backup_wi.py copies only one SQLite file and does not include these roots. No cross-store quiescence/point-in-time binding, off-host copy, independent digest evidence, key custody, retention/rotation or RPO/RTO evidence exists. All-store recovery remains NOT_IMPLEMENTED."
     }
   ],
   "limits": [
@@ -1917,6 +1994,11 @@
     "AXIOM-141's backup manifest is adjacent to the backup and shares its trust/storage failure domain; it detects accidental changes only when the manifest itself remains trustworthy. It is not a signed, immutable or off-host trust anchor.",
     "The standard local backup remains unencrypted by scripts/backup_wi.py itself. Windows wrapper ACLs and POSIX best-effort mode 0600 are local access controls, not encryption or off-host durability.",
     "FinancialRecoveryControlPlane encrypted backup still has a protected-artifact payload size ceiling and depends on an injected approved encryption provider. The snapshot reports external destination and schedule as NOT_CONFIGURED; no provider was enabled.",
-    "No restore rehearsal, schema compatibility migration, RPO/RTO measurement, off-host copy, retention rotation or disaster recovery acceptance was established in AXIOM-141."
+    "No restore rehearsal, schema compatibility migration, RPO/RTO measurement, off-host copy, retention rotation or disaster recovery acceptance was established in AXIOM-141.",
+    "AXIOM-142 inventory is a candidate-branch static composition map, not a live installed-host inventory. It does not prove that these paths exist or that no untracked/user-configured roots exist.",
+    "No database was opened and no sqlite_master schema introspection was performed. DDL owners were identified from source constructors; complete per-release table/index/trigger/FK parity is not established.",
+    "SQLite PRAGMA user_version is database-wide but is currently written by the accounting schema manager; it must not be interpreted as a complete WI schema contract.",
+    "The three SQLite stores and four file roots are not captured as one coordinated point-in-time recovery set. Independent off-host storage, retention/rotation, encryption key custody, RPO/RTO and restore drills remain absent.",
+    "AXIOM-142 authored four static source-contract regressions in tests/test_data_estate_backup_contract.py; they remain NOT_RUN and are not behavioral acceptance."
   ]
 }
