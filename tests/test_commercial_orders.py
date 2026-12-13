@@ -275,6 +275,16 @@ class CommercialOrderTests(unittest.TestCase):
             ).fetchone()[0])
         intent=self.service.prepare_fulfillment_intent(owner_token=self.owner_token,order_id=self.order["order_id"])
         self.assertEqual("PENDING_OWNER_APPROVED_ADAPTER_NOT_DELIVERED",intent["status"])
+        self.assertFalse(intent["duplicate"])
+        retry=self.service.prepare_fulfillment_intent(owner_token=self.owner_token,order_id=self.order["order_id"])
+        self.assertTrue(retry["duplicate"])
+        self.assertEqual(intent["intent_id"],retry["intent_id"])
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(1,db.execute(
+                "SELECT COUNT(*) FROM commercial_fulfillment_intents WHERE order_id=?",
+                (self.order["order_id"],),
+            ).fetchone()[0])
+
 
     def test_buyer_reference_must_be_pseudonymized(self):
         with self.assertRaises(OrderIntegrityError):
