@@ -2182,6 +2182,35 @@ class MissionControlHttpTests(unittest.TestCase):
             rows=json.loads(response.read())["documents"]
         self.assertNotIn("counterparty_ref_hash",rows[0])
 
+    def test_duplicate_accounting_document_source_hash_returns_409_without_partial_event(self):
+        payload={
+            "entity_key":"WI_OPERATING","document_type":"EXPENSE_RECEIPT",
+            "counterparty_ref_hash":"d"*64,"document_reference":"receipt:duplicate-source",
+            "document_date":"2026-12-01","due_date":None,"currency":"EUR",
+            "source_stated_gross_minor":4200,"source_stated_tax_minor":None,
+            "expense_category":"SOFTWARE","source_evidence_ref":"document:evidence:duplicate",
+            "source_document_sha256":"e"*64,
+        }
+        with self.request_json("/api/owner/finance/documents",payload,
+            token=self.memory_owner_token) as response:
+            first=json.loads(response.read())
+        self.assertEqual("RECORDED_UNCLASSIFIED",first["status"])
+
+        with self.assertRaises(HTTPError) as duplicate:
+            self.request_json("/api/owner/finance/documents",payload,
+                token=self.memory_owner_token)
+        self.assertEqual(409,duplicate.exception.code)
+
+        with sqlite3.connect(self.database) as db:
+            documents=db.execute(
+                "SELECT COUNT(*) FROM accounting_documents WHERE source_document_sha256=?",
+                ("e"*64,)).fetchone()[0]
+            events=db.execute(
+                "SELECT COUNT(*) FROM accounting_document_events WHERE document_id=?",
+                (first["document_id"],)).fetchone()[0]
+        self.assertEqual(1,documents)
+        self.assertEqual(1,events)
+
     def test_chart_template_requires_policy_and_review_and_does_not_seed_accounts(self):
         with self.request_json("/api/owner/finance/accounting-policies",{
             "entity_key":"WI_OPERATING","version":1,"legal_entity_evidence_ref":"entity:chart:legal",
