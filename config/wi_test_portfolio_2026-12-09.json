@@ -1599,8 +1599,8 @@
     },
     {
       "path": "tests/test_commercial_orders.py",
-      "blob_sha": "2c0de02a44b7b24fa993b08c2c4345f2514fb201",
-      "size_bytes": 20870,
+      "blob_sha": "672facc72528d945b3d9bade5887f0360e2ddf59",
+      "size_bytes": 20971,
       "language": "python",
       "candidate_source_files": [
         "src/wi/commercial_orders.py",
@@ -3949,8 +3949,8 @@
     },
     {
       "path": "tests/test_commercial_event_ledger_wiring.py",
-      "blob_sha": null,
-      "size_bytes": 1900,
+      "blob_sha": "57342b8905bc56d539e9b5bed993fb29043cc7df",
+      "size_bytes": 2192,
       "language": "python",
       "candidate_source_files": [
         "src/wi/runtime_host.py",
