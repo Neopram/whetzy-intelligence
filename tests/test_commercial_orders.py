@@ -66,6 +66,32 @@ class CommercialOrderTests(unittest.TestCase):
         self.assertNotIn("buyer_ref_hash",quote_event.payload)
         self.assertTrue(self.ledger.verify_chain()[0])
 
+    def test_refund_dispute_and_chargeback_are_blocked_after_fulfillment_is_pending(self):
+        self.event("capture-before-fulfillment", "PAYMENT_CAPTURED")
+        self.service.reconcile_settlement(
+            owner_token=self.owner_token, order_id=self.order["order_id"],
+            provider="test-provider", payout_ref="payout-before-fulfillment",
+            currency="EUR", gross_minor=1999, fee_minor=100, net_minor=1899,
+            evidence_ref="payout:evidence",
+        )
+        self.service.prepare_fulfillment_intent(
+            owner_token=self.owner_token, order_id=self.order["order_id"],
+        )
+        for event_type in ("PAYMENT_REFUNDED", "PAYMENT_DISPUTED", "CHARGEBACK_OPENED"):
+            with self.subTest(event_type=event_type):
+                with self.assertRaises(OrderIntegrityError):
+                    self.event("post-fulfillment-" + event_type.lower(), event_type)
+        with sqlite3.connect(self.db) as db:
+            status = db.execute(
+                "SELECT status FROM commercial_orders WHERE order_id=?",
+                (self.order["order_id"],),
+            ).fetchone()[0]
+            self.assertEqual("FULFILLMENT_PENDING", status)
+            self.assertEqual(0, db.execute(
+                "SELECT COUNT(*) FROM commercial_payment_events "
+                "WHERE provider_event_ref LIKE 'post-fulfillment-%'"
+            ).fetchone()[0])
+
     def test_payment_event_projection_is_idempotent_for_verified_provider_replay(self):
         first=self.event("ledger-payment-1","PAYMENT_CAPTURED")
         count_before=len([event for event in self.ledger.list_events()
