@@ -2377,19 +2377,19 @@
     },
     {
       "path": "tests/test_mission_control.py",
-      "blob_sha": "522961b877a993ce063bf58c233b726ba46504ba",
-      "size_bytes": 227898,
+      "blob_sha": "2bcc9c53fdc1c700619f103e627fd1e399fa2172",
+      "size_bytes": 231805,
       "language": "python",
       "candidate_source_files": [
         "src/wi/mission_control.py"
       ],
       "source_mapping_status": "TARGETED_FINANCE_ROUTE_REGRESSION_REVIEW",
       "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "TARGETED_FINANCE_HTTP_AUTHORIZATION_AND_RESPONSE_BOUNDARY_REVIEW_AXIOM117_AXIOM127_AXIOM128_AXIOM129",
+      "test_intent_review": "TARGETED_FINANCE_HTTP_AUTHORIZATION_AND_RESPONSE_BOUNDARY_REVIEW_AXIOM117_AXIOM127_AXIOM128_AXIOM129_AXIOM130",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
       "current_session_execution": "NOT_RUN",
-      "test_method_count": 145,
-      "targeted_test_method_count": 17,
+      "test_method_count": 148,
+      "targeted_test_method_count": 20,
       "targeted_test_methods": [
         "test_accounting_document_evidence_requires_agent_review_and_fgt_approval",
         "test_period_close_requires_agent_review_and_fgt_final_lock",
@@ -2407,9 +2407,12 @@
         "test_treasury_inventory_enforces_limit_and_missing_service_contract",
         "test_fgt_finance_post_routes_authorize_before_reading_any_request_body",
         "test_fgt_finance_get_routes_normalize_invalid_and_non_fgt_principals",
-        "test_agent_finance_review_routes_authenticate_before_service_lookup"
+        "test_agent_finance_review_routes_authenticate_before_service_lookup",
+        "test_period_close_package_detail_maps_service_owner_denial_to_403",
+        "test_agent_finance_review_preserves_revoked_session_401_at_domain_recheck",
+        "test_period_close_package_detail_maps_owner_revocation_to_401"
       ],
-      "review_note": "Seventeen selected HTTP methods across finance documents, period close, tax, recovery, accounting controls, chart templates, accounting policies, treasury and contribution-economy boundaries have targeted review in this large module. AXIOM-129 adds three methods covering all 21 FGT-only finance POST paths, the 11 FGT-only finance GET paths and all seven Agent finance-review POST paths. The global Owner POST allowlist has also been reconciled with seven already-dispatched FGT-only local recovery, tax-tracking and treasury-classification paths; the bulk denial regression checks both non-FGT Owner and Agent identities across all 21 paths. This is a focused route slice, not a full semantic review of this 145-method module. All behavioral methods remain NOT_RUN."
+      "review_note": "Twenty selected HTTP methods across finance documents, period close, tax, recovery, accounting controls, chart templates, accounting policies, treasury and contribution-economy boundaries have targeted review in this large module. AXIOM-129 covers all 21 FGT-only finance POST paths, the 11 FGT-only finance GET paths and all seven Agent finance-review POST paths. AXIOM-130 distinguishes revoked OwnerSessionAuthority credentials (401) from domain PermissionError denials (403) on period-close package detail, and preserves RuntimeDenied as 401 on all seven Agent review routes. The global Owner POST allowlist remains reconciled with seven local recovery/tax-tracking/treasury-classification paths. This is a focused route slice, not a full semantic review of this 148-method module. All behavioral methods remain NOT_RUN."
     },
     {
       "path": "tests/test_mission_plan_contract_bridge.py",
