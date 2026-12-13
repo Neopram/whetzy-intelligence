@@ -5,6 +5,7 @@ bank statement, connect to a bank, move funds, or certify statutory accounting.
 """
 from __future__ import annotations
 
+import hashlib
 import re
 import sqlite3
 import uuid
@@ -14,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from .accounting import DoubleEntryBook
+from .commercial_event_ledger import append_commercial_event, ensure_commercial_projection_schema
 
 
 class CommercialReconciliationError(ValueError):
@@ -34,7 +36,8 @@ class CommercialSettlementReconciliation:
     MAX_MINOR_UNITS = (1 << 63) - 1
 
     def __init__(self, database: str | Path, *, accounting: DoubleEntryBook,
-                 owner_sessions: Any, runtime_sessions: Any, owner_id: str = "FGT"):
+                 owner_sessions: Any, runtime_sessions: Any, owner_id: str = "FGT",
+                 ledger: Any = None):
         if owner_id != "FGT":
             raise ValueError("Commercial reconciliation authority must be bound to FGT")
         canonical_database = Path(database).resolve()
@@ -55,6 +58,12 @@ class CommercialSettlementReconciliation:
             raise ValueError("Trusted runtime SessionAuthority is required")
         self.database = str(canonical_database)
         self.accounting = accounting
+        self.ledger = ledger
+        if ledger is not None:
+            ledger_database = getattr(ledger, "database", None)
+            if ledger_database is None or Path(ledger_database).resolve() != canonical_database:
+                raise ValueError("CommercialSettlementReconciliation and EventLedger must share one canonical SQLite database")
+            ensure_commercial_projection_schema(self.database)
         self.owner_sessions = owner_sessions
         self.runtime_sessions = runtime_sessions
         self.owner_id = owner_id
@@ -249,6 +258,17 @@ class CommercialSettlementReconciliation:
                 (statement_line_id, statement_ref, source_sha256, bank_account_ref_hash,
                  bank_code, line_ref, external_reference, currency, amount_minor, "CREDIT",
                  booked, owner.owner_id, recorded))
+            append_commercial_event(self.ledger, db,
+                event_key=f"commercial:statement-line:{statement_line_id}:recorded",
+                actor_id=owner.owner_id, actor_version="owner-session-authority-contract-v1",
+                event_type="COMMERCIAL_BANK_STATEMENT_LINE_RECORDED",
+                aggregate_id=statement_line_id, correlation_id=statement_line_id,
+                payload={"statement_line_id":statement_line_id,
+                    "statement_ref_sha256":hashlib.sha256(statement_ref.encode("utf-8")).hexdigest(),
+                    "source_sha256":source_sha256,"bank_account_ref_hash":bank_account_ref_hash,
+                    "bank_account_code":bank_code,"currency":currency,"amount_minor":amount_minor,
+                    "direction":"CREDIT","evidence_state":"OWNER_RECORDED_NOT_BANK_VERIFIED"},
+                timestamp_utc=recorded)
         return {"statement_line_id": statement_line_id, "currency": currency,
                 "amount_minor": amount_minor, "direction": "CREDIT",
                 "evidence_state": "OWNER_RECORDED_NOT_BANK_VERIFIED"}
@@ -302,9 +322,21 @@ class CommercialSettlementReconciliation:
                 raise CommercialReconciliationError("Unknown bank statement line")
             if line["recorded_by"] == reviewer.agent_id:
                 raise CommercialReconciliationDenied("The evidence author cannot independently review the same statement line")
+            reviewed_at = datetime.now(timezone.utc).isoformat(timespec="microseconds")
             db.execute("INSERT INTO commercial_bank_statement_reviews VALUES(?,?,?,?,?,?,?)",
                 (review_id, statement_line_id, reviewer.agent_id, reviewer.runtime_version,
-                 review_state, rationale, datetime.now(timezone.utc).isoformat(timespec="microseconds")))
+                 review_state, rationale, reviewed_at))
+            append_commercial_event(self.ledger, db,
+                event_key=f"commercial:statement-review:{review_id}:recorded",
+                actor_id=reviewer.agent_id, actor_version=reviewer.runtime_version,
+                event_type="COMMERCIAL_BANK_STATEMENT_LINE_REVIEWED",
+                aggregate_id=statement_line_id, correlation_id=statement_line_id,
+                payload={"review_id":review_id,"statement_line_id":statement_line_id,
+                    "reviewer_id":reviewer.agent_id,"reviewer_runtime_version":reviewer.runtime_version,
+                    "review_state":review_state,
+                    "rationale_ref_sha256":hashlib.sha256(rationale.encode("utf-8")).hexdigest(),
+                    "external_bank_authenticity_verified":False},
+                timestamp_utc=reviewed_at)
         return {"review_id": review_id, "statement_line_id": statement_line_id,
                 "review_state": review_state,
                 "external_bank_authenticity_verified": False}
@@ -342,10 +374,20 @@ class CommercialSettlementReconciliation:
             if booked.tzinfo is None or booked.utcoffset() is None:
                 raise CommercialReconciliationError("Bank statement booking timestamp must include a timezone")
             reconciliation_id = "commercial-recon-" + uuid.uuid4().hex
+            matched_at = datetime.now(timezone.utc).isoformat(timespec="microseconds")
             db.execute("INSERT INTO commercial_settlement_reconciliations VALUES(?,?,?,?,?,?)",
                 (reconciliation_id, settlement_id, statement_line_id, actor,
-                 datetime.now(timezone.utc).isoformat(timespec="microseconds"),
-                 "OWNER_MATCHED_TO_REVIEWED_REFERENCE_NOT_BANK_VERIFIED"))
+                 matched_at, "OWNER_MATCHED_TO_REVIEWED_REFERENCE_NOT_BANK_VERIFIED"))
+            append_commercial_event(self.ledger, db,
+                event_key=f"commercial:reconciliation:{reconciliation_id}:matched",
+                actor_id=actor, actor_version="owner-session-authority-contract-v1",
+                event_type="COMMERCIAL_SETTLEMENT_MATCHED",
+                aggregate_id=reconciliation_id, correlation_id=settlement["order_id"],
+                payload={"reconciliation_id":reconciliation_id,"settlement_id":settlement_id,
+                    "statement_line_id":statement_line_id,"order_id":settlement["order_id"],
+                    "match_state":"OWNER_MATCHED_TO_REVIEWED_REFERENCE_NOT_BANK_VERIFIED",
+                    "bank_verified":False},
+                timestamp_utc=matched_at)
         return {"reconciliation_id": reconciliation_id, "settlement_id": settlement_id,
                 "statement_line_id": statement_line_id,
                 "status": "OWNER_MATCHED_TO_REVIEWED_REFERENCE_NOT_BANK_VERIFIED",
@@ -361,7 +403,7 @@ class CommercialSettlementReconciliation:
             if transaction_owner.nonce != owner.nonce:
                 raise CommercialReconciliationDenied("Owner session changed or was revoked before accounting draft creation")
             owner = transaction_owner
-            match = db.execute("""SELECT r.reconciliation_id,s.settlement_id,s.currency,s.net_minor,
+            match = db.execute("""SELECT r.reconciliation_id,s.settlement_id,s.order_id,s.currency,s.net_minor,
                 l.source_sha256,l.statement_ref,l.line_ref,l.bank_account_code,o.status AS order_status,
                 (SELECT review_state FROM commercial_bank_statement_reviews
                  WHERE statement_line_id=r.statement_line_id ORDER BY reviewed_at DESC LIMIT 1) AS review_state
@@ -397,14 +439,26 @@ class CommercialSettlementReconciliation:
                 ],
                 _connection=db,
             )
-            db.execute("INSERT OR IGNORE INTO commercial_settlement_accounting_drafts VALUES(?,?,?,?,?,?,?,?,?)",
+            draft_recorded_at = datetime.now(timezone.utc).isoformat(timespec="microseconds")
+            draft_cursor = db.execute("INSERT OR IGNORE INTO commercial_settlement_accounting_drafts VALUES(?,?,?,?,?,?,?,?,?)",
                 (reconciliation_id, journal_id, bank_code, clearing_code, match["currency"],
-                 match["net_minor"], match["source_sha256"], owner.owner_id,
-                 datetime.now(timezone.utc).isoformat(timespec="microseconds")))
+                 match["net_minor"], match["source_sha256"], owner.owner_id, draft_recorded_at))
             db.execute("INSERT OR IGNORE INTO commercial_settlement_accounting_events VALUES(?,?,?,?,?,?)",
                 ("acctlink-" + uuid.uuid4().hex, reconciliation_id, "DRAFT_CREATED",
-                 journal_id, owner.owner_id, datetime.now(timezone.utc).isoformat(timespec="microseconds")))
+                 journal_id, owner.owner_id, draft_recorded_at))
             journal_status = self.accounting.get_journal(journal_id, _connection=db)["status"]
+            if draft_cursor.rowcount > 0:
+                append_commercial_event(self.ledger, db,
+                    event_key=f"commercial:accounting:{reconciliation_id}:draft",
+                    actor_id=owner.owner_id, actor_version="owner-session-authority-contract-v1",
+                    event_type="COMMERCIAL_ACCOUNTING_DRAFT_PREPARED",
+                    aggregate_id=reconciliation_id, correlation_id=match["order_id"],
+                    payload={"reconciliation_id":reconciliation_id,"settlement_id":settlement_id,
+                        "journal_entry_id":journal_id,"bank_account_code":bank_code,
+                        "provider_clearing_account_code":clearing_code,"currency":match["currency"],
+                        "net_minor":match["net_minor"],"journal_status":journal_status,
+                        "revenue_recognition_performed":False,"tax_classification_performed":False},
+                    timestamp_utc=draft_recorded_at)
         return {"reconciliation_id": reconciliation_id, "journal_entry_id": journal_id,
                 "journal_status": journal_status,
                 "accounting_effect": "BANK_ASSET_DEBIT_PROVIDER_CLEARING_ASSET_CREDIT",
@@ -446,11 +500,24 @@ class CommercialSettlementReconciliation:
                     or debits[0]["account_code"] != link["bank_account_code"]
                     or credits[0]["account_code"] != link["provider_clearing_account_code"]):
                 raise CommercialReconciliationError("Accounting journal does not match the reconciled payout net")
-            if journal["status"] == "DRAFT":
+            journal_was_draft = journal["status"] == "DRAFT"
+            if journal_was_draft:
                 self.accounting.post_journal(link["journal_entry_id"], _connection=db)
+            posted_at = datetime.now(timezone.utc).isoformat(timespec="microseconds")
             db.execute("INSERT OR IGNORE INTO commercial_settlement_accounting_events VALUES(?,?,?,?,?,?)",
                 ("acctlink-" + uuid.uuid4().hex, reconciliation_id, "JOURNAL_POSTED",
-                 link["journal_entry_id"], owner.owner_id, datetime.now(timezone.utc).isoformat(timespec="microseconds")))
+                 link["journal_entry_id"], owner.owner_id, posted_at))
+            if journal_was_draft:
+                append_commercial_event(self.ledger, db,
+                    event_key=f"commercial:accounting:{reconciliation_id}:posted",
+                    actor_id=owner.owner_id, actor_version="owner-session-authority-contract-v1",
+                    event_type="COMMERCIAL_ACCOUNTING_JOURNAL_POSTED",
+                    aggregate_id=reconciliation_id, correlation_id=reconciliation_id,
+                    payload={"reconciliation_id":reconciliation_id,
+                        "journal_entry_id":link["journal_entry_id"],"journal_status":"POSTED",
+                        "accounting_posted":True,"bank_verified":False,
+                        "revenue_recognition_performed":False,"tax_classification_performed":False},
+                    timestamp_utc=posted_at)
         return {"reconciliation_id": reconciliation_id, "journal_entry_id": link["journal_entry_id"],
                 "journal_status": "POSTED", "accounting_posted": True,
                 "bank_verified": False, "revenue_recognition_performed": False,
