@@ -22,7 +22,7 @@ class Cipher:
 class Vault:
  def __init__(self,ready=True,root=None):
   self.protection_ready=ready;self.items={};self.root=Path(root) if root else None;self.on_put=None
-  self.encryption_provider=Cipher() if self.root else None;self.metadata_available=True
+  self.encryption_provider=Cipher() if self.root else None;self.metadata_available=True;self.retention_calls=[]
  def put(self,value,**kwargs):
   raw=json.dumps(value,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode()
   digest=hashlib.sha256(raw).hexdigest();ref="sha256:"+digest;self.items[ref]=value
@@ -34,7 +34,7 @@ class Vault:
  def get_owner(self,ref):
   if not self.metadata_available:raise RuntimeError("metadata unavailable")
   return self.items[ref]
- def retention_preview(self,**kwargs):return {"artifacts_eligible":0,"legal_hold_artifacts_excluded":0,"read_only":True}
+ def retention_preview(self,**kwargs):\n  self.retention_calls.append(dict(kwargs))\n  if kwargs.get("owner_token")!="owner":raise PermissionError("Owner token required")\n  return {"artifacts_eligible":0,"legal_hold_artifacts_excluded":0,"read_only":True}
 class RecoveryTests(unittest.TestCase):
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory();self.db=str(Path(self.tmp.name)/"wi.sqlite")
@@ -68,6 +68,21 @@ class RecoveryTests(unittest.TestCase):
   self.assertFalse(result["backup_created"])
   snapshot=service.snapshot(owner_session="owner")
   self.assertEqual("FORBIDDEN",snapshot["encrypted_backup"]["plaintext_fallback"])
+
+ def test_snapshot_forwards_owner_session_to_vault_retention_preview(self):
+  vault=Vault()
+  service=FinancialRecoveryControlPlane(self.db,owner_sessions=self.owner,runtime_sessions=self.runtime,
+   artifact_vault=vault,principals=self.principals)
+  snapshot=service.snapshot(owner_session="owner")
+  self.assertEqual("READ_ONLY",snapshot["retention"].get("read_only") and "READ_ONLY")
+  self.assertEqual([{"owner_token":"owner","limit":500}],vault.retention_calls)
+ def test_retention_preview_forwards_owner_session_to_vault(self):
+  vault=Vault()
+  service=FinancialRecoveryControlPlane(self.db,owner_sessions=self.owner,runtime_sessions=self.runtime,
+   artifact_vault=vault,principals=self.principals)
+  result=service.retention_preview(owner_session="owner",limit=17)
+  self.assertTrue(result["read_only"])
+  self.assertEqual([{"owner_token":"owner","limit":17}],vault.retention_calls)
  def test_owner_authentication_required(self):
   service=FinancialRecoveryControlPlane(self.db,owner_sessions=self.owner,runtime_sessions=self.runtime,
    artifact_vault=Vault(),principals=self.principals)
