@@ -53,7 +53,8 @@ class DataEstateBackupContractTests(unittest.TestCase):
         schema = self.manifest["schema_compatibility"]
         self.assertEqual("NOT_FOUND_IN_INSPECTED_TREE", schema["central_registry"])
         self.assertIn("not a whole-WI version contract", schema["user_version"])
-        self.assertIn("PRAGMA user_version=2", self.accounting)
+        self.assertIn("SCHEMA_VERSION = 2", self.accounting)
+        self.assertIn("PRAGMA user_version = {self.SCHEMA_VERSION}", self.accounting)
         self.assertIn("PRAGMA user_version", self.recovery)
         self.assertEqual("NOT_ESTABLISHED", self.manifest["stores"][1]["schema_version"]["status"])
         self.assertEqual("NOT_ESTABLISHED", self.manifest["stores"][2]["schema_version"]["status"])
