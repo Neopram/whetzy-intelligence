@@ -2688,6 +2688,14 @@ class MissionControlHttpTests(unittest.TestCase):
                     headers={"Authorization":"Bearer "+self.memory_owner_token})
             self.assertEqual(403,denied.exception.code)
 
+    def test_period_close_package_detail_maps_owner_revocation_to_401(self):
+        with patch.object(self.accounting_period_close,"get_package",
+            side_effect=OwnerAuthenticationError("Owner session revoked during package read")):
+            with self.assertRaises(HTTPError) as revoked:
+                self.request("/api/owner/finance/period-close/package-owner-revoked",
+                    headers={"Authorization":"Bearer "+self.memory_owner_token})
+            self.assertEqual(401,revoked.exception.code)
+
     def test_agent_finance_review_preserves_revoked_session_401_at_domain_recheck(self):
         token=self.agent_tokens["pilot-reviewer"]
         cases=[
