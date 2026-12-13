@@ -2241,6 +2241,28 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(0,documents)
         self.assertEqual(0,events)
 
+    def test_financial_recovery_backup_receipts_and_events_are_immutable(self):
+        with sqlite3.connect(self.database) as db:
+            db.execute(
+                "INSERT INTO financial_backup_records VALUES(?,?,?,?,?,?,'ENCRYPTED_BACKUP_RECORDED')",
+                ("backup:immutability","sha256:"+"1"*64,"2"*64,"3"*64,128,"2026-12-13T00:00:00+00:00"))
+            db.execute(
+                "INSERT INTO financial_recovery_events VALUES(?,?,?,?,?,?,?)",
+                ("event:immutability","FGT","BACKUP_CREATED","backup:immutability",
+                 "evidence:immutability","{}","2026-12-13T00:00:00+00:00"))
+            for statement in (
+                "UPDATE financial_backup_records SET status='ENCRYPTED_BACKUP_RECORDED' WHERE backup_id='backup:immutability'",
+                "DELETE FROM financial_backup_records WHERE backup_id='backup:immutability'",
+                "UPDATE financial_recovery_events SET event_type='ALTERED' WHERE event_id='event:immutability'",
+                "DELETE FROM financial_recovery_events WHERE event_id='event:immutability'",
+            ):
+                with self.assertRaises(sqlite3.IntegrityError):
+                    db.execute(statement)
+            self.assertEqual(1,db.execute(
+                "SELECT COUNT(*) FROM financial_backup_records WHERE backup_id='backup:immutability'").fetchone()[0])
+            self.assertEqual(1,db.execute(
+                "SELECT COUNT(*) FROM financial_recovery_events WHERE event_id='event:immutability'").fetchone()[0])
+
     def test_chart_template_requires_policy_and_review_and_does_not_seed_accounts(self):
         with self.request_json("/api/owner/finance/accounting-policies",{
             "entity_key":"WI_OPERATING","version":1,"legal_entity_evidence_ref":"entity:chart:legal",
