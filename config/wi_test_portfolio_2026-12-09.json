@@ -7,18 +7,18 @@
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
-    "tests_authored_in_this_inventory_batch": 78,
+    "tests_authored_in_this_inventory_batch": 81,
     "tests_executed_in_this_session": 0,
     "semantic_review_of_existing_test_files": "TARGETED_PARTIAL_REVIEW_ONLY",
     "same_name_mapping_is_not_proof": true,
     "explicit_file_reference_is_not_semantic_coverage_proof": true,
     "semantic_review_count_full": 0,
     "targeted_reviewed_test_files": 22,
-    "tests_authored_in_this_session": 18
+    "tests_authored_in_this_session": 3
   },
   "counts": {
-    "test_files": 193,
-    "python": 191,
+    "test_files": 194,
+    "python": 192,
     "javascript": 1,
     "typescript": 1,
     "files_with_source_candidates": 163,
@@ -1600,7 +1600,7 @@
     {
       "path": "tests/test_commercial_orders.py",
       "blob_sha": "2c0de02a44b7b24fa993b08c2c4345f2514fb201",
-      "size_bytes": 19570,
+      "size_bytes": 20870,
       "language": "python",
       "candidate_source_files": [
         "src/wi/commercial_orders.py",
@@ -1615,9 +1615,9 @@
       "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AXIOM138",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
       "current_session_execution": "NOT_RUN",
-      "authored_test_case_count": 9,
-      "mapped_test_method_count": 22,
-      "review_note": "AXIOM-138 wires the authenticated commercial order service to the canonical EventLedger. Quote creation/approval, order creation, verified provider payment events, settlement and fulfillment-intent preparation append strict allowlisted events within the same active SQLite transaction as their domain mutations. Owner attribution is taken only after same-connection OwnerSessionAuthority verification; provider attribution is emitted only after the injected PaymentEventVerifier succeeds. The runtime host still configures no payment verifier/webhook, so no live provider ingestion is enabled. Four new deferred regressions cover projection, provider replay idempotency, append-failure rollback and fail-closed ledger requirements. All methods remain NOT_RUN."
+      "authored_test_case_count": 10,
+      "mapped_test_method_count": 23,
+      "review_note": "AXIOM-138 wires the authenticated commercial order service to the canonical EventLedger. Quote creation/approval, order creation, verified provider payment events, settlement and fulfillment-intent preparation append strict allowlisted events within the same active SQLite transaction as their domain mutations. Owner attribution is taken only after same-connection OwnerSessionAuthority verification; provider attribution is emitted only after the injected PaymentEventVerifier succeeds. The runtime host still configures no payment verifier/webhook, so no live provider ingestion is enabled. Four new deferred regressions cover projection, provider replay idempotency, append-failure rollback and fail-closed ledger requirements. All methods remain NOT_RUN. AXIOM-139 adds a deferred state-transition regression proving refund, dispute and chargeback events fail closed while fulfillment is pending; this preserves the unresolved Owner policy and rolls back rejected provider-event rows. NOT_RUN."
     },
     {
       "path": "tests/test_commercial_reconciliation.py",
@@ -3946,6 +3946,28 @@
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
       "current_session_execution": "NOT_RUN",
       "authored_test_case_count": 2
+    },
+    {
+      "path": "tests/test_commercial_event_ledger_wiring.py",
+      "blob_sha": null,
+      "size_bytes": 1900,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/runtime_host.py",
+        "src/wi/commercial_orders.py",
+        "src/wi/commercial_reconciliation.py"
+      ],
+      "source_mapping_status": "DIRECT_AST_PRODUCTION_COMPOSITION_GUARD_AUTHORED",
+      "explicitly_referenced_by_requirement_ids": [
+        "W01-R02",
+        "W01-R03",
+        "W01-R04"
+      ],
+      "test_intent_review": "AUTHORED_FROM_AXIOM139_PRODUCTION_CALLSITE_INVENTORY",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 2,
+      "review_note": "Scans all tracked src/wi Python files for direct named construction of CommercialOrderService and CommercialSettlementReconciliation and requires an explicit ledger=ledger argument at every direct production callsite. This is a static AST guard, not a proof against dynamic factories, aliases, out-of-repository consumers or runtime reachability. NOT_RUN."
     }
   ],
   "limitations": [
