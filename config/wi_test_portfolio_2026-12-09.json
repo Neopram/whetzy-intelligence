@@ -4005,8 +4005,8 @@
     },
     {
       "path": "tests/test_data_estate_backup_contract.py",
-      "blob_sha": "b185c6a376c7c6dbc98fcb7fa529ad62c4ef7a7e",
-      "size_bytes": 2968,
+      "blob_sha": "89436e977cd69b49bce61187e2fcf51ce84ac87b",
+      "size_bytes": 3612,
       "language": "python",
       "candidate_source_files": [
         "src/wi/data_estate_backup.py",
@@ -4025,16 +4025,17 @@
       "test_intent_review": "SIX_DEFERRED_REGRESSIONS_FOR_THREE_STORE_PLAN_FOUR_ROOT_OVERLAP_QUIESCENCE_AND_ATTESTATION",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
       "current_session_execution": "NOT_RUN",
-      "authored_test_case_count": 6,
+      "authored_test_case_count": 7,
       "authored_test_methods": [
         "test_plan_is_pure_and_lists_all_three_database_stores",
         "test_plan_lists_four_roots_without_double_copying_nested_sidecars",
         "test_validator_rejects_missing_stores_and_unattested_manifest",
         "test_validator_rejects_best_effort_as_atomic_recovery_point",
         "test_validator_requires_owner_quiescence_and_all_writer_scopes",
-        "test_schema_does_not_promote_accounting_user_version_to_global_contract"
+        "test_schema_does_not_promote_accounting_user_version_to_global_contract",
+        "test_validator_reports_malformed_unhashable_identifiers_without_crashing"
       ],
-      "review_note": "Six source-contract regressions for a pure non-executing backup plan, three stores, four declared roots with nested sidecars copied only once, fail-closed consistency mode and required attestation/schema contract. Authored only; NOT_RUN."
+      "review_note": "Seven deferred source-contract regressions for a pure non-executing plan, three stores, four logical roots with nested sidecars copied once, fail-closed consistency/attestation and malformed-input handling. Authored only; NOT_RUN."
     }
   ],
   "limitations": [
