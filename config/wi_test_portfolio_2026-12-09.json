@@ -7,14 +7,14 @@
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
-    "tests_authored_in_this_inventory_batch": 87,
+    "tests_authored_in_this_inventory_batch": 4,
     "tests_executed_in_this_session": 0,
     "semantic_review_of_existing_test_files": "TARGETED_PARTIAL_REVIEW_ONLY",
     "same_name_mapping_is_not_proof": true,
     "explicit_file_reference_is_not_semantic_coverage_proof": true,
     "semantic_review_count_full": 0,
     "targeted_reviewed_test_files": 22,
-    "tests_authored_in_this_session": 6
+    "tests_authored_in_this_session": 4
   },
   "counts": {
     "test_files": 195,
@@ -1459,17 +1459,23 @@
     },
     {
       "path": "tests/test_backup_wi.py",
-      "blob_sha": "eb0f3a246694da25941e662f8eef062bc8e2647b",
-      "size_bytes": 5756,
+      "blob_sha": "1d5baddba6e26f2fa566518051b011084c5966ce",
+      "size_bytes": 7999,
       "language": "python",
       "candidate_source_files": [
         "scripts/backup_wi.py"
       ],
-      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "source_mapping_status": "AXIOM141_DIRECT_SOURCE_REVIEWED_AND_DEFERRED_REGRESSION_MAPPING",
       "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "NOT_REVIEWED",
+      "test_intent_review": "AUTHORED_FROM_AXIOM141_OWNER_RETENTION_AND_BACKUP_RECOVERY_REVIEW",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
-      "current_session_execution": "NOT_RUN"
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 2,
+      "authored_test_methods": [
+        "test_backup_writes_sha256_manifest_with_database_and_integrity_evidence",
+        "test_backup_rejects_foreign_key_corruption_and_removes_unverified_copy"
+      ],
+      "review_note": "AXIOM-141 verifies local sidecar manifest digest/evidence and fail-closed rejection/cleanup for FK-corrupt backup copies. Authored only; NOT_RUN."
     },
     {
       "path": "tests/test_bootstrap.py",
@@ -2034,17 +2040,23 @@
     },
     {
       "path": "tests/test_financial_recovery.py",
-      "blob_sha": "5e72fa31082ac1615727787d0c7edf73e8c1114b",
-      "size_bytes": 6290,
+      "blob_sha": "3b64400e7a46ce3c53d412dfa23c347abe712f6f",
+      "size_bytes": 7310,
       "language": "python",
       "candidate_source_files": [
         "src/wi/financial_recovery.py"
       ],
-      "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
+      "source_mapping_status": "AXIOM141_DIRECT_SOURCE_REVIEWED_AND_DEFERRED_REGRESSION_MAPPING",
       "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "NOT_REVIEWED",
+      "test_intent_review": "AUTHORED_FROM_AXIOM141_OWNER_RETENTION_AND_BACKUP_RECOVERY_REVIEW",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
-      "current_session_execution": "NOT_RUN"
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 2,
+      "authored_test_methods": [
+        "test_snapshot_forwards_owner_session_to_vault_retention_preview",
+        "test_retention_preview_forwards_owner_session_to_vault"
+      ],
+      "review_note": "AXIOM-141 verifies the canonical Owner session is forwarded as owner_token to the encrypted vault retention-preview API; both call paths are covered. Authored only; NOT_RUN."
     },
     {
       "path": "tests/test_forecast_validation.py",
