@@ -3,13 +3,13 @@
   "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "98be8a1554de11a79dd0360404437f59c59d1127",
-  "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117_AX118_AX119_AX120_AX121_AX122_AX123_AX124_AXIOM127_CASH_FLOW_FORECAST_AXIOM128_FGT_FINANCE_HTTP_AUTHORIZATION_AXIOM129_FINANCE_GET_POST_AGENT_AUTHORIZATION",
+  "source_snapshot_sha": "1730df8a779299f990bb350f955558ccb06153d7",
+  "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117_AX118_AX119_AX120_AX121_AX122_AX123_AX124_AXIOM127_CASH_FLOW_FORECAST_AXIOM128_FGT_FINANCE_HTTP_AUTHORIZATION_AXIOM129_FINANCE_GET_POST_AGENT_AUTHORIZATION_AXIOM129_OWNER_POST_ALLOWLIST_RECONCILIATION",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {
     "current_main_sha": "fc27dcbdb603a3e2e0ba2bd5e35e787d59672096",
     "merge_base_sha": "d9b7c076606086d26bfb819629fb058b9ece387a",
-    "ahead_by": 1353,
+    "ahead_by": 1355,
     "behind_by": 4,
     "main_ahead_commits": [
       {
@@ -1262,7 +1262,8 @@
         "Handler.do_GET FGT-only finance routes use _owner_principal with caught verification failures",
         "Handler.do_POST pre-body FGT finance authorization across 21 exact paths",
         "Handler.do_POST seven Agent finance review routes authenticate before service lookup",
-        "Agent invalid-session 401 versus verified non-Agent 403 and missing-service 503 response contract"
+        "Agent invalid-session 401 versus verified non-Agent 403 and missing-service 503 response contract",
+        "Handler.do_POST generic Owner mutation allowlist aligned with all 21 FGT finance prebody paths"
       ],
       "test_files": [
         "tests/test_mission_control.py"
@@ -1281,16 +1282,16 @@
       ],
       "route_surface": {
         "runtime_host": "Primary RuntimeHost composes the FGT-owned treasury registry and cash-flow forecast service against the canonical WI database; the inspected HTTP fixture attaches both services without starting RuntimeHost workers.",
-        "mission_control": "FGT-only finance GET routes obtain token and principal through _owner_principal within the 401 boundary. All 21 FGT-only finance POST routes are pre-authorized before Content-Length/body read and reuse the verified principal at dispatch. The seven Agent finance-review POST routes verify a non-empty bearer token and AGENT role before service lookup or body parsing.",
-        "http_contract": "Owner FGT finance: missing/invalid/revalidated credential failure 401; authenticated non-FGT Owner/Agent 403 before body/query parsing; authorized FGT malformed/unknown/bounds/size failures 400; absent service 503. Agent finance review: missing/invalid/expired session 401; authenticated non-Agent principal 403; valid Agent with missing service 503; service-level PermissionError remains 403. These are source-derived boundaries and deferred tests, not dynamic acceptance."
+        "mission_control": "FGT-only finance GET routes obtain token and principal through _owner_principal within the 401 boundary. All 21 FGT-only finance POST routes are pre-authorized before Content-Length/body read and reuse the verified principal at dispatch. The seven Agent finance-review POST routes verify a non-empty bearer token and AGENT role before service lookup or body parsing. The generic Owner POST allowlist now contains all 21 exact finance paths used by the FGT prebody gate and explicit dispatch. Seven previously absent entries (recovery backup/restore-preview, tax tracking create/approve, treasury classification draft/approve/suspend) were added; they remain FGT-only.",
+        "http_contract": "Owner FGT finance: missing/invalid/revalidated credential failure 401; authenticated non-FGT Owner/Agent 403 before body/query parsing; authorized FGT malformed/unknown/bounds/size failures 400; absent service 503. Agent finance review: missing/invalid/expired session 401; authenticated non-Agent principal 403; valid Agent with missing service 503; service-level PermissionError remains 403. These are source-derived boundaries and deferred tests, not dynamic acceptance. The seven newly admitted route paths perform only local encrypted backup/restore preview, evidence-only tax tracking (UNASSESSED; filing/payment DISABLED), or local treasury classification (custody/withdrawals/trading DISABLED); the allowlist change does not add live cash movement."
       },
       "mapping_status": "FOCUSED_FGT_AND_AGENT_FINANCE_HTTP_AUTHORIZATION_ORDER",
       "execution": "NOT_RUN",
-      "source_blob_sha": "a6fea67a4e937ca17768d14e585a7573b5175c2b",
+      "source_blob_sha": "174740c80b4cc6d53f48bcca00f21757bd111ccd",
       "test_blob_shas": {
-        "tests/test_mission_control.py": "a74a922c227c0e15f6c438efc2f24d5417be8ee2"
+        "tests/test_mission_control.py": "522961b877a993ce063bf58c233b726ba46504ba"
       },
-      "critical_condition": "The source now orders FGT principal verification before request-body parsing for all 21 FGT-only finance POST paths, catches Owner revalidation failures on the 11 FGT-only finance GET paths and verifies Agent identity before service lookup on all seven Agent finance-review POST paths. Domain services continue to enforce their own canonical session/database and reviewer rules. Three new HTTP regressions are authored but NOT_RUN; the complete MissionControl route/test surface is not certified."
+      "critical_condition": "The source now orders FGT principal verification before request-body parsing for all 21 FGT-only finance POST paths, catches Owner revalidation failures on the 11 FGT-only finance GET paths and verifies Agent identity before service lookup on all seven Agent finance-review POST paths. Domain services continue to enforce their own canonical session/database and reviewer rules. Three new HTTP regressions are authored but NOT_RUN; the complete MissionControl route/test surface is not certified. The generic Owner POST allowlist now aligns with the same 21-path FGT prebody gate. Seven previously omitted route strings—two recovery, two tax-tracking and three treasury-classification paths—had explicit dispatch branches but were rejected with 405 before authentication. Those paths are now admitted only to the existing FGT-gated local service handlers; no live restore, filing, payment, custody, withdrawal or trading operation was added. The bulk deferred HTTP regression now covers both valid non-FGT Owner and Agent identities on all 21 paths."
     }
   ],
   "supporting_static_tests": [
@@ -1488,6 +1489,11 @@
       "id": "W01-F035",
       "severity": "LOW",
       "statement": "Seven Agent finance-review POST routes looked up their backing service before verifying the bearer principal and classified invalid/expired credentials as 403 through the same catch used for service-level PermissionError. This could disclose service availability before identity verification and did not distinguish an invalid session (401) from a valid authenticated non-Agent principal (403). The handlers now reject missing/blank tokens and map verify_principal failure to 401, reject a verified principal without role AGENT as 403, and only then look up the service (503 when unavailable). Domain-service PermissionError remains 403. One deferred HTTP method covers all seven routes with real Agent and non-Agent fixture identities. All remain NOT_RUN."
+    },
+    {
+      "id": "W01-F036",
+      "severity": "LOW",
+      "statement": "The generic do_POST Owner mutation allowlist omitted seven exact FGT finance path strings even though later route dispatch branches and the 21-path FGT pre-body authorization gate explicitly handled them. Requests to those paths were rejected with 405 before credential verification, so valid FGT callers could not reach the existing local encrypted-backup/restore-preview, tax-obligation tracking, or treasury-compartment classification services. The existing tax-obligation HTTP lifecycle documents the intended tracking-only path (tax remains UNASSESSED; filing and payment remain DISABLED). Financial recovery source forbids plaintext backup fallback and keeps live restore DISABLED; treasury compartment source is a local classification registry without custody, withdrawals or trading. The seven paths are now included in the generic allowlist and still pass through the FGT role/actor check before body parsing. The deferred bulk regression covers a valid non-FGT Owner and a valid Agent on all 21 routes and expects 403; all tests remain NOT_RUN."
     }
   ],
   "limits": [
@@ -1519,6 +1525,7 @@
     "AXIOM-125 reviews TreasuryCompartmentRegistry's caller-owned row contract and its local supersession event history; it does not certify actual cash, bank balances, custody, transfer authorization or statutory treasury operation.",
     "AXIOM-127 reviews CashFlowForecastService, its RuntimeHost and MissionControl links, and selected forecast/treasury tests only. The new monetary-limit guards and five regressions remain behaviorally unverified; this is not evidence of actual cash, bank authenticity, accounting certification or a full finance integration.",
     "AXIOM-128 adds a focused MissionControl finance HTTP authorization-order and error-contract slice. It does not semantically review the full 142-method MissionControl test module or all finance routes, and no behavioral test was discovered, collected or executed.",
-    "AXIOM-129 reviews the exact PR-head MissionControl finance GET/POST source branches and seven Agent finance-review POST branches listed in W01-F034/F035. It is not a full semantic review of all 145 MissionControl tests, every 326 route-condition candidate or all underlying domain service responses; no behavioral test was executed."
+    "AXIOM-129 reviews the exact PR-head MissionControl finance GET/POST source branches and seven Agent finance-review POST branches listed in W01-F034/F035. It is not a full semantic review of all 145 MissionControl tests, every 326 route-condition candidate or all underlying domain service responses; no behavioral test was executed.",
+    "AXIOM-129 reconciles the generic Owner POST allowlist with seven explicit FGT-only finance dispatch paths. This does not enable external payments, filings, live restore, custody, transfers, withdrawals or trading; the underlying services remain local evidence/backup-preview/classification functions and all tests remain NOT_RUN."
   ]
 }
