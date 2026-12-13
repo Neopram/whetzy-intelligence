@@ -56,6 +56,8 @@ class CommercialSettlementReconciliation:
             raise ValueError("Trusted OwnerSessionAuthority is required")
         if not callable(getattr(runtime_sessions, "verify", None)):
             raise ValueError("Trusted runtime SessionAuthority is required")
+        if ledger is None:
+            raise ValueError("Authenticated CommercialSettlementReconciliation requires the canonical EventLedger")
         self.database = str(canonical_database)
         self.accounting = accounting
         self.ledger = ledger
@@ -472,7 +474,7 @@ class CommercialSettlementReconciliation:
             if transaction_owner.nonce != owner.nonce:
                 raise CommercialReconciliationDenied("Owner session changed or was revoked before accounting posting")
             owner = transaction_owner
-            link = db.execute("""SELECT d.journal_entry_id,d.net_minor,d.currency,
+            link = db.execute("""SELECT d.journal_entry_id,d.net_minor,d.currency,s.order_id,
                 d.source_sha256,d.bank_account_code,d.provider_clearing_account_code,
                 (SELECT review_state FROM commercial_bank_statement_reviews
                  WHERE statement_line_id=r.statement_line_id ORDER BY reviewed_at DESC LIMIT 1) AS review_state,
@@ -512,7 +514,7 @@ class CommercialSettlementReconciliation:
                     event_key=f"commercial:accounting:{reconciliation_id}:posted",
                     actor_id=owner.owner_id, actor_version="owner-session-authority-contract-v1",
                     event_type="COMMERCIAL_ACCOUNTING_JOURNAL_POSTED",
-                    aggregate_id=reconciliation_id, correlation_id=reconciliation_id,
+                    aggregate_id=reconciliation_id, correlation_id=link["order_id"],
                     payload={"reconciliation_id":reconciliation_id,
                         "journal_entry_id":link["journal_entry_id"],"journal_status":"POSTED",
                         "accounting_posted":True,"bank_verified":False,
