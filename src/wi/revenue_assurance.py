@@ -121,8 +121,8 @@ class RevenueAssurance:
         }
         if settlement_recorded:
             try:
-                with closing(sqlite3.connect(self.database)) as db, db:
-                    bank_row = db.execute(
+                if _connection is not None:
+                    bank_row = _connection.execute(
                         """SELECT r.match_state,
                                   (SELECT review_state FROM commercial_bank_statement_reviews
                                    WHERE statement_line_id=r.statement_line_id
@@ -142,6 +142,28 @@ class RevenueAssurance:
                            WHERE s.order_id=?""",
                         (order_id,),
                     ).fetchone()
+                else:
+                    with closing(sqlite3.connect(self.database)) as db, db:
+                        bank_row = db.execute(
+                            """SELECT r.match_state,
+                                      (SELECT review_state FROM commercial_bank_statement_reviews
+                                       WHERE statement_line_id=r.statement_line_id
+                                       ORDER BY reviewed_at DESC LIMIT 1),
+                                      CASE WHEN EXISTS(
+                                          SELECT 1 FROM commercial_settlement_accounting_events e
+                                          WHERE e.reconciliation_id=r.reconciliation_id
+                                            AND e.event_type='JOURNAL_POSTED')
+                                      THEN 'JOURNAL_POSTED'
+                                      WHEN EXISTS(
+                                          SELECT 1 FROM commercial_settlement_accounting_events e
+                                          WHERE e.reconciliation_id=r.reconciliation_id
+                                            AND e.event_type='DRAFT_CREATED')
+                                      THEN 'DRAFT_CREATED' ELSE 'NOT_LINKED' END
+                               FROM commercial_settlement_reconciliations r
+                               JOIN commercial_settlements s ON s.settlement_id=r.settlement_id
+                               WHERE s.order_id=?""",
+                            (order_id,),
+                        ).fetchone()
                 if bank_row is not None:
                     bank_match = {
                         "bank_match_recorded": True,
