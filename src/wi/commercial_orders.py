@@ -64,6 +64,8 @@ class CommercialOrderService:
             authority_database=getattr(owner_sessions,"database",None)
             if authority_database is None or Path(authority_database).resolve()!=Path(self.database).resolve():
                 raise ValueError("CommercialOrderService and OwnerSessionAuthority must share one canonical SQLite database")
+            if ledger is None:
+                raise ValueError("Authenticated CommercialOrderService requires the canonical EventLedger")
         self.owner_sessions = owner_sessions
         self.owner_id = owner_id
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
