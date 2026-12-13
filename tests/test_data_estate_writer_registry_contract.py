@@ -46,7 +46,7 @@ class DataEstateWriterRegistryContractTests(unittest.TestCase):
 
     def test_aqil_attached_authority_is_a_cross_store_participant(self):
         aqil = next(x for x in self.registry["stores"] if x["store_id"] == "AQIL-MARKET-DATA")
-        self.assertTrue(any("attaches" in x.lower() for x in aqil["write_entry_patterns"]))
+        self.assertTrue(any("connect_aqil_authorized" in x for x in aqil["write_entry_patterns"]))
         self.assertTrue(any("WI-OPS" in x for x in aqil["cross_store_dependencies"]))
         source = (ROOT / "src" / "wi" / "aqil_authorization.py").read_text(encoding="utf-8")
         self.assertIn('ATTACH DATABASE', source)
