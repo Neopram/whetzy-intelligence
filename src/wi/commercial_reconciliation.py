@@ -404,8 +404,9 @@ class CommercialSettlementReconciliation:
             db.execute("INSERT OR IGNORE INTO commercial_settlement_accounting_events VALUES(?,?,?,?,?,?)",
                 ("acctlink-" + uuid.uuid4().hex, reconciliation_id, "DRAFT_CREATED",
                  journal_id, owner.owner_id, datetime.now(timezone.utc).isoformat(timespec="microseconds")))
+            journal_status = self.accounting.get_journal(journal_id, _connection=db)["status"]
         return {"reconciliation_id": reconciliation_id, "journal_entry_id": journal_id,
-                "journal_status": self.accounting.get_journal(journal_id, _connection=db)["status"],
+                "journal_status": journal_status,
                 "accounting_effect": "BANK_ASSET_DEBIT_PROVIDER_CLEARING_ASSET_CREDIT",
                 "revenue_recognition_performed": False, "tax_classification_performed": False}
 
