@@ -2377,8 +2377,8 @@
     },
     {
       "path": "tests/test_mission_control.py",
-      "blob_sha": "2bcc9c53fdc1c700619f103e627fd1e399fa2172",
-      "size_bytes": 231805,
+      "blob_sha": "bc12c7194f005912016b5c73deaa48114bc3d35e",
+      "size_bytes": 231807,
       "language": "python",
       "candidate_source_files": [
         "src/wi/mission_control.py"
@@ -2408,7 +2408,7 @@
         "test_fgt_finance_post_routes_authorize_before_reading_any_request_body",
         "test_fgt_finance_get_routes_normalize_invalid_and_non_fgt_principals",
         "test_agent_finance_review_routes_authenticate_before_service_lookup",
-        "test_period_close_package_detail_maps_service_owner_denial_to_403",
+        "test_period_close_package_detail_preserves_domain_permission_denial_as_403",
         "test_agent_finance_review_preserves_revoked_session_401_at_domain_recheck",
         "test_period_close_package_detail_maps_owner_revocation_to_401"
       ],
