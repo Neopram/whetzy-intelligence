@@ -69,7 +69,7 @@ from wi.venture_asset_intake import VentureAssetIntake
 from wi.venture_studio import VentureStudioService
 from wi.asset_development import AssetDevelopmentEngine
 from wi.asset_lifecycle import ProductLifecycle
-from wi.runtime import AgentPrincipal, SessionAuthority, ArtifactStore
+from wi.runtime import AgentPrincipal, SessionAuthority, ArtifactStore, RuntimeDenied
 from wi.context_registry import ContextRegistry
 from wi.artifact_vault import ArtifactAccessDenied, EncryptedArtifactVault
 from wi.agent_memory import AgentMemoryIndex
@@ -2679,6 +2679,54 @@ class MissionControlHttpTests(unittest.TestCase):
                 self.assertEqual(503,unavailable.exception.code,path)
             finally:
                 self.server.runtime_host[service_key]=service
+
+    def test_period_close_package_detail_maps_service_owner_denial_to_403(self):
+        with patch.object(self.accounting_period_close,"get_package",
+            side_effect=PermissionError("Owner session revoked during package read")):
+            with self.assertRaises(HTTPError) as denied:
+                self.request("/api/owner/finance/period-close/package-http-denial",
+                    headers={"Authorization":"Bearer "+self.memory_owner_token})
+            self.assertEqual(403,denied.exception.code)
+
+    def test_agent_finance_review_preserves_revoked_session_401_at_domain_recheck(self):
+        token=self.agent_tokens["pilot-reviewer"]
+        cases=[
+            ("/api/agent/finance/documents/review",{
+                "document_id":"doc-auth-recheck","decision":"REVIEW_SOURCE","rationale":"review",
+                "evidence_ref":"evidence:doc-auth-recheck","conflict_of_interest":False,
+                "conflict_declaration_ref":"conflict:none"}),
+            ("/api/agent/finance/period-close/review",{
+                "package_id":"close-auth-recheck","decision":"APPROVE_CLOSE_PACKAGE","rationale":"review",
+                "evidence_ref":"evidence:close-auth-recheck","conflict_of_interest":False,
+                "conflict_declaration_ref":"conflict:none"}),
+            ("/api/agent/finance/tax-obligations/review",{
+                "obligation_id":"tax-auth-recheck","decision":"ACKNOWLEDGE_SOURCE","rationale":"review",
+                "evidence_ref":"evidence:tax-auth-recheck","conflict_of_interest":False,
+                "conflict_declaration_ref":"conflict:none"}),
+            ("/api/agent/finance/treasury-compartments/review",{
+                "compartment_id":"treasury-auth-recheck","decision":"APPROVE_CLASSIFICATION","rationale":"review",
+                "evidence_ref":"evidence:treasury-auth-recheck","conflict_of_interest":False,
+                "conflict_declaration_ref":"conflict:none"}),
+            ("/api/agent/finance/opening-balances/review",{
+                "opening_id":"opening-auth-recheck","decision":"APPROVE_OPENING_BALANCE","rationale":"review",
+                "evidence_ref":"evidence:opening-auth-recheck","conflict_of_interest":False,
+                "conflict_declaration_ref":"conflict:none"}),
+            ("/api/agent/finance/chart-templates/review",{
+                "template_id":"chart-auth-recheck","decision":"APPROVE_TEMPLATE","rationale":"review",
+                "evidence_ref":"evidence:chart-auth-recheck","conflict_of_interest":False,
+                "conflict_declaration_ref":"conflict:none"}),
+            ("/api/agent/finance/accounting-policies/review",{
+                "policy_id":"policy-auth-recheck","decision":"APPROVE_POLICY_DRAFT","rationale":"review",
+                "evidence_ref":"evidence:policy-auth-recheck","conflict_of_interest":False,
+                "conflict_declaration_ref":"conflict:none"}),
+        ]
+        original_verify=self.agent_sessions.verify
+        for path,payload in cases:
+            with patch.object(self.agent_sessions,"verify",
+                side_effect=[original_verify(token),RuntimeDenied("session revoked before domain transaction")]):
+                with self.assertRaises(HTTPError) as denied:
+                    self.request_json(path,payload,token=token)
+                self.assertEqual(401,denied.exception.code,path)
 
     def test_financial_operations_overview_is_fgt_only_read_only_and_truthful(self):
         with self.request("/api/owner/finance/operations",headers={

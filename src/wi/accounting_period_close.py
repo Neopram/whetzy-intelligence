@@ -76,8 +76,7 @@ class AccountingPeriodCloseService:
     def _reviewer(self,token,*,_connection:sqlite3.Connection):
         if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
             raise PermissionError("Period-close reviewer authorization requires the consuming transaction")
-        try: _,principal=self.runtime_sessions.verify(token,_connection=_connection)
-        except Exception as exc: raise PermissionError("Verified independent accounting reviewer required") from exc
+        _,principal=self.runtime_sessions.verify(token,_connection=_connection)
         reviewer=getattr(principal,"agent_id",None);departments=set(getattr(principal,"departments",()) or ())
         if not isinstance(reviewer,str) or not reviewer or not departments.intersection(self.REVIEW_DEPARTMENTS):
             raise PermissionError("Qualified accounting/finance/audit reviewer required")

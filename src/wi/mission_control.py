@@ -34,6 +34,7 @@ from .resource_telemetry import resource_snapshot
 from .whetzy_integration_status import whetzy_integration_status
 from .clearance import RISK_MINIMUM_CLEARANCE, COMPARTMENT_MINIMUM_CLEARANCE
 from .policy import Action
+from .runtime import RuntimeDenied
 from contextlib import closing
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -1386,6 +1387,8 @@ class Handler(BaseHTTPRequestHandler):
             package_id=unquote(path[len("/api/owner/finance/period-close/"):])
             try:
                 self._json(service.get_package(owner_session=token,package_id=package_id)); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except ValueError as exc:
                 self._send(404,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/finance/tax-obligations":
@@ -3277,6 +3280,8 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Accounting document review payload contains missing or unknown fields")
                 result=service.review_document(agent_token=token,**payload)
                 self._json(result); return
+            except RuntimeDenied:
+                self._send(401,"Invalid, expired or revoked Agent session","text/plain; charset=utf-8"); return
             except PermissionError:
                 self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except ValueError as exc:
@@ -3304,6 +3309,8 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(payload,dict) or set(payload)!=expected:
                     raise ValueError("Period close review payload contains missing or unknown fields")
                 self._json(service.review(agent_token=token,**payload)); return
+            except RuntimeDenied:
+                self._send(401,"Invalid, expired or revoked Agent session","text/plain; charset=utf-8"); return
             except PermissionError:
                 self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except ValueError as exc:
@@ -3331,6 +3338,8 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(payload,dict) or set(payload)!=expected:
                     raise ValueError("Tax obligation review payload contains missing or unknown fields")
                 self._json(service.review(agent_token=token,**payload)); return
+            except RuntimeDenied:
+                self._send(401,"Invalid, expired or revoked Agent session","text/plain; charset=utf-8"); return
             except PermissionError:
                 self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except ValueError as exc:
@@ -3358,6 +3367,8 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(payload,dict) or set(payload)!=expected:
                     raise ValueError("Treasury review payload contains missing or unknown fields")
                 self._json(service.review(agent_token=token,**payload)); return
+            except RuntimeDenied:
+                self._send(401,"Invalid, expired or revoked Agent session","text/plain; charset=utf-8"); return
             except PermissionError:
                 self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except ValueError as exc:
@@ -3385,6 +3396,8 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(payload,dict) or set(payload)!=expected:
                     raise ValueError("Opening-balance review payload contains missing or unknown fields")
                 self._json(service.review_opening_balance(agent_token=token,**payload)); return
+            except RuntimeDenied:
+                self._send(401,"Invalid, expired or revoked Agent session","text/plain; charset=utf-8"); return
             except PermissionError:
                 self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except ValueError as exc:
@@ -3413,6 +3426,8 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Chart review payload contains missing or unknown fields")
                 result=service.review(agent_token=token,**payload)
                 self._json(result); return
+            except RuntimeDenied:
+                self._send(401,"Invalid, expired or revoked Agent session","text/plain; charset=utf-8"); return
             except PermissionError:
                 self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except ValueError as exc:
@@ -3441,6 +3456,8 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Accounting policy review payload contains missing or unknown fields")
                 result=service.review_policy(agent_token=token,**payload)
                 self._json(result); return
+            except RuntimeDenied:
+                self._send(401,"Invalid, expired or revoked Agent session","text/plain; charset=utf-8"); return
             except PermissionError:
                 self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except ValueError as exc:
