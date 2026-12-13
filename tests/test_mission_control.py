@@ -2653,6 +2653,35 @@ class MissionControlHttpTests(unittest.TestCase):
                     headers={"Authorization":"Bearer "+self.memory_owner_token})
             self.assertEqual(401,revoked.exception.code)
 
+    def test_finance_get_routes_map_transaction_bound_owner_revocation_to_401(self):
+        cases=[
+            ("/api/owner/finance/recovery",self.financial_recovery,"snapshot"),
+            ("/api/owner/finance/recovery/retention-preview",self.financial_recovery,"retention_preview"),
+            ("/api/owner/finance/period-close",self.accounting_period_close,"list_packages"),
+            ("/api/owner/finance/tax-obligations",self.tax_obligations,"list_obligations"),
+            ("/api/owner/finance/treasury-compartments",self.treasury_compartments,"list_compartments"),
+            ("/api/owner/finance/operations",self.financial_operations_workspace,"snapshot"),
+            ("/api/owner/finance/documents",self.accounting_documents,"list_documents"),
+            ("/api/owner/finance/accounting-controls",self.accounting_controls,"list_openings"),
+            ("/api/owner/finance/chart-templates",self.accounting_chart_templates,"list_templates"),
+            ("/api/owner/finance/accounting-policies",self.accounting_policy_registry,"list_policies"),
+        ]
+        for path,service,method in cases:
+            with patch.object(service,method,
+                side_effect=OwnerAuthenticationError("Owner session revoked during transaction-bound read")):
+                with self.assertRaises(HTTPError) as revoked:
+                    self.request(path,headers={"Authorization":"Bearer "+self.memory_owner_token})
+                self.assertEqual(401,revoked.exception.code,path)
+
+    def test_finance_post_maps_transaction_bound_owner_revocation_to_401(self):
+        with patch.object(self.accounting_period_close,"prepare_close",
+            side_effect=OwnerAuthenticationError("Owner session revoked during transaction-bound write")):
+            with self.assertRaises(HTTPError) as revoked:
+                self.request_json("/api/owner/finance/period-close",
+                    {"period":"2026-12","source_evidence_ref":"period-close:source"},
+                    token=self.memory_owner_token)
+            self.assertEqual(401,revoked.exception.code)
+
     def test_agent_finance_review_routes_authenticate_before_service_lookup(self):
         routes=[
             ("/api/agent/finance/documents/review","accounting_documents"),
