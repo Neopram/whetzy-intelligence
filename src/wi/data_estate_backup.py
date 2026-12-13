@@ -110,7 +110,8 @@ def validate_backup_set_manifest(manifest: Mapping[str, Any]) -> list[str]:
     require(isinstance(stores, list), "stores must be an array")
     if isinstance(stores, list):
         ids = [x.get("store_id") for x in stores if isinstance(x, Mapping)]
-        require(len(stores) == len(STORE_PATHS) and set(ids) == set(STORE_PATHS),
+        require(len(stores) == len(STORE_PATHS) and all(isinstance(value, str) for value in ids)
+                and set(ids) == set(STORE_PATHS),
                 "stores must contain exactly WI-OPS, FOUNDER-PERSONAL and AQIL-MARKET-DATA")
         for item in stores:
             if not isinstance(item, Mapping):
@@ -134,14 +135,15 @@ def validate_backup_set_manifest(manifest: Mapping[str, Any]) -> list[str]:
     require(isinstance(roots, list), "artifact_roots must be an array")
     if isinstance(roots, list):
         ids = [x.get("root_id") for x in roots if isinstance(x, Mapping)]
-        require(len(roots) == len(ARTIFACT_ROOTS) and set(ids) == set(ARTIFACT_ROOTS),
+        require(len(roots) == len(ARTIFACT_ROOTS) and all(isinstance(value, str) for value in ids)
+                and set(ids) == set(ARTIFACT_ROOTS),
                 "artifact_roots must contain exactly the four declared WI roots")
         for item in roots:
             if not isinstance(item, Mapping):
                 errors.append("each artifact root entry must be an object")
                 continue
             rid = item.get("root_id", "<unknown>")
-            spec = ARTIFACT_ROOTS.get(rid)
+            spec = ARTIFACT_ROOTS.get(rid) if isinstance(rid, str) else None
             if spec:
                 require(item.get("capture_mode") == spec["capture_mode"], f"{rid}: capture_mode mismatch")
                 require(item.get("parent_root_id") == spec["parent_root_id"], f"{rid}: parent_root_id mismatch")
@@ -157,11 +159,12 @@ def validate_backup_set_manifest(manifest: Mapping[str, Any]) -> list[str]:
     require(isinstance(consistency, Mapping), "consistency evidence is required")
     if isinstance(consistency, Mapping):
         mode = consistency.get("mode")
-        require(mode in {"QUIESCED", "BEST_EFFORT"}, "consistency.mode must be QUIESCED or BEST_EFFORT")
+        require(mode in ("QUIESCED", "BEST_EFFORT"), "consistency.mode must be QUIESCED or BEST_EFFORT")
         if mode == "QUIESCED":
             required_scopes = {"WI-OPS", "FOUNDER-PERSONAL", "AQIL-MARKET-DATA", "ARTIFACT_WRITERS"}
             scopes = consistency.get("writer_scopes")
-            require(isinstance(scopes, list) and set(scopes or []) == required_scopes,
+            require(isinstance(scopes, list) and all(isinstance(scope, str) for scope in scopes)
+                    and set(scopes) == required_scopes,
                     "QUIESCED requires acknowledgements for every store and artifact writer scope")
             require(bool(consistency.get("protocol_id")), "QUIESCED requires protocol_id")
             require(bool(consistency.get("owner_approval_ref")), "QUIESCED requires Owner approval reference")
