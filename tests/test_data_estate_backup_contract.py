@@ -22,8 +22,8 @@ class DataEstateBackupContractTests(unittest.TestCase):
     def test_manifest_tracks_all_three_runtime_composed_sqlite_stores(self):
         stores = {item["id"]: item for item in self.manifest["stores"]}
         self.assertEqual({"WI-OPS", "FOUNDER-PERSONAL", "AQIL-MARKET-DATA"}, set(stores))
-        self.assertIn('founder_personal" / "founder_personal.sqlite3', self.runtime_host)
-        self.assertIn('institutional_research" / "aqil_market_data.sqlite3', self.runtime_host)
+        self.assertIn('founder_personal"/"founder_personal.sqlite3', self.runtime_host)
+        self.assertIn('institutional_research"/"aqil_market_data.sqlite3', self.runtime_host)
         self.assertEqual(3, self.manifest["coverage_summary"]["database_stores"])
 
     def test_manifest_tracks_all_four_persistent_artifact_roots(self):
@@ -32,7 +32,7 @@ class DataEstateBackupContractTests(unittest.TestCase):
             "<operational_database.parent>/protected-artifacts",
             "<operational_database.parent>/skill-candidate-artifacts",
             "<operational_database.parent>/founder_personal/artifacts",
-            "<operational_database.parent>/financial-backup-manifests",
+            "<operational_database.parent>/protected-artifacts/financial-backup-manifests",
         }, roots)
         self.assertIn('database.parent/"protected-artifacts"', self.runtime_host)
         self.assertIn('database.parent/"skill-candidate-artifacts"', self.runtime_host)
