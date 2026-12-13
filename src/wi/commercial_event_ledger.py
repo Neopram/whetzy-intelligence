@@ -156,3 +156,114 @@ def append_commercial_event(
         (event_key, digest, event.event_id, timestamp_utc),
     )
     return event
+
+
+def verify_commercial_projection(ledger: EventLedger) -> dict[str, Any]:
+    """Read-only integrity report for the commercial idempotency index and EventLedger.
+
+    This detects inconsistent projection/index state; it never repairs, deletes,
+    replays or rewrites evidence. A failed report requires a separately approved
+    recovery procedure and a verified backup.
+    """
+    errors: list[dict[str, Any]] = []
+    with sqlite3.connect(ledger.database, timeout=10) as db:
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA foreign_keys = ON")
+        db.execute("BEGIN")
+        integrity_rows = db.execute("PRAGMA integrity_check").fetchall()
+        integrity = [str(row[0]) for row in integrity_rows]
+        foreign_key_errors = [
+            {"table": str(row[0]), "rowid": row[1], "parent": str(row[2]), "fkid": int(row[3])}
+            for row in db.execute("PRAGMA foreign_key_check").fetchall()
+        ]
+        if integrity != ["ok"]:
+            errors.append({"code": "SQLITE_INTEGRITY_CHECK_FAILED", "details": integrity})
+        if foreign_key_errors:
+            errors.append({"code": "SQLITE_FOREIGN_KEY_CHECK_FAILED", "details": foreign_key_errors})
+        chain_valid, first_bad_event_id = ledger.verify_chain_in_transaction(db)
+        if not chain_valid:
+            errors.append({"code": "EVENTLEDGER_CHAIN_INVALID",
+                           "first_bad_event_id": first_bad_event_id})
+        table = db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='commercial_event_projection'"
+        ).fetchone()
+        if table is None:
+            errors.append({"code": "COMMERCIAL_PROJECTION_TABLE_MISSING"})
+            return {
+                "status": "FAIL", "read_only": True, "sqlite_integrity": integrity,
+                "foreign_key_errors": foreign_key_errors, "ledger_chain_valid": chain_valid,
+                "projection_rows": 0, "projected_event_rows": 0, "errors": errors,
+            }
+
+        rows = db.execute(
+            """SELECT p.event_key,p.content_sha256,p.ledger_event_id,p.recorded_at,
+                      e.event_id,e.timestamp_utc,e.actor_id,e.actor_version,e.domain,
+                      e.event_type,e.aggregate_id,e.correlation_id,e.payload_json
+               FROM commercial_event_projection AS p
+               LEFT JOIN ledger_events AS e ON e.event_id=p.ledger_event_id
+               ORDER BY p.ledger_event_id"""
+        ).fetchall()
+        seen_ledger_ids: set[int] = set()
+        for row in rows:
+            ledger_id = int(row["ledger_event_id"])
+            if ledger_id in seen_ledger_ids:
+                errors.append({"code": "DUPLICATE_COMMERCIAL_LEDGER_REFERENCE",
+                               "ledger_event_id": ledger_id})
+            seen_ledger_ids.add(ledger_id)
+            if row["event_id"] is None:
+                errors.append({"code": "COMMERCIAL_INDEX_ORPHAN",
+                               "event_key": row["event_key"], "ledger_event_id": ledger_id})
+                continue
+            if (not _EVENT_KEY.fullmatch(str(row["event_key"]))
+                    or row["domain"] != "commercial"
+                    or row["event_type"] not in COMMERCIAL_EVENT_PAYLOAD_FIELDS):
+                errors.append({"code": "COMMERCIAL_INDEX_EVENT_IDENTITY_MISMATCH",
+                               "event_key": row["event_key"], "ledger_event_id": ledger_id})
+                continue
+            try:
+                payload = json.loads(row["payload_json"])
+                if not isinstance(payload, dict) or set(payload) != COMMERCIAL_EVENT_PAYLOAD_FIELDS[row["event_type"]]:
+                    raise ValueError("payload allowlist mismatch")
+                material = canonical_payload({
+                    "event_key": row["event_key"], "actor_id": row["actor_id"],
+                    "actor_version": row["actor_version"], "event_type": row["event_type"],
+                    "aggregate_id": row["aggregate_id"], "correlation_id": row["correlation_id"],
+                    "payload": payload, "timestamp_utc": row["timestamp_utc"],
+                })
+                expected_digest = hashlib.sha256(material.encode("utf-8")).hexdigest()
+                if expected_digest != row["content_sha256"]:
+                    errors.append({"code": "COMMERCIAL_INDEX_CONTENT_DIGEST_MISMATCH",
+                                   "event_key": row["event_key"], "ledger_event_id": ledger_id})
+                if row["recorded_at"] != row["timestamp_utc"]:
+                    errors.append({"code": "COMMERCIAL_INDEX_TIMESTAMP_MISMATCH",
+                                   "event_key": row["event_key"], "ledger_event_id": ledger_id})
+            except (TypeError, ValueError, json.JSONDecodeError):
+                errors.append({"code": "COMMERCIAL_LEDGER_PAYLOAD_INVALID",
+                               "event_key": row["event_key"], "ledger_event_id": ledger_id})
+
+        missing = db.execute(
+            """SELECT e.event_id,e.event_type FROM ledger_events AS e
+               LEFT JOIN commercial_event_projection AS p ON p.ledger_event_id=e.event_id
+               WHERE e.domain='commercial'
+                 AND e.event_type IN ({})
+                 AND p.ledger_event_id IS NULL
+               ORDER BY e.event_id""".format(",".join("?" for _ in COMMERCIAL_EVENT_PAYLOAD_FIELDS)),
+            tuple(COMMERCIAL_EVENT_PAYLOAD_FIELDS),
+        ).fetchall()
+        for row in missing:
+            errors.append({"code": "COMMERCIAL_LEDGER_EVENT_MISSING_INDEX",
+                           "ledger_event_id": int(row["event_id"]),
+                           "event_type": row["event_type"]})
+
+        return {
+            "status": "PASS" if not errors else "FAIL",
+            "read_only": True,
+            "sqlite_integrity": integrity,
+            "foreign_key_errors": foreign_key_errors,
+            "ledger_chain_valid": chain_valid,
+            "first_bad_event_id": first_bad_event_id,
+            "projection_rows": len(rows),
+            "projected_event_rows": len(seen_ledger_ids),
+            "missing_projection_rows": len(missing),
+            "errors": errors,
+        }
