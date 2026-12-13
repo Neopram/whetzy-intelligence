@@ -18,6 +18,8 @@ class DataEstateBackupContractTests(unittest.TestCase):
         self.runtime_host = (ROOT / "src" / "wi" / "runtime_host.py").read_text(encoding="utf-8")
         self.backup = (ROOT / "scripts" / "backup_wi.py").read_text(encoding="utf-8")
         self.backup_wrapper = (ROOT / "scripts" / "backup_local.ps1").read_text(encoding="utf-8")
+        self.accounting = (ROOT / "src" / "wi" / "accounting.py").read_text(encoding="utf-8")
+        self.recovery = (ROOT / "src" / "wi" / "financial_recovery.py").read_text(encoding="utf-8")
 
     def test_manifest_tracks_all_three_runtime_composed_sqlite_stores(self):
         stores = {item["id"]: item for item in self.manifest["stores"]}
@@ -36,6 +38,8 @@ class DataEstateBackupContractTests(unittest.TestCase):
         }, roots)
         self.assertIn('database.parent/"protected-artifacts"', self.runtime_host)
         self.assertIn('database.parent/"skill-candidate-artifacts"', self.runtime_host)
+        self.assertIn('founder_personal_database.parent/"artifacts"', self.runtime_host)
+        self.assertIn('financial-backup-manifests', self.recovery)
 
     def test_current_backup_entrypoint_is_explicitly_single_database_not_estate_backup(self):
         self.assertIn("source = args.data_dir / \"wi.sqlite3\"", self.backup)
@@ -49,6 +53,8 @@ class DataEstateBackupContractTests(unittest.TestCase):
         schema = self.manifest["schema_compatibility"]
         self.assertEqual("NOT_FOUND_IN_INSPECTED_TREE", schema["central_registry"])
         self.assertIn("not a whole-WI version contract", schema["user_version"])
+        self.assertIn("PRAGMA user_version=2", self.accounting)
+        self.assertIn("PRAGMA user_version", self.recovery)
         self.assertEqual("NOT_ESTABLISHED", self.manifest["stores"][1]["schema_version"]["status"])
         self.assertEqual("NOT_ESTABLISHED", self.manifest["stores"][2]["schema_version"]["status"])
 
