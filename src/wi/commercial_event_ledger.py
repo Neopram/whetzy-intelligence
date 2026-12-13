@@ -127,6 +127,8 @@ def append_commercial_event(
         raise ValueError("Commercial event identity and attribution fields must be non-empty strings")
     encoded = canonical_payload(payload)
     digest = hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+    if db.row_factory is None:
+        db.row_factory = sqlite3.Row
     existing = db.execute(
         "SELECT content_sha256,ledger_event_id FROM commercial_event_projection WHERE event_key=?",
         (event_key,),
