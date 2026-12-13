@@ -723,10 +723,10 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   and institutional_governance is not None else None)
  commercial_catalog=(CommercialCatalogService(database,owner_sessions=owner_sessions,owner_id=owner_id)
   if release_readiness is not None and owner_sessions is not None else None)
- commercial_orders=CommercialOrderService(database,owner_sessions=owner_sessions,owner_id=owner_id)
+ commercial_orders=CommercialOrderService(database,owner_sessions=owner_sessions,owner_id=owner_id,ledger=ledger)
  accounting_book=DoubleEntryBook(database)
  commercial_reconciliation=(CommercialSettlementReconciliation(database,accounting=accounting_book,
-  owner_sessions=owner_sessions,runtime_sessions=sessions,owner_id=owner_id)
+  owner_sessions=owner_sessions,runtime_sessions=sessions,owner_id=owner_id,ledger=ledger)
   if owner_sessions is not None and owner_id=="FGT" else None)
  accounting_chart_templates=(AccountingChartTemplateRegistry(database,owner_sessions=owner_sessions,runtime_sessions=sessions,
   accounting=accounting_book,policy_registry=accounting_policy_registry,owner_id=owner_id)
