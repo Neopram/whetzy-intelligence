@@ -243,10 +243,11 @@
         "test_validator_rejects_missing_stores_and_unattested_manifest",
         "test_validator_rejects_best_effort_as_atomic_recovery_point",
         "test_validator_requires_owner_quiescence_and_all_writer_scopes",
-        "test_schema_does_not_promote_accounting_user_version_to_global_contract"
+        "test_schema_does_not_promote_accounting_user_version_to_global_contract",
+        "test_validator_reports_malformed_unhashable_identifiers_without_crashing"
       ],
       "test_blob_shas": {
-        "tests/test_data_estate_backup_contract.py": "b185c6a376c7c6dbc98fcb7fa529ad62c4ef7a7e"
+        "tests/test_data_estate_backup_contract.py": "89436e977cd69b49bce61187e2fcf51ce84ac87b"
       }
     },
     {
@@ -1604,13 +1605,14 @@
         "test_validator_rejects_missing_stores_and_unattested_manifest",
         "test_validator_rejects_best_effort_as_atomic_recovery_point",
         "test_validator_requires_owner_quiescence_and_all_writer_scopes",
-        "test_schema_does_not_promote_accounting_user_version_to_global_contract"
+        "test_schema_does_not_promote_accounting_user_version_to_global_contract",
+        "test_validator_reports_malformed_unhashable_identifiers_without_crashing"
       ],
       "mapping_status": "AXIOM143_PURE_PLAN_AND_FAIL_CLOSED_MANIFEST_CONTRACT",
       "execution": "NOT_RUN",
       "source_blob_sha": "16f2ac3fa7a1f24548f23628b1a7a6b732ed7bd0",
       "test_blob_shas": {
-        "tests/test_data_estate_backup_contract.py": "b185c6a376c7c6dbc98fcb7fa529ad62c4ef7a7e"
+        "tests/test_data_estate_backup_contract.py": "89436e977cd69b49bce61187e2fcf51ce84ac87b"
       },
       "finding_ids": [
         "W01-F055",
@@ -1635,12 +1637,13 @@
         "test_validator_rejects_missing_stores_and_unattested_manifest",
         "test_validator_rejects_best_effort_as_atomic_recovery_point",
         "test_validator_requires_owner_quiescence_and_all_writer_scopes",
-        "test_schema_does_not_promote_accounting_user_version_to_global_contract"
+        "test_schema_does_not_promote_accounting_user_version_to_global_contract",
+        "test_validator_reports_malformed_unhashable_identifiers_without_crashing"
       ],
       "mapping_status": "AXIOM143_PURE_PLAN_AND_FAIL_CLOSED_MANIFEST_CONTRACT",
       "execution": "NOT_RUN",
       "test_blob_shas": {
-        "tests/test_data_estate_backup_contract.py": "b185c6a376c7c6dbc98fcb7fa529ad62c4ef7a7e"
+        "tests/test_data_estate_backup_contract.py": "89436e977cd69b49bce61187e2fcf51ce84ac87b"
       },
       "finding_ids": [
         "W01-F055",
@@ -1665,13 +1668,14 @@
         "test_validator_rejects_missing_stores_and_unattested_manifest",
         "test_validator_rejects_best_effort_as_atomic_recovery_point",
         "test_validator_requires_owner_quiescence_and_all_writer_scopes",
-        "test_schema_does_not_promote_accounting_user_version_to_global_contract"
+        "test_schema_does_not_promote_accounting_user_version_to_global_contract",
+        "test_validator_reports_malformed_unhashable_identifiers_without_crashing"
       ],
       "mapping_status": "PURE_NON_EXECUTING_PLAN_AND_MANIFEST_VALIDATOR_AUTHORED",
       "execution": "NOT_RUN",
       "source_blob_sha": "c3f9454cbd5a61c2369672f86fc3276fb597a567",
       "test_blob_shas": {
-        "tests/test_data_estate_backup_contract.py": "b185c6a376c7c6dbc98fcb7fa529ad62c4ef7a7e"
+        "tests/test_data_estate_backup_contract.py": "89436e977cd69b49bce61187e2fcf51ce84ac87b"
       },
       "finding_ids": [
         "W01-F055",
@@ -1698,13 +1702,14 @@
         "test_validator_rejects_missing_stores_and_unattested_manifest",
         "test_validator_rejects_best_effort_as_atomic_recovery_point",
         "test_validator_requires_owner_quiescence_and_all_writer_scopes",
-        "test_schema_does_not_promote_accounting_user_version_to_global_contract"
+        "test_schema_does_not_promote_accounting_user_version_to_global_contract",
+        "test_validator_reports_malformed_unhashable_identifiers_without_crashing"
       ],
       "mapping_status": "MACHINE_READABLE_BACKUP_SET_SCHEMA_AUTHORED",
       "execution": "NOT_RUN",
       "source_blob_sha": "380e202b04343d7b4ef2e93609942b4eeaf8c793",
       "test_blob_shas": {
-        "tests/test_data_estate_backup_contract.py": "b185c6a376c7c6dbc98fcb7fa529ad62c4ef7a7e"
+        "tests/test_data_estate_backup_contract.py": "89436e977cd69b49bce61187e2fcf51ce84ac87b"
       },
       "finding_ids": [
         "W01-F055",
