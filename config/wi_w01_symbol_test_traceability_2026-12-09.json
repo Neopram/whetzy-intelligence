@@ -92,7 +92,8 @@
         "EventLedger.verify_communication_event_index"
       ],
       "test_files": [
-        "tests/test_ledger_communication_events.py"
+        "tests/test_ledger_communication_events.py",
+        "tests/test_commercial_event_ledger_integrity.py"
       ],
       "test_methods": [
         "test_exact_retry_returns_original_ledger_event",
@@ -102,10 +103,16 @@
         "test_transactional_append_requires_active_transaction",
         "test_transactional_append_rejects_another_database",
         "test_causation_reference_is_reconciled_against_prior_event",
-        "test_idempotency_index_rejects_update_and_delete"
+        "test_idempotency_index_rejects_update_and_delete",
+        "test_valid_projection_and_hash_chain_are_reported_without_mutation",
+        "test_broken_hash_chain_is_detected_without_attempted_repair"
       ],
       "mapping_status": "DIRECT_SOURCE_TO_AUTHORED_TEST_LINK",
-      "execution": "NOT_RUN"
+      "execution": "NOT_RUN",
+      "source_blob_sha": "433cdd65eabd43e65147819890313f2f83a2dcfe",
+      "test_blob_shas": {
+        "tests/test_commercial_event_ledger_integrity.py": "dd9cfe640a8e4730b30431ea47cb58b06a64cef7"
+      }
     },
     {
       "source": "src/wi/mailbox.py",
@@ -1479,6 +1486,59 @@
         "tests/test_commercial_event_ledger_wiring.py": "57342b8905bc56d539e9b5bed993fb29043cc7df"
       },
       "critical_condition": "Payload allowlists were inspected against domain persistence: raw request bodies/signatures, buyer pseudonyms, raw payout/provider references, raw bank statement references, rationale references and fulfillment references are excluded; selected identifiers are SHA-256 digests. Business mutation, EventLedger append and projection-index insert share one SQLite transaction. Existing-key retry returns the prior ledger event only when the digest binds identical actor/version, type, aggregate, correlation, payload and timestamp; mismatched content and missing referenced ledger rows fail closed. Chain verification remains a separate EventLedger integrity operation. This source review and authored tests are NOT_RUN."
+    },
+    {
+      "source": "scripts/backup_wi.py",
+      "source_symbols": [
+        "backup_database",
+        "SQLite online backup",
+        "PRAGMA integrity_check",
+        "inspect_history/EventLedger chain verification"
+      ],
+      "test_files": [
+        "tests/test_backup_wi.py",
+        "tests/test_commercial_event_ledger_integrity.py"
+      ],
+      "test_methods": [
+        "test_online_backup_preserves_a_verifiable_commercial_projection"
+      ],
+      "mapping_status": "SOURCE_REVIEWED_AND_DEFERRED_COMMERCIAL_BACKUP_INTEGRITY_CASE_AUTHORED",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "a8abcd10110ed98fb2e7cb1b764afe75cf13730f",
+      "test_blob_shas": {
+        "tests/test_commercial_event_ledger_integrity.py": "dd9cfe640a8e4730b30431ea47cb58b06a64cef7"
+      },
+      "critical_condition": "Existing backup_database performs a consistent SQLite online backup, checks SQLite integrity and EventLedger hash chain, but does not check foreign_key_check or the commercial projection side index. AXIOM-140 adds a read-only commercial verifier and a deferred backup round-trip regression. No backup command was executed."
+    },
+    {
+      "source": "src/wi/commercial_event_ledger.py",
+      "source_symbols": [
+        "verify_commercial_projection",
+        "commercial_event_projection",
+        "COMMERCIAL_EVENT_PAYLOAD_FIELDS",
+        "EventLedger.verify_chain_in_transaction"
+      ],
+      "test_files": [
+        "tests/test_commercial_event_ledger_integrity.py"
+      ],
+      "test_methods": [
+        "test_valid_projection_and_hash_chain_are_reported_without_mutation",
+        "test_changed_projection_digest_is_detected",
+        "test_missing_projection_index_is_detected_without_repair",
+        "test_orphan_projection_reference_and_foreign_key_violation_are_detected",
+        "test_broken_hash_chain_is_detected_without_attempted_repair",
+        "test_online_backup_preserves_a_verifiable_commercial_projection"
+      ],
+      "mapping_status": "READ_ONLY_PROJECTION_INTEGRITY_VERIFIER_AND_DEFERRED_CORRUPTION_BACKUP_REGRESSIONS",
+      "execution": "NOT_RUN",
+      "finding_ids": [
+        "W01-F052"
+      ],
+      "source_blob_sha": "bfa4009c6dc90c4b8a7a88b0792431bbe5c2751e",
+      "test_blob_shas": {
+        "tests/test_commercial_event_ledger_integrity.py": "dd9cfe640a8e4730b30431ea47cb58b06a64cef7"
+      },
+      "critical_condition": "The verifier reads one SQLite transaction snapshot and reports SQLite integrity, foreign-key violations, full EventLedger chain validity, orphan/missing projection references, event identity/type, payload allowlist, content digest and timestamp mismatches. It never repairs or mutates. It detects corruption but cannot establish who altered a file, restore a backup, or prove an independently stored external trust anchor. Six tests are authored and NOT_RUN."
     }
   ],
   "supporting_static_tests": [
@@ -1756,6 +1816,11 @@
       "id": "W01-F051",
       "severity": "MEDIUM",
       "statement": "CommercialOrderService currently accepts PAYMENT_REFUNDED, CHARGEBACK_OPENED and PAYMENT_DISPUTED only from PAID_UNSETTLED or SETTLED. It does not accept those transitions from FULFILLMENT_PENDING or FULFILLED. The Owner policy for reversals/disputes after fulfillment has not been supplied; the implementation therefore remains fail-closed rather than inventing a compensation, clawback or delivery-reversal rule. AXIOM-139 authors a deferred regression that reaches FULFILLMENT_PENDING and asserts all three event types are rejected with no persisted provider-event row and no order-state change. The test is NOT_RUN. FULFILLED-state behavior remains unproven because no delivery adapter is enabled."
+    },
+    {
+      "id": "W01-F052",
+      "severity": "MEDIUM",
+      "statement": "AXIOM-140 adds verify_commercial_projection(ledger), a read-only integrity report that checks SQLite integrity, foreign-key consistency, the complete EventLedger hash chain, commercial projection orphan/missing rows, event identity/domain/type, exact payload allowlist, idempotency content digest and timestamp binding in one read transaction. The existing scripts/backup_wi.py performs a consistent SQLite online backup and checks SQLite integrity plus EventLedger chain, but does not check foreign_key_check or the commercial projection side index. Six deferred tests cover valid report/no mutation, altered index digest, missing index, orphan/FK violation, hash-chain tampering and online backup round-trip with commercial projection verification. All tests are NOT_RUN; no backup was created or restored. Hash chaining is tamper-evident, not immutable storage; recovery still requires a separately approved isolated restore and independently verified backup."
     }
   ],
   "limits": [
@@ -1798,6 +1863,10 @@
     "Central ledger projection and rollback are covered by authored deferred regressions only; no behavioral tests have been executed.",
     "AXIOM-139 inspected direct production constructor callsites in the reviewed PR-head source modules and authored a repository-wide src/wi AST guard. The guard has not been executed; it does not rule out dynamic construction, aliases, external packages or out-of-repository consumers.",
     "AXIOM-139 reviewed commercial event payload allowlists against the persisted fields in the inspected order/reconciliation source. This is a source-level minimization review, not runtime leakage testing or proof against database administrators.",
-    "AXIOM-139's refund/dispute/chargeback regression is authored only for FULFILLMENT_PENDING. No Owner policy is established for post-FULFILLED reversals, and no fulfillment adapter is configured."
+    "AXIOM-139's refund/dispute/chargeback regression is authored only for FULFILLMENT_PENDING. No Owner policy is established for post-FULFILLED reversals, and no fulfillment adapter is configured.",
+    "AXIOM-140's commercial projection verifier is read-only and detects inconsistencies; it does not repair, rebuild, delete, replay or restore evidence. Recovery is deliberately manual and Owner-gated.",
+    "The verifier's result is computed from the same SQLite database snapshot it inspects. It is not an independent external trust anchor and cannot detect a coordinated rewrite of the database plus all hashes.",
+    "The existing backup script verifies SQLite integrity and the EventLedger chain but not foreign-key consistency or the commercial projection index. AXIOM-140 adds a deferred round-trip test only; no backup or restore was performed.",
+    "A successful isolated backup round-trip test, when later authorized, will not by itself prove production RPO/RTO, off-host durability, encryption-provider availability, or live rollback readiness."
   ]
 }
