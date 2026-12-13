@@ -3,18 +3,18 @@
   "portfolio_id": "WI_TEST_PORTFOLIO_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "b794b5daf73a37433df232833e88421f84e0db5c",
+  "source_snapshot_sha": "98be8a1554de11a79dd0360404437f59c59d1127",
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
-    "tests_authored_in_this_inventory_batch": 75,
+    "tests_authored_in_this_inventory_batch": 78,
     "tests_executed_in_this_session": 0,
     "semantic_review_of_existing_test_files": "TARGETED_PARTIAL_REVIEW_ONLY",
     "same_name_mapping_is_not_proof": true,
     "explicit_file_reference_is_not_semantic_coverage_proof": true,
     "semantic_review_count_full": 0,
     "targeted_reviewed_test_files": 22,
-    "tests_authored_in_this_session": 5
+    "tests_authored_in_this_session": 3
   },
   "counts": {
     "test_files": 193,
@@ -80,7 +80,7 @@
         "tests/test_mission_control.py"
       ],
       "execution_status": "DEFERRED_BY_OWNER_ORDER",
-      "acceptance_note": "The focused financial forecast tests exercise the service's composition contract with Owner, TreasuryCompartmentRegistry and DoubleEntryBook on one caller-owned transaction; MissionControl now has focused HTTP regressions for FGT pre-body authorization, forecast payload/size/service boundaries and read-only treasury inventory limits. This is a bounded service/route slice, not a complete institutional end-to-end journey. All cases remain NOT_RUN."
+      "acceptance_note": "The focused financial forecast tests exercise the service's composition contract with Owner, TreasuryCompartmentRegistry and DoubleEntryBook on one caller-owned transaction. AXIOM-128/129 provide selected MissionControl HTTP regressions for FGT pre-body authorization across 21 finance POST routes, 11 FGT finance GET identity boundaries and seven Agent finance-review POST auth/service-order boundaries. This is not a complete institutional end-to-end journey; all cases remain NOT_RUN."
     },
     {
       "category": "authorization_and_security",
@@ -89,7 +89,7 @@
         "tests/test_mission_control.py"
       ],
       "execution_status": "DEFERRED_BY_OWNER_ORDER",
-      "acceptance_note": "Focused MissionControl cases distinguish invalid credentials (401) from authenticated non-FGT Owner/Agent principals (403), assert denial before request-body parsing and assert no finance-service invocation. These are selected finance route checks only; repository-wide authorization/security semantics and all HTTP routes remain unreconciled. All cases remain NOT_RUN."
+      "acceptance_note": "Focused finance HTTP cases distinguish invalid/expired credentials (401), authenticated non-FGT Owner/Agent principals (403) and valid Agent requests with unavailable services (503); they assert FGT denial before body parsing, Agent authentication before service lookup and Owner revalidation errors mapped inside the 401 response boundary. This does not reconcile all repository authorization policies or the entire MissionControl surface. All remain NOT_RUN."
     },
     {
       "category": "concurrency_and_race",
@@ -123,7 +123,7 @@
         "tests/test_mission_control.py"
       ],
       "execution_status": "DEFERRED_BY_OWNER_ORDER",
-      "acceptance_note": "Selected MissionControl HTTP methods cover FGT-only cash-flow forecast and read-only treasury inventory, 401/403 identity separation, FGT authorization before POST body parsing, closed forecast payload keys, size and horizon bounds, missing service handling, treasury limit bounds and denied-request service non-invocation. Full route inventory and all HTTP edge cases remain unreconciled; tests remain NOT_RUN."
+      "acceptance_note": "Selected MissionControl HTTP methods cover FGT-only finance GET identity handling, pre-body authorization across 21 FGT-only finance POST paths, seven Agent finance-review POST auth/service-order boundaries, exact payload/size/horizon rules already reviewed for cash-flow, treasury list limits, missing-service handling and denied service non-invocation. Full route inventory, all response edge cases and the complete 145-method module remain unreconciled; tests remain NOT_RUN."
     },
     {
       "category": "browser_end_to_end",
@@ -191,7 +191,7 @@
         "tests/test_mission_control.py"
       ],
       "execution_status": "DEFERRED_BY_OWNER_ORDER",
-      "acceptance_note": "The cash-flow forecast slice asserts bounded signed/unsigned minor-unit arithmetic, fails closed for invalid approved asset classifications, reports unverified payment evidence without treating it as bank-confirmed cash, and keeps payment execution disabled. AXIOM-128 adds HTTP FGT-only authorization and service-boundary regressions; it does not evidence actual cash or bank operations. The tests are authored only and remain NOT_RUN."
+      "acceptance_note": "The forecast service slice asserts bounded signed/unsigned minor-unit arithmetic, fails closed for invalid approved asset classifications, reports unverified payment evidence without treating it as bank-confirmed cash and keeps payment execution disabled. AXIOM-128/129 add HTTP authorization-order and service-boundary regressions for finance and accounting routes. They do not evidence actual cash, bank operation, tax determination or statutory accounting. Tests remain authored only and NOT_RUN."
     }
   ],
   "requirement_crosswalk": [
@@ -2377,19 +2377,19 @@
     },
     {
       "path": "tests/test_mission_control.py",
-      "blob_sha": "7e3835f14b4ff3e791ad92c54519f96efc54de74",
-      "size_bytes": 222472,
+      "blob_sha": "a74a922c227c0e15f6c438efc2f24d5417be8ee2",
+      "size_bytes": 227798,
       "language": "python",
       "candidate_source_files": [
         "src/wi/mission_control.py"
       ],
       "source_mapping_status": "TARGETED_FINANCE_ROUTE_REGRESSION_REVIEW",
       "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "TARGETED_FINANCE_HTTP_AUTHORIZATION_AND_BOUNDARY_REVIEW_AXIOM117_AXIOM127_AXIOM128",
+      "test_intent_review": "TARGETED_FINANCE_HTTP_AUTHORIZATION_AND_RESPONSE_BOUNDARY_REVIEW_AXIOM117_AXIOM127_AXIOM128_AXIOM129",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
       "current_session_execution": "NOT_RUN",
-      "test_method_count": 142,
-      "targeted_test_method_count": 14,
+      "test_method_count": 145,
+      "targeted_test_method_count": 17,
       "targeted_test_methods": [
         "test_accounting_document_evidence_requires_agent_review_and_fgt_approval",
         "test_period_close_requires_agent_review_and_fgt_final_lock",
@@ -2404,9 +2404,12 @@
         "test_cash_flow_forecast_http_rejects_contract_bounds_and_oversized_body",
         "test_cash_flow_forecast_http_returns_503_when_service_is_not_attached",
         "test_treasury_inventory_denials_are_fgt_only_and_do_not_call_registry",
-        "test_treasury_inventory_enforces_limit_and_missing_service_contract"
+        "test_treasury_inventory_enforces_limit_and_missing_service_contract",
+        "test_fgt_finance_post_routes_authorize_before_reading_any_request_body",
+        "test_fgt_finance_get_routes_normalize_invalid_and_non_fgt_principals",
+        "test_agent_finance_review_routes_authenticate_before_service_lookup"
       ],
-      "review_note": "Fourteen selected HTTP methods across finance documents, period close, tax, cash-flow forecast, treasury inventory and contribution-economy boundaries have targeted review in this large module. AXIOM-128 adds five methods for FGT pre-body authorization, invalid/unknown/missing payload contract, request-size bounds, absent service handling, non-FGT Owner/Agent denial before service invocation and treasury inventory limits. This is a focused route slice, not a full semantic review of this 142-method module. All behavioral methods remain NOT_RUN."
+      "review_note": "Seventeen selected HTTP methods across finance documents, period close, tax, recovery, accounting controls, chart templates, accounting policies, treasury and contribution-economy boundaries have targeted review in this large module. AXIOM-129 adds three methods covering all 21 FGT-only finance POST paths, the 11 FGT-only finance GET paths and all seven Agent finance-review POST paths. It verifies source-derived 401/403/503 order and denial before body parsing/service lookup. This is a focused route slice, not a full semantic review of this 145-method module. All behavioral methods remain NOT_RUN."
     },
     {
       "path": "tests/test_mission_plan_contract_bridge.py",
