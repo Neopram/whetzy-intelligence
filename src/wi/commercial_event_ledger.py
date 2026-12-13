@@ -126,7 +126,12 @@ def append_commercial_event(
                (actor_id, actor_version, aggregate_id, correlation_id, timestamp_utc)):
         raise ValueError("Commercial event identity and attribution fields must be non-empty strings")
     encoded = canonical_payload(payload)
-    digest = hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+    digest_material = canonical_payload({
+        "event_key":event_key,"actor_id":actor_id,"actor_version":actor_version,
+        "event_type":event_type,"aggregate_id":aggregate_id,
+        "correlation_id":correlation_id,"payload":payload,"timestamp_utc":timestamp_utc,
+    })
+    digest = hashlib.sha256(digest_material.encode("utf-8")).hexdigest()
     if db.row_factory is None:
         db.row_factory = sqlite3.Row
     existing = db.execute(
