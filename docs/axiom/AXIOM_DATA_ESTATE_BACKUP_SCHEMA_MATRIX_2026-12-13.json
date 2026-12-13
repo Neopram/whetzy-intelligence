@@ -123,8 +123,8 @@
       "backup": "Not included in scripts/backup_wi.py; no independent copy or key custody evidence"
     },
     {
-      "path": "<operational_database.parent>/financial-backup-manifests",
-      "owner": "FinancialRecoveryControlPlane under ArtifactVault root",
+      "path": "<operational_database.parent>/protected-artifacts/financial-backup-manifests",
+      "owner": "FinancialRecoveryControlPlane under WI-OPS protected-artifacts root",
       "content": "Sidecar manifest can support artifact recovery when DB metadata unavailable",
       "backup": "Same storage domain as ciphertext; write_text then replace, no explicit fsync of file or directory; not an external trust anchor"
     }
