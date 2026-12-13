@@ -233,16 +233,20 @@
         "test_every_order_service_composition_injects_a_named_ledger",
         "test_every_reconciliation_service_composition_injects_a_named_ledger"
       ],
-      "mapping_status": "AXIOM142_THREE_DATABASE_AND_FOUR_ARTIFACT_ROOT_COMPOSITION_REVIEWED",
+      "mapping_status": "AXIOM143_PURE_PLAN_AND_FAIL_CLOSED_MANIFEST_CONTRACT",
       "execution": "NOT_RUN",
       "finding": "The primary runtime host explicitly passes ledger=ledger to AgentMailbox and passes that mailbox instance to AgentMailboxWorker. The constructor still permits omission in secondary consumers.",
       "source_blob_sha": "257c562714372bc71b99c4758a08cc759bbb43ce",
       "test_methods": [
-        "test_manifest_tracks_all_three_runtime_composed_sqlite_stores",
-        "test_manifest_tracks_all_four_persistent_artifact_roots"
+        "test_plan_is_pure_and_lists_all_three_database_stores",
+        "test_plan_lists_four_roots_without_double_copying_nested_sidecars",
+        "test_validator_rejects_missing_stores_and_unattested_manifest",
+        "test_validator_rejects_best_effort_as_atomic_recovery_point",
+        "test_validator_requires_owner_quiescence_and_all_writer_scopes",
+        "test_schema_does_not_promote_accounting_user_version_to_global_contract"
       ],
       "test_blob_shas": {
-        "tests/test_data_estate_backup_contract.py": "5565d4c596f490d6184855a66a0f09ef12d83847"
+        "tests/test_data_estate_backup_contract.py": "b185c6a376c7c6dbc98fcb7fa529ad62c4ef7a7e"
       }
     },
     {
@@ -1595,14 +1599,18 @@
         "tests/test_data_estate_backup_contract.py"
       ],
       "test_methods": [
-        "test_current_backup_entrypoint_is_explicitly_single_database_not_estate_backup",
-        "test_schema_version_is_not_misrepresented_as_whole_wi_contract"
+        "test_plan_is_pure_and_lists_all_three_database_stores",
+        "test_plan_lists_four_roots_without_double_copying_nested_sidecars",
+        "test_validator_rejects_missing_stores_and_unattested_manifest",
+        "test_validator_rejects_best_effort_as_atomic_recovery_point",
+        "test_validator_requires_owner_quiescence_and_all_writer_scopes",
+        "test_schema_does_not_promote_accounting_user_version_to_global_contract"
       ],
-      "mapping_status": "AXIOM142_SINGLE_STORE_BACKUP_AND_SCHEMA_VERSION_LIMITS_REVIEWED",
+      "mapping_status": "AXIOM143_PURE_PLAN_AND_FAIL_CLOSED_MANIFEST_CONTRACT",
       "execution": "NOT_RUN",
       "source_blob_sha": "16f2ac3fa7a1f24548f23628b1a7a6b732ed7bd0",
       "test_blob_shas": {
-        "tests/test_data_estate_backup_contract.py": "5565d4c596f490d6184855a66a0f09ef12d83847"
+        "tests/test_data_estate_backup_contract.py": "b185c6a376c7c6dbc98fcb7fa529ad62c4ef7a7e"
       },
       "finding_ids": [
         "W01-F055",
@@ -1622,20 +1630,87 @@
         "tests/test_data_estate_backup_contract.py"
       ],
       "test_methods": [
-        "test_manifest_tracks_all_three_runtime_composed_sqlite_stores",
-        "test_manifest_tracks_all_four_persistent_artifact_roots",
-        "test_current_backup_entrypoint_is_explicitly_single_database_not_estate_backup",
-        "test_schema_version_is_not_misrepresented_as_whole_wi_contract"
+        "test_plan_is_pure_and_lists_all_three_database_stores",
+        "test_plan_lists_four_roots_without_double_copying_nested_sidecars",
+        "test_validator_rejects_missing_stores_and_unattested_manifest",
+        "test_validator_rejects_best_effort_as_atomic_recovery_point",
+        "test_validator_requires_owner_quiescence_and_all_writer_scopes",
+        "test_schema_does_not_promote_accounting_user_version_to_global_contract"
       ],
-      "mapping_status": "AXIOM142_STRUCTURED_DATA_ESTATE_MANIFEST_WITH_DEFERRED_STATIC_REGRESSIONS",
+      "mapping_status": "AXIOM143_PURE_PLAN_AND_FAIL_CLOSED_MANIFEST_CONTRACT",
       "execution": "NOT_RUN",
       "test_blob_shas": {
-        "tests/test_data_estate_backup_contract.py": "5565d4c596f490d6184855a66a0f09ef12d83847"
+        "tests/test_data_estate_backup_contract.py": "b185c6a376c7c6dbc98fcb7fa529ad62c4ef7a7e"
       },
       "finding_ids": [
         "W01-F055",
         "W01-F056",
         "W01-F057"
+      ]
+    },
+    {
+      "source": "src/wi/data_estate_backup.py",
+      "source_symbols": [
+        "build_backup_set_plan",
+        "validate_backup_set_manifest",
+        "STORE_PATHS",
+        "ARTIFACT_ROOTS"
+      ],
+      "test_files": [
+        "tests/test_data_estate_backup_contract.py"
+      ],
+      "test_methods": [
+        "test_plan_is_pure_and_lists_all_three_database_stores",
+        "test_plan_lists_four_roots_without_double_copying_nested_sidecars",
+        "test_validator_rejects_missing_stores_and_unattested_manifest",
+        "test_validator_rejects_best_effort_as_atomic_recovery_point",
+        "test_validator_requires_owner_quiescence_and_all_writer_scopes",
+        "test_schema_does_not_promote_accounting_user_version_to_global_contract"
+      ],
+      "mapping_status": "PURE_NON_EXECUTING_PLAN_AND_MANIFEST_VALIDATOR_AUTHORED",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "c3f9454cbd5a61c2369672f86fc3276fb597a567",
+      "test_blob_shas": {
+        "tests/test_data_estate_backup_contract.py": "b185c6a376c7c6dbc98fcb7fa529ad62c4ef7a7e"
+      },
+      "finding_ids": [
+        "W01-F055",
+        "W01-F056",
+        "W01-F057",
+        "W01-F058"
+      ]
+    },
+    {
+      "source": "config/schemas/wi_data_estate_backup_set.schema.json",
+      "source_symbols": [
+        "WI_DATA_ESTATE_BACKUP_SET_V1",
+        "three-store contract",
+        "four-root inventory and nested-root semantics",
+        "quiescence evidence",
+        "independent attestation and retention"
+      ],
+      "test_files": [
+        "tests/test_data_estate_backup_contract.py"
+      ],
+      "test_methods": [
+        "test_plan_is_pure_and_lists_all_three_database_stores",
+        "test_plan_lists_four_roots_without_double_copying_nested_sidecars",
+        "test_validator_rejects_missing_stores_and_unattested_manifest",
+        "test_validator_rejects_best_effort_as_atomic_recovery_point",
+        "test_validator_requires_owner_quiescence_and_all_writer_scopes",
+        "test_schema_does_not_promote_accounting_user_version_to_global_contract"
+      ],
+      "mapping_status": "MACHINE_READABLE_BACKUP_SET_SCHEMA_AUTHORED",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "380e202b04343d7b4ef2e93609942b4eeaf8c793",
+      "test_blob_shas": {
+        "tests/test_data_estate_backup_contract.py": "b185c6a376c7c6dbc98fcb7fa529ad62c4ef7a7e"
+      },
+      "finding_ids": [
+        "W01-F055",
+        "W01-F056",
+        "W01-F057",
+        "W01-F058"
       ]
     }
   ],
@@ -1944,6 +2019,11 @@
       "id": "W01-F057",
       "severity": "HIGH",
       "statement": "AXIOM-142 identifies four persistent artifact roots: WI-OPS protected-artifacts, skill-candidate-artifacts, Founder-personal artifacts and the nested financial-backup-manifests directory. scripts/backup_wi.py copies only one SQLite file and does not include these roots. No cross-store quiescence/point-in-time binding, off-host copy, independent digest evidence, key custody, retention/rotation or RPO/RTO evidence exists. All-store recovery remains NOT_IMPLEMENTED."
+    },
+    {
+      "id": "W01-F058",
+      "severity": "HIGH",
+      "statement": "AXIOM-143 confirms no implemented global writer-quiescence/maintenance barrier or complete writer registry across WI-OPS, Founder-personal, AQIL and the four declared artifact roots. The new planner and manifest validator are pure contracts only; they do not stop writers, capture snapshots, sign manifests or upload off-host. A QUIESCED claim must remain blocked until Owner approval and acknowledgements cover all writer scopes."
     }
   ],
   "limits": [
@@ -1999,6 +2079,10 @@
     "No database was opened and no sqlite_master schema introspection was performed. DDL owners were identified from source constructors; complete per-release table/index/trigger/FK parity is not established.",
     "SQLite PRAGMA user_version is database-wide but is currently written by the accounting schema manager; it must not be interpreted as a complete WI schema contract.",
     "The three SQLite stores and four file roots are not captured as one coordinated point-in-time recovery set. Independent off-host storage, retention/rotation, encryption key custody, RPO/RTO and restore drills remain absent.",
-    "AXIOM-142 authored four static source-contract regressions in tests/test_data_estate_backup_contract.py; they remain NOT_RUN and are not behavioral acceptance."
+    "AXIOM-142 authored four static source-contract regressions in tests/test_data_estate_backup_contract.py; they remain NOT_RUN and are not behavioral acceptance.",
+    "AXIOM-143 adds a pure path planner and manifest contract only. It does not enumerate the live filesystem, inspect databases, quiesce writers, create backup copies, hash actual files, sign or upload manifests, or restore data.",
+    "The four declared artifact roots include one nested sidecar directory. The design copies three disjoint top-level roots and inventories financial-backup-manifests through its protected-artifacts parent exactly once.",
+    "No complete writer registry or maintenance barrier exists. BEST_EFFORT captures may be useful for per-store recovery but must never be labelled a globally consistent or atomic WI recovery point.",
+    "The machine-readable schema and Python validator are authored contracts; they are not yet integrated with a production backup executor or a per-store schema registry."
   ]
 }
