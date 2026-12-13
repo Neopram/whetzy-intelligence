@@ -2040,8 +2040,8 @@
     },
     {
       "path": "tests/test_financial_recovery.py",
-      "blob_sha": "3b64400e7a46ce3c53d412dfa23c347abe712f6f",
-      "size_bytes": 7310,
+      "blob_sha": "31d8f72f37c61cb03fc8609c9c2f1e457bcb3200",
+      "size_bytes": 7307,
       "language": "python",
       "candidate_source_files": [
         "src/wi/financial_recovery.py"
