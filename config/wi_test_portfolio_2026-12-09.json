@@ -4067,7 +4067,8 @@
         "test_founder_snapshot_is_a_multi_phase_vault_and_database_write",
         "test_file_roots_have_separate_file_and_metadata_write_phases"
       ],
-      "review_note": "Six deferred static source-contract regressions. They verify the registry remains explicitly incomplete, identifies cross-store and cross-resource writers, and requires synchronous ingress and startup fences. Authored only; NOT_RUN."
+      "review_note": "Six deferred static source-contract regressions. They verify the registry remains explicitly incomplete, identifies cross-store and cross-resource writers, and requires synchronous ingress and startup fences. Authored only; NOT_RUN.",
+      "test_intent_review": "SIX_DEFERRED_REGRESSIONS_FOR_PARTIAL_WRITER_REGISTRY_INGRESS_FENCES_AND_CROSS_STORE_FILE_DATABASE_PHASES"
     }
   ],
   "limitations": [
