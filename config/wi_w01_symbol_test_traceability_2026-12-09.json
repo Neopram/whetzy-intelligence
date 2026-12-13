@@ -3,8 +3,8 @@
   "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "36b4735d33e8e3e5c329c72f9ae19d0dcabbc7c5",
-  "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117_AX118_AX119_AX120_AX121_AX122_AX123_AX124_AXIOM127_CASH_FLOW_FORECAST_AXIOM128_FGT_FINANCE_HTTP_AUTHORIZATION_AXIOM129_FINANCE_GET_POST_AGENT_AUTHORIZATION_AXIOM129_OWNER_POST_ALLOWLIST_RECONCILIATION_AXIOM131_OWNER_AUTH_ERROR_FINANCE_HTTP_BOUNDARIES_AXIOM132_SQLITE_INTEGRITY_CONFLICT_MAPPING_AXIOM132_RECOVERY_RECEIPT_EVENT_IMMUTABILITY_AXIOM133_FINANCE_PROJECTION_SNAPSHOT_AND_DB_IDENTITY_AXIOM134_ACCOUNTING_DRAFT_SHARED_TRANSACTION",
+  "source_snapshot_sha": "6c1d4644d877bf7e4ca0a511d19270be29212b91",
+  "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117_AX118_AX119_AX120_AX121_AX122_AX123_AX124_AXIOM127_CASH_FLOW_FORECAST_AXIOM128_FGT_FINANCE_HTTP_AUTHORIZATION_AXIOM129_FINANCE_GET_POST_AGENT_AUTHORIZATION_AXIOM129_OWNER_POST_ALLOWLIST_RECONCILIATION_AXIOM131_OWNER_AUTH_ERROR_FINANCE_HTTP_BOUNDARIES_AXIOM132_SQLITE_INTEGRITY_CONFLICT_MAPPING_AXIOM132_RECOVERY_RECEIPT_EVENT_IMMUTABILITY_AXIOM133_FINANCE_PROJECTION_SNAPSHOT_AND_DB_IDENTITY_AXIOM134_ACCOUNTING_DRAFT_SHARED_TRANSACTION_AXIOM135_PAYMENT_REPLAY_SETTLEMENT_IDEMPOTENCY_AND_TRANSACTION_SCOPE",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {
     "current_main_sha": "fc27dcbdb603a3e2e0ba2bd5e35e787d59672096",
@@ -446,8 +446,12 @@
         "test_settlement_and_fulfillment_are_separate",
         "test_buyer_reference_must_be_pseudonymized"
       ],
-      "mapping_status": "LOCAL_IMMUTABLE_DOMAIN_RECORDS_AND_ROUTE_SURFACE_MAPPED",
-      "execution": "NOT_RUN"
+      "mapping_status": "LOCAL_SETTLEMENT_RECORDS_WITH_EXACT_REPLAY_IDEMPOTENCY",
+      "execution": "NOT_RUN",
+      "finding_ids": [
+        "W01-F045"
+      ],
+      "critical_condition": "undefined Exact replay of the same provider/payout/order settlement and identical currency/gross/fee/net/evidence_ref returns the original settlement ID; conflicting content under the same identity is rejected. This does not authenticate the payout evidence reference or verify bank cash."
     },
     {
       "source": "src/wi/release_readiness.py",
@@ -546,11 +550,15 @@
         "external_access": "No HTTP exposure established; do not infer service is externally callable"
       },
       "mapping_status": "LOCAL_IMMUTABLE_FINANCIAL_EVIDENCE_REVOCATION_FENCED_AND_SHARED_ACCOUNTING_TRANSACTION",
-      "critical_condition": "Bank statement bytes are not retained or independently authenticated. Owner match is not bank verification. Accounting draft/post represents payout transfer only, not revenue recognition or tax treatment. All local evidence/reconciliation/accounting-link tables are append-only by triggers; central EventLedger projection contract remains undecided.",
+      "critical_condition": "Bank statement bytes are not retained or independently authenticated. Owner match is not bank verification. Accounting draft/post represents payout transfer only, not revenue recognition or tax treatment. AXIOM-135 completes W01-F043: journal status is now read through the caller-owned connection while the transaction remains active. All local evidence/reconciliation/accounting-link tables are append-only by triggers; central EventLedger projection contract remains undecided. All tests remain NOT_RUN.",
       "execution": "NOT_RUN",
       "finding_ids": [
         "W01-F043"
-      ]
+      ],
+      "source_blob_sha": "888a2baa4ba08913433c8b1b0253abce7dcc4e34",
+      "test_blob_shas": {
+        "tests/test_commercial_reconciliation.py": "74a37370b082e753cb8b68f1f1befa00868086a4"
+      }
     },
     {
       "source": "src/wi/tax_obligations.py",
@@ -1195,15 +1203,22 @@
         "test_missing_verifier_fails_closed",
         "test_settlement_requires_gross_fee_net_identity",
         "test_settlement_and_fulfillment_are_separate",
-        "test_owner_authority_must_share_commercial_order_database"
+        "test_owner_authority_must_share_commercial_order_database",
+        "test_payment_event_replay_must_match_canonical_payload_as_well_as_raw_digest"
       ],
       "mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
       "execution": "NOT_RUN",
-      "source_blob_sha": "3e638dc6a6e19c549c180914d6d550dab204cad5",
+      "source_blob_sha": "530bb4e1bf09dc7463e2bc7bfd48ebefa6eb8114",
       "test_blob_shas": {
-        "tests/test_commercial_orders.py": "8df70a65386000a3dc0ac25ab2cf4652f098b932"
+        "tests/test_commercial_orders.py": "78803ab9f22d418abd820009077d2099ca098e14"
       },
-      "critical_condition": "receive_payment_event requires a verified injected PaymentEventVerifier, bounds the raw body and validates bounded canonical provider/event identifiers, enumerated type, uppercase currency and int64 minor units. It persists only provider_event_ref, provider_order_ref, event_type, currency and amount_minor; arbitrary extra fields from verifier output are not retained, while only SHA-256(raw_body) is stored for idempotent replay comparison. The payment event table is immutable and local to CommercialOrderService. In the inspected primary RuntimeHost construction no payment_verifier is injected; MissionControl has no payment webhook route. Missing verifier fails closed, so no live payment ingestion was enabled. Two new tests cover allowlist privacy and canonical bounds; all tests remain NOT_RUN."
+      "critical_condition": "receive_payment_event requires an injected PaymentEventVerifier; it validates bounded canonical fields and stores an allowlisted payload plus raw-body SHA-256. A repeated provider event reference is idempotent only when provider, order, raw-body digest AND canonical payload all match; changed canonical content is rejected. RuntimeHost injects no verifier and MissionControl exposes no payment webhook in inspected source. No live payment ingestion is enabled. All tests remain NOT_RUN.",
+      "new_test_methods": [
+        "test_payment_event_replay_must_match_canonical_payload_as_well_as_raw_digest"
+      ],
+      "finding_ids": [
+        "W01-F044"
+      ]
     },
     {
       "source": "src/wi/cash_flow_forecast.py",
@@ -1609,7 +1624,17 @@
     {
       "id": "W01-F043",
       "severity": "LOW",
-      "statement": "CommercialSettlementReconciliation.prepare_accounting_draft created the journal through DoubleEntryBook.create_journal using the caller-owned SQLite transaction, but fetched the journal status immediately afterward through DoubleEntryBook.get_journal without passing that transaction. The second connection could not observe the uncommitted journal row, causing the draft-preparation operation to fail or violate its single-snapshot contract. The read now reuses the active caller connection. A deferred regression asserts that the journal lookup receives the same active transaction. Test remains NOT_RUN."
+      "statement": "CommercialSettlementReconciliation.prepare_accounting_draft created a journal through DoubleEntryBook.create_journal using the caller-owned SQLite transaction, then attempted to read its status after leaving the transaction context. Passing the connection after context exit was insufficient because _connection closes it and ends the transaction. AXIOM-135 moves get_journal(..., _connection=db) inside the active transaction and stores the status before context exit. The deferred regression asserts the connection is active when get_journal is called. Test remains NOT_RUN."
+    },
+    {
+      "id": "W01-F044",
+      "severity": "LOW",
+      "statement": "CommercialOrderService.receive_payment_event treated a repeated (provider, provider_event_ref) as an exact replay when raw-body SHA-256 and order_id matched, but did not compare the stored allowlisted canonical payload_json with the newly verified canonical event. A verifier whose canonical result differs for the same body could therefore be accepted as a duplicate. Replay acceptance now also requires exact canonical payload equality; otherwise OrderIntegrityError is raised. A deferred regression uses the same raw bytes with a changed canonical event_type and asserts rejection with only the original row retained. Test remains NOT_RUN."
+    },
+    {
+      "id": "W01-F045",
+      "severity": "LOW",
+      "statement": "CommercialOrderService.reconcile_settlement enforced uniqueness for (provider,payout_ref,order_id), but an exact retry after the first commit was rejected by the order's SETTLED state before it could return the existing settlement. Retry behavior was therefore conflict-only rather than idempotent. Exact retries with identical currency/gross/fee/net/evidence_ref now return the original settlement_id and duplicate=true; changed content under the same identity is rejected. A deferred regression covers exact and conflicting retries and verifies one settlement row. Test remains NOT_RUN."
     }
   ],
   "limits": [
@@ -1644,6 +1669,7 @@
     "AXIOM-129 reviews the exact PR-head MissionControl finance GET/POST source branches and seven Agent finance-review POST branches listed in W01-F034/F035. It is not a full semantic review of all 145 MissionControl tests, every 326 route-condition candidate or all underlying domain service responses; no behavioral test was executed.",
     "AXIOM-129 reconciles the generic Owner POST allowlist with seven explicit FGT-only finance dispatch paths. This does not enable external payments, filings, live restore, custody, transfers, withdrawals or trading; the underlying services remain local evidence/backup-preview/classification functions and all tests remain NOT_RUN.",
     "AXIOM-130 adds targeted review of period-close package-detail OwnerAuthenticationError versus generic PermissionError mapping and seven Agent review domain rechecks. It does not semantically review the full MissionControl route/test surface; the 148-method test module remains only partially reviewed, and all behavioral tests remain NOT_RUN.",
-    "AXIOM-134 fixes a source-level transaction handoff in CommercialSettlementReconciliation.prepare_accounting_draft and adds one deferred regression. It does not prove accounting operation at runtime, authenticate bank statement bytes, verify actual bank cash, or certify revenue/tax treatment."
+    "AXIOM-134 fixes a source-level transaction handoff in CommercialSettlementReconciliation.prepare_accounting_draft and adds one deferred regression. It does not prove accounting operation at runtime, authenticate bank statement bytes, verify actual bank cash, or certify revenue/tax treatment.",
+    "AXIOM-135 hardens local replay semantics and corrects the accounting-draft status read to occur inside the active transaction. It does not prove a production provider signature adapter, provider-origin authenticity, retained bank-statement bytes, bank cash receipt, or statutory accounting/tax treatment."
   ]
 }
