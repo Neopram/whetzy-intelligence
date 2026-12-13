@@ -96,6 +96,13 @@ class CommercialSettlementReconciliationTests(unittest.TestCase):
             runtime_sessions=self.runtime_sessions, owner_id="FGT", ledger=self.ledger,
         )
 
+    def test_authenticated_reconciliation_requires_event_ledger(self):
+        with self.assertRaisesRegex(ValueError,"canonical EventLedger"):
+            CommercialSettlementReconciliation(
+                self.database,accounting=self.book,owner_sessions=self.owner_sessions,
+                runtime_sessions=self.runtime_sessions,owner_id="FGT",
+            )
+
     def test_complete_commercial_reconciliation_cycle_is_centrally_correlated(self):
         match=self.reviewed_match()
         draft=self.service.prepare_accounting_draft(
