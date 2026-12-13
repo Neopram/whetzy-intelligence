@@ -371,3 +371,5 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 
 - [WI multi-store backup-set and isolated recovery contract](WI_MULTI_STORE_BACKUP_SET_AND_RECOVERY_CONTRACT.md) — design-only contract for three SQLite stores, four logical artifact roots, global writer quiescence, independent manifest attestation and isolated restore.
 - [AXIOM-143 session record — 2026-12-13](axiom/sessions/AXIOM-143-2026-12-13.md) — pure non-executing backup planner and manifest validator, nested-root deduplication, seven deferred tests and W01-F058.
+
+- [AXIOM writer and quiescence discovery](axiom/AXIOM_WRITER_QUIESCENCE_DISCOVERY_2026-12-13.md) — partial source-derived register of synchronous/background database and artifact writers, cross-store operations and global barrier requirements.
