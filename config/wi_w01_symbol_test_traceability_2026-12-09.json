@@ -4,7 +4,7 @@
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
   "source_snapshot_sha": "1768011433722d703d28b86c42e7d657491003c3",
-  "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117_AX118_AX119_AX120_AX121_AX122_AX123_AX124_AXIOM127_CASH_FLOW_FORECAST_AXIOM128_FGT_FINANCE_HTTP_AUTHORIZATION_AXIOM129_FINANCE_GET_POST_AGENT_AUTHORIZATION_AXIOM129_OWNER_POST_ALLOWLIST_RECONCILIATION_AXIOM131_OWNER_AUTH_ERROR_FINANCE_HTTP_BOUNDARIES_AXIOM132_SQLITE_INTEGRITY_CONFLICT_MAPPING_AXIOM132_RECOVERY_RECEIPT_EVENT_IMMUTABILITY_AXIOM133_FINANCE_PROJECTION_SNAPSHOT_AND_DB_IDENTITY_AXIOM134_ACCOUNTING_DRAFT_SHARED_TRANSACTION_AXIOM135_PAYMENT_REPLAY_SETTLEMENT_IDEMPOTENCY_AND_TRANSACTION_SCOPE_AXIOM136_COMMERCIAL_ORDER_OWNER_HTTP_AUTHORIZATION",
+  "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117_AX118_AX119_AX120_AX121_AX122_AX123_AX124_AXIOM127_CASH_FLOW_FORECAST_AXIOM128_FGT_FINANCE_HTTP_AUTHORIZATION_AXIOM129_FINANCE_GET_POST_AGENT_AUTHORIZATION_AXIOM129_OWNER_POST_ALLOWLIST_RECONCILIATION_AXIOM131_OWNER_AUTH_ERROR_FINANCE_HTTP_BOUNDARIES_AXIOM132_SQLITE_INTEGRITY_CONFLICT_MAPPING_AXIOM132_RECOVERY_RECEIPT_EVENT_IMMUTABILITY_AXIOM133_FINANCE_PROJECTION_SNAPSHOT_AND_DB_IDENTITY_AXIOM134_ACCOUNTING_DRAFT_SHARED_TRANSACTION_AXIOM135_PAYMENT_REPLAY_SETTLEMENT_IDEMPOTENCY_AND_TRANSACTION_SCOPE_AXIOM136_COMMERCIAL_ORDER_OWNER_HTTP_AUTHORIZATION_AXIOM139_COMMERCIAL_CALLSITE_PRIVACY_AND_FULFILLMENT_POLICY",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {
     "current_main_sha": "fc27dcbdb603a3e2e0ba2bd5e35e787d59672096",
@@ -216,11 +216,14 @@
       },
       "test_files": [
         "tests/test_runtime_host_mailbox_ledger_wiring.py",
-        "tests/test_runtime_host.py"
+        "tests/test_runtime_host.py",
+        "tests/test_commercial_event_ledger_wiring.py"
       ],
       "new_test_methods": [
         "test_runtime_host_injects_its_canonical_ledger_into_mailbox",
-        "test_runtime_host_passes_the_same_mailbox_to_worker_construction"
+        "test_runtime_host_passes_the_same_mailbox_to_worker_construction",
+        "test_every_order_service_composition_injects_a_named_ledger",
+        "test_every_reconciliation_service_composition_injects_a_named_ledger"
       ],
       "mapping_status": "STATIC_COMPOSITION_ROOT_INSPECTED_AND_AST_TESTS_AUTHORED",
       "execution": "NOT_RUN",
@@ -456,14 +459,16 @@
         "test_settlement_requires_gross_fee_net_identity",
         "test_settlement_and_fulfillment_are_separate",
         "test_fulfillment_intent_retry_recovers_same_pending_intent",
-        "test_buyer_reference_must_be_pseudonymized"
+        "test_buyer_reference_must_be_pseudonymized",
+        "test_refund_dispute_and_chargeback_are_blocked_after_fulfillment_is_pending"
       ],
       "mapping_status": "ATOMIC_ALLOWLISTED_EVENTLEDGER_PROJECTION_WITH_OWNER_AND_VERIFIED_PROVIDER_ATTRIBUTION",
       "execution": "NOT_RUN",
       "finding_ids": [
         "W01-F045",
         "W01-F047",
-        "W01-F049"
+        "W01-F049",
+        "W01-F051"
       ],
       "critical_condition": "In the canonical RuntimeHost composition, authenticated commercial order operations require the canonical EventLedger. Quote creation/approval, order creation, verified provider payment events, settlement and fulfillment intent preparation append allowlisted commercial events inside the same SQLite transaction. Owner identity is verified on that transaction; provider actor attribution is emitted only after the injected PaymentEventVerifier succeeds. Event-key idempotency binds payload, actor attribution, event identity and timestamp. Payment verifier/webhook remain unconfigured in RuntimeHost, so no live provider ingestion is enabled. Historical pre-integration local-only records are not backfilled. All tests remain NOT_RUN.",
       "source_blob_sha": "a83fc9fdf04c544b298d719ec09863f3b81c6293",
@@ -475,7 +480,8 @@
         "test_authenticated_order_service_requires_event_ledger",
         "test_owner_commercial_mutations_project_allowlisted_events",
         "test_payment_event_projection_is_idempotent_for_verified_provider_replay",
-        "test_event_ledger_failure_rolls_back_quote_mutation"
+        "test_event_ledger_failure_rolls_back_quote_mutation",
+        "test_refund_dispute_and_chargeback_are_blocked_after_fulfillment_is_pending"
       ]
     },
     {
@@ -1240,7 +1246,8 @@
         "test_settlement_requires_gross_fee_net_identity",
         "test_settlement_and_fulfillment_are_separate",
         "test_owner_authority_must_share_commercial_order_database",
-        "test_payment_event_replay_must_match_canonical_payload_as_well_as_raw_digest"
+        "test_payment_event_replay_must_match_canonical_payload_as_well_as_raw_digest",
+        "test_refund_dispute_and_chargeback_are_blocked_after_fulfillment_is_pending"
       ],
       "mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
       "execution": "NOT_RUN",
@@ -1250,10 +1257,12 @@
       },
       "critical_condition": "receive_payment_event requires an injected PaymentEventVerifier; it validates bounded canonical fields and stores an allowlisted payload plus raw-body SHA-256. A repeated provider event reference is idempotent only when provider, order, raw-body digest AND canonical payload all match; changed canonical content is rejected. RuntimeHost injects no verifier and MissionControl exposes no payment webhook in inspected source. No live payment ingestion is enabled. All tests remain NOT_RUN.",
       "new_test_methods": [
-        "test_payment_event_replay_must_match_canonical_payload_as_well_as_raw_digest"
+        "test_payment_event_replay_must_match_canonical_payload_as_well_as_raw_digest",
+        "test_refund_dispute_and_chargeback_are_blocked_after_fulfillment_is_pending"
       ],
       "finding_ids": [
-        "W01-F044"
+        "W01-F044",
+        "W01-F051"
       ]
     },
     {
@@ -1443,20 +1452,24 @@
       ],
       "test_files": [
         "tests/test_commercial_orders.py",
-        "tests/test_commercial_reconciliation.py"
+        "tests/test_commercial_reconciliation.py",
+        "tests/test_commercial_event_ledger_wiring.py"
       ],
       "test_methods": [
         "test_owner_commercial_mutations_project_allowlisted_events",
         "test_payment_event_projection_is_idempotent_for_verified_provider_replay",
         "test_event_ledger_failure_rolls_back_quote_mutation",
         "test_complete_commercial_reconciliation_cycle_is_centrally_correlated",
-        "test_event_ledger_failure_rolls_back_statement_line"
+        "test_event_ledger_failure_rolls_back_statement_line",
+        "test_every_order_service_composition_injects_a_named_ledger",
+        "test_every_reconciliation_service_composition_injects_a_named_ledger"
       ],
       "mapping_status": "ATOMIC_SAME_DATABASE_ALLOWLISTED_EVENT_PROJECTION_WITH_CONTENT_AND_ATTRIBUTION_BOUND_IDEMPOTENCY",
       "execution": "NOT_RUN",
       "finding_ids": [
         "W01-F048",
-        "W01-F049"
+        "W01-F049",
+        "W01-F050"
       ],
       "source_blob_sha": "4027a0c6e60b7003472f4a582d6e6f430b2010f2",
       "test_blob_shas": {
@@ -1464,6 +1477,36 @@
         "tests/test_commercial_reconciliation.py": "095f702e697e3842f69b9d56531f9418d103fbf7"
       },
       "critical_condition": "Every event type has an exact payload-key allowlist. The immutable event-key index binds the canonical payload, actor ID/version, event type, aggregate, correlation and timestamp. Domain mutation, EventLedger append and projection-index insertion share one active SQLite transaction; any append/index failure aborts all. EventLedger remains the central hash-chain authority, while this index provides commercial idempotency. Actor authentication must occur in the caller's service before calling this helper. Tests are authored but NOT_RUN."
+    },
+    {
+      "source": "src/wi/commercial_event_ledger.py",
+      "source_symbols": [
+        "COMMERCIAL_EVENT_PAYLOAD_FIELDS",
+        "append_commercial_event",
+        "event-key digest binding",
+        "commercial_event_projection immutable index",
+        "EventLedger.append_in_transaction"
+      ],
+      "test_files": [
+        "tests/test_commercial_orders.py",
+        "tests/test_commercial_reconciliation.py",
+        "tests/test_commercial_event_ledger_wiring.py"
+      ],
+      "test_methods": [
+        "test_owner_commercial_mutations_project_allowlisted_events",
+        "test_complete_commercial_reconciliation_cycle_is_centrally_correlated",
+        "test_event_ledger_failure_rolls_back_quote_mutation",
+        "test_event_ledger_failure_rolls_back_statement_line",
+        "test_every_order_service_composition_injects_a_named_ledger",
+        "test_every_reconciliation_service_composition_injects_a_named_ledger"
+      ],
+      "mapping_status": "FOCUSED_ALLOWLIST_IDEMPOTENCY_AND_PRODUCTION_COMPOSITION_AUDIT",
+      "execution": "NOT_RUN",
+      "finding_ids": [
+        "W01-F049",
+        "W01-F050"
+      ],
+      "critical_condition": "Payload allowlists were inspected against domain persistence: raw request bodies/signatures, buyer pseudonyms, raw payout/provider references, raw bank statement references, rationale references and fulfillment references are excluded; selected identifiers are SHA-256 digests. Business mutation, EventLedger append and projection-index insert share one SQLite transaction. Existing-key retry returns the prior ledger event only when the digest binds identical actor/version, type, aggregate, correlation, payload and timestamp; mismatched content and missing referenced ledger rows fail closed. Chain verification remains a separate EventLedger integrity operation. This source review and authored tests are NOT_RUN."
     }
   ],
   "supporting_static_tests": [
@@ -1731,6 +1774,16 @@
       "id": "W01-F049",
       "severity": "MEDIUM",
       "statement": "AXIOM-138 implements central commercial EventLedger projection for newly created commercial events in the canonical RuntimeHost composition. A new helper defines exact payload allowlists for quote creation/approval, order creation, verified payment events, settlement, fulfillment intent, bank-statement evidence, independent review, settlement match, accounting draft and journal posting. Both authenticated commercial services now require the canonical EventLedger and RuntimeHost injects the same ledger instance used by the runtime. Owner and reviewer identities are obtained through same-transaction authority verification; provider attribution is emitted only after PaymentEventVerifier.verify succeeds. A same-database immutable idempotency index binds event key, canonical payload, actor attribution, event identity and timestamp. Domain mutation, hash-chain append and index insert are atomic; deferred regressions cover full-flow correlation, replay and rollback. Tests remain NOT_RUN. Scope limitations: RuntimeHost still has no payment verifier or payment webhook, so provider ingestion is not operationally enabled; pre-integration domain rows are not backfilled; bank authenticity is not established; accounting is payout-transfer only, not revenue recognition/tax certification."
+    },
+    {
+      "id": "W01-F050",
+      "severity": "MEDIUM",
+      "statement": "AXIOM-139 reviewed the PR-head production composition paths for CommercialOrderService and CommercialSettlementReconciliation. The direct constructor callsites identified in the inspected src/wi composition modules are in RuntimeHost, and both pass the same canonical EventLedger instance created by that host. Both authenticated constructors reject a missing ledger and reject a ledger on a different canonical SQLite database. A new AST regression scans all src/wi Python files for direct named constructor calls and requires an explicit ledger=ledger argument. It is authored and NOT_RUN; it cannot detect aliases, dynamic factories, external consumers or runtime reachability, so this is not a universal no-bypass proof."
+    },
+    {
+      "id": "W01-F051",
+      "severity": "MEDIUM",
+      "statement": "CommercialOrderService currently accepts PAYMENT_REFUNDED, CHARGEBACK_OPENED and PAYMENT_DISPUTED only from PAID_UNSETTLED or SETTLED. It does not accept those transitions from FULFILLMENT_PENDING or FULFILLED. The Owner policy for reversals/disputes after fulfillment has not been supplied; the implementation therefore remains fail-closed rather than inventing a compensation, clawback or delivery-reversal rule. AXIOM-139 authors a deferred regression that reaches FULFILLMENT_PENDING and asserts all three event types are rejected with no persisted provider-event row and no order-state change. The test is NOT_RUN. FULFILLED-state behavior remains unproven because no delivery adapter is enabled."
     }
   ],
   "limits": [
@@ -1770,6 +1823,9 @@
     "AXIOM-136 covers the commercial order inventory GET and quote-creation POST authorization error boundary only. It does not expose a payment webhook, settlement or bank-reconciliation HTTP endpoint, and it is not a full MissionControl route audit.",
     "AXIOM-138 projection covers newly created commercial events in the canonical RuntimeHost composition only; historical domain rows created before integration are not backfilled or represented as centrally audited.",
     "The provider payment-event code path projects only after an injected PaymentEventVerifier succeeds, but RuntimeHost currently injects no verifier and MissionControl exposes no payment webhook; no live provider ingestion is enabled.",
-    "Central ledger projection and rollback are covered by authored deferred regressions only; no behavioral tests have been executed."
+    "Central ledger projection and rollback are covered by authored deferred regressions only; no behavioral tests have been executed.",
+    "AXIOM-139 inspected direct production constructor callsites in the reviewed PR-head source modules and authored a repository-wide src/wi AST guard. The guard has not been executed; it does not rule out dynamic construction, aliases, external packages or out-of-repository consumers.",
+    "AXIOM-139 reviewed commercial event payload allowlists against the persisted fields in the inspected order/reconciliation source. This is a source-level minimization review, not runtime leakage testing or proof against database administrators.",
+    "AXIOM-139's refund/dispute/chargeback regression is authored only for FULFILLMENT_PENDING. No Owner policy is established for post-FULFILLED reversals, and no fulfillment adapter is configured."
   ]
 }
