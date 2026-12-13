@@ -2263,6 +2263,37 @@ class MissionControlHttpTests(unittest.TestCase):
             self.assertEqual(1,db.execute(
                 "SELECT COUNT(*) FROM financial_recovery_events WHERE event_id='event:immutability'").fetchone()[0])
 
+    def test_revenue_assurance_reuses_the_callers_read_transaction(self):
+        order_id="order:revenue-snapshot"
+        with sqlite3.connect(self.database) as db:
+            db.execute("INSERT INTO commercial_orders VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (order_id,"offer:revenue",1,"asset:revenue","version:1","provider-test",
+                 "provider-order:revenue","a"*64,"EUR",1000,"SETTLED",
+                 "2026-12-01T00:00:00+00:00","2026-12-01T00:00:00+00:00",None))
+            db.execute("INSERT INTO commercial_settlements VALUES(?,?,?,?,?,?,?,?,?,?)",
+                ("settlement:revenue",order_id,"provider-test","payout:revenue","EUR",
+                 1000,100,900,"settlement:evidence","2026-12-01T00:00:00+00:00"))
+        with sqlite3.connect(self.database) as db:
+            db.execute("BEGIN")
+            with patch("wi.revenue_assurance.sqlite3.connect",
+                       side_effect=AssertionError("caller-owned snapshot must not open another database connection")):
+                summary=RevenueAssurance(self.database).order_summary(
+                    order_id=order_id,_connection=db)
+            self.assertTrue(summary["settlement_recorded"])
+            self.assertFalse(summary["bank_verified"])
+
+    def test_financial_workspace_rejects_noncanonical_projection_databases(self):
+        other_database=self.root/"other-finance.sqlite3"
+        other_orders=CommercialOrderService(other_database)
+        with self.assertRaisesRegex(ValueError,"RevenueAssurance"):
+            FinancialOperationsWorkspace(database=self.database,
+                owner_sessions=self.memory_owner_sessions,accounting=self.accounting_book,
+                revenue_assurance=RevenueAssurance(other_database),order_service=self.commercial_orders)
+        with self.assertRaisesRegex(ValueError,"CommercialOrderService"):
+            FinancialOperationsWorkspace(database=self.database,
+                owner_sessions=self.memory_owner_sessions,accounting=self.accounting_book,
+                revenue_assurance=RevenueAssurance(self.database),order_service=other_orders)
+
     def test_chart_template_requires_policy_and_review_and_does_not_seed_accounts(self):
         with self.request_json("/api/owner/finance/accounting-policies",{
             "entity_key":"WI_OPERATING","version":1,"legal_entity_evidence_ref":"entity:chart:legal",
