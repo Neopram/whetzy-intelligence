@@ -27,7 +27,7 @@ from wi.accounting_policy_registry import AccountingPolicyRegistry
 from wi.accounting import DoubleEntryBook
 from wi.accounting_chart_templates import AccountingChartTemplateRegistry
 from wi.accounting_controls import AccountingControlService
-from wi.commercial_orders import CommercialOrderService
+from wi.commercial_orders import CommercialOrderService, OrderAuthorizationDenied
 from wi.revenue_assurance import RevenueAssurance
 from wi.financial_operations_workspace import FinancialOperationsWorkspace
 from wi.treasury_compartments import TreasuryCompartmentRegistry
@@ -2800,6 +2800,28 @@ class MissionControlHttpTests(unittest.TestCase):
                 self.request_json("/api/owner/finance/period-close",payload,
                     token=self.memory_owner_token)
             self.assertEqual(403,denied.exception.code)
+
+    def test_commercial_order_owner_revocation_is_mapped_to_401(self):
+        with patch.object(self.commercial_orders, "list_orders",
+            side_effect=OrderAuthorizationDenied("Owner session revoked during order read")):
+            with self.assertRaises(HTTPError) as revoked_get:
+                self.request("/api/owner/business-studio/orders",
+                    headers={"Authorization": "Bearer " + self.memory_owner_token})
+            self.assertEqual(401, revoked_get.exception.code)
+
+        quote_payload = {
+            "offer_id": "offer-unused",
+            "buyer_ref_hash": "a" * 64,
+            "source_evidence_ref": "quote:unused",
+            "source_sha256": "b" * 64,
+            "expires_at": "2030-01-01T00:00:00+00:00",
+        }
+        with patch.object(self.commercial_orders, "create_quote",
+            side_effect=OrderAuthorizationDenied("Owner session revoked during quote write")):
+            with self.assertRaises(HTTPError) as revoked_post:
+                self.request_json("/api/owner/business-studio/quotes", quote_payload,
+                    token=self.memory_owner_token)
+            self.assertEqual(401, revoked_post.exception.code)
 
     def test_agent_finance_review_routes_authenticate_before_service_lookup(self):
         routes=[
