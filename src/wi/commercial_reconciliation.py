@@ -405,7 +405,7 @@ class CommercialSettlementReconciliation:
                 ("acctlink-" + uuid.uuid4().hex, reconciliation_id, "DRAFT_CREATED",
                  journal_id, owner.owner_id, datetime.now(timezone.utc).isoformat(timespec="microseconds")))
         return {"reconciliation_id": reconciliation_id, "journal_entry_id": journal_id,
-                "journal_status": self.accounting.get_journal(journal_id)["status"],
+                "journal_status": self.accounting.get_journal(journal_id, _connection=db)["status"],
                 "accounting_effect": "BANK_ASSET_DEBIT_PROVIDER_CLEARING_ASSET_CREDIT",
                 "revenue_recognition_performed": False, "tax_classification_performed": False}
 
