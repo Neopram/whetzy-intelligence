@@ -586,7 +586,10 @@
       },
       "mapping_status": "LOCAL_IMMUTABLE_TAX_TRACKING_AND_ROUTE_SURFACE_MAPPED",
       "critical_condition": "Records remain DRAFT_UNASSESSED or APPROVED_FOR_TRACKING_ONLY with tax_treatment=UNASSESSED; filing and payment remain disabled. No tax treatment, return, submission or payment is calculated or performed. Reviews and events are immutable; Owner/reviewer checks occur inside their write transaction. An idempotent retry now returns the persisted current obligation status and tax_treatment, and consistently includes filing/payment disabled markers; this correction is covered by deferred domain and HTTP regression cases.",
-      "execution": "NOT_RUN"
+      "execution": "NOT_RUN",
+      "test_blob_shas": {
+        "tests/test_mission_control.py": "ae1efec7c999572f102a1bd7d97ad4693c9cf4bb"
+      }
     },
     {
       "source": "src/wi/accounting_document_registry.py",
@@ -631,7 +634,7 @@
       "source_blob_sha": "3fedab1ae770995cfad83eb8d39980dec211f43c",
       "test_blob_shas": {
         "tests/test_accounting_document_registry.py": "97f48b8dfb00e64f4629073613194d098c8e4e93",
-        "tests/test_mission_control.py": "d10e46a7c367ef18f3c99cb5d2de4360b6a96517"
+        "tests/test_mission_control.py": "ae1efec7c999572f102a1bd7d97ad4693c9cf4bb"
       }
     },
     {
@@ -678,7 +681,7 @@
       "source_blob_sha": "3f2ee3fda409c7155c166372fa124927d390f2bf",
       "test_blob_shas": {
         "tests/test_accounting_period_close.py": "81d40669aff724cb572acf74924904fea0ea96a8",
-        "tests/test_mission_control.py": "d10e46a7c367ef18f3c99cb5d2de4360b6a96517"
+        "tests/test_mission_control.py": "ae1efec7c999572f102a1bd7d97ad4693c9cf4bb"
       }
     },
     {
@@ -788,7 +791,7 @@
       "source_blob_sha": "25d57344b6174cc96e18bdbacd58ca231f3efd32",
       "test_blob_shas": {
         "tests/test_agent_contribution_projection.py": "8e8431c1da37379c098804d4fc3ed23b66f15a1d",
-        "tests/test_mission_control.py": "0a5aadbfcb88707502ad74b4639b02b97c19c2b5"
+        "tests/test_mission_control.py": "ae1efec7c999572f102a1bd7d97ad4693c9cf4bb"
       },
       "critical_condition": "AgentContributionProjection is constructed in RuntimeHost, exposed through the trusted host object and read by the FGT-only MissionControl contributions route; AgentRewardSimulator consumes the same canonical projection. The service now requires OwnerSessionAuthority.database to match EventLedger.database and FGT identity, revalidates the Owner session nonce on the same BEGIN IMMEDIATE transaction used to read all agent events, and calls EventLedger.list_events_in_transaction after verifying the canonical database. Projection remains read-only and non-financial; merit has no authority, transfer or financial effect. Source-level fix only; tests remain NOT_RUN. One additional deferred MissionControl HTTP case denies runtime agents, rejects zero limits and rejects a revoked Owner session; the 136-method file is still only partially reviewed.",
       "route_surface": "GET /api/owner/economy/contributions — targeted MissionControl HTTP negative-path case verifies agent denial (403), invalid bound (400) and revoked FGT Owner session (401). Existing route-success test remains in test_mission_control.py."
@@ -825,7 +828,7 @@
       "source_blob_sha": "2956860820eeef316fbc19c637c5ebc1592339f1",
       "test_blob_shas": {
         "tests/test_agent_reward_simulator.py": "d197137a40b3ea09f3e191a326c6f3741353ee78",
-        "tests/test_mission_control.py": "0a5aadbfcb88707502ad74b4639b02b97c19c2b5"
+        "tests/test_mission_control.py": "ae1efec7c999572f102a1bd7d97ad4693c9cf4bb"
       },
       "critical_condition": "AgentRewardSimulator is composed in RuntimeHost and exposed only behind FGT Owner MissionControl routes. It consumes the canonical AgentContributionProjection and, for policy simulations, the FGT-approved AgentEconomyPolicyRegistry. Source returns SIMULATION_ONLY_NOT_AWARD with transferable=false, token_balance_created=false, financial_value=null, permissions_changed=false and owner approval required for any real recognition. The six-method simulator module now covers deterministic non-financial output, slot conservation, share caps, FGT approval, boolean bounds, empty evidence/no-award and invalid/infeasible bounds; MissionControl has a policy approval/simulation lifecycle case. Four new simulator test cases were authored; all remain NOT_RUN. The route and simulator contract is still not behaviorally accepted."
     },
@@ -857,7 +860,7 @@
       "source_blob_sha": "6e52dc9dd1e96257b9839326c0a57f8edf4d04ed",
       "test_blob_shas": {
         "tests/test_contribution_integrity.py": "47559a10231bff082b5490e1092c5e76b67f6ab1",
-        "tests/test_mission_control.py": "b7e4f1859a92c1085112765a0364b7fb114cda7f"
+        "tests/test_mission_control.py": "ae1efec7c999572f102a1bd7d97ad4693c9cf4bb"
       },
       "critical_condition": "ContributionIntegrityAnalyzer is composed in RuntimeHost and exposed by the FGT-only MissionControl GET /api/owner/economy/integrity route. It reads canonical EventLedger merit history and generates triage signals only; its policy explicitly forbids automatic sanctions, score changes and permission changes. The constructor now requires the Owner authority database to match the canonical ledger database and FGT identity. analyze preflights Owner, opens BEGIN IMMEDIATE on the EventLedger DB, verifies the same DB, revalidates the Owner on that connection, compares the nonce and reads each agent with list_events_in_transaction. Three new unit cases cover database mismatch, active-transaction verification and revocation between preflight/read; an HTTP case covers agent denial, invalid limits and revoked Owner. All tests are NOT_RUN."
     },
@@ -1245,7 +1248,7 @@
       "source_blob_sha": "f3dd61c2a98a5e3171b22a89d53dea53e9cb5f3c",
       "test_blob_shas": {
         "tests/test_cash_flow_forecast.py": "b31836399423dcb20eb824db875afaa8f05cc285",
-        "tests/test_mission_control.py": "7e3835f14b4ff3e791ad92c54519f96efc54de74"
+        "tests/test_mission_control.py": "ae1efec7c999572f102a1bd7d97ad4693c9cf4bb"
       },
       "critical_condition": "The forecast is a deterministic WI_OPERATING ledger-basis scenario, not actual cash or bank evidence. Owner, TreasuryCompartmentRegistry and DoubleEntryBook reads share one active SQLite transaction. Scheduled document totals, overdue/payment evidence totals, opening ledger totals and projected scenarios are bounded to the supported integer minor-unit range. An approved classification pointing to a missing, inactive or non-ASSET account fails closed. Payment evidence remains NOT_BANK_VERIFIED and is reported but not deducted from scheduled invoice amounts. Payments, transfers, custody and trading remain DISABLED. HTTP access is FGT-gated before POST body parsing for cash-flow forecast and treasury compartment draft/approve/suspend routes; the GET treasury listing maps Owner revalidation failures to 401 and denies valid non-FGT principals with 403. These HTTP regressions remain NOT_RUN."
     },
