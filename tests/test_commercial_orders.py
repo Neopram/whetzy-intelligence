@@ -49,6 +49,11 @@ class CommercialOrderTests(unittest.TestCase):
         self.order=self.service.create_order(owner_token=self.owner_token,offer_id="of-1",provider="test-provider",
             provider_order_ref="checkout-1",buyer_ref_hash=self.buyer_hash,quote_id=self.quote["quote_id"])
 
+    def test_authenticated_order_service_requires_event_ledger(self):
+        with self.assertRaisesRegex(ValueError,"canonical EventLedger"):
+            CommercialOrderService(self.db,payment_verifier=FakeVerifier(),
+                owner_sessions=self.owner_sessions,owner_id="FGT")
+
     def test_owner_commercial_mutations_project_allowlisted_events(self):
         events=self.ledger.list_events()
         event_types=[event.event_type for event in events]
@@ -168,7 +173,7 @@ class CommercialOrderTests(unittest.TestCase):
             )
 
     def test_order_creation_and_payout_recording_require_owner_session(self):
-        unbound=CommercialOrderService(self.db,payment_verifier=FakeVerifier())
+        unbound=CommercialOrderService(self.db,payment_verifier=FakeVerifier(),ledger=self.ledger)
         with self.assertRaises(OrderServiceUnavailable):
             unbound.create_order(owner_token="missing",offer_id="of-1",provider="test-provider",
                 provider_order_ref="checkout-unbound",buyer_ref_hash="a"*64,quote_id="quote-invalid")
