@@ -39,6 +39,18 @@ class FinancialRecoveryControlPlane:
             db.execute("""CREATE TABLE IF NOT EXISTS financial_recovery_events(
                 event_id TEXT PRIMARY KEY,actor_id TEXT NOT NULL,event_type TEXT NOT NULL,
                 subject_ref TEXT NOT NULL,evidence_ref TEXT NOT NULL,payload_json TEXT NOT NULL,occurred_at TEXT NOT NULL)""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS financial_backup_records_no_update
+                BEFORE UPDATE ON financial_backup_records
+                BEGIN SELECT RAISE(ABORT,'financial backup receipts are immutable'); END""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS financial_backup_records_no_delete
+                BEFORE DELETE ON financial_backup_records
+                BEGIN SELECT RAISE(ABORT,'financial backup receipts are immutable'); END""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS financial_recovery_events_no_update
+                BEFORE UPDATE ON financial_recovery_events
+                BEGIN SELECT RAISE(ABORT,'financial recovery events are immutable'); END""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS financial_recovery_events_no_delete
+                BEFORE DELETE ON financial_recovery_events
+                BEGIN SELECT RAISE(ABORT,'financial recovery events are immutable'); END""")
     def _owner(self,token,*,_connection):
         if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
             raise PermissionError("Financial recovery Owner authorization requires the consuming transaction")
