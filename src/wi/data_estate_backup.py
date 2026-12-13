@@ -6,6 +6,7 @@ constructs a plan and validates a supplied manifest.
 """
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 from typing import Any, Mapping
@@ -44,7 +45,7 @@ _GIT_SHA = re.compile(r"^[0-9a-f]{40}$")
 
 def build_backup_set_plan(data_dir: str | Path) -> dict[str, Any]:
     """Return expected paths and hard preconditions; never touches the paths."""
-    root = Path(data_dir).expanduser().resolve(strict=False)
+    root = Path(os.path.abspath(os.path.expanduser(str(data_dir))))
     stores = [
         {"store_id": store_id, "source_path": str(root / relative)}
         for store_id, relative in STORE_PATHS.items()
@@ -101,6 +102,9 @@ def validate_backup_set_manifest(manifest: Mapping[str, Any]) -> list[str]:
     require(bool(_GIT_SHA.fullmatch(str(manifest.get("code_sha", "")))), "code_sha must be a full lowercase Git SHA")
     require(isinstance(manifest.get("source_host_id"), str) and bool(manifest.get("source_host_id", "").strip()),
             "source_host_id is required")
+    for field in ("capture_started_at", "capture_completed_at"):
+        require(isinstance(manifest.get(field), str) and bool(manifest.get(field, "").strip()),
+                f"{field} is required")
 
     stores = manifest.get("stores")
     require(isinstance(stores, list), "stores must be an array")
@@ -122,6 +126,9 @@ def validate_backup_set_manifest(manifest: Mapping[str, Any]) -> list[str]:
                     f"{sid}: schema_contract_id is required; do not infer one from PRAGMA user_version")
             require(isinstance(item.get("captured_at"), str) and bool(item.get("captured_at", "").strip()),
                     f"{sid}: captured_at is required")
+            require(isinstance(item.get("backup_ref"), str) and bool(item.get("backup_ref", "").strip()),
+                    f"{sid}: backup_ref is required")
+            require(isinstance(item.get("domain_checks"), list), f"{sid}: domain_checks must be an array")
 
     roots = manifest.get("artifact_roots")
     require(isinstance(roots, list), "artifact_roots must be an array")
@@ -163,6 +170,13 @@ def validate_backup_set_manifest(manifest: Mapping[str, Any]) -> list[str]:
         elif mode == "BEST_EFFORT":
             require(bool(consistency.get("consistency_warning")),
                     "BEST_EFFORT requires an explicit warning; it is not an atomic recovery point")
+
+    retention = manifest.get("retention")
+    require(isinstance(retention, Mapping), "retention contract is required")
+    if isinstance(retention, Mapping):
+        for field in ("policy_id", "retention_class", "legal_hold_check_ref",
+                      "access_review_ref", "encryption_key_version_ref"):
+            require(bool(retention.get(field)), f"retention.{field} is required")
 
     attestation = manifest.get("attestation")
     require(isinstance(attestation, Mapping), "attestation is required")
