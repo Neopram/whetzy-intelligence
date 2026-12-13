@@ -4005,8 +4005,8 @@
     },
     {
       "path": "tests/test_data_estate_backup_contract.py",
-      "blob_sha": "343301b481eda0bcbe387efbbc150a2aa5927fb6",
-      "size_bytes": 3225,
+      "blob_sha": "eb69ca6b7b07eab12208771cac87b1e2033c2b65",
+      "size_bytes": 3699,
       "language": "python",
       "candidate_source_files": [
         "src/wi/runtime_host.py",
@@ -4031,7 +4031,7 @@
         "test_current_backup_entrypoint_is_explicitly_single_database_not_estate_backup",
         "test_schema_version_is_not_misrepresented_as_whole_wi_contract"
       ],
-      "review_note": "Four static source-contract regressions for the current three-store/four-root composition, single-database backup boundary and ambiguous whole-WI schema versioning. Authored only; NOT_RUN."
+      "review_note": "Four static source-contract regressions for the current three-store/four-artifact-root composition, single-database backup boundary and accounting user_version mis-scope. Source assertions include RuntimeHost path literals and the accounting/recovery PRAGMA user_version call sites. Authored only; NOT_RUN."
     }
   ],
   "limitations": [
