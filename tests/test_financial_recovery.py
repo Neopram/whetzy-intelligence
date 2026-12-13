@@ -74,7 +74,7 @@ class RecoveryTests(unittest.TestCase):
   service=FinancialRecoveryControlPlane(self.db,owner_sessions=self.owner,runtime_sessions=self.runtime,
    artifact_vault=vault,principals=self.principals)
   snapshot=service.snapshot(owner_session="owner")
-  self.assertEqual("READ_ONLY",snapshot["retention"].get("read_only") and "READ_ONLY")
+  self.assertTrue(snapshot["retention"]["read_only"])
   self.assertEqual([{"owner_token":"owner","limit":500}],vault.retention_calls)
  def test_retention_preview_forwards_owner_session_to_vault(self):
   vault=Vault()
