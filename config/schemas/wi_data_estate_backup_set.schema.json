@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://whetzy.local/schemas/wi_data_estate_backup_set.schema.json",
+  "title": "WI Data Estate Backup Set Manifest",
+  "description": "Contract only. Validation does not authorize or perform backup, quiescence, signing, upload or restore.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "backup_set_id", "code_sha", "source_host_id", "capture_started_at", "capture_completed_at", "stores", "artifact_roots", "consistency", "attestation", "retention"],
+  "properties": {
+    "format": {"const": "WI_DATA_ESTATE_BACKUP_SET_V1"},
+    "backup_set_id": {"type": "string", "minLength": 1, "maxLength": 128},
+    "code_sha": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "source_host_id": {"type": "string", "minLength": 1, "maxLength": 256},
+    "capture_started_at": {"type": "string", "format": "date-time"},
+    "capture_completed_at": {"type": "string", "format": "date-time"},
+    "stores": {
+      "type": "array", "minItems": 3, "maxItems": 3,
+      "items": {"type": "object", "additionalProperties": false,
+        "required": ["store_id", "backup_ref", "sha256", "bytes", "captured_at", "integrity_check", "foreign_key_errors", "schema_contract_id", "domain_checks"],
+        "properties": {
+          "store_id": {"enum": ["WI-OPS", "FOUNDER-PERSONAL", "AQIL-MARKET-DATA"]},
+          "backup_ref": {"type": "string", "minLength": 1},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "bytes": {"type": "integer", "minimum": 0},
+          "captured_at": {"type": "string", "format": "date-time"},
+          "integrity_check": {"const": "ok"},
+          "foreign_key_errors": {"const": 0},
+          "schema_contract_id": {"type": "string", "minLength": 1},
+          "domain_checks": {"type": "array", "items": {"type": "object", "required": ["check_id", "status"], "properties": {"check_id": {"type": "string"}, "status": {"enum": ["PASS", "NOT_APPLICABLE"]}, "evidence_ref": {"type": "string"}}}}
+        }
+      }
+    },
+    "artifact_roots": {
+      "type": "array", "minItems": 4, "maxItems": 4,
+      "items": {"type": "object", "additionalProperties": false,
+        "required": ["root_id", "capture_mode", "parent_root_id", "file_count", "total_bytes"],
+        "properties": {
+          "root_id": {"enum": ["WI-OPS-PROTECTED-ARTIFACTS", "SKILL-CANDIDATE-ARTIFACTS", "FOUNDER-PERSONAL-ARTIFACTS", "FINANCIAL-BACKUP-MANIFESTS"]},
+          "capture_mode": {"enum": ["COPY", "INCLUDED_IN_PARENT"]},
+          "parent_root_id": {"type": ["string", "null"]},
+          "inventory_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "file_count": {"type": "integer", "minimum": 0},
+          "total_bytes": {"type": "integer", "minimum": 0}
+        }
+      }
+    },
+    "consistency": {
+      "type": "object", "additionalProperties": false,
+      "required": ["mode", "writer_scopes", "consistency_warning"],
+      "properties": {
+        "mode": {"enum": ["QUIESCED", "BEST_EFFORT"]},
+        "protocol_id": {"type": "string"},
+        "owner_approval_ref": {"type": "string"},
+        "quiescence_evidence_ref": {"type": "string"},
+        "writer_scopes": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+        "released_at": {"type": "string", "format": "date-time"},
+        "consistency_warning": {"type": "string"}
+      }
+    },
+    "attestation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["signature_algorithm", "signing_key_id", "signature_ref", "off_host_receipt_ref", "stored_outside_source_failure_domain", "stored_outside_backup_failure_domain"],
+      "properties": {
+        "signature_algorithm": {"type": "string", "minLength": 1},
+        "signing_key_id": {"type": "string", "minLength": 1},
+        "signature_ref": {"type": "string", "minLength": 1},
+        "off_host_receipt_ref": {"type": "string", "minLength": 1},
+        "stored_outside_source_failure_domain": {"const": true},
+        "stored_outside_backup_failure_domain": {"const": true}
+      }
+    },
+    "retention": {
+      "type": "object", "additionalProperties": false,
+      "required": ["policy_id", "retention_class", "legal_hold_check_ref", "access_review_ref", "encryption_key_version_ref"],
+      "properties": {
+        "policy_id": {"type": "string", "minLength": 1},
+        "retention_class": {"type": "string", "minLength": 1},
+        "legal_hold_check_ref": {"type": "string", "minLength": 1},
+        "access_review_ref": {"type": "string", "minLength": 1},
+        "encryption_key_version_ref": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}
