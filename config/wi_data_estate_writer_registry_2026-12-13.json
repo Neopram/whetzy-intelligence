@@ -1,0 +1,434 @@
+{
+  "schema_version": "1.0.0",
+  "registry_id": "WI_DATA_ESTATE_WRITER_DISCOVERY",
+  "source_snapshot_sha": "da85d4e209caf6b6eee9ed4c494b50d55e6c6d0b",
+  "review_date": "2026-12-13",
+  "review_mode": "STATIC_SOURCE_AND_COMPOSITION_INSPECTION",
+  "coverage_status": "PARTIAL_STATIC_DISCOVERY",
+  "complete": false,
+  "quiescence_implementation_present": false,
+  "activation_allowed": false,
+  "execution_performed": false,
+  "limitations": [
+    "This is a source-derived discovery register, not proof of every deployed process, route, plugin, script, operator command, user-configured path or out-of-repository writer.",
+    "No live process list, filesystem, database connection, open transaction, deployment topology or host configuration was inspected.",
+    "RuntimeHost composition proves in-process construction paths, not that every component is active in a deployed environment.",
+    "A future coordinator must refuse QUIESCED until every participant is registered and attested for the exact code SHA and host topology."
+  ],
+  "stores": [
+    {
+      "store_id": "WI-OPS",
+      "path": "wi.sqlite3",
+      "confirmed_components": [
+        "EventLedger",
+        "ProfileStore",
+        "KnowledgeRegistry",
+        "SuccessionRegistry",
+        "MissionStore",
+        "TaskScheduler",
+        "MissionPlanDispatcher",
+        "PolicyEngine",
+        "SessionAuthority",
+        "OwnerChannel",
+        "CouncilGovernance",
+        "ResourceBudgetLedger",
+        "ContextRegistry",
+        "EncryptedArtifactVault metadata",
+        "AgentMailbox",
+        "ModelEvidenceArchive",
+        "AssetRegistry",
+        "CommercialEvidenceLedger",
+        "OpportunityRegistry",
+        "VentureFoundry",
+        "PrototypeDossierService",
+        "AssetDevelopmentEngine",
+        "OwnerGrantedReviewerAuthority",
+        "InstitutionalGraph",
+        "DecisionJournal",
+        "RuntimeArtifactAuthorshipAuthority",
+        "ProductLifecycle",
+        "AssetReviewService",
+        "ActionReconciler",
+        "ReleaseReadinessService",
+        "CommercialOrderService",
+        "DoubleEntryBook",
+        "CommercialSettlementReconciliation",
+        "AccountingPolicyRegistry",
+        "AccountingChartTemplateRegistry",
+        "AccountingControlService",
+        "AccountingDocumentRegistry",
+        "ChannelGovernanceService",
+        "SubscriptionOperations",
+        "CustomerSuccessService",
+        "ExternalProviderRegistry",
+        "MarketplaceJobContracts",
+        "MarketplaceDeliverableAssurance",
+        "RevenueAssurance",
+        "FinancialOperationsWorkspace",
+        "TreasuryCompartmentRegistry",
+        "CashFlowForecastService",
+        "TaxObligationRegistry",
+        "AccountingPeriodCloseService",
+        "FinancialRecoveryControlPlane",
+        "AgentMemoryIndex",
+        "SkillCandidateRegistry",
+        "ReflectionJournal",
+        "AcademyService",
+        "CommercialOpportunityWorkspace",
+        "BusinessStudioWorkspace",
+        "TokenReadinessRegistry",
+        "TokenomicsScenarioEngine",
+        "TokenContractSpecRegistry",
+        "TokenReadinessReviewRegistry",
+        "TokenParticipationRegistry",
+        "TokenPaperMarketEngine",
+        "TokenDisclosureRegistry",
+        "TokenReadinessOverview",
+        "RuntimeHostLifecycle",
+        "RuntimeWatchdog",
+        "DurableWorkerHeartbeat or HeadquartersWorkerHeartbeat",
+        "ScheduleRegistry",
+        "SchedulePoller state",
+        "RuntimeOperationsSupervisor state"
+      ],
+      "evidence": [
+        {
+          "path": "src/wi/runtime_host.py",
+          "lines": "538-541, 512-800, 800-950",
+          "sha": "257c562714372bc71b99c4758a08cc759bbb43ce"
+        },
+        {
+          "path": "src/wi/ledger.py",
+          "lines": "65-118, 168-302",
+          "sha": "433cdd65eabd43e65147819890313f2f83a2dcfe"
+        },
+        {
+          "path": "src/wi/scheduler.py",
+          "lines": "86-109, 165-856",
+          "sha": "fc57aa5cc5d06b8dcecc1491605d26a2d6aa6d96"
+        },
+        {
+          "path": "src/wi/mission_plan_dispatcher.py",
+          "lines": "47-74, 240-439",
+          "sha": "a42149b9e7ddb4b83fe372c5a7083aeed9f9e33b"
+        },
+        {
+          "path": "src/wi/operations.py",
+          "lines": "17-145",
+          "sha": "6b385b10a1a439dd4af3411a1b46d02ba8f528dc"
+        },
+        {
+          "path": "src/wi/runtime_operations.py",
+          "lines": "23-270",
+          "sha": "17708d83c2d6d8a72cec35a4dc6e6995f9e7dd03"
+        }
+      ],
+      "write_entry_patterns": [
+        "Service methods open sqlite3 connections directly",
+        "Constructors create/alter tables and indexes",
+        "EventLedger appends may be included in caller transactions",
+        "Some services use transaction-bound Owner/Runtime verification"
+      ],
+      "unknowns": [
+        "All HTTP/API routes and request middleware",
+        "Directly constructed service instances outside build_runtime_host",
+        "Other local processes and operator scripts",
+        "Untracked/user-configured databases and sidecar paths"
+      ]
+    },
+    {
+      "store_id": "FOUNDER-PERSONAL",
+      "path": "founder_personal/founder_personal.sqlite3",
+      "confirmed_components": [
+        "Founder EventLedger",
+        "Founder EncryptedArtifactVault metadata",
+        "FounderPortfolioSnapshotRegistry",
+        "FounderPortfolioReconciliationRegistry"
+      ],
+      "evidence": [
+        {
+          "path": "src/wi/runtime_host.py",
+          "lines": "760-792",
+          "sha": "257c562714372bc71b99c4758a08cc759bbb43ce"
+        },
+        {
+          "path": "src/wi/founder_portfolio_snapshots.py",
+          "lines": "48-77, 104-217",
+          "sha": "5a077aa44a8d35ad51a073952155416094ac265a"
+        },
+        {
+          "path": "src/wi/founder_portfolio_reconciliation.py",
+          "lines": "51-87, 156-201",
+          "sha": "5388ec079c27d0cdab7176d8f2772044c2cccc5e"
+        }
+      ],
+      "write_entry_patterns": [
+        "Snapshot and reconciliation methods open their own SQLite connections",
+        "Founder snapshot creation writes encrypted artifact through a separate vault operation, then writes snapshot/event rows in a later Founder DB transaction"
+      ],
+      "cross_store_dependencies": [
+        "Founder snapshot path uses founder_personal/artifacts and Founder vault metadata",
+        "Founder snapshot creation is a multi-step cross-resource operation; file/vault and Founder DB can be between phases"
+      ],
+      "unknowns": [
+        "External ingestion callers and any separate Founder process"
+      ]
+    },
+    {
+      "store_id": "AQIL-MARKET-DATA",
+      "path": "institutional_research/aqil_market_data.sqlite3",
+      "confirmed_components": [
+        "InstitutionalMarketDataCatalog",
+        "AQILExperimentRegistry",
+        "AQILResearchPipeline",
+        "AQILPaperPortfolio",
+        "AQILRiskGovernance"
+      ],
+      "evidence": [
+        {
+          "path": "src/wi/runtime_host.py",
+          "lines": "790-812",
+          "sha": "257c562714372bc71b99c4758a08cc759bbb43ce"
+        },
+        {
+          "path": "src/wi/aqil_authorization.py",
+          "lines": "18-75",
+          "sha": null
+        },
+        {
+          "path": "src/wi/institutional_market_data.py",
+          "lines": "21-171",
+          "sha": "a2453028b96d9b1afc88c1c4db3e93f1e0c534c7"
+        },
+        {
+          "path": "src/wi/aqil_experiment_registry.py",
+          "lines": "32-75",
+          "sha": "27b3a6c1aa937e7dad2501ec0a12009783766cff"
+        },
+        {
+          "path": "src/wi/aqil_research_pipeline.py",
+          "lines": "26-105",
+          "sha": "0cb09631242618021221bea3a80c7e7a91b6a16a"
+        },
+        {
+          "path": "src/wi/aqil_paper_portfolio.py",
+          "lines": "31-84, 95-163",
+          "sha": "600ba0760466b2905f7665e6ff15272a955cbe83"
+        },
+        {
+          "path": "src/wi/aqil_risk_governance.py",
+          "lines": "36-74",
+          "sha": "b36b4213847ac7e3335e58094d75e7e8a14d1a1f"
+        }
+      ],
+      "write_entry_patterns": [
+        "AQIL domain operations use connect_aqil_authorized and write transactions",
+        "AQIL authorization attaches the canonical WI-OPS authority database when distinct",
+        "AQIL constructors also create domain tables/triggers"
+      ],
+      "cross_store_dependencies": [
+        "AQIL transaction may keep WI-OPS authority database attached while verifying Owner/Runtime authority",
+        "Barrier must account for attached-database connections and all reads/writes on both database files"
+      ],
+      "unknowns": [
+        "Other standalone AQIL scripts and direct domain constructors"
+      ]
+    }
+  ],
+  "artifact_roots": [
+    {
+      "root_id": "WI-OPS-PROTECTED-ARTIFACTS",
+      "path": "protected-artifacts",
+      "store_owner": "WI-OPS metadata",
+      "writers": [
+        "EncryptedArtifactVault.put",
+        "EncryptedArtifactVault retention/disablement/recovery paths",
+        "EncryptedArtifactVault recovery and file reconciliation methods"
+      ],
+      "file_write_pattern": "temporary file write followed by os.replace; DB metadata/event transaction is separate from file creation",
+      "evidence": [
+        {
+          "path": "src/wi/runtime_host.py",
+          "lines": "673-677",
+          "sha": "257c562714372bc71b99c4758a08cc759bbb43ce"
+        },
+        {
+          "path": "src/wi/artifact_vault.py",
+          "lines": "209-263, 835-955",
+          "sha": "d0ba506b970dafcd7b18a7fe59d7b61e2784101f"
+        }
+      ]
+    },
+    {
+      "root_id": "SKILL-CANDIDATE-ARTIFACTS",
+      "path": "skill-candidate-artifacts",
+      "store_owner": "WI-OPS SkillCandidateRegistry references",
+      "writers": [
+        "ArtifactStore.__init__",
+        "ArtifactStore.put"
+      ],
+      "file_write_pattern": "mkdir, temporary write_bytes, atomic os.replace; registry database references are separate writes",
+      "evidence": [
+        {
+          "path": "src/wi/runtime_host.py",
+          "lines": "677-680",
+          "sha": "257c562714372bc71b99c4758a08cc759bbb43ce"
+        },
+        {
+          "path": "src/wi/runtime.py",
+          "lines": "174-199",
+          "sha": "01aa17fa42e1f194774e0f8f2402471682195e7d"
+        }
+      ]
+    },
+    {
+      "root_id": "FOUNDER-PERSONAL-ARTIFACTS",
+      "path": "founder_personal/artifacts",
+      "store_owner": "FOUNDER-PERSONAL vault metadata",
+      "writers": [
+        "Founder EncryptedArtifactVault.put",
+        "Founder vault retention/disablement/recovery paths"
+      ],
+      "file_write_pattern": "separate filesystem write/replace followed by Founder DB metadata/event transaction",
+      "evidence": [
+        {
+          "path": "src/wi/runtime_host.py",
+          "lines": "766-778",
+          "sha": "257c562714372bc71b99c4758a08cc759bbb43ce"
+        },
+        {
+          "path": "src/wi/artifact_vault.py",
+          "lines": "209-263, 835-955",
+          "sha": "d0ba506b970dafcd7b18a7fe59d7b61e2784101f"
+        }
+      ]
+    },
+    {
+      "root_id": "FINANCIAL-BACKUP-MANIFESTS",
+      "path": "protected-artifacts/financial-backup-manifests",
+      "store_owner": "Nested under WI-OPS-PROTECTED-ARTIFACTS",
+      "writers": [
+        "FinancialRecoveryControlPlane.create_backup sidecar writer"
+      ],
+      "file_write_pattern": "temporary write_text, chmod where supported, os.replace after database/vault operations",
+      "evidence": [
+        {
+          "path": "src/wi/financial_recovery.py",
+          "lines": "135-170",
+          "sha": "eeeb3f5365a061869503d8df5b3392a907be1f70"
+        }
+      ],
+      "parent_root_id": "WI-OPS-PROTECTED-ARTIFACTS",
+      "copy_independently": false
+    }
+  ],
+  "process_and_service_participants": [
+    {
+      "participant_id": "runtime-host-lifecycle",
+      "class": "RuntimeHostLifecycle",
+      "module": "src/wi/runtime_host.py",
+      "role": "host process session open/close writes and managed-service stop/wait lifecycle",
+      "quiescence_requirement": "block new host starts; stop accepting work; wait for managed services and host-session close; host construction may perform DDL before start"
+    },
+    {
+      "participant_id": "agent-worker-supervisor",
+      "class": "WorkerSupervisor",
+      "module": "src/wi/worker_supervisor.py",
+      "role": "runs AgentRuntime.execute_one in a thread pool and emits heartbeat writes",
+      "quiescence_requirement": "stop claiming new tasks; cooperatively cancel or drain active tasks; wait for every executor future and heartbeat transaction"
+    },
+    {
+      "participant_id": "mailbox-processing-supervisor",
+      "class": "AgentMailboxProcessingSupervisor",
+      "module": "src/wi/mailbox_worker.py",
+      "role": "polls mailbox and processes messages; can write mailbox, runtime reply, encrypted artifacts",
+      "quiescence_requirement": "stop new polls; wait for in-flight process_one and downstream generation/artifact writes"
+    },
+    {
+      "participant_id": "schedule-poller",
+      "class": "SchedulePoller",
+      "module": "src/wi/schedule_registry.py",
+      "role": "polls and materializes schedules/occurrences and can dispatch work",
+      "quiescence_requirement": "stop poll loop; drain active poll/materialization/dispatch and DB transaction"
+    },
+    {
+      "participant_id": "runtime-operations-supervisor",
+      "class": "RuntimeOperationsSupervisor",
+      "module": "src/wi/runtime_operations.py",
+      "role": "watchdog, schedule coordination and retention sweeps that can delete/disable data and write completion ledger",
+      "quiescence_requirement": "stop loop and poller; prevent retention sweep start; drain active sweep and all DB/file effects"
+    },
+    {
+      "participant_id": "runtime-supervisor",
+      "class": "RuntimeSupervisor",
+      "module": "src/wi/runtime_supervisor.py",
+      "role": "runtime lifecycle/worker orchestration and operational writes",
+      "quiescence_requirement": "inspect exact implementation and prove start/stop/drain hooks before registration"
+    },
+    {
+      "participant_id": "http-api-and-direct-callers",
+      "class": "HTTP/API ingress and direct service callers",
+      "module": "repository-wide route adapters and external callers",
+      "role": "synchronous request handlers can invoke database/file writers without going through a background supervisor",
+      "quiescence_requirement": "global ingress fence rejects new mutations; per-operation in-flight reference counter drains all handlers and direct commands"
+    },
+    {
+      "participant_id": "host-startup-and-schema-initializers",
+      "class": "RuntimeHost constructor graph",
+      "module": "src/wi/runtime_host.py",
+      "role": "component constructors create tables/indexes/triggers and may run additive schema changes",
+      "quiescence_requirement": "block host construction and every schema initializer while barrier is held"
+    },
+    {
+      "participant_id": "external-processes-and-scripts",
+      "class": "Other local processes, CLI, scheduled tasks, scripts and operator tools",
+      "module": "repository-wide / host deployment",
+      "role": "may open database paths or artifact roots outside the primary RuntimeHost process",
+      "quiescence_requirement": "host-level process inventory and OS/service fence required; no source-only completeness proof"
+    }
+  ],
+  "required_global_protocol": [
+    "OWNER_APPROVED_BARRIER_POLICY_AND_EXACT_SHA",
+    "HOST_LEVEL_EXCLUSIVE_MAINTENANCE_LEASE",
+    "GLOBAL_MUTATION_INGRESS_FENCE",
+    "PER_STORE_AND_PER_ROOT_IN_FLIGHT_OPERATION_DRAIN",
+    "STOP_AND_DRAIN_ALL_BACKGROUND_SUPERVISORS",
+    "BLOCK_HOST_CONSTRUCTION_AND_SCHEMA_INITIALIZERS",
+    "DRAIN_SQLITE_TRANSACTIONS_AND_ATTACHED_DATABASE_CONNECTIONS",
+    "DRAIN_FILESYSTEM_TEMP_WRITE_RENAME_DELETE_OPERATIONS",
+    "VERIFY_NO_UNREGISTERED_PROCESS_OR_WRITER",
+    "HOLD_FENCE_THROUGH_ALL_STORE_AND_ROOT_CAPTURE_AND_VERIFICATION",
+    "DURABLE_RELEASE_ACKNOWLEDGEMENTS_OR_OWNER_VISIBLE_INCIDENT"
+  ],
+  "cross_store_risks": [
+    {
+      "risk_id": "AQIL-ATTACHED-WI-OPS-AUTHORITY",
+      "severity": "HIGH",
+      "description": "AQIL authorized connections attach the canonical WI-OPS database for Owner/Runtime verification while the AQIL database is main. Quiescence and connection-drain accounting must include both attached database files."
+    },
+    {
+      "risk_id": "FOUNDER-VAULT-THEN-FOUNDER-DB",
+      "severity": "HIGH",
+      "description": "Founder snapshot creation writes an encrypted artifact through a separate vault operation, then writes Founder snapshot/event rows in a later Founder DB transaction. A capture between phases can include an orphaned artifact or a missing snapshot row."
+    },
+    {
+      "risk_id": "ARTIFACT-FILE-THEN-METADATA",
+      "severity": "HIGH",
+      "description": "EncryptedArtifactVault writes encrypted file content before inserting metadata/event rows. A capture between phases can include unreferenced files; reverse ordering/retention paths can also leave metadata/file mismatch."
+    },
+    {
+      "risk_id": "FINANCIAL-SIDECAR-AFTER-RECORD",
+      "severity": "MEDIUM",
+      "description": "Financial recovery records encrypted backup metadata and DB receipt before attempting the nested sidecar manifest write. Sidecar failure is tolerated and reported as manifest_available=false; it is not an atomic part of the preceding DB/vault transaction."
+    }
+  ],
+  "next_gaps": [
+    "Enumerate all HTTP routes, middleware, direct invocation paths and API process topology.",
+    "Complete repository-wide AST inventory of every sqlite3 connection, transaction begin/commit, filesystem mutation and subprocess entrypoint.",
+    "Inspect exact RuntimeSupervisor and all process/service runners.",
+    "Identify every database and artifact root from deployed host configuration and untracked paths.",
+    "Design the in-flight operation lease API and failure-safe process-wide ingress fence.",
+    "Prove cross-process fencing and crash recovery; an in-process lock is insufficient.",
+    "Only after registry completeness and Owner approval, implement a coordinator; do not activate it during design."
+  ]
+}
