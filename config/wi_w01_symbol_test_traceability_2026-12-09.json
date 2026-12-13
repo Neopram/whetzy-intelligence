@@ -1717,6 +1717,39 @@
         "W01-F057",
         "W01-F058"
       ]
+    },
+    {
+      "source": "config/wi_data_estate_writer_registry_2026-12-13.json",
+      "source_symbols": [
+        "three SQLite store writer inventories",
+        "four logical artifact root writer inventories",
+        "background process and synchronous ingress participants",
+        "cross-store AQIL authority attachment",
+        "Founder vault-before-database snapshot sequence",
+        "file-before-metadata and sidecar-after-receipt phases",
+        "global quiescence protocol requirements"
+      ],
+      "test_files": [
+        "tests/test_data_estate_writer_registry_contract.py"
+      ],
+      "test_methods": [
+        "test_registry_is_explicitly_partial_and_cannot_authorize_quiescence",
+        "test_registry_covers_three_stores_and_four_logical_roots",
+        "test_registry_requires_synchronous_ingress_and_startup_fences",
+        "test_aqil_attached_authority_is_a_cross_store_participant",
+        "test_founder_snapshot_is_a_multi_phase_vault_and_database_write",
+        "test_file_roots_have_separate_file_and_metadata_write_phases"
+      ],
+      "mapping_status": "PARTIAL_STATIC_WRITER_DISCOVERY_REGISTER",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "65cedfe7cefcbd3a1eb06b0b89e8755afedcf316",
+      "test_blob_shas": {
+        "tests/test_data_estate_writer_registry_contract.py": "f6f0cbbdee72e4f0d9a12a2f11feb3b1dea20fb5"
+      },
+      "finding_ids": [
+        "W01-F059",
+        "W01-F060"
+      ]
     }
   ],
   "supporting_static_tests": [
@@ -1737,7 +1770,11 @@
       "path": "tests/test_sqlite_transaction_ledger_coverage.py",
       "role": "Static audit for direct append, same-file helper delegation and nested mutation callback coordinator candidates; not proof of transaction atomicity."
     },
-    "tests/test_sqlite_transaction_ledger_coverage.py"
+    "tests/test_sqlite_transaction_ledger_coverage.py",
+    {
+      "path": "tests/test_data_estate_writer_registry_contract.py",
+      "role": "Six deferred source-contract regressions for partial writer discovery, synchronous ingress, startup/schema fencing, AQIL attached authority and cross-resource file/database phases; not proof of registry completeness or runtime quiescence."
+    }
   ],
   "findings": [
     {
@@ -2029,6 +2066,16 @@
       "id": "W01-F058",
       "severity": "HIGH",
       "statement": "AXIOM-143 confirms no implemented global writer-quiescence/maintenance barrier or complete writer registry across WI-OPS, Founder-personal, AQIL and the four declared artifact roots. The new planner and manifest validator are pure contracts only; they do not stop writers, capture snapshots, sign manifests or upload off-host. A QUIESCED claim must remain blocked until Owner approval and acknowledgements cover all writer scopes."
+    },
+    {
+      "id": "W01-F059",
+      "severity": "HIGH",
+      "statement": "AXIOM-144 source inspection confirms that stopping WorkerSupervisor and other known pollers is not a global mutation fence. RuntimeHost composes many synchronous database-backed services whose methods open their own SQLite connections; HTTP/API handlers and direct callers can invoke them without going through a background supervisor. RuntimeHost construction and service constructors also create/alter schemas. Other local processes, CLI/scripts and operator tools are not exhaustively inventoried. A complete coordinator therefore requires a cross-process host lease, global mutation-ingress fence, per-store/per-root in-flight operation drain, blocked host construction/schema initialization and proof no unregistered writer remains. The new source-derived register is explicitly PARTIAL_STATIC_DISCOVERY and cannot authorize QUIESCED. Six deferred tests are NOT_RUN."
+    },
+    {
+      "id": "W01-F060",
+      "severity": "HIGH",
+      "statement": "AXIOM-144 identifies cross-store and cross-resource operations that can straddle a backup boundary. AQIL authorized connections attach the canonical WI-OPS database for Owner/Runtime verification while AQIL is the main database. Founder snapshot creation writes an encrypted artifact through a separate vault operation, then records snapshot/event rows in a later Founder DB transaction. EncryptedArtifactVault writes and replaces ciphertext files before metadata/EventLedger writes; financial recovery writes its nested sidecar after DB/vault receipt and tolerates sidecar failure. The global barrier must lease the full business operation across every involved DB and artifact root, not merely wait for SQLite transactions or stop worker threads. No live operation was inspected or executed; all behavior remains untested."
     }
   ],
   "limits": [
