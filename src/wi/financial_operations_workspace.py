@@ -24,6 +24,11 @@ class FinancialOperationsWorkspace:
         authority_database = getattr(owner_sessions, "database", None)
         if authority_database is None or Path(authority_database).resolve() != Path(canonical_database).resolve():
             raise ValueError("Financial workspace and OwnerSessionAuthority must share one canonical SQLite database")
+        for label, service in (("RevenueAssurance", revenue_assurance),
+                               ("CommercialOrderService", order_service)):
+            service_database = getattr(service, "database", None)
+            if service_database is None or Path(service_database).resolve() != Path(canonical_database).resolve():
+                raise ValueError(f"Financial workspace and {label} must share one canonical SQLite database")
         self.database=canonical_database;self.owner_sessions=owner_sessions
         self.accounting=accounting;self.revenue=revenue_assurance;self.orders=order_service;self.owner_id=owner_id
 
