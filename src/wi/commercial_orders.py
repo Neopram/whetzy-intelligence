@@ -445,7 +445,7 @@ class CommercialOrderService:
         return {"settlement_id":settlement_id,"order_id":order_id,
                 "gross_minor":gross_minor,"fee_minor":fee_minor,"net_minor":net_minor,
                 "status":"PAYOUT_EVIDENCE_RECORDED_NOT_BANK_VERIFIED",
-                "bank_verified":False}
+                "bank_verified":False,"duplicate":False}
 
     def prepare_fulfillment_intent(self, *, owner_token: str, order_id: str) -> dict[str, Any]:
         with self._connect() as db:
