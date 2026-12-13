@@ -1395,19 +1395,25 @@
         "FinancialRecoveryControlPlane.__init__ creates financial_backup_records and financial_recovery_events",
         "financial_backup_records immutable receipt guards (UPDATE and DELETE)",
         "financial_recovery_events append-only guards (UPDATE and DELETE)",
-        "create_encrypted_backup phase 3 atomically inserts backup receipt and recovery event"
+        "create_encrypted_backup phase 3 atomically inserts backup receipt and recovery event",
+        "FinancialRecoveryControlPlane.snapshot forwards the authenticated Owner session to EncryptedArtifactVault.retention_preview",
+        "FinancialRecoveryControlPlane.retention_preview forwards owner_session as owner_token"
       ],
       "test_files": [
-        "tests/test_mission_control.py"
+        "tests/test_mission_control.py",
+        "tests/test_financial_recovery.py"
       ],
       "test_methods": [
-        "test_financial_recovery_backup_receipts_and_events_are_immutable"
+        "test_financial_recovery_backup_receipts_and_events_are_immutable",
+        "test_snapshot_forwards_owner_session_to_vault_retention_preview",
+        "test_retention_preview_forwards_owner_session_to_vault"
       ],
-      "mapping_status": "FOCUSED_FINANCIAL_RECOVERY_RECEIPT_AND_EVENT_IMMUTABILITY",
+      "mapping_status": "AXIOM141_OWNER_TOKEN_RETENTION_CALL_BOUNDARY_REVIEWED",
       "execution": "NOT_RUN",
-      "source_blob_sha": "bc3bbabd2ef9f5c95860f5d288820a0577141f5b",
+      "source_blob_sha": "eeeb3f5365a061869503d8df5b3392a907be1f70",
       "test_blob_shas": {
-        "tests/test_mission_control.py": "4f9fd981bc6ed180394d38f045236ddec45af353"
+        "tests/test_mission_control.py": "4f9fd981bc6ed180394d38f045236ddec45af353",
+        "tests/test_financial_recovery.py": "3b64400e7a46ce3c53d412dfa23c347abe712f6f"
       }
     },
     {
@@ -1493,22 +1499,28 @@
         "backup_database",
         "SQLite online backup",
         "PRAGMA integrity_check",
-        "inspect_history/EventLedger chain verification"
+        "inspect_history/EventLedger chain verification",
+        "PRAGMA foreign_key_check",
+        "commercial_event_projection read-only verification",
+        "local SHA-256 sidecar manifest"
       ],
       "test_files": [
         "tests/test_backup_wi.py",
         "tests/test_commercial_event_ledger_integrity.py"
       ],
       "test_methods": [
-        "test_online_backup_preserves_a_verifiable_commercial_projection"
+        "test_online_backup_preserves_a_verifiable_commercial_projection",
+        "test_backup_writes_sha256_manifest_with_database_and_integrity_evidence",
+        "test_backup_rejects_foreign_key_corruption_and_removes_unverified_copy"
       ],
-      "mapping_status": "SOURCE_REVIEWED_AND_DEFERRED_COMMERCIAL_BACKUP_INTEGRITY_CASE_AUTHORED",
+      "mapping_status": "AXIOM141_BACKUP_FOREIGN_KEY_COMMERCIAL_INDEX_AND_LOCAL_MANIFEST_REGRESSIONS_AUTHORED",
       "execution": "NOT_RUN",
-      "source_blob_sha": "a8abcd10110ed98fb2e7cb1b764afe75cf13730f",
+      "source_blob_sha": "16f2ac3fa7a1f24548f23628b1a7a6b732ed7bd0",
       "test_blob_shas": {
-        "tests/test_commercial_event_ledger_integrity.py": "dd9cfe640a8e4730b30431ea47cb58b06a64cef7"
+        "tests/test_commercial_event_ledger_integrity.py": "dd9cfe640a8e4730b30431ea47cb58b06a64cef7",
+        "tests/test_backup_wi.py": "1d5baddba6e26f2fa566518051b011084c5966ce"
       },
-      "critical_condition": "Existing backup_database performs a consistent SQLite online backup, checks SQLite integrity and EventLedger hash chain, but does not check foreign_key_check or the commercial projection side index. AXIOM-140 adds a read-only commercial verifier and a deferred backup round-trip regression. No backup command was executed."
+      "critical_condition": "Backup now checks SQLite integrity, foreign keys, EventLedger hash chain and (when present) commercial projection integrity before retaining the copy. It writes an adjacent SHA-256 manifest with schema/event/integrity evidence. The sidecar is stored alongside the backup and is not an independent external trust anchor; off-host storage, retention/rotation and restore rehearsal remain unverified. Four new AXIOM-141 cases across financial recovery and backup tests are authored and NOT_RUN."
     },
     {
       "source": "src/wi/commercial_event_ledger.py",
@@ -1539,6 +1551,30 @@
         "tests/test_commercial_event_ledger_integrity.py": "dd9cfe640a8e4730b30431ea47cb58b06a64cef7"
       },
       "critical_condition": "The verifier reads one SQLite transaction snapshot and reports SQLite integrity, foreign-key violations, full EventLedger chain validity, orphan/missing projection references, event identity/type, payload allowlist, content digest and timestamp mismatches. It never repairs or mutates. It detects corruption but cannot establish who altered a file, restore a backup, or prove an independently stored external trust anchor. Six tests are authored and NOT_RUN."
+    },
+    {
+      "source": "src/wi/financial_recovery.py",
+      "source_symbols": [
+        "FinancialRecoveryControlPlane.snapshot",
+        "FinancialRecoveryControlPlane.retention_preview",
+        "EncryptedArtifactVault.retention_preview owner_token contract"
+      ],
+      "test_files": [
+        "tests/test_financial_recovery.py"
+      ],
+      "test_methods": [
+        "test_snapshot_forwards_owner_session_to_vault_retention_preview",
+        "test_retention_preview_forwards_owner_session_to_vault"
+      ],
+      "mapping_status": "OWNER_SESSION_FORWARDING_FIXED_AND_DEFERRED_REGRESSIONS_AUTHORED",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "eeeb3f5365a061869503d8df5b3392a907be1f70",
+      "test_blob_shas": {
+        "tests/test_financial_recovery.py": "3b64400e7a46ce3c53d412dfa23c347abe712f6f"
+      },
+      "finding_ids": [
+        "W01-F053"
+      ]
     }
   ],
   "supporting_static_tests": [
@@ -1821,6 +1857,16 @@
       "id": "W01-F052",
       "severity": "MEDIUM",
       "statement": "AXIOM-140 adds verify_commercial_projection(ledger), a read-only integrity report that checks SQLite integrity, foreign-key consistency, the complete EventLedger hash chain, commercial projection orphan/missing rows, event identity/domain/type, exact payload allowlist, idempotency content digest and timestamp binding in one read transaction. The existing scripts/backup_wi.py performs a consistent SQLite online backup and checks SQLite integrity plus EventLedger chain, but does not check foreign_key_check or the commercial projection side index. Six deferred tests cover valid report/no mutation, altered index digest, missing index, orphan/FK violation, hash-chain tampering and online backup round-trip with commercial projection verification. All tests are NOT_RUN; no backup was created or restored. Hash chaining is tamper-evident, not immutable storage; recovery still requires a separately approved isolated restore and independently verified backup."
+    },
+    {
+      "id": "W01-F053",
+      "severity": "MEDIUM",
+      "statement": "AXIOM-141 found a caller-contract defect: FinancialRecoveryControlPlane.snapshot() and FinancialRecoveryControlPlane.retention_preview() supplied owner_id to EncryptedArtifactVault.retention_preview(), whose API requires owner_token. snapshot() silently converted the resulting exception into retention preview UNAVAILABLE; direct preview raised. Both call sites now forward the verified owner_session as owner_token. Two deferred tests assert forwarding and successful read-only preview. Tests are NOT_RUN."
+    },
+    {
+      "id": "W01-F054",
+      "severity": "MEDIUM",
+      "statement": "AXIOM-141 hardens scripts/backup_wi.py: after SQLite Online Backup it checks PRAGMA integrity_check, PRAGMA foreign_key_check, the EventLedger chain and, when the commercial projection table exists, verify_commercial_projection(). A failed check rejects and removes the unverified destination. A local adjacent SHA-256 manifest records file digest, size, schema version, event count, FK/integrity/chain status and commercial projection status. Two deferred regressions cover manifest evidence and FK-corrupt backup rejection. The manifest shares the backup's storage location, so it is not an independent external trust anchor. No backup/restore or test was executed; off-host copies, retention/rotation, schema compatibility and production recovery remain unverified."
     }
   ],
   "limits": [
@@ -1867,6 +1913,10 @@
     "AXIOM-140's commercial projection verifier is read-only and detects inconsistencies; it does not repair, rebuild, delete, replay or restore evidence. Recovery is deliberately manual and Owner-gated.",
     "The verifier's result is computed from the same SQLite database snapshot it inspects. It is not an independent external trust anchor and cannot detect a coordinated rewrite of the database plus all hashes.",
     "The existing backup script verifies SQLite integrity and the EventLedger chain but not foreign-key consistency or the commercial projection index. AXIOM-140 adds a deferred round-trip test only; no backup or restore was performed.",
-    "A successful isolated backup round-trip test, when later authorized, will not by itself prove production RPO/RTO, off-host durability, encryption-provider availability, or live rollback readiness."
+    "A successful isolated backup round-trip test, when later authorized, will not by itself prove production RPO/RTO, off-host durability, encryption-provider availability, or live rollback readiness.",
+    "AXIOM-141's backup manifest is adjacent to the backup and shares its trust/storage failure domain; it detects accidental changes only when the manifest itself remains trustworthy. It is not a signed, immutable or off-host trust anchor.",
+    "The standard local backup remains unencrypted by scripts/backup_wi.py itself. Windows wrapper ACLs and POSIX best-effort mode 0600 are local access controls, not encryption or off-host durability.",
+    "FinancialRecoveryControlPlane encrypted backup still has a protected-artifact payload size ceiling and depends on an injected approved encryption provider. The snapshot reports external destination and schedule as NOT_CONFIGURED; no provider was enabled.",
+    "No restore rehearsal, schema compatibility migration, RPO/RTO measurement, off-host copy, retention rotation or disaster recovery acceptance was established in AXIOM-141."
   ]
 }
