@@ -1324,10 +1324,9 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/finance/recovery":
-            try: token=self._owner_token()
+            try: token,principal=self._owner_principal()
             except PermissionError:
                 self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
-            principal=self.server.verify_principal(token)
             if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
                 self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
             host=getattr(self.server,"runtime_host",None)
@@ -1341,10 +1340,9 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/finance/recovery/retention-preview":
-            try: token=self._owner_token()
+            try: token,principal=self._owner_principal()
             except PermissionError:
                 self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
-            principal=self.server.verify_principal(token)
             if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
                 self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
             host=getattr(self.server,"runtime_host",None)
@@ -1358,10 +1356,9 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/finance/period-close":
-            try: token=self._owner_token()
+            try: token,principal=self._owner_principal()
             except PermissionError:
                 self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
-            principal=self.server.verify_principal(token)
             if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
                 self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
             host=getattr(self.server,"runtime_host",None)
@@ -1377,10 +1374,9 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path.startswith("/api/owner/finance/period-close/"):
-            try: token=self._owner_token()
+            try: token,principal=self._owner_principal()
             except PermissionError:
                 self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
-            principal=self.server.verify_principal(token)
             if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
                 self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
             host=getattr(self.server,"runtime_host",None)
@@ -1393,10 +1389,9 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as exc:
                 self._send(404,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/finance/tax-obligations":
-            try: token=self._owner_token()
+            try: token,principal=self._owner_principal()
             except PermissionError:
                 self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
-            principal=self.server.verify_principal(token)
             if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
                 self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
             host=getattr(self.server,"runtime_host",None)
@@ -1436,10 +1431,9 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/finance/operations":
-            try: token=self._owner_token()
+            try: token,principal=self._owner_principal()
             except PermissionError:
                 self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
-            principal=self.server.verify_principal(token)
             if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
                 self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
             host=getattr(self.server,"runtime_host",None)
@@ -1457,10 +1451,9 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/finance/documents":
-            try: token=self._owner_token()
+            try: token,principal=self._owner_principal()
             except PermissionError:
                 self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
-            principal=self.server.verify_principal(token)
             if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
                 self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
             host=getattr(self.server,"runtime_host",None)
@@ -1475,10 +1468,9 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/finance/accounting-controls":
-            try: token=self._owner_token()
+            try: token,principal=self._owner_principal()
             except PermissionError:
                 self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
-            principal=self.server.verify_principal(token)
             if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
                 self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
             host=getattr(self.server,"runtime_host",None)
@@ -1496,10 +1488,9 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/finance/chart-templates":
-            try: token=self._owner_token()
+            try: token,principal=self._owner_principal()
             except PermissionError:
                 self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
-            principal=self.server.verify_principal(token)
             if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
                 self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
             host=getattr(self.server,"runtime_host",None)
@@ -1514,10 +1505,9 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/finance/accounting-policies":
-            try: token=self._owner_token()
+            try: token,principal=self._owner_principal()
             except PermissionError:
                 self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
-            principal=self.server.verify_principal(token)
             if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
                 self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
             host=getattr(self.server,"runtime_host",None)
@@ -3265,17 +3255,20 @@ class Handler(BaseHTTPRequestHandler):
             return
         if request_path=="/api/agent/finance/documents/review":
             header=self.headers.get("Authorization","")
-            if not header.startswith("Bearer "):
+            if not header.startswith("Bearer ") or not header[7:].strip():
                 self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            token=header[7:]
+            try:
+                principal=self.server.verify_principal(token)
+            except PermissionError:
+                self._send(401,"Invalid or expired Agent session","text/plain; charset=utf-8"); return
+            if not isinstance(principal,dict) or principal.get("role")!="AGENT":
+                self._send(403,"Qualified accounting reviewer required","text/plain; charset=utf-8"); return
             host=getattr(self.server,"runtime_host",None)
             service=host.get("accounting_documents") if host else None
             if service is None:
                 self._send(503,"Accounting document registry is not attached","text/plain; charset=utf-8"); return
             try:
-                token=header[7:]
-                principal=self.server.verify_principal(token)
-                if principal.get("role")!="AGENT":
-                    self._send(403,"Qualified accounting reviewer required","text/plain; charset=utf-8"); return
                 length=int(self.headers.get("Content-Length","0"))
                 if not 1<=length<=12000: raise ValueError("Request body size is invalid")
                 payload=json.loads(self.rfile.read(length))
@@ -3290,17 +3283,20 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/agent/finance/period-close/review":
             header=self.headers.get("Authorization","")
-            if not header.startswith("Bearer "):
+            if not header.startswith("Bearer ") or not header[7:].strip():
                 self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            token=header[7:]
+            try:
+                principal=self.server.verify_principal(token)
+            except PermissionError:
+                self._send(401,"Invalid or expired Agent session","text/plain; charset=utf-8"); return
+            if not isinstance(principal,dict) or principal.get("role")!="AGENT":
+                self._send(403,"Qualified accounting reviewer required","text/plain; charset=utf-8"); return
             host=getattr(self.server,"runtime_host",None)
             service=host.get("accounting_period_close") if host else None
             if service is None:
                 self._send(503,"Accounting period close service is not attached","text/plain; charset=utf-8"); return
             try:
-                token=header[7:]
-                principal=self.server.verify_principal(token)
-                if principal.get("role")!="AGENT":
-                    self._send(403,"Qualified accounting reviewer required","text/plain; charset=utf-8"); return
                 length=int(self.headers.get("Content-Length","0"))
                 if not 1<=length<=12000: raise ValueError("Request body size is invalid")
                 payload=json.loads(self.rfile.read(length))
@@ -3314,17 +3310,20 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/agent/finance/tax-obligations/review":
             header=self.headers.get("Authorization","")
-            if not header.startswith("Bearer "):
+            if not header.startswith("Bearer ") or not header[7:].strip():
                 self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            token=header[7:]
+            try:
+                principal=self.server.verify_principal(token)
+            except PermissionError:
+                self._send(401,"Invalid or expired Agent session","text/plain; charset=utf-8"); return
+            if not isinstance(principal,dict) or principal.get("role")!="AGENT":
+                self._send(403,"Qualified tax/accounting reviewer required","text/plain; charset=utf-8"); return
             host=getattr(self.server,"runtime_host",None)
             service=host.get("tax_obligations") if host else None
             if service is None:
                 self._send(503,"Tax obligations register is not attached","text/plain; charset=utf-8"); return
             try:
-                token=header[7:]
-                principal=self.server.verify_principal(token)
-                if principal.get("role")!="AGENT":
-                    self._send(403,"Qualified tax/accounting reviewer required","text/plain; charset=utf-8"); return
                 length=int(self.headers.get("Content-Length","0"))
                 if not 1<=length<=12000: raise ValueError("Request body size is invalid")
                 payload=json.loads(self.rfile.read(length))
@@ -3338,17 +3337,20 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/agent/finance/treasury-compartments/review":
             header=self.headers.get("Authorization","")
-            if not header.startswith("Bearer "):
+            if not header.startswith("Bearer ") or not header[7:].strip():
                 self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            token=header[7:]
+            try:
+                principal=self.server.verify_principal(token)
+            except PermissionError:
+                self._send(401,"Invalid or expired Agent session","text/plain; charset=utf-8"); return
+            if not isinstance(principal,dict) or principal.get("role")!="AGENT":
+                self._send(403,"Qualified finance reviewer required","text/plain; charset=utf-8"); return
             host=getattr(self.server,"runtime_host",None)
             service=host.get("treasury_compartments") if host else None
             if service is None:
                 self._send(503,"Treasury compartment registry is not attached","text/plain; charset=utf-8"); return
             try:
-                token=header[7:]
-                principal=self.server.verify_principal(token)
-                if principal.get("role")!="AGENT":
-                    self._send(403,"Qualified finance reviewer required","text/plain; charset=utf-8"); return
                 length=int(self.headers.get("Content-Length","0"))
                 if not 1<=length<=12000: raise ValueError("Request body size is invalid")
                 payload=json.loads(self.rfile.read(length))
@@ -3362,17 +3364,20 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/agent/finance/opening-balances/review":
             header=self.headers.get("Authorization","")
-            if not header.startswith("Bearer "):
+            if not header.startswith("Bearer ") or not header[7:].strip():
                 self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            token=header[7:]
+            try:
+                principal=self.server.verify_principal(token)
+            except PermissionError:
+                self._send(401,"Invalid or expired Agent session","text/plain; charset=utf-8"); return
+            if not isinstance(principal,dict) or principal.get("role")!="AGENT":
+                self._send(403,"Qualified accounting reviewer required","text/plain; charset=utf-8"); return
             host=getattr(self.server,"runtime_host",None)
             service=host.get("accounting_controls") if host else None
             if service is None:
                 self._send(503,"Accounting controls are not attached","text/plain; charset=utf-8"); return
             try:
-                token=header[7:]
-                principal=self.server.verify_principal(token)
-                if principal.get("role")!="AGENT":
-                    self._send(403,"Qualified accounting reviewer required","text/plain; charset=utf-8"); return
                 length=int(self.headers.get("Content-Length","0"))
                 if not 1<=length<=24000: raise ValueError("Request body size is invalid")
                 payload=json.loads(self.rfile.read(length))
@@ -3386,17 +3391,20 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/agent/finance/chart-templates/review":
             header=self.headers.get("Authorization","")
-            if not header.startswith("Bearer "):
+            if not header.startswith("Bearer ") or not header[7:].strip():
                 self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            token=header[7:]
+            try:
+                principal=self.server.verify_principal(token)
+            except PermissionError:
+                self._send(401,"Invalid or expired Agent session","text/plain; charset=utf-8"); return
+            if not isinstance(principal,dict) or principal.get("role")!="AGENT":
+                self._send(403,"Qualified accounting reviewer required","text/plain; charset=utf-8"); return
             host=getattr(self.server,"runtime_host",None)
             service=host.get("accounting_chart_templates") if host else None
             if service is None:
                 self._send(503,"Accounting chart template registry is not attached","text/plain; charset=utf-8"); return
             try:
-                token=header[7:]
-                principal=self.server.verify_principal(token)
-                if principal.get("role")!="AGENT":
-                    self._send(403,"Qualified accounting reviewer required","text/plain; charset=utf-8"); return
                 length=int(self.headers.get("Content-Length","0"))
                 if not 1<=length<=12000: raise ValueError("Request body size is invalid")
                 payload=json.loads(self.rfile.read(length))
@@ -3411,17 +3419,20 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/agent/finance/accounting-policies/review":
             header=self.headers.get("Authorization","")
-            if not header.startswith("Bearer "):
+            if not header.startswith("Bearer ") or not header[7:].strip():
                 self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            token=header[7:]
+            try:
+                principal=self.server.verify_principal(token)
+            except PermissionError:
+                self._send(401,"Invalid or expired Agent session","text/plain; charset=utf-8"); return
+            if not isinstance(principal,dict) or principal.get("role")!="AGENT":
+                self._send(403,"Qualified internal accounting reviewer required","text/plain; charset=utf-8"); return
             host=getattr(self.server,"runtime_host",None)
-            registry=host.get("accounting_policy_registry") if host else None
-            if registry is None:
+            service=host.get("accounting_policy_registry") if host else None
+            if service is None:
                 self._send(503,"Accounting policy registry is not attached","text/plain; charset=utf-8"); return
             try:
-                token=header[7:]
-                principal=self.server.verify_principal(token)
-                if principal.get("role")!="AGENT":
-                    self._send(403,"Qualified internal accounting reviewer required","text/plain; charset=utf-8"); return
                 length=int(self.headers.get("Content-Length","0"))
                 if not 1<=length<=10000: raise ValueError("Request body size is invalid")
                 payload=json.loads(self.rfile.read(length))
@@ -3775,6 +3786,23 @@ class Handler(BaseHTTPRequestHandler):
         # principal before parsing or reading the request body so an authenticated
         # non-FGT principal receives a stable denial, not payload-validation detail.
         fgt_finance_paths={
+            "/api/owner/finance/recovery/backups",
+            "/api/owner/finance/recovery/restore-preview",
+            "/api/owner/finance/period-close",
+            "/api/owner/finance/period-close/approve",
+            "/api/owner/finance/tax-obligations",
+            "/api/owner/finance/tax-obligations/approve",
+            "/api/owner/finance/accounting-controls/chart-apply",
+            "/api/owner/finance/accounting-controls/opening-balances",
+            "/api/owner/finance/accounting-controls/opening-balances/approve",
+            "/api/owner/finance/accounting-controls/period-locks",
+            "/api/owner/finance/documents",
+            "/api/owner/finance/documents/approve",
+            "/api/owner/finance/documents/payment-evidence",
+            "/api/owner/finance/chart-templates",
+            "/api/owner/finance/chart-templates/approve",
+            "/api/owner/finance/accounting-policies",
+            "/api/owner/finance/accounting-policies/approve",
             "/api/owner/finance/cash-flow/forecast",
             "/api/owner/finance/treasury-compartments",
             "/api/owner/finance/treasury-compartments/approve",
@@ -4006,7 +4034,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(result); return
             if request_path in {"/api/owner/finance/recovery/backups",
                 "/api/owner/finance/recovery/restore-preview"}:
-                principal=self.server.verify_principal(token)
+                principal=fgt_principal
                 if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
                     self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
                 host=getattr(self.server,"runtime_host",None)
@@ -4023,7 +4051,7 @@ class Handler(BaseHTTPRequestHandler):
                     result=service.create_encrypted_backup(owner_session=token,**payload)
                 self._json(result); return
             if request_path in {"/api/owner/finance/period-close","/api/owner/finance/period-close/approve"}:
-                principal=self.server.verify_principal(token)
+                principal=fgt_principal
                 if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
                     self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
                 host=getattr(self.server,"runtime_host",None)
@@ -4041,7 +4069,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(result); return
             if request_path in {"/api/owner/finance/tax-obligations",
                 "/api/owner/finance/tax-obligations/approve"}:
-                principal=self.server.verify_principal(token)
+                principal=fgt_principal
                 if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
                     self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
                 host=getattr(self.server,"runtime_host",None)
@@ -4100,7 +4128,7 @@ class Handler(BaseHTTPRequestHandler):
                 "/api/owner/finance/accounting-controls/opening-balances",
                 "/api/owner/finance/accounting-controls/opening-balances/approve",
                 "/api/owner/finance/accounting-controls/period-locks"}:
-                principal=self.server.verify_principal(token)
+                principal=fgt_principal
                 if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
                     self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
                 host=getattr(self.server,"runtime_host",None)
@@ -4127,7 +4155,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(result); return
             if request_path in {"/api/owner/finance/documents","/api/owner/finance/documents/approve",
                 "/api/owner/finance/documents/payment-evidence"}:
-                principal=self.server.verify_principal(token)
+                principal=fgt_principal
                 if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
                     self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
                 host=getattr(self.server,"runtime_host",None)
@@ -4152,7 +4180,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(result); return
             if request_path in {"/api/owner/finance/chart-templates",
                 "/api/owner/finance/chart-templates/approve"}:
-                principal=self.server.verify_principal(token)
+                principal=fgt_principal
                 if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
                     self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
                 host=getattr(self.server,"runtime_host",None)
@@ -4170,7 +4198,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(result); return
             if request_path in {"/api/owner/finance/accounting-policies",
                 "/api/owner/finance/accounting-policies/approve"}:
-                principal=self.server.verify_principal(token)
+                principal=fgt_principal
                 if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
                     self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
                 host=getattr(self.server,"runtime_host",None)

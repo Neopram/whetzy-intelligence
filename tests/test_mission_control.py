@@ -2584,6 +2584,101 @@ class MissionControlHttpTests(unittest.TestCase):
         finally:
             self.server.runtime_host["treasury_compartments"]=service
 
+    def test_fgt_finance_post_routes_authorize_before_reading_any_request_body(self):
+        paths=[
+            "/api/owner/finance/recovery/backups",
+            "/api/owner/finance/recovery/restore-preview",
+            "/api/owner/finance/period-close",
+            "/api/owner/finance/period-close/approve",
+            "/api/owner/finance/tax-obligations",
+            "/api/owner/finance/tax-obligations/approve",
+            "/api/owner/finance/accounting-controls/chart-apply",
+            "/api/owner/finance/accounting-controls/opening-balances",
+            "/api/owner/finance/accounting-controls/opening-balances/approve",
+            "/api/owner/finance/accounting-controls/period-locks",
+            "/api/owner/finance/documents",
+            "/api/owner/finance/documents/approve",
+            "/api/owner/finance/documents/payment-evidence",
+            "/api/owner/finance/chart-templates",
+            "/api/owner/finance/chart-templates/approve",
+            "/api/owner/finance/accounting-policies",
+            "/api/owner/finance/accounting-policies/approve",
+            "/api/owner/finance/cash-flow/forecast",
+            "/api/owner/finance/treasury-compartments",
+            "/api/owner/finance/treasury-compartments/approve",
+            "/api/owner/finance/treasury-compartments/suspend",
+        ]
+        for path in paths:
+            request=Request(self.base+path,data=b'{"malformed":',
+                method="POST",headers={"Authorization":"Bearer "+self.owner_session,
+                    "Content-Type":"application/json","Origin":self.base})
+            with self.assertRaises(HTTPError) as denied:
+                urlopen(request,timeout=3)
+            self.assertEqual(403,denied.exception.code,path)
+
+        invalid=Request(self.base+"/api/owner/finance/recovery/backups",
+            data=b'{"malformed":',method="POST",
+            headers={"Authorization":"Bearer invalid","Content-Type":"application/json","Origin":self.base})
+        with self.assertRaises(HTTPError) as unauthenticated:
+            urlopen(invalid,timeout=3)
+        self.assertEqual(401,unauthenticated.exception.code)
+
+    def test_fgt_finance_get_routes_normalize_invalid_and_non_fgt_principals(self):
+        paths=[
+            "/api/owner/finance/recovery",
+            "/api/owner/finance/recovery/retention-preview",
+            "/api/owner/finance/period-close",
+            "/api/owner/finance/period-close/example-package",
+            "/api/owner/finance/tax-obligations?limit=not-an-integer",
+            "/api/owner/finance/treasury-compartments?limit=not-an-integer",
+            "/api/owner/finance/operations?limit=not-an-integer",
+            "/api/owner/finance/documents",
+            "/api/owner/finance/accounting-controls",
+            "/api/owner/finance/chart-templates",
+            "/api/owner/finance/accounting-policies",
+        ]
+        for path in paths:
+            for token,expected in (("invalid",401),(self.owner_session,403),
+                                   (self.agent_tokens["mission-orchestrator"],403)):
+                with self.assertRaises(HTTPError) as denied:
+                    self.request(path,headers={"Authorization":"Bearer "+token})
+                self.assertEqual(expected,denied.exception.code,path)
+
+        verifier=self.server.verify_principal
+        with patch.object(self.server,"verify_principal",
+            side_effect=[verifier(self.memory_owner_token),PermissionError("revoked between checks")]):
+            with self.assertRaises(HTTPError) as revoked:
+                self.request("/api/owner/finance/recovery",
+                    headers={"Authorization":"Bearer "+self.memory_owner_token})
+            self.assertEqual(401,revoked.exception.code)
+
+    def test_agent_finance_review_routes_authenticate_before_service_lookup(self):
+        routes=[
+            ("/api/agent/finance/documents/review","accounting_documents"),
+            ("/api/agent/finance/period-close/review","accounting_period_close"),
+            ("/api/agent/finance/tax-obligations/review","tax_obligations"),
+            ("/api/agent/finance/treasury-compartments/review","treasury_compartments"),
+            ("/api/agent/finance/opening-balances/review","accounting_controls"),
+            ("/api/agent/finance/chart-templates/review","accounting_chart_templates"),
+            ("/api/agent/finance/accounting-policies/review","accounting_policy_registry"),
+        ]
+        for path,service_key in routes:
+            with self.assertRaises(HTTPError) as invalid:
+                self.request_json(path,{"ignored":"body"},token="invalid")
+            self.assertEqual(401,invalid.exception.code,path)
+            with self.assertRaises(HTTPError) as wrong_role:
+                self.request_json(path,{"ignored":"body"},token=self.owner_session)
+            self.assertEqual(403,wrong_role.exception.code,path)
+
+            service=self.server.runtime_host.pop(service_key)
+            try:
+                with self.assertRaises(HTTPError) as unavailable:
+                    self.request_json(path,{"ignored":"body"},
+                        token=self.agent_tokens["mission-orchestrator"])
+                self.assertEqual(503,unavailable.exception.code,path)
+            finally:
+                self.server.runtime_host[service_key]=service
+
     def test_financial_operations_overview_is_fgt_only_read_only_and_truthful(self):
         with self.request("/api/owner/finance/operations",headers={
             "Authorization":"Bearer "+self.memory_owner_token}) as response:
