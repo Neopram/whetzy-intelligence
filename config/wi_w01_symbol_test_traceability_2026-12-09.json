@@ -3,8 +3,8 @@
   "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "513810b4794f0882d902a7d84b40758ce8ba5595",
-  "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117_AX118_AX119_AX120_AX121_AX122_AX123_AX124_AXIOM127_CASH_FLOW_FORECAST_AXIOM128_FGT_FINANCE_HTTP_AUTHORIZATION_AXIOM129_FINANCE_GET_POST_AGENT_AUTHORIZATION_AXIOM129_OWNER_POST_ALLOWLIST_RECONCILIATION_AXIOM131_OWNER_AUTH_ERROR_FINANCE_HTTP_BOUNDARIES_AXIOM132_SQLITE_INTEGRITY_CONFLICT_MAPPING_AXIOM132_RECOVERY_RECEIPT_EVENT_IMMUTABILITY",
+  "source_snapshot_sha": "ade6f6c6ab0c4a4610c24f8723486dda489210ec",
+  "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117_AX118_AX119_AX120_AX121_AX122_AX123_AX124_AXIOM127_CASH_FLOW_FORECAST_AXIOM128_FGT_FINANCE_HTTP_AUTHORIZATION_AXIOM129_FINANCE_GET_POST_AGENT_AUTHORIZATION_AXIOM129_OWNER_POST_ALLOWLIST_RECONCILIATION_AXIOM131_OWNER_AUTH_ERROR_FINANCE_HTTP_BOUNDARIES_AXIOM132_SQLITE_INTEGRITY_CONFLICT_MAPPING_AXIOM132_RECOVERY_RECEIPT_EVENT_IMMUTABILITY_AXIOM133_FINANCE_PROJECTION_SNAPSHOT_AND_DB_IDENTITY",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {
     "current_main_sha": "fc27dcbdb603a3e2e0ba2bd5e35e787d59672096",
@@ -588,7 +588,7 @@
       "critical_condition": "Records remain DRAFT_UNASSESSED or APPROVED_FOR_TRACKING_ONLY with tax_treatment=UNASSESSED; filing and payment remain disabled. No tax treatment, return, submission or payment is calculated or performed. Reviews and events are immutable; Owner/reviewer checks occur inside their write transaction. An idempotent retry now returns the persisted current obligation status and tax_treatment, and consistently includes filing/payment disabled markers; this correction is covered by deferred domain and HTTP regression cases.",
       "execution": "NOT_RUN",
       "test_blob_shas": {
-        "tests/test_mission_control.py": "b062527a060560c71428a560c9e02eac027a34b5"
+        "tests/test_mission_control.py": "4f9fd981bc6ed180394d38f045236ddec45af353"
       }
     },
     {
@@ -634,7 +634,7 @@
       "source_blob_sha": "3fedab1ae770995cfad83eb8d39980dec211f43c",
       "test_blob_shas": {
         "tests/test_accounting_document_registry.py": "97f48b8dfb00e64f4629073613194d098c8e4e93",
-        "tests/test_mission_control.py": "b062527a060560c71428a560c9e02eac027a34b5"
+        "tests/test_mission_control.py": "4f9fd981bc6ed180394d38f045236ddec45af353"
       }
     },
     {
@@ -681,7 +681,7 @@
       "source_blob_sha": "3f2ee3fda409c7155c166372fa124927d390f2bf",
       "test_blob_shas": {
         "tests/test_accounting_period_close.py": "81d40669aff724cb572acf74924904fea0ea96a8",
-        "tests/test_mission_control.py": "b062527a060560c71428a560c9e02eac027a34b5"
+        "tests/test_mission_control.py": "4f9fd981bc6ed180394d38f045236ddec45af353"
       }
     },
     {
@@ -791,7 +791,7 @@
       "source_blob_sha": "25d57344b6174cc96e18bdbacd58ca231f3efd32",
       "test_blob_shas": {
         "tests/test_agent_contribution_projection.py": "8e8431c1da37379c098804d4fc3ed23b66f15a1d",
-        "tests/test_mission_control.py": "b062527a060560c71428a560c9e02eac027a34b5"
+        "tests/test_mission_control.py": "4f9fd981bc6ed180394d38f045236ddec45af353"
       },
       "critical_condition": "AgentContributionProjection is constructed in RuntimeHost, exposed through the trusted host object and read by the FGT-only MissionControl contributions route; AgentRewardSimulator consumes the same canonical projection. The service now requires OwnerSessionAuthority.database to match EventLedger.database and FGT identity, revalidates the Owner session nonce on the same BEGIN IMMEDIATE transaction used to read all agent events, and calls EventLedger.list_events_in_transaction after verifying the canonical database. Projection remains read-only and non-financial; merit has no authority, transfer or financial effect. Source-level fix only; tests remain NOT_RUN. One additional deferred MissionControl HTTP case denies runtime agents, rejects zero limits and rejects a revoked Owner session; the 136-method file is still only partially reviewed.",
       "route_surface": "GET /api/owner/economy/contributions — targeted MissionControl HTTP negative-path case verifies agent denial (403), invalid bound (400) and revoked FGT Owner session (401). Existing route-success test remains in test_mission_control.py."
@@ -828,7 +828,7 @@
       "source_blob_sha": "2956860820eeef316fbc19c637c5ebc1592339f1",
       "test_blob_shas": {
         "tests/test_agent_reward_simulator.py": "d197137a40b3ea09f3e191a326c6f3741353ee78",
-        "tests/test_mission_control.py": "b062527a060560c71428a560c9e02eac027a34b5"
+        "tests/test_mission_control.py": "4f9fd981bc6ed180394d38f045236ddec45af353"
       },
       "critical_condition": "AgentRewardSimulator is composed in RuntimeHost and exposed only behind FGT Owner MissionControl routes. It consumes the canonical AgentContributionProjection and, for policy simulations, the FGT-approved AgentEconomyPolicyRegistry. Source returns SIMULATION_ONLY_NOT_AWARD with transferable=false, token_balance_created=false, financial_value=null, permissions_changed=false and owner approval required for any real recognition. The six-method simulator module now covers deterministic non-financial output, slot conservation, share caps, FGT approval, boolean bounds, empty evidence/no-award and invalid/infeasible bounds; MissionControl has a policy approval/simulation lifecycle case. Four new simulator test cases were authored; all remain NOT_RUN. The route and simulator contract is still not behaviorally accepted."
     },
@@ -860,7 +860,7 @@
       "source_blob_sha": "6e52dc9dd1e96257b9839326c0a57f8edf4d04ed",
       "test_blob_shas": {
         "tests/test_contribution_integrity.py": "47559a10231bff082b5490e1092c5e76b67f6ab1",
-        "tests/test_mission_control.py": "b062527a060560c71428a560c9e02eac027a34b5"
+        "tests/test_mission_control.py": "4f9fd981bc6ed180394d38f045236ddec45af353"
       },
       "critical_condition": "ContributionIntegrityAnalyzer is composed in RuntimeHost and exposed by the FGT-only MissionControl GET /api/owner/economy/integrity route. It reads canonical EventLedger merit history and generates triage signals only; its policy explicitly forbids automatic sanctions, score changes and permission changes. The constructor now requires the Owner authority database to match the canonical ledger database and FGT identity. analyze preflights Owner, opens BEGIN IMMEDIATE on the EventLedger DB, verifies the same DB, revalidates the Owner on that connection, compares the nonce and reads each agent with list_events_in_transaction. Three new unit cases cover database mismatch, active-transaction verification and revocation between preflight/read; an HTTP case covers agent denial, invalid limits and revoked Owner. All tests are NOT_RUN."
     },
@@ -1248,7 +1248,7 @@
       "source_blob_sha": "f3dd61c2a98a5e3171b22a89d53dea53e9cb5f3c",
       "test_blob_shas": {
         "tests/test_cash_flow_forecast.py": "b31836399423dcb20eb824db875afaa8f05cc285",
-        "tests/test_mission_control.py": "b062527a060560c71428a560c9e02eac027a34b5"
+        "tests/test_mission_control.py": "4f9fd981bc6ed180394d38f045236ddec45af353"
       },
       "critical_condition": "The forecast is a deterministic WI_OPERATING ledger-basis scenario, not actual cash or bank evidence. Owner, TreasuryCompartmentRegistry and DoubleEntryBook reads share one active SQLite transaction. Scheduled document totals, overdue/payment evidence totals, opening ledger totals and projected scenarios are bounded to the supported integer minor-unit range. An approved classification pointing to a missing, inactive or non-ASSET account fails closed. Payment evidence remains NOT_BANK_VERIFIED and is reported but not deducted from scheduled invoice amounts. Payments, transfers, custody and trading remain DISABLED. HTTP access is FGT-gated before POST body parsing for cash-flow forecast and treasury compartment draft/approve/suspend routes; the GET treasury listing maps Owner revalidation failures to 401 and denies valid non-FGT principals with 403. These HTTP regressions remain NOT_RUN."
     },
@@ -1305,7 +1305,7 @@
       "execution": "NOT_RUN",
       "source_blob_sha": "35c3176c70287e70a5967eda5acb8a254977be35",
       "test_blob_shas": {
-        "tests/test_mission_control.py": "b062527a060560c71428a560c9e02eac027a34b5"
+        "tests/test_mission_control.py": "4f9fd981bc6ed180394d38f045236ddec45af353"
       },
       "critical_condition": "The source now orders FGT principal verification before request-body parsing for all 21 FGT-only finance POST paths, catches Owner revalidation failures on the 11 FGT-only finance GET paths and verifies Agent identity before service lookup on all seven Agent finance-review POST paths. Domain services continue to enforce their own canonical session/database and reviewer rules. Three new HTTP regressions are authored but NOT_RUN; the complete MissionControl route/test surface is not certified. The generic Owner POST allowlist now aligns with the same 21-path FGT prebody gate. Seven previously omitted route strings—two recovery, two tax-tracking and three treasury-classification paths—had explicit dispatch branches but were rejected with 405 before authentication. Those paths are now admitted only to the existing FGT-gated local service handlers; no live restore, filing, payment, custody, withdrawal or trading operation was added. The bulk deferred HTTP regression now covers both valid non-FGT Owner and Agent identities on all 21 paths. AXIOM-130 adds a narrow package-detail distinction: OwnerAuthenticationError from the transaction-bound service recheck maps to 401, while a generic domain PermissionError remains 403. The regression methods are authored only and remain NOT_RUN. AXIOM-131 corrects the race window after route preflight: ten finance GET handlers previously caught OwnerAuthenticationError under generic PermissionError and returned 403; the common POST outer boundary did the same. Since OwnerAuthenticationError is a PermissionError subclass raised by OwnerSessionAuthority.verify inside the service transaction, these paths now map it to 401 before generic domain denials map to 403. Two deferred HTTP methods cover ten GET handlers and a representative POST; tests remain NOT_RUN. AXIOM-132 source review found accounting_documents.source_document_sha256 is UNIQUE, but a repeated /api/owner/finance/documents request raises sqlite3.IntegrityError. Before this correction, the shared do_POST boundary fell through to generic 500. MissionControl now maps SQLite integrity failures to 409 before generic 500. The deferred regression verifies the first record remains and the duplicate attempt adds neither another document nor event; all tests remain NOT_RUN. A second deferred regression injects an abort at accounting_document_events insertion and expects the preceding accounting_documents insert to roll back within the same SQLite transaction. Both AXIOM-132 methods remain NOT_RUN. The AXIOM-132 financial-recovery immutability regression also asserts that backup receipt and recovery event UPDATE/DELETE attempts are rejected; its service source is mapped separately."
     },
@@ -1327,7 +1327,46 @@
       "execution": "NOT_RUN",
       "source_blob_sha": "bc3bbabd2ef9f5c95860f5d288820a0577141f5b",
       "test_blob_shas": {
-        "tests/test_mission_control.py": "b062527a060560c71428a560c9e02eac027a34b5"
+        "tests/test_mission_control.py": "4f9fd981bc6ed180394d38f045236ddec45af353"
+      }
+    },
+    {
+      "source": "src/wi/revenue_assurance.py",
+      "source_symbols": [
+        "RevenueAssurance.order_summary caller-owned _connection contract",
+        "settlement and bank-reconciliation evidence projection",
+        "bank-match query reuses caller transaction when supplied"
+      ],
+      "test_files": [
+        "tests/test_mission_control.py"
+      ],
+      "test_methods": [
+        "test_revenue_assurance_reuses_the_callers_read_transaction"
+      ],
+      "mapping_status": "FOCUSED_REVENUE_ASSURANCE_READ_SNAPSHOT_CONSISTENCY",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "b48597d825229890095539a0b53292f1a75a3bb0",
+      "test_blob_shas": {
+        "tests/test_mission_control.py": "4f9fd981bc6ed180394d38f045236ddec45af353"
+      }
+    },
+    {
+      "source": "src/wi/financial_operations_workspace.py",
+      "source_symbols": [
+        "FinancialOperationsWorkspace.__init__ canonical SQLite database identity checks",
+        "snapshot read transaction and shared RevenueAssurance.order_summary connection"
+      ],
+      "test_files": [
+        "tests/test_mission_control.py"
+      ],
+      "test_methods": [
+        "test_financial_workspace_rejects_noncanonical_projection_databases"
+      ],
+      "mapping_status": "FOCUSED_FINANCIAL_WORKSPACE_CANONICAL_DATABASE_INVARIANT",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "6ae96eed9948e6a93ccabb04f4646641db41b31d",
+      "test_blob_shas": {
+        "tests/test_mission_control.py": "4f9fd981bc6ed180394d38f045236ddec45af353"
       }
     }
   ],
@@ -1551,6 +1590,16 @@
       "id": "W01-F040",
       "severity": "LOW",
       "statement": "FinancialRecoveryControlPlane created financial_backup_records and financial_recovery_events without database-level UPDATE/DELETE guards, unlike the neighboring finance event/receipt tables that install immutable triggers. The current service source only inserts these records, but the schema itself did not enforce the append-only receipt/event contract against later direct SQL mutation. Initialization now installs four idempotent SQLite triggers preventing UPDATE and DELETE on both tables. A deferred regression inserts fixture rows and checks that all four mutation paths raise sqlite3.IntegrityError while preserving the rows. This is source/schema hardening; the regression remains NOT_RUN."
+    },
+    {
+      "id": "W01-F041",
+      "severity": "LOW",
+      "statement": "RevenueAssurance.order_summary accepted a caller-owned SQLite read transaction for its order/settlement query, but opened a second connection for the bank-reconciliation lookup whenever settlement evidence existed. FinancialOperationsWorkspace passes its active read transaction into order_summary, so the resulting projection could combine order/settlement data from one SQLite snapshot with bank-match metadata read from another. The bank-match lookup now reuses the supplied connection when present and opens its own connection only for standalone calls. A deferred regression asserts that a caller-owned connection path does not open a second connection. Test remains NOT_RUN."
+    },
+    {
+      "id": "W01-F042",
+      "severity": "LOW",
+      "statement": "FinancialOperationsWorkspace validated that OwnerSessionAuthority and DoubleEntryBook used the canonical WI database, but did not validate the database identities of RevenueAssurance or CommercialOrderService. A misconfigured workspace could read order rows from the canonical database and obtain revenue/settlement projections from a different database, or advertise a payment verifier attached to a different order store. The constructor now requires both services' database paths to resolve to the same canonical database. A deferred regression covers mismatched RevenueAssurance and CommercialOrderService instances. Test remains NOT_RUN."
     }
   ],
   "limits": [
