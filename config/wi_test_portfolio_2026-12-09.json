@@ -7,18 +7,18 @@
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
-    "tests_authored_in_this_inventory_batch": 81,
+    "tests_authored_in_this_inventory_batch": 87,
     "tests_executed_in_this_session": 0,
     "semantic_review_of_existing_test_files": "TARGETED_PARTIAL_REVIEW_ONLY",
     "same_name_mapping_is_not_proof": true,
     "explicit_file_reference_is_not_semantic_coverage_proof": true,
     "semantic_review_count_full": 0,
     "targeted_reviewed_test_files": 22,
-    "tests_authored_in_this_session": 3
+    "tests_authored_in_this_session": 6
   },
   "counts": {
-    "test_files": 194,
-    "python": 192,
+    "test_files": 195,
+    "python": 193,
     "javascript": 1,
     "typescript": 1,
     "files_with_source_candidates": 163,
@@ -3968,6 +3968,28 @@
       "current_session_execution": "NOT_RUN",
       "authored_test_case_count": 2,
       "review_note": "Scans all tracked src/wi Python files for direct named construction of CommercialOrderService and CommercialSettlementReconciliation and requires an explicit ledger=ledger argument at every direct production callsite. This is a static AST guard, not a proof against dynamic factories, aliases, out-of-repository consumers or runtime reachability. NOT_RUN."
+    },
+    {
+      "path": "tests/test_commercial_event_ledger_integrity.py",
+      "blob_sha": "dd9cfe640a8e4730b30431ea47cb58b06a64cef7",
+      "size_bytes": 5148,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/commercial_event_ledger.py",
+        "src/wi/ledger.py",
+        "scripts/backup_wi.py"
+      ],
+      "source_mapping_status": "DIRECT_STATIC_INTEGRITY_AND_BACKUP_RECOVERY_CONTRACT_MAPPING",
+      "explicitly_referenced_by_requirement_ids": [
+        "W01-R02",
+        "W01-R03",
+        "W01-R04"
+      ],
+      "test_intent_review": "AUTHORED_FROM_AXIOM140_READ_ONLY_PROJECTION_AND_BACKUP_SOURCE_REVIEW",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 6,
+      "review_note": "Deferred cases cover valid read-only projection verification, altered index digest, missing projection index, orphan projection/FK violation, broken EventLedger hash chain, and online backup preserving a verifiable commercial projection. Tests are authored only; no backup command or test was executed."
     }
   ],
   "limitations": [
