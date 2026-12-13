@@ -3,7 +3,7 @@
   "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "6c1d4644d877bf7e4ca0a511d19270be29212b91",
+  "source_snapshot_sha": "b89b903062cc549cc6222e2d7ffdc8b383041646",
   "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117_AX118_AX119_AX120_AX121_AX122_AX123_AX124_AXIOM127_CASH_FLOW_FORECAST_AXIOM128_FGT_FINANCE_HTTP_AUTHORIZATION_AXIOM129_FINANCE_GET_POST_AGENT_AUTHORIZATION_AXIOM129_OWNER_POST_ALLOWLIST_RECONCILIATION_AXIOM131_OWNER_AUTH_ERROR_FINANCE_HTTP_BOUNDARIES_AXIOM132_SQLITE_INTEGRITY_CONFLICT_MAPPING_AXIOM132_RECOVERY_RECEIPT_EVENT_IMMUTABILITY_AXIOM133_FINANCE_PROJECTION_SNAPSHOT_AND_DB_IDENTITY_AXIOM134_ACCOUNTING_DRAFT_SHARED_TRANSACTION_AXIOM135_PAYMENT_REPLAY_SETTLEMENT_IDEMPOTENCY_AND_TRANSACTION_SCOPE",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {
@@ -451,7 +451,8 @@
       "finding_ids": [
         "W01-F045"
       ],
-      "critical_condition": "undefined Exact replay of the same provider/payout/order settlement and identical currency/gross/fee/net/evidence_ref returns the original settlement ID; conflicting content under the same identity is rejected. This does not authenticate the payout evidence reference or verify bank cash."
+      "critical_condition": "undefined Exact replay of the same provider/payout/order settlement and identical currency/gross/fee/net/evidence_ref returns the original settlement ID; conflicting content under the same identity is rejected. This does not authenticate the payout evidence reference or verify bank cash.",
+      "source_blob_sha": "7d763a6ad9fc1a8227c379331bf91df54b018e09"
     },
     {
       "source": "src/wi/release_readiness.py",
@@ -1208,7 +1209,7 @@
       ],
       "mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
       "execution": "NOT_RUN",
-      "source_blob_sha": "530bb4e1bf09dc7463e2bc7bfd48ebefa6eb8114",
+      "source_blob_sha": "7d763a6ad9fc1a8227c379331bf91df54b018e09",
       "test_blob_shas": {
         "tests/test_commercial_orders.py": "78803ab9f22d418abd820009077d2099ca098e14"
       },
