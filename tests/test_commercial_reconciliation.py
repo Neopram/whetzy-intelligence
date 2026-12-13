@@ -15,6 +15,7 @@ from wi.commercial_reconciliation import (
     CommercialSettlementReconciliation,
 )
 from wi.owner_auth import OwnerSessionAuthority
+from wi.ledger import EventLedger
 from wi.runtime import AgentPrincipal, SessionAuthority
 
 
@@ -44,13 +45,14 @@ class CommercialSettlementReconciliationTests(unittest.TestCase):
                     'offer-1','OFFER_APPROVED_FOR_CHANNEL_CONFIGURATION'
                 );
             """)
+        self.ledger = EventLedger(self.database)
         self.owner_sessions = OwnerSessionAuthority(
             b"o" * 32, self.database, owner_id="FGT",
         )
         self.owner_token = self.owner_sessions.issue()
         self.orders = CommercialOrderService(
             self.database, payment_verifier=FakeVerifier(),
-            owner_sessions=self.owner_sessions, owner_id="FGT",
+            owner_sessions=self.owner_sessions, owner_id="FGT", ledger=self.ledger,
         )
         buyer_hash=hashlib.sha256(b"pseudonymous-buyer").hexdigest()
         quote=self.orders.create_quote(
@@ -91,8 +93,48 @@ class CommercialSettlementReconciliationTests(unittest.TestCase):
         self.book.create_account("1100", "Provider clearing", "ASSET")
         self.service = CommercialSettlementReconciliation(
             self.database, accounting=self.book, owner_sessions=self.owner_sessions,
-            runtime_sessions=self.runtime_sessions, owner_id="FGT",
+            runtime_sessions=self.runtime_sessions, owner_id="FGT", ledger=self.ledger,
         )
+
+    def test_complete_commercial_reconciliation_cycle_is_centrally_correlated(self):
+        match=self.reviewed_match()
+        draft=self.service.prepare_accounting_draft(
+            owner_token=self.owner_token,reconciliation_id=match["reconciliation_id"],
+            provider_clearing_account_code="1100",
+        )
+        posted=self.service.post_accounting_draft(
+            owner_token=self.owner_token,reconciliation_id=match["reconciliation_id"],
+        )
+        events=self.ledger.list_events()
+        event_types=[event.event_type for event in events]
+        expected={
+            "COMMERCIAL_QUOTE_CREATED","COMMERCIAL_QUOTE_APPROVED_NOT_SENT",
+            "COMMERCIAL_ORDER_CREATED","COMMERCIAL_PAYMENT_EVENT_ACCEPTED",
+            "COMMERCIAL_SETTLEMENT_RECORDED","COMMERCIAL_BANK_STATEMENT_LINE_RECORDED",
+            "COMMERCIAL_BANK_STATEMENT_LINE_REVIEWED","COMMERCIAL_SETTLEMENT_MATCHED",
+            "COMMERCIAL_ACCOUNTING_DRAFT_PREPARED","COMMERCIAL_ACCOUNTING_JOURNAL_POSTED",
+        }
+        self.assertTrue(expected.issubset(set(event_types)))
+        review_event=next(event for event in events
+            if event.event_type=="COMMERCIAL_BANK_STATEMENT_LINE_REVIEWED")
+        self.assertEqual("finance-reviewer",review_event.actor_id)
+        self.assertEqual("finance-review-v1",review_event.actor_version)
+        self.assertEqual("commercial",review_event.domain)
+        self.assertFalse(draft["revenue_recognition_performed"])
+        self.assertFalse(posted["bank_verified"])
+        self.assertTrue(self.ledger.verify_chain()[0])
+
+    def test_event_ledger_failure_rolls_back_statement_line(self):
+        before=len(self.ledger.list_events())
+        with patch.object(self.ledger,"append_in_transaction",
+                          side_effect=RuntimeError("injected ledger append failure")):
+            with self.assertRaisesRegex(RuntimeError,"ledger append failure"):
+                self.record_line()
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(0,db.execute(
+                "SELECT COUNT(*) FROM commercial_bank_statement_lines"
+            ).fetchone()[0])
+        self.assertEqual(before,len(self.ledger.list_events()))
 
     def _revoke_owner_after_preflight(self, token):
         original=self.owner_sessions.verify
