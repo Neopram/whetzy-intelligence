@@ -3,7 +3,7 @@
   "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "faf50fa14922b7fdaea0fe6cc03d2c6640e2ae43",
+  "source_snapshot_sha": "1768011433722d703d28b86c42e7d657491003c3",
   "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117_AX118_AX119_AX120_AX121_AX122_AX123_AX124_AXIOM127_CASH_FLOW_FORECAST_AXIOM128_FGT_FINANCE_HTTP_AUTHORIZATION_AXIOM129_FINANCE_GET_POST_AGENT_AUTHORIZATION_AXIOM129_OWNER_POST_ALLOWLIST_RECONCILIATION_AXIOM131_OWNER_AUTH_ERROR_FINANCE_HTTP_BOUNDARIES_AXIOM132_SQLITE_INTEGRITY_CONFLICT_MAPPING_AXIOM132_RECOVERY_RECEIPT_EVENT_IMMUTABILITY_AXIOM133_FINANCE_PROJECTION_SNAPSHOT_AND_DB_IDENTITY_AXIOM134_ACCOUNTING_DRAFT_SHARED_TRANSACTION_AXIOM135_PAYMENT_REPLAY_SETTLEMENT_IDEMPOTENCY_AND_TRANSACTION_SCOPE_AXIOM136_COMMERCIAL_ORDER_OWNER_HTTP_AUTHORIZATION",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {
@@ -425,13 +425,21 @@
         "reconcile_settlement",
         "prepare_fulfillment_intent",
         "RuntimeHost commercial_orders composition",
-        "MissionControl owner quote/order routes"
+        "MissionControl owner quote/order routes",
+        "CommercialOrderService.__init__ ledger requirement",
+        "append_commercial_event",
+        "EventLedger.append_in_transaction",
+        "RuntimeHost canonical ledger injection"
       ],
       "test_files": [
         "tests/test_commercial_orders.py"
       ],
       "test_methods": [
         "test_rejects_private_in_memory_database",
+        "test_authenticated_order_service_requires_event_ledger",
+        "test_owner_commercial_mutations_project_allowlisted_events",
+        "test_payment_event_projection_is_idempotent_for_verified_provider_replay",
+        "test_event_ledger_failure_rolls_back_quote_mutation",
         "test_owner_revocation_is_checked_inside_commercial_order_operations",
         "test_owner_authority_must_share_commercial_order_database",
         "test_quote_is_immutable_owner_approved_not_sent_and_bound_to_order",
@@ -439,27 +447,35 @@
         "test_order_creation_and_payout_recording_require_owner_session",
         "test_order_without_quote_is_rejected",
         "test_order_requires_approved_offer",
+        "test_payment_event_payload_is_allowlisted_and_extra_secrets_are_not_persisted",
+        "test_payment_event_identifiers_are_bounded_and_canonical",
         "test_payment_events_are_idempotent",
+        "test_payment_event_replay_must_match_canonical_payload_as_well_as_raw_digest",
         "test_payment_amount_mismatch_rejected",
         "test_missing_verifier_fails_closed",
         "test_settlement_requires_gross_fee_net_identity",
         "test_settlement_and_fulfillment_are_separate",
-        "test_buyer_reference_must_be_pseudonymized",
-        "test_fulfillment_intent_retry_recovers_same_pending_intent"
+        "test_fulfillment_intent_retry_recovers_same_pending_intent",
+        "test_buyer_reference_must_be_pseudonymized"
       ],
-      "mapping_status": "LOCAL_IMMUTABLE_FULFILLMENT_INTENT_WITH_EXACT_RETRY_RECOVERY",
+      "mapping_status": "ATOMIC_ALLOWLISTED_EVENTLEDGER_PROJECTION_WITH_OWNER_AND_VERIFIED_PROVIDER_ATTRIBUTION",
       "execution": "NOT_RUN",
       "finding_ids": [
         "W01-F045",
-        "W01-F047"
+        "W01-F047",
+        "W01-F049"
       ],
-      "critical_condition": "A repeated Owner request while the order remains FULFILLMENT_PENDING must return the same matching immutable pending intent ID and must not create another intent or dispatch delivery. This is local recovery only; no delivery adapter is configured. Refund/dispute cancellation after fulfillment pending remains Owner-policy blocked. All tests remain NOT_RUN.",
-      "source_blob_sha": "def58dbb0dba6d920c684de747322ffc72acb7c3",
+      "critical_condition": "In the canonical RuntimeHost composition, authenticated commercial order operations require the canonical EventLedger. Quote creation/approval, order creation, verified provider payment events, settlement and fulfillment intent preparation append allowlisted commercial events inside the same SQLite transaction. Owner identity is verified on that transaction; provider actor attribution is emitted only after the injected PaymentEventVerifier succeeds. Event-key idempotency binds payload, actor attribution, event identity and timestamp. Payment verifier/webhook remain unconfigured in RuntimeHost, so no live provider ingestion is enabled. Historical pre-integration local-only records are not backfilled. All tests remain NOT_RUN.",
+      "source_blob_sha": "a83fc9fdf04c544b298d719ec09863f3b81c6293",
       "test_blob_shas": {
-        "tests/test_commercial_orders.py": "e72ab910d460189a350855522de34a4296465cf8"
+        "tests/test_commercial_orders.py": "2c0de02a44b7b24fa993b08c2c4345f2514fb201"
       },
       "new_test_methods": [
-        "test_fulfillment_intent_retry_recovers_same_pending_intent"
+        "test_fulfillment_intent_retry_recovers_same_pending_intent",
+        "test_authenticated_order_service_requires_event_ledger",
+        "test_owner_commercial_mutations_project_allowlisted_events",
+        "test_payment_event_projection_is_idempotent_for_verified_provider_replay",
+        "test_event_ledger_failure_rolls_back_quote_mutation"
       ]
     },
     {
@@ -522,12 +538,19 @@
         "post_accounting_draft",
         "get_reconciliation",
         "RuntimeHost commercial_reconciliation composition",
-        "MissionControl route inventory"
+        "MissionControl route inventory",
+        "CommercialSettlementReconciliation.__init__ ledger requirement",
+        "append_commercial_event",
+        "EventLedger.append_in_transaction",
+        "RuntimeHost canonical ledger injection"
       ],
       "test_files": [
         "tests/test_commercial_reconciliation.py"
       ],
       "test_methods": [
+        "test_authenticated_reconciliation_requires_event_ledger",
+        "test_complete_commercial_reconciliation_cycle_is_centrally_correlated",
+        "test_event_ledger_failure_rolls_back_statement_line",
         "test_constructor_rejects_session_authorities_on_other_databases",
         "test_reviewer_revocation_before_statement_evidence_read_is_fenced",
         "test_owner_revocation_before_reconciliation_read_is_fenced",
@@ -541,32 +564,36 @@
         "test_non_owner_cannot_record_or_approve_statement_matches",
         "test_review_requires_independent_qualified_runtime_agent",
         "test_statement_evidence_and_reviews_are_immutable",
+        "test_accounting_draft_reads_journal_from_the_caller_transaction",
         "test_accounting_bridge_creates_and_owner_posts_only_payout_transfer",
         "test_posting_rejects_mutated_draft_account_mapping",
         "test_accounting_draft_requires_distinct_active_asset_accounts",
-        "test_invalid_timezone_and_unhashed_bank_identity_are_rejected",
-        "test_accounting_draft_reads_journal_from_the_caller_transaction"
+        "test_invalid_timezone_and_unhashed_bank_identity_are_rejected"
       ],
       "new_test_methods": [
         "test_constructor_rejects_session_authorities_on_other_databases",
         "test_reviewer_revocation_before_statement_evidence_read_is_fenced",
         "test_owner_revocation_before_reconciliation_read_is_fenced",
-        "test_accounting_draft_reads_journal_from_the_caller_transaction"
+        "test_accounting_draft_reads_journal_from_the_caller_transaction",
+        "test_authenticated_reconciliation_requires_event_ledger",
+        "test_complete_commercial_reconciliation_cycle_is_centrally_correlated",
+        "test_event_ledger_failure_rolls_back_statement_line"
       ],
       "route_surface": {
         "runtime_host": "Constructed and attached as runtime_host['commercial_reconciliation']",
         "mission_control": "No commercial_reconciliation route reference found in inspected mission_control.py",
         "external_access": "No HTTP exposure established; do not infer service is externally callable"
       },
-      "mapping_status": "LOCAL_IMMUTABLE_FINANCIAL_EVIDENCE_REVOCATION_FENCED_AND_SHARED_ACCOUNTING_TRANSACTION",
-      "critical_condition": "Bank statement bytes are not retained or independently authenticated. Owner match is not bank verification. Accounting draft/post represents payout transfer only, not revenue recognition or tax treatment. AXIOM-135 completes W01-F043: journal status is now read through the caller-owned connection while the transaction remains active. All local evidence/reconciliation/accounting-link tables are append-only by triggers; central EventLedger projection contract remains undecided. All tests remain NOT_RUN.",
+      "mapping_status": "ATOMIC_ALLOWLISTED_EVENTLEDGER_PROJECTION_FOR_STATEMENT_REVIEW_MATCH_AND_ACCOUNTING",
+      "critical_condition": "Owner-recorded statement evidence, independent runtime reviewer decisions, Owner settlement matches, accounting draft creation and journal posting append allowlisted events to the same canonical EventLedger transaction. Owner/reviewer identity is derived from transaction-bound authority verification. The ledger append and domain mutation roll back together. The journal is payout-transfer only; statement bytes/bank authenticity, revenue recognition and tax treatment remain unverified. Historical pre-integration rows are not backfilled. All tests remain NOT_RUN.",
       "execution": "NOT_RUN",
       "finding_ids": [
-        "W01-F043"
+        "W01-F043",
+        "W01-F049"
       ],
-      "source_blob_sha": "888a2baa4ba08913433c8b1b0253abce7dcc4e34",
+      "source_blob_sha": "63e900da7408139cd073cce599a6c1ace5d3244c",
       "test_blob_shas": {
-        "tests/test_commercial_reconciliation.py": "74a37370b082e753cb8b68f1f1befa00868086a4"
+        "tests/test_commercial_reconciliation.py": "095f702e697e3842f69b9d56531f9418d103fbf7"
       }
     },
     {
@@ -1404,6 +1431,39 @@
       "test_blob_shas": {
         "tests/test_mission_control.py": "4f9fd981bc6ed180394d38f045236ddec45af353"
       }
+    },
+    {
+      "source": "src/wi/commercial_event_ledger.py",
+      "source_symbols": [
+        "COMMERCIAL_EVENT_PAYLOAD_FIELDS",
+        "ensure_commercial_projection_schema",
+        "append_commercial_event",
+        "immutable commercial_event_projection index",
+        "EventLedger.append_in_transaction"
+      ],
+      "test_files": [
+        "tests/test_commercial_orders.py",
+        "tests/test_commercial_reconciliation.py"
+      ],
+      "test_methods": [
+        "test_owner_commercial_mutations_project_allowlisted_events",
+        "test_payment_event_projection_is_idempotent_for_verified_provider_replay",
+        "test_event_ledger_failure_rolls_back_quote_mutation",
+        "test_complete_commercial_reconciliation_cycle_is_centrally_correlated",
+        "test_event_ledger_failure_rolls_back_statement_line"
+      ],
+      "mapping_status": "ATOMIC_SAME_DATABASE_ALLOWLISTED_EVENT_PROJECTION_WITH_CONTENT_AND_ATTRIBUTION_BOUND_IDEMPOTENCY",
+      "execution": "NOT_RUN",
+      "finding_ids": [
+        "W01-F048",
+        "W01-F049"
+      ],
+      "source_blob_sha": "4027a0c6e60b7003472f4a582d6e6f430b2010f2",
+      "test_blob_shas": {
+        "tests/test_commercial_orders.py": "2c0de02a44b7b24fa993b08c2c4345f2514fb201",
+        "tests/test_commercial_reconciliation.py": "095f702e697e3842f69b9d56531f9418d103fbf7"
+      },
+      "critical_condition": "Every event type has an exact payload-key allowlist. The immutable event-key index binds the canonical payload, actor ID/version, event type, aggregate, correlation and timestamp. Domain mutation, EventLedger append and projection-index insertion share one active SQLite transaction; any append/index failure aborts all. EventLedger remains the central hash-chain authority, while this index provides commercial idempotency. Actor authentication must occur in the caller's service before calling this helper. Tests are authored but NOT_RUN."
     }
   ],
   "supporting_static_tests": [
@@ -1665,7 +1725,12 @@
     {
       "id": "W01-F048",
       "severity": "MEDIUM",
-      "statement": "The reviewed commercial order/payment/settlement/fulfillment records and commercial bank-statement/reconciliation/accounting records are stored in domain-local append-only tables, but the reviewed CommercialOrderService and CommercialSettlementReconciliation constructors do not receive or append to the central EventLedger. RuntimeHost constructs these services without a ledger dependency. Thus the local records are not centrally correlated in the EventLedger hash chain, and central audit coverage must not be claimed. Before implementing projection, define authenticated actor provenance for provider events and Owner/independent-review actions, canonical event types/payloads, correlation/idempotency keys, and atomic same-database append/rollback semantics. This is a central traceability gap, not evidence that local records are mutable. No behavior test is authored against an undefined contract; coverage design is pending the integration contract."
+      "statement": "The reviewed commercial order/payment/settlement/fulfillment records and commercial bank-statement/reconciliation/accounting records are stored in domain-local append-only tables, but the reviewed CommercialOrderService and CommercialSettlementReconciliation constructors do not receive or append to the central EventLedger. RuntimeHost constructs these services without a ledger dependency. Thus the local records are not centrally correlated in the EventLedger hash chain, and central audit coverage must not be claimed. Before implementing projection, define authenticated actor provenance for provider events and Owner/independent-review actions, canonical event types/payloads, correlation/idempotency keys, and atomic same-database append/rollback semantics. This is a central traceability gap, not evidence that local records are mutable. No behavior test is authored against an undefined contract; coverage design is pending the integration contract. This records the pre-AXIOM-138 state and is superseded for new events in the canonical RuntimeHost composition by W01-F049; historical local-only records remain unbackfilled."
+    },
+    {
+      "id": "W01-F049",
+      "severity": "MEDIUM",
+      "statement": "AXIOM-138 implements central commercial EventLedger projection for newly created commercial events in the canonical RuntimeHost composition. A new helper defines exact payload allowlists for quote creation/approval, order creation, verified payment events, settlement, fulfillment intent, bank-statement evidence, independent review, settlement match, accounting draft and journal posting. Both authenticated commercial services now require the canonical EventLedger and RuntimeHost injects the same ledger instance used by the runtime. Owner and reviewer identities are obtained through same-transaction authority verification; provider attribution is emitted only after PaymentEventVerifier.verify succeeds. A same-database immutable idempotency index binds event key, canonical payload, actor attribution, event identity and timestamp. Domain mutation, hash-chain append and index insert are atomic; deferred regressions cover full-flow correlation, replay and rollback. Tests remain NOT_RUN. Scope limitations: RuntimeHost still has no payment verifier or payment webhook, so provider ingestion is not operationally enabled; pre-integration domain rows are not backfilled; bank authenticity is not established; accounting is payout-transfer only, not revenue recognition/tax certification."
     }
   ],
   "limits": [
@@ -1702,6 +1767,9 @@
     "AXIOM-130 adds targeted review of period-close package-detail OwnerAuthenticationError versus generic PermissionError mapping and seven Agent review domain rechecks. It does not semantically review the full MissionControl route/test surface; the 148-method test module remains only partially reviewed, and all behavioral tests remain NOT_RUN.",
     "AXIOM-134 fixes a source-level transaction handoff in CommercialSettlementReconciliation.prepare_accounting_draft and adds one deferred regression. It does not prove accounting operation at runtime, authenticate bank statement bytes, verify actual bank cash, or certify revenue/tax treatment.",
     "AXIOM-135 hardens local replay semantics and corrects the accounting-draft status read to occur inside the active transaction. It does not prove a production provider signature adapter, provider-origin authenticity, retained bank-statement bytes, bank cash receipt, or statutory accounting/tax treatment.",
-    "AXIOM-136 covers the commercial order inventory GET and quote-creation POST authorization error boundary only. It does not expose a payment webhook, settlement or bank-reconciliation HTTP endpoint, and it is not a full MissionControl route audit."
+    "AXIOM-136 covers the commercial order inventory GET and quote-creation POST authorization error boundary only. It does not expose a payment webhook, settlement or bank-reconciliation HTTP endpoint, and it is not a full MissionControl route audit.",
+    "AXIOM-138 projection covers newly created commercial events in the canonical RuntimeHost composition only; historical domain rows created before integration are not backfilled or represented as centrally audited.",
+    "The provider payment-event code path projects only after an injected PaymentEventVerifier succeeds, but RuntimeHost currently injects no verifier and MissionControl exposes no payment webhook; no live provider ingestion is enabled.",
+    "Central ledger projection and rollback are covered by authored deferred regressions only; no behavioral tests have been executed."
   ]
 }
