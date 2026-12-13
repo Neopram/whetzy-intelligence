@@ -3,7 +3,7 @@
   "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "bc33a6a09cc5783c8ae3b9f9f8da5cbde9b2597c",
+  "source_snapshot_sha": "faf50fa14922b7fdaea0fe6cc03d2c6640e2ae43",
   "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117_AX118_AX119_AX120_AX121_AX122_AX123_AX124_AXIOM127_CASH_FLOW_FORECAST_AXIOM128_FGT_FINANCE_HTTP_AUTHORIZATION_AXIOM129_FINANCE_GET_POST_AGENT_AUTHORIZATION_AXIOM129_OWNER_POST_ALLOWLIST_RECONCILIATION_AXIOM131_OWNER_AUTH_ERROR_FINANCE_HTTP_BOUNDARIES_AXIOM132_SQLITE_INTEGRITY_CONFLICT_MAPPING_AXIOM132_RECOVERY_RECEIPT_EVENT_IMMUTABILITY_AXIOM133_FINANCE_PROJECTION_SNAPSHOT_AND_DB_IDENTITY_AXIOM134_ACCOUNTING_DRAFT_SHARED_TRANSACTION_AXIOM135_PAYMENT_REPLAY_SETTLEMENT_IDEMPOTENCY_AND_TRANSACTION_SCOPE_AXIOM136_COMMERCIAL_ORDER_OWNER_HTTP_AUTHORIZATION",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {
@@ -444,15 +444,23 @@
         "test_missing_verifier_fails_closed",
         "test_settlement_requires_gross_fee_net_identity",
         "test_settlement_and_fulfillment_are_separate",
-        "test_buyer_reference_must_be_pseudonymized"
+        "test_buyer_reference_must_be_pseudonymized",
+        "test_fulfillment_intent_retry_recovers_same_pending_intent"
       ],
-      "mapping_status": "LOCAL_SETTLEMENT_RECORDS_WITH_EXACT_REPLAY_IDEMPOTENCY",
+      "mapping_status": "LOCAL_IMMUTABLE_FULFILLMENT_INTENT_WITH_EXACT_RETRY_RECOVERY",
       "execution": "NOT_RUN",
       "finding_ids": [
-        "W01-F045"
+        "W01-F045",
+        "W01-F047"
       ],
-      "critical_condition": "undefined Exact replay of the same provider/payout/order settlement and identical currency/gross/fee/net/evidence_ref returns the original settlement ID; conflicting content under the same identity is rejected. This does not authenticate the payout evidence reference or verify bank cash.",
-      "source_blob_sha": "5a1d52af690bb7b3b68aaef850047d3ea54bfcbc"
+      "critical_condition": "A repeated Owner request while the order remains FULFILLMENT_PENDING must return the same matching immutable pending intent ID and must not create another intent or dispatch delivery. This is local recovery only; no delivery adapter is configured. Refund/dispute cancellation after fulfillment pending remains Owner-policy blocked. All tests remain NOT_RUN.",
+      "source_blob_sha": "def58dbb0dba6d920c684de747322ffc72acb7c3",
+      "test_blob_shas": {
+        "tests/test_commercial_orders.py": "e72ab910d460189a350855522de34a4296465cf8"
+      },
+      "new_test_methods": [
+        "test_fulfillment_intent_retry_recovers_same_pending_intent"
+      ]
     },
     {
       "source": "src/wi/release_readiness.py",
@@ -1648,6 +1656,16 @@
       "id": "W01-F046",
       "severity": "LOW",
       "statement": "CommercialOrderService._owner collapsed invalid/revoked Owner sessions into OrderServiceUnavailable. MissionControl's GET order inventory route caught PermissionError/ValueError but not this RuntimeError, while POST's generic RuntimeError boundary returned 503. A session revoked between the route's principal preflight and the service's transaction-bound recheck therefore did not preserve the expected authentication response. The service now raises OrderAuthorizationDenied (a distinct OrderServiceUnavailable subtype) for missing/invalid/revoked/non-FGT sessions, retaining OrderServiceUnavailable for unconfigured authority. MissionControl maps OrderAuthorizationDenied to HTTP 401 on GET and POST. One deferred HTTP regression covers both paths; it remains NOT_RUN."
+    },
+    {
+      "id": "W01-F047",
+      "severity": "LOW",
+      "statement": "CommercialOrderService.prepare_fulfillment_intent created one immutable intent and moved the order from SETTLED to FULFILLMENT_PENDING, but an exact retry after an uncertain response was rejected because only SETTLED was accepted. This prevented callers from recovering the original pending intent ID. The method now revalidates the FGT Owner session in the same transaction, locates the existing pending intent, confirms its offer/type/reference still match the immutable offer, and returns the original intent ID with duplicate=true without dispatching fulfillment. A dedicated deferred regression asserts stable ID and exactly one intent row. Test remains NOT_RUN; no delivery adapter is configured."
+    },
+    {
+      "id": "W01-F048",
+      "severity": "MEDIUM",
+      "statement": "The reviewed commercial order/payment/settlement/fulfillment records and commercial bank-statement/reconciliation/accounting records are stored in domain-local append-only tables, but the reviewed CommercialOrderService and CommercialSettlementReconciliation constructors do not receive or append to the central EventLedger. RuntimeHost constructs these services without a ledger dependency. Thus the local records are not centrally correlated in the EventLedger hash chain, and central audit coverage must not be claimed. Before implementing projection, define authenticated actor provenance for provider events and Owner/independent-review actions, canonical event types/payloads, correlation/idempotency keys, and atomic same-database append/rollback semantics. This is a central traceability gap, not evidence that local records are mutable. No behavior test is authored against an undefined contract; coverage design is pending the integration contract."
     }
   ],
   "limits": [
