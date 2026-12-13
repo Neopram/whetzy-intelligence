@@ -3,7 +3,7 @@
   "portfolio_id": "WI_TEST_PORTFOLIO_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "6b540eec8ebe0645552b4f4d0c5cc9c92c3f9e9c",
+  "source_snapshot_sha": "513810b4794f0882d902a7d84b40758ce8ba5595",
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
@@ -2381,15 +2381,16 @@
       "size_bytes": 237374,
       "language": "python",
       "candidate_source_files": [
-        "src/wi/mission_control.py"
+        "src/wi/mission_control.py",
+        "src/wi/financial_recovery.py"
       ],
-      "source_mapping_status": "TARGETED_FINANCE_ROUTE_REGRESSION_REVIEW",
+      "source_mapping_status": "TARGETED_FINANCE_HTTP_AND_RECOVERY_IMMUTABILITY_REVIEW",
       "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "TARGETED_FINANCE_HTTP_AUTHORIZATION_AND_RESPONSE_BOUNDARY_REVIEW_AXIOM117_AXIOM127_AXIOM128_AXIOM129_AXIOM130_AXIOM131_AXIOM132_SQLITE_INTEGRITY_CONFLICT_HTTP_MAPPING_AXIOM132_TRANSACTION_ROLLBACK",
+      "test_intent_review": "TARGETED_FINANCE_HTTP_AUTHORIZATION_AND_RESPONSE_BOUNDARY_REVIEW_AXIOM117_AXIOM127_AXIOM128_AXIOM129_AXIOM130_AXIOM131_AXIOM132_SQLITE_INTEGRITY_CONFLICT_HTTP_MAPPING_AXIOM132_TRANSACTION_ROLLBACK_AXIOM132_RECOVERY_RECEIPT_EVENT_IMMUTABILITY",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
       "current_session_execution": "NOT_RUN",
       "test_method_count": 152,
-      "targeted_test_method_count": 24,
+      "targeted_test_method_count": 25,
       "targeted_test_methods": [
         "test_accounting_document_evidence_requires_agent_review_and_fgt_approval",
         "test_period_close_requires_agent_review_and_fgt_final_lock",
@@ -2414,9 +2415,10 @@
         "test_finance_get_routes_map_transaction_bound_owner_revocation_to_401",
         "test_finance_post_maps_owner_revocation_to_401_and_domain_denial_to_403",
         "test_duplicate_accounting_document_source_hash_returns_409_without_partial_event",
-        "test_accounting_document_event_failure_rolls_back_document_insert"
+        "test_accounting_document_event_failure_rolls_back_document_insert",
+        "test_financial_recovery_backup_receipts_and_events_are_immutable"
       ],
-      "review_note": "Twenty selected HTTP methods across finance documents, period close, tax, recovery, accounting controls, chart templates, accounting policies, treasury and contribution-economy boundaries have targeted review in this large module. AXIOM-129 covers all 21 FGT-only finance POST paths, the 11 FGT-only finance GET paths and all seven Agent finance-review POST paths. AXIOM-130 distinguishes revoked OwnerSessionAuthority credentials (401) from domain PermissionError denials (403) on period-close package detail, and preserves RuntimeDenied as 401 on all seven Agent review routes. The global Owner POST allowlist remains reconciled with seven local recovery/tax-tracking/treasury-classification paths. This is a focused route slice, not a full semantic review of this 148-method module. All behavioral methods remain NOT_RUN. AXIOM-131 expands the targeted HTTP slice: ten FGT finance GET handlers now preserve transaction-bound OwnerAuthenticationError as 401 while generic domain PermissionError remains 403; the shared POST boundary now maps transaction-bound OwnerAuthenticationError to 401. Two deferred regressions cover ten GET routes and one representative POST dispatch path. This remains a focused 22-method review, not a complete semantic review of the 150-method module. AXIOM-132 adds one deferred HTTP regression for a repeated accounting-document source SHA-256: the schema UNIQUE constraint is preserved, the duplicate request must map to 409, and the original document/event count must remain one. This remains source-level contract coverage; no test was discovered, collected or executed. A second deferred regression injects an SQLite abort at accounting_document_events insertion and asserts the domain document insert is rolled back too. Both AXIOM-132 regressions remain NOT_RUN; this is authored rollback evidence intent, not execution proof."
+      "review_note": "Twenty selected HTTP methods across finance documents, period close, tax, recovery, accounting controls, chart templates, accounting policies, treasury and contribution-economy boundaries have targeted review in this large module. AXIOM-129 covers all 21 FGT-only finance POST paths, the 11 FGT-only finance GET paths and all seven Agent finance-review POST paths. AXIOM-130 distinguishes revoked OwnerSessionAuthority credentials (401) from domain PermissionError denials (403) on period-close package detail, and preserves RuntimeDenied as 401 on all seven Agent review routes. The global Owner POST allowlist remains reconciled with seven local recovery/tax-tracking/treasury-classification paths. This is a focused route slice, not a full semantic review of this 148-method module. All behavioral methods remain NOT_RUN. AXIOM-131 expands the targeted HTTP slice: ten FGT finance GET handlers now preserve transaction-bound OwnerAuthenticationError as 401 while generic domain PermissionError remains 403; the shared POST boundary now maps transaction-bound OwnerAuthenticationError to 401. Two deferred regressions cover ten GET routes and one representative POST dispatch path. This remains a focused 22-method review, not a complete semantic review of the 150-method module. AXIOM-132 adds one deferred HTTP regression for a repeated accounting-document source SHA-256: the schema UNIQUE constraint is preserved, the duplicate request must map to 409, and the original document/event count must remain one. This remains source-level contract coverage; no test was discovered, collected or executed. A second deferred regression injects an SQLite abort at accounting_document_events insertion and asserts the domain document insert is rolled back too. Both AXIOM-132 regressions remain NOT_RUN; this is authored rollback evidence intent, not execution proof. The financial-recovery service's backup receipt and recovery event tables now receive database-level UPDATE/DELETE guards; the new deferred regression checks both rows resist mutation and deletion. This is a focused two-source mapping, not a complete service review."
     },
     {
       "path": "tests/test_mission_plan_contract_bridge.py",
