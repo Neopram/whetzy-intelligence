@@ -3,7 +3,7 @@
   "portfolio_id": "WI_TEST_PORTFOLIO_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "36b4735d33e8e3e5c329c72f9ae19d0dcabbc7c5",
+  "source_snapshot_sha": "6c1d4644d877bf7e4ca0a511d19270be29212b91",
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
@@ -14,7 +14,7 @@
     "explicit_file_reference_is_not_semantic_coverage_proof": true,
     "semantic_review_count_full": 0,
     "targeted_reviewed_test_files": 22,
-    "tests_authored_in_this_session": 8
+    "tests_authored_in_this_session": 10
   },
   "counts": {
     "test_files": 193,
@@ -1599,8 +1599,8 @@
     },
     {
       "path": "tests/test_commercial_orders.py",
-      "blob_sha": "8df70a65386000a3dc0ac25ab2cf4652f098b932",
-      "size_bytes": 13091,
+      "blob_sha": "78803ab9f22d418abd820009077d2099ca098e14",
+      "size_bytes": 15596,
       "language": "python",
       "candidate_source_files": [
         "src/wi/commercial_orders.py",
@@ -1612,12 +1612,12 @@
         "W01-R03",
         "W01-R04"
       ],
-      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AXIOM124",
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AXIOM135",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
       "current_session_execution": "NOT_RUN",
-      "authored_test_case_count": 2,
-      "mapped_test_method_count": 16,
-      "review_note": "Reviewed the 16-method order test module against quote/order immutability, Owner DB binding, payment event idempotency, provider verifier fail-closed behavior, settlement evidence semantics and the receive_payment_event normalization boundary. Verifier-returned payloads are now validated with bounded canonical fields and persisted only through a five-field allowlist; raw body is not stored, only its SHA-256 digest. Additional tests prove PII/credential/metadata fields are excluded and non-canonical IDs/provider names are rejected. RuntimeHost injects no verifier and MissionControl exposes no payment webhook in the inspected source; no live payment endpoint is enabled. All methods remain NOT_RUN."
+      "authored_test_case_count": 4,
+      "mapped_test_method_count": 17,
+      "review_note": "AXIOM-135 extends the prior payment-event review: duplicate provider event references must match both raw-body digest and canonical allowlisted payload, not digest/order alone. Exact duplicate settlement retries now return the existing settlement; conflicting replay content is rejected. Two deferred regressions cover canonical-payload replay conflict and exact/conflicting payout retries. Provider signature verification remains an injected protocol; no live provider is enabled. All methods remain NOT_RUN."
     },
     {
       "path": "tests/test_commercial_reconciliation.py",
@@ -1636,11 +1636,11 @@
         "W06-R03",
         "W06-R04"
       ],
-      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AXIOM134",
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AXIOM135",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
       "current_session_execution": "NOT_RUN",
       "mapped_test_method_count": 18,
-      "review_note": "Reviewed against CommercialSettlementReconciliation and DoubleEntryBook transaction boundaries. AXIOM-134 adds a deferred regression requiring the newly created journal to be read through the caller-owned active transaction before commit. All methods remain NOT_RUN."
+      "review_note": "AXIOM-135 completes W01-F043 by reading the journal status before leaving the caller-owned active SQLite transaction. Existing deferred regression asserts get_journal receives that active connection. All 18 methods remain NOT_RUN."
     },
     {
       "path": "tests/test_commercial_service.py",
