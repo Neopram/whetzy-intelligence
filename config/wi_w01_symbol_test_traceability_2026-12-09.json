@@ -3,8 +3,8 @@
   "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "ade6f6c6ab0c4a4610c24f8723486dda489210ec",
-  "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117_AX118_AX119_AX120_AX121_AX122_AX123_AX124_AXIOM127_CASH_FLOW_FORECAST_AXIOM128_FGT_FINANCE_HTTP_AUTHORIZATION_AXIOM129_FINANCE_GET_POST_AGENT_AUTHORIZATION_AXIOM129_OWNER_POST_ALLOWLIST_RECONCILIATION_AXIOM131_OWNER_AUTH_ERROR_FINANCE_HTTP_BOUNDARIES_AXIOM132_SQLITE_INTEGRITY_CONFLICT_MAPPING_AXIOM132_RECOVERY_RECEIPT_EVENT_IMMUTABILITY_AXIOM133_FINANCE_PROJECTION_SNAPSHOT_AND_DB_IDENTITY",
+  "source_snapshot_sha": "36b4735d33e8e3e5c329c72f9ae19d0dcabbc7c5",
+  "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117_AX118_AX119_AX120_AX121_AX122_AX123_AX124_AXIOM127_CASH_FLOW_FORECAST_AXIOM128_FGT_FINANCE_HTTP_AUTHORIZATION_AXIOM129_FINANCE_GET_POST_AGENT_AUTHORIZATION_AXIOM129_OWNER_POST_ALLOWLIST_RECONCILIATION_AXIOM131_OWNER_AUTH_ERROR_FINANCE_HTTP_BOUNDARIES_AXIOM132_SQLITE_INTEGRITY_CONFLICT_MAPPING_AXIOM132_RECOVERY_RECEIPT_EVENT_IMMUTABILITY_AXIOM133_FINANCE_PROJECTION_SNAPSHOT_AND_DB_IDENTITY_AXIOM134_ACCOUNTING_DRAFT_SHARED_TRANSACTION",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {
     "current_main_sha": "fc27dcbdb603a3e2e0ba2bd5e35e787d59672096",
@@ -531,21 +531,26 @@
         "test_accounting_bridge_creates_and_owner_posts_only_payout_transfer",
         "test_posting_rejects_mutated_draft_account_mapping",
         "test_accounting_draft_requires_distinct_active_asset_accounts",
-        "test_invalid_timezone_and_unhashed_bank_identity_are_rejected"
+        "test_invalid_timezone_and_unhashed_bank_identity_are_rejected",
+        "test_accounting_draft_reads_journal_from_the_caller_transaction"
       ],
       "new_test_methods": [
         "test_constructor_rejects_session_authorities_on_other_databases",
         "test_reviewer_revocation_before_statement_evidence_read_is_fenced",
-        "test_owner_revocation_before_reconciliation_read_is_fenced"
+        "test_owner_revocation_before_reconciliation_read_is_fenced",
+        "test_accounting_draft_reads_journal_from_the_caller_transaction"
       ],
       "route_surface": {
         "runtime_host": "Constructed and attached as runtime_host['commercial_reconciliation']",
         "mission_control": "No commercial_reconciliation route reference found in inspected mission_control.py",
         "external_access": "No HTTP exposure established; do not infer service is externally callable"
       },
-      "mapping_status": "LOCAL_IMMUTABLE_FINANCIAL_EVIDENCE_AND_REVOCATION_FENCED_READS",
+      "mapping_status": "LOCAL_IMMUTABLE_FINANCIAL_EVIDENCE_REVOCATION_FENCED_AND_SHARED_ACCOUNTING_TRANSACTION",
       "critical_condition": "Bank statement bytes are not retained or independently authenticated. Owner match is not bank verification. Accounting draft/post represents payout transfer only, not revenue recognition or tax treatment. All local evidence/reconciliation/accounting-link tables are append-only by triggers; central EventLedger projection contract remains undecided.",
-      "execution": "NOT_RUN"
+      "execution": "NOT_RUN",
+      "finding_ids": [
+        "W01-F043"
+      ]
     },
     {
       "source": "src/wi/tax_obligations.py",
@@ -1600,6 +1605,11 @@
       "id": "W01-F042",
       "severity": "LOW",
       "statement": "FinancialOperationsWorkspace validated that OwnerSessionAuthority and DoubleEntryBook used the canonical WI database, but did not validate the database identities of RevenueAssurance or CommercialOrderService. A misconfigured workspace could read order rows from the canonical database and obtain revenue/settlement projections from a different database, or advertise a payment verifier attached to a different order store. The constructor now requires both services' database paths to resolve to the same canonical database. A deferred regression covers mismatched RevenueAssurance and CommercialOrderService instances. Test remains NOT_RUN."
+    },
+    {
+      "id": "W01-F043",
+      "severity": "LOW",
+      "statement": "CommercialSettlementReconciliation.prepare_accounting_draft created the journal through DoubleEntryBook.create_journal using the caller-owned SQLite transaction, but fetched the journal status immediately afterward through DoubleEntryBook.get_journal without passing that transaction. The second connection could not observe the uncommitted journal row, causing the draft-preparation operation to fail or violate its single-snapshot contract. The read now reuses the active caller connection. A deferred regression asserts that the journal lookup receives the same active transaction. Test remains NOT_RUN."
     }
   ],
   "limits": [
@@ -1633,6 +1643,7 @@
     "AXIOM-128 adds a focused MissionControl finance HTTP authorization-order and error-contract slice. It does not semantically review the full 142-method MissionControl test module or all finance routes, and no behavioral test was discovered, collected or executed.",
     "AXIOM-129 reviews the exact PR-head MissionControl finance GET/POST source branches and seven Agent finance-review POST branches listed in W01-F034/F035. It is not a full semantic review of all 145 MissionControl tests, every 326 route-condition candidate or all underlying domain service responses; no behavioral test was executed.",
     "AXIOM-129 reconciles the generic Owner POST allowlist with seven explicit FGT-only finance dispatch paths. This does not enable external payments, filings, live restore, custody, transfers, withdrawals or trading; the underlying services remain local evidence/backup-preview/classification functions and all tests remain NOT_RUN.",
-    "AXIOM-130 adds targeted review of period-close package-detail OwnerAuthenticationError versus generic PermissionError mapping and seven Agent review domain rechecks. It does not semantically review the full MissionControl route/test surface; the 148-method test module remains only partially reviewed, and all behavioral tests remain NOT_RUN."
+    "AXIOM-130 adds targeted review of period-close package-detail OwnerAuthenticationError versus generic PermissionError mapping and seven Agent review domain rechecks. It does not semantically review the full MissionControl route/test surface; the 148-method test module remains only partially reviewed, and all behavioral tests remain NOT_RUN.",
+    "AXIOM-134 fixes a source-level transaction handoff in CommercialSettlementReconciliation.prepare_accounting_draft and adds one deferred regression. It does not prove accounting operation at runtime, authenticate bank statement bytes, verify actual bank cash, or certify revenue/tax treatment."
   ]
 }
