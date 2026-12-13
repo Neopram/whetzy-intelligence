@@ -35,6 +35,7 @@ from .whetzy_integration_status import whetzy_integration_status
 from .clearance import RISK_MINIMUM_CLEARANCE, COMPARTMENT_MINIMUM_CLEARANCE
 from .policy import Action
 from .runtime import RuntimeDenied
+from .commercial_orders import OrderAuthorizationDenied
 from contextlib import closing
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -1185,6 +1186,8 @@ class Handler(BaseHTTPRequestHandler):
                     else service.list_quotes(owner_token=token,limit=int(raw_limit)))
                 self._json({"records":rows,"payment_events":"NO_VERIFIER_CONFIGURED",
                     "charges":"DISABLED","refunds":"DISABLED","bank_settlement":"NOT_VERIFIED"}); return
+            except OrderAuthorizationDenied:
+                self._send(401,"Invalid, expired or revoked Owner session","text/plain; charset=utf-8"); return
             except PermissionError:
                 self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except ValueError as exc:
@@ -5445,6 +5448,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json(result)
         except ProviderUnavailable:
             self._send(503,"Public search provider is not configured or unavailable","text/plain; charset=utf-8")
+        except OrderAuthorizationDenied:
+            self._send(401,"Invalid, expired or revoked Owner session","text/plain; charset=utf-8")
         except OwnerAuthenticationError:
             self._send(401,"Invalid, expired or revoked Owner session","text/plain; charset=utf-8")
         except PermissionError:
