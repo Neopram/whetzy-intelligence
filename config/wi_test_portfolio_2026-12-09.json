@@ -3,7 +3,7 @@
   "portfolio_id": "WI_TEST_PORTFOLIO_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "6c1d4644d877bf7e4ca0a511d19270be29212b91",
+  "source_snapshot_sha": "b89b903062cc549cc6222e2d7ffdc8b383041646",
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
@@ -1617,7 +1617,7 @@
       "current_session_execution": "NOT_RUN",
       "authored_test_case_count": 4,
       "mapped_test_method_count": 17,
-      "review_note": "AXIOM-135 extends the prior payment-event review: duplicate provider event references must match both raw-body digest and canonical allowlisted payload, not digest/order alone. Exact duplicate settlement retries now return the existing settlement; conflicting replay content is rejected. Two deferred regressions cover canonical-payload replay conflict and exact/conflicting payout retries. Provider signature verification remains an injected protocol; no live provider is enabled. All methods remain NOT_RUN."
+      "review_note": "AXIOM-135 extends the prior payment-event review: duplicate provider event references must match both raw-body digest and canonical allowlisted payload, not digest/order alone. Exact duplicate settlement retries now return the existing settlement; conflicting replay content is rejected. Two deferred regressions cover canonical-payload replay conflict and exact/conflicting payout retries. Provider signature verification remains an injected protocol; no live provider is enabled. All methods remain NOT_RUN. New settlement responses explicitly return duplicate=false; exact retries return duplicate=true."
     },
     {
       "path": "tests/test_commercial_reconciliation.py",
