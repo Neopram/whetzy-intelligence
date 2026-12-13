@@ -201,6 +201,41 @@ class CommercialOrderTests(unittest.TestCase):
         self.assertEqual("PAID_UNSETTLED",first["status"])
         self.assertTrue(second["duplicate"])
 
+    def test_payment_event_replay_must_match_canonical_payload_as_well_as_raw_digest(self):
+        raw_body = json.dumps({
+            "provider_event_ref": "evt-canonical-replay",
+            "provider_order_ref": "checkout-1",
+            "event_type": "PAYMENT_CAPTURED",
+            "currency": "EUR",
+            "amount_minor": 1999,
+        }).encode()
+
+        class ChangingVerifier:
+            def __init__(self):
+                self.calls = 0
+
+            def verify(self, *, provider, raw_body, signature, headers):
+                self.calls += 1
+                event = json.loads(raw_body)
+                if self.calls == 2:
+                    event["event_type"] = "PAYMENT_AUTHORIZED"
+                return event
+
+        self.service.payment_verifier = ChangingVerifier()
+        first = self.service.receive_payment_event(
+            provider="test-provider", raw_body=raw_body, signature="valid", headers={}
+        )
+        with self.assertRaisesRegex(OrderIntegrityError, "canonical payload"):
+            self.service.receive_payment_event(
+                provider="test-provider", raw_body=raw_body, signature="valid", headers={}
+            )
+        self.assertEqual("PAID_UNSETTLED", first["status"])
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(1, db.execute(
+                "SELECT COUNT(*) FROM commercial_payment_events WHERE provider_event_ref=?",
+                ("evt-canonical-replay",),
+            ).fetchone()[0])
+
     def test_payment_amount_mismatch_rejected(self):
         with self.assertRaises(OrderIntegrityError):
             self.event("evt-2","PAYMENT_CAPTURED",amount=2000)
@@ -224,6 +259,20 @@ class CommercialOrderTests(unittest.TestCase):
             gross_minor=1999,fee_minor=100,net_minor=1899,evidence_ref="payout:evidence")
         self.assertEqual("PAYOUT_EVIDENCE_RECORDED_NOT_BANK_VERIFIED",result["status"])
         self.assertFalse(result["bank_verified"])
+        duplicate=self.service.reconcile_settlement(owner_token=self.owner_token,order_id=self.order["order_id"],
+            provider="test-provider",payout_ref="payout-1",currency="EUR",
+            gross_minor=1999,fee_minor=100,net_minor=1899,evidence_ref="payout:evidence")
+        self.assertTrue(duplicate["duplicate"])
+        self.assertEqual(result["settlement_id"],duplicate["settlement_id"])
+        with self.assertRaisesRegex(OrderIntegrityError,"different settlement content"):
+            self.service.reconcile_settlement(owner_token=self.owner_token,order_id=self.order["order_id"],
+                provider="test-provider",payout_ref="payout-1",currency="EUR",
+                gross_minor=1999,fee_minor=100,net_minor=1899,evidence_ref="payout:altered")
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(1,db.execute(
+                "SELECT COUNT(*) FROM commercial_settlements WHERE order_id=?",
+                (self.order["order_id"],),
+            ).fetchone()[0])
         intent=self.service.prepare_fulfillment_intent(owner_token=self.owner_token,order_id=self.order["order_id"])
         self.assertEqual("PENDING_OWNER_APPROVED_ADAPTER_NOT_DELIVERED",intent["status"])
 
