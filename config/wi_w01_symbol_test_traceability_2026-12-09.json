@@ -227,7 +227,8 @@
       ],
       "mapping_status": "STATIC_COMPOSITION_ROOT_INSPECTED_AND_AST_TESTS_AUTHORED",
       "execution": "NOT_RUN",
-      "finding": "The primary runtime host explicitly passes ledger=ledger to AgentMailbox and passes that mailbox instance to AgentMailboxWorker. The constructor still permits omission in secondary consumers."
+      "finding": "The primary runtime host explicitly passes ledger=ledger to AgentMailbox and passes that mailbox instance to AgentMailboxWorker. The constructor still permits omission in secondary consumers.",
+      "source_blob_sha": "257c562714372bc71b99c4758a08cc759bbb43ce"
     },
     {
       "source": "src/wi/pulse.py",
@@ -473,7 +474,7 @@
       "critical_condition": "In the canonical RuntimeHost composition, authenticated commercial order operations require the canonical EventLedger. Quote creation/approval, order creation, verified provider payment events, settlement and fulfillment intent preparation append allowlisted commercial events inside the same SQLite transaction. Owner identity is verified on that transaction; provider actor attribution is emitted only after the injected PaymentEventVerifier succeeds. Event-key idempotency binds payload, actor attribution, event identity and timestamp. Payment verifier/webhook remain unconfigured in RuntimeHost, so no live provider ingestion is enabled. Historical pre-integration local-only records are not backfilled. All tests remain NOT_RUN.",
       "source_blob_sha": "a83fc9fdf04c544b298d719ec09863f3b81c6293",
       "test_blob_shas": {
-        "tests/test_commercial_orders.py": "2c0de02a44b7b24fa993b08c2c4345f2514fb201"
+        "tests/test_commercial_orders.py": "672facc72528d945b3d9bade5887f0360e2ddf59"
       },
       "new_test_methods": [
         "test_fulfillment_intent_retry_recovers_same_pending_intent",
@@ -1251,9 +1252,9 @@
       ],
       "mapping_status": "DIRECT_SOURCE_TO_TARGETED_METHOD_REVIEW",
       "execution": "NOT_RUN",
-      "source_blob_sha": "5a1d52af690bb7b3b68aaef850047d3ea54bfcbc",
+      "source_blob_sha": "a83fc9fdf04c544b298d719ec09863f3b81c6293",
       "test_blob_shas": {
-        "tests/test_commercial_orders.py": "78803ab9f22d418abd820009077d2099ca098e14"
+        "tests/test_commercial_orders.py": "672facc72528d945b3d9bade5887f0360e2ddf59"
       },
       "critical_condition": "receive_payment_event requires an injected PaymentEventVerifier; it validates bounded canonical fields and stores an allowlisted payload plus raw-body SHA-256. A repeated provider event reference is idempotent only when provider, order, raw-body digest AND canonical payload all match; changed canonical content is rejected. RuntimeHost injects no verifier and MissionControl exposes no payment webhook in inspected source. No live payment ingestion is enabled. All tests remain NOT_RUN.",
       "new_test_methods": [
@@ -1464,7 +1465,7 @@
         "test_every_order_service_composition_injects_a_named_ledger",
         "test_every_reconciliation_service_composition_injects_a_named_ledger"
       ],
-      "mapping_status": "ATOMIC_SAME_DATABASE_ALLOWLISTED_EVENT_PROJECTION_WITH_CONTENT_AND_ATTRIBUTION_BOUND_IDEMPOTENCY",
+      "mapping_status": "FOCUSED_ALLOWLIST_IDEMPOTENCY_AND_PRODUCTION_COMPOSITION_AUDIT",
       "execution": "NOT_RUN",
       "finding_ids": [
         "W01-F048",
@@ -1473,39 +1474,10 @@
       ],
       "source_blob_sha": "4027a0c6e60b7003472f4a582d6e6f430b2010f2",
       "test_blob_shas": {
-        "tests/test_commercial_orders.py": "2c0de02a44b7b24fa993b08c2c4345f2514fb201",
-        "tests/test_commercial_reconciliation.py": "095f702e697e3842f69b9d56531f9418d103fbf7"
+        "tests/test_commercial_orders.py": "672facc72528d945b3d9bade5887f0360e2ddf59",
+        "tests/test_commercial_reconciliation.py": "095f702e697e3842f69b9d56531f9418d103fbf7",
+        "tests/test_commercial_event_ledger_wiring.py": "57342b8905bc56d539e9b5bed993fb29043cc7df"
       },
-      "critical_condition": "Every event type has an exact payload-key allowlist. The immutable event-key index binds the canonical payload, actor ID/version, event type, aggregate, correlation and timestamp. Domain mutation, EventLedger append and projection-index insertion share one active SQLite transaction; any append/index failure aborts all. EventLedger remains the central hash-chain authority, while this index provides commercial idempotency. Actor authentication must occur in the caller's service before calling this helper. Tests are authored but NOT_RUN."
-    },
-    {
-      "source": "src/wi/commercial_event_ledger.py",
-      "source_symbols": [
-        "COMMERCIAL_EVENT_PAYLOAD_FIELDS",
-        "append_commercial_event",
-        "event-key digest binding",
-        "commercial_event_projection immutable index",
-        "EventLedger.append_in_transaction"
-      ],
-      "test_files": [
-        "tests/test_commercial_orders.py",
-        "tests/test_commercial_reconciliation.py",
-        "tests/test_commercial_event_ledger_wiring.py"
-      ],
-      "test_methods": [
-        "test_owner_commercial_mutations_project_allowlisted_events",
-        "test_complete_commercial_reconciliation_cycle_is_centrally_correlated",
-        "test_event_ledger_failure_rolls_back_quote_mutation",
-        "test_event_ledger_failure_rolls_back_statement_line",
-        "test_every_order_service_composition_injects_a_named_ledger",
-        "test_every_reconciliation_service_composition_injects_a_named_ledger"
-      ],
-      "mapping_status": "FOCUSED_ALLOWLIST_IDEMPOTENCY_AND_PRODUCTION_COMPOSITION_AUDIT",
-      "execution": "NOT_RUN",
-      "finding_ids": [
-        "W01-F049",
-        "W01-F050"
-      ],
       "critical_condition": "Payload allowlists were inspected against domain persistence: raw request bodies/signatures, buyer pseudonyms, raw payout/provider references, raw bank statement references, rationale references and fulfillment references are excluded; selected identifiers are SHA-256 digests. Business mutation, EventLedger append and projection-index insert share one SQLite transaction. Existing-key retry returns the prior ledger event only when the digest binds identical actor/version, type, aggregate, correlation, payload and timestamp; mismatched content and missing referenced ledger rows fail closed. Chain verification remains a separate EventLedger integrity operation. This source review and authored tests are NOT_RUN."
     }
   ],
