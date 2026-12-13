@@ -1336,6 +1336,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(503,"Financial recovery control plane is not attached","text/plain; charset=utf-8"); return
             try:
                 self._json(service.snapshot(owner_session=token)); return
+            except OwnerAuthenticationError:
+                self._send(401,"Invalid, expired or revoked Owner session","text/plain; charset=utf-8"); return
             except PermissionError:
                 self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except ValueError as exc:
@@ -1352,6 +1354,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(503,"Financial recovery control plane is not attached","text/plain; charset=utf-8"); return
             try:
                 self._json(service.retention_preview(owner_session=token)); return
+            except OwnerAuthenticationError:
+                self._send(401,"Invalid, expired or revoked Owner session","text/plain; charset=utf-8"); return
             except PermissionError:
                 self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except ValueError as exc:
@@ -1370,6 +1374,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"packages":service.list_packages(owner_session=token,limit=100),
                     "period_close":"FGT_APPROVAL_REQUIRED","bank_authenticity":"NOT_VERIFIED",
                     "statutory_accounting":"NOT_CERTIFIED"}); return
+            except OwnerAuthenticationError:
+                self._send(401,"Invalid, expired or revoked Owner session","text/plain; charset=utf-8"); return
             except PermissionError:
                 self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except ValueError as exc:
@@ -1410,6 +1416,8 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 self._json({"obligations":service.list_obligations(owner_session=token,limit=int(raw_limit)),
                     "tax_determination":"UNASSESSED","filing":"DISABLED","payments":"DISABLED"}); return
+            except OwnerAuthenticationError:
+                self._send(401,"Invalid, expired or revoked Owner session","text/plain; charset=utf-8"); return
             except PermissionError:
                 self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except ValueError as exc:
@@ -1431,6 +1439,8 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 self._json({"compartments":service.list_compartments(owner_session=token,limit=int(raw_limit)),
                     "cash_movement":"DISABLED","custody":"DISABLED","withdrawals":"DISABLED"}); return
+            except OwnerAuthenticationError:
+                self._send(401,"Invalid, expired or revoked Owner session","text/plain; charset=utf-8"); return
             except PermissionError:
                 self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except ValueError as exc:
@@ -1451,6 +1461,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
             try:
                 self._json(service.snapshot(owner_session=token,limit=int(raw_limit))); return
+            except OwnerAuthenticationError:
+                self._send(401,"Invalid, expired or revoked Owner session","text/plain; charset=utf-8"); return
             except PermissionError:
                 self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except ValueError as exc:
@@ -1468,6 +1480,8 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 self._json({"documents":service.list_documents(owner_session=token,limit=100),
                     "journal_posting":"DISABLED","payments":"DISABLED","tax_treatment":"UNASSESSED"}); return
+            except OwnerAuthenticationError:
+                self._send(401,"Invalid, expired or revoked Owner session","text/plain; charset=utf-8"); return
             except PermissionError:
                 self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except ValueError as exc:
@@ -1488,6 +1502,8 @@ class Handler(BaseHTTPRequestHandler):
                     "accounting_verification":host.get("accounting_book").verify() if host.get("accounting_book") else None,
                     "cash_movement":"DISABLED","bank_authenticity":"NOT_VERIFIED",
                     "statutory_accounting":"NOT_CERTIFIED"}); return
+            except OwnerAuthenticationError:
+                self._send(401,"Invalid, expired or revoked Owner session","text/plain; charset=utf-8"); return
             except PermissionError:
                 self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except ValueError as exc:
@@ -1505,6 +1521,8 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 self._json({"templates":service.list_templates(owner_session=token,limit=100),
                     "accounts_seeded":False,"opening_balances":"NOT_CREATED"}); return
+            except OwnerAuthenticationError:
+                self._send(401,"Invalid, expired or revoked Owner session","text/plain; charset=utf-8"); return
             except PermissionError:
                 self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except ValueError as exc:
@@ -1522,6 +1540,8 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 self._json({"policies":registry.list_policies(owner_session=token,limit=100),
                     "posting_enabled":False,"tax_filing":"DISABLED","statutory_accounting":"NOT_CERTIFIED"}); return
+            except OwnerAuthenticationError:
+                self._send(401,"Invalid, expired or revoked Owner session","text/plain; charset=utf-8"); return
             except PermissionError:
                 self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except ValueError as exc:
@@ -5425,6 +5445,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json(result)
         except ProviderUnavailable:
             self._send(503,"Public search provider is not configured or unavailable","text/plain; charset=utf-8")
+        except OwnerAuthenticationError:
+            self._send(401,"Invalid, expired or revoked Owner session","text/plain; charset=utf-8")
         except PermissionError:
             self._send(403,"Permission denied","text/plain; charset=utf-8")
         except RuntimeError:
