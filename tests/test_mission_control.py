@@ -2680,9 +2680,9 @@ class MissionControlHttpTests(unittest.TestCase):
             finally:
                 self.server.runtime_host[service_key]=service
 
-    def test_period_close_package_detail_maps_service_owner_denial_to_403(self):
+    def test_period_close_package_detail_preserves_domain_permission_denial_as_403(self):
         with patch.object(self.accounting_period_close,"get_package",
-            side_effect=PermissionError("Owner session revoked during package read")):
+            side_effect=PermissionError("Domain-level package access denied")):
             with self.assertRaises(HTTPError) as denied:
                 self.request("/api/owner/finance/period-close/package-http-denial",
                     headers={"Authorization":"Bearer "+self.memory_owner_token})
