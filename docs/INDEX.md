@@ -368,3 +368,6 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 
 - [AXIOM data-estate, backup and schema matrix — 2026-12-13](axiom/AXIOM_DATA_ESTATE_BACKUP_SCHEMA_MATRIX_2026-12-13.json) — candidate-branch inventory of three SQLite stores, four artifact roots, single-store backup coverage and schema-version gaps; static, not a live-host inventory.
 - [AXIOM-142 session record — 2026-12-13](axiom/sessions/AXIOM-142-2026-12-13.md) — maps WI-OPS, Founder-personal and AQIL persistence, identifies backup/schema coverage gaps, authors four deferred static contract tests and records W01-F055/F056/F057.
+
+- [WI multi-store backup-set and isolated recovery contract](WI_MULTI_STORE_BACKUP_SET_AND_RECOVERY_CONTRACT.md) — design-only contract for three SQLite stores, four logical artifact roots, global writer quiescence, independent manifest attestation and isolated restore.
+- [AXIOM-143 session record — 2026-12-13](axiom/sessions/AXIOM-143-2026-12-13.md) — pure non-executing backup planner and manifest validator, nested-root deduplication, seven deferred tests and W01-F058.
