@@ -55,6 +55,17 @@ class DataEstateBackupContractTests(unittest.TestCase):
         self.assertTrue(any("every store and artifact writer" in error for error in errors))
         self.assertTrue(any("Owner approval" in error for error in errors))
 
+    def test_validator_reports_malformed_unhashable_identifiers_without_crashing(self):
+        errors = validate_backup_set_manifest({
+            "format": BACKUP_SET_FORMAT,
+            "stores": [{"store_id": ["not", "hashable"]}],
+            "artifact_roots": [{"root_id": ["also", "not", "hashable"]}],
+            "consistency": {"mode": ["invalid"], "writer_scopes": [["nested"]]},
+        })
+        self.assertTrue(any("exactly WI-OPS" in error for error in errors))
+        self.assertTrue(any("exactly the four declared" in error for error in errors))
+        self.assertTrue(any("consistency.mode" in error for error in errors))
+
     def test_schema_does_not_promote_accounting_user_version_to_global_contract(self):
         source = (ROOT / "src" / "wi" / "financial_recovery.py").read_text(encoding="utf-8")
         self.assertIn("PRAGMA user_version", source)
