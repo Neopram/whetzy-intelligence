@@ -3439,7 +3439,7 @@ class Handler(BaseHTTPRequestHandler):
                 expected={"policy_id","decision","rationale","evidence_ref","conflict_of_interest","conflict_declaration_ref"}
                 if not isinstance(payload,dict) or set(payload)!=expected:
                     raise ValueError("Accounting policy review payload contains missing or unknown fields")
-                result=registry.review_policy(agent_token=token,**payload)
+                result=service.review_policy(agent_token=token,**payload)
                 self._json(result); return
             except PermissionError:
                 self._send(403,"Permission denied","text/plain; charset=utf-8"); return
