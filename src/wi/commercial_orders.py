@@ -15,6 +15,10 @@ class OrderServiceUnavailable(RuntimeError):
     pass
 
 
+class OrderAuthorizationDenied(OrderServiceUnavailable):
+    """The commercial order Owner session is missing, invalid, revoked or non-constitutional."""
+
+
 class OrderIntegrityError(ValueError):
     pass
 
@@ -156,14 +160,16 @@ class CommercialOrderService:
     def _owner(self, owner_token: str, *, _connection: sqlite3.Connection) -> str:
         if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
             raise OrderServiceUnavailable("Commercial-order Owner authorization requires the consuming transaction")
-        if self.owner_sessions is None or not isinstance(owner_token, str) or not owner_token:
+        if self.owner_sessions is None:
             raise OrderServiceUnavailable("Authenticated FGT Owner authority is not configured")
+        if not isinstance(owner_token, str) or not owner_token:
+            raise OrderAuthorizationDenied("A valid FGT Owner session is required")
         try:
             identity = self.owner_sessions.verify(owner_token,_connection=_connection)
         except Exception as exc:
-            raise OrderServiceUnavailable("A valid FGT Owner session is required") from exc
+            raise OrderAuthorizationDenied("A valid FGT Owner session is required") from exc
         if getattr(identity, "owner_id", None) != self.owner_id or self.owner_id != "FGT":
-            raise OrderServiceUnavailable("Only constitutional Owner FGT may manage commercial orders")
+            raise OrderAuthorizationDenied("Only constitutional Owner FGT may manage commercial orders")
         return identity.owner_id
 
     @staticmethod
