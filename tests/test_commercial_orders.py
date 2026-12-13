@@ -5,9 +5,11 @@ import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest.mock import patch
 
 from wi.commercial_orders import CommercialOrderService, OrderIntegrityError, OrderServiceUnavailable
 from wi.owner_auth import OwnerSessionAuthority
+from wi.ledger import EventLedger
 
 
 class FakeVerifier:
@@ -33,10 +35,11 @@ class CommercialOrderTests(unittest.TestCase):
             INSERT INTO commercial_offers VALUES('of-1',1,'asset-1','pv-1','EUR',1999,'DOWNLOAD','artifact:1');
             INSERT INTO commercial_offer_events VALUES('of-1','OFFER_APPROVED_FOR_CHANNEL_CONFIGURATION');
             """)
+        self.ledger=EventLedger(self.db)
         self.owner_sessions=OwnerSessionAuthority(b"o"*32,self.db,owner_id="FGT")
         self.owner_token=self.owner_sessions.issue()
         self.service=CommercialOrderService(self.db,payment_verifier=FakeVerifier(),
-            owner_sessions=self.owner_sessions,owner_id="FGT")
+            owner_sessions=self.owner_sessions,owner_id="FGT",ledger=self.ledger)
         self.buyer_hash=hashlib.sha256(b"buyer pseudonym").hexdigest()
         self.quote=self.service.create_quote(owner_token=self.owner_token,offer_id="of-1",
             buyer_ref_hash=self.buyer_hash,source_evidence_ref="quote-request:1",source_sha256="b"*64,
@@ -45,6 +48,45 @@ class CommercialOrderTests(unittest.TestCase):
             approval_evidence_ref="owner:quote-approval")
         self.order=self.service.create_order(owner_token=self.owner_token,offer_id="of-1",provider="test-provider",
             provider_order_ref="checkout-1",buyer_ref_hash=self.buyer_hash,quote_id=self.quote["quote_id"])
+
+    def test_owner_commercial_mutations_project_allowlisted_events(self):
+        events=self.ledger.list_events()
+        event_types=[event.event_type for event in events]
+        self.assertIn("COMMERCIAL_QUOTE_CREATED",event_types)
+        self.assertIn("COMMERCIAL_QUOTE_APPROVED_NOT_SENT",event_types)
+        self.assertIn("COMMERCIAL_ORDER_CREATED",event_types)
+        quote_event=next(event for event in events if event.event_type=="COMMERCIAL_QUOTE_CREATED")
+        self.assertEqual("commercial",quote_event.domain)
+        self.assertEqual(self.quote["quote_id"],quote_event.aggregate_id)
+        self.assertNotIn("buyer_ref_hash",quote_event.payload)
+        self.assertTrue(self.ledger.verify_chain()[0])
+
+    def test_payment_event_projection_is_idempotent_for_verified_provider_replay(self):
+        first=self.event("ledger-payment-1","PAYMENT_CAPTURED")
+        count_before=len([event for event in self.ledger.list_events()
+                          if event.event_type=="COMMERCIAL_PAYMENT_EVENT_ACCEPTED"])
+        retry=self.event("ledger-payment-1","PAYMENT_CAPTURED")
+        count_after=len([event for event in self.ledger.list_events()
+                         if event.event_type=="COMMERCIAL_PAYMENT_EVENT_ACCEPTED"])
+        self.assertFalse(first["duplicate"])
+        self.assertTrue(retry["duplicate"])
+        self.assertEqual(1,count_before)
+        self.assertEqual(count_before,count_after)
+
+    def test_event_ledger_failure_rolls_back_quote_mutation(self):
+        before=len(self.ledger.list_events())
+        with patch.object(self.ledger,"append_in_transaction",
+                          side_effect=RuntimeError("injected ledger append failure")):
+            with self.assertRaisesRegex(RuntimeError,"ledger append failure"):
+                self.service.create_quote(owner_token=self.owner_token,offer_id="of-1",
+                    buyer_ref_hash=self.buyer_hash,source_evidence_ref="rollback:test",
+                    source_sha256="c"*64,
+                    expires_at=(datetime.now(timezone.utc)+timedelta(days=7)).isoformat())
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(0,db.execute(
+                "SELECT COUNT(*) FROM commercial_quotes WHERE source_evidence_ref='rollback:test'"
+            ).fetchone()[0])
+        self.assertEqual(before,len(self.ledger.list_events()))
 
     def tearDown(self):
         self.tmp.cleanup()
