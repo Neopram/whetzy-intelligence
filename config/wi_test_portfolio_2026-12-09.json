@@ -3,7 +3,7 @@
   "portfolio_id": "WI_TEST_PORTFOLIO_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "bc33a6a09cc5783c8ae3b9f9f8da5cbde9b2597c",
+  "source_snapshot_sha": "faf50fa14922b7fdaea0fe6cc03d2c6640e2ae43",
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
@@ -1599,7 +1599,7 @@
     },
     {
       "path": "tests/test_commercial_orders.py",
-      "blob_sha": "78803ab9f22d418abd820009077d2099ca098e14",
+      "blob_sha": "e72ab910d460189a350855522de34a4296465cf8",
       "size_bytes": 15596,
       "language": "python",
       "candidate_source_files": [
@@ -1612,12 +1612,12 @@
         "W01-R03",
         "W01-R04"
       ],
-      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AXIOM135",
+      "test_intent_review": "TARGETED_METHOD_LEVEL_REVIEW_AXIOM137",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
       "current_session_execution": "NOT_RUN",
-      "authored_test_case_count": 4,
-      "mapped_test_method_count": 17,
-      "review_note": "AXIOM-135 extends the prior payment-event review: duplicate provider event references must match both raw-body digest and canonical allowlisted payload, not digest/order alone. Exact duplicate settlement retries now return the existing settlement; conflicting replay content is rejected. Two deferred regressions cover canonical-payload replay conflict and exact/conflicting payout retries. Provider signature verification remains an injected protocol; no live provider is enabled. All methods remain NOT_RUN. New settlement responses explicitly return duplicate=false; exact retries return duplicate=true. AXIOM-136 separates revoked/invalid Owner sessions from missing authority configuration with OrderAuthorizationDenied; MissionControl maps the former to HTTP 401."
+      "authored_test_case_count": 5,
+      "mapped_test_method_count": 18,
+      "review_note": "AXIOM-137 makes prepare_fulfillment_intent idempotent for a matching PENDING_OWNER_APPROVED_ADAPTER intent: an exact retry after an uncertain response returns the existing intent ID, confirms the immutable offer binding, and does not create another intent or dispatch an adapter. A dedicated deferred regression asserts stable intent identity and one retained row. Payment provider remains unconfigured in RuntimeHost; no external fulfillment adapter is wired. All methods remain NOT_RUN."
     },
     {
       "path": "tests/test_commercial_reconciliation.py",
