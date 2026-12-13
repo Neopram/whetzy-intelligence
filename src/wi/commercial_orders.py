@@ -459,14 +459,30 @@ class CommercialOrderService:
             self._owner(owner_token,_connection=db)
             order=db.execute("SELECT offer_id,status FROM commercial_orders WHERE order_id=?",
                              (order_id,)).fetchone()
-            if not order or order[1]!="SETTLED":
+            if not order:
+                raise OrderIntegrityError("Fulfillment requires a known order")
+            if order[1] == "FULFILLMENT_PENDING":
+                existing=db.execute("""SELECT intent_id,offer_id,fulfillment_type,fulfillment_ref,status
+                    FROM commercial_fulfillment_intents WHERE order_id=?""",(order_id,)).fetchone()
+                if (existing is None or existing[1] != order[0]
+                        or existing[4] != "PENDING_OWNER_APPROVED_ADAPTER"):
+                    raise OrderIntegrityError("Pending fulfillment state has no recoverable matching intent")
+                offer=db.execute("SELECT fulfillment_type,fulfillment_ref FROM commercial_offers WHERE offer_id=?",
+                                 (order[0],)).fetchone()
+                if offer is None or existing[2] != offer[0] or existing[3] != offer[1]:
+                    raise OrderIntegrityError("Pending fulfillment intent no longer matches immutable offer terms")
+                return {"intent_id":existing[0],"order_id":order_id,
+                        "status":"PENDING_OWNER_APPROVED_ADAPTER_NOT_DELIVERED","duplicate":True}
+            if order[1] != "SETTLED":
                 raise OrderIntegrityError("Fulfillment requires reconciled settlement")
             offer=db.execute("SELECT fulfillment_type,fulfillment_ref FROM commercial_offers WHERE offer_id=?",
                              (order[0],)).fetchone()
+            if offer is None:
+                raise OrderIntegrityError("Fulfillment requires an existing immutable offer")
             intent="fi-"+uuid.uuid4().hex
             db.execute("INSERT INTO commercial_fulfillment_intents VALUES(?,?,?,?,?,?,?,?)",
                 (intent,order_id,order[0],offer[0],offer[1],"PENDING_OWNER_APPROVED_ADAPTER",None,_now()))
             db.execute("UPDATE commercial_orders SET status='FULFILLMENT_PENDING',updated_at=? WHERE order_id=?",
                        (_now(),order_id))
         return {"intent_id":intent,"order_id":order_id,
-                "status":"PENDING_OWNER_APPROVED_ADAPTER_NOT_DELIVERED"}
+                "status":"PENDING_OWNER_APPROVED_ADAPTER_NOT_DELIVERED","duplicate":False}
