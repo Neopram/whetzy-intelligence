@@ -17,11 +17,11 @@
     "tests_authored_in_this_session": 4
   },
   "counts": {
-    "test_files": 196,
-    "python": 194,
+    "test_files": 197,
+    "python": 195,
     "javascript": 1,
     "typescript": 1,
-    "files_with_source_candidates": 164,
+    "files_with_source_candidates": 165,
     "files_without_established_source_relation": 30,
     "files_explicitly_referenced_by_at_least_one_requirement": 6,
     "semantically_reviewed_files": 0,
@@ -4036,6 +4036,38 @@
         "test_validator_reports_malformed_unhashable_identifiers_without_crashing"
       ],
       "review_note": "Seven deferred source-contract regressions for a pure non-executing plan, three stores, four logical roots with nested sidecars copied once, fail-closed consistency/attestation and malformed-input handling. Authored only; NOT_RUN."
+    },
+    {
+      "path": "tests/test_data_estate_writer_registry_contract.py",
+      "blob_sha": "f6f0cbbdee72e4f0d9a12a2f11feb3b1dea20fb5",
+      "size_bytes": 4002,
+      "language": "python",
+      "candidate_source_files": [
+        "config/wi_data_estate_writer_registry_2026-12-13.json",
+        "src/wi/runtime_host.py",
+        "src/wi/aqil_authorization.py",
+        "src/wi/founder_portfolio_snapshots.py",
+        "src/wi/artifact_vault.py",
+        "src/wi/runtime.py",
+        "src/wi/financial_recovery.py"
+      ],
+      "source_mapping_status": "AXIOM144_PARTIAL_WRITER_REGISTRY_AND_QUIESCENCE_CONTRACT",
+      "explicitly_referenced_by_requirement_ids": [
+        "W01-F059",
+        "W01-F060"
+      ],
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 6,
+      "authored_test_methods": [
+        "test_registry_is_explicitly_partial_and_cannot_authorize_quiescence",
+        "test_registry_covers_three_stores_and_four_logical_roots",
+        "test_registry_requires_synchronous_ingress_and_startup_fences",
+        "test_aqil_attached_authority_is_a_cross_store_participant",
+        "test_founder_snapshot_is_a_multi_phase_vault_and_database_write",
+        "test_file_roots_have_separate_file_and_metadata_write_phases"
+      ],
+      "review_note": "Six deferred static source-contract regressions. They verify the registry remains explicitly incomplete, identifies cross-store and cross-resource writers, and requires synchronous ingress and startup fences. Authored only; NOT_RUN."
     }
   ],
   "limitations": [
