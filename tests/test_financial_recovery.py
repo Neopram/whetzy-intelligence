@@ -34,7 +34,10 @@ class Vault:
  def get_owner(self,ref):
   if not self.metadata_available:raise RuntimeError("metadata unavailable")
   return self.items[ref]
- def retention_preview(self,**kwargs):\n  self.retention_calls.append(dict(kwargs))\n  if kwargs.get("owner_token")!="owner":raise PermissionError("Owner token required")\n  return {"artifacts_eligible":0,"legal_hold_artifacts_excluded":0,"read_only":True}
+ def retention_preview(self,**kwargs):
+  self.retention_calls.append(dict(kwargs))
+  if kwargs.get("owner_token")!="owner":raise PermissionError("Owner token required")
+  return {"artifacts_eligible":0,"legal_hold_artifacts_excluded":0,"read_only":True}
 class RecoveryTests(unittest.TestCase):
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory();self.db=str(Path(self.tmp.name)/"wi.sqlite")
