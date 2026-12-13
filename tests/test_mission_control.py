@@ -2609,12 +2609,13 @@ class MissionControlHttpTests(unittest.TestCase):
             "/api/owner/finance/treasury-compartments/suspend",
         ]
         for path in paths:
-            request=Request(self.base+path,data=b'{"malformed":',
-                method="POST",headers={"Authorization":"Bearer "+self.owner_session,
-                    "Content-Type":"application/json","Origin":self.base})
-            with self.assertRaises(HTTPError) as denied:
-                urlopen(request,timeout=3)
-            self.assertEqual(403,denied.exception.code,path)
+            for token in (self.owner_session,self.agent_tokens["mission-orchestrator"]):
+                request=Request(self.base+path,data=b'{"malformed":',
+                    method="POST",headers={"Authorization":"Bearer "+token,
+                        "Content-Type":"application/json","Origin":self.base})
+                with self.assertRaises(HTTPError) as denied:
+                    urlopen(request,timeout=3)
+                self.assertEqual(403,denied.exception.code,path)
 
         invalid=Request(self.base+"/api/owner/finance/recovery/backups",
             data=b'{"malformed":',method="POST",
