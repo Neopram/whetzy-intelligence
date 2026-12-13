@@ -332,6 +332,23 @@ class CommercialSettlementReconciliationTests(unittest.TestCase):
                     (line["statement_line_id"],),
                 )
 
+    def test_accounting_draft_reads_journal_from_the_caller_transaction(self):
+        match = self.reviewed_match()
+        original = self.book.get_journal
+
+        def require_shared_transaction(entry_id, *, _connection=None):
+            self.assertIsNotNone(_connection)
+            self.assertTrue(_connection.in_transaction)
+            return original(entry_id, _connection=_connection)
+
+        with patch.object(self.book, "get_journal", side_effect=require_shared_transaction):
+            draft = self.service.prepare_accounting_draft(
+                owner_token=self.owner_token,
+                reconciliation_id=match["reconciliation_id"],
+                provider_clearing_account_code="1100",
+            )
+        self.assertEqual(draft["journal_status"], "DRAFT")
+
     def test_accounting_bridge_creates_and_owner_posts_only_payout_transfer(self):
         match = self.reviewed_match()
         draft = self.service.prepare_accounting_draft(
