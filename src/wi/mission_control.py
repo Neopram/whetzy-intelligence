@@ -1387,6 +1387,8 @@ class Handler(BaseHTTPRequestHandler):
             package_id=unquote(path[len("/api/owner/finance/period-close/"):])
             try:
                 self._json(service.get_package(owner_session=token,package_id=package_id)); return
+            except OwnerAuthenticationError:
+                self._send(401,"Invalid, expired or revoked Owner session","text/plain; charset=utf-8"); return
             except PermissionError:
                 self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except ValueError as exc:
