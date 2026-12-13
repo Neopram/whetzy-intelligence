@@ -10,6 +10,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Protocol
 
+from .commercial_event_ledger import append_commercial_event, ensure_commercial_projection_schema
+
 
 class OrderServiceUnavailable(RuntimeError):
     pass
@@ -46,12 +48,18 @@ class CommercialOrderService:
         return db
 
     def __init__(self, database: str | Path, *, payment_verifier: PaymentEventVerifier | None = None,
-                 owner_sessions: Any = None, owner_id: str = "FGT"):
+                 owner_sessions: Any = None, owner_id: str = "FGT", ledger: Any = None):
         raw_database = str(database)
         if raw_database == ":memory:":
             raise ValueError("CommercialOrderService requires a file-backed SQLite database")
         self.database = str(Path(raw_database).resolve())
         self.payment_verifier = payment_verifier
+        self.ledger = ledger
+        if ledger is not None:
+            ledger_database = getattr(ledger, "database", None)
+            if ledger_database is None or Path(ledger_database).resolve() != Path(self.database).resolve():
+                raise ValueError("CommercialOrderService and EventLedger must share one canonical SQLite database")
+            ensure_commercial_projection_schema(self.database)
         if owner_sessions is not None:
             authority_database=getattr(owner_sessions,"database",None)
             if authority_database is None or Path(authority_database).resolve()!=Path(self.database).resolve():
@@ -250,6 +258,15 @@ class CommercialOrderService:
             db.execute("INSERT INTO commercial_quote_events VALUES(?,?,?,?,?,?)",
                 ("qe-" + uuid.uuid4().hex, quote_id, "DRAFT_RECORDED",
                  source_evidence_ref.strip(), actor, created))
+            append_commercial_event(self.ledger, db,
+                event_key=f"commercial:quote:{quote_id}:created", actor_id=actor,
+                actor_version="owner-session-authority-contract-v1",
+                event_type="COMMERCIAL_QUOTE_CREATED", aggregate_id=quote_id,
+                correlation_id=offer_id,
+                payload={"quote_id":quote_id,"offer_id":offer_id,"offer_revision":offer[0],
+                    "currency":offer[1],"amount_minor":offer[2],"expires_at":expiry,
+                    "source_sha256":source_sha256,"status":"DRAFT_NOT_SENT"},
+                timestamp_utc=created)
         return {"quote_id": quote_id, "offer_id": offer_id, "buyer_ref_hash": buyer_ref_hash,
                 "currency": offer[1], "amount_minor": offer[2], "expires_at": expiry,
                 "status": "DRAFT_NOT_SENT", "external_contact_performed": False}
@@ -270,9 +287,19 @@ class CommercialOrderService:
             events = db.execute("SELECT event_type FROM commercial_quote_events WHERE quote_id=? ORDER BY occurred_at",
                                 (quote_id,)).fetchall()
             if not any(row[0] == "OWNER_APPROVED_NOT_SENT" for row in events):
+                approved_at = _now()
                 db.execute("INSERT INTO commercial_quote_events VALUES(?,?,?,?,?,?)",
                     ("qe-" + uuid.uuid4().hex, quote_id, "OWNER_APPROVED_NOT_SENT",
-                     approval_evidence_ref.strip(), actor, _now()))
+                     approval_evidence_ref.strip(), actor, approved_at))
+                append_commercial_event(self.ledger, db,
+                    event_key=f"commercial:quote:{quote_id}:approved", actor_id=actor,
+                    actor_version="owner-session-authority-contract-v1",
+                    event_type="COMMERCIAL_QUOTE_APPROVED_NOT_SENT", aggregate_id=quote_id,
+                    correlation_id=quote_id,
+                    payload={"quote_id":quote_id,
+                        "approval_evidence_sha256":hashlib.sha256(approval_evidence_ref.strip().encode("utf-8")).hexdigest(),
+                        "status":"OWNER_APPROVED_NOT_SENT"},
+                    timestamp_utc=approved_at)
         return self.get_quote(owner_token=owner_token, quote_id=quote_id)
 
     def get_quote(self, *, owner_token: str, quote_id: str) -> dict[str, Any]:
@@ -305,7 +332,7 @@ class CommercialOrderService:
             raise OrderIntegrityError("Buyer reference must be a SHA-256 hash; raw personal data is not accepted")
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            self._owner(owner_token,_connection=db)
+            actor = self._owner(owner_token,_connection=db)
             quote = db.execute("""SELECT offer_id,offer_revision,buyer_ref_hash,currency,amount_minor,expires_at
                 FROM commercial_quotes WHERE quote_id=?""", (quote_id,)).fetchone()
             approved_quote = db.execute("""SELECT 1 FROM commercial_quote_events
@@ -331,6 +358,16 @@ class CommercialOrderService:
                 VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (order_id,offer_id,offer[0],offer[1],offer[2],provider,provider_order_ref,
                  buyer_ref_hash,offer[3],offer[4],"PENDING_PAYMENT",created,created,quote_id))
+            append_commercial_event(self.ledger, db,
+                event_key=f"commercial:order:{order_id}:created", actor_id=actor,
+                actor_version="owner-session-authority-contract-v1",
+                event_type="COMMERCIAL_ORDER_CREATED", aggregate_id=order_id,
+                correlation_id=quote_id,
+                payload={"order_id":order_id,"offer_id":offer_id,"quote_id":quote_id,
+                    "provider":provider,
+                    "provider_order_ref_sha256":hashlib.sha256(provider_order_ref.encode("utf-8")).hexdigest(),
+                    "currency":offer[3],"amount_minor":offer[4],"status":"PENDING_PAYMENT"},
+                timestamp_utc=created)
         return {"order_id":order_id,"offer_id":offer_id,"quote_id":quote_id,
                 "currency":offer[3],"amount_minor":offer[4],"status":"PENDING_PAYMENT"}
 
@@ -406,8 +443,21 @@ class CommercialOrderService:
             next_status=transitions[canonical_event["event_type"]].get(order[3])
             if next_status is None:
                 raise OrderIntegrityError("Payment event is invalid for the current order state")
+            changed_at = _now()
             db.execute("UPDATE commercial_orders SET status=?,updated_at=? WHERE order_id=?",
-                       (next_status,_now(),order[0]))
+                       (next_status,changed_at,order[0]))
+            provider_event_hash = hashlib.sha256(canonical_event["provider_event_ref"].encode("utf-8")).hexdigest()
+            append_commercial_event(self.ledger, db,
+                event_key=f"commercial:payment:{hashlib.sha256((provider + ':' + canonical_event['provider_event_ref']).encode('utf-8')).hexdigest()}",
+                actor_id=f"provider:{provider}", actor_version="payment-event-verifier-contract-v1",
+                event_type="COMMERCIAL_PAYMENT_EVENT_ACCEPTED", aggregate_id=order[0],
+                correlation_id=order[0],
+                payload={"provider":provider,"provider_event_ref_sha256":provider_event_hash,
+                    "provider_order_ref_sha256":hashlib.sha256(canonical_event["provider_order_ref"].encode("utf-8")).hexdigest(),
+                    "provider_event_type":canonical_event["event_type"],"currency":canonical_event["currency"],
+                    "amount_minor":canonical_event["amount_minor"],"raw_body_sha256":digest,
+                    "previous_status":order[3],"next_status":next_status},
+                timestamp_utc=changed_at)
         return {"order_id":order[0],"status":next_status,"duplicate":False}
 
     def reconcile_settlement(self, *, owner_token: str, order_id: str, provider: str,
@@ -421,7 +471,7 @@ class CommercialOrderService:
             raise OrderIntegrityError("Settlement gross minus fee must equal net")
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            self._owner(owner_token,_connection=db)
+            actor = self._owner(owner_token,_connection=db)
             order=db.execute("SELECT provider,currency,amount_minor,status FROM commercial_orders WHERE order_id=?",
                              (order_id,)).fetchone()
             if not order or order[0] != provider or order[1] != currency:
@@ -446,8 +496,20 @@ class CommercialOrderService:
             db.execute("INSERT INTO commercial_settlements VALUES(?,?,?,?,?,?,?,?,?,?)",
                 (settlement_id,order_id,provider,payout_ref,currency,gross_minor,fee_minor,
                  net_minor,evidence_ref,_now()))
+            settled_at = _now()
             db.execute("UPDATE commercial_orders SET status='SETTLED',updated_at=? WHERE order_id=?",
-                       (_now(),order_id))
+                       (settled_at,order_id))
+            append_commercial_event(self.ledger, db,
+                event_key=f"commercial:settlement:{settlement_id}:recorded", actor_id=actor,
+                actor_version="owner-session-authority-contract-v1",
+                event_type="COMMERCIAL_SETTLEMENT_RECORDED", aggregate_id=order_id,
+                correlation_id=order_id,
+                payload={"settlement_id":settlement_id,"order_id":order_id,"provider":provider,
+                    "payout_ref_sha256":hashlib.sha256(payout_ref.encode("utf-8")).hexdigest(),
+                    "currency":currency,"gross_minor":gross_minor,"fee_minor":fee_minor,"net_minor":net_minor,
+                    "evidence_ref_sha256":hashlib.sha256(evidence_ref.encode("utf-8")).hexdigest(),
+                    "status":"PAYOUT_EVIDENCE_RECORDED_NOT_BANK_VERIFIED","bank_verified":False},
+                timestamp_utc=settled_at)
         return {"settlement_id":settlement_id,"order_id":order_id,
                 "gross_minor":gross_minor,"fee_minor":fee_minor,"net_minor":net_minor,
                 "status":"PAYOUT_EVIDENCE_RECORDED_NOT_BANK_VERIFIED",
@@ -456,7 +518,7 @@ class CommercialOrderService:
     def prepare_fulfillment_intent(self, *, owner_token: str, order_id: str) -> dict[str, Any]:
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            self._owner(owner_token,_connection=db)
+            actor = self._owner(owner_token,_connection=db)
             order=db.execute("SELECT offer_id,status FROM commercial_orders WHERE order_id=?",
                              (order_id,)).fetchone()
             if not order:
@@ -482,7 +544,18 @@ class CommercialOrderService:
             intent="fi-"+uuid.uuid4().hex
             db.execute("INSERT INTO commercial_fulfillment_intents VALUES(?,?,?,?,?,?,?,?)",
                 (intent,order_id,order[0],offer[0],offer[1],"PENDING_OWNER_APPROVED_ADAPTER",None,_now()))
+            prepared_at = _now()
             db.execute("UPDATE commercial_orders SET status='FULFILLMENT_PENDING',updated_at=? WHERE order_id=?",
-                       (_now(),order_id))
+                       (prepared_at,order_id))
+            append_commercial_event(self.ledger, db,
+                event_key=f"commercial:fulfillment:{intent}:prepared", actor_id=actor,
+                actor_version="owner-session-authority-contract-v1",
+                event_type="COMMERCIAL_FULFILLMENT_INTENT_PREPARED", aggregate_id=order_id,
+                correlation_id=order_id,
+                payload={"intent_id":intent,"order_id":order_id,"offer_id":order[0],
+                    "fulfillment_type":offer[0],
+                    "fulfillment_ref_sha256":hashlib.sha256(offer[1].encode("utf-8")).hexdigest(),
+                    "status":"PENDING_OWNER_APPROVED_ADAPTER","delivered":False},
+                timestamp_utc=prepared_at)
         return {"intent_id":intent,"order_id":order_id,
                 "status":"PENDING_OWNER_APPROVED_ADAPTER_NOT_DELIVERED","duplicate":False}
