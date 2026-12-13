@@ -4005,8 +4005,8 @@
     },
     {
       "path": "tests/test_data_estate_backup_contract.py",
-      "blob_sha": "eb69ca6b7b07eab12208771cac87b1e2033c2b65",
-      "size_bytes": 3699,
+      "blob_sha": "5565d4c596f490d6184855a66a0f09ef12d83847",
+      "size_bytes": 3782,
       "language": "python",
       "candidate_source_files": [
         "src/wi/runtime_host.py",
