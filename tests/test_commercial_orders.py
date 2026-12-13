@@ -275,16 +275,26 @@ class CommercialOrderTests(unittest.TestCase):
             ).fetchone()[0])
         intent=self.service.prepare_fulfillment_intent(owner_token=self.owner_token,order_id=self.order["order_id"])
         self.assertEqual("PENDING_OWNER_APPROVED_ADAPTER_NOT_DELIVERED",intent["status"])
-        self.assertFalse(intent["duplicate"])
-        retry=self.service.prepare_fulfillment_intent(owner_token=self.owner_token,order_id=self.order["order_id"])
+
+
+    def test_fulfillment_intent_retry_recovers_same_pending_intent(self):
+        self.event("evt-fulfillment-retry","PAYMENT_CAPTURED")
+        self.service.reconcile_settlement(owner_token=self.owner_token,order_id=self.order["order_id"],
+            provider="test-provider",payout_ref="payout-fulfillment-retry",currency="EUR",
+            gross_minor=1999,fee_minor=100,net_minor=1899,evidence_ref="payout:fulfillment-retry")
+        first=self.service.prepare_fulfillment_intent(
+            owner_token=self.owner_token,order_id=self.order["order_id"])
+        retry=self.service.prepare_fulfillment_intent(
+            owner_token=self.owner_token,order_id=self.order["order_id"])
+        self.assertEqual("PENDING_OWNER_APPROVED_ADAPTER_NOT_DELIVERED",first["status"])
+        self.assertFalse(first["duplicate"])
         self.assertTrue(retry["duplicate"])
-        self.assertEqual(intent["intent_id"],retry["intent_id"])
+        self.assertEqual(first["intent_id"],retry["intent_id"])
         with sqlite3.connect(self.db) as db:
             self.assertEqual(1,db.execute(
                 "SELECT COUNT(*) FROM commercial_fulfillment_intents WHERE order_id=?",
                 (self.order["order_id"],),
             ).fetchone()[0])
-
 
     def test_buyer_reference_must_be_pseudonymized(self):
         with self.assertRaises(OrderIntegrityError):
