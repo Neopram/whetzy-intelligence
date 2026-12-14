@@ -23,6 +23,13 @@ Windows Cloudflare setup: `scripts/install_cloudflared.ps1` installs the SHA-256
 
 - [Private deployment and operations runbook](docs/WI_DEPLOYMENT_AND_OPERATIONS_RUNBOOK_2026-11-29.md) — loopback default, private gateway mode, Railway topology, persistence, backups and future gated activation stages.
 
+
+
+### Native Windows desktop distribution
+
+- [WI native Windows desktop distribution](docs/WI_WINDOWS_NATIVE_DESKTOP_DISTRIBUTION_2026-11-30.md) — proposed WI.exe + per-user installer, DPAPI-safe bootstrap, diagnostics/support bundle, Windows build workflow and release gates. This is a candidate build lane; a Windows artifact is not claimed until a Windows runner completes.
+- Build kit: [packaging/windows/README.md](packaging/windows/README.md). Build on Windows with Python 3.12 x64 using [packaging/windows/build.ps1](packaging/windows/build.ps1).
+
 ## Documentation
 
 

@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0.0",
+  "product": "Whetzy Intelligence Desktop",
+  "status": "IMPLEMENTATION_CANDIDATE_NOT_WINDOWS_VERIFIED",
+  "target": {
+    "os": "Windows 10/11",
+    "architecture": "x64",
+    "distribution": "PyInstaller one-folder executable plus per-user installer",
+    "entrypoint": "packaging/windows/wi_desktop.py",
+    "executable": "WI.exe"
+  },
+  "runtime": {
+    "engine": "existing src/wi Python package",
+    "mission_control_bind": "127.0.0.1",
+    "port": 8765,
+    "database": "%LOCALAPPDATA%/WI/data/wi.sqlite3",
+    "backups": "%USERPROFILE%/Documents/WI-Backups",
+    "desktop_secrets": "%LOCALAPPDATA%/WI/desktop-secrets-v1",
+    "legacy_powershell_secrets": "%LOCALAPPDATA%/WI/secrets",
+    "secret_protection": "Windows DPAPI current-user scope with WI-specific entropy",
+    "single_writer": true,
+    "workers_enabled_by_default": false,
+    "runtime_host_enabled_by_default": false,
+    "providers_enabled_by_default": false,
+    "wallets_connected_by_default": false,
+    "live_finance_enabled_by_default": false,
+    "payments_enabled_by_default": false
+  },
+  "desktop_features": {
+    "start_stop_mission_control": true,
+    "health_probe": true,
+    "owner_bootstrap_credential_display": "explicit_user_action_and_first_run_only",
+    "windows_logon_autostart": "optional_current_user_opt_in",
+    "diagnostics_json": true,
+    "redacted_support_bundle": true,
+    "cloudflare_tunnel_auto_start": false,
+    "legacy_secret_import": "WI-ImportSecrets.exe console helper; explicit stdin transfer to new DPAPI store; old files preserved"
+  },
+  "installer": {
+    "technology": "Inno Setup",
+    "privilege_level": "current_user",
+    "default_path": "%LOCALAPPDATA%/Programs/WI",
+    "preserve_data_on_upgrade": true,
+    "preserve_data_on_uninstall": true,
+    "silent_uninstall_of_owner_data": false
+  },
+  "release_gates": {
+    "portable_core_unit_tests": "AUTHORED_PENDING_EXECUTION",
+    "windows_dpapi_integration": "AUTHORED_PENDING_WINDOWS_RUNNER",
+    "windows_pyinstaller_build": "PENDING_WINDOWS_RUNNER",
+    "inno_setup_installer_build": "PENDING_WINDOWS_RUNNER",
+    "clean_install_upgrade_test": "PENDING",
+    "uninstall_data_preservation_test": "PENDING",
+    "cloudflare_owner_login_and_non_owner_denial": "PENDING",
+    "windows_backup_restore_drill": "PENDING",
+    "production_readiness": "NOT_CLAIMED"
+  }
+}
