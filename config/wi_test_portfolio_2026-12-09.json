@@ -4210,7 +4210,9 @@
         "test_learning_memory_caller_is_not_assumed_and_remains_unresolved",
         "test_registry_and_batch_two_remain_partial_and_unexecuted"
       ],
-      "review_note": "Seven static source-contract regressions for the second 76-candidate SQLite attribution batch. Authored only; NOT_RUN."
+      "review_note": "Seven static source-contract regressions for the second 76-candidate SQLite attribution batch. Authored only; NOT_RUN.",
+      "blob_sha": "0f427c71a30dc825e1cd825c5c704181524b0a74",
+      "size_bytes": 5448
     }
   ],
   "limitations": [
