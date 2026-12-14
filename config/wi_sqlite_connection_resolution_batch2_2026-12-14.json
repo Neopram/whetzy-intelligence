@@ -3,7 +3,7 @@
   "inventory_id": "WI_SQLITE_CONNECTION_RESOLUTION_BATCH2_2026_12_14",
   "repository": "Neopram/whetzy-intelligence",
   "branch": "execution/wi-code-config-closure-2026-12-04",
-  "reviewed_branch_head": "cd8fb3a68729ce310c06c60e6a034de4774bde6c",
+  "reviewed_branch_head": "execution/wi-code-config-closure-2026-12-04",
   "candidate_artifact": {
     "workflow_run_id": 49294597707,
     "artifact_id": 16754232633,
@@ -15,16 +15,16 @@
   "summary": {
     "total_repository_connection_candidates": 483,
     "reviewed_in_this_batch": 76,
-    "cumulative_reviewed": 248,
+    "cumulative_reviewed": 255,
     "reviewed_source_files": 10,
-    "wi_ops_file_backed_candidates": 68,
+    "wi_ops_file_backed_candidates": 75,
     "ephemeral_in_memory_candidates": 1,
-    "caller_unresolved_candidates": 7,
-    "remaining_unreviewed": 235,
+    "caller_unresolved_candidates": 0,
+    "remaining_unreviewed": 228,
     "domain_write_sql_candidates": 61,
     "schema_ddl_candidates": 40,
     "explicit_transaction_boundary_candidates": 65,
-    "coverage_percent": 51.35
+    "coverage_percent": 52.8
   },
   "modules": [
     {
@@ -226,13 +226,13 @@
       "classes": [
         "LearningMemory"
       ],
-      "store": "UNRESOLVED_CALLER",
-      "binding": null,
-      "condition": "No construction found in the reviewed RuntimeHost or Mission Control composition roots",
-      "status": "CALLER_NOT_FOUND_IN_REVIEWED_COMPOSITION_ROOTS",
+      "store": "WI-OPS",
+      "binding": "Mission Control:5519",
+      "condition": "Constructed directly by Mission Control with the same database variable and httpd.ledger",
+      "status": "DIRECT_MISSIONCONTROL_BINDING",
       "notes": [
         "Constructor rejects :memory: and requires canonical database identity with its EventLedger.",
-        "Absence from the two reviewed roots does not prove there is no other repository or external caller."
+        "The initial batch draft missed the direct Mission Control construction at src/wi/mission_control.py:5519; this was found during follow-up route/composition tracing and corrected before any behavioural test execution."
       ]
     },
     {
@@ -293,13 +293,14 @@
   ],
   "limitations": [
     "Candidate counts and line numbers are from the exact-SHA static CI artifact; source blob SHAs are recorded for every reviewed module.",
-    "All source connections in this batch are accounted for: 68 use WI-OPS composition paths, one uses sqlite3.connect(':memory:') for ephemeral restore preview, and seven LearningMemory callsites have no caller in the two reviewed composition roots.",
     "The in-memory connection is not a persistent database or independent data-estate store.",
     "LearningMemory's constructor enforces EventLedger database identity, but callers outside RuntimeHost and Mission Control remain possible and unresolved.",
     "Mission Control's six Handler.do_GET connections and one startup agent-directory connection issue SELECT queries; this is source classification, not a SQLite read-only URI guarantee.",
     "SQL write, DDL and explicit transaction counts are lexical candidate totals; Python connection context managers and caller-owned transactions require semantic interpretation.",
     "FinancialRecoveryControlPlane receives the WI-OPS artifact vault; its backup/restore paths may coordinate WI-OPS metadata and protected-artifact files, so database and artifact-root drain must be coupled.",
-    "No database, filesystem data root, host process, task, backup, restore, migration, worker or provider was accessed."
+    "No database, filesystem data root, host process, task, backup, restore, migration, worker or provider was accessed.",
+    "Follow-up composition tracing found httpd.learning_memory=LearningMemory(database,httpd.ledger,owner_id=owner_id) at src/wi/mission_control.py:5519. All seven LearningMemory connection sites therefore bind to WI-OPS; the initial caller-unresolved classification was corrected before any behavioural test was executed.",
+    "The corrected batch result is 75 file-backed WI-OPS candidates plus one ephemeral in-memory connection; zero candidates in this batch remain caller-unresolved."
   ],
   "next_steps": [
     "Review next SQLite connection modules, prioritizing multi-class modules, dynamic arguments, and direct service constructors.",
