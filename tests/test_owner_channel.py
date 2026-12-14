@@ -31,8 +31,9 @@ class OwnerChannelTests(unittest.TestCase):
             priority="IMPORTANT", subject="Please review", body="Check the new research docket.")
         inbox = self.channel.list_for_agent(requester_id="agent-a")
         self.assertEqual(inbox[0]["body"], "Check the new research docket.")
-        with self.assertRaises(PermissionError):
-            self.channel.list_for_agent(requester_id="agent-b")
+        # A different agent sees only its own inbox; absence is returned as an
+        # empty collection and does not disclose the addressed agent's message.
+        self.assertEqual([], self.channel.list_for_agent(requester_id="agent-b"))
         with self.assertRaises(PermissionError):
             self.channel.acknowledge_for_agent(message_id="m4", actor_id="agent-b")
         self.assertEqual(self.channel.acknowledge_for_agent(

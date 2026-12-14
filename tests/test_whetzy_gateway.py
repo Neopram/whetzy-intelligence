@@ -312,6 +312,69 @@ class WhetzyGovernanceGatewayTests(unittest.TestCase):
         with self.assertRaises(WhetzyAccessDenied):
             self._authorize()
 
+    def test_fgt_owner_can_authorize_only_a_grant_created_for_fgt(self):
+        grant_id="owner-grant"
+        purpose="owner_source_read:test:path_sha256:" + ("a" * 64)
+        self.gateway.create_read_grant(
+            owner_token=self.owner_token,
+            grant_id=grant_id,
+            agent_id="FGT",
+            resource="github.repository.source",
+            target_repository="Neopram/whetzy",
+            target_ref="ea3e11b59f472bb0e8842dd56ab1f740af5a4855",
+            environment="github_read_only",
+            purpose=purpose,
+            data_class="internal",
+            expires_at=(datetime.now(timezone.utc)+timedelta(minutes=5)).isoformat(),
+            max_calls=1,
+            reason_ref="owner:direct-observation",
+        )
+        result=self.gateway.authorize_owner_read(
+            owner_token=self.owner_token,grant_id=grant_id,request_id="owner-read-1",
+            resource="github.repository.source",target_repository="Neopram/whetzy",
+            target_ref="ea3e11b59f472bb0e8842dd56ab1f740af5a4855",
+            environment="github_read_only",purpose=purpose,data_class="internal",
+        )
+        self.assertTrue(result["authorized"])
+        self.assertEqual("FGT",result["principal_id"])
+        self.assertEqual("owner_invoked",result["authorization_mode"])
+        self.assertEqual("owner-session",result["actor_version"])
+        self.assertGreater(result["authorization_event_id"],0)
+        self.assertTrue(self.ledger.verify_chain()[0])
+        with self.assertRaises(WhetzyAccessDenied):
+            self.gateway.authorize_owner_read(
+                owner_token=self.owner_token,grant_id=grant_id,request_id="owner-read-2",
+                resource="github.repository.source",target_repository="Neopram/whetzy",
+                target_ref="ea3e11b59f472bb0e8842dd56ab1f740af5a4855",
+                environment="github_read_only",purpose=purpose,data_class="internal",
+            )
+
+    def test_fgt_owner_direct_path_cannot_use_an_agent_grant(self):
+        self._grant()
+        with self.assertRaises(WhetzyAccessDenied):
+            self.gateway.authorize_owner_read(
+                owner_token=self.owner_token,grant_id="grant-1",request_id="owner-read-agent-grant",
+                resource="github.repository.source",target_repository="Neopram/whetzy",
+                target_ref="ea3e11b59f472bb0e8842dd56ab1f740af5a4855",
+                environment="github_read_only",purpose="Whetzy source audit",data_class="internal",
+            )
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(0,db.execute(
+                "SELECT calls_used FROM whetzy_access_grants WHERE grant_id='grant-1'"
+            ).fetchone()[0])
+
+    def test_non_fgt_owner_cannot_use_direct_source_read(self):
+        other=OwnerSessionAuthority(
+            b"owner-whetzy-test-secret-at-least-32-bytes",self.db,owner_id="other-owner"
+        )
+        with self.assertRaises(WhetzyAccessDenied):
+            self.gateway.authorize_owner_read(
+                owner_token=other.issue(),grant_id="missing",request_id="other-owner-read",
+                resource="github.repository.source",target_repository="Neopram/whetzy",
+                target_ref="ea3e11b59f472bb0e8842dd56ab1f740af5a4855",
+                environment="github_read_only",purpose="Whetzy source audit",data_class="internal",
+            )
+
 
 if __name__=="__main__":
     unittest.main()

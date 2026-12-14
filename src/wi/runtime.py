@@ -517,8 +517,9 @@ class AgentRuntime:
                 raise
             try:
                 self._raise_if_cancelled(cancellation_event)
-                # Revalidate session and Academy qualification after budget/quota
-                # reservation and at the final boundary before model invocation.
+                # A session may be revoked while model selection or budget reservation
+                # is in progress. Recheck the live token at the last pre-provider boundary.
+                self.sessions.verify(session_token)
                 qualification=self._validate_task_skill_evidence(
                     session_token=session_token,principal=principal,task=task,record_event=True)
                 final_context_records=self._revalidate_context_records(principal=principal,task=task,

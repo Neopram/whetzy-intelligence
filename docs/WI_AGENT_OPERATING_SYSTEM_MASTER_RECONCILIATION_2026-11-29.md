@@ -498,3 +498,12 @@ The original source-audit findings in sections 3.2 and 3.3 correctly describe th
 Therefore, the old statement that dispatch does not re-read skill evidence is a historical finding and is superseded by the implementation above. It remains **IMPLEMENTED IN SOURCE / TESTS AUTHORED / NOT EXECUTED / NOT ACCEPTED** until exact-SHA regression and integration runs pass.
 
 The separate assignment finding remains open: MissionPlanDispatcher still does not optimize the complete multi-agent team against multiple objectives, reviewer independence, workload and capacity. Selecting an individually eligible principal with fresh skill evidence is not the same as a global team optimizer. Reviewer reservation/conflict lifecycle and independent verification remain pending.
+
+
+## Approved WI expansion register linkage — 2026-11-30
+
+The 16-capability AOS reconciliation remains the capability taxonomy; it is not expanded into a second registry or counted as 16 newly missing modules. The approved WI-only planning inventory and its crosswalk to AOS-0–11, WI 3.0 A–F/24 work packages and canonical phases 00–20 are maintained in [WI Approved Expansion Register and Master Crosswalk](WI_EXPANSION_PROPOSAL_REGISTER_AND_MASTER_CROSSWALK_2026-11-30.md).
+
+Current canonical release integration is PR #62 (`release/wi-single-release-2026-11-30`). Earlier PR #25, #27 and #29 references in this document describe historical source/evolution snapshots and must not be interpreted as the active release target. Read the PR #62 consolidation record for the current candidate and acceptance evidence.
+
+The matrix's five `DOCUMENTED_ONLY` records are preserved: Cognitive Council/Adversarial Twin, Dynamic Swarm Compiler, Counterfactual Decision Lab, Institutional Learning Tribunal and GDI. They remain proposals, even where related foundations exist. No AOS wave is accepted or closed by this planning reconciliation; the tests and release gates stated in the current consolidation record remain controlling.

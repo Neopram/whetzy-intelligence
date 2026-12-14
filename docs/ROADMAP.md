@@ -1,6 +1,6 @@
 # WI Roadmap — Autonomous Business Intelligence Institution
 
-**Plan maestro canónico · actualización 2026-11-28**
+**Plan maestro canónico · actualización 2026-11-30**
 
 Este documento es la hoja de ruta operativa canónica de WI. El alcance es institucional y multi-división; WI es una capacidad interna controlada por el Owner, no un producto que se vaya a vender. Whetzy es la primera unidad estratégica y mantiene repositorio, datos, despliegues y autoridad de producto separados.
 
@@ -99,7 +99,7 @@ Este documento, enlazado desde README como `docs/ROADMAP.md`, es la hoja de ruta
 
 La actualización es documental. No certifica que las fases estén implementadas ni autoriza cambios productivos, merges o acciones externas.
 
-## Continuation update — 2026-11-28 (current GitHub snapshot)
+## Continuation update — 2026-11-28 (historical snapshot; superseded by PR #62 on 2026-11-30)
 
 - PR #25 remains OPEN / DRAFT / unmerged / mergeable=true.
 - Branch: integration/wi-single-release-2026-11-28.
@@ -169,3 +169,14 @@ WI OS is the long-term architectural destination and an additive overlay over th
 - [WI OS Master Execution Prompt](WI_OS_EXECUTION_PROMPT_MASTER_2026-11-29.md) — repository inspection, non-destructive implementation and verification rules.
 
 The first certification target is WI Local Core, followed by Offline Safe and Hybrid. WI OS is a user-space application platform on Windows/Linux hosts, not a custom general-purpose OS kernel. This section adds no acceptance controls and closes no existing phase or wave. No tests, local install, worker/provider activation or deployment are claimed.
+
+
+## Approved WI expansion register and master crosswalk — 2026-11-30
+
+The WI-specific expansion inventory is approved **for planning and documentation**, and is maintained in [WI Approved Expansion Register and Master Crosswalk](WI_EXPANSION_PROPOSAL_REGISTER_AND_MASTER_CROSSWALK_2026-11-30.md).
+
+This register reconciles the 16 WI-AOS capabilities, AOS-0–11 (12 waves), WI 3.0 (six stages and **24** A1–F4 work packages), GDI (20 domains and **11** GDI-00–GDI-10 work packages), JARVIS, Agent Society/Academy/Foundry, Virtual Infrastructure Layer, quantitative research, ten candidate divisions and fifteen shared operating functions.
+
+The correction from 18 to 24 WI 3.0 packages and from 10 to 11 GDI packages is arithmetic/documentation reconciliation; no workstream or acceptance denominator is added. Phases 00–20 remain the only canonical top-level roadmap sequence. AOS and WI 3.0 remain separate overlay denominators. The register is WI-only and explicitly excludes Whetzy's D01–D15 and WCE scope.
+
+**Approval boundary:** approved planning scope does not authorize code implementation, new dependencies, paid services, external credentials, provider/worker activation, external communications, production deployment, payments, custody or live financial execution. Those remain independently gated. Source code already present is classified as extension/integration/verification work, not presumed missing.

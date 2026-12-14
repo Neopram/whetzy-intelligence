@@ -2,7 +2,8 @@
 param(
     [string]$DataDir = (Join-Path $env:LOCALAPPDATA "WI\data"),
     [int]$Port = 8765,
-    [string]$PrivateTunnelOrigin = ""
+    [string]$PrivateTunnelOrigin = "",
+    [switch]$EnableWhetzyGitHubApp
 )
 
 $ErrorActionPreference = "Stop"
@@ -72,7 +73,8 @@ if (-not [string]::IsNullOrWhiteSpace($PrivateTunnelOrigin)) {
     $env:WI_PRIVATE_ALLOWED_HOST = "127.0.0.1:$Port"
     $env:WI_PRIVATE_ALLOWED_ORIGIN = $PrivateTunnelOrigin
 }
-$env:WI_PREPARE_RUNTIME_HOST = "false"
+$env:WI_PREPARE_RUNTIME_HOST = if ($EnableWhetzyGitHubApp) { "true" } else { "false" }
+$env:WI_ENABLE_WHETZY_GITHUB_APP = if ($EnableWhetzyGitHubApp) { "true" } else { "false" }
 $env:PYTHONPATH = Join-Path $RepoRoot "src"
 $env:PORT = "$Port"
 
@@ -92,6 +94,9 @@ try {
         Write-Host "Mission Control remains bound to 127.0.0.1. Start the configured cloudflared tunnel in a second terminal only after Cloudflare Access is active."
     }
     Write-Host "Persistent data: $DataDir"
+    if ($EnableWhetzyGitHubApp) {
+        Write-Host "Preparing dormant RuntimeHost and explicit Whetzy GitHub App reader. No token is issued until an FGT source-read request." -ForegroundColor Yellow
+    }
     & $Python -m wi.mission_control --data-dir $DataDir --host 127.0.0.1 --port $Port
     if ($LASTEXITCODE -ne 0) { throw "WI Mission Control exited with code $LASTEXITCODE" }
 }
@@ -102,4 +107,6 @@ finally {
     Remove-Item Env:\WI_LOCAL_TUNNEL_MODE -ErrorAction SilentlyContinue
     Remove-Item Env:\WI_PRIVATE_ALLOWED_HOST -ErrorAction SilentlyContinue
     Remove-Item Env:\WI_PRIVATE_ALLOWED_ORIGIN -ErrorAction SilentlyContinue
+    Remove-Item Env:\WI_ENABLE_WHETZY_GITHUB_APP -ErrorAction SilentlyContinue
+    Remove-Item Env:\WI_PREPARE_RUNTIME_HOST -ErrorAction SilentlyContinue
 }

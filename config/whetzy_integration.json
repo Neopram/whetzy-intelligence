@@ -187,12 +187,22 @@
             ]
           }
         },
-        "runtime_activation": "disabled unless Owner sessions are ready and the runtime is explicitly opted into a validated enabled READY_TO_CONNECT GitHub App profile or a separately injected read-only GitHub contents client",
+        "runtime_activation": "disabled unless Owner sessions and the runtime is explicitly opted into a validated enabled READY_TO_CONNECT GitHub App profile or a separately injected read-only GitHub contents client",
         "allowed_path_prefixes": [
           "backend/app/",
           "frontend/src/"
         ],
-        "license_and_prompt_injection_status": "not_assessed; no model ingestion permitted"
+        "license_and_prompt_injection_status": "not_assessed; no model ingestion permitted",
+        "owner_read_route": {
+          "method": "POST",
+          "path": "/api/whetzy/source-read",
+          "auth": "FGT Owner session only",
+          "scope": "one allowlisted file at one immutable commit SHA",
+          "grant": "FGT-created, path-bound, one call, five-minute expiry, EventLedger approval digest",
+          "status": "IMPLEMENTED_NOT_CONNECTED",
+          "data_handling": "quarantined untrusted content; not ingested into KnowledgeStore, AgentMemory, ArtifactVault or models",
+          "note": "Returns 503 unless an explicitly configured RuntimeHost reader and exact governance gateway are attached. No real Whetzy read is implied."
+        }
       }
     }
   },

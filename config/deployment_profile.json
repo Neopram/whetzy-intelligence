@@ -3,44 +3,41 @@
   "profile_id": "wi-private-control-plane-v1",
   "status": "PREPARED_NOT_PROVISIONED",
   "target": {
-    "provider": "Railway",
-    "project_name": "Whetzy Intelligence (WI)",
-    "environment": "production",
+    "provider": "OWNER_WINDOWS_LOCAL",
+    "project_name": "WI — separate from Railway project whetzy",
+    "environment": "local-owner-host",
     "service_name": "wi-control-plane",
     "repository": "Neopram/whetzy-intelligence",
     "source_branch": "main",
-    "builder": "DOCKERFILE",
+    "builder": "LOCAL_PYTHON_OR_OWNER_REVIEWED_DOCKER",
     "dockerfile": "Dockerfile",
     "container_port": 8765,
     "replicas": 1,
-    "sleep_application": false,
-    "restart_policy": "ALWAYS",
-    "private_network_endpoint": "wi-core",
     "public_domain": false,
-    "public_tcp_proxy": false
+    "public_tcp_proxy": false,
+    "notes": "WI is not deployed to Railway. The only connected Railway project is named whetzy and belongs to the Whetzy product. Keep WI on the Owner Windows host behind the separately configured Cloudflare Access gateway unless an independent WI infrastructure target is explicitly provisioned."
   },
   "storage": {
     "engine": "SQLite",
-    "database_path": "/data/wi.sqlite3",
-    "volume_name": "wi-control-plane-data",
-    "mount_path": "/data",
-    "initial_size_mb": 1024,
+    "database_path": "%LOCALAPPDATA%/WI/data/wi.sqlite3",
+    "volume_name": "LOCAL_FILESYSTEM_ONLY",
+    "mount_path": "%LOCALAPPDATA%/WI/data",
     "single_writer": true,
     "multi_replica_allowed": false,
-    "backup_command": "python scripts/backup_wi.py --data-dir /data"
+    "backup_command": "python scripts/backup_wi.py --data-dir %LOCALAPPDATA%/WI/data"
   },
   "network": {
     "default_mode": "LOOPBACK_ONLY",
     "private_mode_opt_in": true,
-    "private_bind_host": "0.0.0.0",
-    "allowed_upstream_host": "wi-core.railway.internal:8765",
+    "private_bind_host": "127.0.0.1",
+    "allowed_upstream_host": null,
     "allowed_browser_origin": "OWNER_GATEWAY_ORIGIN_REQUIRED",
     "direct_public_ingress": false,
     "gateway_required": true,
     "gateway_authentication_required": true,
     "tls_required": true,
     "allowed_forwarded_headers": [],
-    "notes": "Do not publish the backend. The private Railway hostname is service-to-service only; browser access must use an authenticated private gateway.",
+    "notes": "No Railway hostname is used by WI. Bind the control plane to loopback on the Owner Windows host. Browser access must pass through the authenticated private Cloudflare Access gateway; never publish the backend directly.",
     "supported_modes": [
       "LOOPBACK_ONLY",
       "LOCAL_TRUSTED_TUNNEL",
@@ -48,15 +45,15 @@
     ]
   },
   "startup": {
-    "data_dir": "/data",
-    "bind_host": "0.0.0.0",
+    "data_dir": "%LOCALAPPDATA%/WI/data",
+    "bind_host": "127.0.0.1",
     "port": 8765,
     "owner_id": "FGT",
     "private_deployment": true,
     "prepare_runtime_host": false,
     "runtime_host_expected": "NOT_ATTACHED",
-    "owner_access_token": "SECRET_REQUIRED_AT_DEPLOY",
-    "owner_session_secret": "SECRET_REQUIRED_AT_DEPLOY",
+    "owner_access_token": "SECRET_REQUIRED_AT_LOCAL_SETUP",
+    "owner_session_secret": "SECRET_REQUIRED_AT_LOCAL_SETUP",
     "runtime_session_secret": "NOT_REQUIRED_FOR_INITIAL_CONTROL_PLANE"
   },
   "capabilities": {
@@ -111,10 +108,10 @@
     "backup_restore_drill": "PENDING",
     "private_gateway": "NOT_CONFIGURED",
     "owner_secrets": "NOT_CONFIGURED",
-    "railway_project": "BLOCKED_TRIAL_EXPIRED",
+    "railway_project": "NOT_APPLICABLE_RAILWAY_PROJECT_IS_WHETZY",
     "deployment": "NOT_STARTED",
     "post_deployment_smoke": "NOT_STARTED",
-    "code_integration": "MERGED",
+    "code_integration": "NOT_MERGED_PR62_OPEN",
     "cloudflare_access_application": "NOT_CONFIGURED",
     "cloudflare_dns_route": "NOT_CONFIGURED",
     "local_cloudflare_tunnel": "PREPARED_NOT_CONFIGURED",
@@ -126,9 +123,9 @@
     "account_configuration": "NOT_CONFIGURED",
     "windows_execution": "NOT_EXECUTED",
     "windows_local_bootstrap": "MERGED_NOT_EXECUTED",
-    "ci_execution": "HOSTED_RUNNER_UNAVAILABLE_NO_STEPS",
-    "ci_last_run_sha": "6891d2cc340a05688067a9be270867287e0fc7c3",
-    "ci_last_run_id": 46312173071
+    "ci_execution": "RUN_4008_DOCKER_PASS_UNIFIED_VERIFICATION_QUEUED",
+    "ci_last_run_sha": "ea0bea6973cb0d7c76fec0a093371f768b501948",
+    "ci_last_run_id": 46467837573
   },
   "local_access_gateway": {
     "provider": "Cloudflare Tunnel + Cloudflare Access",
@@ -204,5 +201,12 @@
     "exact_sha_validation": "DEFERRED_TO_FINAL_RELEASE_PHASE",
     "merge_pr": 41,
     "merge_sha": "677ccb5444cc6ca193c83b9022b67d7cc7911716"
+  },
+  "platform_separation": {
+    "railway_project_name": "whetzy",
+    "railway_project_id": "45292163-570b-42c3-9579-fecf661d17df",
+    "railway_project_scope": "WHETZY_PRODUCT_ONLY",
+    "wi_deployment_target": "OWNER_WINDOWS_LOCAL_WITH_CLOUDFLARE_ACCESS",
+    "wi_railway_deployment": "PROHIBITED_UNLESS_A_SEPARATE_WI_PROJECT_IS_EXPLICITLY_CREATED"
   }
 }

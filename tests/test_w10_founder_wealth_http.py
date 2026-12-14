@@ -42,7 +42,7 @@ class W10FounderWealthHttpTests(unittest.TestCase):
             owner_id="FGT", ttl_seconds=300)
         self.owner_token = self.owner_sessions.issue()
         self.other_owner_sessions = OwnerSessionAuthority(
-            b"w10-other-owner-session-secret-32bytes", self.operational_db,
+            b"w10-founder-owner-session-secret-32bytes", self.operational_db,
             owner_id="NOT_FGT", ttl_seconds=300)
         self.other_owner_token = self.other_owner_sessions.issue()
         self.agent_token = "test-agent-token"

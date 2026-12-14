@@ -158,7 +158,7 @@ class ReleaseReadinessTests(unittest.TestCase):
                 release_manifest=self.manifest,governance_docket_id="ratified:release-1")
 
     def test_legacy_approval_table_migrates_without_losing_existing_rows(self):
-        legacy_db=Path(self.temp.name)/"legacy.sqlite3"
+        legacy_db=Path(self.tmp.name)/"legacy.sqlite3"
         with sqlite3.connect(legacy_db) as db:
             db.execute("""CREATE TABLE owner_release_approvals (
                 approval_id TEXT PRIMARY KEY,asset_id TEXT NOT NULL,version_id TEXT NOT NULL,

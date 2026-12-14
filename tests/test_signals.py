@@ -45,10 +45,10 @@ class SignalTests(unittest.TestCase):
         )
         for member, role in chamber_members:
             self.service.register_chamber_member(member_id=member, role=role, actor_id="FGT")
-        self.service.register_chamber_member(member_id="reviewer-market",
+        self.service.register_chamber_member(member_id="reviewer-market_intelligence",
             role="market_intelligence", actor_id="FGT")
         with self.assertRaises(PermissionError):
-            self.service.vote_chamber(signal_id="sig1", voter_id="reviewer-market",
+            self.service.vote_chamber(signal_id="sig1", voter_id="reviewer-market_intelligence",
                 vote="APPROVE", rationale_ref="conflicted-vote")
         for index, (member, _) in enumerate(chamber_members, start=1):
             self.service.vote_chamber(signal_id="sig1", voter_id=member,

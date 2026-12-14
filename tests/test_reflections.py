@@ -57,7 +57,7 @@ class ReflectionJournalTests(unittest.TestCase):
         self.missions.transition("mission-1","QUEUED",actor_id="FGT")
         self.scheduler.enqueue(task_id="task-1",mission_id="mission-1",title="Research task",
             department="research",assigned_agent_id="agent-a",required_skill="analysis",
-            payload={"objective":"Collect evidence"},actor_id="FGT",actor_version="owner")
+            payload={"objective":"Collect evidence","compartment":"RESEARCH","data_class":"PUBLIC","risk_level":"R1"},actor_id="FGT",actor_version="owner")
         task=self.scheduler.claim_next(agent_id="agent-a",runtime_version="runtime-a")
         artifact={"result":"Source-backed result","citations":["source:1"]}
         artifact_ref,artifact_hash=self.vault.put_runtime(artifact,actor_id="agent-a",

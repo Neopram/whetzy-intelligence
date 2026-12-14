@@ -747,3 +747,285 @@ No account, app, installation, private key or token was configured. No Whetzy re
 Actions run `46322420282` for `main@fb911f8` completed with both jobs failing before any workflow step: `runner_id=0`, blank runner name and empty step arrays. No verifier or Docker build step ran. This is a hosted-runner allocation failure, not a test assertion result and not a PASS.
 
 **Verification:** provider/vault/runtime tests are authored, NOT EXECUTED. No exact-SHA test status or Windows DPAPI/PowerShell execution is claimed.
+
+
+## NÉMESIS — reviewer self-assessment guard — 2026-11-30
+
+**Base:** `main@d9b7c076606086d26bfb819629fb058b9ece387a`  
+**Branch:** `fix/wi-reviewer-self-assessment-guard-2026-11-30`  
+**Finding:** `TaskScheduler._resolve_independent_reviewer()` rejected a qualification evaluator only when that evaluator was the task author. It did not reject the case where the reviewer had assessed their own review skill. This contradicted the documented requirement that the reviewer qualification be independently assessed by someone other than the reviewer, and could admit self-certified review capability.
+
+**Correction candidate:** qualification assessment evaluator must differ from both the authenticated reviewer principal and the task author. The reviewer identity still comes from the live signed runtime session; caller-supplied labels remain non-authoritative.
+
+**Regression authored:** self-assessment by the authenticated reviewer must leave the task in `AWAITING_REVIEW`, keep the submission `PENDING`, append no acceptance event and preserve a valid ledger chain.
+
+**Verification:** tests authored, NOT EXECUTED. No acceptance percentage, security certification or production status is promoted. Main is unchanged; candidate remains an unmerged review branch.
+
+## 30. Mission proposal idempotency — 2026-11-30
+
+**Base:** `main@d9b7c076606086d26bfb819629fb058b9ece387a`  
+**Branch:** `fix/wi-mission-proposal-idempotency-2026-11-30`  
+**Scope:** WI internal mission proposal lifecycle only. No Whetzy repository changes, external source access, runtime activation, worker/provider enablement or deployment.
+
+### Finding
+
+The JARVIS contract bridge derives a deterministic mission ID from the Founder request ID and proposal digest. However, the canonical `MissionPlanDispatcher.propose()` rejected every existing mission ID, including an exact retry after a successful proposal whose response may have been lost. The documented idempotency requirement was therefore not implemented at the persistence boundary.
+
+### Implemented on review branch
+
+- Exact retries of an unchanged `AWAITING_APPROVAL` mission plan return the existing proposal with `idempotent_replay=true`.
+- Replay requires both mission and plan rows, same Owner/department, unchanged mission title/acceptance projection, canonical plan JSON and SHA-256, no approval/dispatch advancement, no queued tasks, one exact Owner proposal event, matching task count/order and contract/Founder provenance, and a valid full EventLedger chain.
+- Partial records, changed content, altered mission projections, unexpected queued work, duplicate/mismatched proposal events and invalid ledger evidence fail closed.
+- Added regression tests for exact retry, changed-content mission-ID collision and duplicate proposal-event evidence.
+- Updated the JARVIS bridge contract documentation.
+
+### Verification truth
+
+- Source and tests are committed on the review branch; static inspection only.
+- Tests are AUTHORED / NOT EXECUTED. GitHub-hosted CI is not evidence unless jobs actually start; main run `46322649688` and this PR run `46323079027` both failed before steps with `runner_id=0`, blank runner names and empty step arrays.
+- No acceptance control, functional coverage percentage or production status is promoted.
+- PR remains Draft/unmerged pending exact-SHA execution and review.
+
+
+## NÉMESIS — coordination message integrity — 2026-11-30
+
+**Base:** `main@d9b7c076606086d26bfb819629fb058b9ece387a`  
+**PR:** [#61](https://github.com/Neopram/whetzy-intelligence/pull/61) — Draft, unmerged  
+**Finding:** Coordination messages persisted a SHA-256 `payload_digest` and the matching `coordination.message_sent` ledger event, but inbox and thread reads did not recompute or compare that evidence. An altered database row could be returned to an agent as an authentic message. Identical-send retries also trusted the stored digest without checking that the persisted body still matched it.
+
+**Correction candidate:** Before inbox/thread exposure and before idempotent replay success, recompute the canonical digest from the persisted message fields and evidence references; require exactly one matching send event whose actor, correlation ID and digest agree. Fail closed on missing, duplicate, malformed or mismatched evidence.
+
+**Regression coverage authored:** body alteration rejected in inbox; evidence-reference alteration rejected in thread; identical-send replay rejected after body alteration. Existing coordination tests retained.
+
+**Current candidate snapshot:** `3765d35a3d61ce7f5acde511f6b3f825b192bc50`; 2 code/test files plus this record pending commit inclusion. Tests are **AUTHORED / NOT EXECUTED**. No CI, runtime or production pass is claimed. No main changes.
+
+
+## 30. FGT Owner-invoked Whetzy source-read route — 2026-11-30
+
+**Branch:** `feature/whetzy-fgt-owner-source-read-route-2026-11-30`  
+**Base:** `main@d9b7c076606086d26bfb819629fb058b9ece387a`  
+**Status:** source and regression tests authored in review branch; not merged at this checkpoint.
+
+### Source changes
+- Added `WhetzyGovernanceGateway.authorize_owner_read`, separate from runtime-agent authorization. Only an authenticated FGT session can consume a grant created for FGT itself.
+- Added `WhetzyGitHubReadAdapter.read_source_file_for_owner` and a shared source-read/audit helper.
+- Added Mission Control `POST /api/whetzy/source-read`. It validates the FGT Owner session, exact reader/gateway binding, one-file request, allowlisted path, immutable commit and declared reason; it creates a path-bound one-use FGT grant with five-minute expiry, reads through the existing source quarantine pipeline, then revokes the grant.
+- The response is marked `model_ingestion_allowed=false`; no KnowledgeStore, AgentMemory, artifacts or model ingestion is wired.
+- Added gateway, reader and Mission Control regressions for FGT-only authority, no agent-grant reuse, one-use authorization, unavailable reader, traversal denial, source audit and identity.
+
+### Activation boundary
+The route returns 503 while the RuntimeHost has no configured Whetzy reader. The GitHub App profile remains disabled/not configured. No App/installation/PEM/token was created; no Whetzy request or source read occurred.
+
+**Verification:** tests AUTHORED / NOT EXECUTED. The route and synthetic client are not connected to a real Whetzy account. Whetzy remains NOT_CONNECTED / autonomy level 1.
+
+
+## 30. Whetzy Mission Control source-read composition audit — 2026-11-30
+
+**Branch:** `audit/whetzy-mission-control-read-boundary-2026-11-30`  
+**Base:** `main@d9b7c076606086d26bfb819629fb058b9ece387a`  
+**Status:** source-level audit document and index entry authored in review branch; not merged.
+
+### Finding
+- The FGT grant gateway and bounded GitHub source reader exist in source, including exact-scope approval evidence, immutable ref/path checks, secret/PII quarantine and EventLedger success/rejection evidence.
+- RuntimeHost constructs and exposes both components in its host mapping, but provider configuration remains opt-in and disabled by default.
+- Mission Control exposes only Whetzy integration status and local stewardship summary/proposals. No HTTP handler invokes grant creation/revocation or `read_source_file()`.
+- `config/runtime_principals.json` remains empty/default-disabled and `config/whetzy_github_app.json` remains `enabled=false / NOT_CONFIGURED`.
+- Component tests exist, but no HTTP composition test proves Owner → exact grant → trusted principal → reader → audit end to end.
+
+### Deliverable
+Added `docs/WI_WHETZY_MISSION_CONTROL_READ_BOUNDARY_AUDIT_2026-11-30.md` and linked it in `docs/INDEX.md`. The report defines the safe Owner-only route contract, server-side principal selection, exact grant lifecycle, failure behavior, disclosure limits, HTTP protections, regression matrix and staging gate.
+
+### Safety and verification
+No endpoint was added because the designated service-principal lifecycle is not yet proven. No App, credential, token, external GitHub call, Whetzy source read, agent, runtime, deployment or write access was activated. No tests were executed. Source-level findings only; PR remains Draft/unmerged pending review.
+
+## 31. Exact-main audit correction and W0 source-of-truth refresh — 2026-11-30
+
+**Audit branch:** `audit/wi-live-main-reconciliation-2026-11-30`  
+**Audited base:** `main@d9b7c076606086d26bfb819629fb058b9ece387a`  
+**Scope:** documentation and machine-readable audit snapshot only; no runtime or external integration activated.
+
+### Discrepancies found
+
+- The W0 reconciliation document and machine snapshot still pointed at `fb911f8` / earlier `fd4426f` checkpoints although live `main` had advanced to PR #46 merge `d9b7c07`.
+- The current tracked tree was 810 paths, not the old 802-path count: 334 Python files, 174 Python test files, 5 JS/TS/TSX files (one JS test), 79 JSON files and 347 Markdown files.
+- The W0 PR table omitted merged PR #43–#46 and the newly open Draft PR #47.
+- `docs/LOCAL_VERIFICATION.md` incorrectly said `.github/workflows/ci.yml` was `workflow_dispatch`-only. The checked-in workflow actually declares `pull_request` to main, `push` to main and `workflow_dispatch`.
+- Historical PR #25 guidance was being presented without a current-main caveat.
+- The Whetzy connector audit still listed WHT-01 (opaque `reason_ref`) as open even though PR #44 had merged exact-scope Owner EventLedger evidence and transactional grant/authorization/revocation changes.
+
+### Corrections prepared on this branch
+
+- Updated `config/wi_current_main_snapshot_2026-11-30.json` to exact main `d9b7c07`, current tree counts, merged PRs #41–#46, open PRs #47/#10 and exact main/PR #47 CI run IDs.
+- Reconciled the W0 document's HEAD, tree inventory, PR table, CI evidence and current status; retained historical acceptance denominators without promoting any PASS.
+- Closed the stale WHT-01 statement in the W0 backlog and reconciled `docs/WI_WHETZY_BOUNDARY_CONNECTOR_AUDIT_BATCH_08.md`: PR #44 source-remediates WHT-01/WHT-02; PR #45 implements the GitHub App provider/DPAPI vault but leaves it unconfigured; WHT-04 read route remains open.
+- Corrected the local verification runbook's CI trigger description and marked PR #25 references as historical.
+- Recorded that main run `46322649688` and PR #47 run `46323188359` both failed before workflow steps with `runner_id=0`, blank runner names and empty step arrays. Tests and Docker build remain NOT EXECUTED.
+
+### Verification and disposition
+
+- GitHub recursive tree and PR/Actions metadata were read at exact base SHA; no repository checkout or local test execution occurred.
+- Seven documentation/config files are changed on a review branch; no runtime source files changed. The machine snapshot parses as JSON and targeted exact-HEAD/PR/CI/cross-document assertions pass; no scorecard is promoted.
+- No source code, Whetzy repository, customer data, credential, provider, worker, wallet, payment, deployment or external connection was touched.
+- Open Draft PR: [#48 — exact-main W0 and verification-guidance reconciliation](https://github.com/Neopram/whetzy-intelligence/pull/48), based on `d9b7c07`.
+- PR #48 Actions runs `46324879237`, `46324913849` and `46324955897` failed before any step: both jobs have `runner_id=0`, blank runner names and empty step arrays. No verifier or Docker build ran; tests remain NOT EXECUTED.
+- Final disposition: static consistency review completed; PR #48 remains Draft/unmerged pending review and real exact-SHA execution.
+
+
+## 32. Auditoría adversarial y rebase de scorecards — 2026-11-30
+
+**Base de revisión:** `main@d9b7c076606086d26bfb819629fb058b9ece387a`  
+**Informe:** [WI_HORAS_SCORECARD_ADVERSARIAL_REBASE_2026-11-30.md](../docs/WI_HORAS_SCORECARD_ADVERSARIAL_REBASE_2026-11-30.md)  
+**Snapshot machine-readable:** [WI_HORAS_SCORECARD_ADVERSARIAL_SNAPSHOT_2026-11-30.json](../docs/WI_HORAS_SCORECARD_ADVERSARIAL_SNAPSHOT_2026-11-30.json)  
+**Estado:** auditoría documental en rama de revisión; no fusionada.
+
+### Dictamen sobre la scorecard histórica
+
+- La sección 4 conserva 40 porcentajes estimados entre 15% y 90%.
+- Media aritmética ciega: 50,13%; mediana: 55%. Ninguna cifra es un porcentaje válido de completitud global.
+- Las filas no tienen denominadores ni rúbrica reproducible para convertir implementación/integración/tests/producción en un porcentaje único.
+- Se conserva la tabla original como histórico, pero queda **RETIRADA COMO MÉTRICA ACTUAL** hasta que cada dominio tenga requisitos, numeradores, evidencia y regla de aceptación.
+
+### Rebase contra main exacto
+
+- Main: `d9b7c076606086d26bfb819629fb058b9ece387a`; 810 rutas versionadas (334 Python, 174 Python test files, 5 JS/TS/TSX, 79 JSON, 347 Markdown).
+- Master registry: 214 controles; 4 PASS históricos, 141 IN_PROGRESS, 67 NOT_STARTED, 2 BLOCKED. Baseline 2026-11-24; los PASS no se revalidaron en este SHA.
+- WI 2.0: 0/18 capacidades aceptadas; 16 IN_PROGRESS, 1 NOT_STARTED, 1 BLOCKED. Waves W0–W11: 11 IN_PROGRESS y W11 BLOCKED.
+- Global Capability Matrix (2026-11-29): 15 INTEGRATED, 4 IMPLEMENTED, 5 DOCUMENTED_ONLY, 1 BLOCKED. Ninguna entrada está en TESTED, OPERATIONAL o RESILIENT.
+- Technology Scorecard (2026-11-29): 24/25 candidatos sin evidencia suficiente para puntuación numérica; 1 identidad no verificada. No es una métrica de progreso de WI.
+- Operación declarada: production_ready=false, agents_active=false, providers apagados y Whetzy sin conexión operativa.
+
+### Hallazgo nuevo de crosswalk
+
+El crosswalk de 205 filas está construido para su rama fuente declarada y tiene 204 IDs únicos por la colisión `G6-16`. La registry de main ahora tiene 214 IDs únicos. Faltan 10 IDs actuales: `G1-11` a `G1-18`, `G6-20` y `GOV-13`. La representación por ID es 204/214 = 95,33%; no es aceptación semántica. El crosswalk sigue PROPOSED_NOT_ACCEPTED.
+
+### Contradicciones documentales reconciliadas
+
+- PR #44 fusionada ya liga el grant a la aprobación FGT exacta y a un digest; `reason_ref` no es prueba de aprobación.
+- PR #45 fusionada ya aporta proveedor GitHub App y vault DPAPI; permanecen no configurados y no existe ruta Mission Control que invoque el lector.
+- El W0 report todavía apunta a `fd4426...`/802 paths y `LOCAL_VERIFICATION.md` aún describe CI como manual-only, pese a que `.github/workflows/ci.yml` declara pull_request, push a main y workflow_dispatch. El refresh documental correspondiente continúa en PR #48 Draft.
+- La scorecard tecnológica queda separada de la scorecard de avance del producto.
+
+### Estimación restante
+
+Se conserva como **último baseline histórico no reestimado** el rango 145–237 horas profesionales equivalentes para el alcance original de núcleo operacional. Sus filas se solapan y preceden a las integraciones #41–#46. No se reduce por número de commits ni se presenta como horas exactas faltantes. La visión institucional completa excede ese alcance y todavía no tiene una estimación consolidada fiable.
+
+### Próximas puertas
+
+1. Reconciliar los 10 IDs y la colisión del crosswalk con revisión Owner.
+2. Ejecutar `scripts/verify_wi.py` en checkout Windows limpio del SHA exacto y guardar el reporte.
+3. Probar bootstrap, runtime, backup/restore y shutdown.
+4. Cerrar el ciclo JARVIS end-to-end.
+5. Completar la ruta Whetzy read-only solo tras configurar principal/credencial de alcance mínimo y probar una lectura sintética.
+6. Recalcular estados de scorecard solo con evidencia ejecutada y aceptación independiente.
+
+**Verificación:** inspección de fuentes y diffs GitHub. No se ejecutaron tests ni runtime, no se desplegó, no se tocó el repositorio Whetzy y no se cambió `main`.
+
+
+### 32A. CI del SHA de auditoría
+
+- PR #52 head `48a3f79db4115eb23d93853dfcc3998a274b041f`: Actions run `46326451187`, evento `pull_request`, conclusión `failure`.
+- El run duró aproximadamente tres segundos; ambos jobs aparecen completados con `steps=null` en la respuesta disponible y no hay logs accesibles.
+- Clasificación: `WORKFLOW_FAILURE_CAUSE_UNOBSERVABLE`. No afirmar que fallaron las aserciones; tampoco atribuirlo a runner allocation sin metadata que lo demuestre.
+- No se ejecutaron tests localmente en esta auditoría. El PR sigue Draft/unmerged.
+
+
+### 32B. Segundo workflow observado y último SHA
+
+- Actions run `46326513022` para el head intermedio `5d8e0b76a8ca2eeff500b3551e98517e7772f3e5`: conclusión `failure`; ambos jobs devolvieron `steps=null` y `logs_url=null`.
+- El último head de la rama tras la nota 32A/32B es `53572f4414f46df0c27d74a711ce35d47560b6ea`; no se observó un Actions run asociado a ese SHA en la consulta realizada.
+- La causa de ambos fallos continúa sin ser observable. No clasificar como assertion failure ni como runner allocation sin metadata.
+
+
+## 33. WI model competence and selection protocol — 2026-11-30
+
+**Branch:** `research/model-competence-benchmark-2026-11-30`  
+**Base:** `main@d9b7c076606086d26bfb819629fb058b9ece387a`  
+**Status:** protocol and machine-readable benchmark contract authored; review required.
+
+### Why
+The institution must not depend on one model or assume the current assistant is sufficient. Public rankings are candidate-discovery evidence, not proof on WI. The previous subjective global maturity percentage is not a defensible substitute for workload-specific evaluation.
+
+### Deliverables
+- `docs/WI_MODEL_COMPETENCE_AND_SELECTION_PROTOCOL_2026-11-30.md`: model-agnostic role portfolio, candidate set, seven WI workload categories, evidence-based scoring, non-compensable safety gates, promotion thresholds, routing policy and hardware/no-spend constraints.
+- `config/model_benchmark_suite.json`: versioned machine-readable benchmark contract with eight unverified candidates, 35 held-out tasks, three repetitions, weighted dimensions and promotion gates.
+- Documentation index updated.
+
+### Repository facts incorporated
+- Current `config/model_catalog.json` candidates remain disabled and have no verified terms/quota/benchmark evidence.
+- `src/wi/providers.py` currently supports fixed OpenAI-compatible endpoints for GroqCloud, OpenRouter, Gemini and loopback Ollama.
+- Current model adapters declare PUBLIC-only data handling, including local Ollama; internal/private data is not approved.
+- No provider/model was enabled, no credentials/accounts/quota were configured, and no benchmark or runtime was executed.
+
+### Verification
+- JSON contract was parsed and statically checked: 8 candidates, 7 workloads, 35 tasks, weights sum to 100.
+- Added `tests/test_model_benchmark_suite.py` with six deterministic contract regressions covering disabled execution, unverified candidates, PUBLIC/SYNTHETIC-only data, workload shape, staged free-quota execution and promotion gates. Tests are AUTHORED / NOT EXECUTED. The execution plan uses a 7-task pilot and reserves the 105-run full suite for at most three finalists.
+- No model benchmark run, provider invocation, or exact-SHA acceptance is claimed. No main changes and no external model provider was contacted. Draft PR only.
+
+
+### Candidate catalogue correction — 2026-11-30
+An earlier draft candidate list used unverified Gemini labels "Gemini 4 Neon" and "Gemini 4 Carbon". These have been withdrawn. The benchmark contract now records official catalogue identifiers for GPT-6.2 Astra/Sol, Claude Opus 5.5/Fable 5.2, Gemini 3.8 Flash/Gemini 3.1 Pro Preview, and DeepSeek V4.1 Flash's current API alias `deepseek-flash`. All remain discovery-only, access-unverified, disabled and unbenchmarked. Official provider documentation was checked; model aliases/availability must be revalidated at execution time.
+
+
+### Correction to Gemini candidate correction — 2026-11-30
+A subsequent direct check of Google's current AI Studio and pricing documentation confirmed that Gemini 4 Neon (`gemini-4-neon`) and Gemini 4 Carbon (`gemini-4-carbon`) are official models. The prior correction that withdrew these names was incorrect and is superseded. The candidate suite now includes Gemini 4 Neon, Gemini 4 Carbon, Gemini 4 Hydrogen and Gemini 3.8 Flash. Google free-tier eligibility differs by model; the companion dossier records no-spend/privacy restrictions. No provider access or model run has been verified.
+
+
+## 34. WI model reconnaissance and defensive doctrine — 2026-11-30
+
+**Branch:** `security/model-reconnaissance-and-defense-doctrine-2026-11-30`  
+**Status:** review branch, not merged; no runtime permissions changed.
+
+### Deliverables
+- `docs/WI_MODEL_RECONNAISSANCE_AND_DEFENSE_DOCTRINE_2026-11-30.md`: lawful black-box/public-source model reconnaissance; CSI-style model dossiers; candidate inventory; behavioural test families; model-neutral authority boundaries; "military-libertarian" constitutional defence doctrine; H0–H6 hardening roadmap.
+- `config/model_threat_register.json`: 14 threat families with severity, controls to verify, empty evidence and explicit NOT_ASSESSED status.
+- `tests/test_model_threat_register.py`: six structural doctrine/register regressions.
+- Docs index updated.
+
+### Research corrections and evidence
+- OpenAI's current API catalog identifies GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.1 Terra and GPT-6 Luna; API IDs must be checked against the exact platform and account at evaluation time.
+- Anthropic's current model overview lists Claude Opus 5.5, Fable 5.2, Sonnet 5.5 and Haiku 5.5.
+- Google's official Gemini API model page identifies Gemini 3.8 Flash and Gemini 3.1 Pro (preview) among the current candidates.
+- DeepSeek's official changelog uses `deepseek-flash` for V4.1 Flash and records subsequent 1017 update; model alias drift must be tracked.
+- OWASP's LLM risk categories inform the threat register. These sources are candidate discovery and threat taxonomy, not WI acceptance evidence.
+
+### Governance and safety
+- Reverse engineering is explicitly limited to lawful public-source research and authorized black-box tests.
+- No weights, hidden prompts, training data, credentials or provider internals are to be extracted.
+- Models are untrusted proposers; policy and tools enforce authority outside prompts.
+- FGT is accountable Founder under current repository contract; charter, rights, due process, separation of powers, appeal and time-bounded emergency authority constrain institutional power.
+- No provider enabled, no benchmark or exploit test run, no external account contacted, no private data sent.
+
+### Verification
+- Threat JSON parsed and six structural regression tests authored.
+- Tests are AUTHORED / NOT EXECUTED; CI and runtime enforcement are NOT VERIFIED.
+- All 14 threats remain NOT_ASSESSED; no new control is marked enforced or passed.
+
+
+## 35. Dated model-provider reconnaissance — 2026-11-30
+
+**Branch:** `security/model-reconnaissance-and-defense-doctrine-2026-11-30`  
+**Status:** public-source research only; no provider invocation or account access.
+
+### Deliverable
+- `docs/WI_MODEL_PROVIDER_RECONNAISSANCE_DOSSIERS_2026-11-30.md`: exact candidate IDs, published context/output limits where verified, current list prices, free-tier availability/data-use caveats, provider-specific role hypotheses, unknowns and EUR 0 no-spend disposition.
+
+### Key findings
+- OpenAI GPT-6.2 Astra/Sol: 1.05M context, 128K output; published Standard API list prices $8/$40 and $2/$10 per million input/output tokens.
+- Anthropic Opus 5.5/Fable 5.2: 1M context, 128K output; published prices $4/$20 and $8/$40.
+- Google Gemini 4 Carbon and Neon are confirmed official IDs; both are paid-only. Carbon's Standard rate changes from $2/$10 to $4/$20 per million tokens on 2026-12-01; Neon lists $3/$15.
+- Google Gemini 4 Hydrogen and Gemini 3.8 Flash have free tiers, but Google says free-tier content may be used to improve its products. Public/synthetic data only.
+- DeepSeek V4.1 Flash uses current API alias `deepseek-flash`, maps to V4.1-Flash-1017, and is billed from topped-up/granted balance; it is not assumed free.
+- No exact account quota, retention, region, DPA or per-account terms have been verified.
+
+### Correction
+The previous working note that withdrew Gemini 4 Neon/Carbon was incorrect. Current official Google AI Studio/pricing pages confirm both model IDs. The dossier and model reconnaissance doctrine now record the correction.
+
+### Disposition
+Premium API candidates remain blocked under EUR 0. Free Google tiers remain public/synthetic only pending exact terms/quota verification. Ollama remains pending a local host benchmark. No provider enabled, no credentials used, no benchmark run, no private data sent.
+
+
+### Additional source-level defensive review
+Inspected `src/wi/model_gateway.py`, `src/wi/runtime.py`, `src/wi/policy.py`, `src/wi/agent_memory.py`, `src/wi/providers.py`, `src/wi/runtime_host.py` and `tests/test_providers.py` on current main.
+- Observed zero-cost/fresh-evidence model selection, data-class checks, untrusted retrieved-context labeling, durable per-provider/day usage in the canonical DB, final-boundary session/skill/context revalidation, tool idempotency and UNCERTAIN outcomes, exact-action Owner approvals, append-only policy audit, encrypted-context-backed memory with provenance, fixed provider hosts and PUBLIC-only adapters.
+- Important nuance: model API daily limit is enforced in AgentRuntime via `provider_daily_usage`, not independently in `OpenAICompatibleAdapter.generate`. Tavily's own counter is in-process and merits restart/multi-process review.
+- Eight H0/H1 adversarial gaps were added to the doctrine. Source review only; tests not executed and no bypass test run.

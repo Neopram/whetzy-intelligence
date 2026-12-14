@@ -174,17 +174,22 @@ class RuntimeHostLifecycle:
    return True
  def _open_process_session(self):
   """Atomically detect abandoned host sessions and register this process; never replay work."""
-  with sqlite3.connect(self.database,timeout=10) as db:
-   db.execute("BEGIN IMMEDIATE")
-   db.execute("""CREATE TABLE IF NOT EXISTS runtime_host_sessions(
+  # Persist the schema independently of process registration. If the startup audit
+  # fails, the session INSERT rolls back but the table remains queryable for recovery.
+  with sqlite3.connect(self.database,timeout=10) as schema_db:
+   schema_db.execute("PRAGMA busy_timeout = 10000")
+   schema_db.execute("""CREATE TABLE IF NOT EXISTS runtime_host_sessions(
     session_id TEXT PRIMARY KEY,status TEXT NOT NULL,started_at TEXT NOT NULL,
     stopped_at TEXT,interrupted_by TEXT,process_id INTEGER)""")
-   columns={row[1] for row in db.execute("PRAGMA table_info(runtime_host_sessions)")}
-   if "process_id" not in columns:db.execute("ALTER TABLE runtime_host_sessions ADD COLUMN process_id INTEGER")
+   columns={row[1] for row in schema_db.execute("PRAGMA table_info(runtime_host_sessions)")}
+   if "process_id" not in columns:schema_db.execute("ALTER TABLE runtime_host_sessions ADD COLUMN process_id INTEGER")
    required={"session_id","status","started_at","stopped_at","interrupted_by","process_id"}
-   actual={row[1] for row in db.execute("PRAGMA table_info(runtime_host_sessions)")}
+   actual={row[1] for row in schema_db.execute("PRAGMA table_info(runtime_host_sessions)")}
    missing=required-actual
    if missing:raise RuntimeError("Legacy runtime_host_sessions schema is missing required columns: "+", ".join(sorted(missing)))
+  with sqlite3.connect(self.database,timeout=10) as db:
+   db.execute("PRAGMA busy_timeout = 10000")
+   db.execute("BEGIN IMMEDIATE")
    rows=db.execute("SELECT session_id,process_id FROM runtime_host_sessions WHERE status='RUNNING' ORDER BY started_at").fetchall()
    active=[row[0] for row in rows if row[1] is not None and self._process_is_alive(row[1])]
    if active:
@@ -419,6 +424,8 @@ def load_whetzy_github_app_token_provider(*,root,config_path=None,vault_path=Non
   from .windows_dpapi import WindowsDPAPICredentialVault
   from .whetzy_github_reader import GitHubAppInstallationTokenProvider
   vault=WindowsDPAPICredentialVault(vault_file)
+  if not vault.has_secret(secret_id):
+   raise RuntimeHostUnavailable("GitHub App private-key entry is missing from the DPAPI vault")
   return GitHubAppInstallationTokenProvider(
    secret_manager=vault,app_client_id=app_client_id.strip(),
    installation_id=installation_id,private_key_secret_id=secret_id)
@@ -497,6 +504,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  manifest=json.loads((root/"config"/"runtime_principals.json").read_text(encoding="utf-8"))
  entries=manifest.get("principals",[])
  if not isinstance(entries,list):raise RuntimeHostUnavailable("Runtime principals manifest must contain a list")
+ if not entries:raise RuntimeHostUnavailable("Runtime host requires explicitly configured principals")
  department_catalog=json.loads((root/"config"/"departments.json").read_text(encoding="utf-8"))
  department_entries=department_catalog.get("departments",[])
  known_departments={item["id"] for item in department_entries}

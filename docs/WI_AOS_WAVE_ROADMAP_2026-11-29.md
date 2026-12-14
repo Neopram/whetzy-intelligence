@@ -345,3 +345,11 @@ This section supersedes older WI OS snapshots where they conflict with the imple
 5. Complete independent review of SQLite transaction/immutability, EventLedger replay, task scope mapping and runtime tool allowlists.
 6. Implement mission-wide model-call, wall-clock, context-token and artifact-size reservations before any worker/provider activation.
 7. Keep PR #25, PR #27 and PR #29 in Draft until exact-SHA validation and required reviews are complete.
+
+## Approved expansion register cross-reference — 2026-11-30
+
+The AOS-0–11 sequence remains **12 integration waves** and the 16-capability taxonomy remains its capability map. The approved WI-only inventory and wave-to-roadmap crosswalk are centralized in [WI Approved Expansion Register and Master Crosswalk](WI_EXPANSION_PROPOSAL_REGISTER_AND_MASTER_CROSSWALK_2026-11-30.md). It reconciles AOS capabilities with WI 3.0's six stages/24 work packages and canonical roadmap phases 00–20 without adding or combining denominators.
+
+The matrix's `DOCUMENTED_ONLY` concepts map to AOS-4/5 (Dynamic Swarm Compiler), AOS-9 (Cognitive Council, Adversarial Twin and Institutional Learning Tribunal), AOS-9/10 (Counterfactual Decision Lab) and AOS-9/10 (GDI evidence/cognition links; GDI acquisition itself aligns to WI 3.0 F2 and canonical phases 12–14/17–19). They are not parallel frameworks.
+
+No wave closes through this documentation-only cross-reference. The exact-SHA, browser E2E, recovery and independent review gates remain mandatory.

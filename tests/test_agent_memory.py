@@ -24,6 +24,10 @@ class AgentMemoryIndexTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.database = Path(self.tmp.name) / "wi.db"
+        with sqlite3.connect(self.database) as db:
+            db.execute("""CREATE TABLE task_queue(
+                task_id TEXT PRIMARY KEY,mission_id TEXT,department TEXT,
+                assigned_agent_id TEXT,status TEXT)""")
         self.ledger = EventLedger(self.database)
         self.owner_sessions = OwnerSessionAuthority(b"o" * 32, self.database, owner_id="FGT")
         principals = [
@@ -104,7 +108,7 @@ class AgentMemoryIndexTests(unittest.TestCase):
     def test_index_rejects_context_scope_mismatch(self):
         with self.assertRaises(AgentMemoryDenied):
             self.memory.index_context(owner_token=self.owner_token, memory_id="scope-mismatch",
-                memory_type="SEMANTIC", author_agent_id="agent-a", department="finance",
+                memory_type="SEMANTIC", claim_kind="FACT", author_agent_id="agent-a", department="finance",
                 compartment="PUBLIC", context_ref="ctx:memory-a")
 
     def test_owner_session_is_required_for_index_and_review(self):
@@ -196,8 +200,8 @@ class AgentMemoryIndexTests(unittest.TestCase):
     def test_runtime_result_memory_requires_mission_run_and_encrypted_artifact(self):
         class VerifiedVault:
             def __init__(self):self.calls=[]
-            def get_owner(self,artifact_ref,*,owner_id):
-                self.calls.append((artifact_ref,owner_id))
+            def get_owner(self,artifact_ref):
+                self.calls.append(artifact_ref)
                 return {"agent_id":"agent-a","task_id":"task-a","content":"persisted output"}
         self.memory.artifact_vault=VerifiedVault()
         digest="a"*64
@@ -207,6 +211,7 @@ class AgentMemoryIndexTests(unittest.TestCase):
                 run_id TEXT PRIMARY KEY,task_id TEXT,agent_id TEXT,provider TEXT,model_id TEXT,
                 status TEXT,artifact_ref TEXT,artifact_hash TEXT,created_at TEXT)""")
             db.execute("INSERT INTO missions VALUES('mission-a','research')")
+            db.execute("INSERT INTO task_queue VALUES('task-a','mission-a','research','agent-a','AWAITING_REVIEW')")
             db.execute("INSERT INTO runtime_runs VALUES('run-a','task-a','agent-a','local','test-model','AWAITING_REVIEW','artifact:run-a',?,'2026-11-25T00:00:00Z')",(digest,))
         event=self.ledger.append(actor_id="agent-a",actor_version="runtime-a",domain="research",
             event_type="runtime.result.persisted",aggregate_id="task-a",correlation_id="mission-a",
@@ -221,7 +226,7 @@ class AgentMemoryIndexTests(unittest.TestCase):
             memory_type="EPISODIC",author_agent_id="agent-a",department="research",
             compartment="PUBLIC",context_ref=context_ref)
         self.assertEqual(result["state"],"PENDING_REVIEW")
-        self.assertEqual(self.memory.artifact_vault.calls,[("artifact:run-a","FGT")])
+        self.assertEqual(self.memory.artifact_vault.calls,["artifact:run-a"])
     def test_runtime_result_rejects_missing_run_record(self):
         self.memory.artifact_vault=type("Vault",(),{"get_owner":lambda *a,**k:{"agent_id":"agent-a","task_id":"task-a"}})()
         digest="b"*64
@@ -231,6 +236,7 @@ class AgentMemoryIndexTests(unittest.TestCase):
                 run_id TEXT PRIMARY KEY,task_id TEXT,agent_id TEXT,provider TEXT,model_id TEXT,
                 status TEXT,artifact_ref TEXT,artifact_hash TEXT,created_at TEXT)""")
             db.execute("INSERT INTO missions VALUES('mission-b','research')")
+            db.execute("INSERT INTO task_queue VALUES('task-a','mission-b','research','agent-a','AWAITING_REVIEW')")
         event=self.ledger.append(actor_id="agent-a",actor_version="runtime-a",domain="research",
             event_type="runtime.result.persisted",aggregate_id="task-a",correlation_id="mission-b",
             payload={"agent_id":"agent-a","run_id":"missing-run","artifact_hash":digest})
@@ -267,8 +273,7 @@ class AgentMemoryIndexTests(unittest.TestCase):
         with sqlite3.connect(self.database) as db:
             db.execute("CREATE TABLE missions(mission_id TEXT PRIMARY KEY,department TEXT NOT NULL)")
             db.execute("INSERT INTO missions VALUES('mission-run','research')")
-            db.execute("""CREATE TABLE task_queue(task_id TEXT PRIMARY KEY,mission_id TEXT NOT NULL,
-                department TEXT NOT NULL,assigned_agent_id TEXT NOT NULL,status TEXT NOT NULL)""")
+            # task_queue is already created by setUp(); only add this test's row.
             db.execute("INSERT INTO task_queue VALUES('task-run','mission-run','research','agent-a','AWAITING_REVIEW')")
             db.execute("""CREATE TABLE runtime_runs(run_id TEXT PRIMARY KEY,task_id TEXT NOT NULL,
                 agent_id TEXT NOT NULL,status TEXT NOT NULL,artifact_ref TEXT NOT NULL,artifact_hash TEXT NOT NULL)""")
@@ -318,7 +323,7 @@ class AgentMemoryIndexTests(unittest.TestCase):
             provenance={"source_kind":"canonical_event","event_ref":"event:43"},
             content="A corrected research lesson")
         self.memory.index_context(owner_token=self.owner_token, memory_id="memory-b",
-            memory_type="SEMANTIC", author_agent_id="agent-a", department="research",
+            memory_type="SEMANTIC", claim_kind="FACT", author_agent_id="agent-a", department="research",
             compartment="PUBLIC", context_ref="ctx:memory-b", confidence=.9,
             supersedes_memory_id="memory-a")
         self.memory.review(owner_token=self.owner_token, memory_id="memory-b",
@@ -343,8 +348,17 @@ class AgentMemoryIndexTests(unittest.TestCase):
             decision="APPROVE",reason_ref="owner-review:transaction-bound")
         self.memory.revoke(owner_token=self.owner_token,memory_id="memory-auth-review",
             reason_code="owner-revocation")
-        self.assertEqual(observed,[True,True])
-        self._index(memory_id="memory-auth-revoked")
+        # review() returns a separately authenticated read projection after its write;
+        # revoke() contributes the second transactional write verification.
+        self.assertEqual(observed,[True,True,True])
+        # revoke() disables the context backing memory-auth-review; publish a
+        # distinct enabled context before testing a separately revoked Owner token.
+        self.contexts.publish(owner_id="FGT", context_ref="ctx:memory-auth-revoked",
+            department="research", compartment="PUBLIC", data_class="INTERNAL",
+            allowed_agents=["agent-a"], source_ref="event:44", source_hash=self.source_hash,
+            provenance={"source_kind":"canonical_event","event_ref":"event:44"},
+            content="A separately enabled lesson for the revoked-session case")
+        self._index(memory_id="memory-auth-revoked", context_ref="ctx:memory-auth-revoked")
         revoked=self.owner_sessions.issue()
         self.owner_sessions.revoke(revoked)
         with self.assertRaises(AgentMemoryDenied):

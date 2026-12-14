@@ -23,3 +23,30 @@ Signal → thesis → discovery → validation → prototype → pilot → busin
 
 ## Cross-division synergies
 Shared infrastructure may include identity, orchestration, memory, UI, observability and model gateway. Data, secrets, capital, external accounts and risk controls remain compartmentalized. Shared infrastructure never implies shared authority.
+
+
+## Shared institutional operating functions
+
+The candidate portfolio contains ten divisions. The following are shared operating functions, not additional divisions or staffed departments:
+
+1. Business Studio.
+2. Venture Studio.
+3. CRM.
+4. Customer Success.
+5. Product Management.
+6. Sales Operations.
+7. Partnerships.
+8. Marketing.
+9. Content Production.
+10. Media Distribution.
+11. Treasury.
+12. Accounting.
+13. Budget Management.
+14. Resource Allocation.
+15. Institutional Reporting.
+
+These functions may be centralized services or capabilities consumed by candidate divisions. Shared infrastructure does not imply shared data, secrets, external accounts, money authority or risk permissions. Their adoption and staffing remain subject to the division scorecard, evidence and Owner ratification.
+
+## Approved WI planning cross-reference — 2026-11-30
+
+The ten-division portfolio and fifteen shared functions are now part of [WI Approved Expansion Register and Master Crosswalk](WI_EXPANSION_PROPOSAL_REGISTER_AND_MASTER_CROSSWALK_2026-11-30.md). Candidate status remains distinct from constituted divisions, approved ventures, headcount, customer commitments or budget allocations.

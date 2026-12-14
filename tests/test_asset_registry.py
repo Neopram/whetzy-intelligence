@@ -97,11 +97,13 @@ class AssetRegistryTests(unittest.TestCase):
 
     def test_health_monitor_cannot_connect_or_approve_assets(self):
         self.register()
-        with self.assertRaises(PermissionError):
+        from wi.asset_registry import AssetRegistryError
+        with self.assertRaisesRegex(AssetRegistryError, "require a connected asset"):
             self.registry.record_health_check(
                 actor_id="system:health-monitor", asset_id="tool:duckdb",
                 success=True, evidence_ref="health:1", detail_code="OK",
             )
+        self.assertEqual(self.registry.get("tool:duckdb")["lifecycle_state"], "PROPOSED")
 
     def test_retired_asset_is_terminal_and_records_cannot_be_deleted(self):
         self.register()

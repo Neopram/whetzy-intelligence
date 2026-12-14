@@ -117,6 +117,7 @@ class WindowsDPAPIEncryptionProviderTests(unittest.TestCase):
             vault = WindowsDPAPICredentialVault(path, encryption_provider=TestCipher())
             receipt = vault.put_secret("whetzy-github-app-private-key", secret)
             self.assertTrue(receipt["stored"])
+            self.assertTrue(vault.has_secret("whetzy-github-app-private-key"))
             self.assertFalse(receipt["secret_material_returned"])
             raw = path.read_text("utf-8")
             self.assertNotIn(secret.decode("utf-8"), raw)
@@ -124,6 +125,7 @@ class WindowsDPAPIEncryptionProviderTests(unittest.TestCase):
             self.assertEqual(1, vault.status()["secret_count"])
             self.assertFalse(vault.status()["secret_material_exposed"])
             self.assertTrue(vault.delete_secret("whetzy-github-app-private-key"))
+            self.assertFalse(vault.has_secret("whetzy-github-app-private-key"))
             self.assertFalse(vault.delete_secret("whetzy-github-app-private-key"))
 
     def test_named_credential_vault_requires_explicit_replace_and_bounded_ids(self):

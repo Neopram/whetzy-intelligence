@@ -421,7 +421,7 @@ class TaskScheduler:
                     _connection,learner_id=reviewer_id,skill_id=review_skill,
                     runtime_version=reviewer_version)
                 if (assessment is not None
-                        and assessment.get("evaluator_id") != task_author_id):
+                        and assessment.get("evaluator_id") not in {task_author_id, reviewer_id}):
                     qualified_reviews.append((review_skill,assessment))
             if not qualified_reviews:
                 raise PermissionError(
@@ -782,7 +782,11 @@ class TaskScheduler:
                 payload={"decision":decision,"evidence_refs":evidence_refs,
                          "uncertain_side_effects_disposition":uncertain_side_effects_disposition,
                          "automatic_replay":False,"automatic_execution":False})
-        return self.get(task_id) | {"event_id": event.event_id}
+        return self.get(task_id) | {
+            "event_id": event.event_id,
+            "automatic_replay": False,
+            "automatic_execution": False,
+        }
 
     def _get(self, task_id: str, *, include_lease_token: bool = False) -> dict[str, Any]:
         with sqlite3.connect(self.database) as db:

@@ -207,6 +207,20 @@ class AgentMemoryIndex:
                 raise ValueError("contradiction_group must be null or a bounded non-empty identifier")
         elif claim_kind is not None or contradiction_group is not None:
             raise ValueError("claim_kind and contradiction_group are only valid for SEMANTIC memory")
+        # Authenticate the caller before any artifact verification, then verify the
+        # source outside the write transaction. ArtifactVault performs its own audited
+        # write; doing that while holding BEGIN IMMEDIATE would self-deadlock SQLite.
+        self._owner(owner_token)
+        with sqlite3.connect(self.database) as preflight_db:
+            preflight_row = preflight_db.execute("""SELECT department,compartment,data_class,allowed_agents_json,
+                source_ref,source_hash,expires_at,enabled,published_at
+                FROM institutional_context WHERE context_ref=?""", (context_ref,)).fetchone()
+        if preflight_row is None or preflight_row[7] != 1:
+            raise AgentMemoryDenied("Only an enabled encrypted ContextRegistry record can be indexed")
+        preflight_snapshot = tuple(preflight_row)
+        source_event_id = (self._verify_episodic_source(author_agent_id=author_agent_id,
+            source_ref=preflight_row[4], source_hash=preflight_row[5])
+            if memory_type == "EPISODIC" else None)
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
             owner = self._owner(owner_token,_connection=db)
@@ -215,6 +229,8 @@ class AgentMemoryIndex:
                 FROM institutional_context WHERE context_ref=?""", (context_ref,)).fetchone()
             if row is None or row[7] != 1:
                 raise AgentMemoryDenied("Only an enabled encrypted ContextRegistry record can be indexed")
+            if tuple(row) != preflight_snapshot:
+                raise AgentMemoryDenied("Context changed during source verification; retry memory indexing")
             context_department, context_compartment, data_class, allowed_json, source_ref, source_hash, expires_at, _, published_at = row
             if context_department != department or context_compartment != compartment:
                 raise AgentMemoryDenied("Memory scope must exactly match the encrypted context scope")
@@ -224,9 +240,6 @@ class AgentMemoryIndex:
                 raise AgentMemoryDenied("Context record must have a future retention expiry")
             if not _HASH.fullmatch(source_hash or ""):
                 raise AgentMemoryDenied("Context source hash is invalid")
-            source_event_id = (self._verify_episodic_source(author_agent_id=author_agent_id,
-                source_ref=source_ref, source_hash=source_hash)
-                if memory_type == "EPISODIC" else None)
             if supersedes_memory_id:
                 previous = db.execute("""SELECT author_agent_id,memory_type,department,compartment
                     FROM agent_memory_index WHERE memory_id=?""", (supersedes_memory_id,)).fetchone()

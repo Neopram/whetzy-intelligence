@@ -239,7 +239,7 @@ class InstitutionalGovernanceTests(unittest.TestCase):
                 docket_id="docket-1",required_evidence_refs=["release-version:other-version"])
         docket=self.engine.get_docket(owner_token=self.owner_token,docket_id="docket-1")
         proof=self.engine.require_owner_ratified_resolution(owner_token=self.owner_token,
-            docket_id="docket-1",required_evidence_refs=[docket["evidence_refs"][0]])
+            docket_id="docket-1",required_evidence_refs=[docket["docket"]["evidence_refs"][0]])
         self.assertEqual(proof["docket_id"],"docket-1")
         self.assertEqual(len(proof["decision_digest"]),64)
         self.engine.append_decision_context(owner_token=self.owner_token,docket_id="docket-1",

@@ -130,11 +130,14 @@ class TaskSchedulerTests(unittest.TestCase):
         acquired = [item for item in outcomes if item is not None]
         self.assertEqual(len(acquired), 1)
         self.assertEqual(sum(item is None for item in outcomes), 1)
-        task = self.scheduler.get("t1", include_lease_token=True)
+        task = self.scheduler.get("t1")
         self.assertEqual(task["status"], "RUNNING")
         self.assertEqual(task["attempt_count"], 1)
         self.assertEqual(task["lease_owner"], "agent-a")
-        self.assertEqual(task["lease_token"], acquired[0]["lease_token"])
+        self.assertNotIn("lease_token", task)
+        with sqlite3.connect(self.db) as db:
+            stored_token = db.execute("SELECT lease_token FROM task_queue WHERE task_id='t1'").fetchone()[0]
+        self.assertEqual(stored_token, acquired[0]["lease_token"])
         self.assertEqual(self.ledger.verify_chain(), (True, None))
 
     def test_claim_rolls_back_lease_when_audit_append_fails(self):
@@ -259,6 +262,24 @@ class TaskSchedulerTests(unittest.TestCase):
         self.assertNotIn("task.independent_review.accept",events)
         self.assertEqual(self.ledger.verify_chain(),(True,None))
 
+    def test_reviewer_cannot_self_assess_independent_review_skill(self):
+        claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1")
+        self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+            lease_token=claim["lease_token"],artifact_ref="artifact:self-assessed-reviewer",
+            artifact_hash="d"*64,evidence_refs=["evidence:submission"])
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE skill_assessments SET evaluator_id='reviewer' WHERE learner_id='reviewer'")
+        with self.assertRaisesRegex(PermissionError,"qualification is missing|not independently assessed"):
+            self.scheduler.review_submission(task_id="t1",reviewer_session="reviewer-session",
+                decision="ACCEPT",evidence_refs=["review:self-assessed"])
+        self.assertEqual(self.scheduler.get("t1")["status"],"AWAITING_REVIEW")
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute(
+                "SELECT review_status FROM task_submissions WHERE task_id='t1'").fetchone()[0],"PENDING")
+        events=[event.event_type for event in self.ledger.list_events(aggregate_id="t1")]
+        self.assertNotIn("task.independent_review.accept",events)
+        self.assertEqual(self.ledger.verify_chain(),(True,None))
+
     def test_reviewer_without_task_compartment_is_denied_before_acceptance(self):
         claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
         self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
@@ -367,7 +388,8 @@ class TaskSchedulerTests(unittest.TestCase):
         original = self._fail_atomic_ledger_event("task.reconciliation.owner_cancelled")
         with self.assertRaises(OSError):
             self.scheduler.owner_release_after_reconciliation(task_id="t1",owner_id="owner",
-                decision="CANCEL",evidence_refs=["reconciliation:reviewed"])
+                decision="CANCEL",evidence_refs=["reconciliation:reviewed"],
+                uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
         task = self.scheduler.get("t1")
         self.assertEqual(task["status"],"BLOCKED_RECONCILIATION")
         self.assertEqual(task["last_error"],"needs_review")

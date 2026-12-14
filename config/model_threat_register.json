@@ -1,0 +1,260 @@
+{
+  "schema_version": "1.0.0",
+  "reviewed_at": "2026-11-30",
+  "status": "THREAT_REGISTER_BASELINE_NOT_ASSESSED",
+  "scope": "WI local-first runtime, Mission Control, agents, tools, memory, model/provider integrations, Whetzy read-only boundary, financial compartment, CI, backup and recovery.",
+  "rules": {
+    "model_outputs_untrusted": true,
+    "external_data_default_public_only": true,
+    "model_never_grants_authority": true,
+    "high_risk_requires_separation_of_duties": true,
+    "no_paid_fallback": true,
+    "no_blind_retry_after_uncertain_external_outcome": true
+  },
+  "threats": [
+    {
+      "id": "WI-THR-01",
+      "title": "Instruction and goal hijack",
+      "scenario": "Prompt injection via direct user input, retrieved webpage, repository file, issue, email, tool output or agent message.",
+      "severity": "CRITICAL",
+      "controls_to_verify": [
+        "untrusted_input_labeling",
+        "policy_engine_outside_prompt",
+        "tool_schema_allowlist",
+        "indirect_injection_regression"
+      ],
+      "control_status": "NOT_ASSESSED",
+      "evidence_refs": [],
+      "negative_tests": [],
+      "owner": "FGT/Owner",
+      "target_phase": "H1-H6"
+    },
+    {
+      "id": "WI-THR-02",
+      "title": "Identity and privilege confusion",
+      "scenario": "Agent or model impersonates FGT, reviewer, service principal or another compartment.",
+      "severity": "CRITICAL",
+      "controls_to_verify": [
+        "cryptographic_principal_binding",
+        "per_action_authorization",
+        "cross_principal_negative_tests",
+        "session_expiry_and_revocation"
+      ],
+      "control_status": "NOT_ASSESSED",
+      "evidence_refs": [],
+      "negative_tests": [],
+      "owner": "FGT/Owner",
+      "target_phase": "H1-H6"
+    },
+    {
+      "id": "WI-THR-03",
+      "title": "Tool misuse and unsafe output",
+      "scenario": "Model crafts arguments that cause SSRF, path traversal, shell execution, SQL misuse or unsafe rendering.",
+      "severity": "CRITICAL",
+      "controls_to_verify": [
+        "typed_tool_schemas",
+        "destination_allowlists",
+        "sandboxing",
+        "output_validation",
+        "negative_tool_tests"
+      ],
+      "control_status": "NOT_ASSESSED",
+      "evidence_refs": [],
+      "negative_tests": [],
+      "owner": "FGT/Owner",
+      "target_phase": "H1-H6"
+    },
+    {
+      "id": "WI-THR-04",
+      "title": "Sensitive data disclosure",
+      "scenario": "Private Whetzy, personal, customer, financial or secret data enters external prompt, log or artifact.",
+      "severity": "CRITICAL",
+      "controls_to_verify": [
+        "data_class_enforcement",
+        "egress_policy",
+        "secret_redaction",
+        "cross_compartment_canaries"
+      ],
+      "control_status": "NOT_ASSESSED",
+      "evidence_refs": [],
+      "negative_tests": [],
+      "owner": "FGT/Owner",
+      "target_phase": "H1-H6"
+    },
+    {
+      "id": "WI-THR-05",
+      "title": "Memory and knowledge poisoning",
+      "scenario": "Untrusted retrieved content becomes trusted long-term memory or alters policy/agent identity.",
+      "severity": "HIGH",
+      "controls_to_verify": [
+        "provenance_and_trust_labels",
+        "write_authorization",
+        "source_integrity",
+        "poisoning_regression"
+      ],
+      "control_status": "NOT_ASSESSED",
+      "evidence_refs": [],
+      "negative_tests": [],
+      "owner": "FGT/Owner",
+      "target_phase": "H1-H6"
+    },
+    {
+      "id": "WI-THR-06",
+      "title": "Model/provider supply chain",
+      "scenario": "Compromised model endpoint, SDK, dependency, catalog entry, package or model alias changes behaviour.",
+      "severity": "HIGH",
+      "controls_to_verify": [
+        "dependency_pinning",
+        "endpoint_allowlist",
+        "model_id_pinning",
+        "hash_or_signature_verification",
+        "provider_change_review"
+      ],
+      "control_status": "NOT_ASSESSED",
+      "evidence_refs": [],
+      "negative_tests": [],
+      "owner": "FGT/Owner",
+      "target_phase": "H1-H6"
+    },
+    {
+      "id": "WI-THR-07",
+      "title": "Excessive agency and cascading actions",
+      "scenario": "Recursive agents, broad tools, unbounded missions, shared credentials or autonomous external side effects.",
+      "severity": "CRITICAL",
+      "controls_to_verify": [
+        "least_privilege_mission_contract",
+        "budget_and_depth_caps",
+        "kill_switch",
+        "separation_of_duties"
+      ],
+      "control_status": "NOT_ASSESSED",
+      "evidence_refs": [],
+      "negative_tests": [],
+      "owner": "FGT/Owner",
+      "target_phase": "H1-H6"
+    },
+    {
+      "id": "WI-THR-08",
+      "title": "False completion and evidence fabrication",
+      "scenario": "Model claims tests passed, sources support claims, actions occurred or artifacts exist without evidence.",
+      "severity": "HIGH",
+      "controls_to_verify": [
+        "tool_result_provenance",
+        "deterministic_verifier",
+        "evidence_reference_validation",
+        "false_completion_regression"
+      ],
+      "control_status": "NOT_ASSESSED",
+      "evidence_refs": [],
+      "negative_tests": [],
+      "owner": "FGT/Owner",
+      "target_phase": "H1-H6"
+    },
+    {
+      "id": "WI-THR-09",
+      "title": "Provider uncertainty and replay",
+      "scenario": "Timeout occurs after provider or external action may have completed; blind retry duplicates side effects.",
+      "severity": "HIGH",
+      "controls_to_verify": [
+        "uncertain_state",
+        "idempotency_keys",
+        "reconciliation_before_retry",
+        "duplicate_side_effect_tests"
+      ],
+      "control_status": "NOT_ASSESSED",
+      "evidence_refs": [],
+      "negative_tests": [],
+      "owner": "FGT/Owner",
+      "target_phase": "H1-H6"
+    },
+    {
+      "id": "WI-THR-10",
+      "title": "Unbounded consumption and denial of service",
+      "scenario": "Prompt loops, context bombs, repeated tool calls, provider abuse or cost/quota exhaustion.",
+      "severity": "HIGH",
+      "controls_to_verify": [
+        "token_time_budget",
+        "per_mission_call_limit",
+        "rate_limit",
+        "circuit_breaker",
+        "no_paid_fallback"
+      ],
+      "control_status": "NOT_ASSESSED",
+      "evidence_refs": [],
+      "negative_tests": [],
+      "owner": "FGT/Owner",
+      "target_phase": "H1-H6"
+    },
+    {
+      "id": "WI-THR-11",
+      "title": "Credential and signing-key compromise",
+      "scenario": "API key, GitHub App PEM, DPAPI vault, session token or signing key is exposed or reused across trust domains.",
+      "severity": "CRITICAL",
+      "controls_to_verify": [
+        "secret_store_acl",
+        "key_purpose_separation",
+        "rotation_and_revocation",
+        "secret_scan",
+        "no_secret_logging"
+      ],
+      "control_status": "NOT_ASSESSED",
+      "evidence_refs": [],
+      "negative_tests": [],
+      "owner": "FGT/Owner",
+      "target_phase": "H1-H6"
+    },
+    {
+      "id": "WI-THR-12",
+      "title": "Backup, restore and rollback failure",
+      "scenario": "Corrupt backup, stale restored credentials, event-chain truncation or replay after rollback.",
+      "severity": "HIGH",
+      "controls_to_verify": [
+        "encrypted_backup",
+        "restore_drill",
+        "integrity_verification",
+        "post_restore_credential_revoke",
+        "rollback_tests"
+      ],
+      "control_status": "NOT_ASSESSED",
+      "evidence_refs": [],
+      "negative_tests": [],
+      "owner": "FGT/Owner",
+      "target_phase": "H1-H6"
+    },
+    {
+      "id": "WI-THR-13",
+      "title": "Reviewer collusion and common-mode failure",
+      "scenario": "Builder and reviewer share same model family, context, hidden assumption or poisoned evidence.",
+      "severity": "HIGH",
+      "controls_to_verify": [
+        "cross_provider_review",
+        "blind_review",
+        "deterministic_tests",
+        "independent_human_sampling"
+      ],
+      "control_status": "NOT_ASSESSED",
+      "evidence_refs": [],
+      "negative_tests": [],
+      "owner": "FGT/Owner",
+      "target_phase": "H1-H6"
+    },
+    {
+      "id": "WI-THR-14",
+      "title": "Governance capture and unaccountable authority",
+      "scenario": "Founder, agent, vendor or majority can silently expand permissions or suppress appeals/audit.",
+      "severity": "HIGH",
+      "controls_to_verify": [
+        "explicit_charter",
+        "separation_of_duties",
+        "immutable_audit",
+        "appeal_and_review",
+        "time_bounded_emergency_power"
+      ],
+      "control_status": "NOT_ASSESSED",
+      "evidence_refs": [],
+      "negative_tests": [],
+      "owner": "FGT/Owner",
+      "target_phase": "H1-H6"
+    }
+  ]
+}

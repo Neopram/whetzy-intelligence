@@ -37,7 +37,7 @@ class RuntimeSupervisor:
             db.execute("""CREATE TABLE IF NOT EXISTS runtime_supervisor_runs(
                 request_id TEXT PRIMARY KEY, status TEXT NOT NULL,
                 result_json TEXT, started_at TEXT NOT NULL, completed_at TEXT)""")
-            required = new Set(["request_id","status","result_json","started_at","completed_at"])
+            required = {"request_id", "status", "result_json", "started_at", "completed_at"}
             actual = {row[1] for row in db.execute("PRAGMA table_info(runtime_supervisor_runs)")}
             missing = required - actual
             if missing:
@@ -228,6 +228,7 @@ class RuntimeSupervisor:
                 return {"request_id": request_id, "status": row[0],
                     "evidence_refs": evidence_refs, "agent_in_flight": payload.get("agent_in_flight"),
                     "completed_agents": len(payload.get("results", [])),
+                    "uncertain_side_effects_disposition": payload.get("uncertain_side_effects_disposition", "NOT_APPLICABLE"),
                     "uncertain_side_effects_review_required": bool(payload.get("agent_in_flight")),
                     "automatic_replay": False, "idempotent_replay": True}
             if row[0] != "RUNNING":

@@ -1,6 +1,7 @@
 """HTTP contract tests for the read-only, loopback WI Headquarters prototype."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sqlite3
@@ -45,7 +46,9 @@ from wi.continuity import inspect_history
 from wi.ledger import EventLedger
 from wi.knowledge import KnowledgeStore
 from wi.whetzy_stewardship import WhetzyStewardship
-from wi.mission_control import Handler, attach_runtime_host
+from wi.whetzy_gateway import WhetzyGovernanceGateway
+from wi.whetzy_github_reader import WhetzyGitHubReadAdapter
+from wi.mission_control import Handler, attach_runtime_host, resolve_runtime_host_bootstrap_flags
 from wi.presence import PresenceService
 from wi.owner_auth import OwnerSessionAuthority, OwnerAuthenticationError
 from wi.profiles import ProfileStore
@@ -122,6 +125,30 @@ class HttpMailboxCipher:
         return value[len(b'http-test:'):][::-1]
 
 
+class RuntimeHostBootstrapFlagTests(unittest.TestCase):
+    def test_runtime_host_and_whetzy_app_are_disabled_by_default(self):
+        result=resolve_runtime_host_bootstrap_flags({})
+        self.assertEqual(
+            {"prepare_runtime_host":False,"whetzy_github_app_opt_in":False},
+            result,
+        )
+
+    def test_whetzy_app_opt_in_requires_explicit_runtime_host_preparation(self):
+        with self.assertRaisesRegex(ValueError,"requires WI_PREPARE_RUNTIME_HOST=true"):
+            resolve_runtime_host_bootstrap_flags({"WI_ENABLE_WHETZY_GITHUB_APP":"true"})
+
+    def test_explicit_dormant_whetzy_app_opt_in_is_separate_from_default(self):
+        result=resolve_runtime_host_bootstrap_flags({
+            "WI_PREPARE_RUNTIME_HOST":"true",
+            "WI_ENABLE_WHETZY_GITHUB_APP":"true",
+        })
+        self.assertTrue(result["prepare_runtime_host"])
+        self.assertTrue(result["whetzy_github_app_opt_in"])
+
+    def test_invalid_runtime_host_environment_flag_fails_closed(self):
+        with self.assertRaisesRegex(ValueError,"explicit true/false"):
+            resolve_runtime_host_bootstrap_flags({"WI_PREPARE_RUNTIME_HOST":"sometimes"})
+
 class MissionControlHttpTests(unittest.TestCase):
     """Exercise the browser-facing API without requiring a browser or external service."""
 
@@ -186,7 +213,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.server.public_web_research.owner_sessions = self.server.owner_sessions
         self.server.public_web_research.owner_id = "owner"
         self.memory_owner_sessions = OwnerSessionAuthority(
-            b"mission-control-fgt-owner-session-secret-32bytes", self.database,
+            b"mission-control-owner-session-secret-32bytes", self.database,
             owner_id="FGT", ttl_seconds=300)
         self.server.memory_owner_sessions = self.memory_owner_sessions
         self.memory_owner_token = self.memory_owner_sessions.issue()
@@ -267,14 +294,14 @@ class MissionControlHttpTests(unittest.TestCase):
             self.ledger,owner_id='FGT',encryption_provider=HttpMailboxCipher(),
             owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions)
         self.financial_recovery = FinancialRecoveryControlPlane(self.database,
+            owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,
+            artifact_vault=self.artifact_vault,
+            principals=[self.agent_sessions.get_principal(x) for x in self.agent_tokens],owner_id='FGT')
         self.token_readiness = TokenReadinessRegistry(self.database,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
         self.tokenomics_scenarios = TokenomicsScenarioEngine(self.database,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
         self.token_contract_specs = TokenContractSpecRegistry(self.database,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
         self.token_readiness_reviews = TokenReadinessReviewRegistry(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,owner_id='FGT')
         self.token_participation = TokenParticipationRegistry(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,owner_id='FGT')
-            owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,
-            artifact_vault=self.artifact_vault,
-            principals=[self.agent_sessions.get_principal(x) for x in self.agent_tokens],owner_id='FGT')
         self.agent_memory = AgentMemoryIndex(self.database,context_registry=self.contexts,
             owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,
             ledger=self.ledger,artifact_vault=self.artifact_vault)
@@ -298,7 +325,8 @@ class MissionControlHttpTests(unittest.TestCase):
         self.reflections = ReflectionJournal(self.database,missions=self.missions,
             artifact_vault=self.artifact_vault,runtime_sessions=self.agent_sessions,
             owner_sessions=self.memory_owner_sessions,ledger=self.ledger)
-        self.venture_foundry = VentureFoundry(self.database,self.ledger,owner_id='FGT')
+        self.venture_foundry = VentureFoundry(self.database,self.ledger,owner_id='FGT',
+            owner_sessions=self.memory_owner_sessions,governance=self.institutional_governance)
         self.asset_registry = AssetRegistry(self.database,owner_id='FGT')
         self.asset_registry.register(actor_id='FGT',asset_id='asset-studio-test',asset_type='PRODUCT',
             name='Studio test asset',owner_id='FGT',purpose='Internal test only',license='UNVERIFIED',
@@ -317,7 +345,8 @@ class MissionControlHttpTests(unittest.TestCase):
         self.venture_intake = VentureAssetIntake(foundry=self.venture_foundry,
             registry=self.asset_registry,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
         self.venture_studio = VentureStudioService(foundry=self.venture_foundry,
-            asset_intake=self.venture_intake,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
+            asset_intake=self.venture_intake,owner_sessions=self.memory_owner_sessions,
+            governance=self.institutional_governance,owner_id='FGT')
         self.customer_success = CustomerSuccessService(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,owner_id='FGT')
         self.external_provider_registry = ExternalProviderRegistry(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,owner_id='FGT')
         self.marketplace_job_contracts = MarketplaceJobContracts(self.database,owner_sessions=self.memory_owner_sessions,provider_registry=self.external_provider_registry,owner_id='FGT')
@@ -464,7 +493,7 @@ class MissionControlHttpTests(unittest.TestCase):
                 review_case_id="assessment-http-01")
 
     def test_owner_governance_docket_api_is_fgt_only_and_reads_real_records(self):
-        body_id=self.institutional_governance.list_bodies()[0]["body_id"]
+        body_id=self.institutional_governance.list_bodies(owner_token=self.memory_owner_token)[0]["body_id"]
         self.institutional_governance.appoint_seat(
             owner_token=self.memory_owner_token,seat_id="http-governance-chair",
             body_id=body_id,agent_id="mission-orchestrator",seat_type="chair",
@@ -497,7 +526,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(agent_denied.exception.code,403)
 
     def test_governance_lifecycle_is_session_bound_and_fgt_ratified_over_http(self):
-        body_id=self.institutional_governance.list_bodies()[0]["body_id"]
+        body_id=self.institutional_governance.list_bodies(owner_token=self.memory_owner_token)[0]["body_id"]
 
         appointments=[
             ("http-gov-author","mission-orchestrator","member"),
@@ -1246,6 +1275,187 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(tasks, [])
 
 
+    def test_fgt_owner_source_read_is_one_file_one_use_audited_and_not_ingested(self):
+        gateway=WhetzyGovernanceGateway(
+            self.database,owner_sessions=self.memory_owner_sessions,
+            runtime_sessions=self.agent_sessions,ledger=self.ledger,owner_id="FGT"
+        )
+        class FakeGitHubClient:
+            def __init__(self):self.calls=[]
+            def fetch_file(self,*,repository,path,ref):
+                import hashlib
+                content="print('owner-observation')\n"
+                encoded=content.encode("utf-8")
+                # Git's blob header terminates with a single NUL byte.
+                blob=hashlib.sha1(b"blob "+str(len(encoded)).encode("ascii")+b"\0"+encoded).hexdigest()
+                self.calls.append((repository,path,ref))
+                return {"path":path,"content":content,"sha":blob}
+        client=FakeGitHubClient()
+        reader=WhetzyGitHubReadAdapter(gateway=gateway,client=client)
+        self.server.runtime_host={"whetzy_governance_gateway":gateway,"whetzy_github_reader":reader}
+        payload={
+            "path":"backend/app/main.py",
+            "commit_sha":"ea3e11b59f472bb0e8842dd56ab1f740af5a4855",
+            "reason":"Review one backend entrypoint",
+        }
+        with self.request_json("/api/whetzy/source-read",payload,token=self.memory_owner_token) as response:
+            result=json.loads(response.read())
+        self.assertEqual("READ_COMPLETED",result["status"])
+        self.assertEqual("FGT",result["authorization"]["principal_id"])
+        self.assertEqual("owner_invoked",result["authorization"]["authorization_mode"])
+        self.assertFalse(result["model_ingestion_allowed"])
+        self.assertEqual([( "Neopram/whetzy","backend/app/main.py",payload["commit_sha"])],client.calls)
+        with sqlite3.connect(self.database) as db:
+            grant=db.execute("SELECT enabled,calls_used,max_calls,agent_id FROM whetzy_access_grants WHERE grant_id=?",
+                (result["grant_id"],)).fetchone()
+        self.assertEqual((0,1,1,"FGT"),grant)
+        events=self.ledger.list_events(limit=100,latest=True)
+        completed=next(e for e in events if e.event_type=="whetzy.source_read_completed" and e.correlation_id==result["request_id"])
+        self.assertEqual("FGT",completed.actor_id)
+        self.assertEqual("owner-session",completed.actor_version)
+
+    def test_fgt_owner_source_read_is_not_available_without_reader(self):
+        self.server.runtime_host={"whetzy_governance_gateway":object(),"whetzy_github_reader":None}
+        payload={"path":"backend/app/main.py","commit_sha":"ea3e11b59f472bb0e8842dd56ab1f740af5a4855","reason":"Review"}
+        with self.assertRaises(HTTPError) as unavailable:
+            self.request_json("/api/whetzy/source-read",payload,token=self.memory_owner_token)
+        self.assertEqual(503,unavailable.exception.code)
+        with sqlite3.connect(self.database) as db:
+            grant_table = db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='whetzy_access_grants'"
+            ).fetchone()
+            self.assertIsNone(grant_table, "A denied/no-reader request must not initialize a source-read grant table")
+
+    def test_non_fgt_owner_cannot_use_whetzy_source_read_route(self):
+        self.server.runtime_host={"whetzy_governance_gateway":object(),"whetzy_github_reader":object()}
+        payload={"path":"backend/app/main.py","commit_sha":"ea3e11b59f472bb0e8842dd56ab1f740af5a4855","reason":"Review"}
+        with self.assertRaises(HTTPError) as denied:
+            self.request_json("/api/whetzy/source-read",payload,token=self.owner_session)
+        self.assertEqual(403,denied.exception.code)
+        with sqlite3.connect(self.database) as db:
+            grant_table = db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='whetzy_access_grants'"
+            ).fetchone()
+            self.assertIsNone(grant_table, "A non-FGT denial must not initialize a source-read grant table")
+
+    def test_whetzy_owner_source_read_rejects_path_traversal_before_grant_creation(self):
+        gateway=WhetzyGovernanceGateway(
+            self.database,owner_sessions=self.memory_owner_sessions,
+            runtime_sessions=self.agent_sessions,ledger=self.ledger,owner_id="FGT"
+        )
+        class NeverFetch:
+            def fetch_file(self,**kwargs):raise AssertionError("GitHub must not be called for a denied path")
+        reader=WhetzyGitHubReadAdapter(gateway=gateway,client=NeverFetch())
+        self.server.runtime_host={"whetzy_governance_gateway":gateway,"whetzy_github_reader":reader}
+        payload={"path":"../.env","commit_sha":"ea3e11b59f472bb0e8842dd56ab1f740af5a4855","reason":"Review"}
+        with self.assertRaises(HTTPError) as denied:
+            self.request_json("/api/whetzy/source-read",payload,token=self.memory_owner_token)
+        self.assertEqual(400,denied.exception.code)
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(0,db.execute("SELECT COUNT(*) FROM whetzy_access_grants").fetchone()[0])
+
+    def test_whetzy_source_read_failure_revokes_grant_and_withholds_content(self):
+        gateway=WhetzyGovernanceGateway(
+            self.database,owner_sessions=self.memory_owner_sessions,
+            runtime_sessions=self.agent_sessions,ledger=self.ledger,owner_id="FGT"
+        )
+        class FailingGitHubClient:
+            def __init__(self):self.calls=0
+            def fetch_file(self,**kwargs):
+                self.calls+=1
+                raise RuntimeError("synthetic upstream failure")
+        client=FailingGitHubClient()
+        reader=WhetzyGitHubReadAdapter(gateway=gateway,client=client)
+        self.server.runtime_host={"whetzy_governance_gateway":gateway,"whetzy_github_reader":reader}
+        payload={
+            "path":"backend/app/main.py",
+            "commit_sha":"ea3e11b59f472bb0e8842dd56ab1f740af5a4855",
+            "reason":"Verify safe failure handling",
+        }
+        with self.assertRaises(HTTPError) as failed:
+            self.request_json("/api/whetzy/source-read",payload,token=self.memory_owner_token)
+        self.assertEqual(502,failed.exception.code)
+        self.assertEqual(1,client.calls)
+        with sqlite3.connect(self.database) as db:
+            grant=db.execute(
+                "SELECT enabled,calls_used,max_calls,agent_id,revoked_at FROM whetzy_access_grants"
+            ).fetchone()
+        self.assertEqual((0,1,1,"FGT"),grant[:4])
+        self.assertTrue(grant[4])
+        events=self.ledger.list_events(limit=100,latest=True)
+        self.assertTrue(any(e.event_type=="whetzy.source_read_rejected" for e in events))
+        self.assertFalse(any(e.event_type=="whetzy.source_read_completed" for e in events))
+
+    def test_whetzy_source_read_rejects_malformed_and_ambiguous_http_payloads(self):
+        gateway=WhetzyGovernanceGateway(
+            self.database,owner_sessions=self.memory_owner_sessions,
+            runtime_sessions=self.agent_sessions,ledger=self.ledger,owner_id="FGT"
+        )
+        class NeverFetch:
+            def fetch_file(self,**kwargs):
+                raise AssertionError("Rejected HTTP payload must not reach GitHub")
+        reader=WhetzyGitHubReadAdapter(gateway=gateway,client=NeverFetch())
+        self.server.runtime_host={"whetzy_governance_gateway":gateway,"whetzy_github_reader":reader}
+        valid={
+            "path":"backend/app/main.py",
+            "commit_sha":"ea3e11b59f472bb0e8842dd56ab1f740af5a4855",
+            "reason":"Review one backend entrypoint",
+        }
+        valid_json=json.dumps(valid,separators=(",",":")).encode("utf-8")
+        cases=[
+            (b'{"path":', "application/json", 400, "malformed JSON"),
+            (b'{"path":"backend/app/main.py","path":"backend/app/other.py","commit_sha":"ea3e11b59f472bb0e8842dd56ab1f740af5a4855","reason":"Review"}', "application/json", 400, "duplicate key"),
+            (json.dumps({**valid,"unexpected":"field"}).encode("utf-8"), "application/json", 400, "unknown field"),
+            (valid_json, "text/plain", 415, "wrong content type"),
+            (b"x"*4001, "application/json", 400, "oversized body"),
+        ]
+        with sqlite3.connect(self.database) as db:
+            before_grants=db.execute("SELECT COUNT(*) FROM whetzy_access_grants").fetchone()[0]
+        for body,content_type,expected_status,label in cases:
+            with self.subTest(case=label):
+                request=Request(
+                    self.base+"/api/whetzy/source-read",data=body,method="POST",
+                    headers={"Authorization":"Bearer "+self.memory_owner_token,
+                             "Content-Type":content_type,"Origin":self.base}
+                )
+                with self.assertRaises(HTTPError) as rejected:
+                    urlopen(request,timeout=3)
+                self.assertEqual(expected_status,rejected.exception.code)
+        with sqlite3.connect(self.database) as db:
+            after_grants=db.execute("SELECT COUNT(*) FROM whetzy_access_grants").fetchone()[0]
+        self.assertEqual(before_grants,after_grants)
+
+    def test_whetzy_http_namespace_rejects_posts_before_generic_message_dispatch(self) -> None:
+        payload = {
+            "recipient_id": "test-agent",
+            "subject": "must not fall through from Whetzy namespace",
+            "body": "Whetzy namespace POST attempt",
+        }
+        with sqlite3.connect(self.database) as db:
+            before = {
+                "events": db.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0],
+                "messages": db.execute("SELECT COUNT(*) FROM coordination_messages").fetchone()[0],
+            }
+
+        expected_statuses = {
+            "/api/whetzy": 405,
+            "/api/whetzy/summary": 405,
+            "/api/whetzy/not-a-route": 405,
+            "/api/unsupported/route": 405,
+        }
+        for endpoint, expected_status in expected_statuses.items():
+            with self.subTest(endpoint=endpoint):
+                with self.assertRaises(HTTPError) as raised:
+                    self.request_json(endpoint, payload, token=self.owner_session)
+                self.assertEqual(expected_status, raised.exception.code)
+
+        with sqlite3.connect(self.database) as db:
+            after = {
+                "events": db.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0],
+                "messages": db.execute("SELECT COUNT(*) FROM coordination_messages").fetchone()[0],
+            }
+        self.assertEqual(before, after)
+
     def test_whetzy_stewardship_endpoints_are_read_only_and_empty_by_default(self) -> None:
         with self.request("/api/whetzy/summary",headers={"Authorization":"Bearer "+self.owner_session}) as response:
             summary = json.loads(response.read())
@@ -1275,6 +1485,203 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(sent["status"],"UNREAD")
         self.assertEqual(thread[0]["recipient_id"],"test-agent")
         self.assertEqual(thread[0]["body"],"Please prepare an evidence review")
+
+    def test_jarvis_mission_plan_http_route_is_fgt_only_and_persists_inert_plan(self) -> None:
+        class TestExecutiveAuthority:
+            owner_id="FGT"
+            database=str(self.database)
+            def authorize(self,**kwargs):
+                return {"allowed":True,"execution_performed":False,"authority_granted":False}
+        self.server.coordination=CoordinationFabric(
+            self.database,self.ledger,verify_token=self.server.verify_principal,
+            agent_directory=lambda:{"test-agent":{"compartments":["WHETZY"]}},owner_id="FGT"
+        )
+        mission_agent=AgentPrincipal(
+            "mission-agent","runtime-v1",("whetzy",),("python","testing"),
+            clearance_level="C2",compartments=("WHETZY",)
+        )
+        for skill in ("python","testing"):
+            self.knowledge_registry.record_assessment(
+                assessment_id="assessment-"+skill,learner_id="mission-agent",
+                skill_id=skill,evaluator_id="academy-assessor",rubric_version="test-rubric-v1",
+                score=0.95,sample_size=10,evidence_ref="test:independent-skill:"+skill,
+                runtime_version="runtime-v1",actor_id="FGT"
+            )
+        dispatcher=MissionPlanDispatcher(
+            database=str(self.database),ledger=self.ledger,owner_id="FGT",
+            principals=[mission_agent],department_compartments={"whetzy":"WHETZY"},
+            knowledge_registry=self.knowledge_registry
+        )
+        self.server.runtime_host.update({
+            "owner_id":"FGT",
+            "executive_authority":TestExecutiveAuthority(),
+            "plan_dispatcher":dispatcher,
+        })
+        with self.request_json("/api/owner/coordination/messages",{
+            "recipient_id":"JARVIS","subject":"Prepare a bounded module task",
+            "body":"Prepare a structured plan for a small tested module.","priority":"HIGH"
+        },token=self.memory_owner_token) as response:
+            founder=json.loads(response.read())
+        proposal={
+            "title":"Build a bounded software module",
+            "objective":"Implement a small module and verify it with tests.",
+            "department":"whetzy",
+            "compartment":"WHETZY",
+            "scope_in":["Implement the module","Run its tests"],
+            "scope_out":["Production deployment","External communication"],
+            "deliverables":[{
+                "deliverable_id":"module","artifact_type":"code",
+                "description":"A small tested module",
+                "acceptance_criteria":["Module exists","Tests pass"]
+            }],
+            "acceptance_tests":["Module exists","Tests pass"],
+            "data_classification":"INTERNAL",
+            "risk_level":"R1",
+            "autonomy_tier":"T1",
+            "allowed_tools":[],
+            "prohibited_actions":["No production deployment"],
+            "resource_limits":{"max_parallel_tasks":1},
+            "created_at":"2026-11-30T00:00:00Z"
+        }
+        tasks=[
+            {"task_id":"task-implement","objective":"Implement the module",
+             "required_skill":"python","data_class":"INTERNAL","risk_level":"R1",
+             "scope_ref":"Implement the module","deliverable_refs":["module"],
+             "acceptance_criteria":["Module exists"]},
+            {"task_id":"task-test","objective":"Run tests","required_skill":"testing",
+             "data_class":"INTERNAL","risk_level":"R1","depends_on":["task-implement"],
+             "scope_ref":"Run its tests","deliverable_refs":["module"],
+             "acceptance_criteria":["Tests pass"]}
+        ]
+        with self.request_json("/api/owner/jarvis/mission-contract/propose",{
+            "founder_request_id":founder["message_id"],"proposal":proposal
+        },token=self.memory_owner_token) as response:
+            prepared=json.loads(response.read())
+        self.assertEqual("PROPOSAL_PREPARED",prepared["status"])
+        self.assertFalse(prepared["mission_persisted"])
+        self.assertFalse(prepared["dispatch_permitted"])
+        self.assertTrue(prepared["contract"]["founder_request"]["source_verified"])
+        payload={"founder_request_id":founder["message_id"],"proposal":proposal,"tasks":tasks}
+        with self.request_json("/api/owner/jarvis/mission-plan/propose",payload,
+                               token=self.memory_owner_token) as response:
+            result=json.loads(response.read())
+        self.assertEqual("PLAN_AWAITING_OWNER_APPROVAL",result["status"])
+        self.assertTrue(result["mission_persisted"])
+        self.assertFalse(result["dispatch_permitted"])
+        self.assertFalse(result["execution_started"])
+        self.assertEqual(2,result["task_count"])
+        self.assertRegex(result["plan_digest"],r"^[a-f0-9]{64}$")
+        with sqlite3.connect(self.database) as db:
+            mission=db.execute("SELECT status FROM missions WHERE mission_id=?",
+                (result["contract"]["mission_id"],)).fetchone()
+            queued=db.execute("SELECT COUNT(*) FROM task_queue WHERE mission_id=?",
+                (result["contract"]["mission_id"],)).fetchone()[0]
+        self.assertEqual("AWAITING_APPROVAL",mission[0])
+        self.assertEqual(0,queued)
+        auth={"Authorization":"Bearer "+self.memory_owner_token}
+        with self.request("/api/owner/missions/plans",headers=auth) as response:
+            saved_plans=json.loads(response.read())
+        self.assertTrue(any(item["mission_id"]==result["contract"]["mission_id"] for item in saved_plans))
+        with self.request("/api/owner/missions/plans/"+result["contract"]["mission_id"],headers=auth) as response:
+            saved_plan=json.loads(response.read())
+        self.assertTrue(saved_plan["ledger_verified"])
+        self.assertFalse(saved_plan["dispatch_verified"])
+        self.assertEqual(result["plan_digest"],saved_plan["plan_digest"])
+        self.assertEqual("AWAITING_APPROVAL",saved_plan["status"])
+        self.assertEqual("AWAITING_APPROVAL",saved_plan["mission_status"])
+        self.assertEqual({},saved_plan["task_status_counts"])
+        self.assertEqual(result["contract"]["mission_id"],saved_plan["plan"]["mission_id"])
+        with self.assertRaises(HTTPError) as non_fgt_read:
+            self.request("/api/owner/missions/plans",headers={"Authorization":"Bearer "+self.owner_session})
+        self.assertEqual(403,non_fgt_read.exception.code)
+        with self.assertRaises(HTTPError) as non_fgt:
+            self.request_json("/api/owner/jarvis/mission-plan/propose",payload,token=self.owner_session)
+        self.assertEqual(403,non_fgt.exception.code)
+        dispatch_payload={"mission_id":"missing-mission","plan_digest":"a"*64,"approval_ref":"test-missing-plan"}
+        with self.assertRaises(HTTPError) as missing_dispatch:
+            self.request_json("/api/owner/missions/plan/dispatch",dispatch_payload,token=self.memory_owner_token)
+        self.assertEqual(404,missing_dispatch.exception.code)
+        with self.assertRaises(HTTPError) as non_fgt_dispatch:
+            self.request_json("/api/owner/missions/plan/dispatch",dispatch_payload,token=self.owner_session)
+        self.assertEqual(403,non_fgt_dispatch.exception.code)
+        approval_payload={"mission_id":result["contract"]["mission_id"],
+            "plan_digest":result["plan_digest"],"approval_ref":"fgt-http-dispatch-1"}
+        with self.request_json("/api/owner/missions/plan/dispatch",approval_payload,
+                               token=self.memory_owner_token) as response:
+            dispatched=json.loads(response.read())
+        self.assertTrue(dispatched["dispatched"])
+        self.assertFalse(dispatched["idempotent_replay"])
+        self.assertEqual("QUEUED",dispatched["status"])
+        self.assertFalse(dispatched["execution_started"])
+        self.assertEqual(2,dispatched["task_count"])
+        with self.request_json("/api/owner/missions/plan/dispatch",approval_payload,
+                               token=self.memory_owner_token) as response:
+            replay=json.loads(response.read())
+        self.assertTrue(replay["dispatched"])
+        self.assertTrue(replay["idempotent_replay"])
+        self.assertEqual(2,replay["task_count"])
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(2,db.execute("SELECT COUNT(*) FROM task_queue WHERE mission_id=?",
+                (result["contract"]["mission_id"],)).fetchone()[0])
+        with self.request("/api/owner/missions/plans/"+result["contract"]["mission_id"],headers=auth) as response:
+            dispatched_plan=json.loads(response.read())
+        self.assertEqual("DISPATCHED",dispatched_plan["status"])
+        self.assertTrue(dispatched_plan["dispatch_verified"])
+        self.assertEqual("QUEUED",dispatched_plan["mission_status"])
+        self.assertEqual({"QUEUED":2},dispatched_plan["task_status_counts"])
+        self.assertEqual(2,dispatched_plan["task_count"])
+        self.assertEqual("fgt-http-dispatch-1",dispatched_plan["approval_ref"])
+        lifecycle=dispatched_plan["lifecycle"]
+        self.assertEqual("READ_ONLY",lifecycle["projection"])
+        self.assertEqual("QUEUED",lifecycle["state"])
+        self.assertEqual("IN_SYNC",lifecycle["parent_status_sync"])
+        self.assertEqual(2,lifecycle["expected_task_count"])
+        self.assertEqual(2,lifecycle["observed_task_count"])
+        self.assertEqual(0,lifecycle["accepted_task_count"])
+        self.assertFalse(lifecycle["finalization_performed"])
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE task_queue SET status='RUNNING',attempt_count=1 WHERE task_id='task-implement'")
+        with self.request("/api/owner/missions/plans/"+result["contract"]["mission_id"],headers=auth) as response:
+            running_projection=json.loads(response.read())["lifecycle"]
+        self.assertEqual("RUNNING",running_projection["state"])
+        self.assertEqual("STALE",running_projection["parent_status_sync"])
+        self.assertTrue(running_projection["execution_started"])
+        self.assertFalse(running_projection["finalization_performed"])
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE task_queue SET status='QUEUED',attempt_count=0 WHERE task_id='task-implement'")
+        with sqlite3.connect(self.database) as db:
+            original_source_body=db.execute("SELECT body FROM coordination_messages WHERE message_id=?",
+                (founder["message_id"],)).fetchone()[0]
+            db.execute("UPDATE coordination_messages SET body=? WHERE message_id=?",
+                ("Altered Founder request after dispatch",founder["message_id"]))
+        with self.assertRaises(HTTPError) as altered_source:
+            self.request("/api/owner/missions/plans/"+result["contract"]["mission_id"],headers=auth)
+        self.assertEqual(409,altered_source.exception.code)
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE coordination_messages SET body=? WHERE message_id=?",
+                (original_source_body,founder["message_id"]))
+            original_payload=db.execute("SELECT payload_json FROM task_queue WHERE mission_id=? LIMIT 1",
+                (result["contract"]["mission_id"],)).fetchone()[0]
+            altered_payload=json.loads(original_payload)
+            altered_payload["plan_digest"]="0"*64
+            db.execute("UPDATE task_queue SET payload_json=? WHERE mission_id=? AND task_id=?",
+                (json.dumps(altered_payload),result["contract"]["mission_id"],"task-implement"))
+        with self.assertRaises(HTTPError) as altered_queue:
+            self.request("/api/owner/missions/plans/"+result["contract"]["mission_id"],headers=auth)
+        self.assertEqual(409,altered_queue.exception.code)
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE task_queue SET payload_json=? WHERE mission_id=? AND task_id=?",
+                (original_payload,result["contract"]["mission_id"],"task-implement"))
+            db.execute("DROP TRIGGER wi_mission_plans_content_immutable")
+            db.execute("UPDATE mission_plans SET plan_json='{}' WHERE mission_id=?",
+                (result["contract"]["mission_id"],))
+        with self.assertRaises(HTTPError) as tampered:
+            self.request("/api/owner/missions/plans/"+result["contract"]["mission_id"],headers=auth)
+        self.assertEqual(409,tampered.exception.code)
+        self.server.runtime_host={}
+        with self.assertRaises(HTTPError) as unavailable:
+            self.request_json("/api/owner/jarvis/mission-plan/propose",payload,token=self.memory_owner_token)
+        self.assertEqual(503,unavailable.exception.code)
 
     def test_owner_message_api_rejects_missing_authentication(self) -> None:
         body=json.dumps({"recipient_id":"test-agent","subject":"x","body":"y"}).encode()
@@ -1745,7 +2152,7 @@ class MissionControlHttpTests(unittest.TestCase):
                 "display_label":"Candidate","legal_entity_ref":"legal:1","accountable_person_ref":"person:1",
                 "jurisdiction_code":"GR","legal_status_ref":"legal:2","tax_status_ref":"tax:1",
                 "terms_acceptance_ref":"terms:1","privacy_review_ref":"privacy:1","data_processing_role":"NONE"
-            })
+            },token="")
         self.assertEqual(unauthenticated.exception.code,401)
         with self.request_json("/api/owner/business-studio/providers",{
             "display_label":"Candidate","legal_entity_ref":"legal:1","accountable_person_ref":"person:1",
@@ -2181,7 +2588,7 @@ class MissionControlHttpTests(unittest.TestCase):
             self.request_json("/api/agent/business-studio/support/cases",{
                 "customer_ref_hash":"a"*64,"category":"PRIVACY","severity":"NORMAL",
                 "summary":"Data access request","purpose_ref":"purpose:request","order_id":None
-            })
+            },token="")
         self.assertEqual(unauthenticated.exception.code,401)
         with self.request_json("/api/agent/business-studio/support/cases",{
             "customer_ref_hash":"a"*64,"category":"PRIVACY","severity":"NORMAL",

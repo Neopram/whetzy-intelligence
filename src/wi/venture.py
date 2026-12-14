@@ -72,8 +72,20 @@ class VentureFoundry:
                 BEFORE DELETE ON venture_governance_decisions
                 BEGIN SELECT RAISE(ABORT,'venture governance decision proofs are append-only'); END""")
 
+    def _verify_owner_in_transaction(self, db: sqlite3.Connection, owner_token: str) -> str:
+        if self.owner_sessions is None:
+            raise PermissionError("Canonical OwnerSessionAuthority is required for Founder writes")
+        try:
+            identity = self.owner_sessions.verify(owner_token, _connection=db)
+        except Exception as exc:
+            raise PermissionError("A live FGT Owner session is required inside the venture write transaction") from exc
+        if getattr(identity, "owner_id", None) != self.owner_id:
+            raise PermissionError("Only the configured constitutional Owner may perform this venture write")
+        return identity.owner_id
+
     def propose(self, *, venture_id: str, title: str, problem_statement: str,
-                evidence_refs: list[str], cost_ceiling_eur: float, created_by: str) -> dict[str, Any]:
+                evidence_refs: list[str], cost_ceiling_eur: float, created_by: str,
+                owner_token: str | None = None) -> dict[str, Any]:
         """Register a problem thesis with evidence and an explicit zero-budget ceiling."""
         fields = (venture_id, title, problem_statement, created_by)
         if any(not isinstance(value, str) or not value.strip() for value in fields):
@@ -85,6 +97,8 @@ class VentureFoundry:
         now = utc_now()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            if owner_token is not None:
+                created_by = self._verify_owner_in_transaction(db, owner_token)
             db.execute("""INSERT INTO ventures
                 (venture_id,title,problem_statement,evidence_refs_json,validation_plan,prototype_ref,
                  audit_ref,cost_ceiling_eur,stage,created_by,updated_at)
@@ -99,13 +113,16 @@ class VentureFoundry:
         return self.get(venture_id) | {"event_id": event.event_id}
 
     def attach_validation(self, *, venture_id: str, validation_plan: str,
-                          actor_id: str, evidence_refs: list[str]) -> dict[str, Any]:
+                          actor_id: str, evidence_refs: list[str],
+                          owner_token: str | None = None) -> dict[str, Any]:
         """Attach a falsifiable, low-cost validation plan before prototype work."""
         if not isinstance(validation_plan, str) or not validation_plan.strip() or not evidence_refs:
             raise ValueError("Validation plan and evidence references are required")
         now = utc_now()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            if owner_token is not None:
+                actor_id = self._verify_owner_in_transaction(db, owner_token)
             row = db.execute("SELECT stage FROM ventures WHERE venture_id=?", (venture_id,)).fetchone()
             if row is None:
                 raise KeyError(venture_id)
@@ -123,7 +140,8 @@ class VentureFoundry:
         return self.get(venture_id) | {"event_id": event.event_id}
 
     def attach_prototype(self, *, venture_id: str, prototype_ref: str,
-                         actor_id: str, cost_eur: float) -> dict[str, Any]:
+                         actor_id: str, cost_eur: float,
+                         owner_token: str | None = None) -> dict[str, Any]:
         """Record an isolated prototype artifact; reject any positive spend."""
         if not isinstance(prototype_ref, str) or not prototype_ref.strip():
             raise ValueError("A prototype reference is required")
@@ -132,6 +150,8 @@ class VentureFoundry:
         now = utc_now()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            if owner_token is not None:
+                actor_id = self._verify_owner_in_transaction(db, owner_token)
             row = db.execute("SELECT stage FROM ventures WHERE venture_id=?", (venture_id,)).fetchone()
             if row is None:
                 raise KeyError(venture_id)
@@ -171,8 +191,8 @@ class VentureFoundry:
                 raise PermissionError("Authenticated Owner sessions and institutional governance are required")
             if not isinstance(owner_token, str) or not owner_token:
                 raise PermissionError("A verified FGT Owner session is required for venture decision stages")
-        elif governance_docket_id is not None or governance_decision_digest is not None or owner_token is not None:
-            raise ValueError("Governance proof and Owner session are only accepted for decision stages")
+        elif governance_docket_id is not None or governance_decision_digest is not None:
+            raise ValueError("Governance proof is only accepted for decision stages")
         if not isinstance(actor_id, str) or not actor_id.strip():
             raise ValueError("Venture transition actor is required")
         now = utc_now()
@@ -202,6 +222,8 @@ class VentureFoundry:
                     raise PermissionError("Venture transition requires a current FGT ratification bound to this exact venture and stage")
                 governance_docket_id = proof["docket_id"]
                 governance_decision_digest = proof["decision_digest"]
+            elif owner_token is not None:
+                actor_id = self._verify_owner_in_transaction(db, owner_token)
             row = db.execute("SELECT * FROM ventures WHERE venture_id=?", (venture_id,)).fetchone()
             if row is None:
                 raise KeyError(venture_id)
@@ -238,20 +260,39 @@ class VentureFoundry:
                     "owner_approval_ref":evidence_ref if target=="APPROVED_PILOT" else None})
         return self.get(venture_id) | {"event_id":event.event_id}
 
-    def get(self, venture_id: str) -> dict[str, Any]:
-        """Return a venture dossier with its stage and evidence links."""
-        with self._connect() as db:
+    def get(self, venture_id: str, *,
+            _connection: sqlite3.Connection | None = None) -> dict[str, Any]:
+        """Return a venture dossier, optionally within a caller-owned transaction."""
+        if _connection is not None:
+            if not isinstance(_connection, sqlite3.Connection) or not _connection.in_transaction:
+                raise PermissionError("Transactional venture read requires an active caller-owned transaction")
+            main_db = _connection.execute("PRAGMA database_list").fetchone()
+            if main_db is None or Path(main_db[2]).resolve() != Path(self.database).resolve():
+                raise PermissionError("Venture read transaction must use the canonical foundry database")
+            db = _connection
             db.row_factory = sqlite3.Row
             row = db.execute("SELECT * FROM ventures WHERE venture_id=?", (venture_id,)).fetchone()
-        if row is None:
-            raise KeyError(venture_id)
-        result = dict(row)
-        result["evidence_refs"] = json.loads(result.pop("evidence_refs_json"))
-        with self._connect() as db:
-            db.row_factory = sqlite3.Row
+            if row is None:
+                raise KeyError(venture_id)
+            result = dict(row)
+            result["evidence_refs"] = json.loads(result.pop("evidence_refs_json"))
             decisions = db.execute("""SELECT from_stage,to_stage,governance_docket_id,
                 governance_decision_digest,evidence_ref,decided_by,decided_at
                 FROM venture_governance_decisions WHERE venture_id=? ORDER BY decision_id""",
                 (venture_id,)).fetchall()
-        result["governance_decisions"] = [dict(item) for item in decisions]
+            result["governance_decisions"] = [dict(item) for item in decisions]
+            return result
+
+        with self._connect() as db:
+            db.row_factory = sqlite3.Row
+            row = db.execute("SELECT * FROM ventures WHERE venture_id=?", (venture_id,)).fetchone()
+            if row is None:
+                raise KeyError(venture_id)
+            result = dict(row)
+            result["evidence_refs"] = json.loads(result.pop("evidence_refs_json"))
+            decisions = db.execute("""SELECT from_stage,to_stage,governance_docket_id,
+                governance_decision_digest,evidence_ref,decided_by,decided_at
+                FROM venture_governance_decisions WHERE venture_id=? ORDER BY decision_id""",
+                (venture_id,)).fetchall()
+            result["governance_decisions"] = [dict(item) for item in decisions]
         return result

@@ -63,7 +63,9 @@ class ResearchIntelligenceTests(unittest.TestCase):
  def test_two_independent_publisher_groups_required(self):
   self.source("s1","group-a");self.source("s2","group-a")
   self.evidence("e1","s1","SUPPORTS");self.evidence("e2","s2","SUPPORTS")
-  self.assertEqual(self.r.assess_claim("claim-1")["status"],"UNVERIFIED")
+  # Evidence from one publisher group exists, but is not independent
+  # corroboration; represent that explicitly rather than calling it unverified.
+  self.assertEqual(self.r.assess_claim("claim-1")["status"],"MIXED_OR_INSUFFICIENT")
   self.source("s3","group-b");self.evidence("e3","s3","SUPPORTS")
   self.assertEqual(self.r.assess_claim("claim-1")["status"],"CORROBORATED")
  def test_submitter_cannot_review_and_unverified_claim_cannot_promote(self):

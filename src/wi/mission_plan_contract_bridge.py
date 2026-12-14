@@ -167,7 +167,7 @@ class JarvisMissionPlanBridge:
         concurrency_width = self._max_antichain_width(plan_tasks, plan.execution_order)
         if concurrency_width > parallel_limit:
             raise ValueError(
-                f"Task DAG has a maximum antichain width of {concurrency_width}, "
+                f"Task DAG exceeds maximum parallel tasks: maximum antichain width {concurrency_width}, "
                 f"exceeding the contract limit {parallel_limit}")
 
         plan_result = self.dispatcher.propose(
@@ -180,7 +180,7 @@ class JarvisMissionPlanBridge:
             "contract_digest": contract["contract_digest"],
             "plan": plan_result,
             "plan_digest": plan_result["plan_digest"],
-            "task_count": len(plan["tasks"]),
+            "task_count": len(plan.tasks),
             "execution_order": list(plan.execution_order),
             "mission_persisted": True,
             "dispatch_permitted": False,

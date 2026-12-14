@@ -1,0 +1,223 @@
+{
+  "schema_version": "1.0.0",
+  "programme": "WI Project Phoenix",
+  "captured_at": "2026-11-30T02:12:00+02:00",
+  "repository": {
+    "full_name": "Neopram/whetzy-intelligence",
+    "visibility": "private",
+    "default_branch": "main",
+    "baseline_ref": "main",
+    "baseline_sha": "d9b7c076606086d26bfb819629fb058b9ece387a",
+    "branch_protection_observation": "Branch metadata returned protected=false. The branch-protection endpoint returned 403 (integration permission unavailable) and repository-rulesets endpoint returned 403 (GitHub plan/access restriction); no conclusion about applicable rulesets is claimed.",
+    "branch_protection_flag": false,
+    "branch_protection_status": "UNVERIFIED"
+  },
+  "programme_branch": {
+    "name": "program/phoenix-adaptive-audit-2026-11-30",
+    "base_sha": "d9b7c076606086d26bfb819629fb058b9ece387a",
+    "index_update_commit": "1bc0869b79d9fc973c80d9fe8a66ed113d4d2a63",
+    "draft_pr_number": 55,
+    "draft_pr_url": "https://github.com/Neopram/whetzy-intelligence/pull/55",
+    "latest_findings_commit": "2091e664ce2524a563afcf2ffcc4b60b59d32625",
+    "handoff_commit": "87ee4d70642918b5f56d0b459029b0347aa2b445",
+    "w2_review_commit": "37a7a2d1da287dd79dfe751db570913670abd0ec",
+    "handoff_refresh_commit": "62eb6b96f33a7d57bef3e4ba4072b0d16bfede63",
+    "branch_protection_finding_commit": "523816c4c55adec4ccb59fd37763c59f862a6589",
+    "plan_protection_note_commit": "66fd6598912d8347b11d2f3c182523afc96baa22",
+    "handoff_protection_note_commit": "a64a06e85fc361368a3e351ac1262885f6613e29",
+    "latest_plan_commit": "ee938aec57e44ab418b3932f2bd353b4a83df99b",
+    "latest_w2_review_commit": "37a7a2d1da287dd79dfe751db570913670abd0ec",
+    "latest_handoff_commit": "c1074510d9268ff9f9ec07f5523a88d6a5169cca",
+    "latest_index_commit": "796430c138686cf17ebe285654537cc08ebc13b1"
+  },
+  "tree": {
+    "recursive_tree_complete": true,
+    "truncated": false,
+    "total_entries": 810,
+    "blob_count": 785,
+    "counts": {
+      "python_files": 334,
+      "python_test_files": 174,
+      "js_ts_tsx_files": 5,
+      "json_files": 79,
+      "markdown_files": 347,
+      "powershell_files": 9,
+      "yaml_files": 2,
+      "toml_files": 1
+    }
+  },
+  "historical_acceptance": {
+    "master_controls": {
+      "count": 214,
+      "states": {
+        "PASS": 4,
+        "IN_PROGRESS": 141,
+        "NOT_STARTED": 67,
+        "BLOCKED": 2
+      },
+      "baseline_date": "2026-11-24",
+      "current_sha_revalidated": false
+    },
+    "wi_2_0_capabilities": {
+      "accepted": 0,
+      "total": 18,
+      "states": {
+        "IN_PROGRESS": 16,
+        "NOT_STARTED": 1,
+        "BLOCKED": 1
+      },
+      "baseline_date": "2026-11-24",
+      "current_sha_revalidated": false
+    },
+    "capability_matrix_2026_11_29": {
+      "total": 25,
+      "states": {
+        "INTEGRATED": 15,
+        "IMPLEMENTED": 4,
+        "DOCUMENTED_ONLY": 5,
+        "BLOCKED": 1
+      },
+      "tested": 0,
+      "operational": 0,
+      "resilient": 0
+    },
+    "legacy_crosswalk": {
+      "rows": 205,
+      "unique_ids": 204,
+      "duplicate_ids": [
+        "G6-16"
+      ],
+      "missing_current_main_ids": [
+        "G1-11",
+        "G1-12",
+        "G1-13",
+        "G1-14",
+        "G1-15",
+        "G1-16",
+        "G1-17",
+        "G1-18",
+        "G6-20",
+        "GOV-13"
+      ],
+      "status": "PROPOSED_CROSSWALK_NOT_ACCEPTED"
+    }
+  },
+  "open_draft_pull_requests": [
+    {
+      "number": 47,
+      "title": "fix(dispatch): make identical mission proposals idempotent",
+      "head": "fix/wi-mission-proposal-idempotency-2026-11-30",
+      "head_sha": "d7d12d5360e4b0d97d316895c5292d8d2a6784ab",
+      "draft": true,
+      "merged": false
+    },
+    {
+      "number": 48,
+      "title": "docs(audit): reconcile W0 and verification guidance to exact main",
+      "head": "audit/wi-live-main-reconciliation-2026-11-30",
+      "head_sha": "b590e94670f04ea47e7fe0da39231b21f810291a",
+      "draft": true,
+      "merged": false
+    },
+    {
+      "number": 49,
+      "title": "audit(whetzy): map Mission Control read-only source boundary",
+      "head": "audit/whetzy-mission-control-read-boundary-2026-11-30",
+      "head_sha": "a9e41ab65e9bc0a114b27cc21b2fdcb591100313",
+      "draft": true,
+      "merged": false
+    },
+    {
+      "number": 50,
+      "title": "security(mission-control): block Whetzy POST namespace fallthrough",
+      "head": "security/whetzy-post-namespace-guard-2026-11-30",
+      "head_sha": "a3d43a4a3f9fc0b10b955641c40a01b558be2d50",
+      "draft": true,
+      "merged": false
+    },
+    {
+      "number": 51,
+      "title": "feat(whetzy): add FGT-invoked single-file read route with fail-closed HTTP boundary",
+      "head": "feature/whetzy-fgt-owner-source-read-route-2026-11-30",
+      "head_sha": "55ff4af4ac86cdfd1e23d8d30c793b6315b2efd2",
+      "draft": true,
+      "merged": false
+    },
+    {
+      "number": 52,
+      "title": "audit(scorecard): adversarially rebase Horas/trabajo against live main",
+      "head": "audit/horas-scorecard-adversarial-rebase-2026-11-30",
+      "head_sha": "52f24dc092bcbddead642ae7044c4150808afddc",
+      "draft": true,
+      "merged": false
+    },
+    {
+      "number": 53,
+      "title": "research(models): add WI-specific model competence benchmark protocol",
+      "head": "research/model-competence-benchmark-2026-11-30",
+      "head_sha": "a26b3e5982715903273ad45159048a861dd95ba1",
+      "draft": true,
+      "merged": false
+    },
+    {
+      "number": 54,
+      "title": "security(wi): add model reconnaissance and defensive doctrine",
+      "head": "security/model-reconnaissance-and-defense-doctrine-2026-11-30",
+      "head_sha": "d5aebc4e8fa3824d267e5370d97aa89c3f18b484",
+      "draft": true,
+      "merged": false
+    }
+  ],
+  "verification": {
+    "local_windows_execution": "NOT_PERFORMED",
+    "exact_sha_test_execution": "NOT_ESTABLISHED_BY_THIS_REMOTE_AUDIT",
+    "runtime_started": false,
+    "providers_activated": false,
+    "whetzy_connected": false,
+    "deployment_performed": false,
+    "hosted_actions_manually_dispatched": false
+  },
+  "scope_safety": {
+    "main_modified": false,
+    "product_source_modified": false,
+    "whetzy_repository_accessed": false,
+    "secrets_accessed": false,
+    "destructive_actions": false
+  },
+  "next_work": [
+    "Reconcile PR #48 and #52 with exact main without merging.",
+    "Tag existing audit batches CURRENT, PARTIALLY_SUPERSEDED or HISTORICAL.",
+    "Start W1 document authority/contradiction crosswalk and W2 source-to-contract inventory.",
+    "Prioritize Mission Control authorization, FGT principal/bootstrap, mission dispatch/review, worker recovery, EventLedger/SQLite integrity and provider invocation."
+  ],
+  "evidence_file_blobs": {
+    "Horas/trabajo.md": "b44c25b7b15416b50fab204db3c3c8c1411f2699",
+    "README.md": "4717255f4706d1f5b76eaaaac050a525d246e89a",
+    "docs/INDEX.md": "7abb98a0afa62aa2b8ee78c262d9d5f75ad853e3",
+    "WI_ACCEPTANCE.md": "c22bbec7b5274c7afcc756a4ef1aabc9a5b8e88b",
+    "config/master_continuation_acceptance.json": "7bee3d2f02afa3d89f6d3b8abdb9e04a08ff9a82",
+    "config/legacy_control_to_capability_crosswalk.json": "d2cd8ee81800fb3874fb3c73867a68e2b9a1346a",
+    "docs/WI_W0_LIVE_MAIN_RECONCILIATION_2026-11-30.md": "f00c3e58efdfc23c8d1a18a8eda7bb2a8ee5e63e",
+    "docs/WI_CURRENT_CONTINUATION_HANDOFF_2026-11-29.md": "6c52eabf866d57046a4f5a1480d1edd7d0577099",
+    "docs/WI_CODE_REALITY_DEEP_AUDIT_BATCH_01.md": "47efb1254bfb0b0ed6fe53f69391b066e78d65c0",
+    "docs/WI_CODE_REALITY_DEEP_AUDIT_BATCH_18.md": "9433cd0f8c340dc68caba9a836d842d5a1eb5fab",
+    "docs/WI_DOCUMENTATION_REALITY_DEEP_AUDIT_BATCH_02.md": "fd6a35f4b4627d30d072e99912b42dc984aec2fe",
+    "docs/WI_TEST_AND_CI_REALITY_AUDIT_BATCH_03.md": "70b1bc614e6eadb8d8fc2d46c2a780fac60fc865",
+    "docs/WI_CONFIG_AND_SCHEMA_REALITY_AUDIT_BATCH_04.md": "50ae82b8a9fa8876e01c9da959a7c634d31eb0d7",
+    "docs/WI_CORE_DOCUMENTATION_CODE_REALITY_AUDIT_BATCH_05.md": "611a89e88ac4563aeffd4473be3d5805b2aff4b6",
+    "docs/WI_E2E_COVERAGE_AND_LOOP_AUDIT_2026-11-28.md": "4f3bb328ad812e636acd080e1241b849f7b3c1a8",
+    "docs/WI_LICENSE_AND_DEPENDENCY_AUDIT_2026-11-29.md": "0a5c34ba14d449d49ffbb78b50a7eb9e94452ef5",
+    "docs/WI_MISSION_PLAN_DISPATCHER_AUTHORIZATION_AUDIT_2026-11-29.md": "4a09238451ccd53409f5c76db7081486ce6c5c04",
+    "docs/WI_AGENT_OPERATING_SYSTEM_MASTER_RECONCILIATION_2026-11-29.md": "5818511d51567a32dacd85e392bc9c1480c51e65",
+    "docs/PHOENIX_W0_W2_INITIAL_FINDINGS_2026-11-30.md": "4fe1ba7b8cd61c41ee5af57246219aa696a2a9b6",
+    "ui/index.html": "8b12b7c6770bc393ffa72438403c17208affdfcc",
+    "ui/app.js": "b9e12101fa9687238a8f488ce05f208426d96135",
+    "ui/wealth-capital.js": "efbd1d0888b1e1bc21886a180633f07174cac8cb",
+    "tests/test_mission_control.py": "3d18963e067e3d6d957eb68eb2ad1113b9e9007f",
+    "src/wi/mission_control.py": "e285766974d9aafac596cf89d570d75d6f9fadfa",
+    "src/wi/mission_plan_dispatcher.py": "f1ab69202061b0ff55560e8bb6ed3cac81aae828",
+    "docs/PHOENIX_CONTINUATION_HANDOFF_2026-11-30.md": "335a7ddb3199337f21d549683de1a22a74976304",
+    "docs/PHOENIX_W2_ROUTE_AND_MISSION_LIFECYCLE_REVIEW_2026-11-30.md": "e86a16cf56b50cc8778446d3ae50fc39e9f8f656",
+    "docs/PHOENIX_ADAPTIVE_AUDIT_AND_EVOLUTION_PROGRAM_2026-11-30.md": "26d8bad21fd36e31c071d897e3723f5c11eee2da"
+  }
+}

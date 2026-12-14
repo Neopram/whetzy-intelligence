@@ -372,9 +372,126 @@ class WhetzyGovernanceGateway:
                     "owner_approval_event_id":approval_event_id,"approval_digest":approval_digest})
         # Authorization only: no connector or data retrieval is performed here.
         return {"authorized":True,"business_unit_id":self.BUSINESS_UNIT,
-            "principal_id":principal.agent_id,"grant_id":grant_id,"request_id":request_id,
+            "principal_id":principal.agent_id,"actor_version":principal.runtime_version,
+            "authorization_mode":"runtime_principal","grant_id":grant_id,"request_id":request_id,
             "target_repository":target_repository,"target_ref":target_ref,"resource":resource,
             "operation":"read","environment":environment,"purpose":purpose,"data_class":data_class,
             "policy_version":self.POLICY_VERSION,"approval_ref":row["approval_ref"],
             "owner_approval_event_id":approval_event_id,"approval_digest":approval_digest,
             "note":"Authorization only; no connector or data retrieval was executed."}
+
+
+    def authorize_owner_read(self, *, owner_token: str, grant_id: str, request_id: str,
+                             resource: str, target_repository: str, target_ref: str,
+                             environment: str, purpose: str, data_class: str) -> dict[str, Any]:
+        """Authorize one direct FGT read against an exact, FGT-created grant.
+
+        This path is deliberately distinct from agent authorization. It grants no
+        runtime principal, and it performs no network or data-fetch operation.
+        """
+        if not isinstance(request_id, str) or not request_id.strip() or len(request_id) > 128:
+            raise ValueError("Unique request ID of at most 128 characters required")
+        if target_repository != self.TARGET_REPOSITORY or not (
+            len(target_ref) == 40 and all(c in "0123456789abcdef" for c in target_ref)
+        ):
+            raise WhetzyAccessDenied("Repository/ref outside explicit Whetzy source boundary")
+        if resource not in self.ALLOWED_RESOURCES or data_class not in self.ALLOWED_DATA_CLASSES:
+            raise WhetzyAccessDenied("Resource/data class outside read-only allowlist")
+        if environment != "github_read_only":
+            raise WhetzyAccessDenied("Only github_read_only environment is enabled")
+        if not isinstance(purpose, str) or not purpose.strip() or len(purpose) > 240:
+            raise ValueError("Declared purpose of at most 240 characters required")
+        now = datetime.now(timezone.utc)
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.row_factory = sqlite3.Row
+            db.execute("BEGIN IMMEDIATE")
+            actor = self._owner(owner_token, _connection=db)
+            if actor != self.owner_id:
+                raise WhetzyAccessDenied("Only the constitutional Owner may invoke a direct Whetzy read")
+            row = db.execute("""SELECT grant_id,business_unit_id,agent_id,target_repository,target_ref,resource,operation,
+                environment,purpose,data_class,max_calls,calls_used,expires_at,enabled,created_by,created_at,
+                revoked_at,revocation_ref,approval_ref,policy_version,owner_approval_event_id,approval_digest
+                FROM whetzy_access_grants WHERE grant_id=? AND business_unit_id=?""",
+                (grant_id, self.BUSINESS_UNIT)).fetchone()
+            if row is None:
+                raise WhetzyAccessDenied("No matching Whetzy grant")
+            if (
+                row["agent_id"] != actor
+                or row["created_by"] != actor
+                or row["target_repository"] != target_repository
+                or row["target_ref"] != target_ref
+                or row["resource"] != resource
+                or row["operation"] != "read"
+                or row["environment"] != environment
+                or row["purpose"] != purpose
+                or row["data_class"] != data_class
+                or not row["enabled"]
+                or row["revoked_at"] is not None
+                or row["policy_version"] != self.POLICY_VERSION
+            ):
+                raise WhetzyAccessDenied("Owner grant scope mismatch, non-Owner grant or revoked")
+            approval_event_id, approval_digest = self._verify_owner_grant_approval(db, row)
+            if self._timestamp(row["expires_at"]) <= now:
+                raise WhetzyAccessDenied("Whetzy Owner grant expired")
+            if row["calls_used"] >= row["max_calls"]:
+                raise WhetzyAccessDenied("Whetzy Owner grant quota exhausted")
+            try:
+                db.execute("""INSERT INTO whetzy_access_requests
+                    (request_id,grant_id,agent_id,resource,operation,environment,purpose,data_class,authorized_at)
+                    VALUES(?,?,?,?,?,?,?,?,?)""",
+                    (request_id, grant_id, actor, resource, "read", environment, purpose,
+                     data_class, now.isoformat()))
+            except sqlite3.IntegrityError:
+                raise WhetzyAccessDenied("Request ID replay detected") from None
+            changed = db.execute("""UPDATE whetzy_access_grants SET calls_used=calls_used+1
+                WHERE grant_id=? AND enabled=1 AND calls_used<max_calls AND revoked_at IS NULL
+                AND approval_digest=? AND owner_approval_event_id=? AND agent_id=? AND created_by=?""",
+                (grant_id, approval_digest, approval_event_id, actor, actor)).rowcount
+            if changed != 1:
+                raise WhetzyAccessDenied("Owner grant quota exhausted, approval changed or grant revoked concurrently")
+            event = self.ledger.append_in_transaction(
+                db,
+                actor_id=actor,
+                actor_version="owner-session",
+                domain="whetzy-access",
+                event_type="whetzy.read_authorized",
+                aggregate_id=grant_id,
+                correlation_id=request_id,
+                payload={
+                    "business_unit_id": self.BUSINESS_UNIT,
+                    "target_repository": target_repository,
+                    "target_ref": target_ref,
+                    "resource": resource,
+                    "operation": "read",
+                    "environment": environment,
+                    "purpose": purpose,
+                    "data_class": data_class,
+                    "request_id": request_id,
+                    "authorization_mode": "owner_invoked",
+                    "policy_version": self.POLICY_VERSION,
+                    "owner_approval_event_id": approval_event_id,
+                    "approval_digest": approval_digest,
+                },
+            )
+        return {
+            "authorized": True,
+            "business_unit_id": self.BUSINESS_UNIT,
+            "principal_id": actor,
+            "actor_version": "owner-session",
+            "authorization_mode": "owner_invoked",
+            "grant_id": grant_id,
+            "request_id": request_id,
+            "target_repository": target_repository,
+            "target_ref": target_ref,
+            "resource": resource,
+            "operation": "read",
+            "environment": environment,
+            "purpose": purpose,
+            "data_class": data_class,
+            "policy_version": self.POLICY_VERSION,
+            "approval_ref": row["approval_ref"],
+            "owner_approval_event_id": approval_event_id,
+            "approval_digest": approval_digest,
+            "authorization_event_id": event.event_id,
+            "note": "FGT Owner authorization only; no connector or data retrieval occurs inside the gateway.",
+        }
