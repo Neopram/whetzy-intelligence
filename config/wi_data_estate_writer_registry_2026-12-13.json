@@ -27,9 +27,9 @@
     "AXIOM-148 batch 1 manually attributes 172 of 483 SQLite connection candidates across ten modules: 136 WI-OPS-only, 22 EncryptedArtifactVault class callsites with two store instances, and 14 ResearchSignalService callsites without a caller in the two reviewed composition roots. 311 candidates remain unreviewed.",
     "AXIOM-148 confirms that the same EncryptedArtifactVault class is instantiated on WI-OPS/protected-artifacts and Founder-personal/Founder artifacts. A future drain must register both instances and roots.",
     "AXIOM-148 found no ResearchSignalService construction in RuntimeHost or Mission Control; its constructor still requires its database to match the supplied EventLedger database. This is not proof that no other caller exists.",
-    "AXIOM-148 batch 2 on source snapshot cd8fb3a68729ce310c06c60e6a034de4774bde6c reviewed 76 additional SQLite connection candidates across ten modules: 68 file-backed WI-OPS, one ephemeral :memory: restore-preview connection, and seven LearningMemory callsites without a caller in the reviewed RuntimeHost/Mission Control composition roots. Cumulative reviewed 248/483; 235 remain. These remain static source relationships, not live writer proof.",
     "FinancialRecoveryControlPlane is composed on WI-OPS and receives the WI-OPS EncryptedArtifactVault; backup/recovery operations can span WI-OPS metadata and protected-artifact files and must be drained as a coupled file/database phase.",
-    "Mission Control has six direct Handler.do_GET SQLite connections issuing SELECTs and one startup agent-directory SELECT; they use the default SQLite connection mode, not an explicit mode=ro URI."
+    "Mission Control has six direct Handler.do_GET SQLite connections issuing SELECTs and one startup agent-directory SELECT; they use the default SQLite connection mode, not an explicit mode=ro URI.",
+    "AXIOM-148 batch 2 follow-up found LearningMemory constructed by Mission Control at src/wi/mission_control.py:5519; its seven connection callsites bind to WI-OPS. The initial caller-unresolved classification was corrected before behavioural test execution."
   ],
   "stores": [
     {
@@ -107,7 +107,8 @@
         "SchedulePoller state",
         "RuntimeOperationsSupervisor state",
         "ExecutiveAlertQueue",
-        "OperationsStore"
+        "OperationsStore",
+        "LearningMemory"
       ],
       "evidence": [
         {
@@ -503,8 +504,8 @@
     "Map all SQLite connection candidates to their actual database argument, caller, read/write/URI mode, transaction owner and EventLedger connection identity.",
     "Reconcile source connection sites with SQL write/DDL candidates and filesystem mutation/temporary-artifact candidates; static token counts are not unique transactions or proven defects.",
     "AXIOM-148 batch 2 attributed 68 file-backed candidates to WI-OPS, separated one ephemeral :memory: restore-preview connection, and left seven LearningMemory candidates caller-unresolved; 235/483 remain.",
-    "Resolve LearningMemory callers outside RuntimeHost and Mission Control; do not treat absence from those roots as proof the service is unused.",
-    "Continue connection-to-transaction/EventLedger attribution, including context-manager and helper-owned transactions, and couple FinancialRecovery WI-OPS writes to protected-artifact file phases."
+    "Continue connection-to-transaction/EventLedger attribution, including context-manager and helper-owned transactions, and couple FinancialRecovery WI-OPS writes to protected-artifact file phases.",
+    "Continue connection attribution for the remaining 228 SQLite connection candidates; the second batch now resolves all 76 callsites including LearningMemory."
   ],
   "sqlite_connection_resolution_batch_1": {
     "artifact": "config/wi_sqlite_connection_resolution_batch1_2026-12-14.json",
@@ -541,17 +542,17 @@
     "summary": {
       "repository_connection_candidates": 483,
       "reviewed_in_batch": 76,
-      "cumulative_reviewed": 248,
-      "wi_ops_file_backed": 68,
+      "cumulative_reviewed": 255,
+      "wi_ops_file_backed": 75,
       "ephemeral_memory": 1,
-      "caller_unresolved_in_reviewed_roots": 7,
-      "remaining_unreviewed": 235
+      "caller_unresolved_in_reviewed_roots": 0,
+      "remaining_unreviewed": 228
     },
     "limitations": [
-      "LearningMemory callers outside RuntimeHost and Mission Control remain unresolved.",
       "FinancialRecoveryControlPlane spans WI-OPS SQLite and the WI-OPS protected-artifact root.",
       "Mission Control direct Handler.do_GET connection callsites are SELECT paths, not SQLite mode=ro connections.",
-      "Static SQL token counts do not prove transaction atomicity or unique writers."
+      "Static SQL token counts do not prove transaction atomicity or unique writers.",
+      "Follow-up tracing corrected the first AXIOM-148 batch 2 draft: Mission Control constructs LearningMemory(database,httpd.ledger,...) at src/wi/mission_control.py:5519, so its seven connection sites bind to WI-OPS. The corrected batch has 75 file-backed WI-OPS connections, one ephemeral in-memory connection and zero unresolved callers in the reviewed slice."
     ]
   }
 }
