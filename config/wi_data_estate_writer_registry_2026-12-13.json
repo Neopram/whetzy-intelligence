@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "registry_id": "WI_DATA_ESTATE_WRITER_DISCOVERY",
-  "source_snapshot_sha": "b979681e4d26dacbc8da11c833d9cff9d26c6a83",
+  "source_snapshot_sha": "2a4ef9f3f79cebf0a388703a20633614b73485e3",
   "review_date": "2026-12-14",
   "review_mode": "STATIC_HTTP_ROUTE_CANDIDATE_MAPPING_AND_CI_ATTESTED_SQLITE_TRANSACTION_LEDGER_AUDIT",
   "coverage_status": "PARTIAL_STATIC_DISCOVERY",
