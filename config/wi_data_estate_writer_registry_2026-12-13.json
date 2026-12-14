@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "registry_id": "WI_DATA_ESTATE_WRITER_DISCOVERY",
-  "source_snapshot_sha": "2a4ef9f3f79cebf0a388703a20633614b73485e3",
+  "source_snapshot_sha": "17a859eb48055783a153e436c9a9da3d063b9044",
   "review_date": "2026-12-14",
   "review_mode": "STATIC_HTTP_ROUTE_CANDIDATE_MAPPING_AND_CI_ATTESTED_SQLITE_TRANSACTION_LEDGER_AUDIT",
   "coverage_status": "PARTIAL_STATIC_DISCOVERY",
@@ -21,7 +21,9 @@
     "AXIOM-146 route-to-service candidate map records 188 route guard blocks with direct host/prepared service-key references, 113 nested guards with inherited lexical service-key candidates, 255 guard blocks with domain service-call candidates and 30 with mutation-method-name hints. All are lexical heuristics requiring method-to-store manual review.",
     "Static CI run 49274032902 on source commit 612aa1f215f69b98305096ebbe83c073c9879c79 parsed 173 Python files across src/ (152) and scripts/ (21) with zero parse errors and found 247 EventLedger append candidates. Its SQLite transaction audit scanned 152 top-level src/wi Python modules with zero parse errors: 388 functions, 539 SQLite write sites, 243 ledger call sites. Classification counts are triage candidates, not proven defects.",
     "AXIOM-146 adds scripts/wi_data_estate_writer_candidate_inventory.py and wires it into static CI. This new repository-wide SQLite connection/DDL/filesystem/subprocess/thread/PowerShell candidate scan has not yet run on the updated HEAD.",
-    "AXIOM-146's CI candidate scanner found two ATTACH DATABASE callsites: AQIL authority attachment in src/wi/aqil_authorization.py and Founder personal Owner-authority attachment in src/wi/founder_portfolio_snapshots.py. The latter was not separately called out in the earlier cross-store risk register and is now recorded."
+    "AXIOM-146's CI candidate scanner found two ATTACH DATABASE callsites: AQIL authority attachment in src/wi/aqil_authorization.py and Founder personal Owner-authority attachment in src/wi/founder_portfolio_snapshots.py. The latter was not separately called out in the earlier cross-store risk register and is now recorded.",
+    "AXIOM-146 updated-HEAD static CI on 9fc5a40546afe6ebbd0bfb4f409269a5f572bd97 scanned 183 source/script files (174 Python, 9 PowerShell), parsed all 174 Python files with zero errors, and emitted 2,254 candidates: 483 SQLite connection callsites (110 files), 612 SQL write candidates (96 files), 305 DDL candidates (96 files), 554 transaction-boundary candidates (104 files), 250 filesystem mutation candidates (115 files), 3 temporary-artifact candidates, 2 ATTACH/DETACH candidates, 7 subprocess candidates, 8 thread/process construction candidates, 11 thread/process/loop-start candidates and 19 PowerShell process/scheduled-task token matches (9 files). These are static candidates and may include reads, schema initialization, helper tooling and false positives.",
+    "The two ATTACH candidates are src/wi/aqil_authorization.py:55 and src/wi/founder_portfolio_snapshots.py:58. Founder personal SQLite is main and WI-OPS is attached as wi_owner_auth for Owner verification."
   ],
   "stores": [
     {
@@ -168,6 +170,11 @@
           "path": "src/wi/founder_portfolio_reconciliation.py",
           "lines": "51-87, 156-201",
           "sha": "5388ec079c27d0cdab7176d8f2772044c2cccc5e"
+        },
+        {
+          "path": "src/wi/founder_portfolio_snapshots.py",
+          "lines": "51-70",
+          "sha": "5a077aa44a8d35ad51a073952155416094ac265a"
         }
       ],
       "write_entry_patterns": [
@@ -458,10 +465,14 @@
     }
   ],
   "next_gaps": [
+    "Review 612 SQL write, 305 schema DDL and 554 transaction-boundary candidates to classify constructor-time schema work, domain mutations and transaction scope.",
+    "Resolve both ATTACH DATABASE candidates, including FounderPortfolioSnapshotRegistry._authorized_connection attaching WI-OPS as wi_owner_auth while Founder personal SQLite is main.",
+    "Review 7 subprocess candidates, 8 thread/process constructors, 11 start/loop candidates and 19 PowerShell tokens; separate application lifecycle, explicit opt-in service-manager commands, CLI tooling and scheduled-task definitions.",
+    "Review all 250 filesystem mutation candidates and 3 temporary-artifact candidates; resolve each path to a WI artifact root, backup destination or unrelated tooling file.",
+    "Resolve all 483 SQLite connection candidates to actual path expressions, mode and owning store; classify read/write and attached-database behavior.",
     "Trace FounderPortfolioSnapshotRegistry._authorized_connection: Founder personal DB is main and WI-OPS is attached as wi_owner_auth; include both connection participants in the global transaction drain and snapshot protocol.",
     "Resolve the 39 HTTP route guards without recovered path literals and all dynamic/fall-through branches; reconcile all 326 literal method/path pairs with the UI crosswalk.",
     "Manually trace the 255 route blocks with candidate domain service calls through each service implementation and RuntimeHost constructor wiring to exact SQLite stores, attached databases and artifact roots; distinguish reads from mutations.",
-    "Run the new repository-wide AST/PowerShell writer candidate scanner in static CI on the updated HEAD; review its full connection, DDL, filesystem, subprocess and thread/process findings.",
     "Manually reconcile all 388 SQLite-write/ledger function candidates, especially 152 DOMAIN_WRITE_WITHOUT_SAME_FUNCTION_LEDGER_CALL classifications and 26 helper candidates; these are triage classes, not established defects.",
     "Inspect exact RuntimeSupervisor and all process/service runners, including lifecycle startup, schema initialization, background loops and shutdown acknowledgements.",
     "Inspect CLI and all 9 tracked PowerShell scripts; reconcile backup task registration and tunnel/deployment processes with Owner-attested host evidence. Tracked definitions do not prove installed tasks or live processes.",
