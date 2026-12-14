@@ -31,14 +31,14 @@ SQL_TX = re.compile(r"^\s*(BEGIN(?:\s+(?:IMMEDIATE|EXCLUSIVE|DEFERRED))?|COMMIT|
 PS_ENTRYPOINT = re.compile(
     r"\b(Register-ScheduledTask|Start-ScheduledTask|Unregister-ScheduledTask|"
     r"New-ScheduledTaskAction|Start-Process|Start-Service|Restart-Service|"
-    r"Register-ObjectEvent|schtasks(?:\.exe)?|docker\s+(?:run|compose)|"
-    r"python(?:\.exe)?\s+-m)\b",
+    r"Register-ObjectEvent|Start-Job|Start-ThreadJob|Invoke-Command|schtasks(?:\.exe)?|docker\s+(?:run|compose)|"
+    r"python(?:\.exe)?\s+-m|&\s+\$[A-Za-z_][A-Za-z0-9_]*|&\s+py\s+-3(?:\.\d+)?)\b",
     re.IGNORECASE,
 )
 
 FILE_METHODS = {"write_text", "write_bytes", "unlink", "rmdir", "mkdir", "replace", "rename"}
 SUBPROCESS_METHODS = {"run", "Popen", "call", "check_call", "check_output", "getoutput", "getstatusoutput"}
-THREAD_CONSTRUCTORS = {"Thread", "Process", "ThreadPoolExecutor", "ProcessPoolExecutor", "Timer"}
+THREAD_CONSTRUCTORS = {"Thread", "Process", "ThreadPoolExecutor", "ProcessPoolExecutor", "Timer", "ThreadingHTTPServer"}
 THREAD_RECEIVER_HINTS = ("thread", "process", "executor", "pool", "worker", "supervisor", "poller", "watchdog")
 
 
@@ -173,7 +173,7 @@ def scan_python(path: Path, root: Path) -> tuple[list[dict[str, Any]], list[dict
             if any(hint in recv_lower for hint in THREAD_RECEIVER_HINTS) or short in {"serve_forever", "run_forever"}:
                 add(node, "THREAD_PROCESS_OR_LOOP_START", fn, short)
 
-        if isinstance(node.func, ast.Attribute) and node.func.attr == "connect" and "aqil" in fn.lower():
+        if isinstance(node.func, ast.Attribute) and "connect" in node.func.attr.lower() and "aqil" in fn.lower():
             add(node, "CROSS_STORE_CONNECTION_CANDIDATE", fn, "AQIL connection helper; inspect ATTACH authority DB and transaction scope.")
 
     return records, []
