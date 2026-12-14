@@ -1,9 +1,9 @@
 {
   "schema_version": "1.0.0",
   "registry_id": "WI_DATA_ESTATE_WRITER_DISCOVERY",
-  "source_snapshot_sha": "c579b2d241ab284a0f56ec2d6ae4d21fc741901e",
+  "source_snapshot_sha": "b979681e4d26dacbc8da11c833d9cff9d26c6a83",
   "review_date": "2026-12-14",
-  "review_mode": "STATIC_SOURCE_COMPOSITION_HTTP_INGRESS_AND_PROCESS_ENTRYPOINT_INSPECTION",
+  "review_mode": "STATIC_HTTP_ROUTE_CANDIDATE_MAPPING_AND_CI_ATTESTED_SQLITE_TRANSACTION_LEDGER_AUDIT",
   "coverage_status": "PARTIAL_STATIC_DISCOVERY",
   "complete": false,
   "quiescence_implementation_present": false,
@@ -16,7 +16,11 @@
     "A future coordinator must refuse QUIESCED until every participant is registered and attested for the exact code SHA and host topology.",
     "AXIOM-145 reviewed MissionControl HTTP source statically at blob f579b396b27444e39fbbefb5c2d0d1740eeb2003: 326 route-guard conditions (137 GET, 189 POST) and 286 unique literal method/path pairs. These are not a complete resolved endpoint count.",
     "MissionControl uses ThreadingHTTPServer with daemon_threads=true; no Handler-wide in-flight request counter or shared mutation lease was found. RuntimeHost active_ticks is not an HTTP request drain.",
-    "AXIOM-145 adds config/wi_http_route_guard_inventory_2026-12-14.json, bound to Mission Control blob f579b396b27444e39fbbefb5c2d0d1740eeb2003: 326 conditions, 323 literal method/path pairs and 42 conditions without a recovered path literal. This is not a resolved runtime endpoint or route-to-writer proof."
+    "AXIOM-145 adds config/wi_http_route_guard_inventory_2026-12-14.json, bound to Mission Control blob f579b396b27444e39fbbefb5c2d0d1740eeb2003: 326 conditions, 323 literal method/path pairs and 42 conditions without a recovered path literal. This is not a resolved runtime endpoint or route-to-writer proof.",
+    "AXIOM-146 corrected HTTP route guard extraction against Mission Control blob f579b396b27444e39fbbefb5c2d0d1740eeb2003: 324 anchored if/elif guard statements (135 GET, 189 POST), 326 literal method/path pairs and 39 guards without recovered path literals. This is not a resolved runtime endpoint count.",
+    "AXIOM-146 route-to-service candidate map records 188 route guard blocks with direct host/prepared service-key references, 113 nested guards with inherited lexical service-key candidates, 255 guard blocks with domain service-call candidates and 30 with mutation-method-name hints. All are lexical heuristics requiring method-to-store manual review.",
+    "Static CI run 49274032902 on source commit 612aa1f215f69b98305096ebbe83c073c9879c79 parsed 173 Python files across src/ (152) and scripts/ (21) with zero parse errors and found 247 EventLedger append candidates. Its SQLite transaction audit scanned 152 top-level src/wi Python modules with zero parse errors: 388 functions, 539 SQLite write sites, 243 ledger call sites. Classification counts are triage candidates, not proven defects.",
+    "AXIOM-146 adds scripts/wi_data_estate_writer_candidate_inventory.py and wires it into static CI. This new repository-wide SQLite connection/DDL/filesystem/subprocess/thread/PowerShell candidate scan has not yet run on the updated HEAD."
   ],
   "stores": [
     {
@@ -395,6 +399,20 @@
       "module": "src/wi/mission_control.py",
       "role": "Concurrent GET/POST request handlers perform route-local authorization and invoke synchronous WI services; server uses daemon request threads.",
       "quiescence_requirement": "Fence new mutating requests before route dispatch; lease every accepted mutation across its complete DB/artifact operation; count and drain every accepted Handler request before capture. Do not treat active_ticks or server_close as proof of HTTP request drain."
+    },
+    {
+      "participant_id": "cli-and-operator-entrypoints",
+      "class": "Python CLI, PowerShell scripts and scheduled-task definitions",
+      "module": "pyproject.toml; src/wi/cli.py; scripts/*.py; scripts/*.ps1",
+      "role": "Declared entrypoints include wi=wi.cli:main and wi-mission-control=wi.mission_control:main. Tracked scripts include local deployment, backup, Windows setup, verification, cloudflared installation/tunnel execution and backup scheduled-task registration.",
+      "quiescence_requirement": "Block new CLI/script launches, reconcile every live process and installed scheduled task against Owner-attested host evidence, and drain each process's database/file operations. Tracked registration scripts are not proof that a task is installed or running."
+    },
+    {
+      "participant_id": "repository-wide-static-writer-inventory",
+      "class": "Read-only AST and PowerShell candidate scanner",
+      "module": "scripts/wi_data_estate_writer_candidate_inventory.py",
+      "role": "Static candidate discovery across src/ and scripts/ Python and PowerShell files for SQLite connections, SQL writes/DDL/ATTACH/transaction boundaries, filesystem mutations, subprocess calls, thread/process starts and scheduled-task/process command tokens.",
+      "quiescence_requirement": "Use as a discovery aid only. Resolve every candidate to database path, artifact root, process identity and caller; reconcile with live host topology before claiming writer completeness."
     }
   ],
   "required_global_protocol": [
@@ -433,13 +451,15 @@
     }
   ],
   "next_gaps": [
-    "Resolve all 326 route conditions in config/wi_http_route_guard_inventory_2026-12-14.json, including 42 guards without a recovered path literal, to service methods, authorization, stores, roots and side effects.",
-    "Complete repository-wide AST inventory of every sqlite3 connection, transaction begin/commit, filesystem mutation and subprocess entrypoint.",
-    "Inspect exact RuntimeSupervisor and all process/service runners.",
-    "Identify every database and artifact root from deployed host configuration and untracked paths.",
-    "Design the in-flight operation lease API and failure-safe process-wide ingress fence.",
-    "Prove cross-process fencing and crash recovery; an in-process lock is insufficient.",
-    "Only after registry completeness and Owner approval, implement a coordinator; do not activate it during design.",
-    "Reconcile daemon HTTP request threads with a durable request admission/drain protocol; no request-level lease or acknowledgement currently exists in the inspected source."
+    "Resolve the 39 HTTP route guards without recovered path literals and all dynamic/fall-through branches; reconcile all 326 literal method/path pairs with the UI crosswalk.",
+    "Manually trace the 255 route blocks with candidate domain service calls through each service implementation and RuntimeHost constructor wiring to exact SQLite stores, attached databases and artifact roots; distinguish reads from mutations.",
+    "Run the new repository-wide AST/PowerShell writer candidate scanner in static CI on the updated HEAD; review its full connection, DDL, filesystem, subprocess and thread/process findings.",
+    "Manually reconcile all 388 SQLite-write/ledger function candidates, especially 152 DOMAIN_WRITE_WITHOUT_SAME_FUNCTION_LEDGER_CALL classifications and 26 helper candidates; these are triage classes, not established defects.",
+    "Inspect exact RuntimeSupervisor and all process/service runners, including lifecycle startup, schema initialization, background loops and shutdown acknowledgements.",
+    "Inspect CLI and all 9 tracked PowerShell scripts; reconcile backup task registration and tunnel/deployment processes with Owner-attested host evidence. Tracked definitions do not prove installed tasks or live processes.",
+    "Identify every database, WAL/SHM sidecar, attached database, artifact root, backup destination and temporary directory from deployed host configuration and untracked paths.",
+    "Design the in-flight operation lease API and failure-safe process-wide ingress fence only after writer inventory and process topology are reconciled.",
+    "Prove cross-process fencing, crash recovery and durable drain acknowledgements; an in-process lock is insufficient.",
+    "Only after registry completeness and explicit Owner approval, implement a disabled-by-default coordinator; do not activate it during design."
   ]
 }
