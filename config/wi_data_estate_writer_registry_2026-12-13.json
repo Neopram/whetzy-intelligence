@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "registry_id": "WI_DATA_ESTATE_WRITER_DISCOVERY",
-  "source_snapshot_sha": "871cc37ca95c7b1af6d2dddf22ad1aad308e8f23",
+  "source_snapshot_sha": "e186fc4c224405dc6e29d120102f35361a2274cc",
   "review_date": "2026-12-14",
   "review_mode": "STATIC_WRITER_AND_TRANSACTION_ATTRIBUTION_AXIOM156",
   "coverage_status": "PARTIAL_STATIC_DISCOVERY",
@@ -569,6 +569,21 @@
       "risk_id": "BACKUP-SCHEDULED-TASK-UNVERIFIED",
       "severity": "MEDIUM",
       "description": "Tracked PowerShell scripts can register a daily interactive current-user backup task and apply a private ACL, but no host task inventory was inspected; installation and execution state are unknown."
+    },
+    {
+      "risk_id": "RUNTIME-PROVIDER-SESSION-REVOCATION-TOCTOU",
+      "severity": "HIGH_CONDITIONAL_ON_PROVIDER_ACTIVATION",
+      "description": "AgentRuntime performs a final skill/session verification after budget reservation, then revalidates context records and builds a context manifest before adapter.generate without another sessions.verify. Concurrent session revocation during those later steps could allow a provider call; current model adapters are disabled and no runtime test was run."
+    },
+    {
+      "risk_id": "DOMAIN-EVENT-STREAM-CROSSWALK",
+      "severity": "MEDIUM",
+      "description": "AQIL, Founder-Personal and ExternalProviderRegistry use local append-only event/receipt tables; not all transitions are in EventLedger hash chain. Define authoritative stream, cross-reference and export/backup coverage; this is a governance decision, not an automatic defect."
+    },
+    {
+      "risk_id": "UNCOMPOSED-MODEL-ORCHESTRATOR-AND-INVOICE-METERING",
+      "severity": "MEDIUM",
+      "description": "UniversalModelOrchestrator, QuotaManager and InferenceUsageLedger have no tracked constructor/composition path. Actual AgentRuntime uses ResourceBudgetLedger and provider_daily_usage; per-token invoice/cost metering is not demonstrated."
     }
   ],
   "next_gaps": [
@@ -611,7 +626,10 @@
     "Trace AQIL main database and attached WI-OPS authority as separate physical stores in export/backup/restore and quiescence protocols; include all AQIL experiment/research/paper-portfolio projections.",
     "Verify DPAPI credential vault effective Windows ACLs and current-user profile recovery/backup on an authorized host; profile remains disabled.",
     "Verify installed scheduled tasks and live backup processes only from Owner-attested host evidence; source task registration is not installation evidence.",
-    "Trace remaining context/PDF ingestion callers and downstream Markdown persistence routes to their final data roots."
+    "Trace remaining context/PDF ingestion callers and downstream Markdown persistence routes to their final data roots.",
+    "AXIOM-156 batch 4: AQIL/Founder-Personal/provider governance and runtime provider path attributed. W01-F067 requires Owner review before any provider activation.",
+    "Define event-stream crosswalk for AQIL, Founder-Personal and ExternalProviderRegistry; include separate physical databases and artifact roots in backup/export/restore.",
+    "Decide whether UniversalModelOrchestrator is retired or composed; do not count QuotaManager/InferenceUsageLedger as active controls. Complete per-token and invoice metering before provider activation."
   ],
   "sqlite_connection_resolution_batch_1": {
     "artifact": "config/wi_sqlite_connection_resolution_batch1_2026-12-14.json",
@@ -3278,6 +3296,39 @@
       "DPAPI vault is external/current-user and config disabled; explicit filesystem ACL remains to verify.",
       "PDF ingestion temp file is unlinked in finally and parser is offline-only.",
       "Backup CLI uses read-only source and integrity/ledger checks; PowerShell wrapper applies user ACL; task registration script does not prove installation."
+    ]
+  },
+  "sqlite_writer_transaction_attribution_batch_4": {
+    "artifact": "config/wi_provider_aqil_founder_governance_attribution_batch4_2026-12-14.json",
+    "report": "docs/axiom/AXIOM156_PROVIDER_AQIL_FOUNDER_GOVERNANCE_BATCH4_2026-12-14.md",
+    "session": "docs/axiom/sessions/AXIOM-156-BATCH4-2026-12-14.md",
+    "test": "tests/test_provider_aqil_founder_governance_batch4_contract.py",
+    "reviewed_head": "e186fc4c224405dc6e29d120102f35361a2274cc",
+    "status": "PARTIAL_SEMANTIC_GOVERNANCE_AND_PROVIDER_ATTRIBUTION",
+    "summary": {
+      "modules_reviewed": 10,
+      "sqlite_connection_candidates_in_slice": 7,
+      "sql_write_tokens": 34,
+      "sql_write_trigger_ddl_false_positives": 7,
+      "actual_domain_mutations": 27,
+      "schema_ddl_candidates": 10,
+      "transaction_boundary_candidates": 14,
+      "filesystem_mutation_candidates": 25,
+      "real_filesystem_mutations": 3,
+      "string_normalization_false_positives": 22,
+      "sqlite_attach_detach_candidates": 1,
+      "thread_construction_candidates": 1,
+      "thread_starts_manually_confirmed": 1,
+      "provider_activation_currently_enabled": 0,
+      "static_authorization_race_findings": 1
+    },
+    "key_findings": [
+      "AQIL experiment/research/paper/risk remain preregistration, blocked plan, paper-only and internal-review paths; no live research/trading/promotion.",
+      "Founder-Personal uses separate DB/vault and local immutable receipts; protection not ready causes no plaintext fallback.",
+      "ExternalProviderRegistry Owner approval does not grant runtime/job/payment authority; separate local event stream.",
+      "Whetzy GitHub reader is explicit, repository-scoped read-only, EventLedger-audited, and model ingestion disabled; app config off.",
+      "All model/research catalogs disabled or zero quota; actual runtime uses AgentRuntime + ResourceBudgetLedger + provider_daily_usage, not UniversalModelOrchestrator.",
+      "W01-F067: session verification precedes context revalidation and manifest creation, with no second verify immediately before adapter.generate; latent until providers are enabled."
     ]
   }
 }

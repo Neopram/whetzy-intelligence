@@ -431,4 +431,8 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [AXIOM Session 156 — batch 3 handoff](axiom/sessions/AXIOM-156-BATCH3-2026-12-14.md) — exact source provenance, cross-store findings and deferred verification.
 - [AXIOM-156 batch 3 machine-readable attribution](../config/wi_writer_transaction_attribution_batch3_2026-12-14.json) — candidate counts, source SHAs and semantic dispositions.
 - [AXIOM-156 batch 3 deferred source regressions](../tests/test_writer_transaction_attribution_batch3_contract.py) — ten static tests, authored and NOT_RUN.
+- [AXIOM-156 AQIL, Founder-Personal and provider governance — batch 4](axiom/AXIOM156_PROVIDER_AQIL_FOUNDER_GOVERNANCE_BATCH4_2026-12-14.md) — experiment/research/paper/risk gates, separate Founder store, external provider approval, GitHub reader and dormant model adapters; includes W01-F067.
+- [AXIOM Session 156 — batch 4 handoff](axiom/sessions/AXIOM-156-BATCH4-2026-12-14.md) — provider activation status, source findings and deferred Owner decisions.
+- [AXIOM-156 batch 4 machine-readable attribution](../config/wi_provider_aqil_founder_governance_attribution_batch4_2026-12-14.json) — candidate counts, source SHAs and semantic dispositions.
+- [AXIOM-156 batch 4 deferred source regressions](../tests/test_provider_aqil_founder_governance_batch4_contract.py) — eleven static tests, authored and NOT_RUN.
 
