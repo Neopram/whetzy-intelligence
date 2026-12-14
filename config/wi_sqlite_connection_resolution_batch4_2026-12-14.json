@@ -56,7 +56,14 @@
       ],
       "binding": "RuntimeHost:538 — ProfileStore(database, ledger, owner_sessions=owner_sessions)",
       "condition": "RuntimeHost composition; host preparation is explicitly opt-in and does not itself start workers.",
-      "status": "DIRECT_RUNTIMEHOST_WI_OPS"
+      "status": "DIRECT_RUNTIMEHOST_WI_OPS",
+      "candidate_counts": {
+        "sqlite_connections": 7,
+        "domain_write_sql": 7,
+        "schema_ddl": 7,
+        "transaction_boundaries": 4,
+        "filesystem_mutation": 1
+      }
     },
     {
       "path": "src/wi/public_web_research.py",
@@ -83,7 +90,14 @@
       ],
       "binding": "Mission Control:5519 — PublicWebResearch(database, httpd.ledger, ...); Mission Control database is root/wi.sqlite3 at lines 5481-5482.",
       "condition": "Mission Control server composition.",
-      "status": "DIRECT_MISSION_CONTROL_WI_OPS"
+      "status": "DIRECT_MISSION_CONTROL_WI_OPS",
+      "candidate_counts": {
+        "sqlite_connections": 7,
+        "domain_write_sql": 2,
+        "schema_ddl": 2,
+        "transaction_boundaries": 5,
+        "filesystem_mutation": 1
+      }
     },
     {
       "path": "src/wi/runtime_supervisor.py",
@@ -110,7 +124,14 @@
       ],
       "binding": "RuntimeHost:802 — RuntimeSupervisor(database=database, ledger=ledger, runtime=runtime, ...)",
       "condition": "Explicit RuntimeHost construction; this source binding does not prove a running supervisor.",
-      "status": "DIRECT_RUNTIMEHOST_WI_OPS"
+      "status": "DIRECT_RUNTIMEHOST_WI_OPS",
+      "candidate_counts": {
+        "sqlite_connections": 7,
+        "domain_write_sql": 4,
+        "schema_ddl": 1,
+        "transaction_boundaries": 7,
+        "filesystem_mutation": 1
+      }
     },
     {
       "path": "src/wi/skill_candidates.py",
@@ -137,7 +158,14 @@
       ],
       "binding": "RuntimeHost:678 — SkillCandidateRegistry(database, artifact_store=skill_candidate_artifacts, ...)",
       "condition": "Only composed when Owner sessions exist and owner_id == FGT. ArtifactStore root is database.parent/skill-candidate-artifacts.",
-      "status": "DIRECT_RUNTIMEHOST_WI_OPS_WITH_SEPARATE_ARTIFACT_ROOT"
+      "status": "DIRECT_RUNTIMEHOST_WI_OPS_WITH_SEPARATE_ARTIFACT_ROOT",
+      "candidate_counts": {
+        "sqlite_connections": 7,
+        "domain_write_sql": 4,
+        "schema_ddl": 6,
+        "transaction_boundaries": 2,
+        "filesystem_mutation": 2
+      }
     },
     {
       "path": "src/wi/training.py",
@@ -162,7 +190,14 @@
       ],
       "binding": "RuntimeHost:539 — KnowledgeRegistry(database, ledger)",
       "condition": "RuntimeHost composition.",
-      "status": "DIRECT_RUNTIMEHOST_WI_OPS"
+      "status": "DIRECT_RUNTIMEHOST_WI_OPS",
+      "candidate_counts": {
+        "sqlite_connections": 6,
+        "domain_write_sql": 4,
+        "schema_ddl": 3,
+        "transaction_boundaries": 4,
+        "filesystem_mutation": 1
+      }
     },
     {
       "path": "src/wi/treasury_compartments.py",
@@ -187,7 +222,14 @@
       ],
       "binding": "RuntimeHost:754 — TreasuryCompartmentRegistry(database, owner_sessions=owner_sessions, runtime_sessions=sessions, ...)",
       "condition": "Only composed when Owner sessions exist and owner_id == FGT.",
-      "status": "DIRECT_RUNTIMEHOST_WI_OPS"
+      "status": "DIRECT_RUNTIMEHOST_WI_OPS",
+      "candidate_counts": {
+        "sqlite_connections": 6,
+        "domain_write_sql": 12,
+        "schema_ddl": 1,
+        "transaction_boundaries": 6,
+        "filesystem_mutation": 1
+      }
     },
     {
       "path": "src/wi/worker_supervisor.py",
@@ -212,7 +254,16 @@
       ],
       "binding": "RuntimeHost:816-820 selects one heartbeat implementation with database=database; worker pool composition is at line 821.",
       "condition": "Heartbeat instance selection depends on headquarters presence. WorkerSupervisor.start/run_until_stopped contain thread creation/start candidates; RuntimeHost sets worker_pool only when worker_execution_ready and principals are truthy.",
-      "status": "DIRECT_RUNTIMEHOST_WI_OPS_WITH_DORMANT_WORKER_GUARD"
+      "status": "DIRECT_RUNTIMEHOST_WI_OPS_WITH_DORMANT_WORKER_GUARD",
+      "candidate_counts": {
+        "sqlite_connections": 6,
+        "domain_write_sql": 2,
+        "schema_ddl": 2,
+        "transaction_boundaries": 2,
+        "filesystem_mutation": 2,
+        "thread_or_process_construction": 2,
+        "thread_process_or_loop_start": 2
+      }
     },
     {
       "path": "src/wi/accounting_chart_templates.py",
@@ -235,7 +286,14 @@
       ],
       "binding": "RuntimeHost:731 — AccountingChartTemplateRegistry(database, ...)",
       "condition": "Only composed when Owner sessions exist, owner_id == FGT and accounting policy registry is available.",
-      "status": "DIRECT_RUNTIMEHOST_WI_OPS"
+      "status": "DIRECT_RUNTIMEHOST_WI_OPS",
+      "candidate_counts": {
+        "sqlite_connections": 5,
+        "domain_write_sql": 8,
+        "schema_ddl": 1,
+        "transaction_boundaries": 5,
+        "filesystem_mutation": 1
+      }
     },
     {
       "path": "src/wi/executive_briefing.py",
@@ -258,7 +316,14 @@
       ],
       "binding": "RuntimeHost:626 — ExecutiveBriefing(database, ...)",
       "condition": "Only composed when Owner sessions exist, owner_id == FGT and telemetry and alert services are available.",
-      "status": "DIRECT_RUNTIMEHOST_WI_OPS"
+      "status": "DIRECT_RUNTIMEHOST_WI_OPS",
+      "candidate_counts": {
+        "sqlite_connections": 5,
+        "domain_write_sql": 2,
+        "schema_ddl": 3,
+        "transaction_boundaries": 4,
+        "filesystem_mutation": 1
+      }
     },
     {
       "path": "src/wi/policy.py",
@@ -281,7 +346,14 @@
       ],
       "binding": "RuntimeHost:578 — PolicyEngine(database, owner_id=owner_id, owner_sessions=owner_sessions, ledger=ledger)",
       "condition": "RuntimeHost composition.",
-      "status": "DIRECT_RUNTIMEHOST_WI_OPS"
+      "status": "DIRECT_RUNTIMEHOST_WI_OPS",
+      "candidate_counts": {
+        "sqlite_connections": 5,
+        "domain_write_sql": 7,
+        "schema_ddl": 6,
+        "transaction_boundaries": 4,
+        "filesystem_mutation": 4
+      }
     }
   ],
   "candidate_triage": {
