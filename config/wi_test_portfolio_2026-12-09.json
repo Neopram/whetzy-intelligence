@@ -4211,7 +4211,7 @@
         "test_registry_and_batch_two_remain_partial_and_unexecuted"
       ],
       "review_note": "Seven static source-contract regressions for the second 76-candidate SQLite attribution batch. Follow-up source tracing corrected LearningMemory to WI-OPS via Mission Control line 5519; the test asserts this binding. Authored only; NOT_RUN.",
-      "blob_sha": "8de9f642401854d19046d45e101fc6f507d4cb88",
+      "blob_sha": "de7eed5f0db497651c8c3d6216aacf7aacb40598",
       "size_bytes": 5544
     }
   ],
