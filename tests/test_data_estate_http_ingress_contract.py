@@ -68,3 +68,18 @@ def test_writer_registry_remains_incomplete_until_http_ingress_is_attested() -> 
     assert registry["activation_allowed"] is False
     participants = registry["process_and_service_participants"]
     assert any(item["participant_id"] == "mission-control-http-server" for item in participants)
+
+
+
+def test_route_guard_inventory_is_bound_to_exact_mission_control_source() -> None:
+    inventory = json.loads(
+        (ROOT / "config" / "wi_http_route_guard_inventory_2026-12-14.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert inventory["source_blob_sha"] == "f579b396b27444e39fbbefb5c2d0d1740eeb2003"
+    assert inventory["summary"]["route_guard_condition_count"] == 326
+    assert inventory["summary"]["by_method"] == {"GET": 137, "POST": 189}
+    assert inventory["summary"]["unique_literal_method_path_pairs"] == 323
+    assert inventory["summary"]["records_without_path_literal"] == 42
+    assert len(inventory["records"]) == 326
