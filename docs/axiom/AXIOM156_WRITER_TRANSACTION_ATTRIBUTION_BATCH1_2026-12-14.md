@@ -96,9 +96,9 @@ For a future quiescence protocol, the relevant invariant is not merely no SQLite
 
 ## 5. Deferred regressions and execution boundary
 
-Created tests/test_writer_transaction_attribution_batch1_contract.py with eight static source-contract tests covering candidate counts/SHAs, startup writers, mailbox migration/event paths, external provider/tool phases, SessionAuthority wrapper boundaries, Academy/Succession atomicity, scheduler event transitions, artifact/concurrency paths and fail-closed gate values.
+Created tests/test_writer_transaction_attribution_batch1_contract.py with nine static source-contract tests covering candidate counts/SHAs, startup writers, mailbox migration/event paths, external provider/tool phases, SessionAuthority wrapper boundaries, Academy/Succession atomicity, scheduler event transitions, artifact/concurrency paths and fail-closed gate values.
 
-All eight are **AUTHORED / NOT_RUN**. No test discovery, collection or execution was performed.
+All nine are **AUTHORED / NOT_RUN**. No test discovery, collection or execution was performed.
 
 The registry remains PARTIAL_STATIC_DISCOVERY, complete=false, quiescence_implementation_present=false, activation_allowed=false, execution_performed=false. The final behavioural gate remains closed.
 
