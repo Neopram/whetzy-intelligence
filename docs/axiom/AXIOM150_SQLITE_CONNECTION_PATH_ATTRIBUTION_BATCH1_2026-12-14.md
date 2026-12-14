@@ -73,16 +73,16 @@ These are AST/token candidate totals. The 52 write tokens, 32 DDL tokens and 43 
 - Scanner scope: 183 source/script files; 174 Python files parsed; zero parse errors; 2,254 candidate records.
 - Relevant source blob SHAs:
 
-  - `src/wi/profiles.py`: `undefined`
-  - `src/wi/public_web_research.py`: `undefined`
-  - `src/wi/runtime_supervisor.py`: `undefined`
-  - `src/wi/skill_candidates.py`: `undefined`
-  - `src/wi/training.py`: `undefined`
-  - `src/wi/treasury_compartments.py`: `undefined`
-  - `src/wi/worker_supervisor.py`: `undefined`
-  - `src/wi/accounting_chart_templates.py`: `undefined`
-  - `src/wi/executive_briefing.py`: `undefined`
-  - `src/wi/policy.py`: `undefined`
+  - `src/wi/profiles.py`: `20a4191d1e1c1d8f2a47d1be07abd3b6b05436a5`
+  - `src/wi/public_web_research.py`: `96cf1b581ca4c46548651225a96b9a3e2f041195`
+  - `src/wi/runtime_supervisor.py`: `366dc3e91813f1798e3a19eab761d4b2ea5c646b`
+  - `src/wi/skill_candidates.py`: `aaf294c845810acaa9fd634ca20b30066a215f7e`
+  - `src/wi/training.py`: `4ec7323cf805f4196bc4547699fa125d01c298a3`
+  - `src/wi/treasury_compartments.py`: `5facabcf289615b3f10012b144d1ee4bfaeac391`
+  - `src/wi/worker_supervisor.py`: `bd506560aba10b6e88a0900ade1de94a232a489b`
+  - `src/wi/accounting_chart_templates.py`: `cc4bb0554568ad2581509728bc9197ab8473cd2f`
+  - `src/wi/executive_briefing.py`: `cd03ad9d3dc42d06c62b3948759e09b0793bfb51`
+  - `src/wi/policy.py`: `638d7dcf24b44326059866f3408c39d0d20344a4`
   - `src/wi/runtime_host.py`: `257c562714372bc71b99c4758a08cc759bbb43ce`
   - `src/wi/mission_control.py`: `f579b396b27444e39fbbefb5c2d0d1740eeb2003`
 
