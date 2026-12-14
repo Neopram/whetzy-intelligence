@@ -1,9 +1,9 @@
 {
   "schema_version": "1.0.0",
   "registry_id": "WI_DATA_ESTATE_WRITER_DISCOVERY",
-  "source_snapshot_sha": "d30503af7d190cc90c12b11210257db45353dc9d",
+  "source_snapshot_sha": "7e49db2635304775adad47d71ae565d57f0e6a26",
   "review_date": "2026-12-14",
-  "review_mode": "STATIC_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH_6",
+  "review_mode": "STATIC_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH_7",
   "coverage_status": "PARTIAL_STATIC_DISCOVERY",
   "complete": false,
   "quiescence_implementation_present": false,
@@ -35,7 +35,8 @@
     "AXIOM-150 batch 1 reviewed 61 additional SQLite connection candidates across ten modules. All 61 use self.database and bind through RuntimeHost or Mission Control composition to WI-OPS. Cumulative manual review is 369/483 (76.40%); 114 raw candidates remain. Four lexical .replace filesystem candidates were string-normalization false positives; eleven Path.parent.mkdir sites are real directory-creation candidates. WorkerSupervisor includes thread start/ThreadPoolExecutor source paths but no worker was started.",
     "AXIOM-151 batch 1 reviewed 43 additional connection candidates across eleven modules: 38 bind to WI-OPS, five InstitutionalPulse candidates remain caller/store unresolved in the reviewed primary roots. Cumulative reviewed 412/483 (85.30%); 71 raw candidates remain. RuntimeOperationsSupervisor has a managed-service READY gate and explicit stop/wait; RuntimeHostLifecycle writes process-session state. These are source findings, not proof of running services.",
     "AXIOM-152 reviewed 24 additional SQLite connection candidates across 22 files: 15 WI-OPS-bound (including read-only projection/verifier paths), five AQIL-MARKET-DATA, three operator-tool connections and one unresolved legacy ContributionLedger caller. Cumulative reviewed 436/483 (90.06%); 47 raw candidates remain; 26 caller/store-unresolved sites remain.",
-    "AXIOM-152 confirms AQIL main-store connections attach canonical WI-OPS authority as wi_operating_auth when distinct; both physical files must be drained/captured together. The manual backup CLI reads its source mode=ro and writes a caller-selected destination plus manifest; this is not a fixed resident data root."
+    "AXIOM-152 confirms AQIL main-store connections attach canonical WI-OPS authority as wi_operating_auth when distinct; both physical files must be drained/captured together. The manual backup CLI reads its source mode=ro and writes a caller-selected destination plus manifest; this is not a fixed resident data root.",
+    "AXIOM-153 reviewed 23 additional SQLite connection candidates across 21 modules: 18 WI-OPS-only, two Founder-Personal, one EventLedger class callsite with two RuntimeHost instances across WI-OPS and Founder-Personal, and one AQIL-MARKET-DATA. JarvisMissionContractService is dependency-bound to WI-OPS but has no construction in the reviewed primary roots. Cumulative reviewed 459/483 (95.03%); 24 raw candidates remain."
   ],
   "stores": [
     {
@@ -120,7 +121,12 @@
         "OwnerSessionAuthority",
         "ReadOnlyPilot",
         "AgentContributionProjection (read-only EventLedger projection)",
-        "Commercial EventLedger projection index and integrity verifier"
+        "Commercial EventLedger projection index and integrity verifier",
+        "ContributionIntegrityAnalyzer (read-only EventLedger analysis)",
+        "ExecutiveTelemetry (read-only EventLedger snapshot)",
+        "InstitutionalGovernanceEngine",
+        "JarvisMissionContractService (Coordination/ExecutiveAuthority dependency-bound; caller not found in primary roots)",
+        "KnowledgeStore (Mission Control)"
       ],
       "evidence": [
         {
@@ -490,7 +496,7 @@
     {
       "risk_id": "FOUNDER-PERSONAL-ATTACHED-WI-OPS-AUTHORITY",
       "severity": "HIGH",
-      "description": "FounderPortfolioSnapshotRegistry._authorized_connection attaches the canonical WI-OPS database as wi_owner_auth while the Founder personal database is main, then begins a transaction on that connection. A consistent capture must drain this attached-database transaction and include both database files in the cross-store barrier, in addition to the separate encrypted artifact/vault phases."
+      "description": "FounderPortfolioSnapshotRegistry._authorized_connection attaches the canonical WI-OPS database as wi_owner_auth while the Founder personal database is main, then begins a transaction on that connection. A consistent capture must drain this attached-database transaction and include both database files in the cross-store barrier, in addition to the separate encrypted artifact/vault phases. AXIOM-153 confirms FounderPortfolioReconciliationRegistry operational reads also reuse the snapshot registry's authorized connection; its constructor schema connection is Founder-Personal only."
     },
     {
       "risk_id": "ENCRYPTED_ARTIFACT_VAULT_DUAL_STORE_INSTANCES",
@@ -511,6 +517,11 @@
       "risk_id": "OPERATOR_BACKUP_DESTINATION_AND_MANIFEST",
       "severity": "MEDIUM",
       "description": "The manual backup CLI opens source read-only, writes a new caller-selected destination DB, verifies it, then atomically replaces a manifest. It is not a resident WI writer or fixed data root, but any invocation overlapping a global capture must be identified and drained."
+    },
+    {
+      "risk_id": "EVENTLEDGER_DUAL_RUNTIME_STORE_INSTANCES",
+      "severity": "HIGH",
+      "description": "RuntimeHost constructs the EventLedger class on both WI-OPS and Founder-Personal. The class-level SQLite connection callsite is shared, so source-callsite counts alone understate the number of physical stores/instances that a drain and backup protocol must register."
     }
   ],
   "next_gaps": [
@@ -541,8 +552,9 @@
     "AXIOM-150 current connection status: 369/483 candidates manually reviewed (76.40%); 114 raw connection candidates remain. Keep the 14 ResearchSignalService and six model-orchestration connection sites explicitly unresolved until caller/database evidence is found.",
     "AXIOM-150 found 11 Path.parent.mkdir candidates and WorkerSupervisor thread/ThreadPoolExecutor start paths in the reviewed tranche; reconcile constructor directory-creation effects and supervisor drain/stop acknowledgements without activating services.",
     "Trace RuntimeHostLifecycle process-session open/close and RuntimeOperationsSupervisor/SchedulePoller start-stop-wait paths as separate mutation/drain participants; do not activate them for audit.",
-    "AXIOM-152 current connection status: 436/483 candidates manually reviewed (90.06%); 47 raw candidates remain. Twenty-six caller/store-unresolved sites remain: InstitutionalPulse (5), ResearchSignalService (14), QuotaManager/InferenceUsageLedger (6), and legacy ContributionLedger (1).",
-    "AXIOM-152 distinguishes AQIL main-store connections with attached WI-OPS authority and operator backup source/destination paths; retain these as separate cross-store and external-process participants."
+    "AXIOM-152 distinguishes AQIL main-store connections with attached WI-OPS authority and operator backup source/destination paths; retain these as separate cross-store and external-process participants.",
+    "AXIOM-153 current connection status: 459/483 candidates manually reviewed (95.03%); 24 raw candidates remain. The 26 caller/store-unresolved sites from AXIOM-152 remain explicit; JarvisMissionContractService is WI-OPS dependency-bound but its caller was not found in RuntimeHost/Mission Control.",
+    "AXIOM-153 confirms EventLedger is instantiated on both WI-OPS and Founder-Personal and Founder reconciliation reuses the Founder snapshot registry's WI-OPS-attached Owner connection. Register instances and physical stores separately, not by class name."
   ],
   "sqlite_connection_resolution_batch_1": {
     "artifact": "config/wi_sqlite_connection_resolution_batch1_2026-12-14.json",
@@ -1832,6 +1844,400 @@
         "component": "CommercialOrderService",
         "store": "WI-OPS",
         "binding": "RuntimeHost:726; validates Owner and EventLedger share one canonical DB before schema init."
+      }
+    ]
+  },
+  "sqlite_connection_resolution_batch_7": {
+    "artifact": "config/wi_sqlite_connection_resolution_batch7_2026-12-14.json",
+    "report": "docs/axiom/AXIOM153_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH1_2026-12-14.md",
+    "session": "docs/axiom/sessions/AXIOM-153-BATCH1-2026-12-14.md",
+    "source_snapshot_sha": "7e49db2635304775adad47d71ae565d57f0e6a26",
+    "scanner_artifact_workflow_run_id": 49298011162,
+    "scanner_artifact_source_commit": "ce0aeaf65633ceaeb18d691d3b42646d0d3d480c",
+    "status": "PARTIAL_STATIC_SOURCE_AND_RUNTIMEHOST_STORE_ATTRIBUTION",
+    "summary": {
+      "total_repository_connection_candidates": 483,
+      "previously_reviewed": 436,
+      "reviewed_in_this_batch": 23,
+      "cumulative_reviewed": 459,
+      "cumulative_review_percent": 95.03,
+      "wi_ops_only_candidates": 18,
+      "founder_personal_only_candidates": 2,
+      "eventledger_dual_runtime_instance_candidates": 1,
+      "aqil_market_data_candidates": 1,
+      "wi_ops_dependency_bound_service_without_primary_root_composition": 1,
+      "previous_unresolved_candidates": 26,
+      "cumulative_unresolved_candidates": 26,
+      "remaining_unreviewed": 24,
+      "domain_write_sql_candidates_in_reviewed_modules": 115,
+      "schema_ddl_candidates_in_reviewed_modules": 41,
+      "transaction_boundary_candidates_in_reviewed_modules": 105,
+      "filesystem_mutation_candidates_in_reviewed_modules": 36,
+      "sqlite_attach_detach_candidates_in_reviewed_modules": 1
+    },
+    "source_modules": [
+      {
+        "path": "src/wi/commercial_reconciliation.py",
+        "source_blob_sha": "63e900da7408139cd073cce599a6c1ace5d3244c",
+        "connection_count": 1,
+        "connection_lines": [
+          166
+        ],
+        "connection_scopes": [
+          "CommercialSettlementReconciliation._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "CommercialSettlementReconciliation",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:728; constructor checks accounting, Owner/Runtime authorities and EventLedger share canonical DB."
+      },
+      {
+        "path": "src/wi/commercial_workspace.py",
+        "source_blob_sha": "f15edfe21e380df2858e9f89b554e3f4afbfe861",
+        "connection_count": 1,
+        "connection_lines": [
+          61
+        ],
+        "connection_scopes": [
+          "CommercialOpportunityWorkspace.snapshot"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "CommercialOpportunityWorkspace",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:693; constructed with canonical database, FGT Owner and CommercialEvidenceLedger."
+      },
+      {
+        "path": "src/wi/contribution_integrity.py",
+        "source_blob_sha": "6e52dc9dd1e96257b9839326c0a57f8edf4d04ed",
+        "connection_count": 1,
+        "connection_lines": [
+          69
+        ],
+        "connection_scopes": [
+          "ContributionIntegrityAnalyzer.analyze"
+        ],
+        "connection_arguments": [
+          "self.ledger.database"
+        ],
+        "component": "ContributionIntegrityAnalyzer",
+        "store": "WI-OPS_READ_ONLY",
+        "binding": "RuntimeHost:601; canonical EventLedger/FGT Owner evidence analysis."
+      },
+      {
+        "path": "src/wi/customer_success.py",
+        "source_blob_sha": "5978a564b9174d27a14a6025c84f2199d9b5939b",
+        "connection_count": 1,
+        "connection_lines": [
+          43
+        ],
+        "connection_scopes": [
+          "CustomerSuccessService._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "CustomerSuccessService",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:743; canonical database and Owner/Runtime authorities."
+      },
+      {
+        "path": "src/wi/executive_telemetry.py",
+        "source_blob_sha": "e8d176a1adf61b56fe599f33869206cbdd782134",
+        "connection_count": 1,
+        "connection_lines": [
+          62
+        ],
+        "connection_scopes": [
+          "ExecutiveTelemetry.snapshot"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "ExecutiveTelemetry",
+        "store": "WI-OPS_READ_ONLY",
+        "binding": "RuntimeHost:621; requires same database as canonical EventLedger; snapshot reads chain and ledger events."
+      },
+      {
+        "path": "src/wi/external_provider_registry.py",
+        "source_blob_sha": "d9493179d550ad44f7764822746f294ac53900bf",
+        "connection_count": 1,
+        "connection_lines": [
+          26
+        ],
+        "connection_scopes": [
+          "ExternalProviderRegistry._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "ExternalProviderRegistry",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:745; FGT Owner and Runtime authority database identities checked."
+      },
+      {
+        "path": "src/wi/financial_operations_workspace.py",
+        "source_blob_sha": "6ae96eed9948e6a93ccabb04f4646641db41b31d",
+        "connection_count": 1,
+        "connection_lines": [
+          49
+        ],
+        "connection_scopes": [
+          "FinancialOperationsWorkspace.snapshot"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "FinancialOperationsWorkspace",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:752; shares database with Owner, accounting, revenue assurance and order service."
+      },
+      {
+        "path": "src/wi/founder_portfolio_reconciliation.py",
+        "source_blob_sha": "5388ec079c27d0cdab7176d8f2772044c2cccc5e",
+        "connection_count": 1,
+        "connection_lines": [
+          52
+        ],
+        "connection_scopes": [
+          "FounderPortfolioReconciliationRegistry._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "FounderPortfolioReconciliationRegistry",
+        "store": "FOUNDER-PERSONAL_WITH_WI-OPS_ATTACHED_AUTHORITY",
+        "binding": "RuntimeHost:776; Founder DB is main; operational reads/retrieval reuse snapshot registry's authorized connection with WI-OPS attached."
+      },
+      {
+        "path": "src/wi/founder_portfolio_snapshots.py",
+        "source_blob_sha": "5a077aa44a8d35ad51a073952155416094ac265a",
+        "connection_count": 1,
+        "connection_lines": [
+          49
+        ],
+        "connection_scopes": [
+          "FounderPortfolioSnapshotRegistry._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "FounderPortfolioSnapshotRegistry",
+        "store": "FOUNDER-PERSONAL_WITH_WI-OPS_ATTACHED_AUTHORITY",
+        "binding": "RuntimeHost:773-774; Founder DB is main and WI-OPS is attached as wi_owner_auth for Owner verification."
+      },
+      {
+        "path": "src/wi/institutional_governance.py",
+        "source_blob_sha": "1d5a233ff2a3b0a4d5949bf3018a9dfce1f33bf5",
+        "connection_count": 1,
+        "connection_lines": [
+          86
+        ],
+        "connection_scopes": [
+          "InstitutionalGovernanceEngine._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "InstitutionalGovernanceEngine",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:615; constructed with canonical database and EventLedger identity."
+      },
+      {
+        "path": "src/wi/institutional_market_data.py",
+        "source_blob_sha": "a2453028b96d9b1afc88c1c4db3e93f1e0c534c7",
+        "connection_count": 1,
+        "connection_lines": [
+          21
+        ],
+        "connection_scopes": [
+          "InstitutionalMarketDataCatalog.__init__"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "InstitutionalMarketDataCatalog",
+        "store": "AQIL-MARKET-DATA",
+        "binding": "RuntimeHost:783; dedicated AQIL DB; operational methods use connect_aqil_authorized and attach WI-OPS authority."
+      },
+      {
+        "path": "src/wi/jarvis_mission_contracts.py",
+        "source_blob_sha": "409cb40e8da0d49d8ac2103b6eb219d45b35fc21",
+        "connection_count": 1,
+        "connection_lines": [
+          82
+        ],
+        "connection_scopes": [
+          "JarvisMissionContractService.prepare"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "JarvisMissionContractService",
+        "store": "WI-OPS_BY_DEPENDENCY_IDENTITY_CALLER_NOT_FOUND_IN_PRIMARY_ROOTS",
+        "binding": "Constructor derives database from Coordination and ExecutiveAuthority and enforces identical canonical DB; no construction found in RuntimeHost or Mission Control."
+      },
+      {
+        "path": "src/wi/knowledge.py",
+        "source_blob_sha": "621dd98466a3a80116efb8989d62e496179dc3ed",
+        "connection_count": 1,
+        "connection_lines": [
+          94
+        ],
+        "connection_scopes": [
+          "KnowledgeStore._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "KnowledgeStore",
+        "store": "WI-OPS",
+        "binding": "Mission Control:5491; constructor receives canonical database and EventLedger and enforces same DB."
+      },
+      {
+        "path": "src/wi/ledger.py",
+        "source_blob_sha": "433cdd65eabd43e65147819890313f2f83a2dcfe",
+        "connection_count": 1,
+        "connection_lines": [
+          66
+        ],
+        "connection_scopes": [
+          "EventLedger._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "EventLedger",
+        "store": "WI-OPS_AND_FOUNDER-PERSONAL_DUAL_RUNTIME_INSTANCES",
+        "binding": "RuntimeHost:538 creates WI-OPS EventLedger; RuntimeHost:767 creates a second EventLedger on Founder-Personal."
+      },
+      {
+        "path": "src/wi/mailbox.py",
+        "source_blob_sha": "978143e7b912f2407e248ea87b83dbef573210c0",
+        "connection_count": 1,
+        "connection_lines": [
+          195
+        ],
+        "connection_scopes": [
+          "AgentMailbox._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "AgentMailbox",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:632; constructed with canonical database, SessionAuthority and EventLedger."
+      },
+      {
+        "path": "src/wi/marketplace_job_contracts.py",
+        "source_blob_sha": "42c8327e1647adcc5e8694c66991f1fe9f474368",
+        "connection_count": 1,
+        "connection_lines": [
+          18
+        ],
+        "connection_scopes": [
+          "MarketplaceJobContracts._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "MarketplaceJobContracts",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:747; canonical database, FGT Owner and ExternalProviderRegistry."
+      },
+      {
+        "path": "src/wi/missions.py",
+        "source_blob_sha": "f84ef8d2db5540f2c7e44c9b37485a8d9f504e34",
+        "connection_count": 1,
+        "connection_lines": [
+          91
+        ],
+        "connection_scopes": [
+          "MissionStore._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "MissionStore",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:573; constructor requires the same database as EventLedger."
+      },
+      {
+        "path": "src/wi/opportunity_registry.py",
+        "source_blob_sha": "16e0c1e55beb33922e925dfb6c9f167cd2e9b98e",
+        "connection_count": 1,
+        "connection_lines": [
+          54
+        ],
+        "connection_scopes": [
+          "OpportunityRegistry._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "OpportunityRegistry",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:640; constructor enforces same database as EventLedger and Owner authority."
+      },
+      {
+        "path": "src/wi/prototype_dossier.py",
+        "source_blob_sha": "f5b6a1efc60ae2e5d4c60b5e38d1b3c9b4d37e31",
+        "connection_count": 1,
+        "connection_lines": [
+          93
+        ],
+        "connection_scopes": [
+          "PrototypeDossierService._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "PrototypeDossierService",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:645; constructor enforces same database as EventLedger and VentureFoundry."
+      },
+      {
+        "path": "src/wi/release_readiness.py",
+        "source_blob_sha": "9070d017eccaa4204800f04234c099d51c576eed",
+        "connection_count": 2,
+        "connection_lines": [
+          53,
+          133
+        ],
+        "connection_scopes": [
+          "ReleaseReadinessService.__init__",
+          "ReleaseReadinessService.approve"
+        ],
+        "connection_arguments": [
+          "self.database",
+          "self.database"
+        ],
+        "component": "ReleaseReadinessService",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:719; both connection sites use canonical database and ProductLifecycle dependency."
+      },
+      {
+        "path": "src/wi/revenue_assurance.py",
+        "source_blob_sha": "b48597d825229890095539a0b53292f1a75a3bb0",
+        "connection_count": 2,
+        "connection_lines": [
+          63,
+          146
+        ],
+        "connection_scopes": [
+          "RevenueAssurance.order_summary",
+          "RevenueAssurance.order_summary"
+        ],
+        "connection_arguments": [
+          "self.database",
+          "self.database"
+        ],
+        "component": "RevenueAssurance",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:751; RevenueAssurance(database) is passed into FinancialOperationsWorkspace."
       }
     ]
   }
