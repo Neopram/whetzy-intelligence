@@ -403,3 +403,8 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [AXIOM-151 SQLite connection path attribution — batch 1](axiom/AXIOM151_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH1_2026-12-14.md) — 43 additional connections reviewed; 38 bind to WI-OPS and five InstitutionalPulse sites remain caller/store unresolved.
 - [AXIOM Session 151 — batch 1 handoff](axiom/sessions/AXIOM-151-BATCH1-2026-12-14.md) — lifecycle/supervisor findings, exact source artifact, deferred tests and Owner safety boundaries.
 - [AXIOM-151 batch 1 machine-readable attribution](../config/wi_sqlite_connection_resolution_batch5_2026-12-14.json) — source hashes, callsite lines, connection arguments and candidate triage.
+- [AXIOM-152 SQLite connection path attribution — batch 1](axiom/AXIOM152_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH1_2026-12-14.md) — 24 additional candidates reviewed across 22 files; 15 WI-OPS-bound, five AQIL-MARKET-DATA, three operator-tool connections and one unresolved legacy ContributionLedger site; cumulative 436/483 reviewed.
+- [AXIOM Session 152 — batch 1 handoff](axiom/sessions/AXIOM-152-BATCH1-2026-12-14.md) — exact starting PR head, evidence provenance, deferred test policy and next work order.
+- [AXIOM-152 machine-readable connection attribution](../config/wi_sqlite_connection_resolution_batch6_2026-12-14.json) — source blob SHAs, connection lines, store bindings and attached AQIL/WI-OPS authority.
+- [AXIOM-152 deferred connection-attribution regressions](../tests/test_data_estate_sqlite_connection_resolution_batch6_contract.py) — eight static source-contract regressions; authored, NOT_RUN.
+

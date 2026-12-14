@@ -3,7 +3,7 @@
   "portfolio_id": "WI_TEST_PORTFOLIO_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "cd8fb3a68729ce310c06c60e6a034de4774bde6c",
+  "source_snapshot_sha": "d30503af7d190cc90c12b11210257db45353dc9d",
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
@@ -14,11 +14,11 @@
     "explicit_file_reference_is_not_semantic_coverage_proof": true,
     "semantic_review_count_full": 0,
     "targeted_reviewed_test_files": 22,
-    "tests_authored_in_this_session": 21
+    "tests_authored_in_this_session": 8
   },
   "counts": {
-    "test_files": 203,
-    "python": 201,
+    "test_files": 204,
+    "python": 202,
     "javascript": 1,
     "typescript": 1,
     "files_with_source_candidates": 171,
@@ -4330,6 +4330,57 @@
         "test_batch_and_writer_registry_remain_partial_and_fail_closed"
       ],
       "review_note": "Eight static source-contract regressions for AXIOM-151 batch 1. Authored only; NOT_RUN. The checks do not prove supervisor activation or live database-writer topology."
+    },
+    {
+      "path": "tests/test_data_estate_sqlite_connection_resolution_batch6_contract.py",
+      "language": "python",
+      "blob_sha": "4bd7fcb9ebc4d1257204f0f47670263ec98d1c69",
+      "size_bytes": 6720,
+      "candidate_source_files": [
+        "scripts/audit_sqlite_foreign_key_integrity.py",
+        "scripts/backup_wi.py",
+        "src/wi/accounting.py",
+        "src/wi/accounting_document_registry.py",
+        "src/wi/agent_contribution_projection.py",
+        "src/wi/agent_economy.py",
+        "src/wi/aqil_authorization.py",
+        "src/wi/aqil_experiment_registry.py",
+        "src/wi/aqil_paper_portfolio.py",
+        "src/wi/aqil_research_pipeline.py",
+        "src/wi/aqil_risk_governance.py",
+        "src/wi/asset_development.py",
+        "src/wi/asset_lifecycle.py",
+        "src/wi/asset_registry.py",
+        "src/wi/asset_review.py",
+        "src/wi/business_studio.py",
+        "src/wi/cash_flow_forecast.py",
+        "src/wi/channel_governance.py",
+        "src/wi/commercial_catalog.py",
+        "src/wi/commercial_event_ledger.py",
+        "src/wi/commercial_evidence.py",
+        "src/wi/commercial_orders.py",
+        "src/wi/runtime_host.py",
+        "src/wi/mission_control.py",
+        "config/wi_sqlite_connection_resolution_batch6_2026-12-14.json",
+        "config/wi_data_estate_writer_registry_2026-12-13.json"
+      ],
+      "source_mapping_status": "AXIOM152_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH1",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "EIGHT_DEFERRED_STATIC_SOURCE_CONTRACT_REGRESSIONS_FOR_24_SQLITE_CONNECTION_CANDIDATES_AND_WI_OPS_AQIL_OPERATOR_STORE_BOUNDARIES",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 8,
+      "authored_test_methods": [
+        "test_twenty_two_module_slice_matches_24_exact_sqlite_connection_candidates",
+        "test_runtime_host_binds_accounting_asset_and_commercial_services_to_wi_ops",
+        "test_aqil_domain_store_is_separate_and_attaches_canonical_wi_ops_authority",
+        "test_aqil_risk_schema_initialization_is_distinguished_from_authorized_operations",
+        "test_manual_integrity_and_backup_scripts_are_not_resident_database_writers",
+        "test_legacy_contribution_ledger_remains_unresolved_and_not_primary_host_composed",
+        "test_commercial_projection_uses_the_canonical_eventledger_file_and_active_transaction",
+        "test_batch_and_writer_registry_remain_partial_and_fail_closed"
+      ],
+      "review_note": "Eight static source-contract regressions for AXIOM-152 batch 1. Authored only; NOT_RUN. They do not prove deployed service activation or runtime writer completeness."
     }
   ],
   "limitations": [
