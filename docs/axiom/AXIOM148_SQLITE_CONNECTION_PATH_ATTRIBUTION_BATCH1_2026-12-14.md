@@ -89,3 +89,22 @@ Priorities:
 ## 7. Safety and execution state
 
 Seven static source-contract tests are authored and remain NOT_RUN. No test discovery, collection or execution occurred. No database, WAL/SHM file, filesystem data root, live process, scheduled task, backup, restore, migration, provider, worker, poller or deployment was accessed. PR #66 remains open, draft and unmerged. The writer registry remains PARTIAL_STATIC_DISCOVERY and activation remains disabled.
+
+
+## 8. Exact-SHA static CI evidence
+
+Implementation commit: \`cd8fb3a68729ce310c06c60e6a034de4774bde6c\`.
+
+- Static verification workflow run 49294585744: SUCCESS.
+- Static-only source/schema/governance job: SUCCESS.
+- Private control-plane image build (not run or published): SUCCESS.
+- Python source and test-module compileall: SUCCESS; test modules were compiled, not executed.
+- Configuration schema validation: SUCCESS.
+- Final verification gate policy validation: SUCCESS.
+- Final execution gate: SKIPPED.
+- Final behavioural suite: SKIPPED.
+- No test discovery, collection or execution occurred.
+
+The exact-SHA artifact is \`wi-static-ledger-audit-cd8fb3a68729ce310c06c60e6a034de4774bde6c\` (artifact ID \`16753873229\`). Its writer candidate inventory confirms 183 files discovered, 174 Python files parsed, 9 PowerShell files scanned, zero parse errors and 2,254 candidate records, including 483 SQLite connections. The ten-module connection line arrays and counts match the original candidate artifact used for this batch.
+
+The artifact confirms static source inventory only. It does not prove that the candidate writers are active, that all external callers are known, or that the deployed host is quiescent.

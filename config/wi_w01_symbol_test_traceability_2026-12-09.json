@@ -3,7 +3,7 @@
   "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "8bd9a6af803336bd28d3e4c2dd966b318ec9e11c",
+  "source_snapshot_sha": "cd8fb3a68729ce310c06c60e6a034de4774bde6c",
   "review_mode": "STATIC_COMPONENT_AND_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH_1",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {

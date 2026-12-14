@@ -3,7 +3,7 @@
   "inventory_id": "WI_SQLITE_CONNECTION_RESOLUTION_BATCH1_2026_12_14",
   "repository": "Neopram/whetzy-intelligence",
   "branch": "execution/wi-code-config-closure-2026-12-04",
-  "reviewed_branch_head": "8bd9a6af803336bd28d3e4c2dd966b318ec9e11c",
+  "reviewed_branch_head": "cd8fb3a68729ce310c06c60e6a034de4774bde6c",
   "candidate_artifact": {
     "workflow_run_id": 49278480961,
     "artifact_id": 16748216528,
@@ -12,9 +12,15 @@
   },
   "source_continuity": {
     "compare_base": "9fc5a40546afe6ebbd0bfb4f409269a5f572bd97",
-    "compare_head": "8bd9a6af803336bd28d3e4c2dd966b318ec9e11c",
+    "compare_head": "cd8fb3a68729ce310c06c60e6a034de4774bde6c",
     "application_source_files_changed": 0,
-    "changed_files_were_configuration_or_documentation_only": true
+    "changed_files_were_configuration_or_documentation_only": true,
+    "changed_file_classes": [
+      "configuration",
+      "documentation",
+      "tests"
+    ],
+    "connection_line_arrays_match_original_candidate_artifact": true
   },
   "review_mode": "STATIC_SOURCE_CALLSITE_AND_CONSTRUCTOR_BINDING_REVIEW",
   "execution_performed": false,
@@ -422,5 +428,52 @@
     "The static scanner's explicit transaction-boundary count recognizes SQL BEGIN/COMMIT/ROLLBACK tokens only. Python sqlite connection context managers and caller-owned transaction behavior need separate semantic review.",
     "SQL write and DDL token counts are candidates, not proven defects or proof that every connection call performs a write.",
     "No database, host data root, WAL/SHM sidecar, process, task, backup, restore, migration, worker or provider was accessed."
-  ]
+  ],
+  "verification_artifact": {
+    "workflow_run_id": 49294585744,
+    "workflow_url": "https://github.com/Neopram/whetzy-intelligence/actions/runs/49294585744",
+    "source_commit": "cd8fb3a68729ce310c06c60e6a034de4774bde6c",
+    "artifact_id": 16753873229,
+    "artifact_name": "wi-static-ledger-audit-cd8fb3a68729ce310c06c60e6a034de4774bde6c",
+    "artifact_size_bytes": 100936,
+    "conclusion": "SUCCESS",
+    "static_audit_job": "SUCCESS",
+    "private_container_build_job": "SUCCESS",
+    "final_execution_gate": "SKIPPED",
+    "final_behavioral_suite": "SKIPPED",
+    "compileall": "SUCCESS; test modules compiled but not executed",
+    "schema_validation": "SUCCESS",
+    "final_gate_policy_validation": "SUCCESS",
+    "candidate_inventory": {
+      "files_discovered": 183,
+      "python_files_discovered": 174,
+      "python_files_parsed": 174,
+      "powershell_files_scanned": 9,
+      "parse_errors": 0,
+      "candidate_records": 2254,
+      "sqlite_connections": 483,
+      "sqlite_domain_write_sql": 612,
+      "sqlite_schema_ddl": 305,
+      "sqlite_transaction_boundaries": 554,
+      "filesystem_mutations": 250,
+      "filesystem_temporary_artifacts": 3,
+      "sqlite_attach_detach": 2,
+      "subprocess_or_command_execution": 7,
+      "thread_or_process_construction": 8,
+      "thread_process_or_loop_start": 11,
+      "powershell_process_or_scheduled_task_tokens": 19
+    }
+  },
+  "static_ci_evidence": {
+    "execution_commit": "cd8fb3a68729ce310c06c60e6a034de4774bde6c",
+    "conclusion": "SUCCESS",
+    "tests_executed": false,
+    "final_gate_authorized": false,
+    "artifact_id": 16753873229,
+    "artifact_contains": "data-estate-writer-candidates.json",
+    "confirmed_repository_connection_candidates": 483,
+    "confirmed_candidate_records": 2254,
+    "python_parse_errors": 0,
+    "reviewed_batch_line_arrays_unchanged": true
+  }
 }

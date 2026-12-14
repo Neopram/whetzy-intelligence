@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "registry_id": "WI_DATA_ESTATE_WRITER_DISCOVERY",
-  "source_snapshot_sha": "8bd9a6af803336bd28d3e4c2dd966b318ec9e11c",
+  "source_snapshot_sha": "cd8fb3a68729ce310c06c60e6a034de4774bde6c",
   "review_date": "2026-12-14",
   "review_mode": "STATIC_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH_1",
   "coverage_status": "PARTIAL_STATIC_DISCOVERY",
@@ -502,7 +502,7 @@
     "artifact": "config/wi_sqlite_connection_resolution_batch1_2026-12-14.json",
     "source_artifact_workflow_run_id": 49278480961,
     "source_artifact_commit": "9fc5a40546afe6ebbd0bfb4f409269a5f572bd97",
-    "reviewed_branch_head": "8bd9a6af803336bd28d3e4c2dd966b318ec9e11c",
+    "reviewed_branch_head": "cd8fb3a68729ce310c06c60e6a034de4774bde6c",
     "status": "PARTIAL_SOURCE_CALLSITE_AND_CONSTRUCTOR_ATTRIBUTION",
     "summary": {
       "repository_connection_candidates": 483,
@@ -517,6 +517,11 @@
       "All 172 matched connection calls use self.database, but EncryptedArtifactVault has two RuntimeHost instances bound to different stores.",
       "ResearchSignalService requires its database path to match its EventLedger database, but no instantiation was found in RuntimeHost or Mission Control; other callers remain possible.",
       "The static transaction-boundary count sees explicit SQL BEGIN/COMMIT/ROLLBACK tokens only; Python connection context managers require semantic review."
-    ]
+    ],
+    "latest_static_ci_run_id": 49294585744,
+    "latest_static_ci_conclusion": "SUCCESS",
+    "latest_candidate_artifact_id": 16753873229,
+    "latest_candidate_artifact_source_commit": "cd8fb3a68729ce310c06c60e6a034de4774bde6c",
+    "latest_parse_errors": 0
   }
 }
