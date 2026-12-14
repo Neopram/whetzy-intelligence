@@ -83,7 +83,7 @@ Added `scripts/wi_data_estate_writer_candidate_inventory.py`, a read-only AST/Po
 
 It does not import WI modules, open databases, touch data roots, launch processes or infer whether a task is installed. Every result remains a candidate.
 
-The scanner has been wired into the static-only CI workflow, with its JSON report uploaded as a CI artifact. It has **not yet run on the updated HEAD**. Its result must be reviewed before its findings are treated as an inventory.
+The scanner has been wired into the static-only CI workflow, with its JSON report uploaded as a CI artifact. The first updated-HEAD run completed successfully; its artifact is being reconciled into the registry. Its output remains candidate discovery, not proof of writer completeness.
 
 ## 6. Entrypoints and host topology
 
@@ -95,7 +95,13 @@ Nine tracked PowerShell scripts were reviewed at source level. They include loca
 
 The host-installed task list, current process tree, actual data directory, backup destination, user-specific environment and untracked files remain unknown. No host inspection was performed.
 
-## 7. Finding W01-F062
+## 7. Additional cross-store discovery — Founder authority attachment
+
+The new scanner identified two `ATTACH DATABASE` callsites. In addition to AQIL's canonical WI-OPS authority attachment, `FounderPortfolioSnapshotRegistry._authorized_connection` opens the Founder personal database as main and attaches the operational WI-OPS database as `wi_owner_auth`, then starts the Owner-authorized transaction on that connection. This dependency was not explicitly listed in the earlier Founder cross-store risk entry. It is now recorded as `FOUNDER-PERSONAL-ATTACHED-WI-OPS-AUTHORITY` in the writer registry and W01-F063.
+
+The global barrier must drain this attached transaction and coordinate the Founder personal and WI-OPS database files, while separately accounting for the Founder encrypted artifact/vault phases.
+
+## 8. Finding W01-F062
 
 **W01-F062 — HIGH — global writer coverage is not yet complete.**
 
@@ -103,9 +109,9 @@ Evidence: current route-to-service mapping remains lexical; the existing SQLite 
 
 Required response: run and review the new static candidate scanner, manually reconcile every route/service/store/root candidate, inspect all CLI/script entrypoints, and obtain Owner-attested host/process/task topology before any quiescence claim.
 
-## 8. Registry and next work
+## 9. Registry and next work
 
-The writer register remains `PARTIAL_STATIC_DISCOVERY`, `complete=false`, `quiescence_implementation_present=false`, `activation_allowed=false`.
+The writer register remains `PARTIAL_STATIC_DISCOVERY`, `complete=false`, `quiescence_implementation_present=false`, `activation_allowed=false`. W01-F063 records the Founder personal-to-WI-OPS attached authority connection.
 
 Next:
 1. Run the new scanner through static CI and review its exact-SHA artifact.
@@ -116,6 +122,6 @@ Next:
 6. Reconcile tracked CLI/PowerShell entrypoints with Owner-attested live process and scheduled-task evidence.
 7. Only then design the durable, cross-process admission lease and drain protocol.
 
-## 9. Deferred execution state
+## 10. Deferred execution state
 
 The seven AXIOM-145/146 static regression cases remain `NOT_RUN`. The new scanner is a static inventory command, not a behavioral test. The final suite remains Owner-gated. No test discovery, collection or execution occurred in this session.
