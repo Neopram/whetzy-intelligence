@@ -4207,12 +4207,12 @@
         "test_runtime_host_composes_owner_finance_and_governance_services_on_shared_database",
         "test_operations_store_and_http_handler_use_mission_control_database",
         "test_institutional_module_groups_three_classes_on_wi_ops",
-        "test_learning_memory_caller_is_not_assumed_and_remains_unresolved",
+        "test_learning_memory_is_directly_composed_by_mission_control_on_wi_ops",
         "test_registry_and_batch_two_remain_partial_and_unexecuted"
       ],
-      "review_note": "Seven static source-contract regressions for the second 76-candidate SQLite attribution batch. Authored only; NOT_RUN.",
-      "blob_sha": "0f427c71a30dc825e1cd825c5c704181524b0a74",
-      "size_bytes": 5448
+      "review_note": "Seven static source-contract regressions for the second 76-candidate SQLite attribution batch. Follow-up source tracing corrected LearningMemory to WI-OPS via Mission Control line 5519; the test asserts this binding. Authored only; NOT_RUN.",
+      "blob_sha": "8de9f642401854d19046d45e101fc6f507d4cb88",
+      "size_bytes": 5544
     }
   ],
   "limitations": [
