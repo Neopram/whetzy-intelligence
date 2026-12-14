@@ -17,11 +17,11 @@
     "reviewed_in_this_batch": 23,
     "cumulative_reviewed": 459,
     "cumulative_review_percent": 95.03,
-    "wi_ops_only_candidates": 18,
+    "wi_ops_only_candidates": 19,
     "founder_personal_only_candidates": 2,
     "eventledger_dual_runtime_instance_candidates": 1,
     "aqil_market_data_candidates": 1,
-    "wi_ops_dependency_bound_service_without_primary_root_composition": 1,
+    "wi_ops_dependency_bound_service_without_primary_root_composition": 0,
     "previous_unresolved_candidates": 26,
     "cumulative_unresolved_candidates": 26,
     "remaining_unreviewed": 24,
@@ -29,7 +29,9 @@
     "schema_ddl_candidates_in_reviewed_modules": 41,
     "transaction_boundary_candidates_in_reviewed_modules": 105,
     "filesystem_mutation_candidates_in_reviewed_modules": 36,
-    "sqlite_attach_detach_candidates_in_reviewed_modules": 1
+    "sqlite_attach_detach_candidates_in_reviewed_modules": 1,
+    "wi_ops_mission_control_composed": 1,
+    "caller_and_store_unresolved_in_this_batch": 0
   },
   "modules": [
     {
@@ -234,7 +236,8 @@
       ],
       "component": "JarvisMissionContractService",
       "store": "WI-OPS_BY_DEPENDENCY_IDENTITY_CALLER_NOT_FOUND_IN_PRIMARY_ROOTS",
-      "binding": "Constructor derives database from Coordination and ExecutiveAuthority and enforces identical canonical DB; no construction found in RuntimeHost or Mission Control."
+      "binding": "Mission Control:3886 and :3917 construct the service with server.coordination and executive_authority; constructor verifies both dependencies share the canonical database.",
+      "status": "DIRECT_MISSION_CONTROL_WI_OPS_DEPENDENCY_BINDING"
     },
     {
       "path": "src/wi/knowledge.py",
@@ -420,6 +423,12 @@
       "source_blob_sha": "5388ec079c27d0cdab7176d8f2772044c2cccc5e",
       "lines": "52, 57-68, 90-93, 193-208",
       "purpose": "Founder-Personal schema and snapshot-registry authorized connection reuse for Owner reads."
+    },
+    {
+      "path": "src/wi/mission_control.py",
+      "source_blob_sha": "f579b396b27444e39fbbefb5c2d0d1740eeb2003",
+      "lines": "3886-3887, 3917-3919",
+      "purpose": "Two Owner-only Mission Control routes construct JarvisMissionContractService with canonical Coordination and ExecutiveAuthority dependencies."
     }
   ],
   "candidate_triage": {
@@ -431,7 +440,8 @@
       "ExecutiveTelemetry.snapshot reads the canonical EventLedger chain and event rows."
     ],
     "caller_notes": [
-      "JarvisMissionContractService is not constructed in the reviewed RuntimeHost or Mission Control roots, but its constructor binds its DB to Coordination and ExecutiveAuthority and rejects a mismatch; classify store as WI-OPS conditional on those dependencies, while retaining caller/topology discovery as open."
+      "AXIOM-155 found two Mission Control construction sites for JarvisMissionContractService at lines 3886 and 3917. Its store binding is confirmed as WI-OPS; the prior AXIOM-153 negative finding was a review miss.",
+      "JarvisMissionContractService remains one connection candidate and is not caller/store unresolved."
     ]
   },
   "limitations": [
@@ -439,9 +449,9 @@
     "RuntimeHost composition proves source-level wiring, not deployed activation.",
     "EventLedger has one class-level connection callsite but two RuntimeHost instances on distinct physical stores; candidate count is not instance count.",
     "Founder snapshot and reconciliation operational methods attach WI-OPS authority to Founder-Personal transactions; constructor schema connections and operational connections have different scopes.",
-    "JarvisMissionContractService caller was not found in RuntimeHost or Mission Control; its dependency-bound store does not prove deployment or activation.",
     "No live database, WAL/SHM sidecar, host filesystem, process, task, backup, restore, migration, worker, poller, provider or deployment was inspected.",
-    "Global quiescence design remains prohibited until inventory completeness and Owner-attested host/process evidence exist."
+    "Global quiescence design remains prohibited until inventory completeness and Owner-attested host/process evidence exist.",
+    "AXIOM-155 source-wide reconciliation corrected the AXIOM-153 Jarvis caller finding: Mission Control constructs the service in two Owner-only routes (3886 and 3917); WI-OPS dependency binding is confirmed."
   ],
   "next_steps": [
     "Review the remaining 24 raw SQLite connection candidates.",
@@ -450,5 +460,11 @@
     "Continue filesystem-root, HTTP route-to-service/store and process/scheduled-task attribution.",
     "Obtain Owner-attested host paths, running process identities and installed scheduled-task evidence.",
     "Do not design or implement global quiescence before inventory completeness and Owner review."
-  ]
+  ],
+  "reconciliation": {
+    "record": "docs/axiom/AXIOM155_UNRESOLVED_SQLITE_CALLER_RECONCILIATION_2026-12-14.md",
+    "source_head": "3444ced7f6a043a5e398b4e73e6da26e3fae7bd0",
+    "tracked_python_files_scanned": 174,
+    "correction": "JarvisMissionContractService has two Mission Control construction sites; no longer a caller-discovery gap."
+  }
 }

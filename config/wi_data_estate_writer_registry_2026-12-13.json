@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "registry_id": "WI_DATA_ESTATE_WRITER_DISCOVERY",
-  "source_snapshot_sha": "6e0bea7631d8ee5dc8e05e51236072b8db3e3321",
+  "source_snapshot_sha": "3444ced7f6a043a5e398b4e73e6da26e3fae7bd0",
   "review_date": "2026-12-14",
   "review_mode": "STATIC_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH_8",
   "coverage_status": "PARTIAL_STATIC_DISCOVERY",
@@ -36,8 +36,9 @@
     "AXIOM-151 batch 1 reviewed 43 additional connection candidates across eleven modules: 38 bind to WI-OPS, five InstitutionalPulse candidates remain caller/store unresolved in the reviewed primary roots. Cumulative reviewed 412/483 (85.30%); 71 raw candidates remain. RuntimeOperationsSupervisor has a managed-service READY gate and explicit stop/wait; RuntimeHostLifecycle writes process-session state. These are source findings, not proof of running services.",
     "AXIOM-152 reviewed 24 additional SQLite connection candidates across 22 files: 15 WI-OPS-bound (including read-only projection/verifier paths), five AQIL-MARKET-DATA, three operator-tool connections and one unresolved legacy ContributionLedger caller. Cumulative reviewed 436/483 (90.06%); 47 raw candidates remain; 26 caller/store-unresolved sites remain.",
     "AXIOM-152 confirms AQIL main-store connections attach canonical WI-OPS authority as wi_operating_auth when distinct; both physical files must be drained/captured together. The manual backup CLI reads its source mode=ro and writes a caller-selected destination plus manifest; this is not a fixed resident data root.",
-    "AXIOM-153 reviewed 23 additional SQLite connection candidates across 21 modules: 18 WI-OPS-only, two Founder-Personal, one EventLedger class callsite with two RuntimeHost instances across WI-OPS and Founder-Personal, and one AQIL-MARKET-DATA. JarvisMissionContractService is dependency-bound to WI-OPS but has no construction in the reviewed primary roots. Cumulative reviewed 459/483 (95.03%); 24 raw candidates remain.",
-    "AXIOM-154 completes manual triage of all 483 scanner-reported SQLite connection callsites across batches 1-8: 483/483 reviewed, zero raw connection candidates unreviewed. Twenty-seven caller/store-unresolved sites remain: InstitutionalPulse (5), ResearchSignalService (14), QuotaManager/InferenceUsageLedger (6), legacy ContributionLedger (1), and TokenLaunchAgent (1). This does not establish writer-inventory completeness across other candidate categories or live host topology."
+    "AXIOM-153 reviewed 23 additional SQLite connection candidates across 21 modules: 19 WI-OPS-only, two Founder-Personal, one EventLedger class callsite with two RuntimeHost instances across WI-OPS and Founder-Personal, and one AQIL-MARKET-DATA. Cumulative reviewed 459/483 (95.03%); 24 raw candidates remained at that checkpoint. AXIOM-155 corrected the JarvisMissionContractService caller finding: Mission Control constructs it in two Owner-only routes.",
+    "AXIOM-154 completes manual triage of all 483 scanner-reported SQLite connection callsites across batches 1-8: 483/483 reviewed, zero raw connection candidates unreviewed. Twenty-seven caller/store-unresolved sites remain: InstitutionalPulse (5), ResearchSignalService (14), QuotaManager/InferenceUsageLedger (6), legacy ContributionLedger (1), and TokenLaunchAgent (1). This does not establish writer-inventory completeness across other candidate categories or live host topology.",
+    "AXIOM-155 searched all 174 tracked Python files under src/ and scripts/: the 27 remaining caller/store-unresolved connection candidates have no tracked constructor call; JarvisMissionContractService is composed twice by Mission Control and is not unresolved. External callers and deployed processes remain unverified."
   ],
   "stores": [
     {
@@ -570,7 +571,8 @@
     "AXIOM-152 distinguishes AQIL main-store connections with attached WI-OPS authority and operator backup source/destination paths; retain these as separate cross-store and external-process participants.",
     "AXIOM-153 confirms EventLedger is instantiated on both WI-OPS and Founder-Personal and Founder reconciliation reuses the Founder snapshot registry's WI-OPS-attached Owner connection. Register instances and physical stores separately, not by class name.",
     "AXIOM-154 current connection status: all 483/483 scanner-reported SQLite connection callsites have been manually triaged; zero raw connection candidates remain unreviewed. Twenty-seven caller/store-unresolved sites remain: InstitutionalPulse (5), ResearchSignalService (14), QuotaManager/InferenceUsageLedger (6), ContributionLedger (1), and TokenLaunchAgent (1).",
-    "AXIOM-154 confirms SchedulePoller thread construction/start is gated by RuntimeOperationsSupervisor READY/managed-service checks and has stop/wait paths. Require actual stop/join evidence before any capture; do not infer activation."
+    "AXIOM-154 confirms SchedulePoller thread construction/start is gated by RuntimeOperationsSupervisor READY/managed-service checks and has stop/wait paths. Require actual stop/join evidence before any capture; do not infer activation.",
+    "AXIOM-155 caller reconciliation: 174 tracked Python files searched. JarvisMissionContractService has two Mission Control construction sites and is WI-OPS-bound. The 27 unresolved connection candidates remain in InstitutionalPulse (5), ResearchSignalService (14), QuotaManager (3), InferenceUsageLedger (3), ContributionLedger (1), and TokenLaunchAgent (1), with no tracked constructor caller found."
   ],
   "sqlite_connection_resolution_batch_1": {
     "artifact": "config/wi_sqlite_connection_resolution_batch1_2026-12-14.json",
@@ -1877,11 +1879,11 @@
       "reviewed_in_this_batch": 23,
       "cumulative_reviewed": 459,
       "cumulative_review_percent": 95.03,
-      "wi_ops_only_candidates": 18,
+      "wi_ops_only_candidates": 19,
       "founder_personal_only_candidates": 2,
       "eventledger_dual_runtime_instance_candidates": 1,
       "aqil_market_data_candidates": 1,
-      "wi_ops_dependency_bound_service_without_primary_root_composition": 1,
+      "wi_ops_dependency_bound_service_without_primary_root_composition": 0,
       "previous_unresolved_candidates": 26,
       "cumulative_unresolved_candidates": 26,
       "remaining_unreviewed": 24,
@@ -1889,7 +1891,9 @@
       "schema_ddl_candidates_in_reviewed_modules": 41,
       "transaction_boundary_candidates_in_reviewed_modules": 105,
       "filesystem_mutation_candidates_in_reviewed_modules": 36,
-      "sqlite_attach_detach_candidates_in_reviewed_modules": 1
+      "sqlite_attach_detach_candidates_in_reviewed_modules": 1,
+      "wi_ops_mission_control_composed": 1,
+      "caller_and_store_unresolved_in_this_batch": 0
     },
     "source_modules": [
       {
@@ -2094,7 +2098,8 @@
         ],
         "component": "JarvisMissionContractService",
         "store": "WI-OPS_BY_DEPENDENCY_IDENTITY_CALLER_NOT_FOUND_IN_PRIMARY_ROOTS",
-        "binding": "Constructor derives database from Coordination and ExecutiveAuthority and enforces identical canonical DB; no construction found in RuntimeHost or Mission Control."
+        "binding": "Mission Control:3886 and :3917 construct the service with server.coordination and executive_authority; constructor verifies both dependencies share the canonical database.",
+        "status": "DIRECT_MISSION_CONTROL_WI_OPS_DEPENDENCY_BINDING"
       },
       {
         "path": "src/wi/knowledge.py",
@@ -2255,7 +2260,8 @@
         "store": "WI-OPS",
         "binding": "RuntimeHost:751; RevenueAssurance(database) is passed into FinancialOperationsWorkspace."
       }
-    ]
+    ],
+    "caller_reconciliation_record": "docs/axiom/AXIOM155_UNRESOLVED_SQLITE_CALLER_RECONCILIATION_2026-12-14.md"
   },
   "sqlite_connection_resolution_batch_8": {
     "artifact": "config/wi_sqlite_connection_resolution_batch8_2026-12-14.json",
@@ -2581,5 +2587,15 @@
         "binding": "Mission Control:5492; same database as Mission Control EventLedger; owner_id=None makes Owner decision/approval methods fail closed."
       }
     ]
+  },
+  "sqlite_connection_caller_reconciliation_2026_12_14": {
+    "record": "config/wi_unresolved_sqlite_caller_reconciliation_2026-12-14.json",
+    "report": "docs/axiom/AXIOM155_UNRESOLVED_SQLITE_CALLER_RECONCILIATION_2026-12-14.md",
+    "session": "docs/axiom/sessions/AXIOM-155-2026-12-14.md",
+    "source_head": "3444ced7f6a043a5e398b4e73e6da26e3fae7bd0",
+    "tracked_python_files_scanned": 174,
+    "unresolved_connection_candidates": 27,
+    "jarvis_mission_contract_callsites": 2,
+    "status": "PARTIAL_SOURCE_CALLER_RECONCILIATION"
   }
 }

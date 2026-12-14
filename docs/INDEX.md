@@ -415,4 +415,8 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [AXIOM Session 154 — batch 1 handoff](axiom/sessions/AXIOM-154-BATCH1-2026-12-14.md) — exact starting PR head, evidence provenance, deferred test policy and next work order.
 - [AXIOM-154 machine-readable connection attribution](../config/wi_sqlite_connection_resolution_batch8_2026-12-14.json) — exact source blob SHAs, connection lines, store bindings and unresolved TokenLaunchAgent caller.
 - [AXIOM-154 deferred connection-attribution regressions](../tests/test_data_estate_sqlite_connection_resolution_batch8_contract.py) — eight static source-contract regressions; authored, NOT_RUN.
+- [AXIOM-155 unresolved SQLite caller reconciliation](axiom/AXIOM155_UNRESOLVED_SQLITE_CALLER_RECONCILIATION_2026-12-14.md) — searches 174 tracked Python files, corrects the JarvisMissionContractService caller finding and narrows the 27 remaining no-caller connection candidates.
+- [AXIOM Session 155 — caller reconciliation handoff](axiom/sessions/AXIOM-155-2026-12-14.md) — records the correction, unresolved components and next evidence requirements.
+- [AXIOM-155 machine-readable caller reconciliation](../config/wi_unresolved_sqlite_caller_reconciliation_2026-12-14.json) — bounded source-search results for the 27 unresolved connection candidates.
+- [AXIOM-155 deferred caller-search regressions](../tests/test_data_estate_unresolved_sqlite_caller_reconciliation.py) — six static AST/source tests; authored, NOT_RUN.
 

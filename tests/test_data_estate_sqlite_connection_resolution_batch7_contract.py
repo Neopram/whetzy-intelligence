@@ -97,14 +97,14 @@ def test_aqil_market_data_catalog_uses_dedicated_store_and_attached_authority() 
     assert "return connect_aqil_authorized(" in market
     assert 'ATTACH DATABASE ? AS wi_operating_auth' in helper
 
-def test_jarvis_mission_contract_store_is_dependency_bound_but_not_primary_root_composed() -> None:
+def test_jarvis_mission_contract_is_constructed_by_mission_control_on_canonical_authority() -> None:
     source = (ROOT / "src/wi/jarvis_mission_contracts.py").read_text(encoding="utf-8")
-    host = (ROOT / "src/wi/runtime_host.py").read_text(encoding="utf-8")
     mission = (ROOT / "src/wi/mission_control.py").read_text(encoding="utf-8")
     assert "coordination.database" in source
     assert "executive_authority.database" in source
-    assert "JarvisMissionContractService(" not in host
-    assert "JarvisMissionContractService(" not in mission
+    assert "JarvisMissionContractService(coordination=self.server.coordination" in mission
+    assert mission.count("JarvisMissionContractService(") == 2
+    assert "executive_authority=authority,owner_id=expected_owner" in mission
 
 def test_release_and_revenue_services_keep_both_exact_connection_sites() -> None:
     assert _connection_lines("src/wi/release_readiness.py") == [53, 133]

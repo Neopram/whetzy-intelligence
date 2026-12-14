@@ -12,7 +12,7 @@ Reviewed **23 SQLite connection candidates across 21 source modules**. Every con
 
 | Classification | Candidates |
 |---|---:|
-| WI-OPS-only | 18 |
+| WI-OPS-only | 19 |
 | Founder-Personal-only | 2 |
 | EventLedger dual runtime instances (WI-OPS + Founder-Personal) | 1 |
 | AQIL-MARKET-DATA | 1 |
@@ -20,7 +20,7 @@ Reviewed **23 SQLite connection candidates across 21 source modules**. Every con
 
 Cumulative inventory: **459/483 (95.03%)** reviewed; **24** raw candidates remain. The 26 previously unresolved store/caller sites remain unchanged: InstitutionalPulse (5), ResearchSignalService (14), QuotaManager/InferenceUsageLedger (6), and legacy ContributionLedger (1).
 
-One additional service, JarvisMissionContractService, was not found constructed in the reviewed RuntimeHost or Mission Control roots. Its constructor derives its database from Coordination and ExecutiveAuthority and rejects a mismatch, so its conditional store is WI-OPS; caller/deployment topology remains an open discovery item, not an unknown store assignment.
+JarvisMissionContractService is constructed by two Owner-only Mission Control routes (lines 3886-3887 and 3917-3919). It receives server Coordination and prepared ExecutiveAuthority; its constructor verifies both dependencies share the canonical database. The store is WI-OPS and the caller is confirmed. AXIOM-155 corrects the earlier negative finding.
 
 ## Per-file attribution
 
@@ -37,7 +37,7 @@ One additional service, JarvisMissionContractService, was not found constructed 
 | `founder_portfolio_snapshots.py` | 1 | Founder-Personal main DB + WI-OPS attached authority |
 | `institutional_governance.py` | 1 | WI-OPS; RuntimeHost:615 |
 | `institutional_market_data.py` | 1 | AQIL-MARKET-DATA + attached WI-OPS authority |
-| `jarvis_mission_contracts.py` | 1 | WI-OPS by Coordination/ExecutiveAuthority identity; caller not found in primary roots |
+| `jarvis_mission_contracts.py` | 1 | WI-OPS; Mission Control:3886 and :3917; Coordination/ExecutiveAuthority identity checked |
 | `knowledge.py — KnowledgeStore` | 1 | WI-OPS; Mission Control:5491 |
 | `ledger.py — EventLedger` | 1 | Two runtime instances: WI-OPS and Founder-Personal |
 | `mailbox.py — AgentMailbox` | 1 | WI-OPS; RuntimeHost:632 |
@@ -66,7 +66,7 @@ ContributionIntegrityAnalyzer and ExecutiveTelemetry use the canonical EventLedg
 
 ### Jarvis mission contract service
 
-The service's constructor requires Coordination and ExecutiveAuthority to share one database and binds its own database to those dependencies. No construction was found in the reviewed RuntimeHost or Mission Control roots. The store is therefore dependency-bound to WI-OPS if instantiated, but its caller and activation remain unverified.
+The service's constructor requires Coordination and ExecutiveAuthority to share one database and binds its own database to those dependencies. Mission Control constructs it in two Owner-only routes. The earlier AXIOM-153 statement that no construction was found was incorrect and is corrected by AXIOM-155.
 
 ## Static candidate counts and limits
 
