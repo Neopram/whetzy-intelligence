@@ -1,9 +1,9 @@
 {
   "schema_version": "1.0.0",
   "registry_id": "WI_DATA_ESTATE_WRITER_DISCOVERY",
-  "source_snapshot_sha": "da85d4e209caf6b6eee9ed4c494b50d55e6c6d0b",
-  "review_date": "2026-12-13",
-  "review_mode": "STATIC_SOURCE_AND_COMPOSITION_INSPECTION",
+  "source_snapshot_sha": "c579b2d241ab284a0f56ec2d6ae4d21fc741901e",
+  "review_date": "2026-12-14",
+  "review_mode": "STATIC_SOURCE_COMPOSITION_HTTP_INGRESS_AND_PROCESS_ENTRYPOINT_INSPECTION",
   "coverage_status": "PARTIAL_STATIC_DISCOVERY",
   "complete": false,
   "quiescence_implementation_present": false,
@@ -13,7 +13,9 @@
     "This is a source-derived discovery register, not proof of every deployed process, route, plugin, script, operator command, user-configured path or out-of-repository writer.",
     "No live process list, filesystem, database connection, open transaction, deployment topology or host configuration was inspected.",
     "RuntimeHost composition proves in-process construction paths, not that every component is active in a deployed environment.",
-    "A future coordinator must refuse QUIESCED until every participant is registered and attested for the exact code SHA and host topology."
+    "A future coordinator must refuse QUIESCED until every participant is registered and attested for the exact code SHA and host topology.",
+    "AXIOM-145 reviewed MissionControl HTTP source statically at blob f579b396b27444e39fbbefb5c2d0d1740eeb2003: 326 route-guard conditions (137 GET, 189 POST) and 286 unique literal method/path pairs. These are not a complete resolved endpoint count.",
+    "MissionControl uses ThreadingHTTPServer with daemon_threads=true; no Handler-wide in-flight request counter or shared mutation lease was found. RuntimeHost active_ticks is not an HTTP request drain."
   ],
   "stores": [
     {
@@ -385,6 +387,13 @@
       "module": "repository-wide / host deployment",
       "role": "may open database paths or artifact roots outside the primary RuntimeHost process",
       "quiescence_requirement": "host-level process inventory and OS/service fence required; no source-only completeness proof"
+    },
+    {
+      "participant_id": "mission-control-http-server",
+      "class": "ThreadingHTTPServer / Handler",
+      "module": "src/wi/mission_control.py",
+      "role": "Concurrent GET/POST request handlers perform route-local authorization and invoke synchronous WI services; server uses daemon request threads.",
+      "quiescence_requirement": "Fence new mutating requests before route dispatch; lease every accepted mutation across its complete DB/artifact operation; count and drain every accepted Handler request before capture. Do not treat active_ticks or server_close as proof of HTTP request drain."
     }
   ],
   "required_global_protocol": [
@@ -423,12 +432,13 @@
     }
   ],
   "next_gaps": [
-    "Enumerate all HTTP routes, middleware, direct invocation paths and API process topology.",
+    "Map all 326 current MissionControl route conditions to exact service methods, authorization checks, database stores, artifact roots and side effects; resolve dynamic/fall-through handlers and non-UI callers.",
     "Complete repository-wide AST inventory of every sqlite3 connection, transaction begin/commit, filesystem mutation and subprocess entrypoint.",
     "Inspect exact RuntimeSupervisor and all process/service runners.",
     "Identify every database and artifact root from deployed host configuration and untracked paths.",
     "Design the in-flight operation lease API and failure-safe process-wide ingress fence.",
     "Prove cross-process fencing and crash recovery; an in-process lock is insufficient.",
-    "Only after registry completeness and Owner approval, implement a coordinator; do not activate it during design."
+    "Only after registry completeness and Owner approval, implement a coordinator; do not activate it during design.",
+    "Reconcile daemon HTTP request threads with a durable request admission/drain protocol; no request-level lease or acknowledgement currently exists in the inspected source."
   ]
 }
