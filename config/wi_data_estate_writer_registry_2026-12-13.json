@@ -505,7 +505,7 @@
     "Reconcile source connection sites with SQL write/DDL candidates and filesystem mutation/temporary-artifact candidates; static token counts are not unique transactions or proven defects.",
     "AXIOM-148 batch 2 attributed 68 file-backed candidates to WI-OPS, separated one ephemeral :memory: restore-preview connection, and left seven LearningMemory candidates caller-unresolved; 235/483 remain.",
     "Continue connection-to-transaction/EventLedger attribution, including context-manager and helper-owned transactions, and couple FinancialRecovery WI-OPS writes to protected-artifact file phases.",
-    "Continue connection attribution for the remaining 228 SQLite connection candidates; the second batch now resolves all 76 callsites including LearningMemory."
+    "Continue connection attribution for the remaining 235 SQLite connection candidates; the second batch now resolves all 76 callsites including LearningMemory."
   ],
   "sqlite_connection_resolution_batch_1": {
     "artifact": "config/wi_sqlite_connection_resolution_batch1_2026-12-14.json",
@@ -542,11 +542,11 @@
     "summary": {
       "repository_connection_candidates": 483,
       "reviewed_in_batch": 76,
-      "cumulative_reviewed": 255,
+      "cumulative_reviewed": 248,
       "wi_ops_file_backed": 75,
       "ephemeral_memory": 1,
       "caller_unresolved_in_reviewed_roots": 0,
-      "remaining_unreviewed": 228
+      "remaining_unreviewed": 235
     },
     "limitations": [
       "FinancialRecoveryControlPlane spans WI-OPS SQLite and the WI-OPS protected-artifact root.",
