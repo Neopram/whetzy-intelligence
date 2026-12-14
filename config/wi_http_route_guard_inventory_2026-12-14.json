@@ -8,24 +8,25 @@
   "source_blob_sha": "f579b396b27444e39fbbefb5c2d0d1740eeb2003",
   "review_mode": "STATIC_SOURCE_CONDITION_EXTRACTION",
   "summary": {
-    "route_guard_condition_count": 326,
+    "route_guard_condition_count": 324,
     "by_method": {
-      "GET": 137,
+      "GET": 135,
       "POST": 189
     },
-    "unique_literal_method_path_pairs": 323,
-    "records_without_path_literal": 42,
+    "unique_literal_method_path_pairs": 326,
+    "records_without_path_literal": 39,
     "handler_methods": [
       "GET",
       "POST"
     ],
-    "note": "Counts are source guard conditions and literal method/path pairs, not fully resolved runtime endpoint counts."
+    "note": "Corrected AXIOM-146 anchored-statement extraction. These are source guard conditions and literal method/path pairs, not resolved runtime endpoints."
   },
   "limitations": [
     "Static condition extraction only; it does not prove runtime reachability, request/response semantics, authorization correctness, service side effects or persistence.",
     "Prefix/suffix conditions, dynamic identifiers, concatenated paths, set membership and fall-through behavior require manual reconciliation.",
     "The UI crosswalk uses current UI blob hashes but its backend guard snapshot predates this MissionControl blob.",
-    "No live server, request thread, deployed process or host configuration was inspected."
+    "No live server, request thread, deployed process or host configuration was inspected.",
+    "AXIOM-146 corrected the initial AXIOM-145 lexical scan: the earlier count included continuation-line conditional expressions and omitted parenthesized/not-in route guards. The corrected anchored statement scan found 324 guard statements, 135 GET, 189 POST, 326 literal method/path pairs and 39 guards without recovered path literals."
   ],
   "records": [
     {
@@ -36,7 +37,7 @@
       "path_literals": [
         "/api/health"
       ],
-      "condition": "if path==\"/api/health\":"
+      "condition": "        if path==\"/api/health\":"
     },
     {
       "method": "GET",
@@ -46,7 +47,7 @@
       "path_literals": [
         "/api/knowledge/"
       ],
-      "condition": "if path.startswith(\"/api/knowledge/\"):"
+      "condition": "        if path.startswith(\"/api/knowledge/\"):"
     },
     {
       "method": "GET",
@@ -56,7 +57,7 @@
       "path_literals": [
         "/api/knowledge/summary"
       ],
-      "condition": "if path==\"/api/knowledge/summary\": self._json(knowledge.summary_authenticated(owner_token=owner_token)); return"
+      "condition": "            if path==\"/api/knowledge/summary\": self._json(knowledge.summary_authenticated(owner_token=owner_token)); return"
     },
     {
       "method": "GET",
@@ -66,7 +67,7 @@
       "path_literals": [
         "/api/knowledge/sources"
       ],
-      "condition": "if path==\"/api/knowledge/sources\": self._json(knowledge.list_sources_authenticated(owner_token=owner_token)); return"
+      "condition": "            if path==\"/api/knowledge/sources\": self._json(knowledge.list_sources_authenticated(owner_token=owner_token)); return"
     },
     {
       "method": "GET",
@@ -76,7 +77,7 @@
       "path_literals": [
         "/api/knowledge/documents"
       ],
-      "condition": "if path==\"/api/knowledge/documents\": self._json(knowledge.list_documents_authenticated(owner_token=owner_token,limit=100)); return"
+      "condition": "            if path==\"/api/knowledge/documents\": self._json(knowledge.list_documents_authenticated(owner_token=owner_token,limit=100)); return"
     },
     {
       "method": "GET",
@@ -86,7 +87,7 @@
       "path_literals": [
         "/api/knowledge/claims"
       ],
-      "condition": "if path==\"/api/knowledge/claims\": self._json(knowledge.list_claims_authenticated(owner_token=owner_token,limit=100)); return"
+      "condition": "            if path==\"/api/knowledge/claims\": self._json(knowledge.list_claims_authenticated(owner_token=owner_token,limit=100)); return"
     },
     {
       "method": "GET",
@@ -96,7 +97,7 @@
       "path_literals": [
         "/api/whetzy/"
       ],
-      "condition": "if path.startswith(\"/api/whetzy/\"):"
+      "condition": "        if path.startswith(\"/api/whetzy/\"):"
     },
     {
       "method": "GET",
@@ -106,7 +107,7 @@
       "path_literals": [
         "/api/whetzy/integration-status"
       ],
-      "condition": "if path == \"/api/whetzy/integration-status\":"
+      "condition": "            if path == \"/api/whetzy/integration-status\":"
     },
     {
       "method": "GET",
@@ -116,7 +117,7 @@
       "path_literals": [
         "/api/whetzy/summary"
       ],
-      "condition": "if path == \"/api/whetzy/summary\":"
+      "condition": "            if path == \"/api/whetzy/summary\":"
     },
     {
       "method": "GET",
@@ -126,7 +127,7 @@
       "path_literals": [
         "/api/whetzy/proposals"
       ],
-      "condition": "if path == \"/api/whetzy/proposals\":"
+      "condition": "            if path == \"/api/whetzy/proposals\":"
     },
     {
       "method": "GET",
@@ -136,7 +137,7 @@
       "path_literals": [
         "/api/institution/roadmap"
       ],
-      "condition": "if path==\"/api/institution/roadmap\":"
+      "condition": "        if path==\"/api/institution/roadmap\":"
     },
     {
       "method": "GET",
@@ -146,7 +147,7 @@
       "path_literals": [
         "/api/institution/departments"
       ],
-      "condition": "if path==\"/api/institution/departments\":"
+      "condition": "        if path==\"/api/institution/departments\":"
     },
     {
       "method": "GET",
@@ -156,7 +157,7 @@
       "path_literals": [
         "/api/operations/plans"
       ],
-      "condition": "if path==\"/api/operations/plans\":"
+      "condition": "        if path==\"/api/operations/plans\":"
     },
     {
       "method": "GET",
@@ -166,7 +167,7 @@
       "path_literals": [
         "/api/ventures"
       ],
-      "condition": "if path==\"/api/ventures\":"
+      "condition": "        if path==\"/api/ventures\":"
     },
     {
       "method": "GET",
@@ -176,7 +177,7 @@
       "path_literals": [
         "/api/research/summary"
       ],
-      "condition": "if path==\"/api/research/summary\":"
+      "condition": "        if path==\"/api/research/summary\":"
     },
     {
       "method": "GET",
@@ -186,7 +187,7 @@
       "path_literals": [
         "/api/research/providers/status"
       ],
-      "condition": "if path==\"/api/research/providers/status\":"
+      "condition": "        if path==\"/api/research/providers/status\":"
     },
     {
       "method": "GET",
@@ -196,7 +197,7 @@
       "path_literals": [
         "/api/providers/status"
       ],
-      "condition": "if path==\"/api/providers/status\":"
+      "condition": "        if path==\"/api/providers/status\":"
     },
     {
       "method": "GET",
@@ -206,7 +207,7 @@
       "path_literals": [
         "/api/academy/competency-audit"
       ],
-      "condition": "if path==\"/api/academy/competency-audit\":"
+      "condition": "        if path==\"/api/academy/competency-audit\":"
     },
     {
       "method": "GET",
@@ -216,7 +217,7 @@
       "path_literals": [
         "/api/wallet/readiness"
       ],
-      "condition": "if path==\"/api/wallet/readiness\":"
+      "condition": "        if path==\"/api/wallet/readiness\":"
     },
     {
       "method": "GET",
@@ -226,7 +227,7 @@
       "path_literals": [
         "/api/learning/summary"
       ],
-      "condition": "if path==\"/api/learning/summary\":"
+      "condition": "        if path==\"/api/learning/summary\":"
     },
     {
       "method": "GET",
@@ -238,7 +239,7 @@
         "/api/agent/academy/certifications",
         "/api/agent/academy/progress"
       ],
-      "condition": "if path in {\"/api/agent/academy/curricula\",\"/api/agent/academy/certifications\",\"/api/agent/academy/progress\"}:"
+      "condition": "        if path in {\"/api/agent/academy/curricula\",\"/api/agent/academy/certifications\",\"/api/agent/academy/progress\"}:"
     },
     {
       "method": "GET",
@@ -248,7 +249,7 @@
       "path_literals": [
         "/api/agent/academy/curricula"
       ],
-      "condition": "if path==\"/api/agent/academy/curricula\":result=service.list_curricula(agent_token=token)"
+      "condition": "                if path==\"/api/agent/academy/curricula\":result=service.list_curricula(agent_token=token)"
     },
     {
       "method": "GET",
@@ -258,7 +259,19 @@
       "path_literals": [
         "/api/agent/academy/certifications"
       ],
-      "condition": "elif path==\"/api/agent/academy/certifications\":result=service.list_certifications(agent_token=token)"
+      "condition": "                elif path==\"/api/agent/academy/certifications\":result=service.list_certifications(agent_token=token)"
+    },
+    {
+      "method": "GET",
+      "start_line": 898,
+      "end_line": 899,
+      "operator": "PREFIX",
+      "path_literals": [
+        "/api/agent/governance/seats",
+        "/api/agent/governance/dockets",
+        "/api/agent/governance/dockets/"
+      ],
+      "condition": "        if (path in {\"/api/agent/governance/seats\",\"/api/agent/governance/dockets\"}\n                or path.startswith(\"/api/agent/governance/dockets/\")):"
     },
     {
       "method": "GET",
@@ -268,7 +281,7 @@
       "path_literals": [
         "/api/agent/governance/seats"
       ],
-      "condition": "if path==\"/api/agent/governance/seats\":"
+      "condition": "                if path==\"/api/agent/governance/seats\":"
     },
     {
       "method": "GET",
@@ -278,7 +291,7 @@
       "path_literals": [
         "/api/agent/governance/dockets/"
       ],
-      "condition": "if path.startswith(\"/api/agent/governance/dockets/\"):"
+      "condition": "                if path.startswith(\"/api/agent/governance/dockets/\"):"
     },
     {
       "method": "GET",
@@ -288,7 +301,7 @@
       "path_literals": [
         "/api/agent/memory"
       ],
-      "condition": "if path==\"/api/agent/memory\":"
+      "condition": "        if path==\"/api/agent/memory\":"
     },
     {
       "method": "GET",
@@ -316,7 +329,7 @@
         "/api/owner/skill-candidates/",
         "/api/owner/reflections/"
       ],
-      "condition": "if path in {\"/api/owner/memory/summary\",\"/api/owner/memory/review-queue\",\"/api/owner/memory/records\",\n                    \"/api/owner/profiles\",\"/api/owner/skill-candidates\",\n                    \"/api/owner/reflections\",\"/api/owner/evolution/evaluator\",\n                    \"/api/owner/evolution/evaluations\",\"/api/owner/academy/summary\",\n                    \"/api/owner/academy/curricula\",\"/api/owner/academy/enrollments\",\n                    \"/api/owner/academy/assessments\",\"/api/owner/academy/certifications\",\n                    \"/api/owner/academy/mentorships\",\"/api/owner/academy/promotions\",\n                    \"/api/owner/academy/succession-roles\"} or path.startswith((\n                    \"/api/owner/memory/records/\",\"/api/owner/skill-candidates/\",\n                    \"/api/owner/reflections/\")):"
+      "condition": "        if path in {\"/api/owner/memory/summary\",\"/api/owner/memory/review-queue\",\"/api/owner/memory/records\",\n                    \"/api/owner/profiles\",\"/api/owner/skill-candidates\",\n                    \"/api/owner/reflections\",\"/api/owner/evolution/evaluator\",\n                    \"/api/owner/evolution/evaluations\",\"/api/owner/academy/summary\",\n                    \"/api/owner/academy/curricula\",\"/api/owner/academy/enrollments\",\n                    \"/api/owner/academy/assessments\",\"/api/owner/academy/certifications\",\n                    \"/api/owner/academy/mentorships\",\"/api/owner/academy/promotions\",\n                    \"/api/owner/academy/succession-roles\"} or path.startswith((\n                    \"/api/owner/memory/records/\",\"/api/owner/skill-candidates/\",\n                    \"/api/owner/reflections/\")):"
     },
     {
       "method": "GET",
@@ -326,7 +339,7 @@
       "path_literals": [
         "/api/owner/memory/summary"
       ],
-      "condition": "if path==\"/api/owner/memory/summary\":"
+      "condition": "                if path==\"/api/owner/memory/summary\":"
     },
     {
       "method": "GET",
@@ -336,7 +349,7 @@
       "path_literals": [
         "/api/owner/memory/records"
       ],
-      "condition": "if path==\"/api/owner/memory/records\":"
+      "condition": "                if path==\"/api/owner/memory/records\":"
     },
     {
       "method": "GET",
@@ -346,7 +359,7 @@
       "path_literals": [
         "/api/owner/memory/review-queue"
       ],
-      "condition": "if path==\"/api/owner/memory/review-queue\":"
+      "condition": "                if path==\"/api/owner/memory/review-queue\":"
     },
     {
       "method": "GET",
@@ -356,7 +369,7 @@
       "path_literals": [
         "/api/owner/memory/records/"
       ],
-      "condition": "if path.startswith(\"/api/owner/memory/records/\") and path.endswith(\"/export\"):"
+      "condition": "                if path.startswith(\"/api/owner/memory/records/\") and path.endswith(\"/export\"):"
     },
     {
       "method": "GET",
@@ -366,7 +379,7 @@
       "path_literals": [
         "/api/owner/memory/records/"
       ],
-      "condition": "if path.startswith(\"/api/owner/memory/records/\"):"
+      "condition": "                if path.startswith(\"/api/owner/memory/records/\"):"
     },
     {
       "method": "GET",
@@ -376,7 +389,7 @@
       "path_literals": [
         "/api/owner/profiles"
       ],
-      "condition": "if path==\"/api/owner/profiles\":"
+      "condition": "                if path==\"/api/owner/profiles\":"
     },
     {
       "method": "GET",
@@ -386,7 +399,7 @@
       "path_literals": [
         "/api/owner/skill-candidates"
       ],
-      "condition": "if path==\"/api/owner/skill-candidates\":"
+      "condition": "                if path==\"/api/owner/skill-candidates\":"
     },
     {
       "method": "GET",
@@ -396,7 +409,7 @@
       "path_literals": [
         "/api/owner/skill-candidates/"
       ],
-      "condition": "if path.startswith(\"/api/owner/skill-candidates/\"):"
+      "condition": "                if path.startswith(\"/api/owner/skill-candidates/\"):"
     },
     {
       "method": "GET",
@@ -406,7 +419,7 @@
       "path_literals": [
         "/api/owner/academy/"
       ],
-      "condition": "if path.startswith(\"/api/owner/academy/\"):"
+      "condition": "                if path.startswith(\"/api/owner/academy/\"):"
     },
     {
       "method": "GET",
@@ -416,7 +429,7 @@
       "path_literals": [
         "/api/owner/academy/summary"
       ],
-      "condition": "if path==\"/api/owner/academy/summary\":result=service.summary(owner_token=token)"
+      "condition": "                    if path==\"/api/owner/academy/summary\":result=service.summary(owner_token=token)"
     },
     {
       "method": "GET",
@@ -426,7 +439,7 @@
       "path_literals": [
         "/api/owner/academy/curricula"
       ],
-      "condition": "elif path==\"/api/owner/academy/curricula\":result=service.list_curricula(owner_token=token)"
+      "condition": "                    elif path==\"/api/owner/academy/curricula\":result=service.list_curricula(owner_token=token)"
     },
     {
       "method": "GET",
@@ -436,7 +449,7 @@
       "path_literals": [
         "/api/owner/academy/enrollments"
       ],
-      "condition": "elif path==\"/api/owner/academy/enrollments\":result=service.list_enrollments(owner_token=token)"
+      "condition": "                    elif path==\"/api/owner/academy/enrollments\":result=service.list_enrollments(owner_token=token)"
     },
     {
       "method": "GET",
@@ -446,7 +459,7 @@
       "path_literals": [
         "/api/owner/academy/assessments"
       ],
-      "condition": "elif path==\"/api/owner/academy/assessments\":result=service.list_assessments(owner_token=token)"
+      "condition": "                    elif path==\"/api/owner/academy/assessments\":result=service.list_assessments(owner_token=token)"
     },
     {
       "method": "GET",
@@ -456,7 +469,7 @@
       "path_literals": [
         "/api/owner/academy/certifications"
       ],
-      "condition": "elif path==\"/api/owner/academy/certifications\":result=service.list_certifications(owner_token=token)"
+      "condition": "                    elif path==\"/api/owner/academy/certifications\":result=service.list_certifications(owner_token=token)"
     },
     {
       "method": "GET",
@@ -466,7 +479,7 @@
       "path_literals": [
         "/api/owner/academy/mentorships"
       ],
-      "condition": "elif path==\"/api/owner/academy/mentorships\":result=service.list_mentorships(owner_token=token)"
+      "condition": "                    elif path==\"/api/owner/academy/mentorships\":result=service.list_mentorships(owner_token=token)"
     },
     {
       "method": "GET",
@@ -476,7 +489,7 @@
       "path_literals": [
         "/api/owner/academy/promotions"
       ],
-      "condition": "elif path==\"/api/owner/academy/promotions\":result=service.list_promotions(owner_token=token)"
+      "condition": "                    elif path==\"/api/owner/academy/promotions\":result=service.list_promotions(owner_token=token)"
     },
     {
       "method": "GET",
@@ -486,7 +499,7 @@
       "path_literals": [
         "/api/owner/academy/succession-roles"
       ],
-      "condition": "elif path==\"/api/owner/academy/succession-roles\":result=service.list_succession_roles(owner_token=token)"
+      "condition": "                    elif path==\"/api/owner/academy/succession-roles\":result=service.list_succession_roles(owner_token=token)"
     },
     {
       "method": "GET",
@@ -496,7 +509,7 @@
       "path_literals": [
         "/api/owner/evolution/evaluator"
       ],
-      "condition": "if path==\"/api/owner/evolution/evaluator\":"
+      "condition": "                if path==\"/api/owner/evolution/evaluator\":"
     },
     {
       "method": "GET",
@@ -506,7 +519,7 @@
       "path_literals": [
         "/api/owner/evolution/evaluations"
       ],
-      "condition": "if path==\"/api/owner/evolution/evaluations\":"
+      "condition": "                if path==\"/api/owner/evolution/evaluations\":"
     },
     {
       "method": "GET",
@@ -516,7 +529,7 @@
       "path_literals": [
         "/api/owner/reflections"
       ],
-      "condition": "if path==\"/api/owner/reflections\":"
+      "condition": "                if path==\"/api/owner/reflections\":"
     },
     {
       "method": "GET",
@@ -526,7 +539,7 @@
       "path_literals": [
         "/api/owner/reflections/"
       ],
-      "condition": "if path.startswith(\"/api/owner/reflections/\"):"
+      "condition": "                if path.startswith(\"/api/owner/reflections/\"):"
     },
     {
       "method": "GET",
@@ -536,7 +549,7 @@
       "path_literals": [
         "/api/coordination/summary"
       ],
-      "condition": "if path==\"/api/coordination/summary\":"
+      "condition": "        if path==\"/api/coordination/summary\":"
     },
     {
       "method": "GET",
@@ -546,7 +559,7 @@
       "path_literals": [
         "/api/owner/research/searches"
       ],
-      "condition": "if path==\"/api/owner/research/searches\":"
+      "condition": "        if path==\"/api/owner/research/searches\":"
     },
     {
       "method": "GET",
@@ -556,7 +569,7 @@
       "path_literals": [
         "/api/owner/research/searches/"
       ],
-      "condition": "if path.startswith(\"/api/owner/research/searches/\"):"
+      "condition": "        if path.startswith(\"/api/owner/research/searches/\"):"
     },
     {
       "method": "GET",
@@ -566,7 +579,7 @@
       "path_literals": [
         "/api/owner/models/evidence/"
       ],
-      "condition": "if path.startswith(\"/api/owner/models/evidence/\"):"
+      "condition": "        if path.startswith(\"/api/owner/models/evidence/\"):"
     },
     {
       "method": "GET",
@@ -576,7 +589,7 @@
       "path_literals": [
         "/api/owner/runtime/retention-preview"
       ],
-      "condition": "if path == \"/api/owner/runtime/retention-preview\":"
+      "condition": "        if path == \"/api/owner/runtime/retention-preview\":"
     },
     {
       "method": "GET",
@@ -586,7 +599,7 @@
       "path_literals": [
         "/api/owner/runtime/service-status"
       ],
-      "condition": "if path == \"/api/owner/runtime/service-status\":"
+      "condition": "        if path == \"/api/owner/runtime/service-status\":"
     },
     {
       "method": "GET",
@@ -596,7 +609,7 @@
       "path_literals": [
         "/api/owner/runtime/clearance"
       ],
-      "condition": "if path == \"/api/owner/runtime/clearance\":"
+      "condition": "        if path == \"/api/owner/runtime/clearance\":"
     },
     {
       "method": "GET",
@@ -607,15 +620,7 @@
         "/api/owner/business-studio/orders",
         "/api/owner/business-studio/quotes"
       ],
-      "condition": "if path in {\"/api/owner/business-studio/orders\",\"/api/owner/business-studio/quotes\"}:"
-    },
-    {
-      "method": "GET",
-      "start_line": 1185,
-      "end_line": 1189,
-      "operator": "SUFFIX",
-      "path_literals": [],
-      "condition": "rows=(service.list_orders(owner_token=token,limit=int(raw_limit)) if path.endswith(\"/orders\")\n                    else service.list_quotes(owner_token=token,limit=int(raw_limit)))\n                self._json({\"records\":rows,\"payment_events\":\"NO_VERIFIER_CONFIGURED\",\n                    \"charges\":\"DISABLED\",\"refunds\":\"DISABLED\",\"bank_settlement\":\"NOT_VERIFIED\"}); return\n            except OrderAuthorizationDenied:"
+      "condition": "        if path in {\"/api/owner/business-studio/orders\",\"/api/owner/business-studio/quotes\"}:"
     },
     {
       "method": "GET",
@@ -625,7 +630,7 @@
       "path_literals": [
         "/api/owner/business-studio/channels"
       ],
-      "condition": "if path == \"/api/owner/business-studio/channels\":"
+      "condition": "        if path == \"/api/owner/business-studio/channels\":"
     },
     {
       "method": "GET",
@@ -635,7 +640,7 @@
       "path_literals": [
         "/api/owner/business-studio/offers"
       ],
-      "condition": "if path == \"/api/owner/business-studio/offers\":"
+      "condition": "        if path == \"/api/owner/business-studio/offers\":"
     },
     {
       "method": "GET",
@@ -645,7 +650,7 @@
       "path_literals": [
         "/api/owner/business-studio/assurance"
       ],
-      "condition": "if path == \"/api/owner/business-studio/assurance\":"
+      "condition": "        if path == \"/api/owner/business-studio/assurance\":"
     },
     {
       "method": "GET",
@@ -655,7 +660,7 @@
       "path_literals": [
         "/api/owner/business-studio/jobs"
       ],
-      "condition": "if path == \"/api/owner/business-studio/jobs\":"
+      "condition": "        if path == \"/api/owner/business-studio/jobs\":"
     },
     {
       "method": "GET",
@@ -666,15 +671,7 @@
         "/api/owner/business-studio/providers",
         "/api/owner/business-studio/providers/capabilities"
       ],
-      "condition": "if path in {\"/api/owner/business-studio/providers\",\"/api/owner/business-studio/providers/capabilities\"}:"
-    },
-    {
-      "method": "GET",
-      "start_line": 1299,
-      "end_line": 1302,
-      "operator": "SUFFIX",
-      "path_literals": [],
-      "condition": "if path.endswith(\"/providers\") else service.list_capabilities(owner_session=token,limit=int(raw_limit)))\n                self._json({\"records\":rows,\"external_authentication\":\"NOT_CONFIGURED\",\n                    \"provider_activation\":\"DISABLED\",\"job_authority\":\"DENIED\",\"payments\":\"DISABLED\"}); return\n            except PermissionError:"
+      "condition": "        if path in {\"/api/owner/business-studio/providers\",\"/api/owner/business-studio/providers/capabilities\"}:"
     },
     {
       "method": "GET",
@@ -685,7 +682,7 @@
         "/api/owner/business-studio/support/cases",
         "/api/owner/business-studio/support/retention"
       ],
-      "condition": "if path in {\"/api/owner/business-studio/support/cases\",\"/api/owner/business-studio/support/retention\"}:"
+      "condition": "        if path in {\"/api/owner/business-studio/support/cases\",\"/api/owner/business-studio/support/retention\"}:"
     },
     {
       "method": "GET",
@@ -693,7 +690,7 @@
       "end_line": 1318,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "if path.endswith(\"/retention\"):"
+      "condition": "                if path.endswith(\"/retention\"):"
     },
     {
       "method": "GET",
@@ -703,7 +700,7 @@
       "path_literals": [
         "/api/owner/finance/recovery"
       ],
-      "condition": "if path == \"/api/owner/finance/recovery\":"
+      "condition": "        if path == \"/api/owner/finance/recovery\":"
     },
     {
       "method": "GET",
@@ -713,7 +710,7 @@
       "path_literals": [
         "/api/owner/finance/recovery/retention-preview"
       ],
-      "condition": "if path == \"/api/owner/finance/recovery/retention-preview\":"
+      "condition": "        if path == \"/api/owner/finance/recovery/retention-preview\":"
     },
     {
       "method": "GET",
@@ -723,7 +720,7 @@
       "path_literals": [
         "/api/owner/finance/period-close"
       ],
-      "condition": "if path == \"/api/owner/finance/period-close\":"
+      "condition": "        if path == \"/api/owner/finance/period-close\":"
     },
     {
       "method": "GET",
@@ -733,7 +730,7 @@
       "path_literals": [
         "/api/owner/finance/period-close/"
       ],
-      "condition": "if path.startswith(\"/api/owner/finance/period-close/\"):"
+      "condition": "        if path.startswith(\"/api/owner/finance/period-close/\"):"
     },
     {
       "method": "GET",
@@ -743,7 +740,7 @@
       "path_literals": [
         "/api/owner/finance/tax-obligations"
       ],
-      "condition": "if path == \"/api/owner/finance/tax-obligations\":"
+      "condition": "        if path == \"/api/owner/finance/tax-obligations\":"
     },
     {
       "method": "GET",
@@ -753,7 +750,7 @@
       "path_literals": [
         "/api/owner/finance/treasury-compartments"
       ],
-      "condition": "if path == \"/api/owner/finance/treasury-compartments\":"
+      "condition": "        if path == \"/api/owner/finance/treasury-compartments\":"
     },
     {
       "method": "GET",
@@ -763,7 +760,7 @@
       "path_literals": [
         "/api/owner/finance/operations"
       ],
-      "condition": "if path == \"/api/owner/finance/operations\":"
+      "condition": "        if path == \"/api/owner/finance/operations\":"
     },
     {
       "method": "GET",
@@ -773,7 +770,7 @@
       "path_literals": [
         "/api/owner/finance/documents"
       ],
-      "condition": "if path == \"/api/owner/finance/documents\":"
+      "condition": "        if path == \"/api/owner/finance/documents\":"
     },
     {
       "method": "GET",
@@ -783,7 +780,7 @@
       "path_literals": [
         "/api/owner/finance/accounting-controls"
       ],
-      "condition": "if path == \"/api/owner/finance/accounting-controls\":"
+      "condition": "        if path == \"/api/owner/finance/accounting-controls\":"
     },
     {
       "method": "GET",
@@ -793,7 +790,7 @@
       "path_literals": [
         "/api/owner/finance/chart-templates"
       ],
-      "condition": "if path == \"/api/owner/finance/chart-templates\":"
+      "condition": "        if path == \"/api/owner/finance/chart-templates\":"
     },
     {
       "method": "GET",
@@ -803,7 +800,7 @@
       "path_literals": [
         "/api/owner/finance/accounting-policies"
       ],
-      "condition": "if path == \"/api/owner/finance/accounting-policies\":"
+      "condition": "        if path == \"/api/owner/finance/accounting-policies\":"
     },
     {
       "method": "GET",
@@ -813,7 +810,7 @@
       "path_literals": [
         "/api/owner/economy/policies"
       ],
-      "condition": "if path == \"/api/owner/economy/policies\":"
+      "condition": "        if path == \"/api/owner/economy/policies\":"
     },
     {
       "method": "GET",
@@ -823,7 +820,7 @@
       "path_literals": [
         "/api/owner/economy/governance"
       ],
-      "condition": "if path == \"/api/owner/economy/governance\":"
+      "condition": "        if path == \"/api/owner/economy/governance\":"
     },
     {
       "method": "GET",
@@ -833,7 +830,7 @@
       "path_literals": [
         "/api/owner/governance/dockets"
       ],
-      "condition": "if path == \"/api/owner/governance/dockets\":"
+      "condition": "        if path == \"/api/owner/governance/dockets\":"
     },
     {
       "method": "GET",
@@ -843,7 +840,7 @@
       "path_literals": [
         "/api/owner/governance/dockets/"
       ],
-      "condition": "if path.startswith(\"/api/owner/governance/dockets/\"):"
+      "condition": "        if path.startswith(\"/api/owner/governance/dockets/\"):"
     },
     {
       "method": "GET",
@@ -853,7 +850,7 @@
       "path_literals": [
         "/api/owner/economy/integrity"
       ],
-      "condition": "if path == \"/api/owner/economy/integrity\":"
+      "condition": "        if path == \"/api/owner/economy/integrity\":"
     },
     {
       "method": "GET",
@@ -863,7 +860,7 @@
       "path_literals": [
         "/api/owner/economy/contributions"
       ],
-      "condition": "if path == \"/api/owner/economy/contributions\":"
+      "condition": "        if path == \"/api/owner/economy/contributions\":"
     },
     {
       "method": "GET",
@@ -873,7 +870,7 @@
       "path_literals": [
         "/api/owner/token-readiness/paper-markets"
       ],
-      "condition": "if path == \"/api/owner/token-readiness/paper-markets\":"
+      "condition": "        if path == \"/api/owner/token-readiness/paper-markets\":"
     },
     {
       "method": "GET",
@@ -883,7 +880,7 @@
       "path_literals": [
         "/api/owner/token-readiness/participation"
       ],
-      "condition": "if path == \"/api/owner/token-readiness/participation\":"
+      "condition": "        if path == \"/api/owner/token-readiness/participation\":"
     },
     {
       "method": "GET",
@@ -893,7 +890,7 @@
       "path_literals": [
         "/api/owner/token-readiness/reviews"
       ],
-      "condition": "if path == \"/api/owner/token-readiness/reviews\":"
+      "condition": "        if path == \"/api/owner/token-readiness/reviews\":"
     },
     {
       "method": "GET",
@@ -903,7 +900,7 @@
       "path_literals": [
         "/api/owner/aqil/risk-governance"
       ],
-      "condition": "if path == \"/api/owner/aqil/risk-governance\":"
+      "condition": "        if path == \"/api/owner/aqil/risk-governance\":"
     },
     {
       "method": "GET",
@@ -913,7 +910,7 @@
       "path_literals": [
         "/api/owner/aqil/paper-portfolios"
       ],
-      "condition": "if path == \"/api/owner/aqil/paper-portfolios\":"
+      "condition": "        if path == \"/api/owner/aqil/paper-portfolios\":"
     },
     {
       "method": "GET",
@@ -923,7 +920,7 @@
       "path_literals": [
         "/api/owner/aqil/research-runs"
       ],
-      "condition": "if path == \"/api/owner/aqil/research-runs\":"
+      "condition": "        if path == \"/api/owner/aqil/research-runs\":"
     },
     {
       "method": "GET",
@@ -933,7 +930,7 @@
       "path_literals": [
         "/api/owner/aqil/experiments"
       ],
-      "condition": "if path == \"/api/owner/aqil/experiments\":"
+      "condition": "        if path == \"/api/owner/aqil/experiments\":"
     },
     {
       "method": "GET",
@@ -943,7 +940,7 @@
       "path_literals": [
         "/api/owner/aqil/market-data/catalog"
       ],
-      "condition": "if path == \"/api/owner/aqil/market-data/catalog\":"
+      "condition": "        if path == \"/api/owner/aqil/market-data/catalog\":"
     },
     {
       "method": "GET",
@@ -953,7 +950,7 @@
       "path_literals": [
         "/api/owner/wealth/boundary"
       ],
-      "condition": "if path == \"/api/owner/wealth/boundary\":"
+      "condition": "        if path == \"/api/owner/wealth/boundary\":"
     },
     {
       "method": "GET",
@@ -963,7 +960,7 @@
       "path_literals": [
         "/api/owner/wealth/snapshots"
       ],
-      "condition": "if path == \"/api/owner/wealth/snapshots\":"
+      "condition": "        if path == \"/api/owner/wealth/snapshots\":"
     },
     {
       "method": "GET",
@@ -973,7 +970,7 @@
       "path_literals": [
         "/api/owner/wealth/reconciliations"
       ],
-      "condition": "if path == \"/api/owner/wealth/reconciliations\":"
+      "condition": "        if path == \"/api/owner/wealth/reconciliations\":"
     },
     {
       "method": "GET",
@@ -983,7 +980,7 @@
       "path_literals": [
         "/api/owner/token-readiness/overview"
       ],
-      "condition": "if path == \"/api/owner/token-readiness/overview\":"
+      "condition": "        if path == \"/api/owner/token-readiness/overview\":"
     },
     {
       "method": "GET",
@@ -993,7 +990,7 @@
       "path_literals": [
         "/api/owner/token-readiness/disclosures"
       ],
-      "condition": "if path == \"/api/owner/token-readiness/disclosures\":"
+      "condition": "        if path == \"/api/owner/token-readiness/disclosures\":"
     },
     {
       "method": "GET",
@@ -1003,7 +1000,7 @@
       "path_literals": [
         "/api/owner/token-readiness/contract-specs"
       ],
-      "condition": "if path == \"/api/owner/token-readiness/contract-specs\":"
+      "condition": "        if path == \"/api/owner/token-readiness/contract-specs\":"
     },
     {
       "method": "GET",
@@ -1013,7 +1010,7 @@
       "path_literals": [
         "/api/owner/token-readiness/tokenomics-scenarios"
       ],
-      "condition": "if path == \"/api/owner/token-readiness/tokenomics-scenarios\":"
+      "condition": "        if path == \"/api/owner/token-readiness/tokenomics-scenarios\":"
     },
     {
       "method": "GET",
@@ -1023,7 +1020,7 @@
       "path_literals": [
         "/api/owner/token-readiness/issuer-dossiers"
       ],
-      "condition": "if path == \"/api/owner/token-readiness/issuer-dossiers\":"
+      "condition": "        if path == \"/api/owner/token-readiness/issuer-dossiers\":"
     },
     {
       "method": "GET",
@@ -1033,7 +1030,7 @@
       "path_literals": [
         "/api/owner/token-readiness/legal-dossiers"
       ],
-      "condition": "if path == \"/api/owner/token-readiness/legal-dossiers\":"
+      "condition": "        if path == \"/api/owner/token-readiness/legal-dossiers\":"
     },
     {
       "method": "GET",
@@ -1043,7 +1040,7 @@
       "path_literals": [
         "/api/owner/token-readiness/proposals"
       ],
-      "condition": "if path == \"/api/owner/token-readiness/proposals\":"
+      "condition": "        if path == \"/api/owner/token-readiness/proposals\":"
     },
     {
       "method": "GET",
@@ -1053,7 +1050,7 @@
       "path_literals": [
         "/api/owner/business-ventures/division"
       ],
-      "condition": "if path == \"/api/owner/business-ventures/division\":"
+      "condition": "        if path == \"/api/owner/business-ventures/division\":"
     },
     {
       "method": "GET",
@@ -1063,7 +1060,7 @@
       "path_literals": [
         "/api/owner/business-studio/workspace"
       ],
-      "condition": "if path == \"/api/owner/business-studio/workspace\":"
+      "condition": "        if path == \"/api/owner/business-studio/workspace\":"
     },
     {
       "method": "GET",
@@ -1073,7 +1070,7 @@
       "path_literals": [
         "/api/owner/commercial/workspace"
       ],
-      "condition": "if path == \"/api/owner/commercial/workspace\":"
+      "condition": "        if path == \"/api/owner/commercial/workspace\":"
     },
     {
       "method": "GET",
@@ -1083,7 +1080,7 @@
       "path_literals": [
         "/api/owner/pilots"
       ],
-      "condition": "if path == \"/api/owner/pilots\":"
+      "condition": "        if path == \"/api/owner/pilots\":"
     },
     {
       "method": "GET",
@@ -1093,7 +1090,7 @@
       "path_literals": [
         "/api/owner/pilots/"
       ],
-      "condition": "if path.startswith(\"/api/owner/pilots/\"):"
+      "condition": "        if path.startswith(\"/api/owner/pilots/\"):"
     },
     {
       "method": "GET",
@@ -1103,7 +1100,7 @@
       "path_literals": [
         "/api/owner/models/policy-evidence"
       ],
-      "condition": "if path == \"/api/owner/models/policy-evidence\":"
+      "condition": "        if path == \"/api/owner/models/policy-evidence\":"
     },
     {
       "method": "GET",
@@ -1113,7 +1110,7 @@
       "path_literals": [
         "/api/owner/models/policy-evidence/"
       ],
-      "condition": "if path.startswith(\"/api/owner/models/policy-evidence/\"):"
+      "condition": "        if path.startswith(\"/api/owner/models/policy-evidence/\"):"
     },
     {
       "method": "GET",
@@ -1124,7 +1121,7 @@
         "/api/agent/mailbox/inbox",
         "/api/agent/mailbox/outbox"
       ],
-      "condition": "if path in {\"/api/agent/mailbox/inbox\",\"/api/agent/mailbox/outbox\"}:"
+      "condition": "        if path in {\"/api/agent/mailbox/inbox\",\"/api/agent/mailbox/outbox\"}:"
     },
     {
       "method": "GET",
@@ -1134,7 +1131,7 @@
       "path_literals": [
         "/api/agent/mailbox/inbox"
       ],
-      "condition": "if path==\"/api/agent/mailbox/inbox\":"
+      "condition": "                if path==\"/api/agent/mailbox/inbox\":"
     },
     {
       "method": "GET",
@@ -1144,7 +1141,7 @@
       "path_literals": [
         "/api/owner/runtime/actions/unresolved"
       ],
-      "condition": "if path==\"/api/owner/runtime/actions/unresolved\":"
+      "condition": "        if path==\"/api/owner/runtime/actions/unresolved\":"
     },
     {
       "method": "GET",
@@ -1154,7 +1151,7 @@
       "path_literals": [
         "/api/owner/runtime/actions/history"
       ],
-      "condition": "if path==\"/api/owner/runtime/actions/history\":"
+      "condition": "        if path==\"/api/owner/runtime/actions/history\":"
     },
     {
       "method": "GET",
@@ -1164,7 +1161,7 @@
       "path_literals": [
         "/api/owner/resource-budgets/outstanding"
       ],
-      "condition": "if path==\"/api/owner/resource-budgets/outstanding\":"
+      "condition": "        if path==\"/api/owner/resource-budgets/outstanding\":"
     },
     {
       "method": "GET",
@@ -1174,7 +1171,7 @@
       "path_literals": [
         "/api/owner/resource-budgets/alerts"
       ],
-      "condition": "if path==\"/api/owner/resource-budgets/alerts\":"
+      "condition": "        if path==\"/api/owner/resource-budgets/alerts\":"
     },
     {
       "method": "GET",
@@ -1184,7 +1181,7 @@
       "path_literals": [
         "/api/owner/resource-budgets/summary"
       ],
-      "condition": "if path==\"/api/owner/resource-budgets/summary\":"
+      "condition": "        if path==\"/api/owner/resource-budgets/summary\":"
     },
     {
       "method": "GET",
@@ -1194,7 +1191,7 @@
       "path_literals": [
         "/api/owner/models/evidence"
       ],
-      "condition": "if path==\"/api/owner/models/evidence\":"
+      "condition": "        if path==\"/api/owner/models/evidence\":"
     },
     {
       "method": "GET",
@@ -1204,7 +1201,7 @@
       "path_literals": [
         "/api/owner/mailbox/outbox"
       ],
-      "condition": "if path==\"/api/owner/mailbox/outbox\":"
+      "condition": "        if path==\"/api/owner/mailbox/outbox\":"
     },
     {
       "method": "GET",
@@ -1214,7 +1211,7 @@
       "path_literals": [
         "/api/owner/coordination/inbox"
       ],
-      "condition": "if path==\"/api/owner/coordination/inbox\":"
+      "condition": "        if path==\"/api/owner/coordination/inbox\":"
     },
     {
       "method": "GET",
@@ -1224,7 +1221,7 @@
       "path_literals": [
         "/api/owner/coordination/thread/"
       ],
-      "condition": "if path.startswith(\"/api/owner/coordination/thread/\"):"
+      "condition": "        if path.startswith(\"/api/owner/coordination/thread/\"):"
     },
     {
       "method": "GET",
@@ -1234,7 +1231,7 @@
       "path_literals": [
         "/api/owner/runtime/supervisor/runs"
       ],
-      "condition": "if path==\"/api/owner/runtime/supervisor/runs\":"
+      "condition": "        if path==\"/api/owner/runtime/supervisor/runs\":"
     },
     {
       "method": "GET",
@@ -1244,7 +1241,7 @@
       "path_literals": [
         "/api/owner/governance/decisions/"
       ],
-      "condition": "if path.startswith(\"/api/owner/governance/decisions/\") and path.endswith(\"/journal\"):"
+      "condition": "        if path.startswith(\"/api/owner/governance/decisions/\") and path.endswith(\"/journal\"):"
     },
     {
       "method": "GET",
@@ -1254,7 +1251,7 @@
       "path_literals": [
         "/api/owner/executive/notifications/policy"
       ],
-      "condition": "if path==\"/api/owner/executive/notifications/policy\":"
+      "condition": "        if path==\"/api/owner/executive/notifications/policy\":"
     },
     {
       "method": "GET",
@@ -1264,7 +1261,7 @@
       "path_literals": [
         "/api/owner/executive/briefing"
       ],
-      "condition": "if path==\"/api/owner/executive/briefing\":"
+      "condition": "        if path==\"/api/owner/executive/briefing\":"
     },
     {
       "method": "GET",
@@ -1274,7 +1271,7 @@
       "path_literals": [
         "/api/owner/executive/alerts"
       ],
-      "condition": "if path==\"/api/owner/executive/alerts\":"
+      "condition": "        if path==\"/api/owner/executive/alerts\":"
     },
     {
       "method": "GET",
@@ -1284,7 +1281,7 @@
       "path_literals": [
         "/api/owner/executive/telemetry"
       ],
-      "condition": "if path==\"/api/owner/executive/telemetry\":"
+      "condition": "        if path==\"/api/owner/executive/telemetry\":"
     },
     {
       "method": "GET",
@@ -1294,7 +1291,7 @@
       "path_literals": [
         "/api/owner/jarvis/authority"
       ],
-      "condition": "if path==\"/api/owner/jarvis/authority\":"
+      "condition": "        if path==\"/api/owner/jarvis/authority\":"
     },
     {
       "method": "GET",
@@ -1304,7 +1301,7 @@
       "path_literals": [
         "/api/executive/summary"
       ],
-      "condition": "if path==\"/api/executive/summary\":"
+      "condition": "        if path==\"/api/executive/summary\":"
     },
     {
       "method": "GET",
@@ -1314,7 +1311,7 @@
       "path_literals": [
         "/api/runtime/resources"
       ],
-      "condition": "if path==\"/api/runtime/resources\":"
+      "condition": "        if path==\"/api/runtime/resources\":"
     },
     {
       "method": "GET",
@@ -1324,7 +1321,7 @@
       "path_literals": [
         "/api/runtime/status"
       ],
-      "condition": "if path==\"/api/runtime/status\":"
+      "condition": "        if path==\"/api/runtime/status\":"
     },
     {
       "method": "GET",
@@ -1334,7 +1331,7 @@
       "path_literals": [
         "/api/runtime/runs"
       ],
-      "condition": "if path==\"/api/runtime/runs\":"
+      "condition": "        if path==\"/api/runtime/runs\":"
     },
     {
       "method": "GET",
@@ -1344,7 +1341,7 @@
       "path_literals": [
         "/api/office-layout"
       ],
-      "condition": "if path==\"/api/office-layout\":"
+      "condition": "        if path==\"/api/office-layout\":"
     },
     {
       "method": "GET",
@@ -1354,7 +1351,7 @@
       "path_literals": [
         "/api/agents/"
       ],
-      "condition": "if path.startswith(\"/api/agents/\") and path.endswith(\"/events\"):"
+      "condition": "        if path.startswith(\"/api/agents/\") and path.endswith(\"/events\"):"
     },
     {
       "method": "GET",
@@ -1364,7 +1361,7 @@
       "path_literals": [
         "/api/presence"
       ],
-      "condition": "if path==\"/api/presence\":"
+      "condition": "        if path==\"/api/presence\":"
     },
     {
       "method": "GET",
@@ -1374,7 +1371,7 @@
       "path_literals": [
         "/api/events"
       ],
-      "condition": "if path==\"/api/events\":"
+      "condition": "        if path==\"/api/events\":"
     },
     {
       "method": "GET",
@@ -1384,7 +1381,7 @@
       "path_literals": [
         "/api/agents"
       ],
-      "condition": "if path==\"/api/agents\":"
+      "condition": "        if path==\"/api/agents\":"
     },
     {
       "method": "GET",
@@ -1394,7 +1391,7 @@
       "path_literals": [
         "/api/tasks"
       ],
-      "condition": "if path==\"/api/tasks\":"
+      "condition": "        if path==\"/api/tasks\":"
     },
     {
       "method": "GET",
@@ -1404,15 +1401,7 @@
       "path_literals": [
         "/api/missions"
       ],
-      "condition": "if path==\"/api/missions\":"
-    },
-    {
-      "method": "GET",
-      "start_line": 2767,
-      "end_line": 2768,
-      "operator": "EXACT_OR_DYNAMIC",
-      "path_literals": [],
-      "condition": "asset=\"index.html\" if path==\"/\" else path.lstrip(\"/\")\n        if asset not in ASSETS:"
+      "condition": "        if path==\"/api/missions\":"
     },
     {
       "method": "POST",
@@ -1423,7 +1412,7 @@
         "/api/knowledge",
         "/api/knowledge/"
       ],
-      "condition": "if request_path == \"/api/knowledge\" or request_path.startswith(\"/api/knowledge/\"):"
+      "condition": "        if request_path == \"/api/knowledge\" or request_path.startswith(\"/api/knowledge/\"):"
     },
     {
       "method": "POST",
@@ -1433,7 +1422,7 @@
       "path_literals": [
         "/api/agent/presence"
       ],
-      "condition": "if request_path==\"/api/agent/presence\":"
+      "condition": "        if request_path==\"/api/agent/presence\":"
     },
     {
       "method": "POST",
@@ -1443,7 +1432,7 @@
       "path_literals": [
         "/api/agent/governance/"
       ],
-      "condition": "if request_path.startswith(\"/api/agent/governance/\"):"
+      "condition": "        if request_path.startswith(\"/api/agent/governance/\"):"
     },
     {
       "method": "POST",
@@ -1453,7 +1442,7 @@
       "path_literals": [
         "/api/agent/governance/dockets"
       ],
-      "condition": "if request_path==\"/api/agent/governance/dockets\":"
+      "condition": "                if request_path==\"/api/agent/governance/dockets\":"
     },
     {
       "method": "POST",
@@ -1463,7 +1452,7 @@
       "path_literals": [
         "/api/agent/governance/dockets/convene"
       ],
-      "condition": "if request_path==\"/api/agent/governance/dockets/convene\":"
+      "condition": "                if request_path==\"/api/agent/governance/dockets/convene\":"
     },
     {
       "method": "POST",
@@ -1473,7 +1462,7 @@
       "path_literals": [
         "/api/agent/governance/dockets/attend"
       ],
-      "condition": "if request_path==\"/api/agent/governance/dockets/attend\":"
+      "condition": "                if request_path==\"/api/agent/governance/dockets/attend\":"
     },
     {
       "method": "POST",
@@ -1483,7 +1472,7 @@
       "path_literals": [
         "/api/agent/governance/dockets/suspend"
       ],
-      "condition": "if request_path==\"/api/agent/governance/dockets/suspend\":"
+      "condition": "                if request_path==\"/api/agent/governance/dockets/suspend\":"
     },
     {
       "method": "POST",
@@ -1493,7 +1482,7 @@
       "path_literals": [
         "/api/agent/governance/dockets/recuse"
       ],
-      "condition": "if request_path==\"/api/agent/governance/dockets/recuse\":"
+      "condition": "                if request_path==\"/api/agent/governance/dockets/recuse\":"
     },
     {
       "method": "POST",
@@ -1503,7 +1492,7 @@
       "path_literals": [
         "/api/agent/governance/dockets/amend"
       ],
-      "condition": "if request_path==\"/api/agent/governance/dockets/amend\":"
+      "condition": "                if request_path==\"/api/agent/governance/dockets/amend\":"
     },
     {
       "method": "POST",
@@ -1513,7 +1502,7 @@
       "path_literals": [
         "/api/agent/governance/motions"
       ],
-      "condition": "if request_path==\"/api/agent/governance/motions\":"
+      "condition": "                if request_path==\"/api/agent/governance/motions\":"
     },
     {
       "method": "POST",
@@ -1523,7 +1512,7 @@
       "path_literals": [
         "/api/agent/governance/votes"
       ],
-      "condition": "if request_path==\"/api/agent/governance/votes\":"
+      "condition": "                if request_path==\"/api/agent/governance/votes\":"
     },
     {
       "method": "POST",
@@ -1533,7 +1522,7 @@
       "path_literals": [
         "/api/agent/governance/dockets/close"
       ],
-      "condition": "if request_path==\"/api/agent/governance/dockets/close\":"
+      "condition": "                if request_path==\"/api/agent/governance/dockets/close\":"
     },
     {
       "method": "POST",
@@ -1543,7 +1532,7 @@
       "path_literals": [
         "/api/owner/runtime/action-approvals"
       ],
-      "condition": "if request_path==\"/api/owner/runtime/action-approvals\":"
+      "condition": "        if request_path==\"/api/owner/runtime/action-approvals\":"
     },
     {
       "method": "POST",
@@ -1553,7 +1542,7 @@
       "path_literals": [
         "/api/agent/aqil/risk-reviews"
       ],
-      "condition": "if request_path==\"/api/agent/aqil/risk-reviews\":"
+      "condition": "        if request_path==\"/api/agent/aqil/risk-reviews\":"
     },
     {
       "method": "POST",
@@ -1563,7 +1552,7 @@
       "path_literals": [
         "/api/owner/aqil/risk-decisions"
       ],
-      "condition": "if request_path==\"/api/owner/aqil/risk-decisions\":"
+      "condition": "        if request_path==\"/api/owner/aqil/risk-decisions\":"
     },
     {
       "method": "POST",
@@ -1575,7 +1564,7 @@
         "/api/owner/aqil/paper-portfolios/market-snapshots",
         "/api/owner/aqil/paper-portfolios/simulate-order"
       ],
-      "condition": "if request_path in {\"/api/owner/aqil/paper-portfolios/create\",\n                \"/api/owner/aqil/paper-portfolios/market-snapshots\",\n                \"/api/owner/aqil/paper-portfolios/simulate-order\"}:"
+      "condition": "        if request_path in {\"/api/owner/aqil/paper-portfolios/create\",\n                \"/api/owner/aqil/paper-portfolios/market-snapshots\",\n                \"/api/owner/aqil/paper-portfolios/simulate-order\"}:"
     },
     {
       "method": "POST",
@@ -1583,7 +1572,7 @@
       "end_line": 3009,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "if request_path.endswith(\"/create\"):"
+      "condition": "                if request_path.endswith(\"/create\"):"
     },
     {
       "method": "POST",
@@ -1591,7 +1580,7 @@
       "end_line": 3012,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "elif request_path.endswith(\"/market-snapshots\"):"
+      "condition": "                elif request_path.endswith(\"/market-snapshots\"):"
     },
     {
       "method": "POST",
@@ -1601,7 +1590,7 @@
       "path_literals": [
         "/api/owner/aqil/research-runs"
       ],
-      "condition": "if request_path==\"/api/owner/aqil/research-runs\":"
+      "condition": "        if request_path==\"/api/owner/aqil/research-runs\":"
     },
     {
       "method": "POST",
@@ -1611,7 +1600,7 @@
       "path_literals": [
         "/api/owner/aqil/experiments"
       ],
-      "condition": "if request_path==\"/api/owner/aqil/experiments\":"
+      "condition": "        if request_path==\"/api/owner/aqil/experiments\":"
     },
     {
       "method": "POST",
@@ -1623,7 +1612,7 @@
         "/api/owner/aqil/market-data/instruments",
         "/api/owner/aqil/market-data/datasets"
       ],
-      "condition": "if request_path in {\"/api/owner/aqil/market-data/providers\",\n                \"/api/owner/aqil/market-data/instruments\",\"/api/owner/aqil/market-data/datasets\"}:"
+      "condition": "        if request_path in {\"/api/owner/aqil/market-data/providers\",\n                \"/api/owner/aqil/market-data/instruments\",\"/api/owner/aqil/market-data/datasets\"}:"
     },
     {
       "method": "POST",
@@ -1631,7 +1620,7 @@
       "end_line": 3094,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "if request_path.endswith(\"/providers\"):"
+      "condition": "                if request_path.endswith(\"/providers\"):"
     },
     {
       "method": "POST",
@@ -1639,7 +1628,7 @@
       "end_line": 3097,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "elif request_path.endswith(\"/instruments\"):"
+      "condition": "                elif request_path.endswith(\"/instruments\"):"
     },
     {
       "method": "POST",
@@ -1649,7 +1638,7 @@
       "path_literals": [
         "/api/owner/wealth/risk"
       ],
-      "condition": "if request_path==\"/api/owner/wealth/risk\":"
+      "condition": "        if request_path==\"/api/owner/wealth/risk\":"
     },
     {
       "method": "POST",
@@ -1659,7 +1648,7 @@
       "path_literals": [
         "/api/owner/wealth/reconciliations"
       ],
-      "condition": "if request_path==\"/api/owner/wealth/reconciliations\":"
+      "condition": "        if request_path==\"/api/owner/wealth/reconciliations\":"
     },
     {
       "method": "POST",
@@ -1669,7 +1658,7 @@
       "path_literals": [
         "/api/owner/wealth/snapshots"
       ],
-      "condition": "if request_path==\"/api/owner/wealth/snapshots\":"
+      "condition": "        if request_path==\"/api/owner/wealth/snapshots\":"
     },
     {
       "method": "POST",
@@ -1679,7 +1668,7 @@
       "path_literals": [
         "/api/agent/token-readiness/paper-orders"
       ],
-      "condition": "if request_path==\"/api/agent/token-readiness/paper-orders\":"
+      "condition": "        if request_path==\"/api/agent/token-readiness/paper-orders\":"
     },
     {
       "method": "POST",
@@ -1689,7 +1678,7 @@
       "path_literals": [
         "/api/agent/token-readiness/participation"
       ],
-      "condition": "if request_path==\"/api/agent/token-readiness/participation\":"
+      "condition": "        if request_path==\"/api/agent/token-readiness/participation\":"
     },
     {
       "method": "POST",
@@ -1699,7 +1688,7 @@
       "path_literals": [
         "/api/agent/token-readiness/reviews"
       ],
-      "condition": "if request_path==\"/api/agent/token-readiness/reviews\":"
+      "condition": "        if request_path==\"/api/agent/token-readiness/reviews\":"
     },
     {
       "method": "POST",
@@ -1709,7 +1698,7 @@
       "path_literals": [
         "/api/owner/session"
       ],
-      "condition": "if request_path==\"/api/owner/session\":"
+      "condition": "        if request_path==\"/api/owner/session\":"
     },
     {
       "method": "POST",
@@ -1719,7 +1708,7 @@
       "path_literals": [
         "/api/agent/finance/documents/review"
       ],
-      "condition": "if request_path==\"/api/agent/finance/documents/review\":"
+      "condition": "        if request_path==\"/api/agent/finance/documents/review\":"
     },
     {
       "method": "POST",
@@ -1729,7 +1718,7 @@
       "path_literals": [
         "/api/agent/finance/period-close/review"
       ],
-      "condition": "if request_path==\"/api/agent/finance/period-close/review\":"
+      "condition": "        if request_path==\"/api/agent/finance/period-close/review\":"
     },
     {
       "method": "POST",
@@ -1739,7 +1728,7 @@
       "path_literals": [
         "/api/agent/finance/tax-obligations/review"
       ],
-      "condition": "if request_path==\"/api/agent/finance/tax-obligations/review\":"
+      "condition": "        if request_path==\"/api/agent/finance/tax-obligations/review\":"
     },
     {
       "method": "POST",
@@ -1749,7 +1738,7 @@
       "path_literals": [
         "/api/agent/finance/treasury-compartments/review"
       ],
-      "condition": "if request_path==\"/api/agent/finance/treasury-compartments/review\":"
+      "condition": "        if request_path==\"/api/agent/finance/treasury-compartments/review\":"
     },
     {
       "method": "POST",
@@ -1759,7 +1748,7 @@
       "path_literals": [
         "/api/agent/finance/opening-balances/review"
       ],
-      "condition": "if request_path==\"/api/agent/finance/opening-balances/review\":"
+      "condition": "        if request_path==\"/api/agent/finance/opening-balances/review\":"
     },
     {
       "method": "POST",
@@ -1769,7 +1758,7 @@
       "path_literals": [
         "/api/agent/finance/chart-templates/review"
       ],
-      "condition": "if request_path==\"/api/agent/finance/chart-templates/review\":"
+      "condition": "        if request_path==\"/api/agent/finance/chart-templates/review\":"
     },
     {
       "method": "POST",
@@ -1779,7 +1768,7 @@
       "path_literals": [
         "/api/agent/finance/accounting-policies/review"
       ],
-      "condition": "if request_path==\"/api/agent/finance/accounting-policies/review\":"
+      "condition": "        if request_path==\"/api/agent/finance/accounting-policies/review\":"
     },
     {
       "method": "POST",
@@ -1789,7 +1778,7 @@
       "path_literals": [
         "/api/agent/business-studio/assurance/review"
       ],
-      "condition": "if request_path==\"/api/agent/business-studio/assurance/review\":"
+      "condition": "        if request_path==\"/api/agent/business-studio/assurance/review\":"
     },
     {
       "method": "POST",
@@ -1799,7 +1788,7 @@
       "path_literals": [
         "/api/agent/business-studio/providers/capabilities/review"
       ],
-      "condition": "if request_path==\"/api/agent/business-studio/providers/capabilities/review\":"
+      "condition": "        if request_path==\"/api/agent/business-studio/providers/capabilities/review\":"
     },
     {
       "method": "POST",
@@ -1809,7 +1798,7 @@
       "path_literals": [
         "/api/agent/business-studio/support/cases"
       ],
-      "condition": "if request_path==\"/api/agent/business-studio/support/cases\":"
+      "condition": "        if request_path==\"/api/agent/business-studio/support/cases\":"
     },
     {
       "method": "POST",
@@ -1819,7 +1808,7 @@
       "path_literals": [
         "/api/agent/pilot/review"
       ],
-      "condition": "if request_path==\"/api/agent/pilot/review\":"
+      "condition": "        if request_path==\"/api/agent/pilot/review\":"
     },
     {
       "method": "POST",
@@ -1829,7 +1818,7 @@
       "path_literals": [
         "/api/agent/business-studio/reviews/decision"
       ],
-      "condition": "if request_path==\"/api/agent/business-studio/reviews/decision\":"
+      "condition": "        if request_path==\"/api/agent/business-studio/reviews/decision\":"
     },
     {
       "method": "POST",
@@ -1843,7 +1832,7 @@
         "/api/agent/mailbox/respond",
         "/api/agent/mailbox/process-one"
       ],
-      "condition": "if request_path in {\"/api/agent/mailbox/send\",\"/api/agent/mailbox/claim\",\"/api/agent/mailbox/acknowledge\",\"/api/agent/mailbox/respond\",\"/api/agent/mailbox/process-one\"}:"
+      "condition": "        if request_path in {\"/api/agent/mailbox/send\",\"/api/agent/mailbox/claim\",\"/api/agent/mailbox/acknowledge\",\"/api/agent/mailbox/respond\",\"/api/agent/mailbox/process-one\"}:"
     },
     {
       "method": "POST",
@@ -1853,7 +1842,7 @@
       "path_literals": [
         "/api/agent/mailbox/process-one"
       ],
-      "condition": "if request_path==\"/api/agent/mailbox/process-one\":"
+      "condition": "                if request_path==\"/api/agent/mailbox/process-one\":"
     },
     {
       "method": "POST",
@@ -1863,7 +1852,7 @@
       "path_literals": [
         "/api/agent/mailbox/send"
       ],
-      "condition": "elif request_path==\"/api/agent/mailbox/send\":"
+      "condition": "                elif request_path==\"/api/agent/mailbox/send\":"
     },
     {
       "method": "POST",
@@ -1873,7 +1862,7 @@
       "path_literals": [
         "/api/agent/mailbox/claim"
       ],
-      "condition": "elif request_path==\"/api/agent/mailbox/claim\":"
+      "condition": "                elif request_path==\"/api/agent/mailbox/claim\":"
     },
     {
       "method": "POST",
@@ -1883,7 +1872,7 @@
       "path_literals": [
         "/api/agent/mailbox/acknowledge"
       ],
-      "condition": "elif request_path==\"/api/agent/mailbox/acknowledge\":"
+      "condition": "                elif request_path==\"/api/agent/mailbox/acknowledge\":"
     },
     {
       "method": "POST",
@@ -1896,7 +1885,7 @@
         "/api/agent/reflections/create",
         "/api/agent/reflections/review"
       ],
-      "condition": "if request_path in {\"/api/agent/skill-candidates/propose\",\n                            \"/api/agent/skill-candidates/evaluation\",\n                            \"/api/agent/reflections/create\",\n                            \"/api/agent/reflections/review\"}:"
+      "condition": "        if request_path in {\"/api/agent/skill-candidates/propose\",\n                            \"/api/agent/skill-candidates/evaluation\",\n                            \"/api/agent/reflections/create\",\n                            \"/api/agent/reflections/review\"}:"
     },
     {
       "method": "POST",
@@ -1906,7 +1895,7 @@
       "path_literals": [
         "/api/agent/skill-candidates/propose"
       ],
-      "condition": "if request_path==\"/api/agent/skill-candidates/propose\":"
+      "condition": "                if request_path==\"/api/agent/skill-candidates/propose\":"
     },
     {
       "method": "POST",
@@ -1916,7 +1905,7 @@
       "path_literals": [
         "/api/agent/skill-candidates/evaluation"
       ],
-      "condition": "elif request_path==\"/api/agent/skill-candidates/evaluation\":"
+      "condition": "                elif request_path==\"/api/agent/skill-candidates/evaluation\":"
     },
     {
       "method": "POST",
@@ -1926,7 +1915,7 @@
       "path_literals": [
         "/api/agent/reflections/create"
       ],
-      "condition": "elif request_path==\"/api/agent/reflections/create\":"
+      "condition": "                elif request_path==\"/api/agent/reflections/create\":"
     },
     {
       "method": "POST",
@@ -1940,7 +1929,7 @@
         "/api/agent/academy/merit/assess",
         "/api/agent/academy/succession/assess"
       ],
-      "condition": "if request_path in {\"/api/agent/academy/enroll\",\"/api/agent/academy/assess\",\n            \"/api/agent/academy/promotion/propose\",\"/api/agent/academy/merit/assess\",\n            \"/api/agent/academy/succession/assess\"}:"
+      "condition": "        if request_path in {\"/api/agent/academy/enroll\",\"/api/agent/academy/assess\",\n            \"/api/agent/academy/promotion/propose\",\"/api/agent/academy/merit/assess\",\n            \"/api/agent/academy/succession/assess\"}:"
     },
     {
       "method": "POST",
@@ -1950,7 +1939,7 @@
       "path_literals": [
         "/api/agent/academy/enroll"
       ],
-      "condition": "if request_path==\"/api/agent/academy/enroll\":"
+      "condition": "                if request_path==\"/api/agent/academy/enroll\":"
     },
     {
       "method": "POST",
@@ -1960,7 +1949,7 @@
       "path_literals": [
         "/api/agent/academy/assess"
       ],
-      "condition": "elif request_path==\"/api/agent/academy/assess\":"
+      "condition": "                elif request_path==\"/api/agent/academy/assess\":"
     },
     {
       "method": "POST",
@@ -1970,7 +1959,7 @@
       "path_literals": [
         "/api/agent/academy/promotion/propose"
       ],
-      "condition": "elif request_path==\"/api/agent/academy/promotion/propose\":"
+      "condition": "                elif request_path==\"/api/agent/academy/promotion/propose\":"
     },
     {
       "method": "POST",
@@ -1980,7 +1969,142 @@
       "path_literals": [
         "/api/agent/academy/merit/assess"
       ],
-      "condition": "elif request_path==\"/api/agent/academy/merit/assess\":"
+      "condition": "                elif request_path==\"/api/agent/academy/merit/assess\":"
+    },
+    {
+      "method": "POST",
+      "start_line": 3774,
+      "end_line": 3827,
+      "operator": "SET_OR_MEMBERSHIP",
+      "path_literals": [
+        "/api/owner/jarvis/mission-contract/propose",
+        "/api/owner/jarvis/mission-plan/propose",
+        "/api/owner/missions/plan/propose",
+        "/api/owner/missions/plan/dispatch",
+        "/api/owner/memory/index",
+        "/api/owner/memory/review",
+        "/api/owner/memory/revoke",
+        "/api/owner/evolution/evaluate",
+        "/api/owner/academy/curricula/publish",
+        "/api/owner/academy/certificates/issue",
+        "/api/owner/academy/certificates/revoke",
+        "/api/owner/academy/mentorship/assign",
+        "/api/owner/academy/promotion/review",
+        "/api/owner/academy/succession/roles/create",
+        "/api/owner/academy/succession/candidates/add",
+        "/api/owner/academy/succession/appoint",
+        "/api/owner/governance/decisions/context",
+        "/api/owner/governance/decisions/outcome",
+        "/api/owner/governance/seats/appoint",
+        "/api/owner/governance/seats/revoke",
+        "/api/owner/governance/resolutions/ratify",
+        "/api/owner/executive/briefing/generate",
+        "/api/owner/executive/alerts/acknowledge",
+        "/api/owner/executive/alerts/assign",
+        "/api/owner/executive/alerts/resolve",
+        "/api/owner/executive/alerts/lifecycle",
+        "/api/owner/coordination/messages",
+        "/api/owner/research/search",
+        "/api/owner/coordination/acknowledge",
+        "/api/owner/coordination/process",
+        "/api/owner/runtime/start",
+        "/api/owner/runtime/stop",
+        "/api/owner/runtime/workers/start",
+        "/api/owner/runtime/workers/stop",
+        "/api/owner/runtime/operations/start",
+        "/api/owner/runtime/operations/stop",
+        "/api/owner/runtime/mailbox/start",
+        "/api/owner/runtime/mailbox/stop",
+        "/api/owner/runtime/supervise",
+        "/api/owner/runtime/reconcile",
+        "/api/owner/runtime/actions/reconcile",
+        "/api/owner/runtime/rotate-key",
+        "/api/owner/runtime/retry-key-restart",
+        "/api/owner/tasks/reconcile-expired",
+        "/api/owner/schedules/dispatch",
+        "/api/owner/schedules/register",
+        "/api/owner/schedules/materialize",
+        "/api/owner/resource-budgets/set",
+        "/api/owner/context/publish",
+        "/api/owner/context/disable",
+        "/api/owner/context/export",
+        "/api/owner/context/compartment-policy",
+        "/api/owner/context/legal-hold/place",
+        "/api/owner/context/legal-hold/release",
+        "/api/owner/context/retention/preview",
+        "/api/owner/context/retention/sweep",
+        "/api/owner/context/legacy/inventory",
+        "/api/owner/context/legacy/migrate",
+        "/api/owner/pilot/prepare",
+        "/api/owner/pilot/accept",
+        "/api/owner/mailbox/retention-sweep",
+        "/api/owner/models/probe",
+        "/api/owner/models/policy-evidence",
+        "/api/owner/business-studio/ventures",
+        "/api/owner/business-studio/development-plans",
+        "/api/owner/business-studio/product-versions",
+        "/api/owner/business-studio/reviews/open",
+        "/api/owner/business-studio/releases/approve",
+        "/api/owner/business-studio/offers",
+        "/api/owner/business-studio/offers/approve",
+        "/api/owner/business-studio/channels",
+        "/api/owner/business-studio/channels/approve",
+        "/api/owner/business-studio/listings/prepare",
+        "/api/owner/business-studio/quotes",
+        "/api/owner/business-studio/quotes/approve",
+        "/api/owner/business-studio/orders",
+        "/api/owner/business-studio/support/cases/status",
+        "/api/owner/business-studio/support/cases/legal-hold",
+        "/api/owner/business-studio/support/cases/redact",
+        "/api/owner/business-studio/support/retention/redact",
+        "/api/owner/token-readiness/proposals",
+        "/api/owner/token-readiness/decisions",
+        "/api/owner/token-readiness/legal-dossiers",
+        "/api/owner/token-readiness/issuer-dossiers",
+        "/api/owner/token-readiness/tokenomics-scenarios",
+        "/api/owner/token-readiness/contract-specs",
+        "/api/owner/token-readiness/paper-markets",
+        "/api/owner/finance/documents",
+        "/api/owner/finance/documents/approve",
+        "/api/owner/finance/documents/payment-evidence",
+        "/api/owner/finance/recovery/backups",
+        "/api/owner/finance/recovery/restore-preview",
+        "/api/owner/finance/tax-obligations",
+        "/api/owner/finance/tax-obligations/approve",
+        "/api/owner/finance/treasury-compartments",
+        "/api/owner/finance/treasury-compartments/approve",
+        "/api/owner/finance/treasury-compartments/suspend",
+        "/api/owner/finance/accounting-policies",
+        "/api/owner/finance/accounting-policies/approve",
+        "/api/owner/economy/reward-simulation",
+        "/api/owner/business-studio/providers",
+        "/api/owner/business-studio/providers/capabilities",
+        "/api/owner/business-studio/providers/capabilities/approve",
+        "/api/owner/business-studio/providers/revoke",
+        "/api/owner/finance/cash-flow/forecast",
+        "/api/owner/finance/chart-templates",
+        "/api/owner/finance/chart-templates/approve",
+        "/api/owner/finance/period-close",
+        "/api/owner/finance/period-close/approve",
+        "/api/owner/finance/accounting-controls/chart-apply",
+        "/api/owner/finance/accounting-controls/opening-balances",
+        "/api/owner/finance/accounting-controls/opening-balances/approve",
+        "/api/owner/finance/accounting-controls/period-locks",
+        "/api/owner/economy/policies",
+        "/api/owner/economy/policies/approve",
+        "/api/owner/economy/policies/suspend",
+        "/api/owner/economy/reward-simulation/policy",
+        "/api/owner/business-studio/jobs",
+        "/api/owner/business-studio/jobs/approve",
+        "/api/owner/business-studio/jobs/cancel",
+        "/api/owner/business-studio/assurance/submissions",
+        "/api/owner/runtime/reconcile-key-rotation",
+        "/api/owner/academy/artifact-review-grants",
+        "/api/owner/academy/artifact-review-grants/revoke",
+        "/api/owner/resource-budgets/reconcile",
+        "/api/owner/resource-budgets/alert-policy"
+      ],
+      "condition": "        if request_path not in {\"/api/owner/jarvis/mission-contract/propose\",\"/api/owner/jarvis/mission-plan/propose\",\"/api/owner/missions/plan/propose\",\"/api/owner/missions/plan/dispatch\",\"/api/owner/memory/index\",\"/api/owner/memory/review\",\"/api/owner/memory/revoke\",\"/api/owner/evolution/evaluate\",\"/api/owner/academy/curricula/publish\",\n            \"/api/owner/academy/certificates/issue\",\"/api/owner/academy/certificates/revoke\",\n            \"/api/owner/academy/mentorship/assign\",\"/api/owner/academy/promotion/review\",\n            \"/api/owner/academy/succession/roles/create\",\"/api/owner/academy/succession/candidates/add\",\n            \"/api/owner/academy/succession/appoint\",\n            \"/api/owner/governance/decisions/context\",\"/api/owner/governance/decisions/outcome\",\n            \"/api/owner/governance/seats/appoint\",\"/api/owner/governance/seats/revoke\",\n            \"/api/owner/governance/resolutions/ratify\",\"/api/owner/executive/briefing/generate\",\"/api/owner/executive/alerts/acknowledge\",\"/api/owner/executive/alerts/assign\",\"/api/owner/executive/alerts/resolve\",\"/api/owner/executive/alerts/lifecycle\",\"/api/owner/coordination/messages\",\"/api/owner/research/search\",\"/api/owner/coordination/acknowledge\",\"/api/owner/coordination/process\",\"/api/owner/runtime/start\",\"/api/owner/runtime/stop\",\"/api/owner/runtime/workers/start\",\"/api/owner/runtime/workers/stop\",\"/api/owner/runtime/operations/start\",\"/api/owner/runtime/operations/stop\",\"/api/owner/runtime/mailbox/start\",\"/api/owner/runtime/mailbox/stop\",\"/api/owner/runtime/supervise\",\"/api/owner/runtime/reconcile\",\"/api/owner/runtime/actions/reconcile\",\"/api/owner/runtime/rotate-key\",\"/api/owner/runtime/retry-key-restart\",\"/api/owner/tasks/reconcile-expired\",\"/api/owner/schedules/dispatch\",\"/api/owner/schedules/register\",\"/api/owner/schedules/materialize\",\"/api/owner/resource-budgets/set\",\"/api/owner/context/publish\",\"/api/owner/context/disable\",\n            \"/api/owner/context/export\",\"/api/owner/context/compartment-policy\",\n            \"/api/owner/context/legal-hold/place\",\"/api/owner/context/legal-hold/release\",\n            \"/api/owner/context/retention/preview\",\"/api/owner/context/retention/sweep\",\n            \"/api/owner/context/legacy/inventory\",\"/api/owner/context/legacy/migrate\",\"/api/owner/pilot/prepare\",\"/api/owner/pilot/accept\",\"/api/owner/mailbox/retention-sweep\",\"/api/owner/models/probe\",\"/api/owner/models/policy-evidence\",\"/api/owner/business-studio/ventures\",\n            \"/api/owner/business-studio/development-plans\",\"/api/owner/business-studio/product-versions\",\n            \"/api/owner/business-studio/reviews/open\",\"/api/owner/business-studio/releases/approve\",\n            \"/api/owner/business-studio/offers\",\"/api/owner/business-studio/offers/approve\",\n            \"/api/owner/business-studio/channels\",\"/api/owner/business-studio/channels/approve\",\n            \"/api/owner/business-studio/listings/prepare\",\"/api/owner/business-studio/quotes\",\n            \"/api/owner/business-studio/quotes/approve\",\"/api/owner/business-studio/orders\",\n            \"/api/owner/business-studio/support/cases/status\",\"/api/owner/business-studio/support/cases/legal-hold\",\n            \"/api/owner/business-studio/support/cases/redact\",\"/api/owner/business-studio/support/retention/redact\",\n            \"/api/owner/token-readiness/proposals\",\"/api/owner/token-readiness/decisions\",\n            \"/api/owner/token-readiness/legal-dossiers\",\"/api/owner/token-readiness/issuer-dossiers\",\n            \"/api/owner/token-readiness/tokenomics-scenarios\",\"/api/owner/token-readiness/contract-specs\",\n            \"/api/owner/token-readiness/paper-markets\",\n            \"/api/owner/finance/documents\",\"/api/owner/finance/documents/approve\",\n            \"/api/owner/finance/documents/payment-evidence\",\n            \"/api/owner/finance/recovery/backups\",\"/api/owner/finance/recovery/restore-preview\",\n            \"/api/owner/finance/tax-obligations\",\"/api/owner/finance/tax-obligations/approve\",\n            \"/api/owner/finance/treasury-compartments\",\n            \"/api/owner/finance/treasury-compartments/approve\",\n            \"/api/owner/finance/treasury-compartments/suspend\",\n            \"/api/owner/finance/accounting-policies\",\"/api/owner/finance/accounting-policies/approve\",\n            \"/api/owner/economy/reward-simulation\",\n            \"/api/owner/business-studio/providers\",\n            \"/api/owner/business-studio/providers/capabilities\",\n            \"/api/owner/business-studio/providers/capabilities/approve\",\n            \"/api/owner/business-studio/providers/revoke\",\n            \"/api/owner/finance/cash-flow/forecast\",\n            \"/api/owner/finance/chart-templates\",\"/api/owner/finance/chart-templates/approve\",\n            \"/api/owner/finance/period-close\",\"/api/owner/finance/period-close/approve\",\n            \"/api/owner/finance/accounting-controls/chart-apply\",\n            \"/api/owner/finance/accounting-controls/opening-balances\",\n            \"/api/owner/finance/accounting-controls/opening-balances/approve\",\n            \"/api/owner/finance/accounting-controls/period-locks\",\n            \"/api/owner/economy/policies\",\"/api/owner/economy/policies/approve\",\n            \"/api/owner/economy/policies/suspend\",\"/api/owner/economy/reward-simulation/policy\",\n            \"/api/owner/business-studio/jobs\",\"/api/owner/business-studio/jobs/approve\",\n            \"/api/owner/business-studio/jobs/cancel\",\n            \"/api/owner/business-studio/assurance/submissions\",\n            \"/api/owner/runtime/reconcile-key-rotation\",\n            \"/api/owner/academy/artifact-review-grants\",\n            \"/api/owner/academy/artifact-review-grants/revoke\",\n            \"/api/owner/resource-budgets/reconcile\",\n            \"/api/owner/resource-budgets/alert-policy\"}:"
     },
     {
       "method": "POST",
@@ -1988,17 +2112,7 @@
       "end_line": 3859,
       "operator": "OTHER",
       "path_literals": [],
-      "condition": "if request_path in fgt_finance_paths:"
-    },
-    {
-      "method": "POST",
-      "start_line": 3870,
-      "end_line": 3871,
-      "operator": "EXACT_OR_DYNAMIC",
-      "path_literals": [
-        "/api/owner/models/policy-evidence"
-      ],
-      "condition": "body_limit=700000 if request_path==\"/api/owner/models/policy-evidence\" else 16000\n            if not 1<=length<=body_limit: raise ValueError(\"Request body size is invalid\")"
+      "condition": "        if request_path in fgt_finance_paths:"
     },
     {
       "method": "POST",
@@ -2008,7 +2122,7 @@
       "path_literals": [
         "/api/owner/jarvis/mission-contract/propose"
       ],
-      "condition": "if request_path==\"/api/owner/jarvis/mission-contract/propose\":"
+      "condition": "            if request_path==\"/api/owner/jarvis/mission-contract/propose\":"
     },
     {
       "method": "POST",
@@ -2018,7 +2132,7 @@
       "path_literals": [
         "/api/owner/jarvis/mission-plan/propose"
       ],
-      "condition": "if request_path==\"/api/owner/jarvis/mission-plan/propose\":"
+      "condition": "            if request_path==\"/api/owner/jarvis/mission-plan/propose\":"
     },
     {
       "method": "POST",
@@ -2029,7 +2143,7 @@
         "/api/owner/missions/plan/propose",
         "/api/owner/missions/plan/dispatch"
       ],
-      "condition": "if request_path in {\"/api/owner/missions/plan/propose\",\"/api/owner/missions/plan/dispatch\"}:"
+      "condition": "            if request_path in {\"/api/owner/missions/plan/propose\",\"/api/owner/missions/plan/dispatch\"}:"
     },
     {
       "method": "POST",
@@ -2037,7 +2151,7 @@
       "end_line": 3946,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "if request_path.endswith(\"/propose\"):"
+      "condition": "                    if request_path.endswith(\"/propose\"):"
     },
     {
       "method": "POST",
@@ -2047,7 +2161,7 @@
       "path_literals": [
         "/api/owner/token-readiness/disclosures"
       ],
-      "condition": "if request_path==\"/api/owner/token-readiness/disclosures\":"
+      "condition": "            if request_path==\"/api/owner/token-readiness/disclosures\":"
     },
     {
       "method": "POST",
@@ -2057,7 +2171,7 @@
       "path_literals": [
         "/api/owner/token-readiness/disclosures/reviews"
       ],
-      "condition": "if request_path==\"/api/owner/token-readiness/disclosures/reviews\":"
+      "condition": "            if request_path==\"/api/owner/token-readiness/disclosures/reviews\":"
     },
     {
       "method": "POST",
@@ -2067,7 +2181,7 @@
       "path_literals": [
         "/api/owner/token-readiness/paper-markets"
       ],
-      "condition": "if request_path==\"/api/owner/token-readiness/paper-markets\":"
+      "condition": "            if request_path==\"/api/owner/token-readiness/paper-markets\":"
     },
     {
       "method": "POST",
@@ -2077,7 +2191,7 @@
       "path_literals": [
         "/api/owner/token-readiness/contract-specs"
       ],
-      "condition": "if request_path==\"/api/owner/token-readiness/contract-specs\":"
+      "condition": "            if request_path==\"/api/owner/token-readiness/contract-specs\":"
     },
     {
       "method": "POST",
@@ -2087,7 +2201,7 @@
       "path_literals": [
         "/api/owner/token-readiness/tokenomics-scenarios"
       ],
-      "condition": "if request_path==\"/api/owner/token-readiness/tokenomics-scenarios\":"
+      "condition": "            if request_path==\"/api/owner/token-readiness/tokenomics-scenarios\":"
     },
     {
       "method": "POST",
@@ -2097,7 +2211,7 @@
       "path_literals": [
         "/api/owner/token-readiness/issuer-dossiers"
       ],
-      "condition": "if request_path==\"/api/owner/token-readiness/issuer-dossiers\":"
+      "condition": "            if request_path==\"/api/owner/token-readiness/issuer-dossiers\":"
     },
     {
       "method": "POST",
@@ -2107,7 +2221,7 @@
       "path_literals": [
         "/api/owner/token-readiness/legal-dossiers"
       ],
-      "condition": "if request_path==\"/api/owner/token-readiness/legal-dossiers\":"
+      "condition": "            if request_path==\"/api/owner/token-readiness/legal-dossiers\":"
     },
     {
       "method": "POST",
@@ -2118,7 +2232,7 @@
         "/api/owner/token-readiness/proposals",
         "/api/owner/token-readiness/decisions"
       ],
-      "condition": "if request_path in {\"/api/owner/token-readiness/proposals\",\"/api/owner/token-readiness/decisions\"}:"
+      "condition": "            if request_path in {\"/api/owner/token-readiness/proposals\",\"/api/owner/token-readiness/decisions\"}:"
     },
     {
       "method": "POST",
@@ -2126,7 +2240,7 @@
       "end_line": 4070,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "if request_path.endswith(\"/decisions\"):"
+      "condition": "                if request_path.endswith(\"/decisions\"):"
     },
     {
       "method": "POST",
@@ -2137,7 +2251,7 @@
         "/api/owner/finance/recovery/backups",
         "/api/owner/finance/recovery/restore-preview"
       ],
-      "condition": "if request_path in {\"/api/owner/finance/recovery/backups\",\n                \"/api/owner/finance/recovery/restore-preview\"}:"
+      "condition": "            if request_path in {\"/api/owner/finance/recovery/backups\",\n                \"/api/owner/finance/recovery/restore-preview\"}:"
     },
     {
       "method": "POST",
@@ -2145,7 +2259,7 @@
       "end_line": 4091,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "if request_path.endswith(\"/restore-preview\"):"
+      "condition": "                if request_path.endswith(\"/restore-preview\"):"
     },
     {
       "method": "POST",
@@ -2156,7 +2270,7 @@
         "/api/owner/finance/period-close",
         "/api/owner/finance/period-close/approve"
       ],
-      "condition": "if request_path in {\"/api/owner/finance/period-close\",\"/api/owner/finance/period-close/approve\"}:"
+      "condition": "            if request_path in {\"/api/owner/finance/period-close\",\"/api/owner/finance/period-close/approve\"}:"
     },
     {
       "method": "POST",
@@ -2164,7 +2278,7 @@
       "end_line": 4108,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "if request_path.endswith(\"/approve\"):"
+      "condition": "                if request_path.endswith(\"/approve\"):"
     },
     {
       "method": "POST",
@@ -2175,7 +2289,7 @@
         "/api/owner/finance/tax-obligations",
         "/api/owner/finance/tax-obligations/approve"
       ],
-      "condition": "if request_path in {\"/api/owner/finance/tax-obligations\",\n                \"/api/owner/finance/tax-obligations/approve\"}:"
+      "condition": "            if request_path in {\"/api/owner/finance/tax-obligations\",\n                \"/api/owner/finance/tax-obligations/approve\"}:"
     },
     {
       "method": "POST",
@@ -2183,7 +2297,7 @@
       "end_line": 4126,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "if request_path.endswith(\"/approve\"):"
+      "condition": "                if request_path.endswith(\"/approve\"):"
     },
     {
       "method": "POST",
@@ -2193,7 +2307,7 @@
       "path_literals": [
         "/api/owner/finance/cash-flow/forecast"
       ],
-      "condition": "if request_path==\"/api/owner/finance/cash-flow/forecast\":"
+      "condition": "            if request_path==\"/api/owner/finance/cash-flow/forecast\":"
     },
     {
       "method": "POST",
@@ -2205,7 +2319,7 @@
         "/api/owner/finance/treasury-compartments/approve",
         "/api/owner/finance/treasury-compartments/suspend"
       ],
-      "condition": "if request_path in {\"/api/owner/finance/treasury-compartments\",\n                \"/api/owner/finance/treasury-compartments/approve\",\n                \"/api/owner/finance/treasury-compartments/suspend\"}:"
+      "condition": "            if request_path in {\"/api/owner/finance/treasury-compartments\",\n                \"/api/owner/finance/treasury-compartments/approve\",\n                \"/api/owner/finance/treasury-compartments/suspend\"}:"
     },
     {
       "method": "POST",
@@ -2213,7 +2327,7 @@
       "end_line": 4160,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "if request_path.endswith(\"/approve\"):"
+      "condition": "                if request_path.endswith(\"/approve\"):"
     },
     {
       "method": "POST",
@@ -2221,7 +2335,7 @@
       "end_line": 4164,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "elif request_path.endswith(\"/suspend\"):"
+      "condition": "                elif request_path.endswith(\"/suspend\"):"
     },
     {
       "method": "POST",
@@ -2234,7 +2348,7 @@
         "/api/owner/finance/accounting-controls/opening-balances/approve",
         "/api/owner/finance/accounting-controls/period-locks"
       ],
-      "condition": "if request_path in {\"/api/owner/finance/accounting-controls/chart-apply\",\n                \"/api/owner/finance/accounting-controls/opening-balances\",\n                \"/api/owner/finance/accounting-controls/opening-balances/approve\",\n                \"/api/owner/finance/accounting-controls/period-locks\"}:"
+      "condition": "            if request_path in {\"/api/owner/finance/accounting-controls/chart-apply\",\n                \"/api/owner/finance/accounting-controls/opening-balances\",\n                \"/api/owner/finance/accounting-controls/opening-balances/approve\",\n                \"/api/owner/finance/accounting-controls/period-locks\"}:"
     },
     {
       "method": "POST",
@@ -2242,7 +2356,7 @@
       "end_line": 4185,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "if request_path.endswith(\"/chart-apply\"):"
+      "condition": "                if request_path.endswith(\"/chart-apply\"):"
     },
     {
       "method": "POST",
@@ -2250,7 +2364,7 @@
       "end_line": 4189,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "elif request_path.endswith(\"/opening-balances/approve\"):"
+      "condition": "                elif request_path.endswith(\"/opening-balances/approve\"):"
     },
     {
       "method": "POST",
@@ -2258,7 +2372,7 @@
       "end_line": 4193,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "elif request_path.endswith(\"/period-locks\"):"
+      "condition": "                elif request_path.endswith(\"/period-locks\"):"
     },
     {
       "method": "POST",
@@ -2270,7 +2384,7 @@
         "/api/owner/finance/documents/approve",
         "/api/owner/finance/documents/payment-evidence"
       ],
-      "condition": "if request_path in {\"/api/owner/finance/documents\",\"/api/owner/finance/documents/approve\",\n                \"/api/owner/finance/documents/payment-evidence\"}:"
+      "condition": "            if request_path in {\"/api/owner/finance/documents\",\"/api/owner/finance/documents/approve\",\n                \"/api/owner/finance/documents/payment-evidence\"}:"
     },
     {
       "method": "POST",
@@ -2278,7 +2392,7 @@
       "end_line": 4212,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "if request_path.endswith(\"/payment-evidence\"):"
+      "condition": "                if request_path.endswith(\"/payment-evidence\"):"
     },
     {
       "method": "POST",
@@ -2286,7 +2400,7 @@
       "end_line": 4217,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "elif request_path.endswith(\"/approve\"):"
+      "condition": "                elif request_path.endswith(\"/approve\"):"
     },
     {
       "method": "POST",
@@ -2297,7 +2411,7 @@
         "/api/owner/finance/chart-templates",
         "/api/owner/finance/chart-templates/approve"
       ],
-      "condition": "if request_path in {\"/api/owner/finance/chart-templates\",\n                \"/api/owner/finance/chart-templates/approve\"}:"
+      "condition": "            if request_path in {\"/api/owner/finance/chart-templates\",\n                \"/api/owner/finance/chart-templates/approve\"}:"
     },
     {
       "method": "POST",
@@ -2305,7 +2419,7 @@
       "end_line": 4237,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "if request_path.endswith(\"/approve\"):"
+      "condition": "                if request_path.endswith(\"/approve\"):"
     },
     {
       "method": "POST",
@@ -2316,7 +2430,7 @@
         "/api/owner/finance/accounting-policies",
         "/api/owner/finance/accounting-policies/approve"
       ],
-      "condition": "if request_path in {\"/api/owner/finance/accounting-policies\",\n                \"/api/owner/finance/accounting-policies/approve\"}:"
+      "condition": "            if request_path in {\"/api/owner/finance/accounting-policies\",\n                \"/api/owner/finance/accounting-policies/approve\"}:"
     },
     {
       "method": "POST",
@@ -2324,17 +2438,42 @@
       "end_line": 4255,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "if request_path.endswith(\"/approve\"):"
+      "condition": "                if request_path.endswith(\"/approve\"):"
     },
     {
       "method": "POST",
       "start_line": 4266,
-      "end_line": 4266,
+      "end_line": 4280,
       "operator": "SET_OR_MEMBERSHIP",
       "path_literals": [
-        "/api/owner/business-studio/economy/policies"
+        "/api/owner/business-studio/economy/policies",
+        "/api/owner/economy/policies",
+        "/api/owner/economy/policies/approve",
+        "/api/owner/economy/policies/suspend",
+        "/api/owner/economy/reward-simulation/policy",
+        "/api/owner/finance/accounting-policies",
+        "/api/owner/finance/accounting-policies/approve",
+        "/api/owner/finance/chart-templates",
+        "/api/owner/finance/chart-templates/approve",
+        "/api/owner/finance/accounting-controls/chart-apply",
+        "/api/owner/finance/accounting-controls/opening-balances",
+        "/api/owner/finance/accounting-controls/opening-balances/approve",
+        "/api/owner/finance/accounting-controls/period-locks",
+        "/api/owner/finance/treasury-compartments",
+        "/api/owner/finance/treasury-compartments/approve",
+        "/api/owner/finance/treasury-compartments/suspend",
+        "/api/owner/finance/tax-obligations",
+        "/api/owner/finance/tax-obligations/approve",
+        "/api/owner/finance/period-close",
+        "/api/owner/finance/period-close/approve",
+        "/api/owner/finance/recovery/backups",
+        "/api/owner/finance/recovery/restore-preview",
+        "/api/owner/finance/cash-flow/forecast",
+        "/api/owner/finance/documents",
+        "/api/owner/finance/documents/approve",
+        "/api/owner/finance/documents/payment-evidence"
       ],
-      "condition": "if request_path in {\"/api/owner/business-studio/economy/policies\","
+      "condition": "            if request_path in {\"/api/owner/business-studio/economy/policies\",\n                \"/api/owner/economy/policies\",\"/api/owner/economy/policies/approve\",\n                \"/api/owner/economy/policies/suspend\",\"/api/owner/economy/reward-simulation/policy\",\n            \"/api/owner/finance/accounting-policies\",\"/api/owner/finance/accounting-policies/approve\",\n            \"/api/owner/finance/chart-templates\",\"/api/owner/finance/chart-templates/approve\",\n            \"/api/owner/finance/accounting-controls/chart-apply\",\"/api/owner/finance/accounting-controls/opening-balances\",\n            \"/api/owner/finance/accounting-controls/opening-balances/approve\",\"/api/owner/finance/accounting-controls/period-locks\",\n            \"/api/owner/finance/treasury-compartments\",\"/api/owner/finance/treasury-compartments/approve\",\n            \"/api/owner/finance/treasury-compartments/suspend\",\n            \"/api/owner/finance/tax-obligations\",\"/api/owner/finance/tax-obligations/approve\",\n            \"/api/owner/finance/period-close\",\"/api/owner/finance/period-close/approve\",\n            \"/api/owner/finance/recovery/backups\",\"/api/owner/finance/recovery/restore-preview\",\n            \"/api/owner/finance/cash-flow/forecast\",\n            \"/api/owner/finance/documents\",\"/api/owner/finance/documents/approve\",\n            \"/api/owner/finance/documents/payment-evidence\"}:"
     },
     {
       "method": "POST",
@@ -2342,7 +2481,7 @@
       "end_line": 4288,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "if request_path.endswith(\"/approve\"):"
+      "condition": "                if request_path.endswith(\"/approve\"):"
     },
     {
       "method": "POST",
@@ -2350,7 +2489,7 @@
       "end_line": 4292,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "elif request_path.endswith(\"/suspend\"):"
+      "condition": "                elif request_path.endswith(\"/suspend\"):"
     },
     {
       "method": "POST",
@@ -2358,7 +2497,7 @@
       "end_line": 4296,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "elif request_path.endswith(\"/policy\"):"
+      "condition": "                elif request_path.endswith(\"/policy\"):"
     },
     {
       "method": "POST",
@@ -2368,7 +2507,7 @@
       "path_literals": [
         "/api/owner/economy/reward-simulation"
       ],
-      "condition": "if request_path==\"/api/owner/economy/reward-simulation\":"
+      "condition": "            if request_path==\"/api/owner/economy/reward-simulation\":"
     },
     {
       "method": "POST",
@@ -2380,7 +2519,7 @@
         "/api/owner/business-studio/assurance/disputes",
         "/api/owner/business-studio/assurance/disputes/resolve"
       ],
-      "condition": "if request_path in {\"/api/owner/business-studio/assurance/submissions\",\n                \"/api/owner/business-studio/assurance/disputes\",\n                \"/api/owner/business-studio/assurance/disputes/resolve\"}:"
+      "condition": "            if request_path in {\"/api/owner/business-studio/assurance/submissions\",\n                \"/api/owner/business-studio/assurance/disputes\",\n                \"/api/owner/business-studio/assurance/disputes/resolve\"}:"
     },
     {
       "method": "POST",
@@ -2388,7 +2527,7 @@
       "end_line": 4331,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "if request_path.endswith(\"/resolve\"):"
+      "condition": "                if request_path.endswith(\"/resolve\"):"
     },
     {
       "method": "POST",
@@ -2396,7 +2535,7 @@
       "end_line": 4335,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "elif request_path.endswith(\"/disputes\"):"
+      "condition": "                elif request_path.endswith(\"/disputes\"):"
     },
     {
       "method": "POST",
@@ -2408,7 +2547,7 @@
         "/api/owner/business-studio/jobs/approve",
         "/api/owner/business-studio/jobs/cancel"
       ],
-      "condition": "if request_path in {\"/api/owner/business-studio/jobs\",\n                \"/api/owner/business-studio/jobs/approve\",\"/api/owner/business-studio/jobs/cancel\"}:"
+      "condition": "            if request_path in {\"/api/owner/business-studio/jobs\",\n                \"/api/owner/business-studio/jobs/approve\",\"/api/owner/business-studio/jobs/cancel\"}:"
     },
     {
       "method": "POST",
@@ -2416,7 +2555,7 @@
       "end_line": 4353,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "if request_path.endswith(\"/approve\"):"
+      "condition": "                if request_path.endswith(\"/approve\"):"
     },
     {
       "method": "POST",
@@ -2424,7 +2563,7 @@
       "end_line": 4357,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "elif request_path.endswith(\"/cancel\"):"
+      "condition": "                elif request_path.endswith(\"/cancel\"):"
     },
     {
       "method": "POST",
@@ -2437,7 +2576,7 @@
         "/api/owner/business-studio/providers/capabilities/approve",
         "/api/owner/business-studio/providers/revoke"
       ],
-      "condition": "if request_path in {\"/api/owner/business-studio/providers\",\n                \"/api/owner/business-studio/providers/capabilities\",\n                \"/api/owner/business-studio/providers/capabilities/approve\",\n                \"/api/owner/business-studio/providers/revoke\"}:"
+      "condition": "            if request_path in {\"/api/owner/business-studio/providers\",\n                \"/api/owner/business-studio/providers/capabilities\",\n                \"/api/owner/business-studio/providers/capabilities/approve\",\n                \"/api/owner/business-studio/providers/revoke\"}:"
     },
     {
       "method": "POST",
@@ -2445,7 +2584,7 @@
       "end_line": 4379,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "if request_path.endswith(\"/capabilities/approve\"):"
+      "condition": "                if request_path.endswith(\"/capabilities/approve\"):"
     },
     {
       "method": "POST",
@@ -2453,7 +2592,7 @@
       "end_line": 4383,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "elif request_path.endswith(\"/revoke\"):"
+      "condition": "                elif request_path.endswith(\"/revoke\"):"
     },
     {
       "method": "POST",
@@ -2461,7 +2600,7 @@
       "end_line": 4387,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "elif request_path.endswith(\"/capabilities\"):"
+      "condition": "                elif request_path.endswith(\"/capabilities\"):"
     },
     {
       "method": "POST",
@@ -2489,7 +2628,7 @@
         "/api/owner/economy/policies/suspend",
         "/api/owner/economy/reward-simulation/policy"
       ],
-      "condition": "if request_path in {\"/api/owner/business-studio/support/cases/status\",\n                \"/api/owner/business-studio/support/cases/legal-hold\",\n                \"/api/owner/business-studio/support/cases/redact\",\n                \"/api/owner/business-studio/support/retention/redact\",\n            \"/api/owner/business-studio/providers\",\"/api/owner/business-studio/providers/capabilities\",\n            \"/api/owner/business-studio/providers/capabilities/approve\",\"/api/owner/business-studio/providers/revoke\",\n            \"/api/owner/business-studio/jobs\",\"/api/owner/business-studio/jobs/approve\",\n            \"/api/owner/business-studio/jobs/cancel\",\"/api/owner/business-studio/assurance/submissions\",\n            \"/api/owner/business-studio/assurance/disputes\",\"/api/owner/business-studio/assurance/disputes/resolve\",\n            \"/api/owner/economy/reward-simulation\",\"/api/owner/economy/policies\",\n            \"/api/owner/economy/policies/approve\",\"/api/owner/economy/policies/suspend\",\n            \"/api/owner/economy/reward-simulation/policy\"}:"
+      "condition": "            if request_path in {\"/api/owner/business-studio/support/cases/status\",\n                \"/api/owner/business-studio/support/cases/legal-hold\",\n                \"/api/owner/business-studio/support/cases/redact\",\n                \"/api/owner/business-studio/support/retention/redact\",\n            \"/api/owner/business-studio/providers\",\"/api/owner/business-studio/providers/capabilities\",\n            \"/api/owner/business-studio/providers/capabilities/approve\",\"/api/owner/business-studio/providers/revoke\",\n            \"/api/owner/business-studio/jobs\",\"/api/owner/business-studio/jobs/approve\",\n            \"/api/owner/business-studio/jobs/cancel\",\"/api/owner/business-studio/assurance/submissions\",\n            \"/api/owner/business-studio/assurance/disputes\",\"/api/owner/business-studio/assurance/disputes/resolve\",\n            \"/api/owner/economy/reward-simulation\",\"/api/owner/economy/policies\",\n            \"/api/owner/economy/policies/approve\",\"/api/owner/economy/policies/suspend\",\n            \"/api/owner/economy/reward-simulation/policy\"}:"
     },
     {
       "method": "POST",
@@ -2497,7 +2636,7 @@
       "end_line": 4416,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "if request_path.endswith(\"/status\"):"
+      "condition": "                if request_path.endswith(\"/status\"):"
     },
     {
       "method": "POST",
@@ -2505,7 +2644,7 @@
       "end_line": 4420,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "elif request_path.endswith(\"/legal-hold\"):"
+      "condition": "                elif request_path.endswith(\"/legal-hold\"):"
     },
     {
       "method": "POST",
@@ -2513,7 +2652,7 @@
       "end_line": 4424,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "elif request_path.endswith(\"/redact\") and request_path.endswith(\"/cases/redact\"):"
+      "condition": "                elif request_path.endswith(\"/redact\") and request_path.endswith(\"/cases/redact\"):"
     },
     {
       "method": "POST",
@@ -2525,7 +2664,7 @@
         "/api/owner/business-studio/quotes/approve",
         "/api/owner/business-studio/orders"
       ],
-      "condition": "if request_path in {\"/api/owner/business-studio/quotes\",\n                \"/api/owner/business-studio/quotes/approve\",\"/api/owner/business-studio/orders\"}:"
+      "condition": "            if request_path in {\"/api/owner/business-studio/quotes\",\n                \"/api/owner/business-studio/quotes/approve\",\"/api/owner/business-studio/orders\"}:"
     },
     {
       "method": "POST",
@@ -2533,7 +2672,7 @@
       "end_line": 4442,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "if request_path.endswith(\"/approve\"):"
+      "condition": "                if request_path.endswith(\"/approve\"):"
     },
     {
       "method": "POST",
@@ -2541,7 +2680,7 @@
       "end_line": 4448,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "elif request_path.endswith(\"/quotes\"):"
+      "condition": "                elif request_path.endswith(\"/quotes\"):"
     },
     {
       "method": "POST",
@@ -2553,7 +2692,7 @@
         "/api/owner/business-studio/channels/approve",
         "/api/owner/business-studio/listings/prepare"
       ],
-      "condition": "if request_path in {\"/api/owner/business-studio/channels\",\n                \"/api/owner/business-studio/channels/approve\",\"/api/owner/business-studio/listings/prepare\"}:"
+      "condition": "            if request_path in {\"/api/owner/business-studio/channels\",\n                \"/api/owner/business-studio/channels/approve\",\"/api/owner/business-studio/listings/prepare\"}:"
     },
     {
       "method": "POST",
@@ -2561,7 +2700,7 @@
       "end_line": 4468,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "if request_path.endswith(\"/approve\"):"
+      "condition": "                if request_path.endswith(\"/approve\"):"
     },
     {
       "method": "POST",
@@ -2569,7 +2708,7 @@
       "end_line": 4474,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "elif request_path.endswith(\"/prepare\"):"
+      "condition": "                elif request_path.endswith(\"/prepare\"):"
     },
     {
       "method": "POST",
@@ -2580,7 +2719,7 @@
         "/api/owner/business-studio/offers",
         "/api/owner/business-studio/offers/approve"
       ],
-      "condition": "if request_path in {\"/api/owner/business-studio/offers\",\"/api/owner/business-studio/offers/approve\"}:"
+      "condition": "            if request_path in {\"/api/owner/business-studio/offers\",\"/api/owner/business-studio/offers/approve\"}:"
     },
     {
       "method": "POST",
@@ -2588,7 +2727,7 @@
       "end_line": 4495,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "if request_path.endswith(\"/approve\"):"
+      "condition": "                if request_path.endswith(\"/approve\"):"
     },
     {
       "method": "POST",
@@ -2598,7 +2737,7 @@
       "path_literals": [
         "/api/owner/business-studio/ventures"
       ],
-      "condition": "if request_path==\"/api/owner/business-studio/ventures\":"
+      "condition": "            if request_path==\"/api/owner/business-studio/ventures\":"
     },
     {
       "method": "POST",
@@ -2609,7 +2748,7 @@
         "/api/owner/business-studio/development-plans",
         "/api/owner/business-studio/product-versions"
       ],
-      "condition": "if request_path in {\"/api/owner/business-studio/development-plans\",\n                \"/api/owner/business-studio/product-versions\"}:"
+      "condition": "            if request_path in {\"/api/owner/business-studio/development-plans\",\n                \"/api/owner/business-studio/product-versions\"}:"
     },
     {
       "method": "POST",
@@ -2617,7 +2756,7 @@
       "end_line": 4527,
       "operator": "SUFFIX",
       "path_literals": [],
-      "condition": "if request_path.endswith(\"/development-plans\"):"
+      "condition": "                if request_path.endswith(\"/development-plans\"):"
     },
     {
       "method": "POST",
@@ -2627,7 +2766,7 @@
       "path_literals": [
         "/api/owner/business-studio/reviews/open"
       ],
-      "condition": "if request_path==\"/api/owner/business-studio/reviews/open\":"
+      "condition": "            if request_path==\"/api/owner/business-studio/reviews/open\":"
     },
     {
       "method": "POST",
@@ -2637,7 +2776,7 @@
       "path_literals": [
         "/api/owner/business-studio/releases/approve"
       ],
-      "condition": "if request_path==\"/api/owner/business-studio/releases/approve\":"
+      "condition": "            if request_path==\"/api/owner/business-studio/releases/approve\":"
     },
     {
       "method": "POST",
@@ -2649,7 +2788,7 @@
         "/api/owner/governance/seats/revoke",
         "/api/owner/governance/resolutions/ratify"
       ],
-      "condition": "if request_path in {\"/api/owner/governance/seats/appoint\",\n                                 \"/api/owner/governance/seats/revoke\",\n                                 \"/api/owner/governance/resolutions/ratify\"}:"
+      "condition": "            if request_path in {\"/api/owner/governance/seats/appoint\",\n                                 \"/api/owner/governance/seats/revoke\",\n                                 \"/api/owner/governance/resolutions/ratify\"}:"
     },
     {
       "method": "POST",
@@ -2659,7 +2798,7 @@
       "path_literals": [
         "/api/owner/governance/seats/appoint"
       ],
-      "condition": "if request_path==\"/api/owner/governance/seats/appoint\":"
+      "condition": "                    if request_path==\"/api/owner/governance/seats/appoint\":"
     },
     {
       "method": "POST",
@@ -2669,7 +2808,7 @@
       "path_literals": [
         "/api/owner/governance/seats/revoke"
       ],
-      "condition": "if request_path==\"/api/owner/governance/seats/revoke\":"
+      "condition": "                    if request_path==\"/api/owner/governance/seats/revoke\":"
     },
     {
       "method": "POST",
@@ -2679,7 +2818,7 @@
       "path_literals": [
         "/api/owner/governance/decisions/context"
       ],
-      "condition": "if request_path==\"/api/owner/governance/decisions/context\":"
+      "condition": "            if request_path==\"/api/owner/governance/decisions/context\":"
     },
     {
       "method": "POST",
@@ -2689,7 +2828,7 @@
       "path_literals": [
         "/api/owner/governance/decisions/outcome"
       ],
-      "condition": "if request_path==\"/api/owner/governance/decisions/outcome\":"
+      "condition": "            if request_path==\"/api/owner/governance/decisions/outcome\":"
     },
     {
       "method": "POST",
@@ -2699,7 +2838,7 @@
       "path_literals": [
         "/api/owner/executive/briefing/generate"
       ],
-      "condition": "if request_path==\"/api/owner/executive/briefing/generate\":"
+      "condition": "            if request_path==\"/api/owner/executive/briefing/generate\":"
     },
     {
       "method": "POST",
@@ -2709,7 +2848,7 @@
       "path_literals": [
         "/api/owner/executive/alerts/"
       ],
-      "condition": "if request_path.startswith(\"/api/owner/executive/alerts/\"):"
+      "condition": "            if request_path.startswith(\"/api/owner/executive/alerts/\"):"
     },
     {
       "method": "POST",
@@ -2719,7 +2858,7 @@
       "path_literals": [
         "/api/owner/executive/alerts/acknowledge"
       ],
-      "condition": "if request_path==\"/api/owner/executive/alerts/acknowledge\":"
+      "condition": "                if request_path==\"/api/owner/executive/alerts/acknowledge\":"
     },
     {
       "method": "POST",
@@ -2729,7 +2868,7 @@
       "path_literals": [
         "/api/owner/executive/alerts/assign"
       ],
-      "condition": "elif request_path==\"/api/owner/executive/alerts/assign\":"
+      "condition": "                elif request_path==\"/api/owner/executive/alerts/assign\":"
     },
     {
       "method": "POST",
@@ -2739,7 +2878,7 @@
       "path_literals": [
         "/api/owner/executive/alerts/resolve"
       ],
-      "condition": "elif request_path==\"/api/owner/executive/alerts/resolve\":"
+      "condition": "                elif request_path==\"/api/owner/executive/alerts/resolve\":"
     },
     {
       "method": "POST",
@@ -2749,7 +2888,7 @@
       "path_literals": [
         "/api/owner/executive/alerts/lifecycle"
       ],
-      "condition": "elif request_path==\"/api/owner/executive/alerts/lifecycle\":"
+      "condition": "                elif request_path==\"/api/owner/executive/alerts/lifecycle\":"
     },
     {
       "method": "POST",
@@ -2759,7 +2898,7 @@
       "path_literals": [
         "/api/owner/coordination/acknowledge"
       ],
-      "condition": "if request_path==\"/api/owner/coordination/acknowledge\":"
+      "condition": "            if request_path==\"/api/owner/coordination/acknowledge\":"
     },
     {
       "method": "POST",
@@ -2769,7 +2908,7 @@
       "path_literals": [
         "/api/owner/coordination/process"
       ],
-      "condition": "if request_path==\"/api/owner/coordination/process\":"
+      "condition": "            if request_path==\"/api/owner/coordination/process\":"
     },
     {
       "method": "POST",
@@ -2780,7 +2919,7 @@
         "/api/owner/runtime/start",
         "/api/owner/runtime/stop"
       ],
-      "condition": "if request_path in {\"/api/owner/runtime/start\",\"/api/owner/runtime/stop\"}:"
+      "condition": "            if request_path in {\"/api/owner/runtime/start\",\"/api/owner/runtime/stop\"}:"
     },
     {
       "method": "POST",
@@ -2790,7 +2929,7 @@
       "path_literals": [
         "/api/owner/runtime/start"
       ],
-      "condition": "if request_path==\"/api/owner/runtime/start\":"
+      "condition": "                if request_path==\"/api/owner/runtime/start\":"
     },
     {
       "method": "POST",
@@ -2805,7 +2944,7 @@
         "/api/owner/runtime/mailbox/start",
         "/api/owner/runtime/mailbox/stop"
       ],
-      "condition": "if request_path in {\"/api/owner/runtime/workers/start\",\"/api/owner/runtime/workers/stop\",\n                    \"/api/owner/runtime/operations/start\",\"/api/owner/runtime/operations/stop\",\n                    \"/api/owner/runtime/mailbox/start\",\"/api/owner/runtime/mailbox/stop\"}:"
+      "condition": "            if request_path in {\"/api/owner/runtime/workers/start\",\"/api/owner/runtime/workers/stop\",\n                    \"/api/owner/runtime/operations/start\",\"/api/owner/runtime/operations/stop\",\n                    \"/api/owner/runtime/mailbox/start\",\"/api/owner/runtime/mailbox/stop\"}:"
     },
     {
       "method": "POST",
@@ -2815,7 +2954,7 @@
       "path_literals": [
         "/api/owner/runtime/workers/start"
       ],
-      "condition": "if request_path==\"/api/owner/runtime/workers/start\":"
+      "condition": "                if request_path==\"/api/owner/runtime/workers/start\":"
     },
     {
       "method": "POST",
@@ -2825,7 +2964,7 @@
       "path_literals": [
         "/api/owner/runtime/workers/stop"
       ],
-      "condition": "if request_path==\"/api/owner/runtime/workers/stop\":"
+      "condition": "                if request_path==\"/api/owner/runtime/workers/stop\":"
     },
     {
       "method": "POST",
@@ -2835,7 +2974,7 @@
       "path_literals": [
         "/api/owner/runtime/mailbox/start"
       ],
-      "condition": "if request_path==\"/api/owner/runtime/mailbox/start\":"
+      "condition": "                if request_path==\"/api/owner/runtime/mailbox/start\":"
     },
     {
       "method": "POST",
@@ -2845,7 +2984,7 @@
       "path_literals": [
         "/api/owner/runtime/mailbox/stop"
       ],
-      "condition": "if request_path==\"/api/owner/runtime/mailbox/stop\":"
+      "condition": "                if request_path==\"/api/owner/runtime/mailbox/stop\":"
     },
     {
       "method": "POST",
@@ -2855,7 +2994,7 @@
       "path_literals": [
         "/api/owner/runtime/operations/start"
       ],
-      "condition": "if request_path==\"/api/owner/runtime/operations/start\":"
+      "condition": "                if request_path==\"/api/owner/runtime/operations/start\":"
     },
     {
       "method": "POST",
@@ -2865,7 +3004,7 @@
       "path_literals": [
         "/api/owner/runtime/supervise"
       ],
-      "condition": "if request_path==\"/api/owner/runtime/supervise\":"
+      "condition": "            if request_path==\"/api/owner/runtime/supervise\":"
     },
     {
       "method": "POST",
@@ -2875,7 +3014,7 @@
       "path_literals": [
         "/api/owner/runtime/reconcile-key-rotation"
       ],
-      "condition": "if request_path==\"/api/owner/runtime/reconcile-key-rotation\":"
+      "condition": "            if request_path==\"/api/owner/runtime/reconcile-key-rotation\":"
     },
     {
       "method": "POST",
@@ -2885,7 +3024,7 @@
       "path_literals": [
         "/api/owner/runtime/retry-key-restart"
       ],
-      "condition": "if request_path==\"/api/owner/runtime/retry-key-restart\":"
+      "condition": "            if request_path==\"/api/owner/runtime/retry-key-restart\":"
     },
     {
       "method": "POST",
@@ -2895,7 +3034,7 @@
       "path_literals": [
         "/api/owner/runtime/rotate-key"
       ],
-      "condition": "if request_path==\"/api/owner/runtime/rotate-key\":"
+      "condition": "            if request_path==\"/api/owner/runtime/rotate-key\":"
     },
     {
       "method": "POST",
@@ -2905,7 +3044,7 @@
       "path_literals": [
         "/api/owner/runtime/actions/reconcile"
       ],
-      "condition": "if request_path==\"/api/owner/runtime/actions/reconcile\":"
+      "condition": "            if request_path==\"/api/owner/runtime/actions/reconcile\":"
     },
     {
       "method": "POST",
@@ -2915,7 +3054,7 @@
       "path_literals": [
         "/api/owner/runtime/reconcile"
       ],
-      "condition": "if request_path==\"/api/owner/runtime/reconcile\":"
+      "condition": "            if request_path==\"/api/owner/runtime/reconcile\":"
     },
     {
       "method": "POST",
@@ -2925,7 +3064,7 @@
       "path_literals": [
         "/api/owner/academy/"
       ],
-      "condition": "if request_path.startswith(\"/api/owner/academy/\"):"
+      "condition": "            if request_path.startswith(\"/api/owner/academy/\"):"
     },
     {
       "method": "POST",
@@ -2935,7 +3074,7 @@
       "path_literals": [
         "/api/owner/academy/artifact-review-grants"
       ],
-      "condition": "if request_path==\"/api/owner/academy/artifact-review-grants\":"
+      "condition": "                if request_path==\"/api/owner/academy/artifact-review-grants\":"
     },
     {
       "method": "POST",
@@ -2945,7 +3084,7 @@
       "path_literals": [
         "/api/owner/academy/artifact-review-grants/revoke"
       ],
-      "condition": "elif request_path==\"/api/owner/academy/artifact-review-grants/revoke\":"
+      "condition": "                elif request_path==\"/api/owner/academy/artifact-review-grants/revoke\":"
     },
     {
       "method": "POST",
@@ -2955,7 +3094,7 @@
       "path_literals": [
         "/api/owner/academy/curricula/publish"
       ],
-      "condition": "elif request_path==\"/api/owner/academy/curricula/publish\":"
+      "condition": "                elif request_path==\"/api/owner/academy/curricula/publish\":"
     },
     {
       "method": "POST",
@@ -2965,7 +3104,7 @@
       "path_literals": [
         "/api/owner/academy/certificates/issue"
       ],
-      "condition": "elif request_path==\"/api/owner/academy/certificates/issue\":"
+      "condition": "                elif request_path==\"/api/owner/academy/certificates/issue\":"
     },
     {
       "method": "POST",
@@ -2975,7 +3114,7 @@
       "path_literals": [
         "/api/owner/academy/certificates/revoke"
       ],
-      "condition": "elif request_path==\"/api/owner/academy/certificates/revoke\":"
+      "condition": "                elif request_path==\"/api/owner/academy/certificates/revoke\":"
     },
     {
       "method": "POST",
@@ -2985,7 +3124,7 @@
       "path_literals": [
         "/api/owner/academy/mentorship/assign"
       ],
-      "condition": "elif request_path==\"/api/owner/academy/mentorship/assign\":"
+      "condition": "                elif request_path==\"/api/owner/academy/mentorship/assign\":"
     },
     {
       "method": "POST",
@@ -2995,7 +3134,7 @@
       "path_literals": [
         "/api/owner/academy/promotion/review"
       ],
-      "condition": "elif request_path==\"/api/owner/academy/promotion/review\":"
+      "condition": "                elif request_path==\"/api/owner/academy/promotion/review\":"
     },
     {
       "method": "POST",
@@ -3005,7 +3144,7 @@
       "path_literals": [
         "/api/owner/academy/succession/roles/create"
       ],
-      "condition": "elif request_path==\"/api/owner/academy/succession/roles/create\":"
+      "condition": "                elif request_path==\"/api/owner/academy/succession/roles/create\":"
     },
     {
       "method": "POST",
@@ -3015,7 +3154,7 @@
       "path_literals": [
         "/api/owner/academy/succession/candidates/add"
       ],
-      "condition": "elif request_path==\"/api/owner/academy/succession/candidates/add\":"
+      "condition": "                elif request_path==\"/api/owner/academy/succession/candidates/add\":"
     },
     {
       "method": "POST",
@@ -3025,7 +3164,7 @@
       "path_literals": [
         "/api/owner/evolution/evaluate"
       ],
-      "condition": "if request_path==\"/api/owner/evolution/evaluate\":"
+      "condition": "            if request_path==\"/api/owner/evolution/evaluate\":"
     },
     {
       "method": "POST",
@@ -3035,7 +3174,7 @@
       "path_literals": [
         "/api/owner/memory/index"
       ],
-      "condition": "if request_path==\"/api/owner/memory/index\":"
+      "condition": "            if request_path==\"/api/owner/memory/index\":"
     },
     {
       "method": "POST",
@@ -3045,7 +3184,7 @@
       "path_literals": [
         "/api/owner/memory/revoke"
       ],
-      "condition": "if request_path==\"/api/owner/memory/revoke\":"
+      "condition": "            if request_path==\"/api/owner/memory/revoke\":"
     },
     {
       "method": "POST",
@@ -3055,7 +3194,7 @@
       "path_literals": [
         "/api/owner/memory/review"
       ],
-      "condition": "if request_path==\"/api/owner/memory/review\":"
+      "condition": "            if request_path==\"/api/owner/memory/review\":"
     },
     {
       "method": "POST",
@@ -3065,7 +3204,7 @@
       "path_literals": [
         "/api/owner/context/publish"
       ],
-      "condition": "if request_path==\"/api/owner/context/publish\":"
+      "condition": "            if request_path==\"/api/owner/context/publish\":"
     },
     {
       "method": "POST",
@@ -3075,7 +3214,7 @@
       "path_literals": [
         "/api/owner/context/disable"
       ],
-      "condition": "if request_path==\"/api/owner/context/disable\":"
+      "condition": "            if request_path==\"/api/owner/context/disable\":"
     },
     {
       "method": "POST",
@@ -3087,7 +3226,7 @@
         "/api/owner/context/publish",
         "/api/owner/context/disable"
       ],
-      "condition": "if request_path.startswith(\"/api/owner/context/\") and request_path not in {\n                    \"/api/owner/context/publish\",\"/api/owner/context/disable\"}:"
+      "condition": "            if request_path.startswith(\"/api/owner/context/\") and request_path not in {\n                    \"/api/owner/context/publish\",\"/api/owner/context/disable\"}:"
     },
     {
       "method": "POST",
@@ -3097,7 +3236,7 @@
       "path_literals": [
         "/api/owner/context/export"
       ],
-      "condition": "if request_path==\"/api/owner/context/export\":"
+      "condition": "                    if request_path==\"/api/owner/context/export\":"
     },
     {
       "method": "POST",
@@ -3107,7 +3246,7 @@
       "path_literals": [
         "/api/owner/context/compartment-policy"
       ],
-      "condition": "elif request_path==\"/api/owner/context/compartment-policy\":"
+      "condition": "                    elif request_path==\"/api/owner/context/compartment-policy\":"
     },
     {
       "method": "POST",
@@ -3117,7 +3256,7 @@
       "path_literals": [
         "/api/owner/context/legal-hold/place"
       ],
-      "condition": "elif request_path==\"/api/owner/context/legal-hold/place\":"
+      "condition": "                    elif request_path==\"/api/owner/context/legal-hold/place\":"
     },
     {
       "method": "POST",
@@ -3127,7 +3266,7 @@
       "path_literals": [
         "/api/owner/context/legal-hold/release"
       ],
-      "condition": "elif request_path==\"/api/owner/context/legal-hold/release\":"
+      "condition": "                    elif request_path==\"/api/owner/context/legal-hold/release\":"
     },
     {
       "method": "POST",
@@ -3137,7 +3276,7 @@
       "path_literals": [
         "/api/owner/context/retention/preview"
       ],
-      "condition": "elif request_path==\"/api/owner/context/retention/preview\":"
+      "condition": "                    elif request_path==\"/api/owner/context/retention/preview\":"
     },
     {
       "method": "POST",
@@ -3147,7 +3286,7 @@
       "path_literals": [
         "/api/owner/context/retention/sweep"
       ],
-      "condition": "elif request_path==\"/api/owner/context/retention/sweep\":"
+      "condition": "                    elif request_path==\"/api/owner/context/retention/sweep\":"
     },
     {
       "method": "POST",
@@ -3157,7 +3296,7 @@
       "path_literals": [
         "/api/owner/context/legacy/inventory"
       ],
-      "condition": "elif request_path==\"/api/owner/context/legacy/inventory\":"
+      "condition": "                    elif request_path==\"/api/owner/context/legacy/inventory\":"
     },
     {
       "method": "POST",
@@ -3167,7 +3306,7 @@
       "path_literals": [
         "/api/owner/context/legacy/migrate"
       ],
-      "condition": "elif request_path==\"/api/owner/context/legacy/migrate\":"
+      "condition": "                    elif request_path==\"/api/owner/context/legacy/migrate\":"
     },
     {
       "method": "POST",
@@ -3177,7 +3316,7 @@
       "path_literals": [
         "/api/owner/pilot/prepare"
       ],
-      "condition": "if request_path==\"/api/owner/pilot/prepare\":"
+      "condition": "            if request_path==\"/api/owner/pilot/prepare\":"
     },
     {
       "method": "POST",
@@ -3187,7 +3326,7 @@
       "path_literals": [
         "/api/owner/pilot/accept"
       ],
-      "condition": "if request_path==\"/api/owner/pilot/accept\":"
+      "condition": "            if request_path==\"/api/owner/pilot/accept\":"
     },
     {
       "method": "POST",
@@ -3197,7 +3336,7 @@
       "path_literals": [
         "/api/owner/models/probe"
       ],
-      "condition": "if request_path==\"/api/owner/models/probe\":"
+      "condition": "            if request_path==\"/api/owner/models/probe\":"
     },
     {
       "method": "POST",
@@ -3207,7 +3346,7 @@
       "path_literals": [
         "/api/owner/models/policy-evidence"
       ],
-      "condition": "if request_path==\"/api/owner/models/policy-evidence\":"
+      "condition": "            if request_path==\"/api/owner/models/policy-evidence\":"
     },
     {
       "method": "POST",
@@ -3217,7 +3356,7 @@
       "path_literals": [
         "/api/owner/mailbox/retention-sweep"
       ],
-      "condition": "if request_path==\"/api/owner/mailbox/retention-sweep\":"
+      "condition": "            if request_path==\"/api/owner/mailbox/retention-sweep\":"
     },
     {
       "method": "POST",
@@ -3227,7 +3366,7 @@
       "path_literals": [
         "/api/owner/resource-budgets/reconcile"
       ],
-      "condition": "if request_path==\"/api/owner/resource-budgets/reconcile\":"
+      "condition": "            if request_path==\"/api/owner/resource-budgets/reconcile\":"
     },
     {
       "method": "POST",
@@ -3237,7 +3376,7 @@
       "path_literals": [
         "/api/owner/resource-budgets/alert-policy"
       ],
-      "condition": "if request_path==\"/api/owner/resource-budgets/alert-policy\":"
+      "condition": "            if request_path==\"/api/owner/resource-budgets/alert-policy\":"
     },
     {
       "method": "POST",
@@ -3247,7 +3386,7 @@
       "path_literals": [
         "/api/owner/resource-budgets/set"
       ],
-      "condition": "if request_path==\"/api/owner/resource-budgets/set\":"
+      "condition": "            if request_path==\"/api/owner/resource-budgets/set\":"
     },
     {
       "method": "POST",
@@ -3257,7 +3396,7 @@
       "path_literals": [
         "/api/owner/schedules/register"
       ],
-      "condition": "if request_path==\"/api/owner/schedules/register\":"
+      "condition": "            if request_path==\"/api/owner/schedules/register\":"
     },
     {
       "method": "POST",
@@ -3267,7 +3406,7 @@
       "path_literals": [
         "/api/owner/schedules/materialize"
       ],
-      "condition": "if request_path==\"/api/owner/schedules/materialize\":"
+      "condition": "            if request_path==\"/api/owner/schedules/materialize\":"
     },
     {
       "method": "POST",
@@ -3277,7 +3416,7 @@
       "path_literals": [
         "/api/owner/schedules/dispatch"
       ],
-      "condition": "if request_path==\"/api/owner/schedules/dispatch\":"
+      "condition": "            if request_path==\"/api/owner/schedules/dispatch\":"
     },
     {
       "method": "POST",
@@ -3287,7 +3426,7 @@
       "path_literals": [
         "/api/owner/tasks/reconcile-expired"
       ],
-      "condition": "if request_path==\"/api/owner/tasks/reconcile-expired\":"
+      "condition": "            if request_path==\"/api/owner/tasks/reconcile-expired\":"
     },
     {
       "method": "POST",
@@ -3297,7 +3436,8 @@
       "path_literals": [
         "/api/owner/research/search"
       ],
-      "condition": "if request_path==\"/api/owner/research/search\":"
+      "condition": "            if request_path==\"/api/owner/research/search\":"
     }
-  ]
+  ],
+  "source_commit": "612aa1f215f69b98305096ebbe83c073c9879c79"
 }
