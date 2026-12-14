@@ -373,3 +373,8 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [AXIOM-143 session record — 2026-12-13](axiom/sessions/AXIOM-143-2026-12-13.md) — pure non-executing backup planner and manifest validator, nested-root deduplication, seven deferred tests and W01-F058.
 
 - [AXIOM writer and quiescence discovery](axiom/AXIOM_WRITER_QUIESCENCE_DISCOVERY_2026-12-13.md) — partial source-derived register of synchronous/background database and artifact writers, cross-store operations and global barrier requirements.
+
+- [AXIOM-145 session record — 2026-12-14](axiom/sessions/AXIOM-145-2026-12-14.md) — maps Mission Control's threaded HTTP ingress, GET/POST route-guard surface, daemon request-thread lifecycle and Python process entrypoints; records W01-F061 and five deferred static regressions. All tests remain NOT_RUN.
+- [AXIOM-145 HTTP writer ingress discovery](axiom/AXIOM_HTTP_WRITER_INGRESS_DISCOVERY_2026-12-14.md) — exact-source static inventory of 326 route-guard conditions, 286 unique literal method/path pairs, Host/Origin/authentication guards, UI crosswalk provenance and missing request-level drain.
+- [AXIOM-145 deferred HTTP ingress regressions](../tests/test_data_estate_http_ingress_contract.py) — five source/configuration-only regressions; authored, NOT_RUN.
+- [WI data-estate writer registry](../config/wi_data_estate_writer_registry_2026-12-13.json) — updated with Mission Control's HTTP participant; still PARTIAL_STATIC_DISCOVERY and cannot authorize QUIESCED.
