@@ -1,0 +1,426 @@
+{
+  "schema_version": "1.0.0",
+  "inventory_id": "WI_SQLITE_CONNECTION_RESOLUTION_BATCH1_2026_12_14",
+  "repository": "Neopram/whetzy-intelligence",
+  "branch": "execution/wi-code-config-closure-2026-12-04",
+  "reviewed_branch_head": "8bd9a6af803336bd28d3e4c2dd966b318ec9e11c",
+  "candidate_artifact": {
+    "workflow_run_id": 49278480961,
+    "artifact_id": 16748216528,
+    "source_commit": "9fc5a40546afe6ebbd0bfb4f409269a5f572bd97",
+    "name": "wi-static-ledger-audit-9fc5a40546afe6ebbd0bfb4f409269a5f572bd97"
+  },
+  "source_continuity": {
+    "compare_base": "9fc5a40546afe6ebbd0bfb4f409269a5f572bd97",
+    "compare_head": "8bd9a6af803336bd28d3e4c2dd966b318ec9e11c",
+    "application_source_files_changed": 0,
+    "changed_files_were_configuration_or_documentation_only": true
+  },
+  "review_mode": "STATIC_SOURCE_CALLSITE_AND_CONSTRUCTOR_BINDING_REVIEW",
+  "execution_performed": false,
+  "summary": {
+    "total_repository_connection_candidates": 483,
+    "reviewed_connection_candidates": 172,
+    "reviewed_source_files": 10,
+    "direct_wi_ops_only_connection_candidates": 136,
+    "dual_instance_artifact_vault_connection_candidates": 22,
+    "unresolved_composition_root_connection_candidates": 14,
+    "remaining_unreviewed_connection_candidates": 311,
+    "domain_write_sql_candidates": 125,
+    "schema_ddl_candidates": 83,
+    "explicit_transaction_boundary_candidates": 131,
+    "reviewed_share_percent": 35.61
+  },
+  "modules": [
+    {
+      "path": "src/wi/academy.py",
+      "source_blob_sha": "c8565a8f891ad6661591622227000fa82afef3ea",
+      "connection_count": 30,
+      "connection_lines": [
+        55,
+        162,
+        196,
+        213,
+        222,
+        247,
+        289,
+        298,
+        355,
+        377,
+        415,
+        434,
+        480,
+        501,
+        536,
+        572,
+        629,
+        649,
+        679,
+        695,
+        716,
+        732,
+        766,
+        778,
+        797,
+        809,
+        821,
+        834,
+        845,
+        853
+      ],
+      "database_attribute": "self.database",
+      "constructor": "AcademyService(database, ...)",
+      "constructor_line": 18,
+      "composition": "src/wi/runtime_host.py:687",
+      "activation_condition": "owner_sessions is not None and owner_id == FGT",
+      "store_bindings": [
+        "WI-OPS"
+      ],
+      "write_sql_candidates": 17,
+      "schema_ddl_candidates": 13,
+      "explicit_transaction_boundary_candidates": 22,
+      "resolution_status": "DIRECT_RUNTIMEHOST_BINDING"
+    },
+    {
+      "path": "src/wi/runtime.py",
+      "source_blob_sha": "01aa17fa42e1f194774e0f8f2402471682195e7d",
+      "connection_count": 23,
+      "connection_lines": [
+        59,
+        104,
+        122,
+        136,
+        149,
+        161,
+        222,
+        276,
+        510,
+        537,
+        655,
+        677,
+        701,
+        796,
+        837,
+        965,
+        1019,
+        1044,
+        1079,
+        1103,
+        1117,
+        1153,
+        1168
+      ],
+      "database_attribute": "self.database",
+      "constructor_bindings": [
+        {
+          "class": "SessionAuthority",
+          "constructor_line": 52,
+          "composition": "src/wi/runtime_host.py:587",
+          "store": "WI-OPS"
+        },
+        {
+          "class": "AgentRuntime",
+          "constructor_line": 200,
+          "composition": "src/wi/runtime_host.py:713",
+          "store": "WI-OPS"
+        }
+      ],
+      "store_bindings": [
+        "WI-OPS"
+      ],
+      "write_sql_candidates": 18,
+      "schema_ddl_candidates": 10,
+      "explicit_transaction_boundary_candidates": 20,
+      "resolution_status": "DIRECT_RUNTIMEHOST_BINDING"
+    },
+    {
+      "path": "src/wi/artifact_vault.py",
+      "source_blob_sha": "d0ba506b970dafcd7b18a7fe59d7b61e2784101f",
+      "connection_count": 22,
+      "connection_lines": [
+        86,
+        224,
+        263,
+        320,
+        352,
+        372,
+        400,
+        425,
+        463,
+        518,
+        546,
+        579,
+        608,
+        662,
+        701,
+        783,
+        797,
+        817,
+        839,
+        861,
+        887,
+        955
+      ],
+      "database_attribute": "self.database",
+      "constructor": "EncryptedArtifactVault(database, root, ...)",
+      "constructor_line": 62,
+      "composition_bindings": [
+        {
+          "composition": "src/wi/runtime_host.py:673",
+          "database_argument": "database",
+          "store": "WI-OPS",
+          "artifact_root": "database.parent/protected-artifacts"
+        },
+        {
+          "composition": "src/wi/runtime_host.py:769",
+          "database_argument": "founder_personal_database",
+          "store": "FOUNDER-PERSONAL",
+          "artifact_root": "founder_personal_database.parent/artifacts"
+        }
+      ],
+      "store_bindings": [
+        "WI-OPS",
+        "FOUNDER-PERSONAL"
+      ],
+      "write_sql_candidates": 13,
+      "schema_ddl_candidates": 14,
+      "explicit_transaction_boundary_candidates": 18,
+      "resolution_status": "ONE_CLASS_TWO_RUNTIMEHOST_STORE_INSTANCES"
+    },
+    {
+      "path": "src/wi/research_intelligence.py",
+      "source_blob_sha": "ad377ff14775a9eb73456e67b4d00e7748115261",
+      "connection_count": 16,
+      "connection_lines": [
+        30,
+        79,
+        102,
+        125,
+        157,
+        169,
+        182,
+        197,
+        214,
+        236,
+        268,
+        300,
+        331,
+        380,
+        386,
+        405
+      ],
+      "database_attribute": "self.database",
+      "constructor": "ResearchIntelligence(database, ledger, ...)",
+      "constructor_line": 22,
+      "composition": "src/wi/mission_control.py:5495",
+      "store_bindings": [
+        "WI-OPS"
+      ],
+      "write_sql_candidates": 12,
+      "schema_ddl_candidates": 4,
+      "explicit_transaction_boundary_candidates": 12,
+      "resolution_status": "DIRECT_MISSIONCONTROL_BINDING"
+    },
+    {
+      "path": "src/wi/resource_budgets.py",
+      "source_blob_sha": "f0c44d4005369618b149b30035a5ece9948506a4",
+      "connection_count": 15,
+      "connection_lines": [
+        56,
+        127,
+        163,
+        223,
+        268,
+        305,
+        335,
+        394,
+        438,
+        520,
+        560,
+        595,
+        655,
+        725,
+        807
+      ],
+      "database_attribute": "self.database",
+      "constructor": "ResourceBudgetLedger(database=database, ...)",
+      "constructor_line": 47,
+      "composition": "src/wi/runtime_host.py:671",
+      "store_bindings": [
+        "WI-OPS"
+      ],
+      "write_sql_candidates": 11,
+      "schema_ddl_candidates": 11,
+      "explicit_transaction_boundary_candidates": 14,
+      "resolution_status": "DIRECT_RUNTIMEHOST_BINDING"
+    },
+    {
+      "path": "src/wi/runtime_key_rotation.py",
+      "source_blob_sha": "f9442c8538ad2004dd2a554a10e6df269b0216e3",
+      "connection_count": 14,
+      "connection_lines": [
+        54,
+        92,
+        116,
+        130,
+        143,
+        171,
+        185,
+        198,
+        223,
+        254,
+        322,
+        383,
+        437,
+        477
+      ],
+      "database_attribute": "self.database",
+      "constructor": "RuntimeKeyRotationCoordinator(database=database, ...)",
+      "constructor_line": 33,
+      "composition": "src/wi/runtime_host.py:604",
+      "store_bindings": [
+        "WI-OPS"
+      ],
+      "write_sql_candidates": 13,
+      "schema_ddl_candidates": 1,
+      "explicit_transaction_boundary_candidates": 14,
+      "resolution_status": "DIRECT_RUNTIMEHOST_BINDING"
+    },
+    {
+      "path": "src/wi/signals.py",
+      "source_blob_sha": "ec81daeb91549742b87a60761c52a5a1fcded43c",
+      "connection_count": 14,
+      "connection_lines": [
+        39,
+        81,
+        95,
+        116,
+        132,
+        161,
+        175,
+        223,
+        226,
+        231,
+        239,
+        254,
+        264,
+        272
+      ],
+      "database_attribute": "self.database",
+      "constructor": "ResearchSignalService(database, ledger, ...)",
+      "constructor_line": 30,
+      "ledger_database_identity_guard_line": 36,
+      "reviewed_composition_roots": [
+        "src/wi/runtime_host.py",
+        "src/wi/mission_control.py"
+      ],
+      "store_bindings": [],
+      "write_sql_candidates": 8,
+      "schema_ddl_candidates": 5,
+      "explicit_transaction_boundary_candidates": 0,
+      "resolution_status": "CALLER_NOT_FOUND_IN_REVIEWED_COMPOSITION_ROOTS",
+      "transaction_note": "Zero explicit BEGIN/COMMIT/ROLLBACK token candidates does not mean no transaction: callsites use the sqlite connection context manager via with closing(... ) as db, db."
+    },
+    {
+      "path": "src/wi/agent_memory.py",
+      "source_blob_sha": "7675c64216ffc6eed5ade1003992d49ce63119be",
+      "connection_count": 13,
+      "connection_lines": [
+        58,
+        129,
+        161,
+        222,
+        286,
+        313,
+        342,
+        361,
+        390,
+        423,
+        437,
+        452,
+        483
+      ],
+      "database_attribute": "self.database",
+      "constructor": "AgentMemoryIndex(database, ...)",
+      "constructor_line": 32,
+      "composition": "src/wi/runtime_host.py:674",
+      "activation_condition": "owner_sessions is not None and owner_id == FGT",
+      "store_bindings": [
+        "WI-OPS"
+      ],
+      "write_sql_candidates": 8,
+      "schema_ddl_candidates": 10,
+      "explicit_transaction_boundary_candidates": 10,
+      "resolution_status": "DIRECT_RUNTIMEHOST_BINDING"
+    },
+    {
+      "path": "src/wi/context_registry.py",
+      "source_blob_sha": "cc1883717f7e0cf9e0b44f5c5ccba85306fdd5e6",
+      "connection_count": 13,
+      "connection_lines": [
+        39,
+        95,
+        124,
+        183,
+        241,
+        264,
+        311,
+        405,
+        445,
+        477,
+        511,
+        547,
+        578
+      ],
+      "database_attribute": "self.database",
+      "constructor": "ContextRegistry(database=database, ...)",
+      "constructor_line": 29,
+      "composition": "src/wi/runtime_host.py:672",
+      "store_bindings": [
+        "WI-OPS"
+      ],
+      "write_sql_candidates": 8,
+      "schema_ddl_candidates": 8,
+      "explicit_transaction_boundary_candidates": 11,
+      "resolution_status": "DIRECT_RUNTIMEHOST_BINDING"
+    },
+    {
+      "path": "src/wi/scheduler.py",
+      "source_blob_sha": "fc57aa5cc5d06b8dcecc1491605d26a2d6aa6d96",
+      "connection_count": 12,
+      "connection_lines": [
+        86,
+        165,
+        209,
+        265,
+        363,
+        491,
+        555,
+        656,
+        684,
+        690,
+        766,
+        856
+      ],
+      "database_attribute": "self.database",
+      "constructor": "TaskScheduler(database, ...)",
+      "constructor_line": 67,
+      "composition": "src/wi/runtime_host.py:574",
+      "store_bindings": [
+        "WI-OPS"
+      ],
+      "write_sql_candidates": 17,
+      "schema_ddl_candidates": 7,
+      "explicit_transaction_boundary_candidates": 10,
+      "resolution_status": "DIRECT_RUNTIMEHOST_BINDING"
+    }
+  ],
+  "limitations": [
+    "Connection line counts are from the exact-SHA static CI candidate artifact and source blob SHAs are recorded per reviewed module.",
+    "All inspected connection calls in this batch use self.database; constructor and composition bindings resolve most of them to WI-OPS, with EncryptedArtifactVault instantiated separately for WI-OPS and Founder-personal.",
+    "ResearchSignalService is constrained to use the same resolved database as its EventLedger, but no instantiation was found in the two reviewed composition roots. This does not prove that no other caller exists.",
+    "The static scanner's explicit transaction-boundary count recognizes SQL BEGIN/COMMIT/ROLLBACK tokens only. Python sqlite connection context managers and caller-owned transaction behavior need separate semantic review.",
+    "SQL write and DDL token counts are candidates, not proven defects or proof that every connection call performs a write.",
+    "No database, host data root, WAL/SHM sidecar, process, task, backup, restore, migration, worker or provider was accessed."
+  ]
+}

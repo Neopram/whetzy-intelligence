@@ -3,27 +3,27 @@
   "portfolio_id": "WI_TEST_PORTFOLIO_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "c579b2d241ab284a0f56ec2d6ae4d21fc741901e",
+  "source_snapshot_sha": "8bd9a6af803336bd28d3e4c2dd966b318ec9e11c",
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
-    "tests_authored_in_this_inventory_batch": 11,
+    "tests_authored_in_this_inventory_batch": 7,
     "tests_executed_in_this_session": 0,
     "semantic_review_of_existing_test_files": "TARGETED_PARTIAL_REVIEW_ONLY",
     "same_name_mapping_is_not_proof": true,
     "explicit_file_reference_is_not_semantic_coverage_proof": true,
     "semantic_review_count_full": 0,
     "targeted_reviewed_test_files": 22,
-    "tests_authored_in_this_session": 11
+    "tests_authored_in_this_session": 7
   },
   "counts": {
-    "test_files": 198,
-    "python": 196,
+    "test_files": 199,
+    "python": 197,
     "javascript": 1,
     "typescript": 1,
-    "files_with_source_candidates": 166,
+    "files_with_source_candidates": 167,
     "files_without_established_source_relation": 30,
-    "files_explicitly_referenced_by_at_least_one_requirement": 7,
+    "files_explicitly_referenced_by_at_least_one_requirement": 8,
     "semantically_reviewed_files": 0,
     "behaviourally_executed_in_session": 0
   },
@@ -63,7 +63,8 @@
       "category": "contract_and_schema",
       "reconciliation_status": "PARTIAL_CANDIDATES_IDENTIFIED_NOT_EXECUTED",
       "candidate_artifacts": [
-        "tests/test_communication_contract.py"
+        "tests/test_communication_contract.py",
+        "tests/test_data_estate_sqlite_connection_resolution_contract.py"
       ],
       "execution_status": "DEFERRED_BY_OWNER_ORDER",
       "acceptance_note": "Selected source-to-test candidates and new authored cases are identified; complete category coverage and all behavioural execution remain deferred."
@@ -104,7 +105,8 @@
       "candidate_artifacts": [
         "tests/test_ledger_communication_events.py",
         "tests/test_mailbox_eventledger_integration.py",
-        "tests/test_mailbox.py"
+        "tests/test_mailbox.py",
+        "tests/test_data_estate_sqlite_connection_resolution_contract.py"
       ],
       "execution_status": "DEFERRED_BY_OWNER_ORDER",
       "acceptance_note": "Selected source-to-test candidates and new authored cases are identified; complete category coverage and all behavioural execution remain deferred."
@@ -4134,6 +4136,46 @@
         "test_route_to_service_candidate_map_is_bound_to_exact_source"
       ],
       "review_note": "Seven source/configuration-only regression cases. They document the GET/POST Handler surface, Host/Origin checks, daemon request threads, task-tick versus HTTP request drain, partial writer registry, corrected exact-source route inventory and exact-source route-to-service candidate map. Authored only; NOT_RUN."
+    },
+    {
+      "path": "tests/test_data_estate_sqlite_connection_resolution_contract.py",
+      "blob_sha": "aee58b1dcc4de2cb513f8374edcfd19a20ea7029",
+      "size_bytes": 5001,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/academy.py",
+        "src/wi/runtime.py",
+        "src/wi/artifact_vault.py",
+        "src/wi/research_intelligence.py",
+        "src/wi/resource_budgets.py",
+        "src/wi/runtime_key_rotation.py",
+        "src/wi/signals.py",
+        "src/wi/agent_memory.py",
+        "src/wi/context_registry.py",
+        "src/wi/scheduler.py",
+        "src/wi/runtime_host.py",
+        "src/wi/mission_control.py",
+        "config/wi_sqlite_connection_resolution_batch1_2026-12-14.json",
+        "config/wi_data_estate_writer_registry_2026-12-13.json"
+      ],
+      "source_mapping_status": "AXIOM148_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH_1",
+      "explicitly_referenced_by_requirement_ids": [
+        "W01-F064"
+      ],
+      "test_intent_review": "SEVEN_DEFERRED_REGRESSIONS_FOR_172_SQLITE_CONNECTION_CANDIDATES_AND_STORE_BINDING",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 7,
+      "authored_test_methods": [
+        "test_ten_module_slice_matches_172_exact_sqlite_connection_candidates",
+        "test_connection_targets_are_self_database_in_all_ten_modules",
+        "test_runtime_host_direct_database_bindings_map_to_wi_ops",
+        "test_artifact_vault_is_composed_on_wi_ops_and_founder_personal_instances",
+        "test_research_intelligence_is_bound_by_mission_control_composition",
+        "test_research_signal_service_requires_ledger_identity_but_has_no_reviewed_root_binding",
+        "test_registry_and_batch_report_remain_partial_and_unexecuted"
+      ],
+      "review_note": "Seven static source-contract regressions for connection-site counts, self.database targets, RuntimeHost/Mission Control constructor binding, the dual-instance vault, unresolved ResearchSignalService composition and the partial writer registry. Authored only; NOT_RUN."
     }
   ],
   "limitations": [

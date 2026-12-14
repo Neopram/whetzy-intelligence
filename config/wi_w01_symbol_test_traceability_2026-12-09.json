@@ -3,8 +3,8 @@
   "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "9fc5a40546afe6ebbd0bfb4f409269a5f572bd97",
-  "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117_AX118_AX119_AX120_AX121_AX122_AX123_AX124_AXIOM127_CASH_FLOW_FORECAST_AXIOM128_FGT_FINANCE_HTTP_AUTHORIZATION_AXIOM129_FINANCE_GET_POST_AGENT_AUTHORIZATION_AXIOM129_OWNER_POST_ALLOWLIST_RECONCILIATION_AXIOM131_OWNER_AUTH_ERROR_FINANCE_HTTP_BOUNDARIES_AXIOM132_SQLITE_INTEGRITY_CONFLICT_MAPPING_AXIOM132_RECOVERY_RECEIPT_EVENT_IMMUTABILITY_AXIOM133_FINANCE_PROJECTION_SNAPSHOT_AND_DB_IDENTITY_AXIOM134_ACCOUNTING_DRAFT_SHARED_TRANSACTION_AXIOM135_PAYMENT_REPLAY_SETTLEMENT_IDEMPOTENCY_AND_TRANSACTION_SCOPE_AXIOM136_COMMERCIAL_ORDER_OWNER_HTTP_AUTHORIZATION_AXIOM139_COMMERCIAL_CALLSITE_PRIVACY_AND_FULFILLMENT_POLICY_AXIOM145_HTTP_INGRESS_PROCESS_WRITER_REVIEW",
+  "source_snapshot_sha": "8bd9a6af803336bd28d3e4c2dd966b318ec9e11c",
+  "review_mode": "STATIC_COMPONENT_AND_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH_1",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {
     "current_main_sha": "fc27dcbdb603a3e2e0ba2bd5e35e787d59672096",
@@ -290,7 +290,18 @@
         "test_signal_service_rejects_a_different_event_ledger_database"
       ],
       "mapping_status": "DIRECT_SOURCE_TO_AUTHORED_TEST_LINK",
-      "execution": "NOT_RUN"
+      "execution": "NOT_RUN",
+      "sqlite_connection_resolution": {
+        "source_blob_sha": "ec81daeb91549742b87a60761c52a5a1fcded43c",
+        "connection_candidates": 14,
+        "store_bindings": [],
+        "resolution_status": "CALLER_NOT_FOUND_IN_REVIEWED_COMPOSITION_ROOTS",
+        "constructor_database_identity_guard": true,
+        "finding_ids": [
+          "W01-F064"
+        ],
+        "execution": "NOT_RUN"
+      }
     },
     {
       "source": "src/wi/whetzy_stewardship.py",
@@ -551,7 +562,19 @@
       ],
       "mapping_status": "STATIC_NESTED_CALLBACK_TO_TRANSACTIONAL_COORDINATOR_CANDIDATE",
       "critical_condition": "The scanner links nested mutation callbacks to a same-file helper that appends to EventLedger. This remains a static candidate only; connection identity, callback invocation order and rollback still require runtime verification.",
-      "execution": "NOT_RUN"
+      "execution": "NOT_RUN",
+      "sqlite_connection_resolution": {
+        "source_blob_sha": "fc57aa5cc5d06b8dcecc1491605d26a2d6aa6d96",
+        "connection_candidates": 12,
+        "store_bindings": [
+          "WI-OPS"
+        ],
+        "composition": "src/wi/runtime_host.py:574",
+        "finding_ids": [
+          "W01-F064"
+        ],
+        "execution": "NOT_RUN"
+      }
     },
     {
       "source": "src/wi/commercial_reconciliation.py",
@@ -1750,6 +1773,255 @@
         "W01-F059",
         "W01-F060"
       ]
+    },
+    {
+      "source": "src/wi/academy.py",
+      "source_symbols": [
+        "AcademyService self.database; 30 SQLite connections"
+      ],
+      "test_files": [
+        "tests/test_data_estate_sqlite_connection_resolution_contract.py"
+      ],
+      "test_methods": [
+        "test_ten_module_slice_matches_172_exact_sqlite_connection_candidates",
+        "test_connection_targets_are_self_database_in_all_ten_modules",
+        "test_runtime_host_direct_database_bindings_map_to_wi_ops",
+        "test_artifact_vault_is_composed_on_wi_ops_and_founder_personal_instances",
+        "test_research_intelligence_is_bound_by_mission_control_composition",
+        "test_research_signal_service_requires_ledger_identity_but_has_no_reviewed_root_binding",
+        "test_registry_and_batch_report_remain_partial_and_unexecuted"
+      ],
+      "mapping_status": "AXIOM148_DIRECT_RUNTIMEHOST_BINDING",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "c8565a8f891ad6661591622227000fa82afef3ea",
+      "sqlite_connection_resolution": {
+        "connection_candidates": 30,
+        "store_bindings": [
+          "WI-OPS"
+        ],
+        "finding_ids": [
+          "W01-F064"
+        ],
+        "execution": "NOT_RUN"
+      }
+    },
+    {
+      "source": "src/wi/runtime.py",
+      "source_symbols": [
+        "SessionAuthority and AgentRuntime self.database; 23 SQLite connections"
+      ],
+      "test_files": [
+        "tests/test_data_estate_sqlite_connection_resolution_contract.py"
+      ],
+      "test_methods": [
+        "test_ten_module_slice_matches_172_exact_sqlite_connection_candidates",
+        "test_connection_targets_are_self_database_in_all_ten_modules",
+        "test_runtime_host_direct_database_bindings_map_to_wi_ops",
+        "test_artifact_vault_is_composed_on_wi_ops_and_founder_personal_instances",
+        "test_research_intelligence_is_bound_by_mission_control_composition",
+        "test_research_signal_service_requires_ledger_identity_but_has_no_reviewed_root_binding",
+        "test_registry_and_batch_report_remain_partial_and_unexecuted"
+      ],
+      "mapping_status": "AXIOM148_DIRECT_RUNTIMEHOST_BINDING",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "01aa17fa42e1f194774e0f8f2402471682195e7d",
+      "sqlite_connection_resolution": {
+        "connection_candidates": 23,
+        "store_bindings": [
+          "WI-OPS"
+        ],
+        "finding_ids": [
+          "W01-F064"
+        ],
+        "execution": "NOT_RUN"
+      }
+    },
+    {
+      "source": "src/wi/artifact_vault.py",
+      "source_symbols": [
+        "EncryptedArtifactVault self.database; 22 SQLite connections shared by two store instances"
+      ],
+      "test_files": [
+        "tests/test_data_estate_sqlite_connection_resolution_contract.py"
+      ],
+      "test_methods": [
+        "test_ten_module_slice_matches_172_exact_sqlite_connection_candidates",
+        "test_connection_targets_are_self_database_in_all_ten_modules",
+        "test_runtime_host_direct_database_bindings_map_to_wi_ops",
+        "test_artifact_vault_is_composed_on_wi_ops_and_founder_personal_instances",
+        "test_research_intelligence_is_bound_by_mission_control_composition",
+        "test_research_signal_service_requires_ledger_identity_but_has_no_reviewed_root_binding",
+        "test_registry_and_batch_report_remain_partial_and_unexecuted"
+      ],
+      "mapping_status": "AXIOM148_DUAL_RUNTIMEHOST_INSTANCE_BINDING",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "d0ba506b970dafcd7b18a7fe59d7b61e2784101f",
+      "sqlite_connection_resolution": {
+        "connection_candidates": 22,
+        "store_bindings": [
+          "WI-OPS",
+          "FOUNDER-PERSONAL"
+        ],
+        "finding_ids": [
+          "W01-F064"
+        ],
+        "execution": "NOT_RUN"
+      }
+    },
+    {
+      "source": "src/wi/research_intelligence.py",
+      "source_symbols": [
+        "ResearchIntelligence self.database; 16 SQLite connections"
+      ],
+      "test_files": [
+        "tests/test_data_estate_sqlite_connection_resolution_contract.py"
+      ],
+      "test_methods": [
+        "test_ten_module_slice_matches_172_exact_sqlite_connection_candidates",
+        "test_connection_targets_are_self_database_in_all_ten_modules",
+        "test_runtime_host_direct_database_bindings_map_to_wi_ops",
+        "test_artifact_vault_is_composed_on_wi_ops_and_founder_personal_instances",
+        "test_research_intelligence_is_bound_by_mission_control_composition",
+        "test_research_signal_service_requires_ledger_identity_but_has_no_reviewed_root_binding",
+        "test_registry_and_batch_report_remain_partial_and_unexecuted"
+      ],
+      "mapping_status": "AXIOM148_DIRECT_MISSIONCONTROL_BINDING",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "ad377ff14775a9eb73456e67b4d00e7748115261",
+      "sqlite_connection_resolution": {
+        "connection_candidates": 16,
+        "store_bindings": [
+          "WI-OPS"
+        ],
+        "finding_ids": [
+          "W01-F064"
+        ],
+        "execution": "NOT_RUN"
+      }
+    },
+    {
+      "source": "src/wi/resource_budgets.py",
+      "source_symbols": [
+        "ResourceBudgetLedger self.database; 15 SQLite connections"
+      ],
+      "test_files": [
+        "tests/test_data_estate_sqlite_connection_resolution_contract.py"
+      ],
+      "test_methods": [
+        "test_ten_module_slice_matches_172_exact_sqlite_connection_candidates",
+        "test_connection_targets_are_self_database_in_all_ten_modules",
+        "test_runtime_host_direct_database_bindings_map_to_wi_ops",
+        "test_artifact_vault_is_composed_on_wi_ops_and_founder_personal_instances",
+        "test_research_intelligence_is_bound_by_mission_control_composition",
+        "test_research_signal_service_requires_ledger_identity_but_has_no_reviewed_root_binding",
+        "test_registry_and_batch_report_remain_partial_and_unexecuted"
+      ],
+      "mapping_status": "AXIOM148_DIRECT_RUNTIMEHOST_BINDING",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "f0c44d4005369618b149b30035a5ece9948506a4",
+      "sqlite_connection_resolution": {
+        "connection_candidates": 15,
+        "store_bindings": [
+          "WI-OPS"
+        ],
+        "finding_ids": [
+          "W01-F064"
+        ],
+        "execution": "NOT_RUN"
+      }
+    },
+    {
+      "source": "src/wi/runtime_key_rotation.py",
+      "source_symbols": [
+        "RuntimeKeyRotationCoordinator self.database; 14 SQLite connections"
+      ],
+      "test_files": [
+        "tests/test_data_estate_sqlite_connection_resolution_contract.py"
+      ],
+      "test_methods": [
+        "test_ten_module_slice_matches_172_exact_sqlite_connection_candidates",
+        "test_connection_targets_are_self_database_in_all_ten_modules",
+        "test_runtime_host_direct_database_bindings_map_to_wi_ops",
+        "test_artifact_vault_is_composed_on_wi_ops_and_founder_personal_instances",
+        "test_research_intelligence_is_bound_by_mission_control_composition",
+        "test_research_signal_service_requires_ledger_identity_but_has_no_reviewed_root_binding",
+        "test_registry_and_batch_report_remain_partial_and_unexecuted"
+      ],
+      "mapping_status": "AXIOM148_DIRECT_RUNTIMEHOST_BINDING",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "f9442c8538ad2004dd2a554a10e6df269b0216e3",
+      "sqlite_connection_resolution": {
+        "connection_candidates": 14,
+        "store_bindings": [
+          "WI-OPS"
+        ],
+        "finding_ids": [
+          "W01-F064"
+        ],
+        "execution": "NOT_RUN"
+      }
+    },
+    {
+      "source": "src/wi/agent_memory.py",
+      "source_symbols": [
+        "AgentMemoryIndex self.database; 13 SQLite connections"
+      ],
+      "test_files": [
+        "tests/test_data_estate_sqlite_connection_resolution_contract.py"
+      ],
+      "test_methods": [
+        "test_ten_module_slice_matches_172_exact_sqlite_connection_candidates",
+        "test_connection_targets_are_self_database_in_all_ten_modules",
+        "test_runtime_host_direct_database_bindings_map_to_wi_ops",
+        "test_artifact_vault_is_composed_on_wi_ops_and_founder_personal_instances",
+        "test_research_intelligence_is_bound_by_mission_control_composition",
+        "test_research_signal_service_requires_ledger_identity_but_has_no_reviewed_root_binding",
+        "test_registry_and_batch_report_remain_partial_and_unexecuted"
+      ],
+      "mapping_status": "AXIOM148_DIRECT_RUNTIMEHOST_BINDING",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "7675c64216ffc6eed5ade1003992d49ce63119be",
+      "sqlite_connection_resolution": {
+        "connection_candidates": 13,
+        "store_bindings": [
+          "WI-OPS"
+        ],
+        "finding_ids": [
+          "W01-F064"
+        ],
+        "execution": "NOT_RUN"
+      }
+    },
+    {
+      "source": "src/wi/context_registry.py",
+      "source_symbols": [
+        "ContextRegistry self.database; 13 SQLite connections"
+      ],
+      "test_files": [
+        "tests/test_data_estate_sqlite_connection_resolution_contract.py"
+      ],
+      "test_methods": [
+        "test_ten_module_slice_matches_172_exact_sqlite_connection_candidates",
+        "test_connection_targets_are_self_database_in_all_ten_modules",
+        "test_runtime_host_direct_database_bindings_map_to_wi_ops",
+        "test_artifact_vault_is_composed_on_wi_ops_and_founder_personal_instances",
+        "test_research_intelligence_is_bound_by_mission_control_composition",
+        "test_research_signal_service_requires_ledger_identity_but_has_no_reviewed_root_binding",
+        "test_registry_and_batch_report_remain_partial_and_unexecuted"
+      ],
+      "mapping_status": "AXIOM148_DIRECT_RUNTIMEHOST_BINDING",
+      "execution": "NOT_RUN",
+      "source_blob_sha": "cc1883717f7e0cf9e0b44f5c5ccba85306fdd5e6",
+      "sqlite_connection_resolution": {
+        "connection_candidates": 13,
+        "store_bindings": [
+          "WI-OPS"
+        ],
+        "finding_ids": [
+          "W01-F064"
+        ],
+        "execution": "NOT_RUN"
+      }
     }
   ],
   "supporting_static_tests": [
@@ -1774,6 +2046,10 @@
     {
       "path": "tests/test_data_estate_writer_registry_contract.py",
       "role": "Six deferred source-contract regressions for partial writer discovery, synchronous ingress, startup/schema fencing, AQIL attached authority and cross-resource file/database phases; not proof of registry completeness or runtime quiescence."
+    },
+    {
+      "path": "tests/test_data_estate_sqlite_connection_resolution_contract.py",
+      "role": "Seven deferred source-contract regressions for the 172-connection attribution batch, WI-OPS constructor bindings, dual-instance EncryptedArtifactVault, unresolved ResearchSignalService caller and partial writer registry; not runtime writer coverage."
     }
   ],
   "findings": [
@@ -2091,6 +2367,11 @@
       "id": "W01-F063",
       "severity": "HIGH",
       "statement": "AXIOM-146's repository-wide static candidate scan found two ATTACH DATABASE callsites: AQIL attaches canonical WI-OPS authority while AQIL market data is main, and FounderPortfolioSnapshotRegistry._authorized_connection attaches canonical WI-OPS as wi_owner_auth while Founder personal SQLite is main. The Founder personal attached-authority dependency is not explicitly represented in the prior cross-store risk list. The global quiescence and backup design must account for both database files and drain the complete attached connection transaction. Static source evidence only; no database was opened."
+    },
+    {
+      "id": "W01-F064",
+      "severity": "HIGH",
+      "statement": "AXIOM-148 batch 1 manually attributes 172 of the 483 exact-SHA SQLite connection candidates across ten modules. 136 callsites are bound to WI-OPS through RuntimeHost or Mission Control constructor arguments. Twenty-two EncryptedArtifactVault source callsites belong to a class instantiated on both WI-OPS/protected-artifacts and Founder-personal/Founder artifacts. Fourteen ResearchSignalService callsites remain caller-unresolved in the two reviewed composition roots, although the constructor requires database identity with its EventLedger. Another 311 repository-wide connection candidates remain unreviewed. These are source-level callsite/constructor relationships, not proof of active runtime writers or quiescence. The registry must remain PARTIAL_STATIC_DISCOVERY."
     }
   ],
   "limits": [

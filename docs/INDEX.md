@@ -387,3 +387,7 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [AXIOM-147 database path and route-to-store assurance](axiom/AXIOM147_DATABASE_PATH_AND_ROUTE_STORE_ASSURANCE_2026-12-14.md) — resolves Mission Control/RuntimeHost WI-OPS path derivation and the Founder/AQIL attached-database edges; repository-wide connection and route mapping remain partial.
 - [AXIOM-147 session handoff](axiom/sessions/AXIOM-147-2026-12-14.md) — records exact starting SHA, resolved evidence, unresolved inventory and safety constraints.
 - [AXIOM-147 machine-readable database path resolution](../config/wi_database_path_resolution_2026-12-14.json) — source-derived path expressions and cross-store attachment relationships; not a complete connection-site inventory.
+
+- [AXIOM-148 SQLite connection path attribution — batch 1](axiom/AXIOM148_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH1_2026-12-14.md) — 172 of 483 SQLite connection candidates reviewed across ten modules; records WI-OPS bindings, the dual-instance EncryptedArtifactVault and unresolved ResearchSignalService callers.
+- [AXIOM-148 session handoff](axiom/sessions/AXIOM-148-2026-12-14.md) — exact source artifact, per-module counts, unresolved 311-callsite backlog and deferred execution policy.
+- [AXIOM-148 machine-readable connection attribution](../config/wi_sqlite_connection_resolution_batch1_2026-12-14.json) — exact source blob hashes, callsite line numbers, candidate counts and constructor bindings.

@@ -1,9 +1,9 @@
 {
   "schema_version": "1.0.0",
   "registry_id": "WI_DATA_ESTATE_WRITER_DISCOVERY",
-  "source_snapshot_sha": "17a859eb48055783a153e436c9a9da3d063b9044",
+  "source_snapshot_sha": "8bd9a6af803336bd28d3e4c2dd966b318ec9e11c",
   "review_date": "2026-12-14",
-  "review_mode": "STATIC_HTTP_ROUTE_CANDIDATE_MAPPING_AND_CI_ATTESTED_SQLITE_TRANSACTION_LEDGER_AUDIT",
+  "review_mode": "STATIC_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH_1",
   "coverage_status": "PARTIAL_STATIC_DISCOVERY",
   "complete": false,
   "quiescence_implementation_present": false,
@@ -23,7 +23,10 @@
     "AXIOM-146 adds scripts/wi_data_estate_writer_candidate_inventory.py and wires it into static CI. This new repository-wide SQLite connection/DDL/filesystem/subprocess/thread/PowerShell candidate scan has not yet run on the updated HEAD.",
     "AXIOM-146's CI candidate scanner found two ATTACH DATABASE callsites: AQIL authority attachment in src/wi/aqil_authorization.py and Founder personal Owner-authority attachment in src/wi/founder_portfolio_snapshots.py. The latter was not separately called out in the earlier cross-store risk register and is now recorded.",
     "AXIOM-146 updated-HEAD static CI on 9fc5a40546afe6ebbd0bfb4f409269a5f572bd97 scanned 183 source/script files (174 Python, 9 PowerShell), parsed all 174 Python files with zero errors, and emitted 2,254 candidates: 483 SQLite connection callsites (110 files), 612 SQL write candidates (96 files), 305 DDL candidates (96 files), 554 transaction-boundary candidates (104 files), 250 filesystem mutation candidates (115 files), 3 temporary-artifact candidates, 2 ATTACH/DETACH candidates, 7 subprocess candidates, 8 thread/process construction candidates, 11 thread/process/loop-start candidates and 19 PowerShell process/scheduled-task token matches (9 files). These are static candidates and may include reads, schema initialization, helper tooling and false positives.",
-    "The two ATTACH candidates are src/wi/aqil_authorization.py:55 and src/wi/founder_portfolio_snapshots.py:58. Founder personal SQLite is main and WI-OPS is attached as wi_owner_auth for Owner verification."
+    "The two ATTACH candidates are src/wi/aqil_authorization.py:55 and src/wi/founder_portfolio_snapshots.py:58. Founder personal SQLite is main and WI-OPS is attached as wi_owner_auth for Owner verification.",
+    "AXIOM-148 batch 1 manually attributes 172 of 483 SQLite connection candidates across ten modules: 136 WI-OPS-only, 22 EncryptedArtifactVault class callsites with two store instances, and 14 ResearchSignalService callsites without a caller in the two reviewed composition roots. 311 candidates remain unreviewed.",
+    "AXIOM-148 confirms that the same EncryptedArtifactVault class is instantiated on WI-OPS/protected-artifacts and Founder-personal/Founder artifacts. A future drain must register both instances and roots.",
+    "AXIOM-148 found no ResearchSignalService construction in RuntimeHost or Mission Control; its constructor still requires its database to match the supplied EventLedger database. This is not proof that no other caller exists."
   ],
   "stores": [
     {
@@ -462,6 +465,16 @@
       "risk_id": "FOUNDER-PERSONAL-ATTACHED-WI-OPS-AUTHORITY",
       "severity": "HIGH",
       "description": "FounderPortfolioSnapshotRegistry._authorized_connection attaches the canonical WI-OPS database as wi_owner_auth while the Founder personal database is main, then begins a transaction on that connection. A consistent capture must drain this attached-database transaction and include both database files in the cross-store barrier, in addition to the separate encrypted artifact/vault phases."
+    },
+    {
+      "risk_id": "ENCRYPTED_ARTIFACT_VAULT_DUAL_STORE_INSTANCES",
+      "severity": "HIGH",
+      "description": "RuntimeHost instantiates EncryptedArtifactVault on WI-OPS/protected-artifacts and again on FOUNDER-PERSONAL/Founder artifacts. Its 22 source connection callsites are shared class methods; a global drain must register both instances and both roots, not collapse them to one database."
+    },
+    {
+      "risk_id": "RESEARCH_SIGNAL_SERVICE_CALLER_UNRESOLVED",
+      "severity": "MEDIUM",
+      "description": "ResearchSignalService has 14 SQLite connection callsites and validates database identity against its EventLedger, but no construction was found in the reviewed RuntimeHost or Mission Control composition roots. Other callers remain unreviewed."
     }
   ],
   "next_gaps": [
@@ -479,6 +492,31 @@
     "Identify every database, WAL/SHM sidecar, attached database, artifact root, backup destination and temporary directory from deployed host configuration and untracked paths.",
     "Design the in-flight operation lease API and failure-safe process-wide ingress fence only after writer inventory and process topology are reconciled.",
     "Prove cross-process fencing, crash recovery and durable drain acknowledgements; an in-process lock is insufficient.",
-    "Only after registry completeness and explicit Owner approval, implement a disabled-by-default coordinator; do not activate it during design."
-  ]
+    "Only after registry completeness and explicit Owner approval, implement a disabled-by-default coordinator; do not activate it during design.",
+    "AXIOM-148 batch 1 resolved 172 of 483 SQLite connection candidates; continue with the remaining 311, prioritizing multi-instance classes, indirect constructors, factories and path aliases.",
+    "Resolve ResearchSignalService callers beyond the reviewed RuntimeHost and Mission Control composition roots; do not assume the class is unused.",
+    "Map all SQLite connection candidates to their actual database argument, caller, read/write/URI mode, transaction owner and EventLedger connection identity.",
+    "Reconcile source connection sites with SQL write/DDL candidates and filesystem mutation/temporary-artifact candidates; static token counts are not unique transactions or proven defects."
+  ],
+  "sqlite_connection_resolution_batch_1": {
+    "artifact": "config/wi_sqlite_connection_resolution_batch1_2026-12-14.json",
+    "source_artifact_workflow_run_id": 49278480961,
+    "source_artifact_commit": "9fc5a40546afe6ebbd0bfb4f409269a5f572bd97",
+    "reviewed_branch_head": "8bd9a6af803336bd28d3e4c2dd966b318ec9e11c",
+    "status": "PARTIAL_SOURCE_CALLSITE_AND_CONSTRUCTOR_ATTRIBUTION",
+    "summary": {
+      "repository_connection_candidates": 483,
+      "reviewed_connection_candidates": 172,
+      "reviewed_files": 10,
+      "wi_ops_only": 136,
+      "encrypted_artifact_vault_dual_instance": 22,
+      "caller_unresolved_in_reviewed_composition_roots": 14,
+      "remaining_unreviewed": 311
+    },
+    "limitations": [
+      "All 172 matched connection calls use self.database, but EncryptedArtifactVault has two RuntimeHost instances bound to different stores.",
+      "ResearchSignalService requires its database path to match its EventLedger database, but no instantiation was found in RuntimeHost or Mission Control; other callers remain possible.",
+      "The static transaction-boundary count sees explicit SQL BEGIN/COMMIT/ROLLBACK tokens only; Python connection context managers require semantic review."
+    ]
+  }
 }
