@@ -25,9 +25,9 @@ Static route-condition scan of this exact blob found:
 - 326 `if/elif` route-guard conditions.
 - 137 GET guard conditions.
 - 189 POST guard conditions.
-- 286 unique literal method/path pairs extracted from those conditions.
+- 323 unique literal method/path pairs extracted from those conditions.
 
-These are source-condition counts, not a count of fully resolved runtime endpoints. Prefix guards, path suffix checks, set membership, dynamic identifiers, concatenated paths and fall-through handlers mean a literal-pair count cannot be treated as a complete endpoint count.
+The machine-readable condition-level extract is `config/wi_http_route_guard_inventory_2026-12-14.json`. It records all 326 conditions, 323 literal method/path pairs and 42 guards for which no path literal was recovered. These are source-condition counts, not a count of fully resolved runtime endpoints. Prefix guards, path suffix checks, set membership, dynamic identifiers, concatenated paths and fall-through handlers mean a literal-pair count cannot be treated as a complete endpoint count.
 
 The Handler declares only `do_GET` and `do_POST`. No `do_PUT`, `do_PATCH`, `do_DELETE`, `do_OPTIONS` or `do_HEAD` override was found in the class.
 
@@ -90,19 +90,19 @@ Required design response: fence new mutation requests before route dispatch; acq
 
 ## 7. Deferred regression tests
 
-Added `tests/test_data_estate_http_ingress_contract.py` with five source/configuration regressions:
+Added `tests/test_data_estate_http_ingress_contract.py` with six source/configuration regressions:
 1. only GET and POST Handler verbs are explicitly implemented;
 2. POST ingress checks Host and Origin before route dispatch;
 3. the HTTP server uses daemon request threads;
 4. runtime task-tick draining is not misclassified as HTTP request draining;
-5. the writer registry remains incomplete until the HTTP server participant is attested.
+5. the writer registry remains incomplete until the HTTP server participant is attested;\n6. the route-guard inventory is bound to the exact Mission Control source blob.
 
-All five tests are **NOT_RUN**. They were authored only; no test discovery, collection or execution occurred.
+All six tests are **NOT_RUN**. They were authored only; no test discovery, collection or execution occurred.
 
 ## 8. Remaining work and limits
 
 AXIOM-145 advances the HTTP/process inventory, but does not close it:
-- Map all 326 route conditions to exact service methods, authorization checks, stores and artifact roots; distinguish reads, mutations and mixed/fall-through handlers.
+- Map all 326 route conditions in `config/wi_http_route_guard_inventory_2026-12-14.json` to exact service methods, authorization checks, stores and artifact roots; resolve the 42 guards without recovered path literals and distinguish reads, mutations and mixed/fall-through handlers.
 - Reconcile every UI call, dynamic path and non-UI caller against current backend source.
 - Run a complete AST inventory across all 173 tracked Python files under `src/` and `scripts/` for SQLite connection creation, ATTACH, transaction begin/commit/rollback, DDL, database-path construction, filesystem writes/replacements/deletes, subprocesses and thread/process starts.
 - Inspect every CLI/script/PowerShell entrypoint and scheduled-task definition; distinguish tracked definitions from host-installed instances.
