@@ -64,6 +64,7 @@ Read these first when reviewing the live implementation or deciding whether a ch
 - [Architecture](ARCHITECTURE.md)
 - [Master blueprint](MASTER_BLUEPRINT.md)
 - [WI system architecture V2](WI_SYSTEM_ARCHITECTURE_V2.md)
+- [Agent economy 2031 strategic crosswalk](WI_AGENT_ECONOMY_2031_STRATEGIC_CROSSWALK_2026-12-14.md) — maps the article's claims to existing WI identity, governance, memory, interoperability, compute and contribution-economy contracts; explicitly preserves existing roadmap denominators.
 - [Implementation contract](IMPLEMENTATION_CONTRACT.md)
 - [Enterprise operating model](ENTERPRISE_OPERATING_MODEL.md)
 - [Clearance and compartmental security](CLEARANCE_AND_COMPARTMENTAL_SECURITY.md)
