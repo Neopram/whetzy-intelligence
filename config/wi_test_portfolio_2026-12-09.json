@@ -3,7 +3,7 @@
   "portfolio_id": "WI_TEST_PORTFOLIO_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "7e49db2635304775adad47d71ae565d57f0e6a26",
+  "source_snapshot_sha": "6e0bea7631d8ee5dc8e05e51236072b8db3e3321",
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
@@ -14,11 +14,11 @@
     "explicit_file_reference_is_not_semantic_coverage_proof": true,
     "semantic_review_count_full": 0,
     "targeted_reviewed_test_files": 22,
-    "tests_authored_in_this_session": 16
+    "tests_authored_in_this_session": 24
   },
   "counts": {
-    "test_files": 205,
-    "python": 203,
+    "test_files": 206,
+    "python": 204,
     "javascript": 1,
     "typescript": 1,
     "files_with_source_candidates": 171,
@@ -4431,6 +4431,52 @@
         "test_batch_and_writer_registry_remain_partial_and_fail_closed"
       ],
       "review_note": "Eight static source-contract regressions for AXIOM-153 batch 1. Authored only; NOT_RUN. They do not prove deployed service activation or runtime writer completeness."
+    },
+    {
+      "path": "tests/test_data_estate_sqlite_connection_resolution_batch8_contract.py",
+      "language": "python",
+      "blob_sha": "351f3b102b641ff4816aa68ee84292db200d04fe",
+      "size_bytes": 6856,
+      "candidate_source_files": [
+        "src/wi/review_authorities.py",
+        "src/wi/schedule_registry.py",
+        "src/wi/subscription_operations.py",
+        "src/wi/succession.py",
+        "src/wi/token_contract_specs.py",
+        "src/wi/token_disclosures.py",
+        "src/wi/token_launch_agent.py",
+        "src/wi/token_paper_market.py",
+        "src/wi/token_participation.py",
+        "src/wi/token_readiness.py",
+        "src/wi/token_readiness_overview.py",
+        "src/wi/token_readiness_reviews.py",
+        "src/wi/tokenomics_scenarios.py",
+        "src/wi/venture.py",
+        "src/wi/venture_asset_intake.py",
+        "src/wi/whetzy_stewardship.py",
+        "src/wi/runtime_host.py",
+        "src/wi/mission_control.py",
+        "src/wi/runtime_operations.py",
+        "config/wi_sqlite_connection_resolution_batch8_2026-12-14.json",
+        "config/wi_data_estate_writer_registry_2026-12-13.json"
+      ],
+      "source_mapping_status": "AXIOM154_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH1",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "EIGHT_DEFERRED_STATIC_SOURCE_CONTRACT_REGRESSIONS_FOR_FINAL_24_SQLITE_CONNECTION_CANDIDATES_AND_SCHEDULE_POLLER_LIFECYCLE",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 8,
+      "authored_test_methods": [
+        "test_sixteen_module_slice_matches_24_exact_sqlite_connection_candidates",
+        "test_runtime_host_binds_authorities_schedule_subscription_succession_and_token_services",
+        "test_mission_control_stewardship_is_wi_ops_and_owner_mutations_fail_closed",
+        "test_token_launch_agent_remains_unresolved_and_not_primary_root_composed",
+        "test_schedule_poller_thread_is_lifecycle_gated_and_has_shutdown_path",
+        "test_venture_services_share_canonical_eventledger_and_owner_runtime_database",
+        "test_review_authorities_and_token_services_use_canonical_authority_database",
+        "test_all_483_connection_candidates_are_triaged_but_registry_remains_fail_closed"
+      ],
+      "review_note": "Eight static source-contract regressions for AXIOM-154 batch 1. Authored only; NOT_RUN. They do not prove deployed service activation or runtime writer completeness."
     }
   ],
   "limitations": [

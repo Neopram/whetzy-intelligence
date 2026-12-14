@@ -1,9 +1,9 @@
 {
   "schema_version": "1.0.0",
   "registry_id": "WI_DATA_ESTATE_WRITER_DISCOVERY",
-  "source_snapshot_sha": "7e49db2635304775adad47d71ae565d57f0e6a26",
+  "source_snapshot_sha": "6e0bea7631d8ee5dc8e05e51236072b8db3e3321",
   "review_date": "2026-12-14",
-  "review_mode": "STATIC_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH_7",
+  "review_mode": "STATIC_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH_8",
   "coverage_status": "PARTIAL_STATIC_DISCOVERY",
   "complete": false,
   "quiescence_implementation_present": false,
@@ -36,7 +36,8 @@
     "AXIOM-151 batch 1 reviewed 43 additional connection candidates across eleven modules: 38 bind to WI-OPS, five InstitutionalPulse candidates remain caller/store unresolved in the reviewed primary roots. Cumulative reviewed 412/483 (85.30%); 71 raw candidates remain. RuntimeOperationsSupervisor has a managed-service READY gate and explicit stop/wait; RuntimeHostLifecycle writes process-session state. These are source findings, not proof of running services.",
     "AXIOM-152 reviewed 24 additional SQLite connection candidates across 22 files: 15 WI-OPS-bound (including read-only projection/verifier paths), five AQIL-MARKET-DATA, three operator-tool connections and one unresolved legacy ContributionLedger caller. Cumulative reviewed 436/483 (90.06%); 47 raw candidates remain; 26 caller/store-unresolved sites remain.",
     "AXIOM-152 confirms AQIL main-store connections attach canonical WI-OPS authority as wi_operating_auth when distinct; both physical files must be drained/captured together. The manual backup CLI reads its source mode=ro and writes a caller-selected destination plus manifest; this is not a fixed resident data root.",
-    "AXIOM-153 reviewed 23 additional SQLite connection candidates across 21 modules: 18 WI-OPS-only, two Founder-Personal, one EventLedger class callsite with two RuntimeHost instances across WI-OPS and Founder-Personal, and one AQIL-MARKET-DATA. JarvisMissionContractService is dependency-bound to WI-OPS but has no construction in the reviewed primary roots. Cumulative reviewed 459/483 (95.03%); 24 raw candidates remain."
+    "AXIOM-153 reviewed 23 additional SQLite connection candidates across 21 modules: 18 WI-OPS-only, two Founder-Personal, one EventLedger class callsite with two RuntimeHost instances across WI-OPS and Founder-Personal, and one AQIL-MARKET-DATA. JarvisMissionContractService is dependency-bound to WI-OPS but has no construction in the reviewed primary roots. Cumulative reviewed 459/483 (95.03%); 24 raw candidates remain.",
+    "AXIOM-154 completes manual triage of all 483 scanner-reported SQLite connection callsites across batches 1-8: 483/483 reviewed, zero raw connection candidates unreviewed. Twenty-seven caller/store-unresolved sites remain: InstitutionalPulse (5), ResearchSignalService (14), QuotaManager/InferenceUsageLedger (6), legacy ContributionLedger (1), and TokenLaunchAgent (1). This does not establish writer-inventory completeness across other candidate categories or live host topology."
   ],
   "stores": [
     {
@@ -126,7 +127,9 @@
         "ExecutiveTelemetry (read-only EventLedger snapshot)",
         "InstitutionalGovernanceEngine",
         "JarvisMissionContractService (Coordination/ExecutiveAuthority dependency-bound; caller not found in primary roots)",
-        "KnowledgeStore (Mission Control)"
+        "KnowledgeStore (Mission Control)",
+        "VentureAssetIntake",
+        "WhetzyStewardship (Mission Control owner_id=None; Owner mutations disabled)"
       ],
       "evidence": [
         {
@@ -457,6 +460,13 @@
       "module": "scripts/backup_wi.py; scripts/audit_sqlite_foreign_key_integrity.py",
       "role": "Integrity audit opens the selected DB read-only; backup opens source read-only and writes a new caller-selected destination DB plus manifest.",
       "quiescence_requirement": "Treat any live invocation as an external process. Attest source/destination paths and drain it before a consistent capture; the destination path is not a fixed WI artifact root."
+    },
+    {
+      "participant_id": "schedule-poller-thread",
+      "class": "SchedulePoller background thread",
+      "module": "src/wi/schedule_registry.py; src/wi/runtime_operations.py",
+      "role": "SchedulePoller.start constructs and starts a thread; RuntimeOperationsSupervisor starts it only after lifecycle READY and managed-service registration.",
+      "quiescence_requirement": "Treat poller thread and supervisor as explicit participants. Require supervisor stop, poller stop and wait_stopped acknowledgement before capture; source presence does not prove active status."
     }
   ],
   "required_global_protocol": [
@@ -522,6 +532,11 @@
       "risk_id": "EVENTLEDGER_DUAL_RUNTIME_STORE_INSTANCES",
       "severity": "HIGH",
       "description": "RuntimeHost constructs the EventLedger class on both WI-OPS and Founder-Personal. The class-level SQLite connection callsite is shared, so source-callsite counts alone understate the number of physical stores/instances that a drain and backup protocol must register."
+    },
+    {
+      "risk_id": "SCHEDULE_POLLER_THREAD_LIFECYCLE",
+      "severity": "MEDIUM",
+      "description": "SchedulePoller has an explicit thread construction/start path. RuntimeOperationsSupervisor gates start on READY and managed-service membership and provides stop/wait. A future quiescence coordinator must collect positive stop/join acknowledgement; merely observing source or status is not a drain proof."
     }
   ],
   "next_gaps": [
@@ -553,8 +568,9 @@
     "AXIOM-150 found 11 Path.parent.mkdir candidates and WorkerSupervisor thread/ThreadPoolExecutor start paths in the reviewed tranche; reconcile constructor directory-creation effects and supervisor drain/stop acknowledgements without activating services.",
     "Trace RuntimeHostLifecycle process-session open/close and RuntimeOperationsSupervisor/SchedulePoller start-stop-wait paths as separate mutation/drain participants; do not activate them for audit.",
     "AXIOM-152 distinguishes AQIL main-store connections with attached WI-OPS authority and operator backup source/destination paths; retain these as separate cross-store and external-process participants.",
-    "AXIOM-153 current connection status: 459/483 candidates manually reviewed (95.03%); 24 raw candidates remain. The 26 caller/store-unresolved sites from AXIOM-152 remain explicit; JarvisMissionContractService is WI-OPS dependency-bound but its caller was not found in RuntimeHost/Mission Control.",
-    "AXIOM-153 confirms EventLedger is instantiated on both WI-OPS and Founder-Personal and Founder reconciliation reuses the Founder snapshot registry's WI-OPS-attached Owner connection. Register instances and physical stores separately, not by class name."
+    "AXIOM-153 confirms EventLedger is instantiated on both WI-OPS and Founder-Personal and Founder reconciliation reuses the Founder snapshot registry's WI-OPS-attached Owner connection. Register instances and physical stores separately, not by class name.",
+    "AXIOM-154 current connection status: all 483/483 scanner-reported SQLite connection callsites have been manually triaged; zero raw connection candidates remain unreviewed. Twenty-seven caller/store-unresolved sites remain: InstitutionalPulse (5), ResearchSignalService (14), QuotaManager/InferenceUsageLedger (6), ContributionLedger (1), and TokenLaunchAgent (1).",
+    "AXIOM-154 confirms SchedulePoller thread construction/start is gated by RuntimeOperationsSupervisor READY/managed-service checks and has stop/wait paths. Require actual stop/join evidence before any capture; do not infer activation."
   ],
   "sqlite_connection_resolution_batch_1": {
     "artifact": "config/wi_sqlite_connection_resolution_batch1_2026-12-14.json",
@@ -2238,6 +2254,331 @@
         "component": "RevenueAssurance",
         "store": "WI-OPS",
         "binding": "RuntimeHost:751; RevenueAssurance(database) is passed into FinancialOperationsWorkspace."
+      }
+    ]
+  },
+  "sqlite_connection_resolution_batch_8": {
+    "artifact": "config/wi_sqlite_connection_resolution_batch8_2026-12-14.json",
+    "report": "docs/axiom/AXIOM154_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH1_2026-12-14.md",
+    "session": "docs/axiom/sessions/AXIOM-154-BATCH1-2026-12-14.md",
+    "source_snapshot_sha": "6e0bea7631d8ee5dc8e05e51236072b8db3e3321",
+    "scanner_artifact_workflow_run_id": 49298011162,
+    "scanner_artifact_source_commit": "ce0aeaf65633ceaeb18d691d3b42646d0d3d480c",
+    "status": "ALL_SQLITE_CONNECTION_CALLSITES_TRIAGED_WITH_27_CALLER_STORE_UNRESOLVED",
+    "summary": {
+      "total_repository_connection_candidates": 483,
+      "previously_reviewed": 459,
+      "reviewed_in_this_batch": 24,
+      "cumulative_reviewed": 483,
+      "cumulative_review_percent": 100,
+      "wi_ops_bound_candidates": 23,
+      "caller_and_store_unresolved_in_this_batch": 1,
+      "previous_unresolved_candidates": 26,
+      "cumulative_unresolved_candidates": 27,
+      "remaining_unreviewed": 0,
+      "domain_write_sql_candidates_in_reviewed_modules": 65,
+      "schema_ddl_candidates_in_reviewed_modules": 23,
+      "transaction_boundary_candidates_in_reviewed_modules": 62,
+      "filesystem_mutation_candidates_in_reviewed_modules": 21,
+      "thread_or_process_construction_candidates": 1,
+      "thread_process_or_loop_start_candidates": 1
+    },
+    "source_modules": [
+      {
+        "path": "src/wi/review_authorities.py",
+        "source_blob_sha": "e8c63b0f5feae1bd67bfa28eb05c7cccbee5d68f",
+        "connection_count": 2,
+        "connection_lines": [
+          20,
+          192
+        ],
+        "connection_scopes": [
+          "OwnerGrantedReviewerAuthority._connect",
+          "RuntimeArtifactAuthorshipAuthority.__init__"
+        ],
+        "connection_arguments": [
+          "self.database",
+          "self.database"
+        ],
+        "component": "OwnerGrantedReviewerAuthority / RuntimeArtifactAuthorshipAuthority",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:656 and :663; Owner/Runtime authority identities and runtime artifact authorship use canonical database."
+      },
+      {
+        "path": "src/wi/schedule_registry.py",
+        "source_blob_sha": "132b74d2dd8c656428f36e0c127b5330fb6a945d",
+        "connection_count": 1,
+        "connection_lines": [
+          24
+        ],
+        "connection_scopes": [
+          "ScheduleRegistry._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "ScheduleRegistry",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:824; canonical database and EventLedger. SchedulePoller has an explicit thread start path, but no start was performed."
+      },
+      {
+        "path": "src/wi/subscription_operations.py",
+        "source_blob_sha": "dca89cf5ffe6fcfb1c0699c39615ac2092450292",
+        "connection_count": 1,
+        "connection_lines": [
+          27
+        ],
+        "connection_scopes": [
+          "SubscriptionOperations._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "SubscriptionOperations",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:741; constructor binds OwnerSessionAuthority to canonical database."
+      },
+      {
+        "path": "src/wi/succession.py",
+        "source_blob_sha": "a0b3d9e746a804f674530224bf36f22230d8fee4",
+        "connection_count": 1,
+        "connection_lines": [
+          19
+        ],
+        "connection_scopes": [
+          "SuccessionRegistry._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "SuccessionRegistry",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:572; constructor requires same database as EventLedger."
+      },
+      {
+        "path": "src/wi/token_contract_specs.py",
+        "source_blob_sha": "148dd4d25d991aad37ede7e2fcfa1be1881ec9cf",
+        "connection_count": 3,
+        "connection_lines": [
+          61,
+          119,
+          139
+        ],
+        "connection_scopes": [
+          "TokenContractSpecRegistry.__init__",
+          "TokenContractSpecRegistry.record_spec",
+          "TokenContractSpecRegistry.list_specs"
+        ],
+        "connection_arguments": [
+          "self.database",
+          "self.database",
+          "self.database"
+        ],
+        "component": "TokenContractSpecRegistry",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:700; require_canonical_authority_database binds FGT Owner authority."
+      },
+      {
+        "path": "src/wi/token_disclosures.py",
+        "source_blob_sha": "ce6cf649eab9513cee63598afdd31b19576325fd",
+        "connection_count": 1,
+        "connection_lines": [
+          53
+        ],
+        "connection_scopes": [
+          "TokenDisclosureRegistry._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "TokenDisclosureRegistry",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:708; canonical FGT Owner authority database."
+      },
+      {
+        "path": "src/wi/token_launch_agent.py",
+        "source_blob_sha": "cd35c440c876d7d33b405c36360aaa70aab806de",
+        "connection_count": 1,
+        "connection_lines": [
+          76
+        ],
+        "connection_scopes": [
+          "TokenLaunchAgent._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "TokenLaunchAgent",
+        "store": "UNRESOLVED",
+        "binding": "No construction found in reviewed RuntimeHost or Mission Control roots. Constructor accepts an independent path and has no canonical Owner/EventLedger database identity binding."
+      },
+      {
+        "path": "src/wi/token_paper_market.py",
+        "source_blob_sha": "212d8bdf026d353752af955bdf6ce08c9b158ff5",
+        "connection_count": 1,
+        "connection_lines": [
+          41
+        ],
+        "connection_scopes": [
+          "TokenPaperMarketEngine._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "TokenPaperMarketEngine",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:706; canonical Owner and Runtime authority database."
+      },
+      {
+        "path": "src/wi/token_participation.py",
+        "source_blob_sha": "553fe74d6790e0081d26f58e1a045b03e454dcd0",
+        "connection_count": 3,
+        "connection_lines": [
+          36,
+          72,
+          97
+        ],
+        "connection_scopes": [
+          "TokenParticipationRegistry.__init__",
+          "TokenParticipationRegistry.declare",
+          "TokenParticipationRegistry.list_declarations"
+        ],
+        "connection_arguments": [
+          "self.database",
+          "self.database",
+          "self.database"
+        ],
+        "component": "TokenParticipationRegistry",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:704; require_canonical_authority_database binds FGT Owner and Runtime authorities."
+      },
+      {
+        "path": "src/wi/token_readiness.py",
+        "source_blob_sha": "bb322f1c8d0830a15fae177b1d86f4b0e0be0133",
+        "connection_count": 1,
+        "connection_lines": [
+          56
+        ],
+        "connection_scopes": [
+          "TokenReadinessRegistry._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "TokenReadinessRegistry",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:696; canonical FGT Owner authority database."
+      },
+      {
+        "path": "src/wi/token_readiness_overview.py",
+        "source_blob_sha": "9ed9d82de4ddb64538e796ea9934188d0de518db",
+        "connection_count": 1,
+        "connection_lines": [
+          66
+        ],
+        "connection_scopes": [
+          "TokenReadinessOverview.snapshot"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "TokenReadinessOverview",
+        "store": "WI-OPS_READ_ONLY",
+        "binding": "RuntimeHost:710; canonical Owner database and snapshot path."
+      },
+      {
+        "path": "src/wi/token_readiness_reviews.py",
+        "source_blob_sha": "31b1e7ac496727a359540c89c430481f4966a508",
+        "connection_count": 3,
+        "connection_lines": [
+          45,
+          112,
+          132
+        ],
+        "connection_scopes": [
+          "TokenReadinessReviewRegistry.__init__",
+          "TokenReadinessReviewRegistry.review",
+          "TokenReadinessReviewRegistry.list_reviews"
+        ],
+        "connection_arguments": [
+          "self.database",
+          "self.database",
+          "self.database"
+        ],
+        "component": "TokenReadinessReviewRegistry",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:702; require_canonical_authority_database binds Owner and Runtime authorities."
+      },
+      {
+        "path": "src/wi/tokenomics_scenarios.py",
+        "source_blob_sha": "2a9b833d34b0c1347acdfbdad650fb55daa49c21",
+        "connection_count": 1,
+        "connection_lines": [
+          47
+        ],
+        "connection_scopes": [
+          "TokenomicsScenarioEngine._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "TokenomicsScenarioEngine",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:698; canonical FGT Owner authority database."
+      },
+      {
+        "path": "src/wi/venture.py",
+        "source_blob_sha": "b6c1f8a330c3711594e09c8063513bc0f5d6d907",
+        "connection_count": 1,
+        "connection_lines": [
+          33
+        ],
+        "connection_scopes": [
+          "VentureFoundry._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "VentureFoundry",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:643; constructor checks EventLedger, Owner, Runtime and InstitutionalGovernance database identity."
+      },
+      {
+        "path": "src/wi/venture_asset_intake.py",
+        "source_blob_sha": "b97e9355f8c5d6e62950b56add971f7f3de95641",
+        "connection_count": 1,
+        "connection_lines": [
+          46
+        ],
+        "connection_scopes": [
+          "VentureAssetIntake.register_approved_venture"
+        ],
+        "connection_arguments": [
+          "self.foundry.database"
+        ],
+        "component": "VentureAssetIntake",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:648; derives database from canonical VentureFoundry and checks AssetRegistry/Owner authority identity."
+      },
+      {
+        "path": "src/wi/whetzy_stewardship.py",
+        "source_blob_sha": "654145861f64d04a1d3666f8cf8b45f3a01f458e",
+        "connection_count": 2,
+        "connection_lines": [
+          62,
+          78
+        ],
+        "connection_scopes": [
+          "WhetzyStewardship.__init__",
+          "WhetzyStewardship._connect"
+        ],
+        "connection_arguments": [
+          "self.database",
+          "self.database"
+        ],
+        "component": "WhetzyStewardship",
+        "store": "WI-OPS_READ_ONLY_MISSION_CONTROL",
+        "binding": "Mission Control:5492; same database as Mission Control EventLedger; owner_id=None makes Owner decision/approval methods fail closed."
       }
     ]
   }

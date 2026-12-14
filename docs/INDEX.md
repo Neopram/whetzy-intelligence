@@ -411,4 +411,8 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [AXIOM Session 153 — batch 1 handoff](axiom/sessions/AXIOM-153-BATCH1-2026-12-14.md) — exact starting PR head, evidence provenance, deferred test policy and next work order.
 - [AXIOM-153 machine-readable connection attribution](../config/wi_sqlite_connection_resolution_batch7_2026-12-14.json) — source blob SHAs, connection lines, store bindings and dual-instance EventLedger attribution.
 - [AXIOM-153 deferred connection-attribution regressions](../tests/test_data_estate_sqlite_connection_resolution_batch7_contract.py) — eight static source-contract regressions; authored, NOT_RUN.
+- [AXIOM-154 SQLite connection path attribution — batch 1](axiom/AXIOM154_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH1_2026-12-14.md) — completes manual triage of all 483 scanner-reported SQLite connection callsites; 24 additional candidates reviewed, one TokenLaunchAgent path remains caller/store unresolved.
+- [AXIOM Session 154 — batch 1 handoff](axiom/sessions/AXIOM-154-BATCH1-2026-12-14.md) — exact starting PR head, evidence provenance, deferred test policy and next work order.
+- [AXIOM-154 machine-readable connection attribution](../config/wi_sqlite_connection_resolution_batch8_2026-12-14.json) — exact source blob SHAs, connection lines, store bindings and unresolved TokenLaunchAgent caller.
+- [AXIOM-154 deferred connection-attribution regressions](../tests/test_data_estate_sqlite_connection_resolution_batch8_contract.py) — eight static source-contract regressions; authored, NOT_RUN.
 
