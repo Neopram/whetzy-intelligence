@@ -7,7 +7,7 @@
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
-    "tests_authored_in_this_inventory_batch": 29,
+    "tests_authored_in_this_inventory_batch": 37,
     "tests_executed_in_this_session": 0,
     "semantic_review_of_existing_test_files": "TARGETED_PARTIAL_REVIEW_ONLY",
     "same_name_mapping_is_not_proof": true,
@@ -17,11 +17,11 @@
     "tests_authored_in_this_session": 21
   },
   "counts": {
-    "test_files": 202,
-    "python": 200,
+    "test_files": 203,
+    "python": 201,
     "javascript": 1,
     "typescript": 1,
-    "files_with_source_candidates": 170,
+    "files_with_source_candidates": 171,
     "files_without_established_source_relation": 30,
     "files_explicitly_referenced_by_at_least_one_requirement": 8,
     "semantically_reviewed_files": 0,
@@ -4290,6 +4290,46 @@
         "test_registry_and_batch_four_remain_partial_and_unexecuted"
       ],
       "review_note": "Eight static source-contract regressions for AXIOM-150 batch 1. Authored only; NOT_RUN. The checks do not prove service activation or runtime writer activity."
+    },
+    {
+      "path": "tests/test_data_estate_sqlite_connection_resolution_batch5_contract.py",
+      "language": "python",
+      "blob_sha": "a6a104288b677e9b602e9d5cb12ca5dff6ce7bef",
+      "size_bytes": 6041,
+      "candidate_source_files": [
+        "src/wi/pulse.py",
+        "src/wi/runtime_operations.py",
+        "src/wi/tax_obligations.py",
+        "src/wi/whetzy_gateway.py",
+        "src/wi/runtime_administration.py",
+        "src/wi/runtime_host.py",
+        "src/wi/evolution_evaluator.py",
+        "src/wi/executive_authority.py",
+        "src/wi/external_notifications.py",
+        "src/wi/mission_plan_dispatcher.py",
+        "src/wi/runtime_watchdog.py",
+        "src/wi/runtime_host.py",
+        "src/wi/mission_control.py",
+        "config/wi_sqlite_connection_resolution_batch5_2026-12-14.json",
+        "config/wi_data_estate_writer_registry_2026-12-13.json"
+      ],
+      "source_mapping_status": "AXIOM151_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH_1",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "EIGHT_DEFERRED_STATIC_REGRESSIONS_FOR_43_SQLITE_CONNECTION_CANDIDATES_AND_LIFECYCLE_AUTHORITY_BINDINGS",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 8,
+      "authored_test_methods": [
+        "test_eleven_module_slice_matches_43_exact_sqlite_connection_candidates",
+        "test_connection_arguments_distinguish_runtime_host_lifecycle_from_services",
+        "test_runtime_host_composes_wi_ops_services_and_lifecycle_on_canonical_database",
+        "test_runtime_administration_derives_and_checks_ledger_database_identity",
+        "test_runtime_operations_thread_start_is_ready_and_managed_service_gated",
+        "test_external_delivery_and_evolution_execution_remain_disabled_by_default",
+        "test_institutional_pulse_is_explicitly_unresolved_not_assigned_by_guess",
+        "test_batch_and_writer_registry_remain_partial_and_fail_closed"
+      ],
+      "review_note": "Eight static source-contract regressions for AXIOM-151 batch 1. Authored only; NOT_RUN. The checks do not prove supervisor activation or live database-writer topology."
     }
   ],
   "limitations": [
