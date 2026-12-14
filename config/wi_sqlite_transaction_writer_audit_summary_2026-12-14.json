@@ -2,7 +2,7 @@
   "schema_version": "1.0.0",
   "audit_id": "WI_SQLITE_TRANSACTION_LEDGER_AUDIT_SUMMARY_2026_12_14",
   "repository": "Neopram/whetzy-intelligence",
-  "source_commit": "612aa1f215ab284a0f56ec2d6ae4d21fc741901e",
+  "source_commit": "612aa1f215f69b98305096ebbe83c073c9879c79",
   "workflow_run_id": 49274032902,
   "workflow_url": "https://github.com/Neopram/whetzy-intelligence/actions/runs/49274032902",
   "evidence_artifacts": [
