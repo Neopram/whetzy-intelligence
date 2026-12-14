@@ -610,72 +610,346 @@
     "source_modules": [
       {
         "path": "src/wi/profiles.py",
+        "source_blob_sha": "20a4191d1e1c1d8f2a47d1be07abd3b6b05436a5",
         "connection_count": 7,
+        "connection_lines": [
+          48,
+          96,
+          119,
+          135,
+          160,
+          189,
+          234
+        ],
+        "connection_scopes": [
+          "ProfileStore.__init__",
+          "ProfileStore.create",
+          "ProfileStore.get",
+          "ProfileStore.profile_version_history",
+          "ProfileStore.set_metadata_authenticated",
+          "ProfileStore.assign_runtime_version_authenticated",
+          "ProfileStore.add_observation_authenticated"
+        ],
+        "component": "ProfileStore",
+        "database_attribute": "self.database",
         "store": "WI-OPS",
         "binding": "RuntimeHost:538 — ProfileStore(database, ledger, owner_sessions=owner_sessions)",
+        "condition": "RuntimeHost composition; host preparation is explicitly opt-in and does not itself start workers.",
+        "candidate_counts": {
+          "sqlite_connections": 7,
+          "domain_write_sql": 7,
+          "schema_ddl": 7,
+          "transaction_boundaries": 4,
+          "filesystem_mutation": 1
+        },
         "status": "DIRECT_RUNTIMEHOST_WI_OPS"
       },
       {
         "path": "src/wi/public_web_research.py",
+        "source_blob_sha": "96cf1b581ca4c46548651225a96b9a3e2f041195",
         "connection_count": 7,
+        "connection_lines": [
+          18,
+          29,
+          58,
+          76,
+          84,
+          91,
+          98
+        ],
+        "connection_scopes": [
+          "PublicWebResearch.__init__",
+          "PublicWebResearch.search",
+          "PublicWebResearch.search",
+          "PublicWebResearch.get_authenticated",
+          "PublicWebResearch.get",
+          "PublicWebResearch.list_authenticated",
+          "PublicWebResearch.list"
+        ],
+        "component": "PublicWebResearch",
+        "database_attribute": "self.database",
         "store": "WI-OPS",
         "binding": "Mission Control:5519 — PublicWebResearch(database, httpd.ledger, ...); Mission Control database is root/wi.sqlite3 at lines 5481-5482.",
+        "condition": "Mission Control server composition.",
+        "candidate_counts": {
+          "sqlite_connections": 7,
+          "domain_write_sql": 2,
+          "schema_ddl": 2,
+          "transaction_boundaries": 5,
+          "filesystem_mutation": 1
+        },
         "status": "DIRECT_MISSION_CONTROL_WI_OPS"
       },
       {
         "path": "src/wi/runtime_supervisor.py",
+        "source_blob_sha": "366dc3e91813f1798e3a19eab761d4b2ea5c646b",
         "connection_count": 7,
+        "connection_lines": [
+          43,
+          59,
+          100,
+          117,
+          188,
+          225,
+          280
+        ],
+        "connection_scopes": [
+          "RuntimeSupervisor.__init__",
+          "RuntimeSupervisor._persist_progress",
+          "RuntimeSupervisor._verify_owner_preflight",
+          "RuntimeSupervisor._run_once_admitted",
+          "RuntimeSupervisor._run_once_admitted",
+          "RuntimeSupervisor.resolve_interrupted",
+          "RuntimeSupervisor.recent_runs"
+        ],
+        "component": "RuntimeSupervisor",
+        "database_attribute": "self.database",
         "store": "WI-OPS",
         "binding": "RuntimeHost:802 — RuntimeSupervisor(database=database, ledger=ledger, runtime=runtime, ...)",
+        "condition": "Explicit RuntimeHost construction; this source binding does not prove a running supervisor.",
+        "candidate_counts": {
+          "sqlite_connections": 7,
+          "domain_write_sql": 4,
+          "schema_ddl": 1,
+          "transaction_boundaries": 7,
+          "filesystem_mutation": 1
+        },
         "status": "DIRECT_RUNTIMEHOST_WI_OPS"
       },
       {
         "path": "src/wi/skill_candidates.py",
+        "source_blob_sha": "aaf294c845810acaa9fd634ca20b30066a215f7e",
         "connection_count": 7,
+        "connection_lines": [
+          60,
+          151,
+          162,
+          203,
+          238,
+          262,
+          276
+        ],
+        "connection_scopes": [
+          "SkillCandidateRegistry.__init__",
+          "SkillCandidateRegistry.propose",
+          "SkillCandidateRegistry.propose",
+          "SkillCandidateRegistry.report_evaluation",
+          "SkillCandidateRegistry.get",
+          "SkillCandidateRegistry.list_candidates",
+          "SkillCandidateRegistry.summary"
+        ],
+        "component": "SkillCandidateRegistry",
+        "database_attribute": "self.database",
         "store": "WI-OPS",
         "binding": "RuntimeHost:678 — SkillCandidateRegistry(database, artifact_store=skill_candidate_artifacts, ...)",
+        "condition": "Only composed when Owner sessions exist and owner_id == FGT. ArtifactStore root is database.parent/skill-candidate-artifacts.",
+        "candidate_counts": {
+          "sqlite_connections": 7,
+          "domain_write_sql": 4,
+          "schema_ddl": 6,
+          "transaction_boundaries": 2,
+          "filesystem_mutation": 2
+        },
         "status": "DIRECT_RUNTIMEHOST_WI_OPS_WITH_SEPARATE_ARTIFACT_ROOT"
       },
       {
         "path": "src/wi/training.py",
+        "source_blob_sha": "4ec7323cf805f4196bc4547699fa125d01c298a3",
         "connection_count": 6,
+        "connection_lines": [
+          57,
+          176,
+          204,
+          233,
+          283,
+          331
+        ],
+        "connection_scopes": [
+          "KnowledgeRegistry.__init__",
+          "KnowledgeRegistry.register_source",
+          "KnowledgeRegistry.review_source",
+          "KnowledgeRegistry.get_source",
+          "KnowledgeRegistry.assign_mentor",
+          "KnowledgeRegistry.record_assessment"
+        ],
+        "component": "KnowledgeRegistry",
+        "database_attribute": "self.database",
         "store": "WI-OPS",
         "binding": "RuntimeHost:539 — KnowledgeRegistry(database, ledger)",
+        "condition": "RuntimeHost composition.",
+        "candidate_counts": {
+          "sqlite_connections": 6,
+          "domain_write_sql": 4,
+          "schema_ddl": 3,
+          "transaction_boundaries": 4,
+          "filesystem_mutation": 1
+        },
         "status": "DIRECT_RUNTIMEHOST_WI_OPS"
       },
       {
         "path": "src/wi/treasury_compartments.py",
+        "source_blob_sha": "5facabcf289615b3f10012b144d1ee4bfaeac391",
         "connection_count": 6,
+        "connection_lines": [
+          40,
+          102,
+          127,
+          142,
+          169,
+          190
+        ],
+        "connection_scopes": [
+          "TreasuryCompartmentRegistry.__init__",
+          "TreasuryCompartmentRegistry.create_draft",
+          "TreasuryCompartmentRegistry.review",
+          "TreasuryCompartmentRegistry.approve",
+          "TreasuryCompartmentRegistry.suspend",
+          "TreasuryCompartmentRegistry.list_compartments"
+        ],
+        "component": "TreasuryCompartmentRegistry",
+        "database_attribute": "self.database",
         "store": "WI-OPS",
         "binding": "RuntimeHost:754 — TreasuryCompartmentRegistry(database, owner_sessions=owner_sessions, runtime_sessions=sessions, ...)",
+        "condition": "Only composed when Owner sessions exist and owner_id == FGT.",
+        "candidate_counts": {
+          "sqlite_connections": 6,
+          "domain_write_sql": 12,
+          "schema_ddl": 1,
+          "transaction_boundaries": 6,
+          "filesystem_mutation": 1
+        },
         "status": "DIRECT_RUNTIMEHOST_WI_OPS"
       },
       {
         "path": "src/wi/worker_supervisor.py",
+        "source_blob_sha": "bd506560aba10b6e88a0900ade1de94a232a489b",
         "connection_count": 6,
+        "connection_lines": [
+          25,
+          35,
+          50,
+          84,
+          97,
+          118
+        ],
+        "connection_scopes": [
+          "DurableWorkerHeartbeat.__init__",
+          "DurableWorkerHeartbeat.__call__",
+          "DurableWorkerHeartbeat.recent",
+          "HeadquartersWorkerHeartbeat.__init__",
+          "HeadquartersWorkerHeartbeat.__call__",
+          "HeadquartersWorkerHeartbeat.recent"
+        ],
+        "component": "DurableWorkerHeartbeat / HeadquartersWorkerHeartbeat",
+        "database_attribute": "self.database",
         "store": "WI-OPS",
         "binding": "RuntimeHost:816-820 selects one heartbeat implementation with database=database; worker pool composition is at line 821.",
+        "condition": "Heartbeat instance selection depends on headquarters presence. WorkerSupervisor.start/run_until_stopped contain thread creation/start candidates; RuntimeHost sets worker_pool only when worker_execution_ready and principals are truthy.",
+        "candidate_counts": {
+          "sqlite_connections": 6,
+          "domain_write_sql": 2,
+          "schema_ddl": 2,
+          "transaction_boundaries": 2,
+          "filesystem_mutation": 2,
+          "thread_or_process_construction": 2,
+          "thread_process_or_loop_start": 2
+        },
         "status": "DIRECT_RUNTIMEHOST_WI_OPS_WITH_DORMANT_WORKER_GUARD"
       },
       {
         "path": "src/wi/accounting_chart_templates.py",
+        "source_blob_sha": "cc4bb0554568ad2581509728bc9197ab8473cd2f",
         "connection_count": 5,
+        "connection_lines": [
+          30,
+          82,
+          102,
+          117,
+          131
+        ],
+        "connection_scopes": [
+          "AccountingChartTemplateRegistry.__init__",
+          "AccountingChartTemplateRegistry.create_draft",
+          "AccountingChartTemplateRegistry.review",
+          "AccountingChartTemplateRegistry.approve_template",
+          "AccountingChartTemplateRegistry.list_templates"
+        ],
+        "component": "AccountingChartTemplateRegistry",
+        "database_attribute": "self.database",
         "store": "WI-OPS",
         "binding": "RuntimeHost:731 — AccountingChartTemplateRegistry(database, ...)",
+        "condition": "Only composed when Owner sessions exist, owner_id == FGT and accounting policy registry is available.",
+        "candidate_counts": {
+          "sqlite_connections": 5,
+          "domain_write_sql": 8,
+          "schema_ddl": 1,
+          "transaction_boundaries": 5,
+          "filesystem_mutation": 1
+        },
         "status": "DIRECT_RUNTIMEHOST_WI_OPS"
       },
       {
         "path": "src/wi/executive_briefing.py",
+        "source_blob_sha": "cd03ad9d3dc42d06c62b3948759e09b0793bfb51",
         "connection_count": 5,
+        "connection_lines": [
+          28,
+          50,
+          86,
+          152,
+          172
+        ],
+        "connection_scopes": [
+          "ExecutiveBriefing.__init__",
+          "ExecutiveBriefing._stored",
+          "ExecutiveBriefing.generate",
+          "ExecutiveBriefing.generate",
+          "ExecutiveBriefing.get"
+        ],
+        "component": "ExecutiveBriefing",
+        "database_attribute": "self.database",
         "store": "WI-OPS",
         "binding": "RuntimeHost:626 — ExecutiveBriefing(database, ...)",
+        "condition": "Only composed when Owner sessions exist, owner_id == FGT and telemetry and alert services are available.",
+        "candidate_counts": {
+          "sqlite_connections": 5,
+          "domain_write_sql": 2,
+          "schema_ddl": 3,
+          "transaction_boundaries": 4,
+          "filesystem_mutation": 1
+        },
         "status": "DIRECT_RUNTIMEHOST_WI_OPS"
       },
       {
         "path": "src/wi/policy.py",
+        "source_blob_sha": "638d7dcf24b44326059866f3408c39d0d20344a4",
         "connection_count": 5,
+        "connection_lines": [
+          81,
+          132,
+          188,
+          219,
+          235
+        ],
+        "connection_scopes": [
+          "PolicyEngine.__init__",
+          "PolicyEngine.grant_authenticated",
+          "PolicyEngine.approve_action_authenticated",
+          "PolicyEngine.revoke_authenticated",
+          "PolicyEngine.authorize"
+        ],
+        "component": "PolicyEngine",
+        "database_attribute": "self.database",
         "store": "WI-OPS",
         "binding": "RuntimeHost:578 — PolicyEngine(database, owner_id=owner_id, owner_sessions=owner_sessions, ledger=ledger)",
+        "condition": "RuntimeHost composition.",
+        "candidate_counts": {
+          "sqlite_connections": 5,
+          "domain_write_sql": 7,
+          "schema_ddl": 6,
+          "transaction_boundaries": 4,
+          "filesystem_mutation": 4
+        },
         "status": "DIRECT_RUNTIMEHOST_WI_OPS"
       }
     ],
