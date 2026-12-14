@@ -18,21 +18,21 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 EXCLUDED = {".git", ".venv", "venv", "__pycache__", "node_modules", ".pytest_cache"}
 SQL_WRITE = re.compile(
-    r"\\b(?:INSERT(?:\\s+OR\\s+\\w+)?\\s+INTO|REPLACE\\s+INTO|UPDATE|DELETE\\s+FROM)\\b",
+    r"\b(?:INSERT(?:\s+OR\s+\w+)?\s+INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\b",
     re.IGNORECASE,
 )
 SQL_DDL = re.compile(
-    r"\\b(?:CREATE|ALTER|DROP)\\s+(?:TEMP(?:ORARY)?\\s+)?"
-    r"(?:TABLE|INDEX|TRIGGER|VIEW)\\b",
+    r"\b(?:CREATE|ALTER|DROP)\s+(?:TEMP(?:ORARY)?\s+)?"
+    r"(?:TABLE|INDEX|TRIGGER|VIEW)\b",
     re.IGNORECASE,
 )
-SQL_ATTACH = re.compile(r"\\b(?:ATTACH|DETACH)\\s+(?:DATABASE\\b)?", re.IGNORECASE)
-SQL_TX = re.compile(r"^\\s*(BEGIN(?:\\s+(?:IMMEDIATE|EXCLUSIVE|DEFERRED))?|COMMIT|ROLLBACK)\\b", re.IGNORECASE)
+SQL_ATTACH = re.compile(r"\b(?:ATTACH|DETACH)\s+(?:DATABASE\b)?", re.IGNORECASE)
+SQL_TX = re.compile(r"^\s*(BEGIN(?:\s+(?:IMMEDIATE|EXCLUSIVE|DEFERRED))?|COMMIT|ROLLBACK)\b", re.IGNORECASE)
 PS_ENTRYPOINT = re.compile(
-    r"\\b(Register-ScheduledTask|Start-ScheduledTask|Unregister-ScheduledTask|"
+    r"\b(Register-ScheduledTask|Start-ScheduledTask|Unregister-ScheduledTask|"
     r"New-ScheduledTaskAction|Start-Process|Start-Service|Restart-Service|"
-    r"Register-ObjectEvent|schtasks(?:\\.exe)?|docker\\s+(?:run|compose)|"
-    r"python(?:\\.exe)?\\s+-m)\\b",
+    r"Register-ObjectEvent|schtasks(?:\.exe)?|docker\s+(?:run|compose)|"
+    r"python(?:\.exe)?\s+-m)\b",
     re.IGNORECASE,
 )
 
@@ -271,7 +271,7 @@ def main() -> int:
                           indent=2 if args.pretty else None)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(rendered + "\\n", encoding="utf-8")
+        args.output.write_text(rendered + "\n", encoding="utf-8")
     else:
         print(rendered)
     return 1 if args.require_parse_clean and report["parse_errors"] else 0
