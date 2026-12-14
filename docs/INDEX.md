@@ -400,3 +400,6 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [AXIOM-150 SQLite connection path attribution — batch 1](axiom/AXIOM150_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH1_2026-12-14.md) — 61 additional connections bound statically to WI-OPS; 369/483 reviewed, 114 unreviewed and 20 earlier caller-unresolved sites retained.
 - [AXIOM Session 150 — batch 1 handoff](axiom/sessions/AXIOM-150-BATCH1-2026-12-14.md) — exact source artifact, per-module review, deferred tests and Owner safety boundaries.
 - [AXIOM-150 batch 1 machine-readable attribution](../config/wi_sqlite_connection_resolution_batch4_2026-12-14.json) — exact source blob hashes, callsite lines, store bindings and candidate triage.
+- [AXIOM-151 SQLite connection path attribution — batch 1](axiom/AXIOM151_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH1_2026-12-14.md) — 43 additional connections reviewed; 38 bind to WI-OPS and five InstitutionalPulse sites remain caller/store unresolved.
+- [AXIOM Session 151 — batch 1 handoff](axiom/sessions/AXIOM-151-BATCH1-2026-12-14.md) — lifecycle/supervisor findings, exact source artifact, deferred tests and Owner safety boundaries.
+- [AXIOM-151 batch 1 machine-readable attribution](../config/wi_sqlite_connection_resolution_batch5_2026-12-14.json) — source hashes, callsite lines, connection arguments and candidate triage.
