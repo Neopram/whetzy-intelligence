@@ -107,6 +107,7 @@ WI development is performed directly in this repository by ChatGPT, without owne
 ## Global Technology Intelligence & Collective Intelligence
 - [Global open-source landscape](docs/WI_GLOBAL_OPEN_SOURCE_LANDSCAPE_2026-11-29.md) — initial source-checked repository shortlist; candidates are not approved dependencies.
 - [WI Collective Intelligence Fabric](docs/WI_COLLECTIVE_INTELLIGENCE_FABRIC_2026-11-29.md) — proposed multi-agent institutional cognition architecture, built around existing WI authority and evidence systems.
+- [Agent economy 2031 strategic crosswalk](docs/WI_AGENT_ECONOMY_2031_STRATEGIC_CROSSWALK_2026-12-14.md) — reconciles the external 2031 agent-economy vision with existing WI architecture, authority boundaries and evidence-gated priorities; adds no new roadmap phase or activation.
 - [Non-destructive integration blueprint](docs/WI_NON_DESTRUCTIVE_INTEGRATION_BLUEPRINT_2026-11-29.md) — mandatory license, threat-model, sandbox, adapter, migration and rollback workflow.
 
 - [Technology scorecard](docs/WI_TECHNOLOGY_SCORECARD_2026-11-29.json) — unknown scores remain unscored rather than guessed.
