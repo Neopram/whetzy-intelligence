@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "registry_id": "WI_DATA_ESTATE_WRITER_DISCOVERY",
-  "source_snapshot_sha": "0e2bd132e566c451a0288741f3deb156ca9c3354",
+  "source_snapshot_sha": "871cc37ca95c7b1af6d2dddf22ad1aad308e8f23",
   "review_date": "2026-12-14",
   "review_mode": "STATIC_WRITER_AND_TRANSACTION_ATTRIBUTION_AXIOM156",
   "coverage_status": "PARTIAL_STATIC_DISCOVERY",
@@ -549,6 +549,26 @@
       "risk_id": "FINANCIAL-RECOVERY-LOCAL-EVENT-STREAM",
       "severity": "MEDIUM",
       "description": "FinancialRecoveryControlPlane writes immutable financial_recovery_events and backup receipts in a WI-OPS transaction but does not append EventLedger for those inserts. Whether this is an intentional separate authoritative stream or requires EventLedger cross-reference is an Owner governance decision; do not silently infer either."
+    },
+    {
+      "risk_id": "SCHEDULE-DISPATCH-OWNER-REVOCATION-TOCTOU",
+      "severity": "MEDIUM",
+      "description": "ScheduleRegistry verifies Owner session in a separate auth_db transaction, closes it, then calls TaskScheduler.enqueue, which accepts actor_id/actor_version but no Owner session. A concurrent revocation between check and queue commit is a potential TOCTOU gap; no runtime test was performed."
+    },
+    {
+      "risk_id": "AQIL-AUTHORITY-ATTACHMENT-AND-LOCAL-EVENT-STREAM",
+      "severity": "MEDIUM",
+      "description": "AQIL data resides in a separate main database and attaches WI-OPS authority as wi_operating_auth for verification; catalog writes and aqil_market_catalog_events are local to AQIL. Both physical files and the local event stream must be included in backup/capture mapping."
+    },
+    {
+      "risk_id": "DPAPI-CURRENT-USER-VAULT-ACL",
+      "severity": "MEDIUM",
+      "description": "Windows DPAPI stores use current-user encryption and atomic file replacement but the Python classes do not set explicit filesystem ACLs. The configured GitHub App profile is disabled; verify effective directory ACL and profile recovery before opt-in."
+    },
+    {
+      "risk_id": "BACKUP-SCHEDULED-TASK-UNVERIFIED",
+      "severity": "MEDIUM",
+      "description": "Tracked PowerShell scripts can register a daily interactive current-user backup task and apply a private ACL, but no host task inventory was inspected; installation and execution state are unknown."
     }
   ],
   "next_gaps": [
@@ -586,7 +606,12 @@
     "AXIOM-156 batch 2: ResourceBudgetLedger, EventLedger, EncryptedArtifactVault, FinancialRecovery, RuntimeOperationsSupervisor, RuntimeSupervisor, RuntimeHost and Mission Control semantically attributed against exact scanner artifact. W01-F064 records a static RuntimeSupervisor route keyword mismatch; Owner-authorized correction remains pending.",
     "Trace the 28 real filesystem operations in AXIOM-156 batch 2 to exact deployment data_dir, configured roots, caller-supplied backup/restore destinations, ACLs, retention, hashes and rollback owners.",
     "Resolve the governance disposition for financial_recovery_events versus EventLedger and add a documented crosswalk if separate streams remain.",
-    "Continue writer-heavy modules: ContextRegistry, ScheduleRegistry, Scheduler, InstitutionalMarketData, Windows DPAPI credential files and scripts/backup_wi.py."
+    "Continue writer-heavy modules: ContextRegistry, ScheduleRegistry, Scheduler, InstitutionalMarketData, Windows DPAPI credential files and scripts/backup_wi.py.",
+    "AXIOM-156 batch 3: ContextRegistry, ScheduleRegistry, AQIL authority attachment, DPAPI vaults, PDF temp files and manual backup scripts reviewed. W01-F065 is a potential Owner-session revocation TOCTOU in schedule dispatch; Owner design review pending.",
+    "Trace AQIL main database and attached WI-OPS authority as separate physical stores in export/backup/restore and quiescence protocols; include all AQIL experiment/research/paper-portfolio projections.",
+    "Verify DPAPI credential vault effective Windows ACLs and current-user profile recovery/backup on an authorized host; profile remains disabled.",
+    "Verify installed scheduled tasks and live backup processes only from Owner-attested host evidence; source task registration is not installation evidence.",
+    "Trace remaining context/PDF ingestion callers and downstream Markdown persistence routes to their final data roots."
   ],
   "sqlite_connection_resolution_batch_1": {
     "artifact": "config/wi_sqlite_connection_resolution_batch1_2026-12-14.json",
@@ -3132,6 +3157,127 @@
       "RuntimeSupervisor is an explicit Owner tick, not a resident daemon.",
       "W01-F064: Mission Control passes owner_principal to RuntimeSupervisor.run_once, whose signature requires owner_session; static mismatch, no runtime test.",
       "RuntimeHost active_ticks and registered services do not drain concurrent HTTP Handler threads."
+    ]
+  },
+  "sqlite_writer_transaction_attribution_batch_3": {
+    "artifact": "config/wi_writer_transaction_attribution_batch3_2026-12-14.json",
+    "report": "docs/axiom/AXIOM156_WRITER_TRANSACTION_ATTRIBUTION_BATCH3_2026-12-14.md",
+    "session": "docs/axiom/sessions/AXIOM-156-BATCH3-2026-12-14.md",
+    "test": "tests/test_writer_transaction_attribution_batch3_contract.py",
+    "reviewed_head": "871cc37ca95c7b1af6d2dddf22ad1aad308e8f23",
+    "scanner_artifact_workflow_run_id": 49333256187,
+    "scanner_artifact_id": 16778336903,
+    "status": "PARTIAL_SEMANTIC_WRITER_AND_TRANSACTION_ATTRIBUTION",
+    "summary": {
+      "modules_reviewed": 8,
+      "sqlite_connection_candidates_in_slice": 30,
+      "sql_domain_write_candidates": 38,
+      "schema_ddl_candidates": 22,
+      "explicit_transaction_boundary_candidates": 32,
+      "filesystem_mutation_candidates": 41,
+      "real_filesystem_mutation_operations": 16,
+      "string_normalization_false_positives": 25,
+      "filesystem_temporary_artifact_candidates": 3,
+      "sqlite_attach_detach_candidates": 1,
+      "thread_or_process_construction_candidates": 1,
+      "thread_process_or_loop_start_candidates": 1,
+      "powershell_process_or_scheduled_task_entrypoint_candidates": 3,
+      "known_static_authorization_gaps": 1
+    },
+    "source_modules": [
+      {
+        "path": "src/wi/context_registry.py",
+        "source_blob_sha": "cc1883717f7e0cf9e0b44f5c5ccba85306fdd5e6",
+        "sqlite_connections": 13,
+        "sql_writes": 8,
+        "ddl": 8,
+        "transactions": 11,
+        "filesystem": 8
+      },
+      {
+        "path": "src/wi/schedule_registry.py",
+        "source_blob_sha": "132b74d2dd8c656428f36e0c127b5330fb6a945d",
+        "sqlite_connections": 1,
+        "sql_writes": 8,
+        "ddl": 6,
+        "transactions": 10,
+        "filesystem": 7,
+        "thread_construction": 1,
+        "thread_start": 1
+      },
+      {
+        "path": "src/wi/scheduler.py",
+        "source_blob_sha": "fc57aa5cc5d06b8dcecc1491605d26a2d6aa6d96",
+        "sqlite_connections": 12,
+        "sql_writes": 17,
+        "ddl": 7,
+        "transactions": 10,
+        "filesystem": 7
+      },
+      {
+        "path": "src/wi/institutional_market_data.py",
+        "source_blob_sha": "a2453028b96d9b1afc88c1c4db3e93f1e0c534c7",
+        "sqlite_connections": 1,
+        "sql_writes": 5,
+        "ddl": 1,
+        "transactions": 1,
+        "filesystem": 6
+      },
+      {
+        "path": "src/wi/aqil_authorization.py",
+        "source_blob_sha": "ecf0cd7e1646e2873b596e704c2a692f1c39ab31",
+        "sqlite_connections": 1,
+        "attach_detach": 1
+      },
+      {
+        "path": "src/wi/windows_dpapi.py",
+        "source_blob_sha": "b329e2d3687ea129640dee058dc53df2d0bc2a20",
+        "filesystem": 6,
+        "temp_artifacts": 2
+      },
+      {
+        "path": "src/wi/pdf_ingestion.py",
+        "source_blob_sha": "f2d5790f4778247dace44eec58df0a970c3793bb",
+        "filesystem": 2,
+        "temp_artifacts": 1
+      },
+      {
+        "path": "scripts/backup_wi.py",
+        "source_blob_sha": "16f2ac3fa7a1f24548f23628b1a7a6b732ed7bd0",
+        "sqlite_connections": 2,
+        "filesystem": 5
+      }
+    ],
+    "supporting_sources": [
+      {
+        "path": "config/whetzy_github_app.json",
+        "source_blob_sha": "b650c724df4cc8498a1d351b6928818132ef4db9"
+      },
+      {
+        "path": "scripts/backup_local.ps1",
+        "source_blob_sha": "7eb28e47f7ee9df0f4ce6872f0601c483c750a36"
+      },
+      {
+        "path": "scripts/register_backup_task.ps1",
+        "source_blob_sha": "ec1bac6609b934ed4b44b2d4740e12024bd05ca5"
+      },
+      {
+        "path": "src/wi/runtime_host.py",
+        "source_blob_sha": "257c562714372bc71b99c4758a08cc759bbb43ce"
+      },
+      {
+        "path": "src/wi/mission_control.py",
+        "source_blob_sha": "f579b396b27444e39fbbefb5c2d0d1740eeb2003"
+      }
+    ],
+    "key_findings": [
+      "ContextRegistry: all eight domain mutation sites pair with EventLedger on same WI-OPS transaction; encrypted content remains in SQLite.",
+      "ScheduleRegistry: materialization and poller state transitions are evented; poller is a managed single-use daemon.",
+      "W01-F065: possible Owner-session revocation TOCTOU between separate dispatch revalidation and TaskScheduler.enqueue; source-derived, not runtime-confirmed.",
+      "AQIL: separate market-data database attaches WI-OPS for Owner/Runtime verification and writes its own local append-only catalog events; no payload/network/paid data access.",
+      "DPAPI vault is external/current-user and config disabled; explicit filesystem ACL remains to verify.",
+      "PDF ingestion temp file is unlinked in finally and parser is offline-only.",
+      "Backup CLI uses read-only source and integrity/ledger checks; PowerShell wrapper applies user ACL; task registration script does not prove installation."
     ]
   }
 }

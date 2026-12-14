@@ -1,0 +1,171 @@
+{
+  "schema_version": "1.0.0",
+  "inventory_id": "WI_WRITER_TRANSACTION_ATTRIBUTION_BATCH3_2026_12_14",
+  "repository": "Neopram/whetzy-intelligence",
+  "branch": "execution/wi-code-config-closure-2026-12-04",
+  "reviewed_head": "871cc37ca95c7b1af6d2dddf22ad1aad308e8f23",
+  "scanner_artifact": {
+    "workflow_run_id": 49333256187,
+    "artifact_id": 16778336903,
+    "source_snapshot_sha": "0e2bd132e566c451a0288741f3deb156ca9c3354",
+    "scope": "174 Python files parsed; 9 PowerShell files scanned; zero parse errors; 2,254 candidate records."
+  },
+  "summary": {
+    "modules_reviewed": 8,
+    "sqlite_connection_candidates_in_slice": 30,
+    "sql_domain_write_candidates": 38,
+    "schema_ddl_candidates": 22,
+    "explicit_transaction_boundary_candidates": 32,
+    "filesystem_mutation_candidates": 41,
+    "real_filesystem_mutation_operations": 16,
+    "string_normalization_false_positives": 25,
+    "filesystem_temporary_artifact_candidates": 3,
+    "sqlite_attach_detach_candidates": 1,
+    "thread_or_process_construction_candidates": 1,
+    "thread_process_or_loop_start_candidates": 1,
+    "powershell_process_or_scheduled_task_entrypoint_candidates": 3,
+    "known_static_authorization_gaps": 1
+  },
+  "modules": [
+    {
+      "path": "src/wi/context_registry.py",
+      "source_blob_sha": "cc1883717f7e0cf9e0b44f5c5ccba85306fdd5e6",
+      "candidates": {
+        "sqlite_connections": 13,
+        "sql_writes": 8,
+        "ddl": 8,
+        "transactions": 11,
+        "filesystem": 8
+      }
+    },
+    {
+      "path": "src/wi/schedule_registry.py",
+      "source_blob_sha": "132b74d2dd8c656428f36e0c127b5330fb6a945d",
+      "candidates": {
+        "sqlite_connections": 1,
+        "sql_writes": 8,
+        "ddl": 6,
+        "transactions": 10,
+        "filesystem": 7,
+        "thread_construction": 1,
+        "thread_start": 1
+      }
+    },
+    {
+      "path": "src/wi/scheduler.py",
+      "source_blob_sha": "fc57aa5cc5d06b8dcecc1491605d26a2d6aa6d96",
+      "candidates": {
+        "sqlite_connections": 12,
+        "sql_writes": 17,
+        "ddl": 7,
+        "transactions": 10,
+        "filesystem": 7
+      },
+      "review_note": "Cross-reference to AXIOM-156 batch 1."
+    },
+    {
+      "path": "src/wi/institutional_market_data.py",
+      "source_blob_sha": "a2453028b96d9b1afc88c1c4db3e93f1e0c534c7",
+      "candidates": {
+        "sqlite_connections": 1,
+        "sql_writes": 5,
+        "ddl": 1,
+        "transactions": 1,
+        "filesystem": 6
+      }
+    },
+    {
+      "path": "src/wi/aqil_authorization.py",
+      "source_blob_sha": "ecf0cd7e1646e2873b596e704c2a692f1c39ab31",
+      "candidates": {
+        "sqlite_connections": 1,
+        "attach_detach": 1
+      }
+    },
+    {
+      "path": "src/wi/windows_dpapi.py",
+      "source_blob_sha": "b329e2d3687ea129640dee058dc53df2d0bc2a20",
+      "candidates": {
+        "filesystem": 6,
+        "temp_artifacts": 2
+      }
+    },
+    {
+      "path": "src/wi/pdf_ingestion.py",
+      "source_blob_sha": "f2d5790f4778247dace44eec58df0a970c3793bb",
+      "candidates": {
+        "filesystem": 2,
+        "temp_artifacts": 1
+      }
+    },
+    {
+      "path": "scripts/backup_wi.py",
+      "source_blob_sha": "16f2ac3fa7a1f24548f23628b1a7a6b732ed7bd0",
+      "candidates": {
+        "sqlite_connections": 2,
+        "filesystem": 5
+      }
+    }
+  ],
+  "supporting_sources": [
+    {
+      "path": "config/whetzy_github_app.json",
+      "source_blob_sha": "b650c724df4cc8498a1d351b6928818132ef4db9"
+    },
+    {
+      "path": "scripts/backup_local.ps1",
+      "source_blob_sha": "7eb28e47f7ee9df0f4ce6872f0601c483c750a36"
+    },
+    {
+      "path": "scripts/register_backup_task.ps1",
+      "source_blob_sha": "ec1bac6609b934ed4b44b2d4740e12024bd05ca5"
+    },
+    {
+      "path": "src/wi/runtime_host.py",
+      "source_blob_sha": "257c562714372bc71b99c4758a08cc759bbb43ce"
+    },
+    {
+      "path": "src/wi/mission_control.py",
+      "source_blob_sha": "f579b396b27444e39fbbefb5c2d0d1740eeb2003"
+    }
+  ],
+  "findings": [
+    {
+      "id": "W01-F065",
+      "severity": "MEDIUM",
+      "title": "Potential Owner-session revocation TOCTOU in schedule dispatch",
+      "evidence": "ScheduleRegistry verifies Owner session in a separate auth_db transaction, closes it, then calls TaskScheduler.enqueue. enqueue accepts actor_id/actor_version but no Owner session and does not revalidate Owner authority in the task_queue write transaction.",
+      "classification": "STATIC_POTENTIAL_RACE_NOT_RUNTIME_CONFIRMED"
+    },
+    {
+      "id": "AQIL-STORE-BOUNDARY",
+      "severity": "MEDIUM",
+      "evidence": "AQIL main DB is institutional_research/aqil_market_data.sqlite3; WI-OPS is attached as wi_operating_auth for transaction-bound Owner/Runtime verification. aqil_market_catalog_events is a local append-only stream, not EventLedger."
+    },
+    {
+      "id": "DPAPI-ACL",
+      "severity": "MEDIUM",
+      "evidence": "DPAPI classes use temp file plus fsync and atomic replace but do not set an explicit Windows ACL. GitHub App profile remains disabled."
+    },
+    {
+      "id": "BACKUP-TASK-UNVERIFIED",
+      "severity": "MEDIUM",
+      "evidence": "PowerShell source can register a daily interactive current-user task; no host task inventory was inspected."
+    }
+  ],
+  "semantic_summary": {
+    "context_registry": "Eight SQL mutation sites pair with EventLedger on the same active WI-OPS transaction; encrypted content is stored in SQLite; retention disables but does not delete and respects legal holds.",
+    "schedule_registry": "Schedule policy, registration, materialization, dispatch status and poller completed/failed states are evented. Constructor seeds NEVER_POLLED without EventLedger; throttled_count is an unledgered operational counter. Poller is single-use daemon managed by RuntimeOperationsSupervisor.",
+    "schedule_dispatch": "Owner verification, separate revalidation, TaskScheduler enqueue and occurrence status are separate phases. Deterministic task_id plus immutable binding check supports retry, but there is no cross-service ACID transaction.",
+    "aqil": "Separate AQIL main DB attaches WI-OPS for identity verification; local aqil_market_catalog_events records provider/instrument/dataset rows. Provider disabled/unverified; datasets quarantined; no payload, network or paid access.",
+    "dpapi": "Current-user DPAPI; caller-supplied path. GitHub App config disabled; default path under LOCALAPPDATA outside repository. Classes do not set explicit ACL.",
+    "pdf": "OS temporary PDF, offline Docling only, unlink in finally; Markdown returned in memory.",
+    "backup": "Read-only source, SQLite online backup, integrity/FK/ledger-chain checks and local manifest. PowerShell wrapper rejects in-data backups and applies user ACL; task registration is not proof of installation."
+  },
+  "limitations": [
+    "Candidate counts are static, not live operations.",
+    "ScheduleRegistry connection count is a helper/factory callsite, not runtime connection count.",
+    "W01-F065 is a potential race, not runtime-confirmed.",
+    "AQIL, DPAPI, backups and scheduled tasks were not accessed or operated."
+  ]
+}

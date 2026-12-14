@@ -427,4 +427,8 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [AXIOM Session 156 — batch 2 handoff](axiom/sessions/AXIOM-156-BATCH2-2026-12-14.md) — exact-HEAD findings, cross-store risks and deferred work.
 - [AXIOM-156 batch 2 machine-readable attribution](../config/wi_writer_transaction_attribution_batch2_2026-12-14.json) — candidate counts, source SHAs and semantic dispositions.
 - [AXIOM-156 batch 2 deferred source regressions](../tests/test_writer_transaction_attribution_batch2_contract.py) — nine static tests, authored and NOT_RUN.
+- [AXIOM-156 writer and transaction attribution — batch 3](axiom/AXIOM156_WRITER_TRANSACTION_ATTRIBUTION_BATCH3_2026-12-14.md) — ContextRegistry, ScheduleRegistry, AQIL authority attachment, Windows DPAPI, PDF temporary files and backup/task scripts; includes W01-F065.
+- [AXIOM Session 156 — batch 3 handoff](axiom/sessions/AXIOM-156-BATCH3-2026-12-14.md) — exact source provenance, cross-store findings and deferred verification.
+- [AXIOM-156 batch 3 machine-readable attribution](../config/wi_writer_transaction_attribution_batch3_2026-12-14.json) — candidate counts, source SHAs and semantic dispositions.
+- [AXIOM-156 batch 3 deferred source regressions](../tests/test_writer_transaction_attribution_batch3_contract.py) — ten static tests, authored and NOT_RUN.
 
