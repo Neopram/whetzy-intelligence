@@ -247,12 +247,18 @@
       "workstream_id": "W01",
       "requirement_status": "IMPLEMENTATION_IN_PROGRESS",
       "implementation_refs": [
-        "docs/axiom/sessions/AXIOM-107-2026-12-09.md"
+        "docs/axiom/sessions/AXIOM-107-2026-12-09.md",
+        "docs/axiom/sessions/AXIOM-145-2026-12-14.md",
+        "docs/axiom/AXIOM_HTTP_WRITER_INGRESS_DISCOVERY_2026-12-14.md"
       ],
-      "explicit_test_file_refs": [],
-      "matching_test_files": [],
+      "explicit_test_file_refs": [
+        "tests/test_data_estate_http_ingress_contract.py"
+      ],
+      "matching_test_files": [
+        "tests/test_data_estate_http_ingress_contract.py"
+      ],
       "evidence_refs": [],
-      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+      "mapping_status": "EXPLICIT_FILE_LINK_NOT_SEMANTICALLY_REVIEWED"
     },
     {
       "requirement_id": "W01-R03",
@@ -260,24 +266,36 @@
       "requirement_status": "IMPLEMENTATION_IN_PROGRESS",
       "implementation_refs": [
         "config/wi_test_portfolio_2026-12-09.json",
-        "docs/axiom/sessions/AXIOM-107-2026-12-09.md"
+        "docs/axiom/sessions/AXIOM-107-2026-12-09.md",
+        "docs/axiom/sessions/AXIOM-145-2026-12-14.md",
+        "docs/axiom/AXIOM_HTTP_WRITER_INGRESS_DISCOVERY_2026-12-14.md"
       ],
-      "explicit_test_file_refs": [],
-      "matching_test_files": [],
+      "explicit_test_file_refs": [
+        "tests/test_data_estate_http_ingress_contract.py"
+      ],
+      "matching_test_files": [
+        "tests/test_data_estate_http_ingress_contract.py"
+      ],
       "evidence_refs": [],
-      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+      "mapping_status": "EXPLICIT_FILE_LINK_NOT_SEMANTICALLY_REVIEWED"
     },
     {
       "requirement_id": "W01-R04",
       "workstream_id": "W01",
       "requirement_status": "IMPLEMENTATION_IN_PROGRESS",
       "implementation_refs": [
-        "docs/axiom/sessions/AXIOM-107-2026-12-09.md"
+        "docs/axiom/sessions/AXIOM-107-2026-12-09.md",
+        "docs/axiom/sessions/AXIOM-145-2026-12-14.md",
+        "docs/axiom/AXIOM_HTTP_WRITER_INGRESS_DISCOVERY_2026-12-14.md"
       ],
-      "explicit_test_file_refs": [],
-      "matching_test_files": [],
+      "explicit_test_file_refs": [
+        "tests/test_data_estate_http_ingress_contract.py"
+      ],
+      "matching_test_files": [
+        "tests/test_data_estate_http_ingress_contract.py"
+      ],
       "evidence_refs": [],
-      "mapping_status": "NO_EXPLICIT_TEST_FILE_LINK"
+      "mapping_status": "EXPLICIT_FILE_LINK_NOT_SEMANTICALLY_REVIEWED"
     },
     {
       "requirement_id": "W02-R01",
