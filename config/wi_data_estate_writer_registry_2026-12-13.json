@@ -1,9 +1,9 @@
 {
   "schema_version": "1.0.0",
   "registry_id": "WI_DATA_ESTATE_WRITER_DISCOVERY",
-  "source_snapshot_sha": "cd8fb3a68729ce310c06c60e6a034de4774bde6c",
+  "source_snapshot_sha": "ce0aeaf65633ceaeb18d691d3b42646d0d3d480c",
   "review_date": "2026-12-14",
-  "review_mode": "STATIC_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH_3",
+  "review_mode": "STATIC_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH_4",
   "coverage_status": "PARTIAL_STATIC_DISCOVERY",
   "complete": false,
   "quiescence_implementation_present": false,
@@ -31,7 +31,8 @@
     "Mission Control has six direct Handler.do_GET SQLite connections issuing SELECTs and one startup agent-directory SELECT; they use the default SQLite connection mode, not an explicit mode=ro URI.",
     "AXIOM-148 batch 2 follow-up found LearningMemory constructed by Mission Control at src/wi/mission_control.py:5519; its seven connection callsites bind to WI-OPS. The initial caller-unresolved classification was corrected before behavioural test execution.",
     "AXIOM-149 batch 1 reviewed 60 additional SQLite connection candidates across ten modules. Fifty-four bind to WI-OPS through RuntimeHost or Mission Control; six model_orchestration.py callsites (QuotaManager and InferenceUsageLedger) remain caller/path unresolved in the reviewed primary composition roots. Cumulative reviewed 308/483; 175 remain.",
-    "ReflectionJournal writes a protected artifact via the WI-OPS EncryptedArtifactVault before a later WI-OPS reflection metadata/EventLedger transaction. A global drain must couple this file/database phase."
+    "ReflectionJournal writes a protected artifact via the WI-OPS EncryptedArtifactVault before a later WI-OPS reflection metadata/EventLedger transaction. A global drain must couple this file/database phase.",
+    "AXIOM-150 batch 1 reviewed 61 additional SQLite connection candidates across ten modules. All 61 use self.database and bind through RuntimeHost or Mission Control composition to WI-OPS. Cumulative manual review is 369/483 (76.40%); 114 raw candidates remain. Four lexical .replace filesystem candidates were string-normalization false positives; eleven Path.parent.mkdir sites are real directory-creation candidates. WorkerSupervisor includes thread start/ThreadPoolExecutor source paths but no worker was started."
   ],
   "stores": [
     {
@@ -518,7 +519,9 @@
     "Continue connection-to-transaction/EventLedger attribution, including context-manager and helper-owned transactions, and couple FinancialRecovery WI-OPS writes to protected-artifact file phases.",
     "Continue connection attribution for the remaining 235 SQLite connection candidates; the second batch now resolves all 76 callsites including LearningMemory.",
     "Resolve QuotaManager and InferenceUsageLedger constructor callers beyond RuntimeHost/Mission Control and establish whether both use the same physical database and transaction authority.",
-    "Include ReflectionJournal protected-artifact writes and later WI-OPS metadata/EventLedger transaction in one coordinated drain/recovery boundary."
+    "Include ReflectionJournal protected-artifact writes and later WI-OPS metadata/EventLedger transaction in one coordinated drain/recovery boundary.",
+    "AXIOM-150 current connection status: 369/483 candidates manually reviewed (76.40%); 114 raw connection candidates remain. Keep the 14 ResearchSignalService and six model-orchestration connection sites explicitly unresolved until caller/database evidence is found.",
+    "AXIOM-150 found 11 Path.parent.mkdir candidates and WorkerSupervisor thread/ThreadPoolExecutor start paths in the reviewed tranche; reconcile constructor directory-creation effects and supervisor drain/stop acknowledgements without activating services."
   ],
   "sqlite_connection_resolution_batch_1": {
     "artifact": "config/wi_sqlite_connection_resolution_batch1_2026-12-14.json",
@@ -585,6 +588,121 @@
       "Model orchestration has two independently path-bound DB classes; callers and database identity remain unresolved in primary roots.",
       "ReflectionJournal spans WI-OPS protected-artifact files and a later WI-OPS metadata/EventLedger transaction.",
       "Static source findings do not establish active deployment or host process topology."
+    ]
+  },
+  "sqlite_connection_resolution_batch_4": {
+    "artifact": "config/wi_sqlite_connection_resolution_batch4_2026-12-14.json",
+    "report": "docs/axiom/AXIOM150_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH1_2026-12-14.md",
+    "session": "docs/axiom/sessions/AXIOM-150-BATCH1-2026-12-14.md",
+    "source_artifact_workflow_run_id": 49298011162,
+    "source_artifact_commit": "ce0aeaf65633ceaeb18d691d3b42646d0d3d480c",
+    "status": "PARTIAL_SOURCE_CALLSITE_AND_CONSTRUCTOR_ATTRIBUTION",
+    "summary": {
+      "repository_connection_candidates": 483,
+      "reviewed_in_batch": 61,
+      "cumulative_reviewed": 369,
+      "cumulative_review_percent": 76.4,
+      "direct_wi_ops_file_backed": 61,
+      "caller_unresolved_in_this_batch": 0,
+      "previously_unresolved_candidates": 20,
+      "remaining_unreviewed": 114
+    },
+    "source_modules": [
+      {
+        "path": "src/wi/profiles.py",
+        "connection_count": 7,
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:538 — ProfileStore(database, ledger, owner_sessions=owner_sessions)",
+        "status": "DIRECT_RUNTIMEHOST_WI_OPS"
+      },
+      {
+        "path": "src/wi/public_web_research.py",
+        "connection_count": 7,
+        "store": "WI-OPS",
+        "binding": "Mission Control:5519 — PublicWebResearch(database, httpd.ledger, ...); Mission Control database is root/wi.sqlite3 at lines 5481-5482.",
+        "status": "DIRECT_MISSION_CONTROL_WI_OPS"
+      },
+      {
+        "path": "src/wi/runtime_supervisor.py",
+        "connection_count": 7,
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:802 — RuntimeSupervisor(database=database, ledger=ledger, runtime=runtime, ...)",
+        "status": "DIRECT_RUNTIMEHOST_WI_OPS"
+      },
+      {
+        "path": "src/wi/skill_candidates.py",
+        "connection_count": 7,
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:678 — SkillCandidateRegistry(database, artifact_store=skill_candidate_artifacts, ...)",
+        "status": "DIRECT_RUNTIMEHOST_WI_OPS_WITH_SEPARATE_ARTIFACT_ROOT"
+      },
+      {
+        "path": "src/wi/training.py",
+        "connection_count": 6,
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:539 — KnowledgeRegistry(database, ledger)",
+        "status": "DIRECT_RUNTIMEHOST_WI_OPS"
+      },
+      {
+        "path": "src/wi/treasury_compartments.py",
+        "connection_count": 6,
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:754 — TreasuryCompartmentRegistry(database, owner_sessions=owner_sessions, runtime_sessions=sessions, ...)",
+        "status": "DIRECT_RUNTIMEHOST_WI_OPS"
+      },
+      {
+        "path": "src/wi/worker_supervisor.py",
+        "connection_count": 6,
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:816-820 selects one heartbeat implementation with database=database; worker pool composition is at line 821.",
+        "status": "DIRECT_RUNTIMEHOST_WI_OPS_WITH_DORMANT_WORKER_GUARD"
+      },
+      {
+        "path": "src/wi/accounting_chart_templates.py",
+        "connection_count": 5,
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:731 — AccountingChartTemplateRegistry(database, ...)",
+        "status": "DIRECT_RUNTIMEHOST_WI_OPS"
+      },
+      {
+        "path": "src/wi/executive_briefing.py",
+        "connection_count": 5,
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:626 — ExecutiveBriefing(database, ...)",
+        "status": "DIRECT_RUNTIMEHOST_WI_OPS"
+      },
+      {
+        "path": "src/wi/policy.py",
+        "connection_count": 5,
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:578 — PolicyEngine(database, owner_id=owner_id, owner_sessions=owner_sessions, ledger=ledger)",
+        "status": "DIRECT_RUNTIMEHOST_WI_OPS"
+      }
+    ],
+    "candidate_triage": {
+      "filesystem": {
+        "candidate_count": 15,
+        "directory_creation_sites": 11,
+        "string_replace_false_positives": 4,
+        "note": "The 11 Path.parent.mkdir sites create parent directories during service/registry construction. Four .replace matches are string normalization operations (not file rename/replace). No tempfile write or file-content write candidate was found in these ten modules."
+      },
+      "lifecycle": {
+        "construction_candidates": 2,
+        "start_candidates": 2,
+        "locations": [
+          "src/wi/worker_supervisor.py:155",
+          "src/wi/worker_supervisor.py:157",
+          "src/wi/worker_supervisor.py:250",
+          "src/wi/worker_supervisor.py:258"
+        ],
+        "note": "These are source-level WorkerSupervisor thread/ThreadPoolExecutor construction and start sites. RuntimeHost worker_pool construction remains guarded by worker_execution_ready and principals; no worker was activated or started by this audit."
+      }
+    },
+    "limitations": [
+      "Static constructor attribution does not prove service instantiation, method invocation or deployed process activity.",
+      "Connection candidate totals include read/query methods and do not prove every connection is a writer.",
+      "Prior unresolved ResearchSignalService (14) and model-orchestration QuotaManager/InferenceUsageLedger (6) sites remain unresolved.",
+      "No host process, live database, artifact root, installed task, backup, restore or runtime was inspected."
     ]
   }
 }
