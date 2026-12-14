@@ -22,7 +22,7 @@ This second batch continues the 483-callsite repository inventory. It reviews te
 | Caller unresolved in reviewed composition roots | 0 | All ten modules now have a resolved primary composition binding |
 | Remaining repository candidates | 228 | Require further review |
 
-Cumulative manual attribution is now 255 of 483 candidates (52.80%). This is a source-callsite classification, not proof that components are active or deployed.
+Cumulative manual attribution is now 248 of 483 candidates (51.35%). This is a source-callsite classification, not proof that components are active or deployed.
 
 ## 3. Module map
 
@@ -60,7 +60,7 @@ These categories overlap and are not counts of unique transactions. The scanner 
 
 **W01-F065 — HIGH — SQLite connection inventory remains only partially attributed.**
 
-AXIOM-148 batch 2 attributes 68 file-backed connection candidates to WI-OPS across RuntimeHost/Mission Control, identifies one ephemeral in-memory restore-preview connection, and leaves seven LearningMemory callsites without a caller in the reviewed composition roots. Cumulative attribution is 248/483; 228 candidates remain unreviewed. Financial recovery also couples WI-OPS metadata to the protected-artifact vault. The registry must remain partial; no quiescence design is justified yet.
+AXIOM-148 batch 2 attributes 68 file-backed connection candidates to WI-OPS across RuntimeHost/Mission Control, identifies one ephemeral in-memory restore-preview connection, and leaves seven LearningMemory callsites without a caller in the reviewed composition roots. Cumulative attribution is 248/483; 235 candidates remain unreviewed. Financial recovery also couples WI-OPS metadata to the protected-artifact vault. The registry must remain partial; no quiescence design is justified yet.
 
 ## 6. Next batch
 
