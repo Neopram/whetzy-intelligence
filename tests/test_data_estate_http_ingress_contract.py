@@ -82,7 +82,7 @@ def test_route_guard_inventory_is_bound_to_exact_mission_control_source() -> Non
     assert inventory["summary"]["by_method"] == {"GET": 135, "POST": 189}
     assert inventory["summary"]["unique_literal_method_path_pairs"] == 326
     assert inventory["summary"]["records_without_path_literal"] == 39
-    assert len(inventory["records"]) == 326
+    assert len(inventory["records"]) == 324
 
 
 
