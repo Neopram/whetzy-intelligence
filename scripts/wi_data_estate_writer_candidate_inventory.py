@@ -29,10 +29,11 @@ SQL_DDL = re.compile(
 SQL_ATTACH = re.compile(r"\b(?:ATTACH|DETACH)\s+(?:DATABASE\b)?", re.IGNORECASE)
 SQL_TX = re.compile(r"^\s*(BEGIN(?:\s+(?:IMMEDIATE|EXCLUSIVE|DEFERRED))?|COMMIT|ROLLBACK)\b", re.IGNORECASE)
 PS_ENTRYPOINT = re.compile(
-    r"\b(Register-ScheduledTask|Start-ScheduledTask|Unregister-ScheduledTask|"
-    r"New-ScheduledTaskAction|Start-Process|Start-Service|Restart-Service|"
-    r"Register-ObjectEvent|Start-Job|Start-ThreadJob|Invoke-Command|schtasks(?:\.exe)?|docker\s+(?:run|compose)|"
-    r"python(?:\.exe)?\s+-m|&\s+\$[A-Za-z_][A-Za-z0-9_]*|&\s+py\s+-3(?:\.\d+)?)\b",
+    r"(\\b(?:Register-ScheduledTask|Start-ScheduledTask|Unregister-ScheduledTask|"
+    r"New-ScheduledTaskAction|Start-Process|Start-Service|Restart-Service|Stop-Service|"
+    r"Register-ObjectEvent|Start-Job|Start-ThreadJob|Invoke-Command|schtasks(?:\\.exe)?|"
+    r"docker\\s+(?:run|compose)|python(?:\\.exe)?\\s+-m)\\b|"
+    r"&\\s+\\$[A-Za-z_][A-Za-z0-9_]*|&\\s+py\\s+-3(?:\\.\\d+)?)",
     re.IGNORECASE,
 )
 
