@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0.0",
+  "audit_id": "WI_SQLITE_TRANSACTION_LEDGER_AUDIT_SUMMARY_2026_12_14",
+  "repository": "Neopram/whetzy-intelligence",
+  "source_commit": "612aa1f215ab284a0f56ec2d6ae4d21fc741901e",
+  "workflow_run_id": 49274032902,
+  "workflow_url": "https://github.com/Neopram/whetzy-intelligence/actions/runs/49274032902",
+  "evidence_artifacts": [
+    "ledger-transaction-audit.json",
+    "eventledger-actor-inventory.json"
+  ],
+  "scans": {
+    "eventledger_actor_inventory": {
+      "scope": "src/ and scripts/ Python AST",
+      "files_discovered": 173,
+      "files_by_root": {
+        "src": 152,
+        "scripts": 21
+      },
+      "files_parsed": 173,
+      "parse_errors": 0,
+      "append_candidates": 247
+    },
+    "sqlite_transaction_ledger_coverage": {
+      "scope": "src/wi/*.py (top-level glob, not recursive)",
+      "python_modules": 152,
+      "functions_with_sqlite_writes_or_ledger_calls": 388,
+      "sqlite_write_sites": 539,
+      "ledger_call_sites": 243,
+      "parse_errors": 0,
+      "classification_counts": {
+        "DOMAIN_WRITE_WITHOUT_SAME_FUNCTION_LEDGER_CALL": 152,
+        "DOMAIN_WRITE_WITH_TRANSACTIONAL_HELPER_CANDIDATE": 26,
+        "DOMAIN_WRITE_WITH_TRANSACTIONAL_COORDINATOR_CANDIDATE": 1,
+        "LEDGER_CALL_WITHOUT_DETECTED_DOMAIN_WRITE": 15,
+        "TRANSACTIONAL_LEDGER_CANDIDATE": 194
+      }
+    }
+  },
+  "interpretation": {
+    "classifications_are_triage_not_defects": true,
+    "same_function_ledger_absence_does_not_prove_unaudited_write": true,
+    "transactional_ledger_candidate_does_not_prove_connection_identity": true,
+    "no_database_or_runtime_was_opened": true,
+    "no_tests_were_executed": true
+  },
+  "limitations": [
+    "The transaction audit scans only direct top-level src/wi/*.py modules; it does not scan scripts/ or nested packages.",
+    "The actor inventory scans src/ and scripts/ recursively but records only EventLedger append candidates.",
+    "Neither artifact is a complete inventory of sqlite3.connect, ATTACH, DDL, filesystem mutations, subprocesses or host-installed tasks.",
+    "The new AXIOM-146 candidate scanner has been added to static CI but has not yet run on the updated branch head."
+  ]
+}
