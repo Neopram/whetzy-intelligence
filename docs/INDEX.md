@@ -384,3 +384,6 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [AXIOM-146 session handoff](axiom/sessions/AXIOM-146-2026-12-14.md) — continuation state, Owner constraints, exact evidence provenance and next steps.
 - [SQLite transaction/EventLedger audit summary](../config/wi_sqlite_transaction_writer_audit_summary_2026-12-14.json) — compact exact-SHA CI evidence; classifications are static triage, not proven defects.
 - [Repository-wide data-estate candidate scanner](../scripts/wi_data_estate_writer_candidate_inventory.py) — read-only AST/PowerShell candidate discovery, wired into static-only CI and awaiting its first updated-HEAD result.
+- [AXIOM-147 database path and route-to-store assurance](axiom/AXIOM147_DATABASE_PATH_AND_ROUTE_STORE_ASSURANCE_2026-12-14.md) — resolves Mission Control/RuntimeHost WI-OPS path derivation and the Founder/AQIL attached-database edges; repository-wide connection and route mapping remain partial.
+- [AXIOM-147 session handoff](axiom/sessions/AXIOM-147-2026-12-14.md) — records exact starting SHA, resolved evidence, unresolved inventory and safety constraints.
+- [AXIOM-147 machine-readable database path resolution](../config/wi_database_path_resolution_2026-12-14.json) — source-derived path expressions and cross-store attachment relationships; not a complete connection-site inventory.
