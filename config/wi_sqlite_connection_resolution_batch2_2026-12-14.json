@@ -15,16 +15,16 @@
   "summary": {
     "total_repository_connection_candidates": 483,
     "reviewed_in_this_batch": 76,
-    "cumulative_reviewed": 255,
+    "cumulative_reviewed": 248,
     "reviewed_source_files": 10,
     "wi_ops_file_backed_candidates": 75,
     "ephemeral_in_memory_candidates": 1,
     "caller_unresolved_candidates": 0,
-    "remaining_unreviewed": 228,
+    "remaining_unreviewed": 235,
     "domain_write_sql_candidates": 61,
     "schema_ddl_candidates": 40,
     "explicit_transaction_boundary_candidates": 65,
-    "coverage_percent": 52.8
+    "coverage_percent": 51.35
   },
   "modules": [
     {
