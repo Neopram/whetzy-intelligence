@@ -2,22 +2,23 @@
   "schema_version": "1.0.0",
   "audit_id": "WI_SQLITE_TRANSACTION_LEDGER_AUDIT_SUMMARY_2026_12_14",
   "repository": "Neopram/whetzy-intelligence",
-  "source_commit": "612aa1f215f69b98305096ebbe83c073c9879c79",
-  "workflow_run_id": 49274032902,
-  "workflow_url": "https://github.com/Neopram/whetzy-intelligence/actions/runs/49274032902",
+  "source_commit": "9fc5a40546afe6ebbd0bfb4f409269a5f572bd97",
+  "workflow_run_id": 49278480961,
+  "workflow_url": "https://github.com/Neopram/whetzy-intelligence/actions/runs/49278480961",
   "evidence_artifacts": [
     "ledger-transaction-audit.json",
-    "eventledger-actor-inventory.json"
+    "eventledger-actor-inventory.json",
+    "data-estate-writer-candidates.json"
   ],
   "scans": {
     "eventledger_actor_inventory": {
       "scope": "src/ and scripts/ Python AST",
-      "files_discovered": 173,
+      "files_discovered": 174,
       "files_by_root": {
         "src": 152,
-        "scripts": 21
+        "scripts": 22
       },
-      "files_parsed": 173,
+      "files_parsed": 174,
       "parse_errors": 0,
       "append_candidates": 247
     },
@@ -35,6 +36,52 @@
         "LEDGER_CALL_WITHOUT_DETECTED_DOMAIN_WRITE": 15,
         "TRANSACTIONAL_LEDGER_CANDIDATE": 194
       }
+    },
+    "repository_wide_data_estate_candidates": {
+      "files_discovered": 183,
+      "python_files_discovered": 174,
+      "python_files_parsed": 174,
+      "powershell_files_scanned": 9,
+      "parse_errors": 0,
+      "candidate_records": 2254,
+      "candidate_counts_by_kind": {
+        "SQLITE_CONNECTION": 483,
+        "SQLITE_DOMAIN_WRITE_SQL": 612,
+        "SQLITE_SCHEMA_DDL": 305,
+        "SQLITE_TRANSACTION_BOUNDARY": 554,
+        "SQLITE_ATTACH_DETACH": 2,
+        "FILESYSTEM_MUTATION": 250,
+        "FILESYSTEM_TEMPORARY_ARTIFACT": 3,
+        "SUBPROCESS_OR_COMMAND_EXECUTION": 7,
+        "THREAD_OR_PROCESS_CONSTRUCTION": 8,
+        "THREAD_PROCESS_OR_LOOP_START": 11,
+        "POWERSHELL_PROCESS_OR_SCHEDULED_TASK_ENTRYPOINT": 19
+      },
+      "files_with_candidates_by_kind": {
+        "SQLITE_CONNECTION": 110,
+        "SQLITE_DOMAIN_WRITE_SQL": 96,
+        "SQLITE_SCHEMA_DDL": 96,
+        "SQLITE_TRANSACTION_BOUNDARY": 104,
+        "SQLITE_ATTACH_DETACH": 2,
+        "FILESYSTEM_MUTATION": 115,
+        "FILESYSTEM_TEMPORARY_ARTIFACT": 2,
+        "SUBPROCESS_OR_COMMAND_EXECUTION": 2,
+        "THREAD_OR_PROCESS_CONSTRUCTION": 7,
+        "THREAD_PROCESS_OR_LOOP_START": 7,
+        "POWERSHELL_PROCESS_OR_SCHEDULED_TASK_ENTRYPOINT": 9
+      },
+      "attach_call_sites": [
+        {
+          "path": "src/wi/aqil_authorization.py",
+          "line": 55,
+          "role": "AQIL main database attaches canonical WI-OPS authority as wi_operating_auth"
+        },
+        {
+          "path": "src/wi/founder_portfolio_snapshots.py",
+          "line": 58,
+          "role": "Founder personal main database attaches WI-OPS authority as wi_owner_auth"
+        }
+      ]
     }
   },
   "interpretation": {
@@ -46,8 +93,12 @@
   },
   "limitations": [
     "The transaction audit scans only direct top-level src/wi/*.py modules; it does not scan scripts/ or nested packages.",
-    "The actor inventory scans src/ and scripts/ recursively but records only EventLedger append candidates.",
-    "Neither artifact is a complete inventory of sqlite3.connect, ATTACH, DDL, filesystem mutations, subprocesses or host-installed tasks.",
-    "The new AXIOM-146 candidate scanner has been added to static CI but has not yet run on the updated branch head."
-  ]
+    "The actor inventory scans src/ and scripts/ recursively and records EventLedger append candidates.",
+    "The new data-estate scanner is lexical/AST candidate discovery. It does not resolve database path expressions, runtime connection identity, service reachability or whether a file operation targets WI data.",
+    "PowerShell matches are token-level command candidates, not proof that a task is installed or running.",
+    "The two ATTACH callsites require manual transaction/snapshot analysis across both attached database files.",
+    "No host process list, installed scheduled-task list, user-configured data directory, untracked data root or deployed topology was inspected."
+  ],
+  "pull_request_workflow_run_id": 49278486050,
+  "pull_request_workflow_url": "https://github.com/Neopram/whetzy-intelligence/actions/runs/49278486050"
 }
