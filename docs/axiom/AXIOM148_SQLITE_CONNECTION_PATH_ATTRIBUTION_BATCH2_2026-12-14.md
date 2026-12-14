@@ -17,12 +17,12 @@ This second batch continues the 483-callsite repository inventory. It reviews te
 
 | Classification | Candidates | Attribution |
 |---|---:|---|
-| File-backed WI-OPS connections | 68 | Direct RuntimeHost or Mission Control composition |
+| File-backed WI-OPS connections | 75 | Direct RuntimeHost or Mission Control composition |
 | Ephemeral in-memory connection | 1 | Financial recovery restore preview; not a persistent store |
-| Caller unresolved in reviewed composition roots | 7 | LearningMemory; constructor requires matching EventLedger database |
-| Remaining repository candidates | 235 | Require further review |
+| Caller unresolved in reviewed composition roots | 0 | All ten modules now have a resolved primary composition binding |
+| Remaining repository candidates | 228 | Require further review |
 
-Cumulative manual attribution is now 248 of 483 candidates (51.35%). This is a source-callsite classification, not proof that components are active or deployed.
+Cumulative manual attribution is now 255 of 483 candidates (52.80%). This is a source-callsite classification, not proof that components are active or deployed.
 
 ## 3. Module map
 
@@ -35,7 +35,7 @@ Cumulative manual attribution is now 248 of 483 candidates (51.35%). This is a s
 | `model_probes.py` | 8 | WI-OPS | RuntimeHost:634; ModelEvidenceArchive shares EventLedger database identity |
 | `operations.py` | 8 | WI-OPS | Mission Control:5487-5489; OperationsStore receives the server database |
 | `institutional.py` | 7 | WI-OPS | RuntimeHost:658-663 and 640-642; three classes use the same supplied database |
-| `learning_memory.py` | 7 | Caller unresolved | No construction found in the reviewed RuntimeHost or Mission Control roots |
+| `learning_memory.py` | 7 | WI-OPS | Mission Control:5519 constructs `LearningMemory(database,httpd.ledger,...)` |
 | `mission_control.py` | 7 | WI-OPS | Six Handler.do_GET reads use self.server.database; startup agent_directory uses database |
 | `owner_channel.py` | 7 | WI-OPS | RuntimeHost:589; shares EventLedger database identity |
 
@@ -44,7 +44,7 @@ Cumulative manual attribution is now 248 of 483 candidates (51.35%). This is a s
 - **Financial recovery:** connection line 203 is `sqlite3.connect(":memory:")` for restore-preview validation. It is not a fourth persistent database. The other seven connections use the service's canonical WI-OPS database. The control plane also receives the WI-OPS artifact vault, so metadata and protected-artifact writes belong to one coordinated recovery/drain boundary.
 - **Institutional module:** the seven callsites span `InstitutionalGraph`, `DecisionJournal` and `OpportunityRegistry`; they are not seven independent stores. All three are constructed with the WI-OPS database in RuntimeHost, with Owner-session conditions on their composition.
 - **Mission Control:** six direct connections are in `Handler.do_GET` and execute SELECT queries; one is the startup agent-directory SELECT. These are source-classified reads, not connections opened with SQLite's `mode=ro` URI.
-- **LearningMemory:** its constructor rejects `:memory:` and checks database identity against its EventLedger. No construction was found in the two reviewed composition roots. This bounded negative result does not establish that the class is unused elsewhere.
+- **LearningMemory:** follow-up inspection found `httpd.learning_memory=LearningMemory(database,httpd.ledger,owner_id=owner_id)` in Mission Control at line 5519. Its seven connection sites use `self.database`; its constructor checks identity against the same EventLedger. All seven therefore map to WI-OPS. The initial batch draft incorrectly marked the caller unresolved; that classification was corrected before any behavioural test execution.
 
 ## 4. Static SQL candidate totals in this slice
 
@@ -60,7 +60,7 @@ These categories overlap and are not counts of unique transactions. The scanner 
 
 **W01-F065 — HIGH — SQLite connection inventory remains only partially attributed.**
 
-AXIOM-148 batch 2 attributes 68 file-backed connection candidates to WI-OPS across RuntimeHost/Mission Control, identifies one ephemeral in-memory restore-preview connection, and leaves seven LearningMemory callsites without a caller in the reviewed composition roots. Cumulative attribution is 248/483; 235 candidates remain unreviewed. Financial recovery also couples WI-OPS metadata to the protected-artifact vault. The registry must remain partial; no quiescence design is justified yet.
+AXIOM-148 batch 2 attributes 68 file-backed connection candidates to WI-OPS across RuntimeHost/Mission Control, identifies one ephemeral in-memory restore-preview connection, and leaves seven LearningMemory callsites without a caller in the reviewed composition roots. Cumulative attribution is 248/483; 228 candidates remain unreviewed. Financial recovery also couples WI-OPS metadata to the protected-artifact vault. The registry must remain partial; no quiescence design is justified yet.
 
 ## 6. Next batch
 
@@ -73,3 +73,8 @@ AXIOM-148 batch 2 attributes 68 file-backed connection candidates to WI-OPS acro
 ## 7. Safety
 
 No tests were discovered, collected or executed. No database or live data root was opened. No runtime, HTTP server, worker, process, task, backup, restore, migration, provider or deployment action occurred. The final execution gate remains closed.
+
+
+## Correction note
+
+The first draft of this batch marked LearningMemory's seven connection sites unresolved because the initial RuntimeHost scan did not include the direct Mission Control construction. Follow-up inspection of `src/wi/mission_control.py:5519` found `httpd.learning_memory=LearningMemory(database,httpd.ledger,owner_id=owner_id)`. The JSON batch, writer registry, traceability finding and deferred source-contract test were corrected accordingly. No behavioural test had been run, and the static compile does not execute test assertions.
