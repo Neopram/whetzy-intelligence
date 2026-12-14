@@ -4091,14 +4091,16 @@
     },
     {
       "path": "tests/test_data_estate_http_ingress_contract.py",
-      "blob_sha": "76787eb029936d33281311c33d9875cfbd1bf684",
-      "size_bytes": 3467,
+      "blob_sha": "2bc2b8dff88ee5e2e21e0ea27a410f542b03c0fb",
+      "size_bytes": 4112,
       "language": "python",
       "candidate_source_files": [
         "src/wi/mission_control.py",
         "src/wi/runtime_host.py",
         "config/wi_data_estate_writer_registry_2026-12-13.json",
-        "config/wi_http_route_guard_inventory_2026-12-14.json"
+        "config/wi_http_route_guard_inventory_2026-12-14.json",
+        "config/wi_http_route_to_service_candidates_2026-12-14.json",
+        "scripts/wi_data_estate_writer_candidate_inventory.py"
       ],
       "source_mapping_status": "AXIOM145_STATIC_HTTP_INGRESS_AND_REQUEST_DRAIN_CONTRACT",
       "explicitly_referenced_by_requirement_ids": [
@@ -4106,19 +4108,20 @@
         "W01-R03",
         "W01-R04"
       ],
-      "test_intent_review": "SIX_DEFERRED_STATIC_REGRESSIONS_FOR_ROUTE_METHODS_POST_GUARDS_DAEMON_THREADS_REQUEST_DRAIN_PARTIAL_REGISTRY_AND_EXACT_ROUTE_INVENTORY",
+      "test_intent_review": "SEVEN_DEFERRED_STATIC_REGRESSIONS_FOR_HTTP_INGRESS_REQUEST_DRAIN_AND_EXACT_SOURCE_ROUTE_INVENTORIES",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
       "current_session_execution": "NOT_RUN",
-      "authored_test_case_count": 6,
+      "authored_test_case_count": 7,
       "authored_test_methods": [
         "test_http_handler_methods_are_explicitly_inventoried",
         "test_post_ingress_checks_host_and_origin_before_route_dispatch",
         "test_threaded_http_server_uses_daemon_request_threads",
         "test_runtime_tick_drain_is_not_misclassified_as_http_request_drain",
         "test_writer_registry_remains_incomplete_until_http_ingress_is_attested",
-        "test_route_guard_inventory_is_bound_to_exact_mission_control_source"
+        "test_route_guard_inventory_is_bound_to_exact_mission_control_source",
+        "test_route_to_service_candidate_map_is_bound_to_exact_source"
       ],
-      "review_note": "Six source/configuration-only regression cases. They document the current GET/POST Handler surface, Host/Origin checks, daemon request threads, task-tick versus HTTP request drain, partial writer registry and exact-source route-guard inventory. Authored only; NOT_RUN."
+      "review_note": "Seven source/configuration-only regression cases. They document the GET/POST Handler surface, Host/Origin checks, daemon request threads, task-tick versus HTTP request drain, partial writer registry, corrected exact-source route inventory and exact-source route-to-service candidate map. Authored only; NOT_RUN."
     }
   ],
   "limitations": [
