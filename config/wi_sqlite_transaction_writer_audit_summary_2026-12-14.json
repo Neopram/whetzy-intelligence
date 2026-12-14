@@ -100,5 +100,20 @@
     "No host process list, installed scheduled-task list, user-configured data directory, untracked data root or deployed topology was inspected."
   ],
   "pull_request_workflow_run_id": 49278486050,
-  "pull_request_workflow_url": "https://github.com/Neopram/whetzy-intelligence/actions/runs/49278486050"
+  "pull_request_workflow_url": "https://github.com/Neopram/whetzy-intelligence/actions/runs/49278486050",
+  "validation_commit": "5ae83d6c340da419e9750d8fa40bc1dd36d375d0",
+  "validation_workflows": [
+    {
+      "event": "push",
+      "run_id": 49278958596,
+      "conclusion": "SUCCESS",
+      "url": "https://github.com/Neopram/whetzy-intelligence/actions/runs/49278958596"
+    },
+    {
+      "event": "pull_request",
+      "run_id": 49278966307,
+      "conclusion": "SUCCESS",
+      "url": "https://github.com/Neopram/whetzy-intelligence/actions/runs/49278966307"
+    }
+  ]
 }
