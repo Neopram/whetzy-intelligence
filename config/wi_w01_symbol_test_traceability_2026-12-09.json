@@ -2086,6 +2086,11 @@
       "id": "W01-F062",
       "severity": "HIGH",
       "statement": "AXIOM-146 confirms that global writer coverage remains incomplete. The exact-SHA static CI artifact reports 388 functions with detected SQLite writes or EventLedger calls, 539 SQLite write sites and 243 ledger call sites across 152 top-level src/wi Python modules. Static classification includes 152 DOMAIN_WRITE_WITHOUT_SAME_FUNCTION_LEDGER_CALL and 26 DOMAIN_WRITE_WITH_TRANSACTIONAL_HELPER_CANDIDATE records; these are triage categories, not proven defects. The separate recursive actor inventory parsed 173 Python files across src/ and scripts/ with zero parse errors and found 247 EventLedger append candidates. The new read-only scanner for SQLite connections, DDL, ATTACH, filesystem changes, subprocesses, threads/processes and PowerShell entrypoints has been added to static CI but has not yet run on the updated HEAD. Route-to-store mapping and live host/process/task topology remain unverified. Writer registry must remain PARTIAL_STATIC_DISCOVERY."
+    },
+    {
+      "id": "W01-F063",
+      "severity": "HIGH",
+      "statement": "AXIOM-146's repository-wide static candidate scan found two ATTACH DATABASE callsites: AQIL attaches canonical WI-OPS authority while AQIL market data is main, and FounderPortfolioSnapshotRegistry._authorized_connection attaches canonical WI-OPS as wi_owner_auth while Founder personal SQLite is main. The Founder personal attached-authority dependency is not explicitly represented in the prior cross-store risk list. The global quiescence and backup design must account for both database files and drain the complete attached connection transaction. Static source evidence only; no database was opened."
     }
   ],
   "limits": [
