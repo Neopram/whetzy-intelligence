@@ -7,14 +7,14 @@
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
-    "tests_authored_in_this_inventory_batch": 9,
+    "tests_authored_in_this_inventory_batch": 10,
     "tests_executed_in_this_session": 0,
     "semantic_review_of_existing_test_files": "TARGETED_PARTIAL_REVIEW_ONLY",
     "same_name_mapping_is_not_proof": true,
     "explicit_file_reference_is_not_semantic_coverage_proof": true,
     "semantic_review_count_full": 0,
     "targeted_reviewed_test_files": 22,
-    "tests_authored_in_this_session": 9
+    "tests_authored_in_this_session": 10
   },
   "counts": {
     "test_files": 198,
@@ -4091,13 +4091,14 @@
     },
     {
       "path": "tests/test_data_estate_http_ingress_contract.py",
-      "blob_sha": "ae54f2d1a37291e79e4a58c5427df4ac4d8f9793",
-      "size_bytes": 2802,
+      "blob_sha": "aa03d1953c150cc2f2dbdf490416b07d36c61f7b",
+      "size_bytes": 3467,
       "language": "python",
       "candidate_source_files": [
         "src/wi/mission_control.py",
         "src/wi/runtime_host.py",
-        "config/wi_data_estate_writer_registry_2026-12-13.json"
+        "config/wi_data_estate_writer_registry_2026-12-13.json",
+        "config/wi_http_route_guard_inventory_2026-12-14.json"
       ],
       "source_mapping_status": "AXIOM145_STATIC_HTTP_INGRESS_AND_REQUEST_DRAIN_CONTRACT",
       "explicitly_referenced_by_requirement_ids": [
@@ -4105,18 +4106,19 @@
         "W01-R03",
         "W01-R04"
       ],
-      "test_intent_review": "FIVE_DEFERRED_STATIC_REGRESSIONS_FOR_ROUTE_METHODS_POST_GUARDS_DAEMON_THREADS_REQUEST_DRAIN_AND_PARTIAL_REGISTRY",
+      "test_intent_review": "SIX_DEFERRED_STATIC_REGRESSIONS_FOR_ROUTE_METHODS_POST_GUARDS_DAEMON_THREADS_REQUEST_DRAIN_PARTIAL_REGISTRY_AND_EXACT_ROUTE_INVENTORY",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
       "current_session_execution": "NOT_RUN",
-      "authored_test_case_count": 5,
+      "authored_test_case_count": 6,
       "authored_test_methods": [
         "test_http_handler_methods_are_explicitly_inventoried",
         "test_post_ingress_checks_host_and_origin_before_route_dispatch",
         "test_threaded_http_server_uses_daemon_request_threads",
         "test_runtime_tick_drain_is_not_misclassified_as_http_request_drain",
-        "test_writer_registry_remains_incomplete_until_http_ingress_is_attested"
+        "test_writer_registry_remains_incomplete_until_http_ingress_is_attested",
+        "test_route_guard_inventory_is_bound_to_exact_mission_control_source"
       ],
-      "review_note": "Five source/configuration-only regression cases. They document the current GET/POST Handler surface, Host/Origin checks, daemon request threads and the distinction between RuntimeHost task ticks and HTTP request drain. Authored only; NOT_RUN."
+      "review_note": "Six source/configuration-only regression cases. They document the current GET/POST Handler surface, Host/Origin checks, daemon request threads, task-tick versus HTTP request drain, partial writer registry and exact-source route-guard inventory. Authored only; NOT_RUN."
     }
   ],
   "limitations": [
