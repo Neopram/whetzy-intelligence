@@ -419,4 +419,8 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [AXIOM Session 155 — caller reconciliation handoff](axiom/sessions/AXIOM-155-2026-12-14.md) — records the correction, unresolved components and next evidence requirements.
 - [AXIOM-155 machine-readable caller reconciliation](../config/wi_unresolved_sqlite_caller_reconciliation_2026-12-14.json) — bounded source-search results for the 27 unresolved connection candidates.
 - [AXIOM-155 deferred caller-search regressions](../tests/test_data_estate_unresolved_sqlite_caller_reconciliation.py) — six static AST/source tests; authored, NOT_RUN.
+- [AXIOM-156 writer and transaction attribution — batch 1](axiom/AXIOM156_WRITER_TRANSACTION_ATTRIBUTION_BATCH1_2026-12-14.md) — five core modules, 93 SQL-write tokens, 40 DDL, 88 transaction boundaries and external-effect phases; semantic inventory remains partial.
+- [AXIOM Session 156 — batch 1 handoff](axiom/sessions/AXIOM-156-BATCH1-2026-12-14.md) — exact source SHAs, startup/migration writers, ledger boundaries and deferred tests.
+- [AXIOM-156 machine-readable writer attribution](../config/wi_writer_transaction_attribution_batch1_2026-12-14.json) — candidate line arrays, false-positive classification, transaction summaries and cross-service findings.
+- [AXIOM-156 deferred source-contract regressions](../tests/test_writer_transaction_attribution_batch1_contract.py) — eight static regressions; authored, NOT_RUN.
 
