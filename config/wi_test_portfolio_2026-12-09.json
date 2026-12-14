@@ -4074,7 +4074,7 @@
     {
       "path": "tests/test_data_estate_http_ingress_contract.py",
       "blob_sha": "ae54f2d1a37291e79e4a58c5427df4ac4d8f9793",
-      "size_bytes": 0,
+      "size_bytes": 2802,
       "language": "python",
       "candidate_source_files": [
         "src/wi/mission_control.py",
