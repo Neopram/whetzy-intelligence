@@ -2050,6 +2050,10 @@
     {
       "path": "tests/test_data_estate_sqlite_connection_resolution_contract.py",
       "role": "Seven deferred source-contract regressions for the 172-connection attribution batch, WI-OPS constructor bindings, dual-instance EncryptedArtifactVault, unresolved ResearchSignalService caller and partial writer registry; not runtime writer coverage."
+    },
+    {
+      "path": "tests/test_data_estate_sqlite_connection_resolution_batch2_contract.py",
+      "role": "Seven deferred source-contract regressions for 76 additional SQLite connection candidates, WI-OPS RuntimeHost/Mission Control bindings, FinancialRecovery's ephemeral in-memory connection, three institutional classes sharing one store, unresolved LearningMemory callers and the partial registry; not runtime writer coverage."
     }
   ],
   "findings": [
@@ -2372,6 +2376,11 @@
       "id": "W01-F064",
       "severity": "HIGH",
       "statement": "AXIOM-148 batch 1 manually attributes 172 of the 483 exact-SHA SQLite connection candidates across ten modules. 136 callsites are bound to WI-OPS through RuntimeHost or Mission Control constructor arguments. Twenty-two EncryptedArtifactVault source callsites belong to a class instantiated on both WI-OPS/protected-artifacts and Founder-personal/Founder artifacts. Fourteen ResearchSignalService callsites remain caller-unresolved in the two reviewed composition roots, although the constructor requires database identity with its EventLedger. Another 311 repository-wide connection candidates remain unreviewed. These are source-level callsite/constructor relationships, not proof of active runtime writers or quiescence. The registry must remain PARTIAL_STATIC_DISCOVERY."
+    },
+    {
+      "id": "W01-F065",
+      "severity": "HIGH",
+      "statement": "AXIOM-148 batch 2 attributes 68 file-backed SQLite connection candidates to WI-OPS across RuntimeHost and Mission Control, separates one sqlite3.connect(':memory:') restore-preview connection as ephemeral rather than a persistent store, and leaves seven LearningMemory callsites without a caller in the reviewed RuntimeHost/Mission Control composition roots. The reviewed slice contains 61 SQL write tokens, 40 DDL tokens and 65 explicit transaction-boundary tokens; these are static candidates and do not establish atomicity. FinancialRecoveryControlPlane is composed on WI-OPS and receives the WI-OPS EncryptedArtifactVault, coupling database metadata and protected-artifact file phases. Cumulative attribution is 248/483, with 235 candidates unreviewed. Registry remains PARTIAL_STATIC_DISCOVERY; no quiescence or runtime readiness is established."
     }
   ],
   "limits": [
