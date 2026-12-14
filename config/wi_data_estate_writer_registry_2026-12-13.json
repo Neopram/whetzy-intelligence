@@ -15,7 +15,8 @@
     "RuntimeHost composition proves in-process construction paths, not that every component is active in a deployed environment.",
     "A future coordinator must refuse QUIESCED until every participant is registered and attested for the exact code SHA and host topology.",
     "AXIOM-145 reviewed MissionControl HTTP source statically at blob f579b396b27444e39fbbefb5c2d0d1740eeb2003: 326 route-guard conditions (137 GET, 189 POST) and 286 unique literal method/path pairs. These are not a complete resolved endpoint count.",
-    "MissionControl uses ThreadingHTTPServer with daemon_threads=true; no Handler-wide in-flight request counter or shared mutation lease was found. RuntimeHost active_ticks is not an HTTP request drain."
+    "MissionControl uses ThreadingHTTPServer with daemon_threads=true; no Handler-wide in-flight request counter or shared mutation lease was found. RuntimeHost active_ticks is not an HTTP request drain.",
+    "AXIOM-145 adds config/wi_http_route_guard_inventory_2026-12-14.json, bound to Mission Control blob f579b396b27444e39fbbefb5c2d0d1740eeb2003: 326 conditions, 323 literal method/path pairs and 42 conditions without a recovered path literal. This is not a resolved runtime endpoint or route-to-writer proof."
   ],
   "stores": [
     {
@@ -432,7 +433,7 @@
     }
   ],
   "next_gaps": [
-    "Map all 326 current MissionControl route conditions to exact service methods, authorization checks, database stores, artifact roots and side effects; resolve dynamic/fall-through handlers and non-UI callers.",
+    "Resolve all 326 route conditions in config/wi_http_route_guard_inventory_2026-12-14.json, including 42 guards without a recovered path literal, to service methods, authorization, stores, roots and side effects.",
     "Complete repository-wide AST inventory of every sqlite3 connection, transaction begin/commit, filesystem mutation and subprocess entrypoint.",
     "Inspect exact RuntimeSupervisor and all process/service runners.",
     "Identify every database and artifact root from deployed host configuration and untracked paths.",
