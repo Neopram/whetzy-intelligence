@@ -1,9 +1,9 @@
 {
   "schema_version": "1.0.0",
   "registry_id": "WI_DATA_ESTATE_WRITER_DISCOVERY",
-  "source_snapshot_sha": "3444ced7f6a043a5e398b4e73e6da26e3fae7bd0",
+  "source_snapshot_sha": "0be15323fd2fe41933839885564677759d1fda5d",
   "review_date": "2026-12-14",
-  "review_mode": "STATIC_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH_8",
+  "review_mode": "STATIC_WRITER_AND_TRANSACTION_ATTRIBUTION_AXIOM156",
   "coverage_status": "PARTIAL_STATIC_DISCOVERY",
   "complete": false,
   "quiescence_implementation_present": false,
@@ -38,7 +38,8 @@
     "AXIOM-152 confirms AQIL main-store connections attach canonical WI-OPS authority as wi_operating_auth when distinct; both physical files must be drained/captured together. The manual backup CLI reads its source mode=ro and writes a caller-selected destination plus manifest; this is not a fixed resident data root.",
     "AXIOM-153 reviewed 23 additional SQLite connection candidates across 21 modules: 19 WI-OPS-only, two Founder-Personal, one EventLedger class callsite with two RuntimeHost instances across WI-OPS and Founder-Personal, and one AQIL-MARKET-DATA. Cumulative reviewed 459/483 (95.03%); 24 raw candidates remained at that checkpoint. AXIOM-155 corrected the JarvisMissionContractService caller finding: Mission Control constructs it in two Owner-only routes.",
     "AXIOM-154 completes manual triage of all 483 scanner-reported SQLite connection callsites across batches 1-8: 483/483 reviewed, zero raw connection candidates unreviewed. Twenty-seven caller/store-unresolved sites remain: InstitutionalPulse (5), ResearchSignalService (14), QuotaManager/InferenceUsageLedger (6), legacy ContributionLedger (1), and TokenLaunchAgent (1). This does not establish writer-inventory completeness across other candidate categories or live host topology.",
-    "AXIOM-155 searched all 174 tracked Python files under src/ and scripts/: the 27 remaining caller/store-unresolved connection candidates have no tracked constructor call; JarvisMissionContractService is composed twice by Mission Control and is not unresolved. External callers and deployed processes remain unverified."
+    "AXIOM-155 searched all 174 tracked Python files under src/ and scripts/: the 27 remaining caller/store-unresolved connection candidates have no tracked constructor call; JarvisMissionContractService is composed twice by Mission Control and is not unresolved. External callers and deployed processes remain unverified.",
+    "AXIOM-156 semantically reviewed 93 SQL domain-write tokens across InstitutionalGovernance, AgentMailbox, SessionAuthority/AgentRuntime, Academy and TaskScheduler. Five were false positives embedded in trigger DDL; 88 represent SQL mutation candidates. The 88 explicit BEGIN candidates comprise 68 write transactions, one conditional runtime evidence transaction and 19 read/query contexts. Eight real filesystem mutations and one bounded ThreadPoolExecutor start are also recorded. This is a five-module slice, not whole-repository writer closure."
   ],
   "stores": [
     {
@@ -556,23 +557,22 @@
     "Design the in-flight operation lease API and failure-safe process-wide ingress fence only after writer inventory and process topology are reconciled.",
     "Prove cross-process fencing, crash recovery and durable drain acknowledgements; an in-process lock is insufficient.",
     "Only after registry completeness and explicit Owner approval, implement a disabled-by-default coordinator; do not activate it during design.",
-    "AXIOM-148 batch 1 resolved 172 of 483 SQLite connection candidates; continue with the remaining 311, prioritizing multi-instance classes, indirect constructors, factories and path aliases.",
     "Resolve ResearchSignalService callers beyond the reviewed RuntimeHost and Mission Control composition roots; do not assume the class is unused.",
     "Map all SQLite connection candidates to their actual database argument, caller, read/write/URI mode, transaction owner and EventLedger connection identity.",
     "Reconcile source connection sites with SQL write/DDL candidates and filesystem mutation/temporary-artifact candidates; static token counts are not unique transactions or proven defects.",
-    "AXIOM-148 batch 2 attributed 68 file-backed candidates to WI-OPS, separated one ephemeral :memory: restore-preview connection, and left seven LearningMemory candidates caller-unresolved; 235/483 remain.",
     "Continue connection-to-transaction/EventLedger attribution, including context-manager and helper-owned transactions, and couple FinancialRecovery WI-OPS writes to protected-artifact file phases.",
-    "Continue connection attribution for the remaining 235 SQLite connection candidates; the second batch now resolves all 76 callsites including LearningMemory.",
     "Resolve QuotaManager and InferenceUsageLedger constructor callers beyond RuntimeHost/Mission Control and establish whether both use the same physical database and transaction authority.",
     "Include ReflectionJournal protected-artifact writes and later WI-OPS metadata/EventLedger transaction in one coordinated drain/recovery boundary.",
-    "AXIOM-150 current connection status: 369/483 candidates manually reviewed (76.40%); 114 raw connection candidates remain. Keep the 14 ResearchSignalService and six model-orchestration connection sites explicitly unresolved until caller/database evidence is found.",
-    "AXIOM-150 found 11 Path.parent.mkdir candidates and WorkerSupervisor thread/ThreadPoolExecutor start paths in the reviewed tranche; reconcile constructor directory-creation effects and supervisor drain/stop acknowledgements without activating services.",
     "Trace RuntimeHostLifecycle process-session open/close and RuntimeOperationsSupervisor/SchedulePoller start-stop-wait paths as separate mutation/drain participants; do not activate them for audit.",
     "AXIOM-152 distinguishes AQIL main-store connections with attached WI-OPS authority and operator backup source/destination paths; retain these as separate cross-store and external-process participants.",
     "AXIOM-153 confirms EventLedger is instantiated on both WI-OPS and Founder-Personal and Founder reconciliation reuses the Founder snapshot registry's WI-OPS-attached Owner connection. Register instances and physical stores separately, not by class name.",
     "AXIOM-154 current connection status: all 483/483 scanner-reported SQLite connection callsites have been manually triaged; zero raw connection candidates remain unreviewed. Twenty-seven caller/store-unresolved sites remain: InstitutionalPulse (5), ResearchSignalService (14), QuotaManager/InferenceUsageLedger (6), ContributionLedger (1), and TokenLaunchAgent (1).",
     "AXIOM-154 confirms SchedulePoller thread construction/start is gated by RuntimeOperationsSupervisor READY/managed-service checks and has stop/wait paths. Require actual stop/join evidence before any capture; do not infer activation.",
-    "AXIOM-155 caller reconciliation: 174 tracked Python files searched. JarvisMissionContractService has two Mission Control construction sites and is WI-OPS-bound. The 27 unresolved connection candidates remain in InstitutionalPulse (5), ResearchSignalService (14), QuotaManager (3), InferenceUsageLedger (3), ContributionLedger (1), and TokenLaunchAgent (1), with no tracked constructor caller found."
+    "AXIOM-155 caller reconciliation: 174 tracked Python files searched. JarvisMissionContractService has two Mission Control construction sites and is WI-OPS-bound. The 27 unresolved connection candidates remain in InstitutionalPulse (5), ResearchSignalService (14), QuotaManager (3), InferenceUsageLedger (3), ContributionLedger (1), and TokenLaunchAgent (1), with no tracked constructor caller found.",
+    "AXIOM-156 identifies constructor/configuration writes in InstitutionalGovernance and AgentMailbox, direct SessionAuthority authority-state writes, and non-EventLedger provider usage counters; map direct callers and approve an explicit audit/reconciliation disposition for each.",
+    "Continue semantic attribution of SQL writes and transaction boundaries in ResourceBudgetLedger, EventLedger, protected artifact vault, FinancialRecovery, RuntimeOperationsSupervisor and HTTP ingress. The five-module AXIOM-156 tranche is not repository-wide semantic coverage.",
+    "Reconcile provider/tool dispatch phases against reservation state, idempotency records, artifact files, terminal ledger events and Owner uncertain-action procedures.",
+    "Reconcile real filesystem writes with physical roots and DB references. AXIOM-156 found eight real mkdir/temp/write/replace operations in its five-module slice; do not equate SQLite transaction completion with artifact publication or drain."
   ],
   "sqlite_connection_resolution_batch_1": {
     "artifact": "config/wi_sqlite_connection_resolution_batch1_2026-12-14.json",
@@ -2597,5 +2597,402 @@
     "unresolved_connection_candidates": 27,
     "jarvis_mission_contract_callsites": 2,
     "status": "PARTIAL_SOURCE_CALLER_RECONCILIATION"
+  },
+  "sqlite_writer_transaction_attribution_batch_1": {
+    "artifact": "config/wi_writer_transaction_attribution_batch1_2026-12-14.json",
+    "report": "docs/axiom/AXIOM156_WRITER_TRANSACTION_ATTRIBUTION_BATCH1_2026-12-14.md",
+    "session": "docs/axiom/sessions/AXIOM-156-BATCH1-2026-12-14.md",
+    "test": "tests/test_writer_transaction_attribution_batch1_contract.py",
+    "reviewed_head": "0be15323fd2fe41933839885564677759d1fda5d",
+    "scanner_artifact_workflow_run_id": 49298011162,
+    "scanner_artifact_id": 16754634237,
+    "status": "PARTIAL_SEMANTIC_WRITER_AND_TRANSACTION_ATTRIBUTION",
+    "summary": {
+      "modules_reviewed": 5,
+      "sqlite_connection_candidates_in_slice": 67,
+      "sql_domain_write_candidates": 93,
+      "false_positive_write_tokens_inside_trigger_ddl": 5,
+      "sql_mutation_candidates_after_false_positive_review": 88,
+      "schema_ddl_candidates": 40,
+      "explicit_transaction_boundary_candidates": 88,
+      "write_transaction_boundaries": 68,
+      "conditional_read_write_transaction_boundaries": 1,
+      "read_transaction_boundaries": 19,
+      "filesystem_mutation_candidates": 18,
+      "real_filesystem_mutation_operations": 8,
+      "string_normalization_false_positives": 10,
+      "thread_or_process_construction_candidates": 1,
+      "thread_process_or_loop_start_candidates": 1
+    },
+    "source_modules": [
+      {
+        "path": "src/wi/institutional_governance.py",
+        "source_blob_sha": "1d5a233ff2a3b0a4d5949bf3018a9dfce1f33bf5",
+        "sql_write_candidates": 21,
+        "sql_write_false_positives": [
+          94,
+          194
+        ],
+        "ddl_candidates": 4,
+        "transaction_boundaries": 23,
+        "read_transaction_boundaries": 5,
+        "conditional_transaction_boundaries": [],
+        "filesystem": [
+          {
+            "line": 81,
+            "type": "directory_creation",
+            "status": "REAL"
+          },
+          {
+            "line": 684,
+            "type": "string_normalization",
+            "status": "FALSE_POSITIVE"
+          },
+          {
+            "line": 685,
+            "type": "string_normalization",
+            "status": "FALSE_POSITIVE"
+          }
+        ],
+        "thread_construction": [],
+        "thread_start": [],
+        "findings": [
+          "Construction invokes _register_configured_bodies, which upserts governance_bodies from configuration without EventLedger append in that method.",
+          "Operational governance mutators append EventLedger on the same connection/transaction.",
+          "Five explicit BEGIN boundaries are read/query contexts."
+        ]
+      },
+      {
+        "path": "src/wi/mailbox.py",
+        "source_blob_sha": "978143e7b912f2407e248ea87b83dbef573210c0",
+        "sql_write_candidates": 20,
+        "sql_write_false_positives": [
+          75,
+          172
+        ],
+        "ddl_candidates": 6,
+        "transaction_boundaries": 13,
+        "read_transaction_boundaries": 5,
+        "conditional_transaction_boundaries": [],
+        "filesystem": [
+          {
+            "line": 73,
+            "type": "directory_creation",
+            "status": "REAL"
+          }
+        ],
+        "thread_construction": [],
+        "thread_start": [],
+        "findings": [
+          "Constructor schema/data migration optionally rewrites legacy plaintext payload rows to encrypted form; this migration is not a MESSAGE_* business event.",
+          "Normal message send/claim/defer/respond/read/uncertain/retention operations append local and EventLedger communication events on the caller transaction.",
+          "Retention sweep logs each erased message; deletion of old agent_mailbox_rate_events rows is not individually evented.",
+          "Mailbox connection context commits on success and rolls back on exception."
+        ]
+      },
+      {
+        "path": "src/wi/runtime.py",
+        "source_blob_sha": "01aa17fa42e1f194774e0f8f2402471682195e7d",
+        "sql_write_candidates": 18,
+        "sql_write_false_positives": [],
+        "ddl_candidates": 10,
+        "transaction_boundaries": 20,
+        "read_transaction_boundaries": 0,
+        "conditional_transaction_boundaries": [
+          277
+        ],
+        "filesystem": [
+          {
+            "line": 58,
+            "type": "directory_creation",
+            "status": "REAL"
+          },
+          {
+            "line": 177,
+            "type": "directory_creation",
+            "status": "REAL"
+          },
+          {
+            "line": 181,
+            "type": "directory_creation",
+            "status": "REAL"
+          },
+          {
+            "line": 184,
+            "type": "atomic_file_replace",
+            "status": "REAL"
+          },
+          {
+            "line": 184,
+            "type": "temporary_file_write",
+            "status": "REAL"
+          }
+        ],
+        "thread_construction": [
+          931
+        ],
+        "thread_start": [
+          932
+        ],
+        "findings": [
+          "SessionAuthority writes signing-key, session and revocation state; the direct component API has no EventLedger append. RuntimeAdministration wraps some Owner revocations with ledger/outbox recording; direct callers are a separate audit surface.",
+          "Provider daily usage counters are written in local transactions without EventLedger append in those counter paths; ResourceBudget reservations/settlements are separate.",
+          "execute_one persists reservation/counter and qualification state before provider.generate outside SQLite, then settles budgets, writes an artifact and persists review/failure/uncertain outcome.",
+          "generate_mailbox_reply commits an IN_PROGRESS claim and start event before adapter work outside SQLite; artifact and terminal COMPLETED/FAILED/UNCERTAIN status are persisted later. Failed terminal audit leaves the durable claim IN_PROGRESS and not replayable.",
+          "execute_tool commits an IN_PROGRESS action claim and start event, reserves budget, commits dispatch_authorized, invokes the adapter outside SQLite, then persists COMPLETED or UNCERTAIN/FAILED outcome. Pre-dispatch reservation/policy denials delete the claim and append a matching event in one transaction.",
+          "ArtifactStore creates content-addressed folders, writes temporary data and publishes through os.replace outside a SQLite transaction.",
+          "execute_parallel uses a bounded ThreadPoolExecutor: maximum eight workers, maximum 32 supplied sessions, and joins futures before returning; this is call-time concurrency, not a resident daemon."
+        ]
+      },
+      {
+        "path": "src/wi/academy.py",
+        "source_blob_sha": "c8565a8f891ad6661591622227000fa82afef3ea",
+        "sql_write_candidates": 17,
+        "sql_write_false_positives": [
+          101
+        ],
+        "ddl_candidates": 13,
+        "transaction_boundaries": 22,
+        "read_transaction_boundaries": 9,
+        "conditional_transaction_boundaries": [],
+        "filesystem": [
+          {
+            "line": 315,
+            "type": "string_normalization",
+            "status": "FALSE_POSITIVE"
+          },
+          {
+            "line": 476,
+            "type": "string_normalization",
+            "status": "FALSE_POSITIVE"
+          }
+        ],
+        "thread_construction": [],
+        "thread_start": [],
+        "findings": [
+          "Constructor verifies EventLedger, KnowledgeRegistry, CareerService, MeritEngine, SuccessionRegistry and Owner/Runtime authorities share canonical WI-OPS before schema init and curriculum seeding.",
+          "New curriculum seed records append EventLedger in the same DB context.",
+          "Assessment, certification, mentorship and promotion operations compose dependent service projections and ledger writes on the caller-owned connection/transaction.",
+          "SuccessionRegistry in-transaction methods append EventLedger on the supplied connection; Academy additionally writes academy_succession_events in that transaction as a second projection.",
+          "Nine explicit BEGIN read boundaries cover curricula, certificates, progress, enrollments, assessments, promotions, mentorship, succession and summary queries."
+        ]
+      },
+      {
+        "path": "src/wi/scheduler.py",
+        "source_blob_sha": "fc57aa5cc5d06b8dcecc1491605d26a2d6aa6d96",
+        "sql_write_candidates": 17,
+        "sql_write_false_positives": [],
+        "ddl_candidates": 7,
+        "transaction_boundaries": 10,
+        "read_transaction_boundaries": 0,
+        "conditional_transaction_boundaries": [],
+        "filesystem": [
+          {
+            "line": 38,
+            "type": "string_normalization",
+            "status": "FALSE_POSITIVE"
+          },
+          {
+            "line": 85,
+            "type": "directory_creation",
+            "status": "REAL"
+          },
+          {
+            "line": 206,
+            "type": "string_normalization",
+            "status": "FALSE_POSITIVE"
+          },
+          {
+            "line": 207,
+            "type": "string_normalization",
+            "status": "FALSE_POSITIVE"
+          },
+          {
+            "line": 290,
+            "type": "string_normalization",
+            "status": "FALSE_POSITIVE"
+          },
+          {
+            "line": 603,
+            "type": "string_normalization",
+            "status": "FALSE_POSITIVE"
+          },
+          {
+            "line": 609,
+            "type": "string_normalization",
+            "status": "FALSE_POSITIVE"
+          }
+        ],
+        "thread_construction": [],
+        "thread_start": [],
+        "findings": [
+          "Constructor verifies canonical EventLedger/MissionStore database and initializes schema under BEGIN IMMEDIATE.",
+          "_atomic_transition verifies optional agent session, applies queue mutation and appends primary/additional EventLedger events in the same transaction.",
+          "Queue transitions use this helper or direct BEGIN IMMEDIATE plus EventLedger.",
+          "Owner reconciliation release requires evidence, HOLD_FOR_MANUAL_REVIEW, no unresolved mission action and no reserved budgets before requeue; it never invokes a model/tool."
+        ]
+      }
+    ],
+    "semantic_findings": {
+      "constructor_and_migration_writers": [
+        {
+          "path": "src/wi/institutional_governance.py",
+          "method": "_register_configured_bodies",
+          "line": 235,
+          "operation": "upsert governance_bodies from configuration",
+          "eventledger": "NO_APPEND_IN_METHOD",
+          "context": "Automatically invoked during service construction; WI-OPS configuration-reconciliation writer."
+        },
+        {
+          "path": "src/wi/mailbox.py",
+          "method": "__init__",
+          "line": 170,
+          "operation": "encrypt legacy plaintext mailbox payload rows when encryption provider is available",
+          "eventledger": "NO_MESSAGE_EVENT_FOR_MIGRATION",
+          "context": "Startup schema/data migration, committed by mailbox connection context manager."
+        },
+        {
+          "path": "src/wi/runtime.py",
+          "method": "SessionAuthority.__init__",
+          "line": 82,
+          "operation": "seed runtime_signing_key_state fingerprint with INSERT OR IGNORE",
+          "eventledger": "NO_APPEND_IN_SESSION_AUTHORITY_API",
+          "context": "Authority bootstrap write inside BEGIN IMMEDIATE."
+        },
+        {
+          "path": "src/wi/runtime.py",
+          "method": "AgentRuntime.__init__",
+          "line": 249,
+          "operation": "ALTER TABLE runtime_action_requests ADD mission_id when absent",
+          "eventledger": "SCHEMA_MIGRATION_ONLY",
+          "context": "Runtime schema setup under BEGIN IMMEDIATE."
+        },
+        {
+          "path": "src/wi/academy.py",
+          "method": "_init_schema",
+          "line": 73,
+          "operation": "ALTER TABLE academy_assessment_attempts add rubric_scores_json when absent",
+          "eventledger": "SCHEMA_MIGRATION_ONLY",
+          "context": "Constructor schema initialization; curriculum seed inserts are separately evented."
+        }
+      ],
+      "non_ledger_counter_and_cleanup_writes": [
+        {
+          "path": "src/wi/runtime.py",
+          "lines": [
+            515,
+            538,
+            843
+          ],
+          "operation": "provider_daily_usage counter increment/decrement",
+          "eventledger": "NO_APPEND_IN_COUNTER_TRANSACTION",
+          "context": "Separate from ResourceBudget reserve/settle transactions and provider invocation."
+        },
+        {
+          "path": "src/wi/mailbox.py",
+          "line": 853,
+          "operation": "delete old agent_mailbox_rate_events",
+          "eventledger": "NO_PER_DELETE_EVENT",
+          "context": "Retention cleanup shares transaction with per-message payload-erasure events."
+        }
+      ],
+      "authority_api_write_boundary": {
+        "path": "src/wi/runtime.py",
+        "component": "SessionAuthority",
+        "methods": [
+          "issue",
+          "revoke_session",
+          "revoke_agent",
+          "rotate_secret"
+        ],
+        "status": "DATABASE_MUTATIONS_WITHOUT_DIRECT_EVENTLEDGER_APPEND_IN_THIS_COMPONENT",
+        "note": "RuntimeAdministration provides an Owner-facing wrapper that records EventLedger or durable audit-outbox entries for revocations; this batch does not assume every caller bypasses that wrapper."
+      },
+      "external_effect_phases": [
+        {
+          "component": "AgentRuntime.execute_one",
+          "prepare": "resource reservations; provider_daily_usage increment; qualification/context revalidation",
+          "external": "model adapter.generate outside SQLite transaction",
+          "commit": "budget settlement; artifact write; scheduler submission or task failure/uncertain evidence",
+          "uncertainty": "provider_invoked/provider_response_received distinguish unknown provider outcome from response received but not committed"
+        },
+        {
+          "component": "AgentRuntime.generate_mailbox_reply",
+          "prepare": "runtime_mailbox_replies IN_PROGRESS row and runtime.mailbox.reply_started ledger event",
+          "external": "budget reservations and model adapter.generate outside SQLite transaction",
+          "commit": "artifact write followed by _close_mailbox_reply COMPLETED/FAILED/UNCERTAIN and ledger event",
+          "uncertainty": "failed terminal audit leaves durable IN_PROGRESS claim and blocks replay"
+        },
+        {
+          "component": "AgentRuntime.execute_tool",
+          "prepare": "runtime_action_requests IN_PROGRESS plus started event; budget reservation; policy authorization; dispatch_authorized event",
+          "external": "tool adapter.execute outside SQLite transaction",
+          "commit": "budget settlement then COMPLETED/FAILED/UNCERTAIN state and ledger event",
+          "uncertainty": "external action may have succeeded before adapter/transport failure; no automatic replay"
+        }
+      ],
+      "cross_service_atomicity": [
+        {
+          "path": "src/wi/academy.py",
+          "methods": [
+            "record_assessment",
+            "issue_certificate",
+            "revoke_certificate",
+            "assign_mentor",
+            "review_promotion",
+            "create_succession_role",
+            "add_succession_candidate",
+            "assess_succession",
+            "appoint_successor"
+          ],
+          "status": "SAME_DB_CONNECTION_AND_TRANSACTION",
+          "details": "Academy, KnowledgeRegistry, CareerService, SuccessionRegistry and EventLedger use caller-owned connection on canonical WI-OPS."
+        },
+        {
+          "path": "src/wi/scheduler.py",
+          "method": "_atomic_transition",
+          "status": "SAME_DB_CONNECTION_AND_TRANSACTION",
+          "details": "Optional session verification, queue mutation and primary/extra/additional EventLedger events are committed atomically."
+        },
+        {
+          "path": "src/wi/mailbox.py",
+          "method": "_record_event",
+          "status": "CALLER_OWNED_TRANSACTION",
+          "details": "Local message event and optional EventLedger communication envelope are appended on caller's active connection."
+        }
+      ],
+      "filesystem_and_concurrency": [
+        {
+          "path": "src/wi/runtime.py",
+          "component": "ArtifactStore",
+          "status": "CONTENT_ADDRESSED_FILESYSTEM_WRITE",
+          "lines": [
+            177,
+            181,
+            184
+          ],
+          "details": "Directory creation, temporary write and os.replace occur outside any SQLite transaction."
+        },
+        {
+          "path": "src/wi/runtime.py",
+          "component": "AgentRuntime.execute_parallel",
+          "status": "BOUNDED_CALL_TIME_CONCURRENCY",
+          "lines": [
+            931,
+            932
+          ],
+          "details": "ThreadPoolExecutor max eight workers, up to 32 supplied sessions, waits for submitted futures; not a resident daemon."
+        }
+      ]
+    },
+    "limitations": [
+      "Counts are lexical/AST candidates, not unique logical mutations, defect counts or live operations.",
+      "Five SQLITE_DOMAIN_WRITE_SQL tokens are false positives caused by BEFORE UPDATE trigger DDL; 88 candidates remain actual INSERT/UPDATE/DELETE/UPSERT operations in the slice.",
+      "A BEGIN transaction boundary does not by itself prove a write. Nineteen boundaries are read-only query contexts and one runtime evidence transaction is conditional.",
+      "Source wiring and constructor behavior do not prove any conditional service is instantiated, ready or active in production.",
+      "Absence of EventLedger append in a component method is not proof every caller bypasses a wrapper; RuntimeAdministration records ledger/outbox events for some SessionAuthority revocations.",
+      "Provider/model/tool adapters, budgets and artifact files do not share one distributed ACID transaction with SQLite; explicit uncertainty/idempotency/reconciliation remains essential.",
+      "No database, WAL/SHM, live artifact root, worker, provider, process, task, backup, restore, migration or deployment was accessed."
+    ]
   }
 }
