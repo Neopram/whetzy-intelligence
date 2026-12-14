@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "registry_id": "WI_DATA_ESTATE_WRITER_DISCOVERY",
-  "source_snapshot_sha": "0be15323fd2fe41933839885564677759d1fda5d",
+  "source_snapshot_sha": "0e2bd132e566c451a0288741f3deb156ca9c3354",
   "review_date": "2026-12-14",
   "review_mode": "STATIC_WRITER_AND_TRANSACTION_ATTRIBUTION_AXIOM156",
   "coverage_status": "PARTIAL_STATIC_DISCOVERY",
@@ -539,6 +539,16 @@
       "risk_id": "SCHEDULE_POLLER_THREAD_LIFECYCLE",
       "severity": "MEDIUM",
       "description": "SchedulePoller has an explicit thread construction/start path. RuntimeOperationsSupervisor gates start on READY and managed-service membership and provides stop/wait. A future quiescence coordinator must collect positive stop/join acknowledgement; merely observing source or status is not a drain proof."
+    },
+    {
+      "risk_id": "RUNTIME-SUPERVISOR-ROUTE-KEYWORD-MISMATCH",
+      "severity": "HIGH",
+      "description": "Mission Control /api/owner/runtime/supervise passes owner_principal to RuntimeSupervisor.run_once, while the constructed RuntimeSupervisor accepts owner_session. This source-level caller/signature mismatch will reject the unexpected keyword if reached; no request was issued. Requires Owner-authorized correction and later deferred integration verification."
+    },
+    {
+      "risk_id": "FINANCIAL-RECOVERY-LOCAL-EVENT-STREAM",
+      "severity": "MEDIUM",
+      "description": "FinancialRecoveryControlPlane writes immutable financial_recovery_events and backup receipts in a WI-OPS transaction but does not append EventLedger for those inserts. Whether this is an intentional separate authoritative stream or requires EventLedger cross-reference is an Owner governance decision; do not silently infer either."
     }
   ],
   "next_gaps": [
@@ -572,7 +582,11 @@
     "AXIOM-156 identifies constructor/configuration writes in InstitutionalGovernance and AgentMailbox, direct SessionAuthority authority-state writes, and non-EventLedger provider usage counters; map direct callers and approve an explicit audit/reconciliation disposition for each.",
     "Continue semantic attribution of SQL writes and transaction boundaries in ResourceBudgetLedger, EventLedger, protected artifact vault, FinancialRecovery, RuntimeOperationsSupervisor and HTTP ingress. The five-module AXIOM-156 tranche is not repository-wide semantic coverage.",
     "Reconcile provider/tool dispatch phases against reservation state, idempotency records, artifact files, terminal ledger events and Owner uncertain-action procedures.",
-    "Reconcile real filesystem writes with physical roots and DB references. AXIOM-156 found eight real mkdir/temp/write/replace operations in its five-module slice; do not equate SQLite transaction completion with artifact publication or drain."
+    "Reconcile real filesystem writes with physical roots and DB references. AXIOM-156 found eight real mkdir/temp/write/replace operations in its five-module slice; do not equate SQLite transaction completion with artifact publication or drain.",
+    "AXIOM-156 batch 2: ResourceBudgetLedger, EventLedger, EncryptedArtifactVault, FinancialRecovery, RuntimeOperationsSupervisor, RuntimeSupervisor, RuntimeHost and Mission Control semantically attributed against exact scanner artifact. W01-F064 records a static RuntimeSupervisor route keyword mismatch; Owner-authorized correction remains pending.",
+    "Trace the 28 real filesystem operations in AXIOM-156 batch 2 to exact deployment data_dir, configured roots, caller-supplied backup/restore destinations, ACLs, retention, hashes and rollback owners.",
+    "Resolve the governance disposition for financial_recovery_events versus EventLedger and add a documented crosswalk if separate streams remain.",
+    "Continue writer-heavy modules: ContextRegistry, ScheduleRegistry, Scheduler, InstitutionalMarketData, Windows DPAPI credential files and scripts/backup_wi.py."
   ],
   "sqlite_connection_resolution_batch_1": {
     "artifact": "config/wi_sqlite_connection_resolution_batch1_2026-12-14.json",
@@ -2993,6 +3007,131 @@
       "Absence of EventLedger append in a component method is not proof every caller bypasses a wrapper; RuntimeAdministration records ledger/outbox events for some SessionAuthority revocations.",
       "Provider/model/tool adapters, budgets and artifact files do not share one distributed ACID transaction with SQLite; explicit uncertainty/idempotency/reconciliation remains essential.",
       "No database, WAL/SHM, live artifact root, worker, provider, process, task, backup, restore, migration or deployment was accessed."
+    ]
+  },
+  "sqlite_writer_transaction_attribution_batch_2": {
+    "artifact": "config/wi_writer_transaction_attribution_batch2_2026-12-14.json",
+    "report": "docs/axiom/AXIOM156_WRITER_TRANSACTION_ATTRIBUTION_BATCH2_2026-12-14.md",
+    "session": "docs/axiom/sessions/AXIOM-156-BATCH2-2026-12-14.md",
+    "test": "tests/test_writer_transaction_attribution_batch2_contract.py",
+    "reviewed_head": "0e2bd132e566c451a0288741f3deb156ca9c3354",
+    "scanner_artifact_workflow_run_id": 49333256187,
+    "scanner_artifact_id": 16778336903,
+    "status": "PARTIAL_SEMANTIC_WRITER_AND_TRANSACTION_ATTRIBUTION",
+    "summary": {
+      "modules_reviewed": 8,
+      "sqlite_connection_candidates_in_slice": 69,
+      "sql_domain_write_candidates": 40,
+      "sql_mutation_candidates_after_trigger_ddl_false_positives": 35,
+      "write_tokens_inside_trigger_ddl_false_positives": 5,
+      "schema_ddl_candidates": 42,
+      "explicit_transaction_boundary_candidates": 54,
+      "filesystem_mutation_candidates": 43,
+      "real_filesystem_mutation_operations": 28,
+      "string_normalization_false_positives": 15,
+      "thread_or_process_construction_candidates": 2,
+      "thread_process_or_loop_start_candidates": 5,
+      "known_static_route_contract_mismatches": 1
+    },
+    "source_modules": [
+      {
+        "path": "src/wi/resource_budgets.py",
+        "source_blob_sha": "f0c44d4005369618b149b30035a5ece9948506a4",
+        "sqlite_connections": 15,
+        "sql_writes": 11,
+        "ddl": 11,
+        "transactions": 14,
+        "filesystem": 5,
+        "threads": 0,
+        "starts": 0
+      },
+      {
+        "path": "src/wi/ledger.py",
+        "source_blob_sha": "433cdd65eabd43e65147819890313f2f83a2dcfe",
+        "sqlite_connections": 1,
+        "sql_writes": 3,
+        "ddl": 6,
+        "transactions": 3,
+        "filesystem": 3,
+        "threads": 0,
+        "starts": 0
+      },
+      {
+        "path": "src/wi/artifact_vault.py",
+        "source_blob_sha": "d0ba506b970dafcd7b18a7fe59d7b61e2784101f",
+        "sqlite_connections": 22,
+        "sql_writes": 13,
+        "ddl": 14,
+        "transactions": 18,
+        "filesystem": 26,
+        "threads": 0,
+        "starts": 0
+      },
+      {
+        "path": "src/wi/financial_recovery.py",
+        "source_blob_sha": "eeeb3f5365a061869503d8df5b3392a907be1f70",
+        "sqlite_connections": 8,
+        "sql_writes": 4,
+        "ddl": 6,
+        "transactions": 7,
+        "filesystem": 5,
+        "threads": 0,
+        "starts": 0
+      },
+      {
+        "path": "src/wi/runtime_operations.py",
+        "source_blob_sha": "17708d83c2d6d8a72cec35a4dc6e6995f9e7dd03",
+        "sqlite_connections": 5,
+        "sql_writes": 2,
+        "ddl": 2,
+        "transactions": 3,
+        "filesystem": 2,
+        "threads": 1,
+        "starts": 2
+      },
+      {
+        "path": "src/wi/runtime_supervisor.py",
+        "source_blob_sha": "366dc3e91813f1798e3a19eab761d4b2ea5c646b",
+        "sqlite_connections": 7,
+        "sql_writes": 4,
+        "ddl": 1,
+        "transactions": 7,
+        "filesystem": 1,
+        "threads": 0,
+        "starts": 0
+      },
+      {
+        "path": "src/wi/runtime_host.py",
+        "source_blob_sha": "257c562714372bc71b99c4758a08cc759bbb43ce",
+        "sqlite_connections": 4,
+        "sql_writes": 3,
+        "ddl": 2,
+        "transactions": 2,
+        "filesystem": 0,
+        "threads": 0,
+        "starts": 0
+      },
+      {
+        "path": "src/wi/mission_control.py",
+        "source_blob_sha": "f579b396b27444e39fbbefb5c2d0d1740eeb2003",
+        "sqlite_connections": 7,
+        "sql_writes": 0,
+        "ddl": 0,
+        "transactions": 0,
+        "filesystem": 1,
+        "threads": 1,
+        "starts": 3
+      }
+    ],
+    "key_findings": [
+      "ResourceBudgetLedger: all 11 SQL mutation sites pair with EventLedger on same active transaction.",
+      "EventLedger checks canonical main DB and active transaction; actor authentication remains caller responsibility.",
+      "EncryptedArtifactVault uses independent budget, ciphertext and metadata/event phases with Owner-only orphan reconciliation.",
+      "FinancialRecovery is multi-phase; financial_recovery_events is a separate immutable event stream; live restore disabled.",
+      "RuntimeOperationsSupervisor start/stop is managed-service gated and joins poller plus operations thread.",
+      "RuntimeSupervisor is an explicit Owner tick, not a resident daemon.",
+      "W01-F064: Mission Control passes owner_principal to RuntimeSupervisor.run_once, whose signature requires owner_session; static mismatch, no runtime test.",
+      "RuntimeHost active_ticks and registered services do not drain concurrent HTTP Handler threads."
     ]
   }
 }
