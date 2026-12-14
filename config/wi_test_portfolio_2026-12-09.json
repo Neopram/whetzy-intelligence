@@ -7,14 +7,14 @@
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
-    "tests_authored_in_this_inventory_batch": 10,
+    "tests_authored_in_this_inventory_batch": 11,
     "tests_executed_in_this_session": 0,
     "semantic_review_of_existing_test_files": "TARGETED_PARTIAL_REVIEW_ONLY",
     "same_name_mapping_is_not_proof": true,
     "explicit_file_reference_is_not_semantic_coverage_proof": true,
     "semantic_review_count_full": 0,
     "targeted_reviewed_test_files": 22,
-    "tests_authored_in_this_session": 10
+    "tests_authored_in_this_session": 11
   },
   "counts": {
     "test_files": 198,
@@ -249,7 +249,11 @@
       "implementation_refs": [
         "docs/axiom/sessions/AXIOM-107-2026-12-09.md",
         "docs/axiom/sessions/AXIOM-145-2026-12-14.md",
-        "docs/axiom/AXIOM_HTTP_WRITER_INGRESS_DISCOVERY_2026-12-14.md"
+        "docs/axiom/AXIOM_HTTP_WRITER_INGRESS_DISCOVERY_2026-12-14.md",
+        "docs/axiom/sessions/AXIOM-146-2026-12-14.md",
+        "docs/axiom/AXIOM146_ROUTE_SERVICE_AND_GLOBAL_WRITER_COVERAGE_2026-12-14.md",
+        "config/wi_http_route_to_service_candidates_2026-12-14.json",
+        "scripts/wi_data_estate_writer_candidate_inventory.py"
       ],
       "explicit_test_file_refs": [
         "tests/test_data_estate_http_ingress_contract.py"
@@ -268,7 +272,11 @@
         "config/wi_test_portfolio_2026-12-09.json",
         "docs/axiom/sessions/AXIOM-107-2026-12-09.md",
         "docs/axiom/sessions/AXIOM-145-2026-12-14.md",
-        "docs/axiom/AXIOM_HTTP_WRITER_INGRESS_DISCOVERY_2026-12-14.md"
+        "docs/axiom/AXIOM_HTTP_WRITER_INGRESS_DISCOVERY_2026-12-14.md",
+        "docs/axiom/sessions/AXIOM-146-2026-12-14.md",
+        "docs/axiom/AXIOM146_ROUTE_SERVICE_AND_GLOBAL_WRITER_COVERAGE_2026-12-14.md",
+        "config/wi_http_route_to_service_candidates_2026-12-14.json",
+        "scripts/wi_data_estate_writer_candidate_inventory.py"
       ],
       "explicit_test_file_refs": [
         "tests/test_data_estate_http_ingress_contract.py"
@@ -286,7 +294,11 @@
       "implementation_refs": [
         "docs/axiom/sessions/AXIOM-107-2026-12-09.md",
         "docs/axiom/sessions/AXIOM-145-2026-12-14.md",
-        "docs/axiom/AXIOM_HTTP_WRITER_INGRESS_DISCOVERY_2026-12-14.md"
+        "docs/axiom/AXIOM_HTTP_WRITER_INGRESS_DISCOVERY_2026-12-14.md",
+        "docs/axiom/sessions/AXIOM-146-2026-12-14.md",
+        "docs/axiom/AXIOM146_ROUTE_SERVICE_AND_GLOBAL_WRITER_COVERAGE_2026-12-14.md",
+        "config/wi_http_route_to_service_candidates_2026-12-14.json",
+        "scripts/wi_data_estate_writer_candidate_inventory.py"
       ],
       "explicit_test_file_refs": [
         "tests/test_data_estate_http_ingress_contract.py"
