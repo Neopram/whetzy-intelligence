@@ -3,7 +3,7 @@
   "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "c579b2d241ab284a0f56ec2d6ae4d21fc741901e",
+  "source_snapshot_sha": "AXIOM146_BRANCH_HEAD_PENDING",
   "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117_AX118_AX119_AX120_AX121_AX122_AX123_AX124_AXIOM127_CASH_FLOW_FORECAST_AXIOM128_FGT_FINANCE_HTTP_AUTHORIZATION_AXIOM129_FINANCE_GET_POST_AGENT_AUTHORIZATION_AXIOM129_OWNER_POST_ALLOWLIST_RECONCILIATION_AXIOM131_OWNER_AUTH_ERROR_FINANCE_HTTP_BOUNDARIES_AXIOM132_SQLITE_INTEGRITY_CONFLICT_MAPPING_AXIOM132_RECOVERY_RECEIPT_EVENT_IMMUTABILITY_AXIOM133_FINANCE_PROJECTION_SNAPSHOT_AND_DB_IDENTITY_AXIOM134_ACCOUNTING_DRAFT_SHARED_TRANSACTION_AXIOM135_PAYMENT_REPLAY_SETTLEMENT_IDEMPOTENCY_AND_TRANSACTION_SCOPE_AXIOM136_COMMERCIAL_ORDER_OWNER_HTTP_AUTHORIZATION_AXIOM139_COMMERCIAL_CALLSITE_PRIVACY_AND_FULFILLMENT_POLICY_AXIOM145_HTTP_INGRESS_PROCESS_WRITER_REVIEW",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {
@@ -2080,7 +2080,12 @@
     {
       "id": "W01-F061",
       "severity": "HIGH",
-      "statement": "AXIOM-145 confirms Mission Control uses ThreadingHTTPServer with daemon_threads=True and a custom BaseHTTPRequestHandler implementing GET and POST. Static review found 326 route-guard conditions (137 GET, 189 POST; 323 unique literal method/path pairs), but no shared mutation-admission lease or Handler-wide in-flight request counter. Route-local Host/Origin/authentication checks govern access, not global maintenance quiescence. RuntimeHostLifecycle.active_ticks drains runtime task ticks, not HTTP requests. An accepted synchronous request can therefore overlap a multi-phase database/artifact write or remain unacknowledged during shutdown. The writer register must include the HTTP server and remain PARTIAL_STATIC_DISCOVERY until route-to-store mapping and request-level cross-process fencing are proven. Six deferred static regressions are authored and NOT_RUN. The exact-source guard extract is config/wi_http_route_guard_inventory_2026-12-14.json; it records 326 conditions, 323 literal method/path pairs and 42 conditions with no recovered path literal."
+      "statement": "AXIOM-145 confirms Mission Control uses ThreadingHTTPServer with daemon_threads=True and a custom BaseHTTPRequestHandler implementing GET and POST. Static review found 324 anchored route-guard statements (135 GET, 189 POST; 326 literal method/path pairs; 39 guards without recovered path literals), but no shared mutation-admission lease or Handler-wide in-flight request counter. Route-local Host/Origin/authentication checks govern access, not global maintenance quiescence. RuntimeHostLifecycle.active_ticks drains runtime task ticks, not HTTP requests. An accepted synchronous request can therefore overlap a multi-phase database/artifact write or remain unacknowledged during shutdown. The writer register must include the HTTP server and remain PARTIAL_STATIC_DISCOVERY until route-to-store mapping and request-level cross-process fencing are proven. Seven deferred static regressions are authored and NOT_RUN. The exact-source guard extract is config/wi_http_route_guard_inventory_2026-12-14.json; it records 324 anchored statements, 326 literal method/path pairs and 39 guards with no recovered path literal."
+    },
+    {
+      "id": "W01-F062",
+      "severity": "HIGH",
+      "statement": "AXIOM-146 confirms that global writer coverage remains incomplete. The exact-SHA static CI artifact reports 388 functions with detected SQLite writes or EventLedger calls, 539 SQLite write sites and 243 ledger call sites across 152 top-level src/wi Python modules. Static classification includes 152 DOMAIN_WRITE_WITHOUT_SAME_FUNCTION_LEDGER_CALL and 26 DOMAIN_WRITE_WITH_TRANSACTIONAL_HELPER_CANDIDATE records; these are triage categories, not proven defects. The separate recursive actor inventory parsed 173 Python files across src/ and scripts/ with zero parse errors and found 247 EventLedger append candidates. The new read-only scanner for SQLite connections, DDL, ATTACH, filesystem changes, subprocesses, threads/processes and PowerShell entrypoints has been added to static CI but has not yet run on the updated HEAD. Route-to-store mapping and live host/process/task topology remain unverified. Writer registry must remain PARTIAL_STATIC_DISCOVERY."
     }
   ],
   "limits": [
