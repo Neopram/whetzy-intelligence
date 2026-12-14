@@ -3,8 +3,8 @@
   "map_id": "WI_W01_SYMBOL_TEST_TRACEABILITY_2026_12_09",
   "repository": "Neopram/whetzy-intelligence",
   "source_branch": "execution/wi-code-config-closure-2026-12-04",
-  "source_snapshot_sha": "1768011433722d703d28b86c42e7d657491003c3",
-  "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117_AX118_AX119_AX120_AX121_AX122_AX123_AX124_AXIOM127_CASH_FLOW_FORECAST_AXIOM128_FGT_FINANCE_HTTP_AUTHORIZATION_AXIOM129_FINANCE_GET_POST_AGENT_AUTHORIZATION_AXIOM129_OWNER_POST_ALLOWLIST_RECONCILIATION_AXIOM131_OWNER_AUTH_ERROR_FINANCE_HTTP_BOUNDARIES_AXIOM132_SQLITE_INTEGRITY_CONFLICT_MAPPING_AXIOM132_RECOVERY_RECEIPT_EVENT_IMMUTABILITY_AXIOM133_FINANCE_PROJECTION_SNAPSHOT_AND_DB_IDENTITY_AXIOM134_ACCOUNTING_DRAFT_SHARED_TRANSACTION_AXIOM135_PAYMENT_REPLAY_SETTLEMENT_IDEMPOTENCY_AND_TRANSACTION_SCOPE_AXIOM136_COMMERCIAL_ORDER_OWNER_HTTP_AUTHORIZATION_AXIOM139_COMMERCIAL_CALLSITE_PRIVACY_AND_FULFILLMENT_POLICY",
+  "source_snapshot_sha": "c579b2d241ab284a0f56ec2d6ae4d21fc741901e",
+  "review_mode": "FOCUSED_SOURCE_CALLER_AND_TEST_REVIEW_AX115_AX116_AX117_AX118_AX119_AX120_AX121_AX122_AX123_AX124_AXIOM127_CASH_FLOW_FORECAST_AXIOM128_FGT_FINANCE_HTTP_AUTHORIZATION_AXIOM129_FINANCE_GET_POST_AGENT_AUTHORIZATION_AXIOM129_OWNER_POST_ALLOWLIST_RECONCILIATION_AXIOM131_OWNER_AUTH_ERROR_FINANCE_HTTP_BOUNDARIES_AXIOM132_SQLITE_INTEGRITY_CONFLICT_MAPPING_AXIOM132_RECOVERY_RECEIPT_EVENT_IMMUTABILITY_AXIOM133_FINANCE_PROJECTION_SNAPSHOT_AND_DB_IDENTITY_AXIOM134_ACCOUNTING_DRAFT_SHARED_TRANSACTION_AXIOM135_PAYMENT_REPLAY_SETTLEMENT_IDEMPOTENCY_AND_TRANSACTION_SCOPE_AXIOM136_COMMERCIAL_ORDER_OWNER_HTTP_AUTHORIZATION_AXIOM139_COMMERCIAL_CALLSITE_PRIVACY_AND_FULFILLMENT_POLICY_AXIOM145_HTTP_INGRESS_PROCESS_WRITER_REVIEW",
   "execution_status": "DEFERRED_BY_OWNER_ORDER",
   "branch_provenance": {
     "current_main_sha": "fc27dcbdb603a3e2e0ba2bd5e35e787d59672096",
@@ -2076,6 +2076,11 @@
       "id": "W01-F060",
       "severity": "HIGH",
       "statement": "AXIOM-144 identifies cross-store and cross-resource operations that can straddle a backup boundary. AQIL authorized connections attach the canonical WI-OPS database for Owner/Runtime verification while AQIL is the main database. Founder snapshot creation writes an encrypted artifact through a separate vault operation, then records snapshot/event rows in a later Founder DB transaction. EncryptedArtifactVault writes and replaces ciphertext files before metadata/EventLedger writes; financial recovery writes its nested sidecar after DB/vault receipt and tolerates sidecar failure. The global barrier must lease the full business operation across every involved DB and artifact root, not merely wait for SQLite transactions or stop worker threads. No live operation was inspected or executed; all behavior remains untested."
+    },
+    {
+      "id": "W01-F061",
+      "severity": "HIGH",
+      "statement": "AXIOM-145 confirms Mission Control uses ThreadingHTTPServer with daemon_threads=True and a custom BaseHTTPRequestHandler implementing GET and POST. Static review found 326 route-guard conditions (137 GET, 189 POST; 286 unique literal method/path pairs), but no shared mutation-admission lease or Handler-wide in-flight request counter. Route-local Host/Origin/authentication checks govern access, not global maintenance quiescence. RuntimeHostLifecycle.active_ticks drains runtime task ticks, not HTTP requests. An accepted synchronous request can therefore overlap a multi-phase database/artifact write or remain unacknowledged during shutdown. The writer register must include the HTTP server and remain PARTIAL_STATIC_DISCOVERY until route-to-store mapping and request-level cross-process fencing are proven. Five deferred static regressions are authored and NOT_RUN."
     }
   ],
   "limits": [
