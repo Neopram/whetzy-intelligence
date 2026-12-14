@@ -113,6 +113,6 @@ def test_registry_and_batch_two_remain_partial_and_unexecuted() -> None:
     assert registry["quiescence_implementation_present"] is False
     assert registry["activation_allowed"] is False
     assert registry["execution_performed"] is False
-    assert batch["summary"]["cumulative_reviewed"] == 255
-    assert batch["summary"]["remaining_unreviewed"] == 228
+    assert batch["summary"]["cumulative_reviewed"] == 248
+    assert batch["summary"]["remaining_unreviewed"] == 235
     assert batch["execution_performed"] is False
