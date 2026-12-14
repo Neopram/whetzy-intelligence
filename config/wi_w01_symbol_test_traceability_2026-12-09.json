@@ -2054,6 +2054,10 @@
     {
       "path": "tests/test_data_estate_sqlite_connection_resolution_batch2_contract.py",
       "role": "Seven deferred source-contract regressions for 76 additional SQLite connection candidates, WI-OPS RuntimeHost/Mission Control bindings, FinancialRecovery's ephemeral in-memory connection, three institutional classes sharing one store, unresolved LearningMemory callers and the partial registry; not runtime writer coverage."
+    },
+    {
+      "path": "tests/test_data_estate_sqlite_connection_resolution_batch3_contract.py",
+      "role": "Seven deferred source-contract regressions for 60 additional SQLite connection candidates, RuntimeHost/Mission Control WI-OPS bindings, unresolved model orchestration DB callers, ReflectionJournal artifact-first/DB-second phases and the partial writer registry; not runtime writer coverage."
     }
   ],
   "findings": [
@@ -2381,6 +2385,11 @@
       "id": "W01-F065",
       "severity": "HIGH",
       "statement": "AXIOM-148 batch 2 attributes 75 file-backed SQLite connection candidates to WI-OPS across RuntimeHost and Mission Control and separates one sqlite3.connect(':memory:') restore-preview connection as ephemeral rather than a persistent store. Follow-up tracing found Mission Control constructs LearningMemory(database,httpd.ledger,...) at src/wi/mission_control.py:5519, so all seven LearningMemory connection sites also bind to WI-OPS; the initial caller-unresolved classification was corrected before behavioural test execution. The reviewed slice contains 61 SQL write tokens, 40 DDL tokens and 65 explicit transaction-boundary tokens; these are static candidates and do not establish atomicity. FinancialRecoveryControlPlane is composed on WI-OPS and receives the WI-OPS EncryptedArtifactVault, coupling database metadata and protected-artifact file phases. Cumulative attribution is 248/483, with 235 candidates unreviewed. Registry remains PARTIAL_STATIC_DISCOVERY; no quiescence or runtime readiness is established."
+    },
+    {
+      "id": "W01-F066",
+      "severity": "HIGH",
+      "statement": "AXIOM-149 batch 1 attributes 54 of 60 SQLite connection candidates to WI-OPS through RuntimeHost or Mission Control. Six model_orchestration.py candidates remain caller/path unresolved in the reviewed primary composition roots: three QuotaManager and three InferenceUsageLedger callsites, with independent constructor database arguments and no reviewed identity guard between them or with EventLedger. The same batch confirms ReflectionJournal writes a protected artifact through the WI-OPS EncryptedArtifactVault before a later WI-OPS metadata/EventLedger transaction, creating a cross-resource phase that must be drained as a unit. Cumulative reviewed is 308/483, with 175 unreviewed. Registry remains PARTIAL_STATIC_DISCOVERY; no quiescence or runtime readiness is established."
     }
   ],
   "limits": [
