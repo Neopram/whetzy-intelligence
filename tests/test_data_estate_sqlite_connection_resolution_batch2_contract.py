@@ -91,17 +91,18 @@ def test_institutional_module_groups_three_classes_on_wi_ops() -> None:
     assert item["classes"] == ["InstitutionalGraph", "DecisionJournal", "OpportunityRegistry"]
 
 
-def test_learning_memory_caller_is_not_assumed_and_remains_unresolved() -> None:
+def test_learning_memory_is_directly_composed_by_mission_control_on_wi_ops() -> None:
     source = (ROOT / "src/wi/learning_memory.py").read_text(encoding="utf-8")
     runtime_host = (ROOT / "src/wi/runtime_host.py").read_text(encoding="utf-8")
     mission_control = (ROOT / "src/wi/mission_control.py").read_text(encoding="utf-8")
     assert "Path(ledger.database).resolve()!=Path(self.database).resolve()" in source
     assert "LearningMemory(" not in runtime_host
-    assert "LearningMemory(" not in mission_control
+    assert "httpd.learning_memory=LearningMemory(database,httpd.ledger,owner_id=owner_id)" in mission_control
     batch = json.loads(BATCH.read_text(encoding="utf-8"))
     item = next(x for x in batch["modules"] if x["path"] == "src/wi/learning_memory.py")
-    assert item["resolution_status"] == "CALLER_NOT_FOUND_IN_REVIEWED_COMPOSITION_ROOTS"
-    assert item["store_bindings"] == []
+    assert item["resolution_status"] == "DIRECT_MISSIONCONTROL_BINDING"
+    assert item["store"] == "WI-OPS"
+    assert item["binding"] == "Mission Control:5519"
 
 
 def test_registry_and_batch_two_remain_partial_and_unexecuted() -> None:
@@ -112,6 +113,6 @@ def test_registry_and_batch_two_remain_partial_and_unexecuted() -> None:
     assert registry["quiescence_implementation_present"] is False
     assert registry["activation_allowed"] is False
     assert registry["execution_performed"] is False
-    assert batch["summary"]["cumulative_reviewed"] == 248
-    assert batch["summary"]["remaining_unreviewed"] == 235
+    assert batch["summary"]["cumulative_reviewed"] == 255
+    assert batch["summary"]["remaining_unreviewed"] == 228
     assert batch["execution_performed"] is False
