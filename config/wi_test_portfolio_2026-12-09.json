@@ -7,14 +7,14 @@
   "policy": {
     "owner_order": "AUTHOR_TESTS_NOW; DO_NOT_EXECUTE_BEHAVIOURAL_TESTS_UNTIL_DOCUMENTATION_CODE_INTEGRATION_AND_OPERATIONAL_REALITY_ARE_COMPLETE",
     "execution_status": "DEFERRED_BY_OWNER_ORDER",
-    "tests_authored_in_this_inventory_batch": 8,
+    "tests_authored_in_this_inventory_batch": 9,
     "tests_executed_in_this_session": 0,
     "semantic_review_of_existing_test_files": "TARGETED_PARTIAL_REVIEW_ONLY",
     "same_name_mapping_is_not_proof": true,
     "explicit_file_reference_is_not_semantic_coverage_proof": true,
     "semantic_review_count_full": 0,
     "targeted_reviewed_test_files": 22,
-    "tests_authored_in_this_session": 38
+    "tests_authored_in_this_session": 39
   },
   "counts": {
     "test_files": 208,
@@ -4533,7 +4533,7 @@
       "test_intent_review": "EIGHT_DEFERRED_STATIC_SOURCE_CONTRACTS_FOR_93_SQL_WRITE_CANDIDATES_40_DDL_88_TRANSACTION_BOUNDARIES_AND_EXTERNAL_EFFECT_PHASES",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
       "current_session_execution": "NOT_RUN",
-      "authored_test_case_count": 8,
+      "authored_test_case_count": 9,
       "authored_test_methods": [
         "test_five_module_candidate_counts_and_source_blob_hashes_reconcile",
         "test_institutional_governance_constructor_config_sync_is_explicitly_tracked",
@@ -4545,7 +4545,7 @@
         "test_artifact_and_parallel_execution_boundaries_are_not_resident_services",
         "test_global_writer_registry_and_final_execution_gate_remain_fail_closed"
       ],
-      "review_note": "Deferred static source-contract regressions for AXIOM-156; authored only, NOT_RUN. These assertions do not execute or connect to a DB, start a worker, or invoke a provider."
+      "review_note": "Nine deferred static source-contract regressions for AXIOM-156; authored only, NOT_RUN. These assertions do not execute or connect to a DB, start a worker, or invoke a provider."
     }
   ],
   "limitations": [
