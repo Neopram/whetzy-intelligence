@@ -114,3 +114,10 @@ The dynamic trigger in `AQILPaperPortfolio` is a different case. Its fixed table
 The new inventory also found a subsystem-local assignment to `PRAGMA user_version` in `accounting.py:150`, with the value supplied by `self.SCHEMA_VERSION`. This does not constitute a central WI-wide schema migration registry, but the historical migration matrix must be read with this local versioning evidence in mind.
 
 The scan remains static and regex-based. It does not inspect `sqlite_master`, historical database files, runtime-applied DDL or external schema provisioning. Eight dynamic DDL candidates require further manual resolution; the DDL scanner tests remain AUTHORED / NOT_RUN.
+
+
+## 9. AXIOM-162 source remediation of EV-02
+
+The missing catalog-event immutability guard identified above has been remediated in source commit `284344e4bc2aaac3ff7212e2a1c6c0a0cf7fb3fa`. The current `InstitutionalMarketDataCatalog` bootstrap now creates `aqil_catalog_events_immutable_update` and `aqil_catalog_events_immutable_delete` with `CREATE TRIGGER IF NOT EXISTS`.
+
+A regression `test_catalog_event_log_is_append_only` was added to verify that UPDATE and DELETE both raise `sqlite3.IntegrityError`. It remains **AUTHORED / NOT_RUN**. This changes EV-02 to `SOURCE_BOOTSTRAP_REMEDIATED_RUNTIME_DB_SCHEMA_UNVERIFIED`. No historical or deployed AQIL database was opened, inspected or migrated; those files remain outside this source-only remediation.
