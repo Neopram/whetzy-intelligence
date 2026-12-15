@@ -52,6 +52,10 @@ class InstitutionalMarketDataCatalog:
               BEGIN SELECT RAISE(ABORT,'AQIL datasets are immutable'); END;
             CREATE TRIGGER IF NOT EXISTS aqil_datasets_immutable_delete BEFORE DELETE ON aqil_dataset_manifests
               BEGIN SELECT RAISE(ABORT,'AQIL datasets are immutable'); END;
+            CREATE TRIGGER IF NOT EXISTS aqil_catalog_events_immutable_update BEFORE UPDATE ON aqil_market_catalog_events
+              BEGIN SELECT RAISE(ABORT,'AQIL catalog events are immutable'); END;
+            CREATE TRIGGER IF NOT EXISTS aqil_catalog_events_immutable_delete BEFORE DELETE ON aqil_market_catalog_events
+              BEGIN SELECT RAISE(ABORT,'AQIL catalog events are immutable'); END;
             """)
     def _authorized_connection(self, *, write: bool) -> sqlite3.Connection:
         return connect_aqil_authorized(self.database, owner_sessions=self.owner_sessions, write=write)

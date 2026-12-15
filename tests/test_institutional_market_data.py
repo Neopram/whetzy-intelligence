@@ -101,4 +101,12 @@ class InstitutionalMarketDataCatalogTests(unittest.TestCase):
    with self.assertRaises(sqlite3.IntegrityError):
     db.execute("DELETE FROM aqil_data_providers WHERE provider_id=?",(self.provider["provider_id"],))
 
+ def test_catalog_event_log_is_append_only(self):
+  with sqlite3.connect(self.db) as db:
+   event_id=db.execute("SELECT event_id FROM aqil_market_catalog_events LIMIT 1").fetchone()[0]
+   with self.assertRaises(sqlite3.IntegrityError):
+    db.execute("UPDATE aqil_market_catalog_events SET event_type='TAMPERED' WHERE event_id=?",(event_id,))
+   with self.assertRaises(sqlite3.IntegrityError):
+    db.execute("DELETE FROM aqil_market_catalog_events WHERE event_id=?",(event_id,))
+
 if __name__=="__main__":unittest.main()
