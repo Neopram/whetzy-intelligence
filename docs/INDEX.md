@@ -443,6 +443,11 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [AXIOM-160 per-object SQLite DDL scanner extension](../scripts/wi_data_estate_writer_candidate_inventory.py) — extends the existing recursive scanner with per-object DDL identifiers, index/trigger target candidates, dynamic identifier status and PRAGMA user_version writes.
 - [AXIOM-160 deferred DDL scanner regressions](../tests/test_data_estate_ddl_inventory.py) — three synthetic source contracts for multi-statement DDL, dynamic table identifiers and user_version read/write distinction; AUTHORED / NOT_RUN.
 - [AXIOM-161 dynamic DDL candidate reconciliation](axiom/AXIOM161_DYNAMIC_DDL_CANDIDATE_RECONCILIATION_2026-12-15.md) — manually resolves all eight dynamic object-name candidates to finite source table sets and resolves Accounting's component-local schema version.
+- [AXIOM-162 AQIL market-catalog event immutability](axiom/AXIOM162_AQIL_MARKET_CATALOG_EVENT_IMMUTABILITY_2026-12-15.md) — adds idempotent UPDATE/DELETE guards to `aqil_market_catalog_events` and a deferred append-only regression.
+- [AXIOM Session 162 handoff](axiom/sessions/AXIOM-162-2026-12-15.md) — source/test blob provenance, finding disposition and deployed-database verification limit.
+- [AXIOM-162 machine-readable remediation record](../config/wi_aqil_market_catalog_event_immutability_2026-12-15.json) — before/after blob provenance, trigger names, regression status and explicit non-execution constraints.
+- [AXIOM-162 remediation schema](../config/schemas/wi_aqil_market_catalog_event_immutability.schema.json) — Draft 2020-12 schema for the source fix record.
+
 - [AXIOM Session 161 handoff](axiom/sessions/AXIOM-161-2026-12-15.md) — finite table/action sets, source identities, unknown deployed-database state and required next work.
 - [AXIOM-161 machine-readable dynamic DDL resolution](../config/wi_dynamic_ddl_candidate_reconciliation_2026-12-15.json) — eight DDL candidate resolutions plus the Accounting `user_version` source constant.
 - [AXIOM-161 reconciliation schema](../config/schemas/wi_dynamic_ddl_candidate_reconciliation.schema.json) — Draft 2020-12 schema for the finite-target reconciliation.
