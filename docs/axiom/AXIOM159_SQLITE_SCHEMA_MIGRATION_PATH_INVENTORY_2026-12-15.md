@@ -77,7 +77,7 @@ After exact-HEAD static CI, inspect the new DDL artifact for `InstitutionalMarke
 
 No database should be opened or migrated as part of this source-only stage. Any historical/deployed schema inspection, migration, backup/restore or recovery drill requires separate Owner authorization and the approved final gate.
 
-## 6. Baseline CI evidence at source HEAD 18a8c33
+## 7. Baseline CI evidence at source HEAD 18a8c33
 
 At HEAD `18a8c33e3149024f805c9fe6bfe29e1b9891258f`:
 
@@ -90,6 +90,17 @@ Both runs completed a static-only source/schema/governance job. The static job c
 
 The Owner-authorized final execution gate was **SKIPPED** and the final behavioural suite was **SKIPPED** in both workflows. This is static CI success, not behavioural, concurrency, migration, recovery or production acceptance.
 
-## 7. Execution boundary
+## 8. Execution boundary
 
 This tranche inspected Git tree metadata and source/documentation files only. It did not open a database, execute DDL, run migrations, discover/collect/run behavioural tests, start a runtime or worker, activate providers, perform backup/restore, deploy or merge. PR #66 remains open, Draft and unmerged.
+
+
+## 6. Verified AXIOM-160 DDL artifact and AQIL resolution
+
+The new artifact for exact source HEAD `29abce8fffce64b6ec33e77e829c9a5ee4c17e2c` was produced and inspected. Push run `49598031677` and PR run `49598048909` both concluded **SUCCESS**. The DDL-aware inventory reported 662 per-object candidates: 312 tables, 69 indexes, 281 triggers; 616 CREATE, 45 ALTER and 1 DROP. Eight object identifiers remain dynamic/unresolved. A single assignment to `PRAGMA user_version` was found in `accounting.py:150`, with its value supplied by `self.SCHEMA_VERSION`. Python and PowerShell scanning completed with zero parse errors.
+
+The object-level evidence upgrades EV-02: `aqil_market_catalog_events` is created at `institutional_market_data.py:40`, but no trigger targets it in the emitted repository-wide DDL object inventory. The same initialization block creates triggers for providers, instruments and dataset manifests only. This is a **confirmed source-bootstrap omission**, while the state of historical/deployed AQIL database files remains unknown because no database was opened.
+
+One generated trigger case was manually resolved: `AQILPaperPortfolio` iterates a fixed tuple containing `aqil_paper_events`, then creates UPDATE and DELETE triggers. The scanner marks the interpolated trigger identifiers unresolved, but the fixed source tuple supplies the precise target set. Other dynamic DDL cases remain to be resolved.
+
+The previous baseline artifact at `18a8c33e` is retained as a pre-extension comparison; it is not the validation evidence for AXIOM-160. The new artifact and exact workflow run IDs above are the post-extension evidence. The final behavioural suite and Owner execution gate remained **SKIPPED** in both workflows.
