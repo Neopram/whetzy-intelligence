@@ -20,7 +20,8 @@
     "findings",
     "required_next_design",
     "limitations",
-    "next_steps"
+    "next_steps",
+    "ddl_cross_check"
   ],
   "properties": {
     "schema_version": {
@@ -422,6 +423,155 @@
         },
         "additionalProperties": false
       }
+    },
+    "ddl_cross_check": {
+      "type": "object",
+      "required": [
+        "source_head",
+        "scanner_path",
+        "scanner_blob_sha",
+        "artifact_id",
+        "workflow_run_id",
+        "workflow_conclusion",
+        "summary",
+        "object_resolution",
+        "source_limits"
+      ],
+      "properties": {
+        "source_head": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "scanner_path": {
+          "const": "scripts/wi_data_estate_writer_candidate_inventory.py"
+        },
+        "scanner_blob_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "artifact_id": {
+          "type": "integer",
+          "const": 16907832275
+        },
+        "workflow_run_id": {
+          "type": "integer",
+          "const": 49598031677
+        },
+        "workflow_conclusion": {
+          "const": "success"
+        },
+        "summary": {
+          "type": "object",
+          "required": [
+            "candidate_ddl_statements",
+            "tables",
+            "indexes",
+            "triggers",
+            "create_statements",
+            "alter_statements",
+            "drop_statements",
+            "dynamic_identifier_candidates",
+            "pragma_user_version_write_candidates",
+            "python_files_parsed",
+            "powershell_files_scanned",
+            "parse_errors"
+          ],
+          "properties": {
+            "candidate_ddl_statements": {
+              "const": 662
+            },
+            "tables": {
+              "const": 312
+            },
+            "indexes": {
+              "const": 69
+            },
+            "triggers": {
+              "const": 281
+            },
+            "create_statements": {
+              "const": 616
+            },
+            "alter_statements": {
+              "const": 45
+            },
+            "drop_statements": {
+              "const": 1
+            },
+            "dynamic_identifier_candidates": {
+              "const": 8
+            },
+            "pragma_user_version_write_candidates": {
+              "const": 1
+            },
+            "python_files_parsed": {
+              "const": 174
+            },
+            "powershell_files_scanned": {
+              "const": 9
+            },
+            "parse_errors": {
+              "const": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "object_resolution": {
+          "type": "array",
+          "minItems": 6,
+          "items": {
+            "type": "object",
+            "required": [
+              "object",
+              "kind",
+              "path",
+              "line",
+              "trigger_targets",
+              "resolution"
+            ],
+            "properties": {
+              "object": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              },
+              "line": {
+                "type": "integer"
+              },
+              "trigger_targets": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "trigger_actions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "resolution": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "source_limits": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": false
