@@ -440,6 +440,9 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [AXIOM-157 provider-boundary static regressions](../tests/test_w01_f067_provider_boundary_contract.py) — three source-order/compensation checks, authored and NOT_RUN.
 - [AXIOM-158 domain event-stream crosswalk](axiom/AXIOM158_DOMAIN_EVENT_STREAM_CROSSWALK_2026-12-15.md) — maps seven local event tables, two AQIL risk record tables, the WI-OPS and Founder-Personal EventLedgers, and the multi-store backup boundary.
 - [AXIOM-159 SQLite schema/migration path inventory](axiom/AXIOM159_SQLITE_SCHEMA_MIGRATION_PATH_INVENTORY_2026-12-15.md) — records the exact Git tree/path inventory, limitations of existing AST scanners, partial historical migration coverage, and the next recursive DDL audit.
+- [AXIOM-160 per-object SQLite DDL scanner extension](../scripts/wi_data_estate_writer_candidate_inventory.py) — extends the existing recursive scanner with per-object DDL identifiers, index/trigger target candidates, dynamic identifier status and PRAGMA user_version writes.
+- [AXIOM-160 deferred DDL scanner regressions](../tests/test_data_estate_ddl_inventory.py) — three synthetic source contracts for multi-statement DDL, dynamic table identifiers and user_version read/write distinction; AUTHORED / NOT_RUN.
+
 - [AXIOM Session 159 handoff](axiom/sessions/AXIOM-159-2026-12-15.md) — exact source tree, scan boundaries, CI job conclusions, and DDL inventory continuation constraints.
 - [AXIOM-159 machine-readable schema/migration inventory](../config/wi_sqlite_schema_migration_path_inventory_2026-12-15.json) — tree counts, migration-path search, scanner scope, exact-SHA CI status, and open findings.
 - [AXIOM-159 inventory schema](../config/schemas/wi_sqlite_schema_migration_path_inventory.schema.json) — Draft 2020-12 schema for the structural migration-path record.
