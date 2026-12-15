@@ -21,9 +21,26 @@ SQL_WRITE = re.compile(
     r"\b(?:INSERT(?:\s+OR\s+\w+)?\s+INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\b",
     re.IGNORECASE,
 )
-SQL_DDL = re.compile(
-    r"\b(?:CREATE|ALTER|DROP)\s+(?:TEMP(?:ORARY)?\s+)?"
-    r"(?:TABLE|INDEX|TRIGGER|VIEW)\b",
+SQL_IDENTIFIER = (
+    r'(?:"[^"]+"|`[^`]+`|\[[^\]]+\]|[A-Za-z_][A-Za-z0-9_$]*)'
+    r'(?:\s*\.\s*(?:"[^"]+"|`[^`]+`|\[[^\]]+\]|[A-Za-z_][A-Za-z0-9_$]*))?'
+)
+SQL_DDL_STATEMENT = re.compile(
+    r"\b(?P<operation>CREATE|ALTER|DROP)\s+"
+    r"(?:(?P<temporary>TEMP(?:ORARY)?|VIRTUAL)\s+)?"
+    r"(?P<unique>UNIQUE\s+)?"
+    r"(?P<object_type>TABLE|INDEX|TRIGGER|VIEW)\s+"
+    r"(?:(?:IF\s+(?:NOT\s+)?EXISTS)\s+)?"
+    r"(?P<object_name>" + SQL_IDENTIFIER + r")",
+    re.IGNORECASE,
+)
+SQL_TRIGGER_OR_INDEX_TARGET = re.compile(
+    r"\bON\s+(?P<target>" + SQL_IDENTIFIER + r")",
+    re.IGNORECASE,
+)
+SQL_USER_VERSION = re.compile(
+    r"\bPRAGMA\s+(?:[A-Za-z_][A-Za-z0-9_$]*\s*\.\s*)?"
+    r"user_version\b(?P<assignment>\s*=\s*(?P<value>[^;\s]+))?",
     re.IGNORECASE,
 )
 SQL_ATTACH = re.compile(r"\b(?:ATTACH|DETACH)\s+(?:DATABASE\b)?", re.IGNORECASE)
@@ -76,6 +93,22 @@ def string_value(node: ast.AST) -> str | None:
     return None
 
 
+def normalize_sql_identifier(value: str | None) -> str | None:
+    if value is None:
+        return None
+    parts: list[str] = []
+    for part in value.split("."):
+        token = part.strip()
+        if len(token) >= 2 and token[0] == '"' and token[-1] == '"':
+            token = token[1:-1].replace('""', '"')
+        elif len(token) >= 2 and token[0] == "`" and token[-1] == "`":
+            token = token[1:-1]
+        elif len(token) >= 2 and token[0] == "[" and token[-1] == "]":
+            token = token[1:-1]
+        parts.append(token)
+    return ".".join(parts)
+
+
 def enclosing_scope(node: ast.AST, parents: dict[ast.AST, ast.AST]) -> str:
     names: list[str] = []
     current = parents.get(node)
@@ -113,16 +146,27 @@ def scan_python(path: Path, root: Path) -> tuple[list[dict[str, Any]], list[dict
 
     records: list[dict[str, Any]] = []
 
-    def add(node: ast.AST, kind: str, expression: str, detail: str = "") -> None:
-        records.append({
+    def add(
+        node: ast.AST,
+        kind: str,
+        expression: str,
+        detail: str = "",
+        *,
+        line: int | None = None,
+        **metadata: Any,
+    ) -> None:
+        record = {
             "path": rel,
-            "line": getattr(node, "lineno", 1),
+            "line": line if line is not None else getattr(node, "lineno", 1),
             "scope": enclosing_scope(node, parents),
             "kind": kind,
             "expression": expression,
             "detail": detail,
             "review_status": "STATIC_CANDIDATE_REQUIRES_MANUAL_REVIEW",
-        })
+        }
+        record.update(metadata)
+        records.append(record)
+
 
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call):
@@ -140,8 +184,59 @@ def scan_python(path: Path, root: Path) -> tuple[list[dict[str, Any]], list[dict
             if sql:
                 if SQL_WRITE.search(sql):
                     add(node, "SQLITE_DOMAIN_WRITE_SQL", fn, SQL_WRITE.search(sql).group(0).upper())
-                if SQL_DDL.search(sql):
-                    add(node, "SQLITE_SCHEMA_DDL", fn, SQL_DDL.search(sql).group(0).upper())
+                sql_node = node.args[0]
+                sql_base_line = getattr(sql_node, "lineno", getattr(node, "lineno", 1))
+                for statement_index, ddl in enumerate(SQL_DDL_STATEMENT.finditer(sql), start=1):
+                    raw_object = ddl.group("object_name")
+                    object_type = ddl.group("object_type").upper()
+                    target_match = (
+                        SQL_TRIGGER_OR_INDEX_TARGET.search(sql, ddl.end())
+                        if object_type in {"TRIGGER", "INDEX"}
+                        else None
+                    )
+                    raw_target = target_match.group("target") if target_match else None
+                    dynamic_object = "__DYNAMIC__" in raw_object or (
+                        raw_target is not None and "__DYNAMIC__" in raw_target
+                    )
+                    operation = ddl.group("operation").upper()
+                    object_name = normalize_sql_identifier(raw_object)
+                    target_table = normalize_sql_identifier(raw_target)
+                    add(
+                        node,
+                        "SQLITE_SCHEMA_DDL",
+                        fn,
+                        f"{operation} {object_type} {raw_object}",
+                        line=sql_base_line + sql.count("\n", 0, ddl.start()),
+                        operation=operation,
+                        object_type=object_type,
+                        object_name=object_name,
+                        object_name_raw=raw_object,
+                        target_table=target_table,
+                        target_table_raw=raw_target,
+                        statement_index=statement_index,
+                        sql_header=ddl.group(0),
+                        dynamic_sql_fragments="__DYNAMIC__" in sql,
+                        dynamic_object_identifier=dynamic_object,
+                        ddl_candidate_status=(
+                            "DYNAMIC_OBJECT_IDENTIFIER_UNRESOLVED"
+                            if dynamic_object else "STATIC_OBJECT_IDENTIFIER_CANDIDATE"
+                        ),
+                    )
+
+                for pragma in SQL_USER_VERSION.finditer(sql):
+                    assignment = pragma.group("assignment")
+                    if assignment is not None:
+                        value = pragma.group("value")
+                        add(
+                            node,
+                            "SQLITE_SCHEMA_VERSION_WRITE",
+                            fn,
+                            f"PRAGMA user_version = {value or '<unresolved>'}",
+                            line=sql_base_line + sql.count("\n", 0, pragma.start()),
+                            pragma="user_version",
+                            pragma_value=value,
+                            dynamic_value=bool(value and "__DYNAMIC__" in value),
+                        )
                 if SQL_ATTACH.search(sql):
                     add(node, "SQLITE_ATTACH_DETACH", fn, SQL_ATTACH.search(sql).group(0).upper())
                 tx = SQL_TX.search(sql)
@@ -250,6 +345,9 @@ def inventory(root: Path) -> dict[str, Any]:
         "records": records,
         "parse_errors": parse_errors,
         "limitations": [
+            "DDL extraction is regex-based over literal/partially interpolated SQL; it emits every matched header but does not parse a complete SQL grammar or prove statement validity.",
+            "Dynamic identifiers, SQL assembled outside recognized literal forms, schema provisioned outside src/ and scripts/, and pre-existing database objects may be missed.",
+            "CREATE INDEX and CREATE TRIGGER target-table extraction is a first ON-clause candidate; manually verify the full statement before relying on it.",
             "Static candidate discovery only; no imports, WI modules, databases, files outside the repository, services or processes are executed or opened.",
             "Dynamic SQL, dynamically selected paths, aliases, reflection, indirect helpers and generated commands may be missed.",
             "A filesystem callsite is not proof that its target is a WI artifact root; resolve the path expression and caller.",
