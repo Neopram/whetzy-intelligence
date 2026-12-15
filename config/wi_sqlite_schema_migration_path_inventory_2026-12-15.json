@@ -62,7 +62,7 @@
     "behavioural_suite": "skipped",
     "tests_executed_by_this_audit": false
   },
-  "status": "TREE_AND_CI_CANDIDATE_INVENTORIES_VERIFIED_PER_STATEMENT_DDL_CROSSWALK_INCOMPLETE",
+  "status": "DDL_OBJECT_LEVEL_SCAN_IMPLEMENTED_REGRESSIONS_AUTHORED_NOT_RUN_CI_PENDING",
   "implications": [
     "EV-02 remains a static DDL gap candidate, not a proven database-schema defect.",
     "No UPDATE/DELETE trigger for aqil_market_catalog_events was found in the reviewed constructor; broader migration/DDL coverage is not yet established.",
@@ -71,12 +71,12 @@
     "The CI artifact confirms 305 DDL candidate callsites in 96 files, but each record preserves only the first DDL token per SQL call and not the full statement/object name. An executescript block containing multiple DDL statements is therefore not a per-object DDL inventory."
   ],
   "next_steps": [
-    "Extend the existing recursive wi_data_estate_writer_candidate_inventory.py scanner to emit every DDL statement and object identifier from each literal SQL call, including multi-statement executescript blocks.",
-    "Preserve exact SQL source spans, statement kind, object type/name, scope, blob SHA and dynamic/unresolved classification; flag CREATE/DROP TRIGGER and PRAGMA user_version explicitly.",
-    "Add deferred synthetic regressions for several DDL statements within one executescript, dynamic f-string identifiers, concatenated literals, trigger target names, and parse failures; do not execute them during this audit.",
-    "Reconcile all DDL callsites for aqil_market_catalog_events; EV-02 remains a static candidate until per-object source and supported database schemas are reconciled.",
-    "Only after source DDL reconciliation, design the AQIL outbox and idempotent WI-OPS projector; keep the current main-schema EventLedger helper constraint explicit.",
-    "Keep runtime database inspection, migration execution and recovery drills behind Owner approval and a separately authorized final gate."
+    "Verify exact resulting HEAD push and pull-request static workflows; the prior run at 18a8c33 predates scanner changes and is not their CI evidence.",
+    "Inspect the new per-object DDL artifact for InstitutionalMarketDataCatalog and exact aqil_market_catalog_events triggers/objects; check all dynamic/unresolved records rather than treating absence as proof.",
+    "Reconcile every DDL callsite and source object name against the local event-table crosswalk, including AQIL, Founder-Personal and ExternalProviderRegistry.",
+    "Keep the three synthetic regressions authored but not executed; final behavioural suite and Owner gate remain skipped.",
+    "After source DDL reconciliation, design the AQIL outbox and idempotent WI-OPS projector; preserve EventLedger main-schema targeting constraint.",
+    "Keep runtime database inspection, migration execution, backup/restore and recovery drills behind Owner approval and a separately authorized final gate."
   ],
   "execution_limits": [
     "No database opened or queried.",
@@ -131,5 +131,32 @@
       "append_candidates": 247,
       "parse_errors": 0
     }
+  },
+  "scanner_extension": {
+    "path": "scripts/wi_data_estate_writer_candidate_inventory.py",
+    "source_commit": "a75ec0f801b626d801f7bf9c15c31842c872f87a",
+    "source_blob": "ac3b68cac6ac0177f59f3f2d0dbee5bd0a4b28b0",
+    "test_path": "tests/test_data_estate_ddl_inventory.py",
+    "test_commit": "2ab060bf50e242fb164accf7747bed642563ba61",
+    "test_blob": "d0bfd97ba5a8cacdb56ef8042a64cedd23c51a73",
+    "features": [
+      "one record per matched CREATE/ALTER/DROP TABLE/INDEX/TRIGGER/VIEW header",
+      "object type and normalized/raw object name",
+      "target table candidate for CREATE INDEX and CREATE TRIGGER",
+      "line offset within multiline SQL text",
+      "dynamic object identifiers explicitly unresolved",
+      "PRAGMA user_version assignment writes"
+    ],
+    "regressions_authored": 3,
+    "regressions_executed": false,
+    "runtime_or_database_access": false
+  },
+  "post_extension_verification": {
+    "exact_head": "2ab060bf50e242fb164accf7747bed642563ba61",
+    "push_status": "pending_at_last_check",
+    "pull_request_status": "pending_at_last_check",
+    "static_compile_and_schema_validation": "pending",
+    "behavioural_suite": "must_remain_skipped",
+    "owner_final_gate": "must_remain_skipped"
   }
 }
