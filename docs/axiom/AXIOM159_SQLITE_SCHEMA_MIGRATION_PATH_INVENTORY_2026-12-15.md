@@ -53,33 +53,31 @@ The absence of UPDATE/DELETE trigger declarations for `aqil_market_catalog_event
 
 Before calling it a confirmed defect, WI needs a recursive source DDL inventory and then (under separate authority) a read-only inspection of actual supported database schemas. The current source-only path inventory cannot answer what triggers exist in a live database.
 
-## 4. Required next audit — extend the existing scanner
+## 4. AXIOM-160 — implementation of per-object DDL candidates
 
-Do not build a second DDL scanner. Extend `scripts/wi_data_estate_writer_candidate_inventory.py` so it emits every DDL statement and the object identifier for each literal SQL call, including each statement inside an `executescript` block.
+The existing scanner was extended rather than replaced.
 
-The extension should retain source path, blob SHA, line span, owning function/class, statement type, object type/name, transaction wrapper candidate, full or normalized SQL evidence, and a dynamic/unresolved flag. It should explicitly recognize trigger targets and `PRAGMA user_version` writes. Dynamic identifiers and generated SQL must be marked unresolved rather than silently treated as absent.
+- Source commit: `a75ec0f801b626d801f7bf9c15c31842c872f87a`
+- Source blob: `ac3b68cac6ac0177f59f3f2d0dbee5bd0a4b28b0`
+- Deferred regression module: `tests/test_data_estate_ddl_inventory.py`
+- Test commit: `2ab060bf50e242fb164accf7747bed642563ba61`
+- Test blob: `d0bfd97ba5a8cacdb56ef8042a64cedd23c51a73`
 
-Add deferred synthetic regressions for multiple DDL statements in one executescript, dynamic f-string identifiers, concatenated literals, trigger target names and parse failures. Keep them authored but not executed in this session.
+The scanner now emits one candidate per matched `CREATE/ALTER/DROP TABLE/INDEX/TRIGGER/VIEW` header and records operation, object type, normalized/raw object name, source line offset, and a candidate target table for `CREATE INDEX` and `CREATE TRIGGER`. Dynamic object identifiers interpolated through recognized f-strings are explicitly marked `DYNAMIC_OBJECT_IDENTIFIER_UNRESOLVED`. Assignment to `PRAGMA user_version` is recorded as `SQLITE_SCHEMA_VERSION_WRITE`, while a read-only pragma is not classified as a write.
 
-Then use the extended inventory to reconcile every source reference to `aqil_market_catalog_events` and its potential triggers/migrations. Only after that source pass should any claim about EV-02 be promoted. Actual historical/deployed database schemas still require a separately authorized read-only inspection.
+Three synthetic regressions were authored for: (1) multiple DDL objects in a single `executescript`, including index/trigger target extraction and a schema-version write; (2) dynamic table identifiers; and (3) distinguishing a `PRAGMA user_version` read from a write. They remain **AUTHORED / NOT_RUN**. This audit did not execute them or discover/collect a test suite.
 
-Only after source DDL reconciliation should the team design the AQIL durable outbox and idempotent projector. The current EventLedger append helper is unqualified to the main schema; it must not be used from an AQIL-main connection with the expectation that it writes into attached WI-OPS.
+The extension is intentionally regex-based, not a complete SQLite grammar. It remains a static candidate tool: quoted/schema-qualified edge cases, comment/string false positives, generated SQL, helper-built strings, external DDL and actual database objects still require manual reconciliation. The `ON` clause extracted for an index/trigger is a candidate target that must be checked against the full statement.
 
+## 5. Remaining verification and source crosswalk
 
+The earlier CI artifact at source HEAD `18a8c33e3149024f805c9fe6bfe29e1b9891258f` is evidence for the pre-extension scanner only. It must not be used to claim that AXIOM-160 has passed static CI. The workflow at the resulting AXIOM-160 HEAD must compile the new script/test module and validate the updated schema-backed configuration.
 
-Author a read-only recursive AST/literal-SQL inventory covering `src/wi/**/*.py`, `scripts/**/*.py` and relevant tests. It should enumerate literal and partially dynamic forms of:
+After exact-HEAD static CI, inspect the new DDL artifact for `InstitutionalMarketDataCatalog` and reconcile every emitted object for `aqil_market_catalog_events`. The current constructor review still finds no trigger declaration for that table, but EV-02 remains a **STATIC_DDL_GAP_CANDIDATE** until the per-object source crosswalk and supported database schemas are reconciled.
 
-- `CREATE TABLE`, `ALTER TABLE`, `DROP TABLE`;
-- `CREATE INDEX`, `DROP INDEX`;
-- `CREATE TRIGGER`, `DROP TRIGGER`;
-- `PRAGMA user_version` and other schema-version writes;
-- `executescript`, `execute` and helper/coordinator boundaries.
+No database should be opened or migrated as part of this source-only stage. Any historical/deployed schema inspection, migration, backup/restore or recovery drill requires separate Owner authorization and the approved final gate.
 
-Every result should carry path, blob SHA, line range, owning function/class, transaction wrapper candidate, and a dynamic/unresolved classification. Exact table identifiers should then be cross-referenced against DDL and trigger definitions. Dynamic SQL must be marked unresolved rather than silently treated as absent.
-
-Only after that source pass should the team design the AQIL durable outbox and idempotent projector. The current EventLedger append helper is unqualified to the main schema; it must not be used from an AQIL-main connection with the expectation that it writes into attached WI-OPS.
-
-## 5. Exact-HEAD CI evidence
+## 6. Baseline CI evidence at source HEAD 18a8c33
 
 At HEAD `18a8c33e3149024f805c9fe6bfe29e1b9891258f`:
 
@@ -92,6 +90,6 @@ Both runs completed a static-only source/schema/governance job. The static job c
 
 The Owner-authorized final execution gate was **SKIPPED** and the final behavioural suite was **SKIPPED** in both workflows. This is static CI success, not behavioural, concurrency, migration, recovery or production acceptance.
 
-## 6. Execution boundary
+## 7. Execution boundary
 
 This tranche inspected Git tree metadata and source/documentation files only. It did not open a database, execute DDL, run migrations, discover/collect/run behavioural tests, start a runtime or worker, activate providers, perform backup/restore, deploy or merge. PR #66 remains open, Draft and unmerged.
