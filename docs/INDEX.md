@@ -442,6 +442,11 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [AXIOM-159 SQLite schema/migration path inventory](axiom/AXIOM159_SQLITE_SCHEMA_MIGRATION_PATH_INVENTORY_2026-12-15.md) — records the exact Git tree/path inventory, limitations of existing AST scanners, partial historical migration coverage, and the next recursive DDL audit.
 - [AXIOM-160 per-object SQLite DDL scanner extension](../scripts/wi_data_estate_writer_candidate_inventory.py) — extends the existing recursive scanner with per-object DDL identifiers, index/trigger target candidates, dynamic identifier status and PRAGMA user_version writes.
 - [AXIOM-160 deferred DDL scanner regressions](../tests/test_data_estate_ddl_inventory.py) — three synthetic source contracts for multi-statement DDL, dynamic table identifiers and user_version read/write distinction; AUTHORED / NOT_RUN.
+- [AXIOM-161 dynamic DDL candidate reconciliation](axiom/AXIOM161_DYNAMIC_DDL_CANDIDATE_RECONCILIATION_2026-12-15.md) — manually resolves all eight dynamic object-name candidates to finite source table sets and resolves Accounting's component-local schema version.
+- [AXIOM Session 161 handoff](axiom/sessions/AXIOM-161-2026-12-15.md) — finite table/action sets, source identities, unknown deployed-database state and required next work.
+- [AXIOM-161 machine-readable dynamic DDL resolution](../config/wi_dynamic_ddl_candidate_reconciliation_2026-12-15.json) — eight DDL candidate resolutions plus the Accounting `user_version` source constant.
+- [AXIOM-161 reconciliation schema](../config/schemas/wi_dynamic_ddl_candidate_reconciliation.schema.json) — Draft 2020-12 schema for the finite-target reconciliation.
+
 
 - [AXIOM Session 159 handoff](axiom/sessions/AXIOM-159-2026-12-15.md) — exact source tree, scan boundaries, CI job conclusions, and DDL inventory continuation constraints.
 - [AXIOM-159 machine-readable schema/migration inventory](../config/wi_sqlite_schema_migration_path_inventory_2026-12-15.json) — tree counts, migration-path search, scanner scope, exact-SHA CI status, and open findings.
