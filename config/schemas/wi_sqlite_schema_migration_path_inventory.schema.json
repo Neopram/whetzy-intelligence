@@ -22,7 +22,9 @@
     "next_steps",
     "execution_limits",
     "ci_artifact",
-    "inventory_results"
+    "inventory_results",
+    "scanner_extension",
+    "post_extension_verification"
   ],
   "properties": {
     "schema_version": {
@@ -162,7 +164,7 @@
       "additionalProperties": false
     },
     "status": {
-      "const": "TREE_AND_CI_CANDIDATE_INVENTORIES_VERIFIED_PER_STATEMENT_DDL_CROSSWALK_INCOMPLETE"
+      "const": "DDL_OBJECT_LEVEL_SCAN_IMPLEMENTED_REGRESSIONS_AUTHORED_NOT_RUN_CI_PENDING"
     },
     "implications": {
       "type": "array",
@@ -364,6 +366,94 @@
             }
           },
           "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "scanner_extension": {
+      "type": "object",
+      "required": [
+        "path",
+        "source_commit",
+        "source_blob",
+        "test_path",
+        "test_commit",
+        "test_blob",
+        "features",
+        "regressions_authored",
+        "regressions_executed",
+        "runtime_or_database_access"
+      ],
+      "properties": {
+        "path": {
+          "const": "scripts/wi_data_estate_writer_candidate_inventory.py"
+        },
+        "source_commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "source_blob": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "test_path": {
+          "const": "tests/test_data_estate_ddl_inventory.py"
+        },
+        "test_commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "test_blob": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "features": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "regressions_authored": {
+          "const": 3
+        },
+        "regressions_executed": {
+          "const": false
+        },
+        "runtime_or_database_access": {
+          "const": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "post_extension_verification": {
+      "type": "object",
+      "required": [
+        "exact_head",
+        "push_status",
+        "pull_request_status",
+        "static_compile_and_schema_validation",
+        "behavioural_suite",
+        "owner_final_gate"
+      ],
+      "properties": {
+        "exact_head": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "push_status": {
+          "type": "string"
+        },
+        "pull_request_status": {
+          "type": "string"
+        },
+        "static_compile_and_schema_validation": {
+          "type": "string"
+        },
+        "behavioural_suite": {
+          "const": "must_remain_skipped"
+        },
+        "owner_final_gate": {
+          "const": "must_remain_skipped"
         }
       },
       "additionalProperties": false
