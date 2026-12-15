@@ -1,0 +1,70 @@
+{
+  "schema_version": "1.0.0",
+  "remediation_id": "WI_AQIL_MARKET_CATALOG_EVENT_IMMUTABILITY_2026_12_15",
+  "repository": "Neopram/whetzy-intelligence",
+  "branch": "execution/wi-code-config-closure-2026-12-04",
+  "starting_head": "e90eb427d746a71ccb60fbe09b6ae2250ee3c67d",
+  "implementation_commit": "284344e4bc2aaac3ff7212e2a1c6c0a0cf7fb3fa",
+  "source": {
+    "path": "src/wi/institutional_market_data.py",
+    "before_blob_sha": "a2453028b96d9b1afc88c1c4db3e93f1e0c534c7",
+    "after_blob_sha": "8dbaab00bbb10d8de1478ce063e9229891ef8ebe",
+    "table": "aqil_market_catalog_events",
+    "guards": [
+      {
+        "name": "aqil_catalog_events_immutable_update",
+        "timing": "BEFORE UPDATE",
+        "action": "RAISE(ABORT)"
+      },
+      {
+        "name": "aqil_catalog_events_immutable_delete",
+        "timing": "BEFORE DELETE",
+        "action": "RAISE(ABORT)"
+      }
+    ],
+    "creation": "Idempotent CREATE TRIGGER IF NOT EXISTS statements inside the existing BEGIN IMMEDIATE schema bootstrap executescript.",
+    "existing_event_writes": "The reviewed service records event rows only through _event() INSERT; no UPDATE/DELETE maintenance path was found."
+  },
+  "regression": {
+    "path": "tests/test_institutional_market_data.py",
+    "before_blob_sha": "2a5fe48ae0479011ee602ba7262b16b39d53167d",
+    "after_blob_sha": "f9a885714c97eb8f21a7cedd207ff093bd3de411",
+    "test_name": "test_catalog_event_log_is_append_only",
+    "assertions": [
+      "UPDATE aqil_market_catalog_events raises sqlite3.IntegrityError",
+      "DELETE aqil_market_catalog_events raises sqlite3.IntegrityError"
+    ],
+    "status": "AUTHORED_NOT_RUN"
+  },
+  "finding_disposition": {
+    "finding_id": "EV-02",
+    "prior_status": "CONFIRMED_SOURCE_BOOTSTRAP_OMISSION_RUNTIME_DB_SCHEMA_UNVERIFIED",
+    "current_status": "SOURCE_BOOTSTRAP_REMEDIATED_RUNTIME_DB_SCHEMA_UNVERIFIED",
+    "scope": "Current source constructor now installs UPDATE/DELETE immutability triggers. Existing/historical AQIL DB files have not been opened; they receive the guards only if the constructor/bootstrap is subsequently invoked."
+  },
+  "execution": {
+    "tests_executed": false,
+    "behavioral_test_discovery_or_collection": false,
+    "database_opened": false,
+    "ddl_executed": false,
+    "migration_executed": false,
+    "runtime_or_worker_started": false,
+    "provider_activated": false,
+    "backup_or_restore": false,
+    "deployment": false,
+    "merge": false
+  },
+  "verification": {
+    "exact_implementation_head": "284344e4bc2aaac3ff7212e2a1c6c0a0cf7fb3fa",
+    "push_ci": "pending_at_documentation_start",
+    "pull_request_ci": "pending_at_documentation_start",
+    "behavioral_suite": "must_remain_skipped",
+    "owner_final_gate": "must_remain_skipped"
+  },
+  "next_steps": [
+    "Inspect exact-resulting-HEAD static Push and PR CI; do not infer test execution from compile-only validation.",
+    "Under separate Owner authority, inspect supported AQIL DB sqlite_schema read-only to determine whether existing files already have the new triggers.",
+    "Do not execute the bootstrap against a live database or run migrations until separately authorized.",
+    "Keep AQIL outbox/EventLedger projection work separate; this trigger change does not add AQIL events to WI-OPS ledger."
+  ]
+}
