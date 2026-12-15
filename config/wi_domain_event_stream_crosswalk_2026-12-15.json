@@ -300,8 +300,8 @@
       "id": "EV-02",
       "severity": "MEDIUM",
       "title": "AQIL market catalog event table has no UPDATE/DELETE trigger declared by its reviewed constructor",
-      "status": "STATIC_DDL_GAP_CANDIDATE",
-      "scope": "aqil_market_catalog_events only; wider migration/direct-DDL review remains open."
+      "status": "CONFIRMED_SOURCE_BOOTSTRAP_OMISSION_RUNTIME_DB_SCHEMA_UNVERIFIED",
+      "scope": "Repository-wide per-object DDL inventory at source HEAD 29abce8 finds the table creation but no UPDATE/DELETE trigger targeting aqil_market_catalog_events; the reviewed InstitutionalMarketDataCatalog constructor creates triggers only for providers, instruments and dataset manifests. Existing/deployed database schemas were not inspected."
     },
     {
       "id": "EV-03",
@@ -430,5 +430,114 @@
       "blob_sha": "a4b2ea337a27c13afae528e05841c5ce68dfcc99",
       "lines": "stores and artifact_roots"
     }
-  ]
+  ],
+  "ddl_cross_check": {
+    "source_head": "29abce8fffce64b6ec33e77e829c9a5ee4c17e2c",
+    "scanner_path": "scripts/wi_data_estate_writer_candidate_inventory.py",
+    "scanner_blob_sha": "ac3b68cac6ac0177f59f3f2d0dbee5bd0a4b28b0",
+    "artifact_id": 16907832275,
+    "workflow_run_id": 49598031677,
+    "workflow_conclusion": "success",
+    "summary": {
+      "candidate_ddl_statements": 662,
+      "tables": 312,
+      "indexes": 69,
+      "triggers": 281,
+      "create_statements": 616,
+      "alter_statements": 45,
+      "drop_statements": 1,
+      "dynamic_identifier_candidates": 8,
+      "pragma_user_version_write_candidates": 1,
+      "python_files_parsed": 174,
+      "powershell_files_scanned": 9,
+      "parse_errors": 0
+    },
+    "object_resolution": [
+      {
+        "object": "aqil_market_catalog_events",
+        "kind": "TABLE",
+        "path": "src/wi/institutional_market_data.py",
+        "line": 40,
+        "trigger_targets": [],
+        "resolution": "NO_UPDATE_OR_DELETE_TRIGGER_IN_REVIEWED_SOURCE_DDL",
+        "status": "CONFIRMED_SOURCE_BOOTSTRAP_OMISSION_RUNTIME_DB_SCHEMA_UNVERIFIED"
+      },
+      {
+        "object": "aqil_paper_events",
+        "kind": "TABLE",
+        "path": "src/wi/aqil_paper_portfolio.py",
+        "line": 62,
+        "trigger_targets": [
+          "aqil_paper_events"
+        ],
+        "trigger_actions": [
+          "UPDATE",
+          "DELETE"
+        ],
+        "resolution": "SOURCE_LOOP_MANUALLY_RESOLVED; fixed table tuple includes aqil_paper_events; dynamic trigger names were emitted as unresolved by scanner"
+      },
+      {
+        "object": "aqil_experiment_events",
+        "kind": "TABLE",
+        "path": "src/wi/aqil_experiment_registry.py",
+        "line": 60,
+        "trigger_targets": [
+          "aqil_experiment_events"
+        ],
+        "trigger_actions": [
+          "UPDATE",
+          "DELETE"
+        ],
+        "resolution": "EXPLICIT_TRIGGER_OBJECTS"
+      },
+      {
+        "object": "aqil_research_run_events",
+        "kind": "TABLE",
+        "path": "src/wi/aqil_research_pipeline.py",
+        "line": 44,
+        "trigger_targets": [
+          "aqil_research_run_events"
+        ],
+        "trigger_actions": [
+          "UPDATE",
+          "DELETE"
+        ],
+        "resolution": "EXPLICIT_TRIGGER_OBJECTS"
+      },
+      {
+        "object": "aqil_risk_reviews",
+        "kind": "RECORD_TABLE",
+        "path": "src/wi/aqil_risk_governance.py",
+        "line": 52,
+        "trigger_targets": [
+          "aqil_risk_reviews"
+        ],
+        "trigger_actions": [
+          "UPDATE",
+          "DELETE"
+        ],
+        "resolution": "IMMUTABLE_RECORD_TABLE_NOT_EVENT_STREAM"
+      },
+      {
+        "object": "aqil_owner_risk_decisions",
+        "kind": "RECORD_TABLE",
+        "path": "src/wi/aqil_risk_governance.py",
+        "line": 59,
+        "trigger_targets": [
+          "aqil_owner_risk_decisions"
+        ],
+        "trigger_actions": [
+          "UPDATE",
+          "DELETE"
+        ],
+        "resolution": "IMMUTABLE_RECORD_TABLE_NOT_EVENT_STREAM"
+      }
+    ],
+    "source_limits": [
+      "Static scanner output is a source candidate inventory, not a read of sqlite_master in any existing database.",
+      "Eight DDL candidates retain dynamic object identifiers and require manual loop/helper resolution.",
+      "One PRAGMA user_version write is present in accounting.py and uses a dynamic SCHEMA_VERSION value; this is subsystem-local evidence, not a central migration registry.",
+      "The scanner is regex-based; SQL grammar, comments, generated/external DDL and non-source database objects remain outside proof."
+    ]
+  }
 }
