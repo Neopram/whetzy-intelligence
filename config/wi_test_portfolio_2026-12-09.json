@@ -4630,8 +4630,8 @@
     {
       "path": "tests/test_provider_aqil_founder_governance_batch4_contract.py",
       "language": "python",
-      "blob_sha": "872b1545819defcbf87e8c0eb2f05e75b5c1e46f",
-      "size_bytes": 7018,
+      "blob_sha": "251caac277f9ca71e489c89043d0b0f29d5c8c22",
+      "size_bytes": 7607,
       "candidate_source_files": [
         "src/wi/aqil_experiment_registry.py",
         "src/wi/aqil_research_pipeline.py",
@@ -4656,7 +4656,7 @@
       ],
       "source_mapping_status": "AXIOM156_PROVIDER_AQIL_FOUNDER_GOVERNANCE_ATTRIBUTION",
       "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "ELEVEN_DEFERRED_STATIC_SOURCE_CONTRACTS_FOR_AQIL_FOUNDER_EXTERNAL_PROVIDER_GITHUB_READER_PROVIDER_ADAPTERS_AND_RUNTIME_SESSION_BOUNDARY",
+      "test_intent_review": "ELEVEN DEFERRED STATIC SOURCE CONTRACTS FOR AQIL/FOUNDER/PROVIDER GOVERNANCE; W01-F067 CHECK NOW ASSERTS FINAL SESSION VERIFICATION AFTER CONTEXT MANIFEST.",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
       "current_session_execution": "NOT_RUN",
       "authored_test_case_count": 11,
@@ -4670,10 +4670,10 @@
         "test_whetzy_github_reader_is_scoped_read_only_and_audit_fail_closed",
         "test_provider_adapters_are_public_fixed_host_and_cancellation_bounded",
         "test_actual_agent_runtime_uses_persistent_quota_and_budget_not_uncomposed_orchestrator",
-        "test_runtime_session_is_not_reverified_after_context_manifest_before_provider_call",
+        "test_runtime_session_is_reverified_after_context_manifest_before_provider_call",
         "test_provider_catalogs_and_global_gates_remain_disabled"
       ],
-      "review_note": "Eleven static source-contract tests authored only; NOT_RUN. No network, provider, GitHub token, model, experiment, paper trade or Founder data was accessed."
+      "review_note": "Eleven static source-contract tests authored only; NOT_RUN. AXIOM-157 corrected the W01-F067 contract to require final verification and compensation after context-manifest construction."
     },
     {
       "path": "tests/test_w01_f067_provider_boundary_contract.py",
