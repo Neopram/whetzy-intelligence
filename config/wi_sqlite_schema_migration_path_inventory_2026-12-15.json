@@ -163,7 +163,7 @@
     "artifact_name": "wi-static-ledger-audit-29abce8fffce64b6ec33e77e829c9a5ee4c17e2c",
     "source_workflow_run_id": 49598031677,
     "source_pull_request_run_id": 49598048909,
-    "source_head": "29abce8fffce64b6ec33e77e829c9a5ee4c17e82",
+    "source_head": "29abce8fffce64b6ec33e77e829c9a5ee4c17e2c",
     "downloaded_and_inspected": true
   },
   "post_extension_inventory_results": {
