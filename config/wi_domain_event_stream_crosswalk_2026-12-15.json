@@ -300,8 +300,8 @@
       "id": "EV-02",
       "severity": "MEDIUM",
       "title": "AQIL market catalog event table has no UPDATE/DELETE trigger declared by its reviewed constructor",
-      "status": "CONFIRMED_SOURCE_BOOTSTRAP_OMISSION_RUNTIME_DB_SCHEMA_UNVERIFIED",
-      "scope": "Repository-wide per-object DDL inventory at source HEAD 29abce8 finds the table creation but no UPDATE/DELETE trigger targeting aqil_market_catalog_events; the reviewed InstitutionalMarketDataCatalog constructor creates triggers only for providers, instruments and dataset manifests. Existing/deployed database schemas were not inspected."
+      "status": "SOURCE_BOOTSTRAP_REMEDIATED_RUNTIME_DB_SCHEMA_UNVERIFIED",
+      "scope": "The source omission identified at the reviewed source snapshot was remediated in commit 284344e4bc2aaac3ff7212e2a1c6c0a0cf7fb3fa by adding BEFORE UPDATE/DELETE triggers to the InstitutionalMarketDataCatalog bootstrap. Existing/historical AQIL database schemas remain uninspected."
     },
     {
       "id": "EV-03",
@@ -539,5 +539,19 @@
       "One PRAGMA user_version write is present in accounting.py and uses a dynamic SCHEMA_VERSION value; this is subsystem-local evidence, not a central migration registry.",
       "The scanner is regex-based; SQL grammar, comments, generated/external DDL and non-source database objects remain outside proof."
     ]
+  },
+  "remediation": {
+    "axiom": "AXIOM-162",
+    "commit": "284344e4bc2aaac3ff7212e2a1c6c0a0cf7fb3fa",
+    "source_path": "src/wi/institutional_market_data.py",
+    "source_blob_sha": "8dbaab00bbb10d8de1478ce063e9229891ef8ebe",
+    "trigger_names": [
+      "aqil_catalog_events_immutable_update",
+      "aqil_catalog_events_immutable_delete"
+    ],
+    "test_path": "tests/test_institutional_market_data.py",
+    "test_name": "test_catalog_event_log_is_append_only",
+    "test_status": "AUTHORED_NOT_RUN",
+    "database_state": "NOT_VERIFIED"
   }
 }
