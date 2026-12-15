@@ -62,3 +62,13 @@ The final execution gate was not changed: automatic behavioral testing false, fi
 - If stronger instant-revocation semantics are required, design and review a cross-process dispatch lease/handshake separately; do not infer that a final point check is an atomic revocation barrier.
 
 No provider, worker, polling loop, database, backup, restore, migration, production runtime or deployment was activated or operated.
+
+
+## 7. Follow-up — stale static contract alignment
+
+A post-remediation review found that the older batch-4 source-contract file still asserted the former negative condition (that no final session verification existed). That assertion contradicted the AXIOM-157 implementation and would fail once the deferred suite is eventually authorized.
+
+The stale assertion was replaced with a positive ordering and compensation contract: context manifest, provider arguments, cancellation check, final session verification, pre-dispatch failure boundary, then provider call. The dedicated AXIOM-157 static contracts remain as additional coverage. The updated legacy regression remains **AUTHORED / NOT_RUN**. No behavioral test discovery, collection or execution was performed.
+
+Follow-up commit: `76dd44bac4084164b0b49f0a63a90a4b0fd958df`  
+Updated test blob: `251caac277f9ca71e489c89043d0b0f29d5c8c22`
