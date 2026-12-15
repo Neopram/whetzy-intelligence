@@ -5,6 +5,7 @@ normalized compute units). This module does not infer provider prices or actual 
 counts. Missing limits fail closed; overruns are recorded and block future reservations.
 """
 from __future__ import annotations
+from contextlib import closing
 
 import json
 import sqlite3
@@ -52,7 +53,7 @@ class ResourceBudgetLedger:
         self.ledger = ledger
         self.owner_id = owner_id
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             # Serialize additive schema upgrades so concurrent process startup cannot
             # race between PRAGMA table_info and ALTER TABLE.
             db.execute("BEGIN IMMEDIATE")
@@ -105,6 +106,10 @@ class ResourceBudgetLedger:
     def set_limit_authenticated(self, *, owner_sessions: Any, owner_session: str,
                                  dimension: str, scope_id: str, period: str,
                                  max_units: int) -> dict[str, Any]:
+        if owner_sessions is None or not callable(getattr(owner_sessions, "verify", None)):
+            raise PermissionError("Trusted OwnerSessionAuthority is required")
+        if Path(owner_sessions.database).resolve() != Path(self.database).resolve():
+            raise ValueError("OwnerSessionAuthority and resource budgets must share one database")
         return self.set_limit(owner_id=self.owner_id,dimension=dimension,scope_id=scope_id,
             period=period,max_units=max_units,_owner_sessions=owner_sessions,
             _owner_session=owner_session)
@@ -119,7 +124,7 @@ class ResourceBudgetLedger:
         period = self._validate_period(period)
         if isinstance(max_units, bool) or not isinstance(max_units, int) or max_units < 1:
             raise ValueError("max_units must be a positive integer")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             if _owner_sessions is not None:
                 identity = _owner_sessions.verify(_owner_session, _connection=db)
@@ -155,7 +160,7 @@ class ResourceBudgetLedger:
             raise ValueError("estimated_units must be a positive integer")
         scopes = self._scopes(provider=provider, task_id=task_id, agent_id=agent_id, department=department)
         period = self._validate_period(period)
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             existing = db.execute("SELECT * FROM resource_budget_reservations WHERE request_id=?",
@@ -215,7 +220,7 @@ class ResourceBudgetLedger:
         period = self._validate_period(period)
         if isinstance(estimated_units, bool) or not isinstance(estimated_units, int) or estimated_units < 1:
             raise ValueError("estimated_units must be a positive integer")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             existing = db.execute("SELECT * FROM resource_dimension_reservations WHERE request_id=?",
@@ -260,7 +265,7 @@ class ResourceBudgetLedger:
             raise ValueError("actual_units must be a non-negative integer")
         if not isinstance(estimated, bool):
             raise ValueError("estimated must be a boolean")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT * FROM resource_dimension_reservations WHERE request_id=?",
@@ -297,7 +302,7 @@ class ResourceBudgetLedger:
         if (not isinstance(reason_code, str) or not reason_code
                 or not reason_code.replace("_", "").isalnum() or len(reason_code) > 64):
             raise ValueError("A short sanitized reason code is required")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT * FROM resource_dimension_reservations WHERE request_id=?",
@@ -327,7 +332,7 @@ class ResourceBudgetLedger:
             raise ValueError("actual_units must be a non-negative integer")
         if not isinstance(estimated, bool):
             raise ValueError("estimated must be a boolean")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT * FROM resource_budget_reservations WHERE request_id=?",
@@ -364,6 +369,10 @@ class ResourceBudgetLedger:
     def set_alert_policy_authenticated(self, *, owner_sessions: Any, owner_session: str,
                                        dimension: str, scope_id: str, period: str,
                                        warning_percent: int, critical_percent: int) -> dict[str, Any]:
+        if owner_sessions is None or not callable(getattr(owner_sessions, "verify", None)):
+            raise PermissionError("Trusted OwnerSessionAuthority is required")
+        if Path(owner_sessions.database).resolve() != Path(self.database).resolve():
+            raise ValueError("OwnerSessionAuthority and resource budgets must share one database")
         return self.set_alert_policy(owner_id=self.owner_id,dimension=dimension,scope_id=scope_id,
             period=period,warning_percent=warning_percent,critical_percent=critical_percent,
             _owner_sessions=owner_sessions,_owner_session=owner_session)
@@ -382,7 +391,7 @@ class ResourceBudgetLedger:
                 or isinstance(critical_percent,bool) or not isinstance(critical_percent,int)
                 or not 1<=warning_percent<critical_percent<=100):
             raise ValueError("Alert thresholds must satisfy 1 <= warning < critical <= 100")
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             if _owner_sessions is not None:
                 identity = _owner_sessions.verify(_owner_session, _connection=db)
@@ -409,12 +418,29 @@ class ResourceBudgetLedger:
             "warning_percent":warning_percent,"critical_percent":critical_percent,
             "configured_by":owner_id}
 
-    def evaluate_alerts(self, *, owner_id: str, period: str) -> dict[str, Any]:
+    def evaluate_alerts_authenticated(self, *, owner_sessions: Any, owner_session: str,
+                                       period: str) -> dict[str, Any]:
+        """Evaluate alert policy after transaction-bound canonical Owner verification."""
+        if owner_sessions is None or not callable(getattr(owner_sessions, "verify", None)):
+            raise PermissionError("Trusted OwnerSessionAuthority is required")
+        if Path(owner_sessions.database).resolve() != Path(self.database).resolve():
+            raise ValueError("OwnerSessionAuthority and resource budgets must share one database")
+        return self.evaluate_alerts(owner_id=self.owner_id, period=period,
+            _owner_sessions=owner_sessions, _owner_session=owner_session)
+
+    def evaluate_alerts(self, *, owner_id: str, period: str,
+                        _owner_sessions: Any = None,
+                        _owner_session: str | None = None) -> dict[str, Any]:
         """Read-only evaluation of Owner-configured thresholds against reserved plus settled usage."""
         if owner_id != self.owner_id:
             raise PermissionError("Only the canonical Owner may evaluate resource budget alerts")
         period=self._validate_period(period)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
+            db.execute("BEGIN")
+            if _owner_sessions is not None:
+                identity = _owner_sessions.verify(_owner_session, _connection=db)
+                if identity.owner_id != self.owner_id:
+                    raise PermissionError("Authenticated session is not the configured Owner")
             db.row_factory=sqlite3.Row
             policies=db.execute("""SELECT p.*,l.max_units FROM resource_budget_alert_policies p
                 JOIN resource_budget_limits l USING(dimension,scope_id,period)
@@ -449,6 +475,10 @@ class ResourceBudgetLedger:
             evidence_ref: str, evidence_sha256: str, estimated_input_tokens: int,
             estimated_output_tokens: int, reported_input_tokens: int,
             reported_output_tokens: int, observed_at: str) -> dict[str, Any]:
+        if owner_sessions is None or not callable(getattr(owner_sessions, "verify", None)):
+            raise PermissionError("Trusted OwnerSessionAuthority is required")
+        if Path(owner_sessions.database).resolve() != Path(self.database).resolve():
+            raise ValueError("OwnerSessionAuthority and resource budgets must share one database")
         return self.record_provider_usage_evidence(owner_id=self.owner_id,
             evidence_id=evidence_id,provider=provider,model_id=model_id,
             evidence_ref=evidence_ref,evidence_sha256=evidence_sha256,
@@ -487,7 +517,7 @@ class ResourceBudgetLedger:
             raise ValueError("observed_at must be timezone-aware")
         observed=moment.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z")
         recorded=utc_now()
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             if _owner_sessions is not None:
                 identity = _owner_sessions.verify(_owner_session, _connection=db)
@@ -527,7 +557,7 @@ class ResourceBudgetLedger:
         if provider is not None: clauses.append("provider=?"); params.append(provider)
         if model_id is not None: clauses.append("model_id=?"); params.append(model_id)
         where=(" WHERE "+" AND ".join(clauses)) if clauses else ""
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.row_factory=sqlite3.Row
             rows=db.execute("SELECT * FROM provider_usage_calibration"+where+
                 " ORDER BY observed_at,evidence_id LIMIT 1000",params).fetchall()
@@ -562,7 +592,7 @@ class ResourceBudgetLedger:
             raise PermissionError("Only the canonical Owner may inspect aggregate resource budgets")
         if period is not None:
             period = self._validate_period(period)
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN")
             if _owner_sessions is not None:
                 identity = _owner_sessions.verify(_owner_session, _connection=db)
@@ -601,8 +631,20 @@ class ResourceBudgetLedger:
 
 
 
+    def list_outstanding_authenticated(self, *, owner_sessions: Any, owner_session: str,
+                                        period: str | None = None,
+                                        limit: int = 500) -> dict[str, Any]:
+        """List unresolved reservations after transaction-bound canonical Owner verification."""
+        if owner_sessions is None or not callable(getattr(owner_sessions, "verify", None)):
+            raise PermissionError("Trusted OwnerSessionAuthority is required")
+        if Path(owner_sessions.database).resolve() != Path(self.database).resolve():
+            raise ValueError("OwnerSessionAuthority and resource budgets must share one database")
+        return self.list_outstanding(owner_id=self.owner_id, period=period, limit=limit,
+            _owner_sessions=owner_sessions, _owner_session=owner_session)
+
     def list_outstanding(self, *, owner_id: str, period: str | None = None,
-                         limit: int = 500) -> dict[str, Any]:
+                         limit: int = 500, _owner_sessions: Any = None,
+                         _owner_session: str | None = None) -> dict[str, Any]:
         """List individual unresolved reservations; aggregate summaries are not sufficient for recovery."""
         if owner_id != self.owner_id:
             raise PermissionError("Only the canonical Owner may inspect outstanding reservations")
@@ -610,7 +652,12 @@ class ResourceBudgetLedger:
             period = self._validate_period(period)
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 1000:
             raise ValueError("limit must be between 1 and 1000")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
+            db.execute("BEGIN")
+            if _owner_sessions is not None:
+                identity = _owner_sessions.verify(_owner_session, _connection=db)
+                if identity.owner_id != self.owner_id:
+                    raise PermissionError("Authenticated session is not the configured Owner")
             db.row_factory = sqlite3.Row
             primary_sql = """SELECT request_id,actor_id,task_id,agent_id,provider,department,
                 period,reserved_units,actual_units,actual_is_estimate,status,created_at
@@ -639,6 +686,10 @@ class ResourceBudgetLedger:
                                             disposition: str, evidence_ref: str,
                                             accounted_units: int | None = None) -> dict[str, Any]:
         """Resolve a reservation with Owner verification bound to its write transaction."""
+        if owner_sessions is None or not callable(getattr(owner_sessions, "verify", None)):
+            raise PermissionError("Trusted OwnerSessionAuthority is required")
+        if Path(owner_sessions.database).resolve() != Path(self.database).resolve():
+            raise ValueError("OwnerSessionAuthority and resource budgets must share one database")
         return self.reconcile_reservation(owner_id=self.owner_id,
             reservation_type=reservation_type,request_id=request_id,
             disposition=disposition,evidence_ref=evidence_ref,
@@ -671,7 +722,7 @@ class ResourceBudgetLedger:
 
         table = ("resource_budget_reservations" if reservation_type == "PRIMARY"
                  else "resource_dimension_reservations")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             if _owner_sessions is not None:
@@ -753,7 +804,7 @@ class ResourceBudgetLedger:
     def release(self, *, request_id: str, actor_id: str, reason_code: str) -> dict[str, Any]:
         if not isinstance(reason_code, str) or not reason_code.replace("_", "").isalnum() or len(reason_code) > 64:
             raise ValueError("A short sanitized reason code is required")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT * FROM resource_budget_reservations WHERE request_id=?",

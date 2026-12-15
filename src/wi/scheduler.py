@@ -10,6 +10,7 @@ import json
 import re
 import sqlite3
 import secrets
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -82,7 +83,7 @@ class TaskScheduler:
         # used by AgentRuntime; reviewer qualification must share its freshness rules.
         self.knowledge_registry = None
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             # Serialize legacy-column upgrades across concurrent process startup.
             db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS task_queue (
@@ -161,7 +162,7 @@ class TaskScheduler:
         if mission.status != "QUEUED":
             raise PermissionError("Parent mission must be queued with all required approvals")
         now = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             # The earlier MissionStore read is only a fast precheck. Revalidate the
             # persisted parent mission and dependencies under the queue write lock.
@@ -188,24 +189,31 @@ class TaskScheduler:
                 domain=department,event_type="task.queued",aggregate_id=task_id,correlation_id=mission_id,
                 payload={"mission_id":mission_id,"assigned_agent_id":assigned_agent_id,
                          "required_skill":required_skill,"max_attempts":max_attempts,"depends_on":dependencies})
-        return self.get(task_id) | {"event_id": event.event_id}
+        return self.get(task_id) | {"event_id": event.event_id,
+                                    "automatic_replay": False, "automatic_execution": False}
 
-    def claim_next(self, *, agent_id: str, runtime_version: str, lease_seconds: int = 60) -> dict[str, Any] | None:
-        """Atomically lease the oldest queued task assigned to the requesting agent."""
-        if not agent_id.strip():
+    def claim_next(self, *, agent_id: str, runtime_version: str,
+                   session_token: str | None = None,
+                   lease_seconds: int = 60) -> dict[str, Any] | None:
+        """Atomically authenticate the Agent and lease its next eligible task."""
+        if not isinstance(agent_id, str) or not agent_id.strip():
             raise ValueError("agent_id is required")
+        if not isinstance(runtime_version, str) or not runtime_version.strip():
+            raise ValueError("runtime_version is required")
         if isinstance(lease_seconds, bool) or not isinstance(lease_seconds, int) or not 5 <= lease_seconds <= 3600:
             raise ValueError("lease_seconds must be between 5 and 3600")
         now_dt = datetime.now(timezone.utc)
         now = now_dt.isoformat(timespec="microseconds").replace("+00:00", "Z")
         expires = (now_dt + timedelta(seconds=lease_seconds)).isoformat(timespec="microseconds").replace("+00:00", "Z")
         lease_token = secrets.token_urlsafe(32)
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            principal = self._verify_agent_session_in_transaction(
+                db, session_token=session_token, agent_id=agent_id, runtime_version=runtime_version)
             candidates = db.execute("""SELECT task_id, mission_id, department, attempt_count, depends_on_json
                 FROM task_queue WHERE status='QUEUED' AND assigned_agent_id=?
                 AND (next_attempt_at IS NULL OR next_attempt_at<=?)
-                ORDER BY created_at, task_id""", (agent_id, now)).fetchall()
+                ORDER BY created_at, task_id""", (principal.agent_id, now)).fetchall()
             row = None
             for candidate in candidates:
                 dependencies=json.loads(candidate[4] or "[]")
@@ -233,14 +241,33 @@ class TaskScheduler:
                 payload={"lease_expires_at":expires,"attempt":row[3]+1})
         return self._get(row[0], include_lease_token=True) | {"event_id": event.event_id}
 
+    def _verify_agent_session_in_transaction(self, db: sqlite3.Connection, *,
+            session_token: str | None, agent_id: str, runtime_version: str):
+        """Verify a live Agent principal on the same connection as a lease mutation."""
+        if not db.in_transaction:
+            raise RuntimeError("Agent authorization requires the consuming scheduler transaction")
+        if self.runtime_sessions is None or not isinstance(session_token, str) or not session_token:
+            raise PermissionError("A live authenticated Agent session is required for this lease transition")
+        if Path(getattr(self.runtime_sessions, "database", "")).resolve() != Path(self.database).resolve():
+            raise PermissionError("RuntimeSessionAuthority must use the scheduler's canonical database")
+        _, principal = self.runtime_sessions.verify(session_token, _connection=db)
+        if principal.agent_id != agent_id or principal.runtime_version != runtime_version:
+            raise PermissionError("Lease transition session does not match the Agent identity")
+        return principal
+
     def _atomic_transition(self, *, event_kwargs: dict[str, Any], mutate,
                            extra_event_kwargs: dict[str, Any] | None = None,
-                           additional_event_kwargs: list[dict[str, Any]] | None = None) -> Any:
-        """Commit a task mutation and one or more ledger events in one SQLite transaction."""
+                           additional_event_kwargs: list[dict[str, Any]] | None = None,
+                           agent_session: tuple[str | None, str, str] | None = None) -> Any:
+        """Commit an authorized task mutation and its ledger events atomically."""
         if Path(self.ledger.database).resolve() != Path(self.database).resolve():
             raise RuntimeError("Scheduler and event ledger must share one database for atomic transitions")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            if agent_session is not None:
+                self._verify_agent_session_in_transaction(db,
+                    session_token=agent_session[0], agent_id=agent_session[1],
+                    runtime_version=agent_session[2])
             result = mutate(db)
             event = self.ledger.append_in_transaction(db, **event_kwargs)
             if extra_event_kwargs is not None:
@@ -249,7 +276,8 @@ class TaskScheduler:
                 self.ledger.append_in_transaction(db, **additional)
             return event if result is None else (event, result)
     def heartbeat(self, *, task_id: str, agent_id: str, runtime_version: str,
-                  lease_token: str, lease_seconds: int = 60) -> dict[str, Any]:
+                  lease_token: str, session_token: str | None = None,
+                  lease_seconds: int = 60) -> dict[str, Any]:
         """Extend a lease only with the unguessable token issued for this attempt."""
         task = self._get(task_id, include_lease_token=True)
         if task["status"] != "RUNNING" or not _lease_matches(task, agent_id, lease_token):
@@ -269,11 +297,13 @@ class TaskScheduler:
                 raise PermissionError("Task lease expired or was superseded before heartbeat")
         self._atomic_transition(event_kwargs={"actor_id":agent_id,"actor_version":runtime_version,
             "domain":task["department"],"event_type":"task.lease.renewed","aggregate_id":task_id,
-            "correlation_id":task["mission_id"],"payload":{"lease_expires_at":expires}},mutate=mutate)
+            "correlation_id":task["mission_id"],"payload":{"lease_expires_at":expires}},mutate=mutate,
+            agent_session=(session_token,agent_id,runtime_version))
         return self.get(task_id)
 
     def checkpoint(self, *, task_id: str, agent_id: str, runtime_version: str,
-                   lease_token: str, artifact_ref: str) -> dict[str, Any]:
+                   lease_token: str, artifact_ref: str,
+                   session_token: str | None = None) -> dict[str, Any]:
         """Persist an artifact reference and checksum, never raw private model context."""
         if not isinstance(artifact_ref, str) or not artifact_ref.strip() or len(artifact_ref) > 1024:
             raise ValueError("artifact_ref must be a non-empty reference no longer than 1024 characters")
@@ -292,13 +322,16 @@ class TaskScheduler:
                 raise PermissionError("Task lease expired or was superseded before checkpoint")
         event = self._atomic_transition(event_kwargs={"actor_id":agent_id,"actor_version":runtime_version,
             "domain":task["department"],"event_type":"task.checkpoint.saved","aggregate_id":task_id,
-            "correlation_id":task["mission_id"],"payload":{"checkpoint_hash":digest}},mutate=mutate)
-        return self.get(task_id) | {"event_id": event.event_id}
+            "correlation_id":task["mission_id"],"payload":{"checkpoint_hash":digest}},mutate=mutate,
+            agent_session=(session_token,agent_id,runtime_version))
+        return self.get(task_id) | {"event_id": event.event_id,
+            "automatic_replay": False, "automatic_execution": False}
 
 
     def submit_for_review(self, *, task_id: str, agent_id: str, runtime_version: str,
                           lease_token: str, artifact_ref: str, artifact_hash: str,
-                          evidence_refs: list[str], runtime_run: dict[str, Any] | None = None) -> dict[str, Any]:
+                          evidence_refs: list[str], runtime_run: dict[str, Any] | None = None,
+                          session_token: str | None = None) -> dict[str, Any]:
         """Atomically release the lease, create the submission/run record and append audit events."""
         task = self._get(task_id, include_lease_token=True)
         if task["status"] != "RUNNING" or not _lease_matches(task, agent_id, lease_token):
@@ -327,8 +360,13 @@ class TaskScheduler:
                     or len(runtime_run["skill_assessment_id"])>256):
                 raise ValueError("Runtime skill assessment identity must be bounded metadata")
         now = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            if self.runtime_sessions is None or not isinstance(session_token,str) or not session_token:
+                raise PermissionError("A live authenticated Agent session is required for task submission")
+            _, principal = self.runtime_sessions.verify(session_token,_connection=db)
+            if principal.agent_id != agent_id or principal.runtime_version != runtime_version:
+                raise PermissionError("Task submission session does not match the leased Agent identity")
             db.execute("INSERT INTO task_submissions VALUES (?,?,?,?,?,?,?)",
                        (task_id, task["attempt_count"], agent_id, artifact_ref, artifact_hash, now, "PENDING"))
             changed = db.execute("""UPDATE task_queue SET status='AWAITING_REVIEW', lease_owner=NULL,
@@ -450,7 +488,7 @@ class TaskScheduler:
             raise ValueError("ACCEPT/REJECT decision required")
         if not evidence_refs or any(not isinstance(x, str) or not x.strip() for x in evidence_refs):
             raise ValueError("Independent review evidence required")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             current = db.execute("""SELECT status,attempt_count,max_attempts,mission_id,
                 department,assigned_agent_id,payload_json FROM task_queue WHERE task_id=?""", (task_id,)).fetchone()
@@ -514,7 +552,7 @@ class TaskScheduler:
         if not evidence_refs or any(not isinstance(ref, str) or not ref.strip() for ref in evidence_refs):
             raise ValueError("Completion requires evidence references")
         now = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT * FROM task_queue WHERE task_id=?", (task_id,)).fetchone()
@@ -547,10 +585,11 @@ class TaskScheduler:
                 payload={"agent_id":agent_id,"evidence_refs":evidence_refs,
                     "acceptance_passed":True,"agent_runtime_version":runtime_version,
                     "evaluator_qualification":evaluator_qualification})
-        return self.get(task_id) | {"event_id": event.event_id}
+        return self.get(task_id) | {"event_id": event.event_id,
+            "automatic_replay": False, "automatic_execution": False}
 
     def fail(self, *, task_id: str, agent_id: str, runtime_version: str,
-             lease_token: str, error_code: str,
+             lease_token: str, error_code: str, session_token: str | None = None,
              runtime_failure_event: dict[str, Any] | None = None,
              additional_event_kwargs: list[dict[str, Any]] | None = None) -> dict[str, Any]:
         """Retry a failed task within its bounded attempt budget, else mark it failed."""
@@ -594,41 +633,61 @@ class TaskScheduler:
                            "retry_disposition":"BACKOFF_RETRY" if next_status=="QUEUED" else
                                "TERMINAL_FAILURE" if next_status=="FAILED" else "OWNER_RECONCILIATION_REQUIRED"}},
             mutate=mutate, extra_event_kwargs=runtime_failure_event,
-            additional_event_kwargs=additional_event_kwargs)
-        return self.get(task_id) | {"event_id": event.event_id}
+            additional_event_kwargs=additional_event_kwargs,
+            agent_session=(session_token,agent_id,runtime_version))
+        return self.get(task_id) | {
+            "event_id": event.event_id,
+            "automatic_replay": False,
+            "automatic_execution": False,
+        }
 
-    def cancel(self, *, task_id: str, owner_id: str, reason_code: str) -> dict[str, Any]:
-        """Allow only the configured owner to cancel a queued or running task."""
+    def cancel(self, *, task_id: str, owner_id: str,
+               owner_sessions: Any, owner_session: str,
+               reason_code: str) -> dict[str, Any]:
+        """Cancel work only with a live canonical Owner session, fenced to the write transaction."""
+        if owner_sessions is None or not isinstance(owner_session, str) or not owner_session:
+            raise PermissionError("A live authenticated Owner session is required to cancel a task")
+        if Path(getattr(owner_sessions, "database", "")).resolve() != Path(self.database).resolve():
+            raise PermissionError("OwnerSessionAuthority must use the scheduler's canonical database")
         if owner_id != self.owner_id:
-            raise PermissionError("Only the owner can cancel a task")
+            raise PermissionError("Only the configured Owner can cancel a task")
         reason_code = _safe_code(reason_code, "reason_code")
-        task = self._get(task_id, include_lease_token=True)
-        if task["status"] not in {"QUEUED", "RUNNING", "AWAITING_REVIEW"}:
-            raise ValueError("Task cannot be cancelled from its current state")
         cancelled_at = utc_now()
-        def mutate(db):
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
+            db.row_factory = sqlite3.Row
+            db.execute("BEGIN IMMEDIATE")
+            identity = owner_sessions.verify(owner_session, _connection=db)
+            if identity.owner_id != self.owner_id or identity.owner_id != owner_id:
+                raise PermissionError("Authenticated session is not the configured Owner")
+            task = db.execute("SELECT * FROM task_queue WHERE task_id=?", (task_id,)).fetchone()
+            if task is None:
+                raise KeyError(task_id)
+            if task["status"] not in {"QUEUED", "RUNNING", "AWAITING_REVIEW"}:
+                raise ValueError("Task cannot be cancelled from its current state")
             changed = db.execute("""UPDATE task_queue SET status='CANCELLED', lease_owner=NULL,
                 lease_expires_at=NULL, lease_token=NULL, last_error=?, updated_at=?
                 WHERE task_id=? AND updated_at=? AND status IN ('QUEUED','RUNNING','AWAITING_REVIEW')""",
                 (reason_code, cancelled_at, task_id, task["updated_at"])).rowcount
             if changed != 1:
                 raise ValueError("Task state changed concurrently during cancellation")
-        event = self._atomic_transition(
-            event_kwargs={"actor_id":owner_id,"actor_version":"owner","domain":task["department"],
-                "event_type":"task.cancelled","aggregate_id":task_id,"correlation_id":task["mission_id"],
-                "payload":{"reason_code":reason_code}},mutate=mutate)
-        return self.get(task_id) | {"event_id": event.event_id}
+            self.ledger.append_in_transaction(db, actor_id=identity.owner_id, actor_version="owner",
+                domain=task["department"], event_type="task.cancelled", aggregate_id=task_id,
+                correlation_id=task["mission_id"], payload={"reason_code": reason_code})
+        return self.get(task_id) | {
+            "automatic_replay": False,
+            "automatic_execution": False,
+        }
 
     def reap_expired(self) -> list[dict[str, Any]]:
         """Recover expired leases; bounded attempts prevent infinite crash loops."""
         now = utc_now()
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.row_factory = sqlite3.Row
             rows = db.execute("SELECT * FROM task_queue WHERE status='RUNNING' AND lease_expires_at<?",
                               (now,)).fetchall()
         recovered = []
         for row in rows:
-            with sqlite3.connect(self.database, timeout=10) as db:
+            with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
                 db.execute("BEGIN IMMEDIATE")
                 tables = {item[0] for item in db.execute(
                     "SELECT name FROM sqlite_master WHERE type='table'")}
@@ -674,21 +733,24 @@ class TaskScheduler:
         # Verification is repeated under the same BEGIN IMMEDIATE transaction as the
         # queue transition, so a concurrent revoke cannot race between auth and commit.
         return self.owner_release_after_reconciliation(task_id=task_id,
-            owner_id=self.owner_id, decision=decision, evidence_refs=evidence_refs,
-            uncertain_side_effects_disposition=uncertain_side_effects_disposition,
-            _owner_sessions=owner_sessions, _owner_session=owner_session)
+            owner_id=self.owner_id, owner_sessions=owner_sessions, owner_session=owner_session,
+            decision=decision, evidence_refs=evidence_refs,
+            uncertain_side_effects_disposition=uncertain_side_effects_disposition)
 
     def owner_release_after_reconciliation(self, *, task_id: str, owner_id: str,
+                                            owner_sessions: Any, owner_session: str,
                                             decision: str, evidence_refs: list[str],
-                                            uncertain_side_effects_disposition: str | None = None,
-                                            _owner_sessions: Any = None,
-                                            _owner_session: str | None = None) -> dict[str, Any]:
+                                            uncertain_side_effects_disposition: str | None = None) -> dict[str, Any]:
         """Owner explicitly cancels or requeues a reconciliation-blocked task.
 
         Requeue is never automatic: the owner must explicitly request it, supply
         evidence, and all mission-scoped external actions must already be terminal.
         This method only changes queue state; it never invokes a model or tool.
         """
+        if owner_sessions is None or not isinstance(owner_session, str) or not owner_session:
+            raise PermissionError("A live authenticated Owner session is required for reconciliation release")
+        if Path(getattr(owner_sessions, "database", "")).resolve() != Path(self.database).resolve():
+            raise PermissionError("OwnerSessionAuthority must use the scheduler's canonical database")
         if owner_id != self.owner_id:
             raise PermissionError("Only the configured owner may release reconciliation-blocked work")
         if decision not in {"CANCEL", "REQUEUE_AFTER_RECONCILIATION"}:
@@ -701,13 +763,12 @@ class TaskScheduler:
                 or len(set(evidence_refs)) != len(evidence_refs)):
             raise ValueError("One or more bounded evidence references are required")
         now = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
-            if _owner_sessions is not None:
-                identity = _owner_sessions.verify(_owner_session, _connection=db)
-                if identity.owner_id != self.owner_id:
-                    raise PermissionError("Authenticated session is not the configured Owner")
+            identity = owner_sessions.verify(owner_session, _connection=db)
+            if identity.owner_id != self.owner_id or identity.owner_id != owner_id:
+                raise PermissionError("Authenticated session is not the configured Owner")
             task = db.execute("SELECT * FROM task_queue WHERE task_id=?", (task_id,)).fetchone()
             if task is None:
                 raise KeyError(task_id)
@@ -717,7 +778,10 @@ class TaskScheduler:
                 (task_id,)).fetchone()
             if prior and prior[0] == task["attempt_count"]:
                 if prior[1] == decision and prior[2] == uncertain_side_effects_disposition and prior[3] == evidence_json:
-                    return self.get(task_id)
+                    return self.get(task_id) | {
+                        "automatic_replay": False,
+                        "automatic_execution": False,
+                    }
                 raise ValueError("Expired-lease reconciliation is immutable once recorded")
             if task["status"] != "BLOCKED_RECONCILIATION":
                 raise ValueError("Task is not blocked for reconciliation")
@@ -776,16 +840,20 @@ class TaskScheduler:
             db.execute("INSERT INTO task_lease_reconciliations VALUES(?,?,?,?,?,?)",
                 (task_id, task["attempt_count"], decision, uncertain_side_effects_disposition,
                  evidence_json, now))
-            event = self.ledger.append_in_transaction(db,actor_id=owner_id,actor_version="owner",
+            event = self.ledger.append_in_transaction(db,actor_id=identity.owner_id,actor_version="owner",
                 domain=task["department"],event_type=event_type,aggregate_id=task_id,
                 correlation_id=task["mission_id"],
                 payload={"decision":decision,"evidence_refs":evidence_refs,
                          "uncertain_side_effects_disposition":uncertain_side_effects_disposition,
                          "automatic_replay":False,"automatic_execution":False})
-        return self.get(task_id) | {"event_id": event.event_id}
+        return self.get(task_id) | {
+            "event_id": event.event_id,
+            "automatic_replay": False,
+            "automatic_execution": False,
+        }
 
     def _get(self, task_id: str, *, include_lease_token: bool = False) -> dict[str, Any]:
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.row_factory = sqlite3.Row
             row = db.execute("SELECT * FROM task_queue WHERE task_id=?", (task_id,)).fetchone()
         if row is None:

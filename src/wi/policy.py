@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
+from contextlib import closing
 
 RISK_ORDER={"R0":0,"R1":1,"R2":2,"R3":3,"R4":4,"R5":5}
 RESERVED_ACTION_MARKERS=("payment","withdraw","custody","wallet","exchange","trading",
@@ -77,7 +78,7 @@ class PolicyEngine:
         self.database=str(database);self.owner_id=owner_id
         self.owner_sessions=owner_sessions;self.ledger=ledger
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("""CREATE TABLE IF NOT EXISTS capability_grants(
                 grant_id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, mission_id TEXT NOT NULL,
                 compartment TEXT NOT NULL, resource TEXT NOT NULL, operation TEXT NOT NULL,
@@ -104,10 +105,10 @@ class PolicyEngine:
             db.execute("""CREATE TRIGGER IF NOT EXISTS policy_audit_no_delete BEFORE DELETE ON policy_audit
                 BEGIN SELECT RAISE(ABORT,'policy audit is append-only'); END""")
 
-    def _owner_identity(self,owner_token:str):
+    def _owner_identity(self,owner_token:str,*,_connection:sqlite3.Connection|None=None):
         if self.owner_sessions is None or not callable(getattr(self.owner_sessions,"verify",None)):
             raise PermissionError("Trusted OwnerSessionAuthority is required")
-        identity=self.owner_sessions.verify(owner_token)
+        identity=self.owner_sessions.verify(owner_token,_connection=_connection)
         if identity.owner_id!=self.owner_id:
             raise PermissionError("Only the authenticated constitutional Owner may administer capabilities")
         return identity
@@ -128,8 +129,12 @@ class PolicyEngine:
         if isinstance(max_calls,bool) or not isinstance(max_calls,int) or max_calls<1:raise ValueError("max_calls must be positive")
         expiry=_utc(expires_at)
         if expiry<=_utc():raise ValueError("Grant expiry must be in the future")
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            transaction_identity=self._owner_identity(owner_token,_connection=db)
+            if transaction_identity.nonce!=identity.nonce:
+                raise PermissionError("Owner session changed or was revoked before capability grant commit")
+            identity=transaction_identity
             db.execute("""INSERT INTO capability_grants
                 (grant_id,agent_id,mission_id,compartment,resource,operation,risk,max_calls,expires_at,created_by)
                 VALUES(?,?,?,?,?,?,?,?,?,?)""",
@@ -151,8 +156,7 @@ class PolicyEngine:
                                      max_quantity:str|None=None)->dict[str,str|None]:
         if self.owner_sessions is None or not callable(getattr(self.owner_sessions,"verify",None)):
             raise PermissionError("Trusted OwnerSessionAuthority is required")
-        identity=self.owner_sessions.verify(owner_token)
-        if identity.owner_id!=self.owner_id:raise PermissionError("Only constitutional Owner may approve actions")
+        identity=self._owner_identity(owner_token)
         if not isinstance(approval_ref,str) or not approval_ref.strip():raise ValueError("approval_ref is required")
         if action.risk not in {"R3","R4"}:raise ValueError("Exact-action approval is reserved for R3/R4 actions")
         if not isinstance(action.payload,dict):raise ValueError("Action arguments must be a JSON object")
@@ -181,8 +185,12 @@ class PolicyEngine:
         expiry=_utc(expires_at)
         if expiry<=_utc():raise ValueError("Approval expiry must be in the future")
         digest=digest_action(action);nonce=secrets.token_urlsafe(32)
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            transaction_identity=self._owner_identity(owner_token,_connection=db)
+            if transaction_identity.nonce!=identity.nonce:
+                raise PermissionError("Owner session changed or was revoked before action approval commit")
+            identity=transaction_identity
             db.execute("""INSERT INTO action_approvals
                 (approval_ref,mission_id,agent_id,resource,operation,payload_digest,expires_at,
                  approved_by,consumed_at,target_id,scope,max_amount,max_quantity,nonce,
@@ -208,8 +216,12 @@ class PolicyEngine:
 
     def revoke_authenticated(self,grant_id:str,*,owner_token:str)->None:
         identity=self._owner_identity(owner_token)
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            transaction_identity=self._owner_identity(owner_token,_connection=db)
+            if transaction_identity.nonce!=identity.nonce:
+                raise PermissionError("Owner session changed or was revoked before capability revocation commit")
+            identity=transaction_identity
             changed=db.execute("UPDATE capability_grants SET enabled=0 WHERE grant_id=? AND enabled=1",
                 (grant_id,)).rowcount
             if changed!=1:raise KeyError(grant_id)
@@ -220,7 +232,7 @@ class PolicyEngine:
 
     def authorize(self,action:Action,*,now:str|None=None)->Decision:
         at=_utc(now);digest=digest_action(action)
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             def decide(allowed:bool,reason:str,grant_id:str|None=None)->Decision:
                 db.execute("""INSERT INTO policy_audit(at,agent_id,mission_id,resource,operation,

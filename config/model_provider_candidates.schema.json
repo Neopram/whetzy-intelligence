@@ -1,0 +1,133 @@
+{
+  "type": "object",
+  "properties": {
+    "candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "allowed_data_classes": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "PUBLIC"
+              ]
+            }
+          },
+          "api_base_url": {
+            "type": "string"
+          },
+          "available": {
+            "const": false
+          },
+          "benchmark_version": {
+            "const": "not_evaluated"
+          },
+          "benchmarks": {
+            "type": "object",
+            "properties": {},
+            "required": [],
+            "additionalProperties": false
+          },
+          "credential_env": {
+            "type": "string"
+          },
+          "enabled": {
+            "const": false
+          },
+          "free_limits_snapshot": {
+            "type": "object",
+            "properties": {
+              "neurons_per_day": {
+                "type": "integer"
+              },
+              "requests_per_day": {
+                "type": "integer"
+              },
+              "requests_per_minute": {
+                "type": "integer"
+              },
+              "tokens_per_day": {
+                "type": "integer"
+              },
+              "tokens_per_minute": {
+                "type": "integer"
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "free_quota_remaining": {
+            "type": "integer"
+          },
+          "model_id": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "price_per_million_tokens_eur": {
+            "type": "integer"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "provider_data_review": {
+            "type": "string"
+          },
+          "required_controls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "terms_verified": {
+            "const": false
+          }
+        },
+        "required": [
+          "allowed_data_classes",
+          "api_base_url",
+          "available",
+          "benchmark_version",
+          "benchmarks",
+          "credential_env",
+          "enabled",
+          "free_quota_remaining",
+          "model_id",
+          "notes",
+          "price_per_million_tokens_eur",
+          "provider",
+          "provider_data_review",
+          "required_controls",
+          "terms_verified"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "default_enabled": {
+      "const": false
+    },
+    "no_paid_fallback": {
+      "const": true
+    },
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "zero_budget_mode": {
+      "const": true
+    }
+  },
+  "required": [
+    "candidates",
+    "default_enabled",
+    "no_paid_fallback",
+    "schema_version",
+    "zero_budget_mode"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:whetzy:wi:config:model_provider_candidates:1.0.0",
+  "title": "WI model provider candidates configuration"
+}

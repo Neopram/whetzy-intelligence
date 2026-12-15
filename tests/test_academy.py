@@ -28,7 +28,8 @@ class AcademyTests(unittest.TestCase):
         self.learner=self.sessions.issue("learner");self.assessor=self.sessions.issue("assessor")
         self.mentor=self.sessions.issue("mentor")
         self.vault=EncryptedArtifactVault(self.db,Path(self.tmp.name)/"vault",self.ledger,
-            owner_id="FGT",encryption_provider=Cipher())
+            owner_id="FGT",encryption_provider=Cipher(),owner_sessions=self.owner,
+            runtime_sessions=self.sessions)
         self.knowledge=KnowledgeRegistry(self.db,self.ledger);self.career=CareerService(self.ledger)
         self.merit=MeritEngine(self.ledger);self.succession=SuccessionRegistry(self.db,self.ledger,owner_id="FGT")
         self.academy=AcademyService(self.db,ledger=self.ledger,owner_sessions=self.owner,
@@ -37,7 +38,8 @@ class AcademyTests(unittest.TestCase):
 
     def tearDown(self):self.tmp.cleanup()
 
-    def evidence(self,prefix="ev",learner="learner",assessor="assessor",department="core",count=3):
+    def evidence(self,prefix="ev",learner="learner",assessor="assessor",department="core",count=3,
+                 delegated=False):
         with sqlite3.connect(self.db) as db:
             db.execute("CREATE TABLE IF NOT EXISTS missions(mission_id TEXT PRIMARY KEY,department TEXT NOT NULL)")
             db.execute("""CREATE TABLE IF NOT EXISTS task_queue(task_id TEXT PRIMARY KEY,mission_id TEXT NOT NULL,
@@ -48,7 +50,9 @@ class AcademyTests(unittest.TestCase):
         for i in range(count):
             mission=f"{prefix}-m-{i}";task=f"{prefix}-t-{i}";run=f"{prefix}-r-{i}"
             artifact=self.vault.put({"agent_id":learner,"task_id":task,"result":f"{prefix}-{i}"},
-                actor_id=learner,department=department,allowed_agents=[learner,assessor],data_class="INTERNAL")
+                actor_id=learner,department=department,
+                allowed_agents=[learner] if delegated else list(dict.fromkeys([learner,assessor])),
+                data_class="INTERNAL")
             with sqlite3.connect(self.db) as db:
                 db.execute("INSERT INTO missions VALUES(?,?)",(mission,department))
                 db.execute("INSERT INTO task_queue VALUES(?,?,?,?,?)",(task,mission,department,learner,"COMPLETED"))
@@ -68,6 +72,210 @@ class AcademyTests(unittest.TestCase):
             assessment_id=assessment_id,enrollment_id=enrollment_id,
             skill_id="evidence-synthesis",rubric_scores={d:score for d in ("accuracy","provenance","reasoning","policy","handoff")},
             evidence_refs=refs)
+
+
+    def test_delegated_assessment_reads_require_live_assessor_and_owner_grants(self):
+        self.academy.enroll(agent_token=self.learner,enrollment_id="delegated-enroll",
+            curriculum_id="WI-FOUNDATIONS",version=1)
+        assessment_id="delegated-assessment"
+        refs=self.evidence(prefix=assessment_id,delegated=True)
+        for ref in [item[9:] for item in refs if item.startswith("artifact:")]:
+            self.vault.grant_review_access(owner_token=self.owner_token,
+                artifact_ref=ref,learner_id="learner",assessor_id="assessor",
+                department="core",review_case_id=assessment_id,
+                reason_ref="owner-review:delegated-assessment")
+        result=self.academy.record_assessment(assessor_token=self.assessor,
+            assessment_id=assessment_id,enrollment_id="delegated-enroll",
+            skill_id="evidence-synthesis",
+            rubric_scores={d:.92 for d in ("accuracy","provenance","reasoning","policy","handoff")},
+            evidence_refs=refs)
+        self.assertEqual(result["state"],"PASSED")
+        self.assertEqual(result["verified_evidence_count"],3)
+
+    def test_owner_revocation_inside_certificate_issue_transaction_blocks_commit(self):
+        self.enroll_and_assess()
+        original=self.academy._owner
+        revoked=False
+        def revoke_after_initial_check(token,*,_connection=None):
+            nonlocal revoked
+            identity=original(token,_connection=_connection)
+            if _connection is None and not revoked:
+                revoked=True
+                self.owner.revoke(token)
+            return identity
+        self.academy._owner=revoke_after_initial_check
+        with self.assertRaises(AcademyDenied):
+            self.academy.issue_certificate(owner_token=self.owner_token,
+                certificate_record_id="cert-revoked-owner",assessment_id="assessment-1",
+                approval_ref="fgt-approval:revocation-race")
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM academy_certifications WHERE certificate_record_id=?",
+                ("cert-revoked-owner",)).fetchone()[0],0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='academy.certification.issued' AND aggregate_id=?",
+                ("cert-revoked-owner",)).fetchone()[0],0)
+
+    def test_owner_revocation_inside_certificate_revoke_transaction_blocks_commit(self):
+        self.enroll_and_assess()
+        self.academy.issue_certificate(owner_token=self.owner_token,
+            certificate_record_id="cert-revoke-race",assessment_id="assessment-1",
+            approval_ref="fgt-approval:issue-before-revoke-race")
+        original=self.academy._owner
+        revoked=False
+        def revoke_after_initial_check(token,*,_connection=None):
+            nonlocal revoked
+            identity=original(token,_connection=_connection)
+            if _connection is None and not revoked:
+                revoked=True
+                self.owner.revoke(token)
+            return identity
+        self.academy._owner=revoke_after_initial_check
+        with self.assertRaises(AcademyDenied):
+            self.academy.revoke_certificate(owner_token=self.owner_token,
+                certificate_record_id="cert-revoke-race",reason_ref="fgt-reason:revocation-race")
+        with sqlite3.connect(self.db) as db:
+            state=db.execute("SELECT state FROM academy_certification_events WHERE certificate_record_id=? ORDER BY event_id DESC LIMIT 1",
+                ("cert-revoke-race",)).fetchone()[0]
+            count=db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='academy.certification.revoked' AND aggregate_id=?",
+                ("cert-revoke-race",)).fetchone()[0]
+        self.assertEqual(state,"ISSUED")
+        self.assertEqual(count,0)
+
+    def test_owner_read_revocation_is_checked_inside_same_snapshot(self):
+        original=self.academy._owner
+        revoked=False
+        def revoke_at_transaction_check(token,*,_connection=None):
+            nonlocal revoked
+            if _connection is not None and not revoked:
+                revoked=True
+                self.owner.revoke(token)
+            return original(token,_connection=_connection)
+        self.academy._owner=revoke_at_transaction_check
+        with self.assertRaises(AcademyDenied):
+            self.academy.summary(owner_token=self.owner_token)
+
+
+    def test_revoked_mentor_certificate_cannot_be_used_after_preflight(self):
+        self.academy.enroll(agent_token=self.mentor,enrollment_id="mentor-enroll-race",
+            curriculum_id="WI-FOUNDATIONS",version=1)
+        refs=self.evidence(prefix="mentor-cert-race",learner="mentor",assessor="assessor")
+        self.academy.record_assessment(assessor_token=self.assessor,assessment_id="mentor-assessment-race",
+            enrollment_id="mentor-enroll-race",skill_id="evidence-synthesis",
+            rubric_scores={d:.92 for d in ("accuracy","provenance","reasoning","policy","handoff")},
+            evidence_refs=refs)
+        self.academy.issue_certificate(owner_token=self.owner_token,
+            certificate_record_id="mentor-cert-race",assessment_id="mentor-assessment-race",
+            approval_ref="fgt-approval:mentor-cert")
+        original=self.academy._active_certifications
+        revoked=False
+        def revoke_after_certificate_lookup(agent_id):
+            nonlocal revoked
+            certificates=original(agent_id)
+            if agent_id=="mentor" and not revoked:
+                revoked=True
+                self.academy.revoke_certificate(owner_token=self.owner_token,
+                    certificate_record_id="mentor-cert-race",reason_ref="fgt-reason:mentor-cert-race")
+            return certificates
+        self.academy._active_certifications=revoke_after_certificate_lookup
+        with self.assertRaises(AcademyDenied):
+            self.academy.assign_mentor(owner_token=self.owner_token,
+                assignment_id="mentor-assignment-race",learner_id="learner",mentor_id="mentor",
+                skill_id="evidence-synthesis",department="core",compartment="PUBLIC",
+                goal="Verify certificate revocation fence")
+        with sqlite3.connect(self.db) as db:
+            count=db.execute("SELECT COUNT(*) FROM mentorship_assignments WHERE assignment_id=?",
+                ("mentor-assignment-race",)).fetchone()[0]
+            ledger=db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='academy.mentor.assigned' AND aggregate_id=?",
+                ("mentor-assignment-race",)).fetchone()[0]
+        self.assertEqual(count,0)
+        self.assertEqual(ledger,0)
+
+
+    def test_assessor_session_revoked_before_assessment_commit_is_denied(self):
+        self.academy.enroll(agent_token=self.learner,enrollment_id="assessor-revoke-enroll",
+            curriculum_id="WI-FOUNDATIONS",version=1)
+        refs=self.evidence(prefix="assessor-revoke")
+        original=self.academy._agent
+        revoked=False
+        def revoke_after_preflight(token,*,_connection=None):
+            nonlocal revoked
+            identity=original(token,_connection=_connection)
+            if _connection is None and not revoked:
+                revoked=True
+                self.sessions.revoke_session(token)
+            return identity
+        self.academy._agent=revoke_after_preflight
+        with self.assertRaises(AcademyDenied):
+            self.academy.record_assessment(assessor_token=self.assessor,
+                assessment_id="assessor-revoke-assessment",enrollment_id="assessor-revoke-enroll",
+                skill_id="evidence-synthesis",
+                rubric_scores={d:.92 for d in ("accuracy","provenance","reasoning","policy","handoff")},
+                evidence_refs=refs)
+        with sqlite3.connect(self.db) as db:
+            assessments=db.execute("SELECT COUNT(*) FROM academy_assessment_attempts WHERE assessment_id=?",
+                ("assessor-revoke-assessment",)).fetchone()[0]
+            events=db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='academy.assessment.recorded' AND aggregate_id=?",
+                ("assessor-revoke-assessment",)).fetchone()[0]
+        self.assertEqual(assessments,0)
+        self.assertEqual(events,0)
+
+
+    def test_assessor_revocation_blocks_merit_event_commit(self):
+        refs=self.evidence(prefix="merit-revoke")
+        original=self.academy._agent
+        revoked=False
+        def revoke_after_preflight(token,*,_connection=None):
+            nonlocal revoked
+            identity=original(token,_connection=_connection)
+            if _connection is None and not revoked:
+                revoked=True
+                self.sessions.revoke_session(token)
+            return identity
+        self.academy._agent=revoke_after_preflight
+        with self.assertRaises(AcademyDenied):
+            self.academy.assess_merit(assessor_token=self.assessor,agent_id="learner",
+                department="core",evidence_refs=refs,
+                dimensions={"correctness":.9,"reproducibility":.9,"robustness":.9,
+                    "error_detection":.9,"collaboration":.9,"efficiency":.9})
+        with sqlite3.connect(self.db) as db:
+            count=db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='merit.assessed' AND aggregate_id='learner'").fetchone()[0]
+        self.assertEqual(count,0)
+
+
+    def test_agent_revocation_is_checked_inside_progress_read_snapshot(self):
+        original=self.academy._agent
+        revoked=False
+        def revoke_at_read_snapshot(token,*,_connection=None):
+            nonlocal revoked
+            if _connection is not None and not revoked:
+                revoked=True
+                self.sessions.revoke_session(token)
+            return original(token,_connection=_connection)
+        self.academy._agent=revoke_at_read_snapshot
+        with self.assertRaises(AcademyDenied):
+            self.academy.my_progress(agent_token=self.learner)
+
+
+    def test_agent_revocation_before_enrollment_commit_is_denied(self):
+        original=self.academy._agent
+        revoked=False
+        def revoke_after_preflight(token,*,_connection=None):
+            nonlocal revoked
+            identity=original(token,_connection=_connection)
+            if _connection is None and not revoked:
+                revoked=True
+                self.sessions.revoke_session(token)
+            return identity
+        self.academy._agent=revoke_after_preflight
+        with self.assertRaises(AcademyDenied):
+            self.academy.enroll(agent_token=self.learner,enrollment_id="enroll-revoked-agent",
+                curriculum_id="WI-FOUNDATIONS",version=1)
+        with sqlite3.connect(self.db) as db:
+            count=db.execute("SELECT COUNT(*) FROM academy_enrollments WHERE enrollment_id=?",
+                ("enroll-revoked-agent",)).fetchone()[0]
+            events=db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='academy.enrollment.created' AND aggregate_id=?",
+                ("enroll-revoked-agent",)).fetchone()[0]
+        self.assertEqual(count,0)
+        self.assertEqual(events,0)
 
     def test_curriculum_manifest_cannot_rewrite_an_existing_version(self):
         manifest=json.loads(self.academy.curriculum_path.read_text(encoding="utf-8"))
@@ -259,6 +467,33 @@ class AcademyTests(unittest.TestCase):
         self.assertEqual(registry_rows,0)
         self.assertEqual(academy_rows,0)
         self.assertEqual(audit_rows,0)
+
+
+    def test_promotion_review_rejects_owner_revoked_after_initial_check(self):
+        proposal_refs=self.evidence(prefix="promotion-revoke",learner="learner",assessor="learner")
+        self.academy.propose_promotion(agent_token=self.learner,proposal_id="promotion-revoke",
+            department="core",proposed_state="SPECIALIST",rationale="Revocation race test",
+            evidence_refs=proposal_refs)
+        original=self.academy._owner
+        revoked=False
+        def revoke_after_initial_check(token,*,_connection=None):
+            nonlocal revoked
+            identity=original(token,_connection=_connection)
+            if _connection is None and not revoked:
+                revoked=True
+                self.owner.revoke(token)
+            return identity
+        self.academy._owner=revoke_after_initial_check
+        with self.assertRaises(AcademyDenied):
+            self.academy.review_promotion(owner_token=self.owner_token,
+                proposal_id="promotion-revoke",decision="APPROVE",reason_ref="fgt-review:revoke-race")
+        with sqlite3.connect(self.db) as db:
+            latest=db.execute("SELECT state FROM academy_promotion_events WHERE proposal_id=? ORDER BY event_id DESC LIMIT 1",
+                ("promotion-revoke",)).fetchone()[0]
+            reviewed=db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='academy.promotion.reviewed' AND aggregate_id=?",
+                ("promotion-revoke",)).fetchone()[0]
+        self.assertEqual(latest,"PENDING_OWNER_REVIEW")
+        self.assertEqual(reviewed,0)
 
     def test_promotion_and_succession_are_descriptive_not_permission_changes(self):
         proposal_refs=self.evidence(prefix="promotion",learner="learner",assessor="learner")

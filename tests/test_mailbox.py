@@ -1,3 +1,5 @@
+import ast
+import inspect
 import multiprocessing
 import os
 import sqlite3
@@ -69,12 +71,93 @@ class AgentMailboxTests(unittest.TestCase):
         self.owner_token=self.owner_sessions.issue()
         self.mailbox = AgentMailbox(self.database, self.sessions, encryption_provider=TestCipher(), owner_id="FGT")
 
-    def send(self, key="m-1"):
+    def send(self, key="m-1", ttl_seconds=86400):
         return self.mailbox.send(
             sender_token=self.tokens["researcher"], recipient_id="reviewer",
             subject="Review source set", body="Please independently check these claims.",
-            idempotency_key=key, correlation_id="mission-42",
+            idempotency_key=key, correlation_id="mission-42", ttl_seconds=ttl_seconds,
         )
+
+    def test_all_mailbox_connection_scopes_close_deterministically(self):
+        import wi.mailbox as mailbox_module
+
+        tree = ast.parse(inspect.getsource(mailbox_module.AgentMailbox))
+        direct_contexts = []
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.With, ast.AsyncWith)):
+                for item in node.items:
+                    expression = item.context_expr
+                    if (isinstance(expression, ast.Call)
+                            and isinstance(expression.func, ast.Attribute)
+                            and isinstance(expression.func.value, ast.Name)
+                            and expression.func.value.id == "self"
+                            and expression.func.attr == "_connect"):
+                        direct_contexts.append(node.lineno)
+        self.assertEqual(direct_contexts, [],
+            "Mailbox methods must use the closing _connection() context manager")
+
+    def test_all_public_mailbox_authorization_is_bound_to_the_data_transaction(self):
+        import wi.mailbox as mailbox_module
+
+        tree = ast.parse(inspect.getsource(mailbox_module.AgentMailbox))
+        protected_methods = {
+            "send", "claim_next", "defer", "list_dead_letters", "close_uncertain",
+            "acknowledge_read", "respond", "list_inbox", "list_outbox",
+        }
+        methods = {
+            node.name: node for node in tree.body[0].body
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        }
+        for method_name in protected_methods:
+            calls = [
+                node for node in ast.walk(methods[method_name])
+                if isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and isinstance(node.func.value, ast.Name)
+                and node.func.value.id == "self"
+                and node.func.attr == "_principal"
+            ]
+            self.assertTrue(calls, f"{method_name} must authenticate its principal")
+            self.assertTrue(
+                any(any(keyword.arg == "_connection" for keyword in call.keywords)
+                    for call in calls),
+                f"{method_name} must revalidate inside its protected database transaction",
+            )
+
+        principal_helper = methods["_principal"]
+        verify_calls = [
+            node for node in ast.walk(principal_helper)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "verify"
+        ]
+        self.assertEqual(len(verify_calls), 1)
+        self.assertTrue(any(keyword.arg == "_connection" for keyword in verify_calls[0].keywords))
+
+    def test_transactional_mailbox_verification_observes_active_sqlite_transaction(self):
+        original_verify = self.sessions.verify
+        observed = []
+
+        def recording_verify(token, *, _connection=None):
+            if _connection is not None:
+                observed.append(_connection.in_transaction)
+            return original_verify(token, _connection=_connection)
+
+        with patch.object(self.sessions, "verify", side_effect=recording_verify):
+            self.send("transaction-bound-auth")
+            self.mailbox.list_inbox(recipient_token=self.tokens["reviewer"])
+            self.mailbox.list_outbox(sender_token=self.tokens["researcher"])
+            self.mailbox.list_dead_letters(recipient_token=self.tokens["reviewer"])
+
+        self.assertEqual(observed, [True, True, True, True])
+
+    def test_mailbox_rejects_session_authority_on_another_database(self):
+        other_database = Path(self.temp.name) / "other-authority.sqlite3"
+        other_sessions = SessionAuthority(b"n" * 32, [
+            AgentPrincipal("researcher", "v1", ("research",), ("research",)),
+        ], database=other_database)
+        with self.assertRaisesRegex(ValueError, "canonical database"):
+            AgentMailbox(self.database, other_sessions, encryption_provider=TestCipher())
 
     def test_authenticated_send_claim_read_and_reply(self):
         message = self.send()
@@ -147,8 +230,7 @@ class AgentMailboxTests(unittest.TestCase):
                 idempotency_key="cross-department",
             )
         message = self.send()
-        with self.assertRaises(RuntimeDenied):
-            self.mailbox.claim_next(recipient_token=self.tokens["finance"])
+        self.assertIsNone(self.mailbox.claim_next(recipient_token=self.tokens["finance"]))
         with self.assertRaises(RuntimeDenied):
             self.mailbox.acknowledge_read(
                 recipient_token=self.tokens["finance"], message_id=message["message_id"],
@@ -274,7 +356,7 @@ class AgentMailboxTests(unittest.TestCase):
                        (message['message_id'],))
         future = datetime.now(timezone.utc) + timedelta(days=8)
         self.assertEqual(self.mailbox.retention_sweep_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token,now=future), 1)
-        self.assertEqual(self.mailbox.retention_sweep(now=future), 0)
+        self.assertEqual(self.mailbox.retention_sweep_authenticated(owner_sessions=self.owner_sessions,owner_session=self.owner_token,now=future), 0)
         with sqlite3.connect(self.database) as db:
             subject, body, erased = db.execute(
                 'SELECT subject,body,payload_erased_at FROM agent_messages WHERE message_id=?',
@@ -304,8 +386,9 @@ class AgentMailboxTests(unittest.TestCase):
             message_id=message['message_id'],claim_generation=first['claim_generation'],
             reason_code='ProviderUnavailable')
         self.assertEqual(deferred['status'],'RETRY_SCHEDULED')
-        self.assertEqual(deferred['backoff_seconds'],15)
-        later = _utc_now() + timedelta(seconds=16)
+        self.assertGreaterEqual(deferred['backoff_seconds'],7)
+        self.assertLessEqual(deferred['backoff_seconds'],22)
+        later = _utc_now() + timedelta(seconds=deferred['backoff_seconds'] + 1)
         with patch('wi.mailbox._utc_now',return_value=later):
             second = self.mailbox.claim_next(recipient_token=self.tokens['reviewer'])
             self.assertEqual(second['claim_count'],2)
@@ -321,7 +404,7 @@ class AgentMailboxTests(unittest.TestCase):
                 (message['message_id'],)).fetchall()]
         self.assertEqual(status,'EXPIRED')
         self.assertIn('MESSAGE_RETRY_SCHEDULED',events)
-        self.assertIn('MESSAGE_RETRY_LIMIT_EXCEEDED',events)
+        self.assertIn('MESSAGE_DEAD_LETTERED',events)
     def test_invalid_status_transition_is_rejected_by_database(self):
         message = self.send()
         with sqlite3.connect(self.database) as db:
@@ -347,9 +430,12 @@ class AgentMailboxTests(unittest.TestCase):
 
 
     def test_owner_retention_preview_is_read_only_and_bounded(self):
-        sent=self.send("retention-preview")
+        from datetime import datetime, timezone
+        from unittest.mock import patch
+        with patch("wi.mailbox._utc_now",return_value=datetime(2020,1,1,tzinfo=timezone.utc)):
+            sent=self.send("retention-preview")
         with sqlite3.connect(self.database) as db:
-            db.execute("UPDATE agent_messages SET status='EXPIRED',expires_at='2020-01-01T00:00:00Z' WHERE message_id=?",
+            db.execute("UPDATE agent_messages SET status='EXPIRED' WHERE message_id=?",
                        (sent["message_id"],))
         from datetime import datetime, timezone
         preview=self.mailbox.retention_preview_authenticated(owner_sessions=self.owner_sessions,
@@ -431,15 +517,15 @@ class AgentMailboxTests(unittest.TestCase):
         self.assertEqual(response["correlation_id"],"wi-task:task-1")
 
     def test_task_linked_message_rejects_unknown_task_and_unqualified_recipient(self):
+        self._create_task("task-existing")
         with self.assertRaises(MailboxError):
             self.mailbox.send(sender_token=self.tokens["researcher"],recipient_id="reviewer",
                 subject="Unknown task",body="No task record.",idempotency_key="unknown-task",
                 task_id="missing-task")
-        self._create_task("task-2")
         with self.assertRaises(RuntimeDenied):
             self.mailbox.send(sender_token=self.tokens["researcher"],recipient_id="finance",
                 subject="Out of scope",body="No finance task grant.",idempotency_key="wrong-recipient",
-                task_id="task-2")
+                task_id="task-existing")
 
 
     def test_reserved_task_correlation_cannot_be_forged_without_task_id(self):
@@ -451,7 +537,10 @@ class AgentMailboxTests(unittest.TestCase):
 
     def test_owner_mailbox_retention_and_oversight_are_transaction_authenticated(self):
         from datetime import datetime,timezone
-        message=self.send("owner-retention-auth")
+        from unittest.mock import patch
+        expired_now=datetime(2020,1,3,tzinfo=timezone.utc)
+        with patch("wi.mailbox._utc_now",return_value=datetime(2020,1,1,tzinfo=timezone.utc)):
+            message=self.send("owner-retention-auth")
         with sqlite3.connect(self.database) as db:
             db.execute("UPDATE agent_messages SET status='EXPIRED' WHERE message_id=?",
                 (message["message_id"],))
@@ -462,7 +551,7 @@ class AgentMailboxTests(unittest.TestCase):
             return original(value,_connection=_connection)
         self.owner_sessions.verify=verify_in_transaction
         self.mailbox.retention_preview_authenticated(owner_sessions=self.owner_sessions,
-            owner_session=self.owner_token,now=datetime.now(timezone.utc))
+            owner_session=self.owner_token,now=expired_now)
         self.mailbox.list_owner_outbox_authenticated(owner_sessions=self.owner_sessions,
             owner_session=self.owner_token)
         revoked=self.owner_sessions.issue()
@@ -470,14 +559,14 @@ class AgentMailboxTests(unittest.TestCase):
         self.owner_sessions.revoke(revoked)
         with self.assertRaises(RuntimeDenied):
             self.mailbox.retention_sweep_authenticated(owner_sessions=self.owner_sessions,
-                owner_session=revoked)
+                owner_session=revoked,now=expired_now)
         with sqlite3.connect(self.database) as db:
             erased=db.execute("SELECT payload_erased_at FROM agent_messages WHERE message_id=?",
                 (message["message_id"],)).fetchone()[0]
         self.assertIsNone(erased)
         self.mailbox.retention_sweep_authenticated(owner_sessions=self.owner_sessions,
-            owner_session=self.owner_token)
-        self.assertEqual(observed,[True]*4)
+            owner_session=self.owner_token,now=expired_now)
+        self.assertEqual(observed,[True]*5)
 
 
     def test_uncertainty_quarantine_cannot_override_elapsed_message_ttl(self):

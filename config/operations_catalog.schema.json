@@ -1,0 +1,154 @@
+{
+  "type": "object",
+  "properties": {
+    "automation_policy": {
+      "type": "object",
+      "properties": {
+        "external_web_fetch": {
+          "const": "not_configured"
+        },
+        "financial_execution": {
+          "const": "prohibited"
+        },
+        "institutional_memory_promotion": {
+          "const": "owner_approval_and_independent_review"
+        },
+        "spend": {
+          "const": "zero_budget_only"
+        },
+        "whetzy_repository_write": {
+          "const": "prohibited_by_default"
+        },
+        "worker_execution": {
+          "const": "disabled_until_host_review"
+        }
+      },
+      "required": [
+        "external_web_fetch",
+        "financial_execution",
+        "institutional_memory_promotion",
+        "spend",
+        "whetzy_repository_write",
+        "worker_execution"
+      ],
+      "additionalProperties": false
+    },
+    "global_gates": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "mission_templates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "approval_required": {
+            "const": true
+          },
+          "department": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "acceptance": {
+                  "type": "string"
+                },
+                "department": {
+                  "type": "string"
+                },
+                "depends_on": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "id": {
+                  "type": "string"
+                },
+                "objective": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "acceptance",
+                "department",
+                "id",
+                "objective",
+                "title"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "approval_required",
+          "department",
+          "id",
+          "name",
+          "tasks"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "product_assets": {
+      "type": "object",
+      "properties": {
+        "institutional": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "venture-foundry": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "whetzy": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "institutional",
+        "venture-foundry",
+        "whetzy"
+      ],
+      "additionalProperties": false
+    },
+    "schema_version": {
+      "const": "1.0.0"
+    }
+  },
+  "required": [
+    "automation_policy",
+    "global_gates",
+    "mission_templates",
+    "product_assets",
+    "schema_version"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:whetzy:wi:config:operations_catalog:1.0.0",
+  "title": "WI operations catalog configuration"
+}

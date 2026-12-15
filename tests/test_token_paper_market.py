@@ -95,6 +95,11 @@ class TokenPaperMarketEngineTests(unittest.TestCase):
         payload.update(overrides)
         return self.engine.submit_order(**payload)
 
+    def test_constructor_rejects_non_fgt_owner_identity(self):
+        with self.assertRaises(ValueError):
+            TokenPaperMarketEngine(self.database, owner_sessions=self.owners,
+                runtime_sessions=self.agents, owner_id="owner")
+
     def test_buy_is_virtual_and_never_creates_cash_or_live_order(self):
         result = self.order()
         self.assertEqual("PAPER_FILLED_NOT_REAL", result["status"])
@@ -150,6 +155,29 @@ class TokenPaperMarketEngineTests(unittest.TestCase):
                     "UPDATE token_paper_orders SET quantity='99' WHERE market_id=?",
                     (self.market["market_id"],),
                 )
+
+    def test_owner_revocation_is_checked_inside_market_transactions(self):
+        self.owners.revoke(self.owner)
+        with self.assertRaises(PermissionError):
+            self.engine.list_markets(owner_session=self.owner)
+        with self.assertRaises(PermissionError):
+            self.engine.create_market(
+                owner_session=self.owner, proposal_id=self.proposal_id, scenario_id=self.scenario_id,
+                reference_price="2.50", liquidity_capacity="10", fee_bps=25, slippage_bps=50,
+                virtual_quote_budget="1000", source_sha256="e"*64,
+                observed_at="2026-11-25T10:00:00+00:00",
+            )
+
+    def test_agent_revocation_is_checked_inside_order_transaction(self):
+        self.agents.revoke_session(self.agent)
+        with self.assertRaises(PermissionError):
+            self.order()
+
+    def test_authorities_must_share_the_market_database(self):
+        other=Path(self.temp.name)/"other.sqlite3"
+        with self.assertRaises(ValueError):
+            TokenPaperMarketEngine(other,owner_sessions=self.owners,
+                runtime_sessions=self.agents,owner_id="FGT")
 
     def test_owner_inventory_is_bounded_and_reports_unverified_provenance(self):
         rows = self.engine.list_markets(owner_session=self.owner)

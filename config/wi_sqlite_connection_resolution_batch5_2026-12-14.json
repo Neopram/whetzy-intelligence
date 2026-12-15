@@ -1,0 +1,468 @@
+{
+  "schema_version": "1.0.0",
+  "inventory_id": "WI_SQLITE_CONNECTION_RESOLUTION_BATCH5_2026_12_14",
+  "repository": "Neopram/whetzy-intelligence",
+  "branch": "execution/wi-code-config-closure-2026-12-04",
+  "reviewed_branch_head": "ce0aeaf65633ceaeb18d691d3b42646d0d3d480c",
+  "candidate_artifact": {
+    "workflow_run_id": 49298011162,
+    "artifact_id": 16754634237,
+    "event": "pull_request",
+    "source_commit": "ce0aeaf65633ceaeb18d691d3b42646d0d3d480c",
+    "name": "wi-static-ledger-audit-cc72008580a9072098d6a0bdfe9046c95c27f1a4"
+  },
+  "review_mode": "STATIC_SOURCE_CALLSITE_AND_RUNTIMEHOST_IDENTITY_BINDING_REVIEW",
+  "execution_performed": false,
+  "summary": {
+    "total_repository_connection_candidates": 483,
+    "previously_reviewed": 369,
+    "reviewed_in_this_batch": 43,
+    "cumulative_reviewed": 412,
+    "cumulative_review_percent": 85.3,
+    "direct_wi_ops_file_backed_candidates": 38,
+    "caller_and_store_unresolved_in_this_batch": 5,
+    "previously_unresolved_candidates": 20,
+    "cumulative_unresolved_candidates": 25,
+    "remaining_unreviewed": 71,
+    "domain_write_sql_candidates_in_reviewed_modules": 40,
+    "schema_ddl_candidates_in_reviewed_modules": 31,
+    "explicit_transaction_boundary_candidates_in_reviewed_modules": 31,
+    "filesystem_mutation_candidates_in_reviewed_modules": 13,
+    "thread_or_process_construction_candidates_in_reviewed_modules": 1,
+    "thread_process_or_loop_start_candidates_in_reviewed_modules": 2
+  },
+  "modules": [
+    {
+      "path": "src/wi/pulse.py",
+      "sha": "166efd81a27cd378057fbb976e2f63f9ecce7c3e",
+      "component": "InstitutionalPulse",
+      "connections": 5,
+      "lines": [
+        34,
+        65,
+        94,
+        118,
+        137
+      ],
+      "scopes": [
+        "InstitutionalPulse.__init__",
+        "InstitutionalPulse.create_survey",
+        "InstitutionalPulse.respond",
+        "InstitutionalPulse.close_survey",
+        "InstitutionalPulse.summary"
+      ],
+      "arguments": [
+        "self.database",
+        "self.database",
+        "self.database",
+        "self.database",
+        "self.database"
+      ],
+      "binding": null,
+      "condition": "No constructor call located in the reviewed RuntimeHost or Mission Control composition roots; constructor independently requires a matching EventLedger database.",
+      "status": "CALLER_AND_STORE_UNRESOLVED_IN_REVIEWED_PRIMARY_ROOTS",
+      "candidate_counts": {
+        "sqlite_connections": 5,
+        "domain_write_sql": 3,
+        "schema_ddl": 2,
+        "filesystem_mutation": 3
+      }
+    },
+    {
+      "path": "src/wi/runtime_operations.py",
+      "sha": "17708d83c2d6d8a72cec35a4dc6e6995f9e7dd03",
+      "component": "RuntimeOperationsSupervisor",
+      "connections": 5,
+      "lines": [
+        68,
+        90,
+        119,
+        166,
+        186
+      ],
+      "scopes": [
+        "RuntimeOperationsSupervisor.__init__",
+        "RuntimeOperationsSupervisor.status",
+        "RuntimeOperationsSupervisor.retention_preview",
+        "RuntimeOperationsSupervisor._retention_if_due",
+        "RuntimeOperationsSupervisor._retention_if_due"
+      ],
+      "arguments": [
+        "self.database",
+        "self.database",
+        "self.database",
+        "self.database",
+        "self.database"
+      ],
+      "binding": "RuntimeHost:826 — RuntimeOperationsSupervisor(database=database, ledger=ledger, lifecycle=lifecycle, ...)",
+      "condition": "RuntimeHost composition; start() requires lifecycle READY and registration in lifecycle.managed_services; start launches SchedulePoller and a thread; stop()/wait_stopped() are provided.",
+      "status": "DIRECT_RUNTIMEHOST_WI_OPS_WITH_MANAGED_SERVICE_LIFECYCLE",
+      "candidate_counts": {
+        "sqlite_connections": 5,
+        "domain_write_sql": 2,
+        "schema_ddl": 2,
+        "transaction_boundaries": 3,
+        "filesystem_mutation": 2,
+        "thread_or_process_construction": 1,
+        "thread_process_or_loop_start": 2
+      }
+    },
+    {
+      "path": "src/wi/tax_obligations.py",
+      "sha": "910e86cb5d7e88be90f5ecc746a5e1b460a4d17f",
+      "component": "TaxObligationRegistry",
+      "connections": 5,
+      "lines": [
+        50,
+        113,
+        140,
+        155,
+        169
+      ],
+      "scopes": [
+        "TaxObligationRegistry.__init__",
+        "TaxObligationRegistry.create_draft",
+        "TaxObligationRegistry.review",
+        "TaxObligationRegistry.approve_tracking",
+        "TaxObligationRegistry.list_obligations"
+      ],
+      "arguments": [
+        "self.database",
+        "self.database",
+        "self.database",
+        "self.database",
+        "self.database"
+      ],
+      "binding": "RuntimeHost:758 — TaxObligationRegistry(database, owner_sessions=owner_sessions, runtime_sessions=sessions, policy_registry=accounting_policy_registry, ...)",
+      "condition": "Only composed with Owner sessions, owner_id == FGT and accounting policy registry; constructor checks DB identity across Owner, Runtime and policy authorities.",
+      "status": "DIRECT_RUNTIMEHOST_WI_OPS_WITH_THREE_AUTHORITY_IDENTITY_CHECK",
+      "candidate_counts": {
+        "sqlite_connections": 5,
+        "domain_write_sql": 8,
+        "schema_ddl": 1,
+        "transaction_boundaries": 5,
+        "filesystem_mutation": 1
+      }
+    },
+    {
+      "path": "src/wi/whetzy_gateway.py",
+      "sha": "c857e43e784f596cf632521ea617414e0e540569",
+      "component": "WhetzyGovernanceGateway",
+      "connections": 5,
+      "lines": [
+        43,
+        199,
+        255,
+        286,
+        320
+      ],
+      "scopes": [
+        "WhetzyGovernanceGateway.__init__",
+        "WhetzyGovernanceGateway.create_read_grant",
+        "WhetzyGovernanceGateway.revoke_read_grant",
+        "WhetzyGovernanceGateway.reconcile_audit_outbox",
+        "WhetzyGovernanceGateway.authorize_read"
+      ],
+      "arguments": [
+        "self.database",
+        "self.database",
+        "self.database",
+        "self.database",
+        "self.database"
+      ],
+      "binding": "RuntimeHost:610-612 — WhetzyGovernanceGateway(database, owner_sessions=owner_sessions, runtime_sessions=sessions, ledger=ledger, ...)",
+      "condition": "Only composed when whetzy_owner_authority_ready(owner_sessions) is true; constructor checks canonical DB identity with both session authorities and EventLedger. Gateway is read-authorization-only; no Whetzy data fetch.",
+      "status": "DIRECT_RUNTIMEHOST_WI_OPS_WITH_CANONICAL_AUTHORITY_GUARDS",
+      "candidate_counts": {
+        "sqlite_connections": 5,
+        "domain_write_sql": 7,
+        "schema_ddl": 8,
+        "transaction_boundaries": 5,
+        "filesystem_mutation": 2
+      }
+    },
+    {
+      "path": "src/wi/runtime_administration.py",
+      "sha": "e8585e813109e9417569db73460a0b39930dcbbf",
+      "component": "RuntimeAdministration",
+      "connections": 4,
+      "lines": [
+        33,
+        82,
+        100,
+        116
+      ],
+      "scopes": [
+        "RuntimeAdministration.__init__",
+        "RuntimeAdministration.revoke_agent",
+        "RuntimeAdministration.revoke_session",
+        "RuntimeAdministration.reconcile_audit_outbox"
+      ],
+      "arguments": [
+        "self.database",
+        "self.database",
+        "self.database",
+        "self.database"
+      ],
+      "binding": "RuntimeHost:607-609 — RuntimeAdministration(owner_sessions=owner_sessions, runtime_sessions=sessions, ledger=ledger, ...)",
+      "condition": "Only composed when Owner sessions exist; derives database from EventLedger and rejects Owner/Runtime authorities bound to a different DB.",
+      "status": "DIRECT_RUNTIMEHOST_WI_OPS_DERIVED_FROM_LEDGER",
+      "candidate_counts": {
+        "sqlite_connections": 4,
+        "domain_write_sql": 2,
+        "schema_ddl": 2,
+        "transaction_boundaries": 4
+      }
+    },
+    {
+      "path": "src/wi/runtime_host.py",
+      "sha": "257c562714372bc71b99c4758a08cc759bbb43ce",
+      "component": "RuntimeHostLifecycle / build_runtime_host",
+      "connections": 4,
+      "lines": [
+        181,
+        231,
+        248,
+        541
+      ],
+      "scopes": [
+        "RuntimeHostLifecycle._open_process_session",
+        "RuntimeHostLifecycle._close_process_session",
+        "RuntimeHostLifecycle.start",
+        "build_runtime_host"
+      ],
+      "arguments": [
+        "self.database",
+        "self.database",
+        "self.database",
+        "database"
+      ],
+      "binding": "RuntimeHostLifecycle constructed at :796 with the same database/EventLedger; build_runtime_host resolves database at :523. The :541 call is an agent_profiles SELECT; lifecycle methods :181/:231 write process-session state/events and :248 probes the DB.",
+      "condition": "Host lifecycle starts only from PREPARED_NOT_STARTED via explicit start(); source code itself documents that it never starts workers or provider calls.",
+      "status": "RUNTIMEHOST_CANONICAL_WI_OPS_LIFECYCLE_AND_BUILD_READ",
+      "candidate_counts": {
+        "sqlite_connections": 4,
+        "domain_write_sql": 3,
+        "schema_ddl": 2,
+        "transaction_boundaries": 2
+      }
+    },
+    {
+      "path": "src/wi/evolution_evaluator.py",
+      "sha": "f6a15369b2b3af5007cb864383d3927fdae9669e",
+      "component": "EvolutionEvaluator",
+      "connections": 3,
+      "lines": [
+        48,
+        156,
+        181
+      ],
+      "scopes": [
+        "EvolutionEvaluator.__init__",
+        "EvolutionEvaluator.evaluate",
+        "EvolutionEvaluator.list"
+      ],
+      "arguments": [
+        "self.database",
+        "self.database",
+        "self.database"
+      ],
+      "binding": "RuntimeHost:684 — EvolutionEvaluator(database, candidate_registry=skill_candidates, ..., sandbox_adapter=None)",
+      "condition": "Only composed with Owner sessions, owner_id == FGT and SkillCandidateRegistry. RuntimeHost explicitly passes sandbox_adapter=None; module documents that candidate code is not executed without a trusted sandbox attestation.",
+      "status": "DIRECT_RUNTIMEHOST_WI_OPS_WITH_SANDBOX_ABSENT_BY_DEFAULT",
+      "candidate_counts": {
+        "sqlite_connections": 3,
+        "domain_write_sql": 2,
+        "schema_ddl": 3,
+        "transaction_boundaries": 2
+      }
+    },
+    {
+      "path": "src/wi/executive_authority.py",
+      "sha": "24f217e66932eb8b1b52b98eedae67013e36126a",
+      "component": "ExecutiveAuthority",
+      "connections": 3,
+      "lines": [
+        57,
+        91,
+        140
+      ],
+      "scopes": [
+        "ExecutiveAuthority.__init__",
+        "ExecutiveAuthority._record",
+        "ExecutiveAuthority.snapshot"
+      ],
+      "arguments": [
+        "self.database",
+        "self.database",
+        "self.database"
+      ],
+      "binding": "RuntimeHost:619 — ExecutiveAuthority(database, owner_sessions=owner_sessions, ledger=ledger, owner_id=owner_id)",
+      "condition": "Only composed when Owner sessions exist and owner_id == FGT; constructor validates shared Owner/EventLedger database identity.",
+      "status": "DIRECT_RUNTIMEHOST_WI_OPS_WITH_OWNER_IDENTITY_CHECK",
+      "candidate_counts": {
+        "sqlite_connections": 3,
+        "domain_write_sql": 2,
+        "schema_ddl": 3,
+        "transaction_boundaries": 3,
+        "filesystem_mutation": 3
+      }
+    },
+    {
+      "path": "src/wi/external_notifications.py",
+      "sha": "cef4b4d345607151238ff91e5f1d3617d57d9fab",
+      "component": "ExternalNotificationPolicy",
+      "connections": 3,
+      "lines": [
+        36,
+        55,
+        80
+      ],
+      "scopes": [
+        "ExternalNotificationPolicy.__init__",
+        "ExternalNotificationPolicy.snapshot",
+        "ExternalNotificationPolicy.evaluate_attempt"
+      ],
+      "arguments": [
+        "self.database",
+        "self.database",
+        "self.database"
+      ],
+      "binding": "RuntimeHost:629-631 — ExternalNotificationPolicy(database, owner_sessions=owner_sessions, ledger=ledger, config_path=..., ...)",
+      "condition": "Only composed when Owner sessions exist and owner_id == FGT. Constructor requires every notification channel disabled and destination allowlists empty; module states no send adapter exists.",
+      "status": "DIRECT_RUNTIMEHOST_WI_OPS_EXTERNAL_DELIVERY_DISABLED",
+      "candidate_counts": {
+        "sqlite_connections": 3,
+        "domain_write_sql": 2,
+        "schema_ddl": 3,
+        "transaction_boundaries": 2,
+        "filesystem_mutation": 1
+      }
+    },
+    {
+      "path": "src/wi/mission_plan_dispatcher.py",
+      "sha": "a42149b9e7ddb4b83fe372c5a7083aeed9f9e33b",
+      "component": "MissionPlanDispatcher",
+      "connections": 3,
+      "lines": [
+        47,
+        240,
+        288
+      ],
+      "scopes": [
+        "MissionPlanDispatcher.__init__",
+        "MissionPlanDispatcher.propose",
+        "MissionPlanDispatcher.approve_and_dispatch"
+      ],
+      "arguments": [
+        "self.database",
+        "self.database",
+        "self.database"
+      ],
+      "binding": "RuntimeHost:575 — MissionPlanDispatcher(database=str(database), ledger=ledger, ...)",
+      "condition": "RuntimeHost composition; constructor checks that its DB, EventLedger and optional KnowledgeRegistry share one canonical SQLite path. Dispatch requires approval of the exact digest-bound proposal.",
+      "status": "DIRECT_RUNTIMEHOST_WI_OPS_CANONICAL_TRANSACTION",
+      "candidate_counts": {
+        "sqlite_connections": 3,
+        "domain_write_sql": 7,
+        "schema_ddl": 4,
+        "transaction_boundaries": 3
+      }
+    },
+    {
+      "path": "src/wi/runtime_watchdog.py",
+      "sha": "b1d72d2aa624156092974d0f6b82a788f82c666d",
+      "component": "RuntimeWatchdog",
+      "connections": 3,
+      "lines": [
+        25,
+        51,
+        75
+      ],
+      "scopes": [
+        "RuntimeWatchdog.__init__",
+        "RuntimeWatchdog.evaluate",
+        "RuntimeWatchdog.evaluate"
+      ],
+      "arguments": [
+        "self.database",
+        "self.database",
+        "self.database"
+      ],
+      "binding": "RuntimeHost:801 — RuntimeWatchdog(database=database, ledger=ledger, lifecycle=lifecycle)",
+      "condition": "Explicitly polled by RuntimeOperationsSupervisor; recommendations only, automatic_restart=false and process_termination=false.",
+      "status": "DIRECT_RUNTIMEHOST_WI_OPS_EXPLICIT_POLL_ONLY",
+      "candidate_counts": {
+        "sqlite_connections": 3,
+        "domain_write_sql": 2,
+        "schema_ddl": 1,
+        "transaction_boundaries": 2,
+        "filesystem_mutation": 1
+      }
+    }
+  ],
+  "candidate_triage": {
+    "filesystem": {
+      "candidate_count": 13,
+      "directory_creation_sites": 5,
+      "string_replace_false_positives": 8,
+      "note": "Five Path.parent.mkdir sites create parent directories during constructor execution. Eight lexical .replace matches are string/date normalization, not filesystem changes. No file-content write or temporary-file candidate was identified in this slice."
+    },
+    "lifecycle": {
+      "thread_or_process_construction_candidates": 1,
+      "thread_process_or_loop_start_candidates": 2,
+      "locations": [
+        "src/wi/runtime_operations.py:229",
+        "src/wi/runtime_operations.py:230",
+        "src/wi/runtime_operations.py:232"
+      ],
+      "note": "RuntimeOperationsSupervisor.start() starts the SchedulePoller and a thread only after lifecycle READY and managed_services membership checks. stop()/wait_stopped() provide shutdown/join behavior. No supervisor was started in this audit."
+    }
+  },
+  "unresolved": [
+    {
+      "path": "src/wi/pulse.py",
+      "component": "InstitutionalPulse",
+      "connection_candidates": 5,
+      "status": "CALLER_AND_STORE_UNRESOLVED_IN_REVIEWED_PRIMARY_ROOTS",
+      "notes": "No construction was found in RuntimeHost or Mission Control source reviewed. Its constructor accepts a DB path and checks it against EventLedger, but the caller/path has not been identified. This is bounded negative evidence only."
+    },
+    {
+      "path": "src/wi/signals.py",
+      "component": "ResearchSignalService",
+      "connection_candidates": 14,
+      "status": "PREVIOUSLY_UNRESOLVED",
+      "notes": "No caller in reviewed RuntimeHost/Mission Control roots; constructor requires matching EventLedger database."
+    },
+    {
+      "path": "src/wi/model_orchestration.py",
+      "components": [
+        "QuotaManager",
+        "InferenceUsageLedger"
+      ],
+      "connection_candidates": 6,
+      "status": "PREVIOUSLY_UNRESOLVED",
+      "notes": "No caller in reviewed RuntimeHost/Mission Control/WhetzyGateway roots; separate DB arguments and no constructor-level identity guard."
+    }
+  ],
+  "limitations": [
+    "Thirty-eight connection calls map to WI-OPS by RuntimeHost composition or by deriving/validating their database against the canonical EventLedger and session authorities.",
+    "Five InstitutionalPulse connection calls remain caller/path unresolved; no construction was found in the reviewed primary composition roots, which does not prove that no other caller exists.",
+    "RuntimeHostLifecycle includes two process-session write paths, one readiness probe and one build-time SELECT; not every connection is a writer.",
+    "RuntimeOperationsSupervisor can start a SchedulePoller and a thread, but its start path requires a READY lifecycle and managed-service registration and has explicit stop/wait methods. No such service was started.",
+    "WhetzyGovernanceGateway writes local WI-OPS grants/audit state but is an authorization gateway only; it does not fetch Whetzy data.",
+    "ExternalNotificationPolicy is configured to deny all channels with empty allowlists and contains no send adapter; source persistence of denied attempts is not external delivery.",
+    "EvolutionEvaluator is composed with sandbox_adapter=None; module contract says candidate code is not executed without trusted sandbox isolation evidence.",
+    "The 40 write, 31 DDL and 31 transaction counts are lexical scanner candidates, not proven unique transactions or atomicity.",
+    "Thirteen filesystem candidates consist of five parent-directory mkdir operations and eight string/date .replace false positives.",
+    "No database, live data root, host process, installed task, worker, polling loop, provider, backup, restore, migration or deployment was accessed."
+  ],
+  "next_steps": [
+    "Review the remaining 71 raw SQLite connection candidates.",
+    "Resolve InstitutionalPulse caller/store assignment (five candidates) and prior ResearchSignalService (14) and model-orchestration (six) callers.",
+    "Reconcile all 483 connection sites with SQL writes, DDL, transaction/context-manager boundaries, attached databases and EventLedger identity.",
+    "Trace RuntimeOperationsSupervisor, RuntimeHostLifecycle, SchedulePoller and WorkerSupervisor as distinct start/stop/drain participants, without activating any service.",
+    "Continue filesystem-root and HTTP route-to-service/store attribution.",
+    "Obtain Owner-attested host paths, running processes, installed scheduled tasks and external writer inventory before any global quiescence design."
+  ]
+}

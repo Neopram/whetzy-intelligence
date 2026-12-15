@@ -148,3 +148,16 @@ Before implementing any of these fixes, inspect the exact KnowledgeRegistry impl
 ## Supersession notice — Batch 26 (2026-11-26)
 
 This batch was authored against an earlier PR #14 source baseline. Its statements that CoordinationFabric thread ACL is compartment-wide and Academy assessment is split across commits are **superseded and incorrect for current PR #14 head**. Current source requires direct thread participation and uses one transaction for Academy + KnowledgeRegistry assessment writes; regression tests exist but have not been executed in this audit. See `WI_AUDIT_RECONCILIATION_AND_EVIDENCE_CORRECTION_BATCH_26.md` for current-head evidence. InstitutionalGraph's lack of principal/compartment filtering and split writes remain valid as a latent issue, but it is not constructed by the inspected RuntimeHost nor exposed by the inspected Mission Control routes. Do not treat the superseded findings as current exposed P0 defects.
+
+
+## Supersession notice — AXIOM-113 (2026-12-09)
+
+The WI-GRAPH-01 transaction and database-identity statements above are historical and stale against current source snapshot `532429dd678cfc03909de2957194901d275d7dcb`. Current `src/wi/institutional.py`:
+- resolves the configured database and rejects an EventLedger on a different file;
+- wraps `add_node` and `add_edge` in `BEGIN IMMEDIATE` and calls `append_in_transaction` using the same connection;
+- verifies FGT Owner sessions on that transaction when the trusted façade supplies them;
+- provides `InstitutionalGraphOwnerAccess`, whose reads require an explicit compartment and filter edge plus both endpoints.
+
+Existing `tests/test_institutional.py` includes graph projection/ledger rollback, database mismatch, Owner-session transaction binding, revoked-session denial and compartment-confined read cases. They are authored but not executed.
+
+RuntimeHost now constructs the graph and trusted façade when OwnerSessionAuthority is present; Mission Control validates canonical database/session binding and attaches the façade to the server. The current Mission Control module contains no graph HTTP route; the graph remains an internal attached service, not a proven external endpoint. Raw graph primitives still accept caller-supplied actor strings and unscoped internal reads when called without the façade, so keep the façade boundary and route/tool inventory mandatory before exposure. See AXIOM-113.

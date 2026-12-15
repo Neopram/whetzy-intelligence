@@ -1,0 +1,87 @@
+{
+  "type": "object",
+  "properties": {
+    "institution": {
+      "type": "string"
+    },
+    "mission_engines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "compartment": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "initial_mode": {
+            "type": "string"
+          },
+          "objective": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "success_metrics": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "compartment",
+          "id",
+          "initial_mode",
+          "objective",
+          "owner",
+          "success_metrics"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "no_automatic_company_creation": {
+      "const": true
+    },
+    "no_fake_customers_or_revenue": {
+      "const": true
+    },
+    "owner_approval_required_for": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "portfolio_lanes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "zero_budget_mode": {
+      "const": true
+    }
+  },
+  "required": [
+    "institution",
+    "mission_engines",
+    "no_automatic_company_creation",
+    "no_fake_customers_or_revenue",
+    "owner_approval_required_for",
+    "portfolio_lanes",
+    "schema_version",
+    "zero_budget_mode"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:whetzy:wi:config:wi_business_mission_catalog:1.0.0",
+  "title": "WI wi business mission catalog configuration"
+}

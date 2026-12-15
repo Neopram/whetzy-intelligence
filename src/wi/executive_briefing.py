@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+from contextlib import closing
 import secrets
 from datetime import date,datetime,timezone
 from pathlib import Path
@@ -24,7 +25,7 @@ class ExecutiveBriefing:
         self.owner_sessions=owner_sessions;self.ledger=ledger
         self.telemetry=telemetry;self.alerts=alerts;self.owner_id=owner_id
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("""CREATE TABLE IF NOT EXISTS executive_briefings(
                 briefing_id TEXT PRIMARY KEY,briefing_date TEXT NOT NULL UNIQUE,
                 generated_at TEXT NOT NULL,generated_by TEXT NOT NULL,
@@ -46,7 +47,7 @@ class ExecutiveBriefing:
         except (TypeError,ValueError) as exc:raise ValueError("briefing_date must be YYYY-MM-DD") from exc
 
     def _stored(self,day:str,*,owner_token:str)->dict|None:
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN")
             self._owner(owner_token,_connection=db)
             row=db.execute("SELECT briefing_id,briefing_date,generated_at,content_json,content_digest FROM executive_briefings WHERE briefing_date=?",
@@ -82,7 +83,7 @@ class ExecutiveBriefing:
                 stale.append({"source":"executive_alerts","source_ref":alert["alert_id"],
                     "observed_at":alert.get("evidence_observed_at"),"expires_at":alert.get("evidence_expires_at"),
                     "detail":"Alert evidence has expired."})
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN")
             self._owner(owner_token,_connection=db)
             try:
@@ -148,7 +149,7 @@ class ExecutiveBriefing:
         content_json=canonical_json(content)
         digest=hashlib.sha256(content_json.encode("utf-8")).hexdigest()
         briefing_id="br-"+secrets.token_hex(16)
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             owner=self._owner(owner_token,_connection=db)
             existing=db.execute("SELECT briefing_id,briefing_date,generated_at,content_json,content_digest FROM executive_briefings WHERE briefing_date=?",
@@ -168,7 +169,7 @@ class ExecutiveBriefing:
                 "content":content,"content_digest":digest,"reused_existing":False}
 
     def get(self,*,owner_token:str,briefing_date:str|None=None)->dict|None:
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN")
             self._owner(owner_token,_connection=db)
             if briefing_date is not None:

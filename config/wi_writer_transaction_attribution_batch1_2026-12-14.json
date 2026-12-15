@@ -1,0 +1,688 @@
+{
+  "schema_version": "1.0.0",
+  "inventory_id": "WI_WRITER_TRANSACTION_ATTRIBUTION_BATCH1_2026_12_14",
+  "repository": "Neopram/whetzy-intelligence",
+  "branch": "execution/wi-code-config-closure-2026-12-04",
+  "reviewed_branch_head": "0be15323fd2fe41933839885564677759d1fda5d",
+  "scanner_artifact": {
+    "workflow_run_id": 49298011162,
+    "artifact_id": 16754634237,
+    "source_snapshot_sha": "ce0aeaf65633ceaeb18d691d3b42646d0d3d480c",
+    "name": "data-estate-writer-candidates.json",
+    "scope": "183 discovered source/script files; 174 Python files parsed; zero parse errors; 2254 AST/token candidate records"
+  },
+  "review_mode": "STATIC_WRITER_AND_TRANSACTION_ATTRIBUTION",
+  "execution_performed": false,
+  "summary": {
+    "modules_reviewed": 5,
+    "sqlite_connection_candidates_in_slice": 67,
+    "sql_domain_write_candidates": 93,
+    "false_positive_write_tokens_inside_trigger_ddl": 5,
+    "sql_mutation_candidates_after_false_positive_review": 88,
+    "schema_ddl_candidates": 40,
+    "explicit_transaction_boundary_candidates": 88,
+    "write_transaction_boundaries": 68,
+    "conditional_read_write_transaction_boundaries": 1,
+    "read_transaction_boundaries": 19,
+    "filesystem_mutation_candidates": 18,
+    "real_filesystem_mutation_operations": 8,
+    "string_normalization_false_positives": 10,
+    "thread_or_process_construction_candidates": 1,
+    "thread_process_or_loop_start_candidates": 1
+  },
+  "modules": [
+    {
+      "path": "src/wi/institutional_governance.py",
+      "sha": "1d5a233ff2a3b0a4d5949bf3018a9dfce1f33bf5",
+      "sql_write_lines": [
+        94,
+        194,
+        235,
+        288,
+        305,
+        335,
+        371,
+        388,
+        409,
+        438,
+        458,
+        485,
+        520,
+        590,
+        592,
+        626,
+        737,
+        806,
+        939,
+        1043,
+        1103
+      ],
+      "sql_write_false_positives": [
+        94,
+        194
+      ],
+      "ddl_lines": [
+        94,
+        193,
+        194,
+        212
+      ],
+      "transaction_lines": [
+        94,
+        283,
+        303,
+        329,
+        360,
+        379,
+        398,
+        423,
+        450,
+        473,
+        498,
+        529,
+        614,
+        727,
+        783,
+        828,
+        962,
+        1064,
+        1116,
+        1252,
+        1302,
+        1382,
+        1392
+      ],
+      "read_transaction_lines": [
+        1116,
+        1252,
+        1302,
+        1382,
+        1392
+      ],
+      "conditional_transaction_lines": [],
+      "filesystem": [
+        {
+          "line": 81,
+          "type": "directory_creation",
+          "status": "REAL"
+        },
+        {
+          "line": 684,
+          "type": "string_normalization",
+          "status": "FALSE_POSITIVE"
+        },
+        {
+          "line": 685,
+          "type": "string_normalization",
+          "status": "FALSE_POSITIVE"
+        }
+      ],
+      "thread_construction_lines": [],
+      "thread_start_lines": [],
+      "findings": [
+        "Construction invokes _register_configured_bodies, which upserts governance_bodies from configuration without EventLedger append in that method.",
+        "Operational governance mutators append EventLedger on the same connection/transaction.",
+        "Five explicit BEGIN boundaries are read/query contexts."
+      ]
+    },
+    {
+      "path": "src/wi/mailbox.py",
+      "sha": "978143e7b912f2407e248ea87b83dbef573210c0",
+      "sql_write_lines": [
+        75,
+        159,
+        170,
+        172,
+        231,
+        304,
+        407,
+        457,
+        473,
+        509,
+        518,
+        520,
+        540,
+        547,
+        609,
+        639,
+        708,
+        717,
+        848,
+        853
+      ],
+      "sql_write_false_positives": [
+        75,
+        172
+      ],
+      "ddl_lines": [
+        75,
+        158,
+        161,
+        163,
+        164,
+        172
+      ],
+      "transaction_lines": [
+        75,
+        373,
+        450,
+        498,
+        571,
+        597,
+        626,
+        656,
+        742,
+        760,
+        799,
+        842,
+        870
+      ],
+      "read_transaction_lines": [
+        571,
+        742,
+        760,
+        799,
+        870
+      ],
+      "conditional_transaction_lines": [],
+      "filesystem": [
+        {
+          "line": 73,
+          "type": "directory_creation",
+          "status": "REAL"
+        }
+      ],
+      "thread_construction_lines": [],
+      "thread_start_lines": [],
+      "findings": [
+        "Constructor schema/data migration optionally rewrites legacy plaintext payload rows to encrypted form; this migration is not a MESSAGE_* business event.",
+        "Normal message send/claim/defer/respond/read/uncertain/retention operations append local and EventLedger communication events on the caller transaction.",
+        "Retention sweep logs each erased message; deletion of old agent_mailbox_rate_events rows is not individually evented.",
+        "Mailbox connection context commits on success and rolls back on exception."
+      ]
+    },
+    {
+      "path": "src/wi/runtime.py",
+      "sha": "01aa17fa42e1f194774e0f8f2402471682195e7d",
+      "sql_write_lines": [
+        82,
+        109,
+        141,
+        153,
+        155,
+        164,
+        165,
+        515,
+        538,
+        680,
+        714,
+        812,
+        843,
+        1059,
+        1081,
+        1105,
+        1159,
+        1172
+      ],
+      "sql_write_false_positives": [],
+      "ddl_lines": [
+        61,
+        64,
+        66,
+        80,
+        224,
+        228,
+        231,
+        237,
+        249,
+        264
+      ],
+      "transaction_lines": [
+        60,
+        105,
+        137,
+        150,
+        162,
+        223,
+        277,
+        511,
+        656,
+        678,
+        702,
+        797,
+        838,
+        1020,
+        1045,
+        1080,
+        1104,
+        1118,
+        1154,
+        1169
+      ],
+      "read_transaction_lines": [],
+      "conditional_transaction_lines": [
+        277
+      ],
+      "filesystem": [
+        {
+          "line": 58,
+          "type": "directory_creation",
+          "status": "REAL"
+        },
+        {
+          "line": 177,
+          "type": "directory_creation",
+          "status": "REAL"
+        },
+        {
+          "line": 181,
+          "type": "directory_creation",
+          "status": "REAL"
+        },
+        {
+          "line": 184,
+          "type": "atomic_file_replace",
+          "status": "REAL"
+        },
+        {
+          "line": 184,
+          "type": "temporary_file_write",
+          "status": "REAL"
+        }
+      ],
+      "thread_construction_lines": [
+        931
+      ],
+      "thread_start_lines": [
+        932
+      ],
+      "findings": [
+        "SessionAuthority writes signing-key, session and revocation state; the direct component API has no EventLedger append. RuntimeAdministration wraps some Owner revocations with ledger/outbox recording; direct callers are a separate audit surface.",
+        "Provider daily usage counters are written in local transactions without EventLedger append in those counter paths; ResourceBudget reservations/settlements are separate.",
+        "execute_one persists reservation/counter and qualification state before provider.generate outside SQLite, then settles budgets, writes an artifact and persists review/failure/uncertain outcome.",
+        "generate_mailbox_reply commits an IN_PROGRESS claim and start event before adapter work outside SQLite; artifact and terminal COMPLETED/FAILED/UNCERTAIN status are persisted later. Failed terminal audit leaves the durable claim IN_PROGRESS and not replayable.",
+        "execute_tool commits an IN_PROGRESS action claim and start event, reserves budget, commits dispatch_authorized, invokes the adapter outside SQLite, then persists COMPLETED or UNCERTAIN/FAILED outcome. Pre-dispatch reservation/policy denials delete the claim and append a matching event in one transaction.",
+        "ArtifactStore creates content-addressed folders, writes temporary data and publishes through os.replace outside a SQLite transaction.",
+        "execute_parallel uses a bounded ThreadPoolExecutor: maximum eight workers, maximum 32 supplied sessions, and joins futures before returning; this is call-time concurrency, not a resident daemon."
+      ]
+    },
+    {
+      "path": "src/wi/academy.py",
+      "sha": "c8565a8f891ad6661591622227000fa82afef3ea",
+      "sql_write_lines": [
+        101,
+        166,
+        202,
+        260,
+        262,
+        382,
+        389,
+        444,
+        448,
+        453,
+        512,
+        518,
+        595,
+        634,
+        636,
+        659,
+        749
+      ],
+      "sql_write_false_positives": [
+        101
+      ],
+      "ddl_lines": [
+        56,
+        60,
+        63,
+        66,
+        73,
+        74,
+        79,
+        82,
+        86,
+        90,
+        93,
+        101,
+        102
+      ],
+      "transaction_lines": [
+        197,
+        223,
+        248,
+        378,
+        435,
+        502,
+        537,
+        573,
+        630,
+        650,
+        680,
+        696,
+        717,
+        733,
+        767,
+        779,
+        798,
+        810,
+        822,
+        835,
+        846,
+        854
+      ],
+      "read_transaction_lines": [
+        223,
+        537,
+        779,
+        798,
+        810,
+        822,
+        835,
+        846,
+        854
+      ],
+      "conditional_transaction_lines": [],
+      "filesystem": [
+        {
+          "line": 315,
+          "type": "string_normalization",
+          "status": "FALSE_POSITIVE"
+        },
+        {
+          "line": 476,
+          "type": "string_normalization",
+          "status": "FALSE_POSITIVE"
+        }
+      ],
+      "thread_construction_lines": [],
+      "thread_start_lines": [],
+      "findings": [
+        "Constructor verifies EventLedger, KnowledgeRegistry, CareerService, MeritEngine, SuccessionRegistry and Owner/Runtime authorities share canonical WI-OPS before schema init and curriculum seeding.",
+        "New curriculum seed records append EventLedger in the same DB context.",
+        "Assessment, certification, mentorship and promotion operations compose dependent service projections and ledger writes on the caller-owned connection/transaction.",
+        "SuccessionRegistry in-transaction methods append EventLedger on the supplied connection; Academy additionally writes academy_succession_events in that transaction as a second projection.",
+        "Nine explicit BEGIN read boundaries cover curricula, certificates, progress, enrollments, assessments, promotions, mentorship, succession and summary queries."
+      ]
+    },
+    {
+      "path": "src/wi/scheduler.py",
+      "sha": "fc57aa5cc5d06b8dcecc1491605d26a2d6aa6d96",
+      "sql_write_lines": [
+        180,
+        232,
+        293,
+        318,
+        370,
+        372,
+        385,
+        519,
+        525,
+        534,
+        572,
+        581,
+        621,
+        667,
+        716,
+        832,
+        840
+      ],
+      "sql_write_false_positives": [],
+      "ddl_lines": [
+        89,
+        100,
+        102,
+        104,
+        105,
+        109,
+        129
+      ],
+      "transaction_lines": [
+        88,
+        166,
+        210,
+        266,
+        364,
+        492,
+        557,
+        658,
+        691,
+        768
+      ],
+      "read_transaction_lines": [],
+      "conditional_transaction_lines": [],
+      "filesystem": [
+        {
+          "line": 38,
+          "type": "string_normalization",
+          "status": "FALSE_POSITIVE"
+        },
+        {
+          "line": 85,
+          "type": "directory_creation",
+          "status": "REAL"
+        },
+        {
+          "line": 206,
+          "type": "string_normalization",
+          "status": "FALSE_POSITIVE"
+        },
+        {
+          "line": 207,
+          "type": "string_normalization",
+          "status": "FALSE_POSITIVE"
+        },
+        {
+          "line": 290,
+          "type": "string_normalization",
+          "status": "FALSE_POSITIVE"
+        },
+        {
+          "line": 603,
+          "type": "string_normalization",
+          "status": "FALSE_POSITIVE"
+        },
+        {
+          "line": 609,
+          "type": "string_normalization",
+          "status": "FALSE_POSITIVE"
+        }
+      ],
+      "thread_construction_lines": [],
+      "thread_start_lines": [],
+      "findings": [
+        "Constructor verifies canonical EventLedger/MissionStore database and initializes schema under BEGIN IMMEDIATE.",
+        "_atomic_transition verifies optional agent session, applies queue mutation and appends primary/additional EventLedger events in the same transaction.",
+        "Queue transitions use this helper or direct BEGIN IMMEDIATE plus EventLedger.",
+        "Owner reconciliation release requires evidence, HOLD_FOR_MANUAL_REVIEW, no unresolved mission action and no reserved budgets before requeue; it never invokes a model/tool."
+      ]
+    }
+  ],
+  "semantic_findings": {
+    "constructor_and_migration_writers": [
+      {
+        "path": "src/wi/institutional_governance.py",
+        "method": "_register_configured_bodies",
+        "line": 235,
+        "operation": "upsert governance_bodies from configuration",
+        "eventledger": "NO_APPEND_IN_METHOD",
+        "context": "Automatically invoked during service construction; WI-OPS configuration-reconciliation writer."
+      },
+      {
+        "path": "src/wi/mailbox.py",
+        "method": "__init__",
+        "line": 170,
+        "operation": "encrypt legacy plaintext mailbox payload rows when encryption provider is available",
+        "eventledger": "NO_MESSAGE_EVENT_FOR_MIGRATION",
+        "context": "Startup schema/data migration, committed by mailbox connection context manager."
+      },
+      {
+        "path": "src/wi/runtime.py",
+        "method": "SessionAuthority.__init__",
+        "line": 82,
+        "operation": "seed runtime_signing_key_state fingerprint with INSERT OR IGNORE",
+        "eventledger": "NO_APPEND_IN_SESSION_AUTHORITY_API",
+        "context": "Authority bootstrap write inside BEGIN IMMEDIATE."
+      },
+      {
+        "path": "src/wi/runtime.py",
+        "method": "AgentRuntime.__init__",
+        "line": 249,
+        "operation": "ALTER TABLE runtime_action_requests ADD mission_id when absent",
+        "eventledger": "SCHEMA_MIGRATION_ONLY",
+        "context": "Runtime schema setup under BEGIN IMMEDIATE."
+      },
+      {
+        "path": "src/wi/academy.py",
+        "method": "_init_schema",
+        "line": 73,
+        "operation": "ALTER TABLE academy_assessment_attempts add rubric_scores_json when absent",
+        "eventledger": "SCHEMA_MIGRATION_ONLY",
+        "context": "Constructor schema initialization; curriculum seed inserts are separately evented."
+      }
+    ],
+    "non_ledger_counter_and_cleanup_writes": [
+      {
+        "path": "src/wi/runtime.py",
+        "lines": [
+          515,
+          538,
+          843
+        ],
+        "operation": "provider_daily_usage counter increment/decrement",
+        "eventledger": "NO_APPEND_IN_COUNTER_TRANSACTION",
+        "context": "Separate from ResourceBudget reserve/settle transactions and provider invocation."
+      },
+      {
+        "path": "src/wi/mailbox.py",
+        "line": 853,
+        "operation": "delete old agent_mailbox_rate_events",
+        "eventledger": "NO_PER_DELETE_EVENT",
+        "context": "Retention cleanup shares transaction with per-message payload-erasure events."
+      }
+    ],
+    "authority_api_write_boundary": {
+      "path": "src/wi/runtime.py",
+      "component": "SessionAuthority",
+      "methods": [
+        "issue",
+        "revoke_session",
+        "revoke_agent",
+        "rotate_secret"
+      ],
+      "status": "DATABASE_MUTATIONS_WITHOUT_DIRECT_EVENTLEDGER_APPEND_IN_THIS_COMPONENT",
+      "note": "RuntimeAdministration provides an Owner-facing wrapper that records EventLedger or durable audit-outbox entries for revocations; this batch does not assume every caller bypasses that wrapper."
+    },
+    "external_effect_phases": [
+      {
+        "component": "AgentRuntime.execute_one",
+        "prepare": "resource reservations; provider_daily_usage increment; qualification/context revalidation",
+        "external": "model adapter.generate outside SQLite transaction",
+        "commit": "budget settlement; artifact write; scheduler submission or task failure/uncertain evidence",
+        "uncertainty": "provider_invoked/provider_response_received distinguish unknown provider outcome from response received but not committed"
+      },
+      {
+        "component": "AgentRuntime.generate_mailbox_reply",
+        "prepare": "runtime_mailbox_replies IN_PROGRESS row and runtime.mailbox.reply_started ledger event",
+        "external": "budget reservations and model adapter.generate outside SQLite transaction",
+        "commit": "artifact write followed by _close_mailbox_reply COMPLETED/FAILED/UNCERTAIN and ledger event",
+        "uncertainty": "failed terminal audit leaves durable IN_PROGRESS claim and blocks replay"
+      },
+      {
+        "component": "AgentRuntime.execute_tool",
+        "prepare": "runtime_action_requests IN_PROGRESS plus started event; budget reservation; policy authorization; dispatch_authorized event",
+        "external": "tool adapter.execute outside SQLite transaction",
+        "commit": "budget settlement then COMPLETED/FAILED/UNCERTAIN state and ledger event",
+        "uncertainty": "external action may have succeeded before adapter/transport failure; no automatic replay"
+      }
+    ],
+    "cross_service_atomicity": [
+      {
+        "path": "src/wi/academy.py",
+        "methods": [
+          "record_assessment",
+          "issue_certificate",
+          "revoke_certificate",
+          "assign_mentor",
+          "review_promotion",
+          "create_succession_role",
+          "add_succession_candidate",
+          "assess_succession",
+          "appoint_successor"
+        ],
+        "status": "SAME_DB_CONNECTION_AND_TRANSACTION",
+        "details": "Academy, KnowledgeRegistry, CareerService, SuccessionRegistry and EventLedger use caller-owned connection on canonical WI-OPS."
+      },
+      {
+        "path": "src/wi/scheduler.py",
+        "method": "_atomic_transition",
+        "status": "SAME_DB_CONNECTION_AND_TRANSACTION",
+        "details": "Optional session verification, queue mutation and primary/extra/additional EventLedger events are committed atomically."
+      },
+      {
+        "path": "src/wi/mailbox.py",
+        "method": "_record_event",
+        "status": "CALLER_OWNED_TRANSACTION",
+        "details": "Local message event and optional EventLedger communication envelope are appended on caller's active connection."
+      }
+    ],
+    "filesystem_and_concurrency": [
+      {
+        "path": "src/wi/runtime.py",
+        "component": "ArtifactStore",
+        "status": "CONTENT_ADDRESSED_FILESYSTEM_WRITE",
+        "lines": [
+          177,
+          181,
+          184
+        ],
+        "details": "Directory creation, temporary write and os.replace occur outside any SQLite transaction."
+      },
+      {
+        "path": "src/wi/runtime.py",
+        "component": "AgentRuntime.execute_parallel",
+        "status": "BOUNDED_CALL_TIME_CONCURRENCY",
+        "lines": [
+          931,
+          932
+        ],
+        "details": "ThreadPoolExecutor max eight workers, up to 32 supplied sessions, waits for submitted futures; not a resident daemon."
+      }
+    ]
+  },
+  "read_write_boundary_summary": {
+    "write_or_conditional": {
+      "institutional_governance": 18,
+      "mailbox": 8,
+      "runtime": 20,
+      "academy": 13,
+      "scheduler": 10,
+      "total": 69
+    },
+    "reads": {
+      "institutional_governance": 5,
+      "mailbox": 5,
+      "runtime": 0,
+      "academy": 9,
+      "scheduler": 0,
+      "total": 19
+    },
+    "note": "Runtime includes one conditional BEGIN IMMEDIATE skill-evidence transaction: record_event controls whether an EventLedger event is appended. It is included in the 20 runtime write/conditional boundaries."
+  },
+  "limitations": [
+    "Counts are lexical/AST candidates, not unique logical mutations, defect counts or live operations.",
+    "Five SQLITE_DOMAIN_WRITE_SQL tokens are false positives caused by BEFORE UPDATE trigger DDL; 88 candidates remain actual INSERT/UPDATE/DELETE/UPSERT operations in the slice.",
+    "A BEGIN transaction boundary does not by itself prove a write. Nineteen boundaries are read-only query contexts and one runtime evidence transaction is conditional.",
+    "Source wiring and constructor behavior do not prove any conditional service is instantiated, ready or active in production.",
+    "Absence of EventLedger append in a component method is not proof every caller bypasses a wrapper; RuntimeAdministration records ledger/outbox events for some SessionAuthority revocations.",
+    "Provider/model/tool adapters, budgets and artifact files do not share one distributed ACID transaction with SQLite; explicit uncertainty/idempotency/reconciliation remains essential.",
+    "No database, WAL/SHM, live artifact root, worker, provider, process, task, backup, restore, migration or deployment was accessed."
+  ],
+  "next_steps": [
+    "Continue SQL write/transaction attribution across ResourceBudgetLedger, EventLedger, protected artifact vault, FinancialRecovery, RuntimeOperationsSupervisor and HTTP ingress adapters.",
+    "Map every constructor/configuration/authority migration and internal counter write to a durable reconciliation strategy or formally approved exception.",
+    "Reconcile provider/tool phases against reservation state, idempotency records, artifact files, terminal ledger events and Owner uncertain-action procedures.",
+    "Map filesystem/temp mutations to physical roots, hashes, DB references, retention and rollback owners.",
+    "Trace thread/worker/supervisor start-stop-drain paths without activating them.",
+    "Obtain Owner-attested host data paths, active processes and installed tasks before designing a global fence."
+  ]
+}

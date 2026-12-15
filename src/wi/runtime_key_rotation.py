@@ -5,6 +5,7 @@ generates, logs, stores or transmits key material itself; it delegates staging a
 activation to injected adapters and records only opaque version references.
 """
 from __future__ import annotations
+from contextlib import closing
 
 import json
 import sqlite3
@@ -50,7 +51,7 @@ class RuntimeKeyRotationCoordinator:
         self.owner_id = owner_id
         self.secret_manager = secret_manager
         self.process_manager = process_manager
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS runtime_key_rotation_operations (
                 operation_id TEXT PRIMARY KEY, secret_version TEXT NOT NULL,
@@ -88,7 +89,7 @@ class RuntimeKeyRotationCoordinator:
         # Claim the operation ID before invoking the external secret manager. This
         # makes duplicate/concurrent requests fail closed without staging orphan keys.
         try:
-            with sqlite3.connect(self.database, timeout=10) as db:
+            with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
                 db.execute("BEGIN IMMEDIATE")
                 identity = self.owner_sessions.verify(owner_session, _connection=db)
                 if identity.owner_id != self.owner_id:
@@ -112,7 +113,7 @@ class RuntimeKeyRotationCoordinator:
                 raise RuntimeKeyRotationUnavailable(
                     "Secret manager returned an invalid staged key version")
         except Exception as exc:
-            with sqlite3.connect(self.database, timeout=10) as db:
+            with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
                 db.execute("BEGIN IMMEDIATE")
                 changed = db.execute("""UPDATE runtime_key_rotation_operations
                     SET status='STAGE_OUTCOME_UNCERTAIN',completed_at=?
@@ -126,7 +127,7 @@ class RuntimeKeyRotationCoordinator:
                             "automatic_retry": False})
             raise
 
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             changed = db.execute("""UPDATE runtime_key_rotation_operations
                 SET secret_version=?,status='STAGED'
@@ -139,7 +140,7 @@ class RuntimeKeyRotationCoordinator:
                 domain="security", event_type="runtime.key_rotation.staged",
                 aggregate_id=operation_id, correlation_id=operation_id,
                 payload={"secret_version": version, "secret_material_logged": False})
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             changed = db.execute("""UPDATE runtime_key_rotation_operations
                 SET status='ACTIVATING' WHERE operation_id=? AND status='STAGED'""",
@@ -167,7 +168,7 @@ class RuntimeKeyRotationCoordinator:
             failure_event = ("runtime.key_rotation.rollback_failed" if rollback_failed else
                 "runtime.key_rotation.activation_failed" if activated else
                 "runtime.key_rotation.activation_outcome_uncertain")
-            with sqlite3.connect(self.database, timeout=10) as db:
+            with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
                 db.execute("BEGIN IMMEDIATE")
                 changed = db.execute("""UPDATE runtime_key_rotation_operations
                     SET status=?,completed_at=?
@@ -181,7 +182,7 @@ class RuntimeKeyRotationCoordinator:
                             "rollback_attempted": activated, "rollback_succeeded": activated and not rollback_failed,
                             "manual_intervention_required": rollback_failed})
             raise
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             changed = db.execute("""UPDATE runtime_key_rotation_operations SET status='KEY_ROTATED',
                 completed_at=?,revoked_session_count=? WHERE operation_id=? AND status='ACTIVATING'""",
@@ -194,7 +195,7 @@ class RuntimeKeyRotationCoordinator:
                 aggregate_id=operation_id, correlation_id=operation_id,
                 payload={"secret_version": version, "revoked_session_count": revoked,
                          "all_previous_sessions_revoked": True})
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             changed = db.execute("""UPDATE runtime_key_rotation_operations
                 SET status='RESTARTING' WHERE operation_id=? AND status='KEY_ROTATED'""",
@@ -219,7 +220,7 @@ class RuntimeKeyRotationCoordinator:
                        "error_type": type(exc).__name__}
         final_status = ("RESTART_OUTCOME_UNCERTAIN" if restart_error else
             "RESTART_REQUESTED" if restart["accepted"] else "RESTART_PENDING")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             changed = db.execute("""UPDATE runtime_key_rotation_operations SET status=?,
                 restart_result_json=? WHERE operation_id=? AND status='RESTARTING'""",
@@ -250,7 +251,7 @@ class RuntimeKeyRotationCoordinator:
                     or any(ord(ch) < 32 for ch in ref) for ref in evidence_refs)
                 or len(set(evidence_refs)) != len(evidence_refs)):
             raise ValueError("One to 32 unique reconciliation evidence references are required")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             identity = self.owner_sessions.verify(owner_session, _connection=db)
@@ -318,7 +319,7 @@ class RuntimeKeyRotationCoordinator:
                 raise ValueError("FOUND requires the opaque staged secret version")
         elif secret_version is not None:
             raise ValueError("secret_version is only accepted when the staged secret is FOUND")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             identity = self.owner_sessions.verify(owner_session, _connection=db)
@@ -379,7 +380,7 @@ class RuntimeKeyRotationCoordinator:
                        or any(ord(ch) < 32 for ch in ref) for ref in evidence_refs)
                 or len(set(evidence_refs)) != len(evidence_refs)):
             raise ValueError("One to 32 unique reconciliation evidence references are required")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             identity = self.owner_sessions.verify(owner_session, _connection=db)
@@ -433,7 +434,7 @@ class RuntimeKeyRotationCoordinator:
             raise RuntimeKeyRotationUnavailable("Approved secret and process manager adapters are required")
         if isinstance(timeout_seconds, bool) or not 10 <= timeout_seconds <= 600:
             raise ValueError("timeout_seconds must be between 10 and 600")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             identity = self.owner_sessions.verify(owner_session, _connection=db)
@@ -473,7 +474,7 @@ class RuntimeKeyRotationCoordinator:
                       "error_type": type(exc).__name__}
         status = ("RESTART_OUTCOME_UNCERTAIN" if restart_error else
             "RESTART_REQUESTED" if result["accepted"] else "RESTART_PENDING")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             changed = db.execute("""UPDATE runtime_key_rotation_operations SET status=?,restart_result_json=?
                 WHERE operation_id=? AND status='RESTARTING'""",

@@ -1,0 +1,77 @@
+{
+  "type": "object",
+  "properties": {
+    "providers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "allowed_data_classes": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "PUBLIC"
+              ]
+            }
+          },
+          "credential_env": {
+            "type": "string"
+          },
+          "daily_request_limit_default": {
+            "type": "integer"
+          },
+          "endpoint": {
+            "type": "string"
+          },
+          "free_credits_per_month": {
+            "type": "integer"
+          },
+          "max_results": {
+            "type": "integer"
+          },
+          "no_credit_card_required": {
+            "type": "boolean"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "status": {
+            "const": "DISABLED_UNTIL_OWNER_SETUP"
+          },
+          "store_raw_content": {
+            "const": false
+          }
+        },
+        "required": [
+          "allowed_data_classes",
+          "credential_env",
+          "daily_request_limit_default",
+          "endpoint",
+          "free_credits_per_month",
+          "max_results",
+          "no_credit_card_required",
+          "notes",
+          "provider",
+          "status",
+          "store_raw_content"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "schema_version": {
+      "const": "1.0.0"
+    }
+  },
+  "required": [
+    "providers",
+    "schema_version"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:whetzy:wi:config:research_provider_catalog:1.0.0",
+  "title": "WI research provider catalog configuration"
+}

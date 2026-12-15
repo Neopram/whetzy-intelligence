@@ -9,6 +9,7 @@ import uuid
 from decimal import Decimal, InvalidOperation, ROUND_DOWN, localcontext
 from datetime import datetime, timezone
 from pathlib import Path
+from .service_authorization import require_canonical_authority_database
 from typing import Any
 
 
@@ -50,7 +51,8 @@ class TokenomicsScenarioEngine:
 
     def __init__(self,database: str | Path,*,owner_sessions: Any,owner_id: str="FGT"):
         if owner_sessions is None: raise ValueError("FGT Owner session authority is required")
-        self.database=str(database);self.owner_sessions=owner_sessions;self.owner_id=owner_id
+        if owner_id != "FGT": raise ValueError("TokenomicsScenarioEngine requires the canonical FGT Owner identity")
+        self.database=require_canonical_authority_database(database,OwnerSessionAuthority=owner_sessions);self.owner_sessions=owner_sessions;self.owner_id=owner_id
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
         with self._connect() as db:
             db.execute("PRAGMA foreign_keys=ON")
@@ -65,8 +67,10 @@ class TokenomicsScenarioEngine:
             BEFORE DELETE ON tokenomics_scenarios BEGIN SELECT RAISE(ABORT,'tokenomics scenarios are immutable'); END;
             """)
 
-    def _owner(self,token: str)->str:
-        try: identity=self.owner_sessions.verify(token)
+    def _owner(self,token: str,*,_connection:sqlite3.Connection)->str:
+        if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
+            raise PermissionError("Owner authorization requires the active tokenomics transaction")
+        try: identity=self.owner_sessions.verify(token,_connection=_connection)
         except Exception as exc: raise PermissionError("Valid FGT Owner session required") from exc
         if getattr(identity,"owner_id",None)!=self.owner_id:
             raise PermissionError("Constitutional FGT Owner authorization required")
@@ -75,7 +79,6 @@ class TokenomicsScenarioEngine:
     def create_scenario(self,*,owner_session: str,proposal_id: str,scenario_name: str,
                         max_supply: str,decimals: int,allocation_percentages: dict[str,str],
                         vesting_schedule: dict[str,dict[str,Any]])->dict[str,Any]:
-        actor=self._owner(owner_session)
         if not isinstance(scenario_name,str) or not scenario_name.strip() or len(scenario_name)>120:
             raise TokenomicsScenarioError("scenario_name is required and bounded")
         if isinstance(decimals,bool) or not isinstance(decimals,int) or not 0<=decimals<=18:
@@ -129,9 +132,9 @@ class TokenomicsScenarioEngine:
                             elapsed=min(month-cliff,months)
                             released=initial+(amount-initial)*Decimal(elapsed)/Decimal(months)
                     released=released.quantize(unit,rounding=ROUND_DOWN)
-                    by_category[category]=format(released,"f");total+=released
-                unlock.append({"month":month,"total_unlocked":format(total,"f"),
-                    "unlocked_by_category":by_category,"remaining_locked":format(supply-total,"f")})
+                    by_category[category]=format(released,f".{decimals}f");total+=released
+                unlock.append({"month":month,"total_unlocked":format(total,f".{decimals}f"),
+                    "unlocked_by_category":by_category,"remaining_locked":format(supply-total,f".{decimals}f")})
             ordered=sorted(allocations.values(),reverse=True)
             concentration={"largest_allocation_percent":str(ordered[0]),
                 "top_two_allocation_percent":str(sum(ordered[:2],Decimal(0))),
@@ -139,8 +142,8 @@ class TokenomicsScenarioEngine:
             assumptions={"max_supply":max_supply,"decimals":decimals,
                 "allocation_percentages":{k:str(v) for k,v in allocations.items()},
                 "vesting_schedule":vesting}
-            outputs={"max_supply":format(supply,"f"),"decimals":decimals,
-                "token_allocations":{k:format(v,"f") for k,v in token_allocations.items()},
+            outputs={"max_supply":format(supply,f".{decimals}f"),"decimals":decimals,
+                "token_allocations":{k:format(v,f".{decimals}f") for k,v in token_allocations.items()},
                 "concentration":concentration,"unlock_schedule":unlock,
                 "stress_cases":[
                     {"case":"NO_DEMAND","market_value":"NOT_COMPUTED","implication":"No demand; no liquidity or proceeds assumed"},
@@ -155,6 +158,7 @@ class TokenomicsScenarioEngine:
         digest=hashlib.sha256(canonical.encode()).hexdigest()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            actor=self._owner(owner_session,_connection=db)
             proposal=db.execute("SELECT current_revision,status FROM token_readiness_proposals WHERE proposal_id=?",(proposal_id,)).fetchone()
             if proposal is None:
                 raise TokenomicsScenarioError("Unknown token readiness proposal")
@@ -169,10 +173,11 @@ class TokenomicsScenarioEngine:
             "issuance":"DISABLED","wallets":"DISABLED"}
 
     def list_scenarios(self,*,owner_session: str,proposal_id: str | None=None,limit: int=50)->list[dict[str,Any]]:
-        self._owner(owner_session)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
             raise TokenomicsScenarioError("limit must be between 1 and 200")
         with self._connect() as db:
+            db.execute("BEGIN")
+            self._owner(owner_session,_connection=db)
             db.row_factory=sqlite3.Row
             if proposal_id is None:
                 rows=db.execute("SELECT * FROM tokenomics_scenarios ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()

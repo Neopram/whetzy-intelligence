@@ -5,20 +5,23 @@ from types import SimpleNamespace
 from wi.external_provider_registry import ExternalProviderRegistry,ExternalProviderError
 
 class Owner:
- def __init__(self):self.transaction_checks=[]
+ def __init__(self,database):self.database=str(Path(database).resolve());self.transaction_checks=[]
  def verify(self,t,*,_connection=None):
   if t!="owner": raise PermissionError()
   self.transaction_checks.append(_connection is not None and _connection.in_transaction)
   return SimpleNamespace(owner_id="FGT")
 class Runtime:
- def verify(self,t):
+ def __init__(self,database):self.database=str(Path(database).resolve())
+ def verify(self,t,*,_connection=None):
   if t!="reviewer": raise PermissionError()
+  if _connection is None or not _connection.in_transaction:raise AssertionError("Reviewer verification must remain inside the consuming transaction")
   return {},SimpleNamespace(agent_id="QA_REVIEWER",enabled=True,departments=("quality-assurance",))
 class ExternalProviderRegistryTests(unittest.TestCase):
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory();self.db=str(Path(self.tmp.name)/"wi.sqlite")
-  self.owner=Owner()
-  self.s=ExternalProviderRegistry(self.db,owner_sessions=self.owner,runtime_sessions=Runtime())
+  self.owner=Owner(self.db)
+  self.runtime=Runtime(self.db)
+  self.s=ExternalProviderRegistry(self.db,owner_sessions=self.owner,runtime_sessions=self.runtime)
  def tearDown(self): self.tmp.cleanup()
  def provider(self):
   return self.s.register_provider(owner_session="owner",display_label="Candidate studio",

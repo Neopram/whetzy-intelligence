@@ -10,13 +10,23 @@ from wi.asset_review import (
 
 
 class FakeOwnerSessions:
-    def verify(self, token):
+    def __init__(self, database):
+        self.database = database
+        self.connection_checks = 0
+
+    def verify(self, token, *, _connection=None):
         if token != "owner-token":
             raise PermissionError("invalid owner session")
-        return SimpleNamespace(owner_id="FGT")
+        if _connection is None or not _connection.in_transaction:
+            raise PermissionError("Owner verification must share the caller transaction")
+        self.connection_checks += 1
+        return SimpleNamespace(owner_id="FGT", nonce="owner-session-nonce")
 
 
 class FakeLifecycle:
+    def __init__(self, database):
+        self.database = database
+
     def get_version(self, *, owner_session, version_id):
         if owner_session != "owner-token":
             raise PermissionError("invalid owner")
@@ -28,12 +38,27 @@ class FakeLifecycle:
 
 
 class FakeReviewerAuthority:
-    def resolve_reviewer(self, token):
-        reviewer_id, category = token.split(":")
-        return ReviewerIdentity(reviewer_id, (category,), ("asset-1",), "ASSURANCE", True)
+    def __init__(self, database):
+        self.database = database
+        self.transaction_checks = 0
+        self.revoked = False
+
+    def verify_reviewer_in_transaction(self, token, *, category, scope, _connection):
+        if not _connection.in_transaction:
+            raise PermissionError("reviewer verification must share decision transaction")
+        self.transaction_checks += 1
+        if self.revoked:
+            raise PermissionError("reviewer grant was revoked")
+        reviewer_id, granted_category = token.split(":")
+        if granted_category != category or scope != "asset-1":
+            raise PermissionError("reviewer grant does not cover this decision")
+        return ReviewerIdentity(reviewer_id, (granted_category,), (scope,), "ASSURANCE", True)
 
 
 class FakeAuthorshipAuthority:
+    def __init__(self, database):
+        self.database = database
+
     def resolve_author(self, **kwargs):
         return ArtifactAuthorIdentity("author-1", ("git-provenance:abc123",), True)
 
@@ -42,11 +67,12 @@ class AssetReviewTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.db = str(Path(self.tmp.name) / "wi.sqlite")
+        self.owner_sessions = FakeOwnerSessions(self.db)
         self.service = AssetReviewService(
-            self.db, product_lifecycle=FakeLifecycle(),
-            owner_sessions=FakeOwnerSessions(), owner_id="FGT",
-            reviewer_authority=FakeReviewerAuthority(),
-            authorship_authority=FakeAuthorshipAuthority(),
+            self.db, product_lifecycle=FakeLifecycle(self.db),
+            owner_sessions=self.owner_sessions, owner_id="FGT",
+            reviewer_authority=FakeReviewerAuthority(self.db),
+            authorship_authority=FakeAuthorshipAuthority(self.db),
         )
         self.case = self.service.open_case(
             owner_session="owner-token", version_id="pv-" + "1" * 32,
@@ -74,6 +100,57 @@ class AssetReviewTests(unittest.TestCase):
         self.assertEqual(4, len(record["decisions"]))
         self.assertEqual("READY_FOR_OWNER_RELEASE_APPROVAL", record["status"])
 
+    def test_owner_session_is_verified_inside_case_read_and_write_transactions(self):
+        self.service.get_case(owner_session="owner-token", case_id=self.case["case_id"])
+        self.assertGreaterEqual(self.owner_sessions.connection_checks, 2)
+
+    def test_owner_authority_must_share_the_canonical_database(self):
+        other = str(Path(self.tmp.name) / "other.sqlite")
+        with self.assertRaisesRegex(ValueError, "share one canonical SQLite database"):
+            AssetReviewService(
+                self.db, product_lifecycle=FakeLifecycle(self.db),
+                owner_sessions=FakeOwnerSessions(other), owner_id="FGT",
+                reviewer_authority=FakeReviewerAuthority(self.db),
+                authorship_authority=FakeAuthorshipAuthority(self.db),
+            )
+
+    def test_lifecycle_and_authorship_must_share_the_canonical_database(self):
+        other = str(Path(self.tmp.name) / "other-provenance.sqlite")
+        with self.assertRaisesRegex(ValueError, "ProductLifecycle must share"):
+            AssetReviewService(
+                self.db, product_lifecycle=FakeLifecycle(other),
+                owner_sessions=self.owner_sessions, owner_id="FGT",
+                reviewer_authority=FakeReviewerAuthority(self.db),
+                authorship_authority=FakeAuthorshipAuthority(self.db),
+            )
+        with self.assertRaisesRegex(ValueError, "ArtifactAuthorshipAuthority must share"):
+            AssetReviewService(
+                self.db, product_lifecycle=FakeLifecycle(self.db),
+                owner_sessions=self.owner_sessions, owner_id="FGT",
+                reviewer_authority=FakeReviewerAuthority(self.db),
+                authorship_authority=FakeAuthorshipAuthority(other),
+            )
+
+    def test_reviewer_session_and_grant_are_verified_inside_decision_transaction(self):
+        self.submit("FUNCTIONAL", "reviewer-a")
+        self.assertEqual(1, self.service.reviewer_authority.transaction_checks)
+
+    def test_reviewer_authority_must_share_the_canonical_database(self):
+        other = str(Path(self.tmp.name) / "other-reviewers.sqlite")
+        with self.assertRaisesRegex(ValueError, "ReviewerEligibilityAuthority must share"):
+            AssetReviewService(
+                self.db, product_lifecycle=FakeLifecycle(self.db),
+                owner_sessions=self.owner_sessions, owner_id="FGT",
+                reviewer_authority=FakeReviewerAuthority(other),
+                authorship_authority=FakeAuthorshipAuthority(self.db),
+            )
+
+    def test_revoked_reviewer_grant_is_rejected_inside_decision_transaction(self):
+        self.service.reviewer_authority.revoked = True
+        with self.assertRaises(PermissionError):
+            self.submit("FUNCTIONAL", "reviewer-a")
+        self.assertEqual(1, self.service.reviewer_authority.transaction_checks)
+
     def test_author_cannot_review_own_artifact(self):
         with self.assertRaises(PermissionError):
             self.submit("FUNCTIONAL", "author-1")
@@ -94,12 +171,15 @@ class AssetReviewTests(unittest.TestCase):
 
     def test_missing_or_untrusted_authorship_fails_closed(self):
         class MissingAuthor:
+            def __init__(self, database):
+                self.database = database
+
             def resolve_author(self, **kwargs):
                 return None
         service = AssetReviewService(
-            self.db, product_lifecycle=FakeLifecycle(), owner_sessions=FakeOwnerSessions(),
-            owner_id="FGT", reviewer_authority=FakeReviewerAuthority(),
-            authorship_authority=MissingAuthor(),
+            self.db, product_lifecycle=FakeLifecycle(self.db), owner_sessions=self.owner_sessions,
+            owner_id="FGT", reviewer_authority=FakeReviewerAuthority(self.db),
+            authorship_authority=MissingAuthor(self.db),
         )
         with self.assertRaises(Exception):
             service.open_case(owner_session="owner-token", version_id="pv-" + "2" * 32,

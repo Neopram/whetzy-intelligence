@@ -1,0 +1,307 @@
+{
+  "type": "object",
+  "properties": {
+    "autonomy_tiers": {
+      "type": "object",
+      "properties": {
+        "T0_OBSERVE": {
+          "type": "object",
+          "properties": {
+            "allowed": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "approval": {
+              "const": "none"
+            }
+          },
+          "required": [
+            "allowed",
+            "approval"
+          ],
+          "additionalProperties": false
+        },
+        "T1_ANALYZE": {
+          "type": "object",
+          "properties": {
+            "allowed": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "approval": {
+              "const": "none"
+            }
+          },
+          "required": [
+            "allowed",
+            "approval"
+          ],
+          "additionalProperties": false
+        },
+        "T2_INTERNAL_WORK": {
+          "type": "object",
+          "properties": {
+            "allowed": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "approval": {
+              "const": "preapproved_policy_scope"
+            }
+          },
+          "required": [
+            "allowed",
+            "approval"
+          ],
+          "additionalProperties": false
+        },
+        "T3_CONTROLLED_OPERATIONS": {
+          "type": "object",
+          "properties": {
+            "allowed": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "approval": {
+              "const": "owner_or_delegated_approver_exact_scope"
+            }
+          },
+          "required": [
+            "allowed",
+            "approval"
+          ],
+          "additionalProperties": false
+        },
+        "T4_EXTERNAL_OR_IRREVERSIBLE": {
+          "type": "object",
+          "properties": {
+            "allowed": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "approval": {
+              "const": "explicit_owner_approval_per_action_by_default"
+            }
+          },
+          "required": [
+            "allowed",
+            "approval"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "T0_OBSERVE",
+        "T1_ANALYZE",
+        "T2_INTERNAL_WORK",
+        "T3_CONTROLLED_OPERATIONS",
+        "T4_EXTERNAL_OR_IRREVERSIBLE"
+      ],
+      "additionalProperties": false
+    },
+    "default_mode": {
+      "const": "CONTROLLED_AUTONOMY"
+    },
+    "delegated_authority": {
+      "type": "object",
+      "properties": {
+        "cannot_delegate": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "default_permissions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 0
+        },
+        "if_scope_missing_or_expired": {
+          "const": "DENY"
+        },
+        "owner_must_define": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "preapproved_actions_must_be_versioned_and_owner_signed": {
+          "const": true
+        },
+        "role": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "cannot_delegate",
+        "default_permissions",
+        "if_scope_missing_or_expired",
+        "owner_must_define",
+        "preapproved_actions_must_be_versioned_and_owner_signed",
+        "role"
+      ],
+      "additionalProperties": false
+    },
+    "kill_switch": {
+      "type": "object",
+      "properties": {
+        "must_preserve_audit_log": {
+          "const": true
+        },
+        "must_stop": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "owner_only": {
+          "const": true
+        }
+      },
+      "required": [
+        "must_preserve_audit_log",
+        "must_stop",
+        "owner_only"
+      ],
+      "additionalProperties": false
+    },
+    "memory": {
+      "type": "object",
+      "properties": {
+        "interaction_logging": {
+          "const": "METADATA_FIRST"
+        },
+        "learning_requires": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ledger_contains": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "never_log": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "retention_days_default": {
+          "type": "integer"
+        },
+        "store_full_prompts_by_default": {
+          "const": false
+        }
+      },
+      "required": [
+        "interaction_logging",
+        "learning_requires",
+        "ledger_contains",
+        "never_log",
+        "retention_days_default",
+        "store_full_prompts_by_default"
+      ],
+      "additionalProperties": false
+    },
+    "principles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "trading": {
+      "type": "object",
+      "properties": {
+        "agent_private_keys": {
+          "const": false
+        },
+        "agent_transaction_signing": {
+          "const": false
+        },
+        "automated_execution_requires": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "default_mode": {
+          "const": "RESEARCH_AND_PAPER_ONLY"
+        },
+        "high_frequency_claims_require_measured": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "live_wallet_connect": {
+          "const": false
+        },
+        "never_bypass": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "owner_signs_each_transaction_by_default": {
+          "const": true
+        },
+        "pumpfun_or_memecoin_controls": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "agent_private_keys",
+        "agent_transaction_signing",
+        "automated_execution_requires",
+        "default_mode",
+        "high_frequency_claims_require_measured",
+        "live_wallet_connect",
+        "never_bypass",
+        "owner_signs_each_transaction_by_default",
+        "pumpfun_or_memecoin_controls"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "autonomy_tiers",
+    "default_mode",
+    "delegated_authority",
+    "kill_switch",
+    "memory",
+    "principles",
+    "schema_version",
+    "trading"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:whetzy:wi:config:autonomy_policy:1.0.0",
+  "title": "WI autonomy policy configuration"
+}

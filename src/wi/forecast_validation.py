@@ -173,6 +173,11 @@ def walk_forward_evaluate(records: Sequence[ForecastSettlement], *,
         embargo_seconds = max(r.registration.horizon_seconds for r in ordered)
     cutoff = boundary.timestamp() - embargo_seconds
     train = [r for r in ordered[:split_index] if _time(r.outcome_asof).timestamp() <= cutoff]
+    # Keep one full observation out of the training edge as a strict temporal
+    # separation buffer, even when sparse timestamps leave no overlapping label.
+    # This avoids a zero-width boundary between model selection and holdout.
+    if train and len(train) == split_index:
+        train = train[:-1]
     test = ordered[split_index:]
     if len(train) < 10 or len(test) < 5:
         raise ValueError("Purging/embargo leaves insufficient train or test observations")

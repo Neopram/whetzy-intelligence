@@ -1,0 +1,210 @@
+{
+  "manifest_id": "AXIOM-DATA-ESTATE-BACKUP-SCHEMA-MATRIX-2026-12-13",
+  "repository": "Neopram/whetzy-intelligence",
+  "branch": "execution/wi-code-config-closure-2026-12-04",
+  "reviewed_head": "558427a8caaaffb644912c7cc5a50d7702e7192a",
+  "review_mode": "READ_ONLY_SOURCE_AND_CONFIGURATION_REVIEW",
+  "execution_status": "NO_DATABASES_OPENED_NO_BACKUPS_NO_MIGRATIONS_NO_TESTS_EXECUTED",
+  "authority_note": "This is a candidate-branch static composition map, not a live filesystem inventory or proof that these paths exist on an installed host.",
+  "stores": [
+    {
+      "id": "WI-OPS",
+      "database": "<data_dir>/wi.sqlite3",
+      "resolved_by": "RuntimeHost.create database argument",
+      "composition": "src/wi/runtime_host.py: database passed to RuntimeHost.create and all core services",
+      "canonical_ledger": "ledger_events in the same operational database",
+      "schema_version": {
+        "mechanism": "PRAGMA user_version",
+        "writer": "src/wi/accounting.py DoubleEntryBook SCHEMA_VERSION=2",
+        "meaning": "SQLite database-wide value, but currently written by accounting schema manager only; not a whole-WI version contract",
+        "status": "SEMANTICALLY_AMBIGUOUS"
+      },
+      "backup": {
+        "mechanism": "scripts/backup_wi.py::backup_database; scripts/backup_local.ps1 wrapper",
+        "coverage": "Only one caller-supplied operational database file",
+        "checks": [
+          "SQLite integrity_check",
+          "foreign_key_check",
+          "EventLedger chain",
+          "commercial projection when present",
+          "local SHA-256 sidecar"
+        ],
+        "off_host": "NOT_CONFIGURED",
+        "retention_rotation": "NOT_CONFIGURED",
+        "restore": "Encrypted in-memory preview only; live restore disabled"
+      },
+      "schema_owners": [
+        "src/wi/ledger.py",
+        "src/wi/runtime.py",
+        "src/wi/runtime_host.py",
+        "src/wi/missions.py",
+        "src/wi/scheduler.py",
+        "src/wi/mission_plan_dispatcher.py",
+        "src/wi/resource_budgets.py",
+        "src/wi/reconciliation.py",
+        "src/wi/artifact_vault.py",
+        "src/wi/accounting.py",
+        "src/wi/financial_recovery.py",
+        "other WI service constructors with DDL"
+      ],
+      "migration_status": "No central whole-store migration registry; DDL distributed across constructors; historical matrix partial"
+    },
+    {
+      "id": "FOUNDER-PERSONAL",
+      "database": "<operational_database.parent>/founder_personal/founder_personal.sqlite3",
+      "resolved_by": "src/wi/runtime_host.py:766-778",
+      "canonical_ledger": "Separate EventLedger instance",
+      "file_roots": [
+        "<operational_database.parent>/founder_personal/artifacts"
+      ],
+      "schema_owners": [
+        "src/wi/ledger.py",
+        "src/wi/artifact_vault.py",
+        "src/wi/founder_portfolio_snapshots.py",
+        "src/wi/founder_portfolio_reconciliation.py",
+        "src/wi/founder_portfolio_risk.py"
+      ],
+      "backup": {
+        "mechanism": "No all-store backup orchestration found; scripts/backup_wi.py accepts one database path",
+        "coverage": "NOT_COVERED_BY_EXISTING_WRAPPER",
+        "off_host": "NOT_CONFIGURED",
+        "retention_rotation": "ArtifactVault retention API exists; no configured estate backup retention/rotation evidence",
+        "restore": "No complete Founder database + artifacts restore rehearsal evidenced"
+      },
+      "schema_version": {
+        "mechanism": "No dedicated whole-store version registry identified",
+        "status": "NOT_ESTABLISHED"
+      },
+      "migration_status": "Constructor DDL; no complete historical release schema manifest"
+    },
+    {
+      "id": "AQIL-MARKET-DATA",
+      "database": "<operational_database.parent>/institutional_research/aqil_market_data.sqlite3",
+      "resolved_by": "src/wi/runtime_host.py:782-792",
+      "canonical_ledger": "Domain-local AQIL event tables; no EventLedger instance passed in inspected composition",
+      "schema_owners": [
+        "src/wi/institutional_market_data.py",
+        "src/wi/aqil_experiment_registry.py",
+        "src/wi/aqil_research_pipeline.py",
+        "src/wi/aqil_paper_portfolio.py",
+        "src/wi/aqil_risk_governance.py"
+      ],
+      "backup": {
+        "mechanism": "No all-store backup orchestration found; scripts/backup_wi.py accepts one database path",
+        "coverage": "NOT_COVERED_BY_EXISTING_WRAPPER",
+        "off_host": "NOT_CONFIGURED",
+        "retention_rotation": "NOT_CONFIGURED",
+        "restore": "No AQIL database restore path or rehearsal evidenced"
+      },
+      "schema_version": {
+        "mechanism": "No dedicated whole-store version registry identified",
+        "status": "NOT_ESTABLISHED"
+      },
+      "migration_status": "Constructor DDL and append-only triggers; no complete historical release schema manifest"
+    }
+  ],
+  "file_stores": [
+    {
+      "path": "<operational_database.parent>/protected-artifacts",
+      "owner": "EncryptedArtifactVault for WI-OPS",
+      "content": "Content-addressed encrypted files; metadata, ACL, retention and recovery tables live in WI-OPS DB",
+      "backup": "Not included in scripts/backup_wi.py; no independent copy or key custody evidence"
+    },
+    {
+      "path": "<operational_database.parent>/skill-candidate-artifacts",
+      "owner": "runtime.ArtifactStore",
+      "content": "Content-addressed artifact files; no database metadata store in inspected ArtifactStore",
+      "backup": "Not included in scripts/backup_wi.py; no independent copy evidence"
+    },
+    {
+      "path": "<operational_database.parent>/founder_personal/artifacts",
+      "owner": "Founder EncryptedArtifactVault",
+      "content": "Encrypted files; metadata in Founder-personal database",
+      "backup": "Not included in scripts/backup_wi.py; no independent copy or key custody evidence"
+    },
+    {
+      "path": "<operational_database.parent>/protected-artifacts/financial-backup-manifests",
+      "owner": "FinancialRecoveryControlPlane under WI-OPS protected-artifacts root",
+      "content": "Sidecar manifest can support artifact recovery when DB metadata unavailable",
+      "backup": "Same storage domain as ciphertext; write_text then replace, no explicit fsync of file or directory; not an external trust anchor"
+    }
+  ],
+  "cross_store_consistency": {
+    "status": "NOT_GUARANTEED",
+    "reason": "SQLite Online Backup is invoked for one DB per call. No coordinated quiesce/snapshot protocol or manifest binds all three databases and file roots to one recoverable point-in-time set.",
+    "required_contract": "A future orchestrator must freeze or coordinate writers across all stores, capture each DB using SQLite backup API, copy file roots with content hashes, and produce a signed/off-host set manifest. If quiescence cannot be guaranteed, document per-store timestamps and cross-store consistency as best-effort, never atomic."
+  },
+  "schema_compatibility": {
+    "central_registry": "NOT_FOUND_IN_INSPECTED_TREE",
+    "historical_matrix": "docs/WI_SQLITE_HISTORICAL_MIGRATION_MATRIX_2026-11-28.md is partial; targeted fixtures cover only selected migrations",
+    "user_version": "Accounting writes PRAGMA user_version=2; FinancialRecovery reads it as schema_version; not a whole-WI version contract",
+    "object_inventory": "No exhaustive per-release tables/indexes/triggers/foreign-key manifest for all three stores",
+    "migration_rollback": "No complete per-store release/rollback matrix",
+    "required_future_fields": [
+      "store_id",
+      "schema_contract_id",
+      "schema_contract_version (only when actually governed)",
+      "minimum_reader_version",
+      "migration_from",
+      "migration_to",
+      "migration_id",
+      "migration_checksum",
+      "preconditions",
+      "postconditions",
+      "rollback_strategy",
+      "data_preservation_invariants",
+      "foreign_key/index/trigger expectations",
+      "supported historical fixture refs",
+      "exact code SHA"
+    ]
+  },
+  "coverage_summary": {
+    "database_stores": 3,
+    "file_roots": 4,
+    "stores_covered_by_current_backup_wrapper": 1,
+    "stores_not_covered_by_current_backup_wrapper": 2,
+    "all_store_consistent_backup_set": "NOT_IMPLEMENTED",
+    "off_host_backup": "NOT_CONFIGURED",
+    "restore_drills": "NOT_EVIDENCED",
+    "rpo_rto": "NOT_MEASURED"
+  },
+  "findings": [
+    {
+      "id": "AXDATA-008",
+      "priority": "P1",
+      "status": "CONFIRMED_STATIC",
+      "summary": "Current backup wrapper covers one supplied WI-OPS database only; Founder-personal and AQIL databases and all four identified file roots are not included in an orchestrated recovery set."
+    },
+    {
+      "id": "AXDATA-009",
+      "priority": "P1",
+      "status": "CONFIRMED_STATIC",
+      "summary": "No cross-store quiesce/consistent snapshot protocol or manifest binds all three SQLite stores and artifact roots to one recoverable point in time."
+    },
+    {
+      "id": "AXDATA-010",
+      "priority": "P1",
+      "status": "CONFIRMED_STATIC",
+      "summary": "No central whole-store schema version/migration registry; PRAGMA user_version is set by accounting schema manager but read as generic database schema_version."
+    },
+    {
+      "id": "AXDATA-011",
+      "priority": "P2",
+      "status": "CONFIRMED_STATIC",
+      "summary": "Founder and AQIL schema owners use distributed constructor DDL with no complete historical release fixtures, schema-object parity matrix or rollback matrix."
+    },
+    {
+      "id": "AXDATA-012",
+      "priority": "P2",
+      "status": "CONFIRMED_STATIC",
+      "summary": "Artifact sidecars and content-addressed file roots share storage failure domains with their owning databases; independent copy, fsync durability, key custody and recovery evidence are not established."
+    }
+  ],
+  "limitations": [
+    "Static source review only; no installed data directory or production database accessed.",
+    "The persistence map originally references an earlier source snapshot; current candidate composition was rechecked only at cited constructor sites.",
+    "Dynamic database path resolution, untracked data roots and user-created artifact directories may exist outside tracked source.",
+    "No schema was introspected from live sqlite_master; no database opened.",
+    "No backups, migrations, tests, restore previews, external copies, schedules or providers were executed."
+  ]
+}

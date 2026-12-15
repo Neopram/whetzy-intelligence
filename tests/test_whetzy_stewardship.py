@@ -1,6 +1,8 @@
 """Tests for evidence-led Whetzy product stewardship proposals."""
 import tempfile
 import unittest
+import sqlite3
+from unittest.mock import patch
 from pathlib import Path
 
 from wi.ledger import EventLedger

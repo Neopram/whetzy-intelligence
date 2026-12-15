@@ -5,7 +5,7 @@ from pathlib import Path
 
 from wi.ledger import EventLedger
 from wi.owner_auth import OwnerSessionAuthority
-from wi.prototype_dossier import PrototypeDossierError, PrototypeDossierService
+from wi.prototype_dossier import PrototypeDossierDenied, PrototypeDossierError, PrototypeDossierService
 from wi.runtime import AgentPrincipal, SessionAuthority
 from wi.venture import VentureFoundry
 
@@ -24,19 +24,21 @@ class PrototypeDossierTests(unittest.TestCase):
         )
         self.runtime_sessions = SessionAuthority(b"r" * 32, [principal], database=self.database)
         self.agent_token = self.runtime_sessions.issue("prototype-agent")
-        self.foundry = VentureFoundry(self.database, self.ledger, owner_id="FGT")
+        self.foundry = VentureFoundry(self.database, self.ledger, owner_id="FGT",
+            owner_sessions=self.owner_sessions, runtime_sessions=self.runtime_sessions)
         self.foundry.propose(
             venture_id="venture-prototype-1", title="Isolated prototype",
             problem_statement="Validate a public-data-only prototype",
             evidence_refs=["evidence:problem"], cost_ceiling_eur=0, created_by="FGT",
+            agent_token=self.owner_token,
         )
-        self.foundry.transition("venture-prototype-1", "EVIDENCE_DOSSIER", actor_id="FGT")
-        self.foundry.transition("venture-prototype-1", "VALIDATION_DESIGNED", actor_id="FGT")
-        self.foundry.transition("venture-prototype-1", "SANDBOX_PROTOTYPE", actor_id="FGT")
+        self.foundry.transition("venture-prototype-1", "EVIDENCE_DOSSIER", actor_id="FGT", agent_token=self.owner_token)
+        self.foundry.transition("venture-prototype-1", "VALIDATION_DESIGNED", actor_id="FGT", agent_token=self.owner_token)
+        self.foundry.transition("venture-prototype-1", "SANDBOX_PROTOTYPE", actor_id="FGT", agent_token=self.owner_token)
         self.artifact_sha = "a" * 64
         self.foundry.attach_prototype(
             venture_id="venture-prototype-1", prototype_ref="sha256:" + self.artifact_sha,
-            actor_id="FGT", cost_eur=0,
+            actor_id="FGT", agent_token=self.owner_token, cost_eur=0,
         )
         self.service = PrototypeDossierService(
             self.database, foundry=self.foundry, ledger=self.ledger,
@@ -90,6 +92,12 @@ class PrototypeDossierTests(unittest.TestCase):
                 db.execute("DELETE FROM venture_prototype_dossiers WHERE dossier_id=?",
                            (dossier["dossier_id"],))
 
+    def test_revoked_agent_session_cannot_read_or_write_dossier(self):
+        dossier = self.service.record_dossier(**self.manifest_args(), agent_token=self.agent_token)
+        self.runtime_sessions.revoke_session(self.agent_token)
+        with self.assertRaises(PrototypeDossierDenied):
+            self.service.get_dossier(dossier_id=dossier["dossier_id"], agent_token=self.agent_token)
+
     def test_owner_can_read_agent_dossier_but_other_agents_cannot(self):
         dossier = self.service.record_dossier(**self.manifest_args(), agent_token=self.agent_token)
         loaded = self.service.get_dossier(dossier_id=dossier["dossier_id"], owner_token=self.owner_token)
@@ -108,7 +116,7 @@ class PrototypeDossierTests(unittest.TestCase):
             self.service.record_dossier(**args, owner_token=self.owner_token)
 
     def test_dossier_requires_sandbox_prototype_stage(self):
-        self.foundry.transition("venture-prototype-1", "PARKED", actor_id="FGT")
+        self.foundry.transition("venture-prototype-1", "INDEPENDENT_REVIEW", actor_id="FGT", agent_token=self.owner_token)
         with self.assertRaises(PrototypeDossierError):
             self.service.record_dossier(**self.manifest_args(), owner_token=self.owner_token)
 

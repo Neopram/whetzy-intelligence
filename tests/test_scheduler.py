@@ -11,6 +11,26 @@ from wi.scheduler import TaskScheduler
 
 
 class TaskSchedulerTests(unittest.TestCase):
+    def test_scheduler_sqlite_contexts_close_connections_deterministically(self):
+        import ast
+        import inspect
+        import wi.scheduler as scheduler_module
+
+        tree = ast.parse(inspect.getsource(scheduler_module.TaskScheduler))
+        direct_contexts = []
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.With, ast.AsyncWith)):
+                for item in node.items:
+                    expression = item.context_expr
+                    if (isinstance(expression, ast.Call)
+                            and isinstance(expression.func, ast.Attribute)
+                            and isinstance(expression.func.value, ast.Name)
+                            and expression.func.value.id == "sqlite3"
+                            and expression.func.attr == "connect"):
+                        direct_contexts.append(node.lineno)
+        self.assertEqual(direct_contexts, [],
+            "TaskScheduler must close every SQLite connection explicitly")
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.db = Path(self.temp.name) / "wi.sqlite3"
@@ -22,6 +42,11 @@ class TaskSchedulerTests(unittest.TestCase):
         self.missions.transition("m1", "PLANNED", actor_id="owner")
         self.missions.transition("m1", "QUEUED", actor_id="owner")
         self.scheduler = TaskScheduler(self.db, self.ledger, self.missions, owner_id="owner")
+        from wi.owner_auth import OwnerSessionAuthority
+        self.owner_sessions = OwnerSessionAuthority(
+            b"authenticated-owner-session-secret-32bytes!!",
+            self.db, owner_id="owner", ttl_seconds=300)
+        self.owner_session = self.owner_sessions.issue()
         self.scheduler.enqueue(task_id="t1", mission_id="m1", title="Implement module",
                                department="whetzy", assigned_agent_id="agent-a",
                                required_skill="engineering", payload={"compartment":"PUBLIC","risk_level":"R0","data_class":"PUBLIC","objective": "write module"},
@@ -42,14 +67,32 @@ class TaskSchedulerTests(unittest.TestCase):
                     "no-compartment-reviewer-session": SimpleNamespace(agent_id="no-compartment-reviewer",runtime_version="reviewer:v1",
                         departments=("whetzy",),skills=("audit","independent-review"),
                         clearance_level="C0",compartments=()),
+                    "agent-session": SimpleNamespace(agent_id="agent-a",runtime_version="model:v1",
+                        departments=("whetzy",),skills=("engineering",),
+                        clearance_level="C0",compartments=("PUBLIC",)),
+                    "agent-session-v2": SimpleNamespace(agent_id="agent-a",runtime_version="model:v2",
+                        departments=("whetzy",),skills=("engineering",),
+                        clearance_level="C0",compartments=("PUBLIC",)),
+                    "agent-session-concurrent": SimpleNamespace(agent_id="agent-a",runtime_version="model:concurrent",
+                        departments=("whetzy",),skills=("engineering",),
+                        clearance_level="C0",compartments=("PUBLIC",)),
+                    "agent-session-agent-v1": SimpleNamespace(agent_id="agent-a",runtime_version="agent:v1",
+                        departments=("whetzy",),skills=("engineering",),
+                        clearance_level="C0",compartments=("PUBLIC",)),
+                    "agent-b-session": SimpleNamespace(agent_id="agent-b",runtime_version="model:v1",
+                        departments=("whetzy",),skills=("engineering",),
+                        clearance_level="C0",compartments=("PUBLIC",)),
                     "author-session": SimpleNamespace(agent_id="agent-a",runtime_version="model:v1",
                         departments=("whetzy",),skills=("engineering",),
                         clearance_level="C0",compartments=("PUBLIC",)),
                 }
-                if token not in principals:
-                    raise PermissionError("invalid test session")
+                if token not in principals or token in inner_self.revoked:
+                    raise PermissionError("invalid or revoked test session")
                 return ({},principals[token])
+            revoked = set()
         self.scheduler.runtime_sessions = Sessions()
+        self.scheduler.runtime_sessions.database = str(self.db)
+        self.scheduler.runtime_sessions.database = str(self.db)
         with sqlite3.connect(self.db) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS skill_assessments(
                 assessment_id TEXT PRIMARY KEY, learner_id TEXT NOT NULL, skill_id TEXT NOT NULL,
@@ -74,11 +117,52 @@ class TaskSchedulerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "same SQLite database"):
             TaskScheduler(self.db, other_ledger, self.missions, owner_id="owner")
 
+    def test_claim_requires_live_agent_session_inside_write_transaction(self):
+        with self.assertRaises(PermissionError):
+            self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        self.assertEqual(self.scheduler.get("t1")["status"], "QUEUED")
+        original = self.scheduler.runtime_sessions.verify
+        observations = []
+        def observed_verify(token, *, _connection=None):
+            observations.append(_connection is not None and _connection.in_transaction)
+            return original(token, _connection=_connection)
+        self.scheduler.runtime_sessions.verify = observed_verify
+        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1",
+            session_token="agent-session")
+        self.assertEqual(claim["status"], "RUNNING")
+        self.assertEqual(observations, [True])
+
+    def test_revoked_agent_session_cannot_claim_task(self):
+        self.scheduler.runtime_sessions.revoked.add("agent-session")
+        with self.assertRaises(PermissionError):
+            self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1",
+                session_token="agent-session")
+        self.assertEqual(self.scheduler.get("t1")["status"], "QUEUED")
+        self.assertIsNone(self.scheduler.get("t1")["lease_owner"])
+
+    def test_revoked_agent_session_cannot_renew_checkpoint_or_fail_lease(self):
+        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1",
+            session_token="agent-session")
+        self.scheduler.runtime_sessions.revoked.add("agent-session")
+        common = dict(task_id="t1", agent_id="agent-a", runtime_version="model:v1",
+            lease_token=claim["lease_token"], session_token="agent-session")
+        with self.assertRaises(PermissionError):
+            self.scheduler.heartbeat(**common)
+        with self.assertRaises(PermissionError):
+            self.scheduler.checkpoint(**common, artifact_ref="artifact:revoked")
+        with self.assertRaises(PermissionError):
+            self.scheduler.fail(**common, error_code="provider_timeout")
+        task = self.scheduler._get("t1", include_lease_token=True)
+        self.assertEqual(task["status"], "RUNNING")
+        self.assertEqual(task["lease_token"], claim["lease_token"])
+        self.assertIsNone(task["checkpoint_ref"])
+        self.assertTrue(self.ledger.verify_chain()[0])
+
     def test_authenticated_owner_session_can_release_reconciliation_blocked_task(self):
         from wi.owner_auth import OwnerSessionAuthority
         auth = OwnerSessionAuthority(b"authenticated-owner-session-secret-32bytes!!",
             self.db, owner_id="owner", ttl_seconds=300)
-        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1", session_token="agent-session")
         with sqlite3.connect(self.db) as db:
             db.execute("UPDATE task_queue SET status='BLOCKED_RECONCILIATION',lease_owner=NULL,lease_expires_at=NULL WHERE task_id='t1'")
         result = self.scheduler.owner_release_after_reconciliation_authenticated(
@@ -113,7 +197,7 @@ class TaskSchedulerTests(unittest.TestCase):
         def claim():
             try:
                 barrier.wait(timeout=10)
-                result = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+                result = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1", session_token="agent-session")
                 with lock:
                     outcomes.append(result)
             except Exception as exc:
@@ -130,11 +214,13 @@ class TaskSchedulerTests(unittest.TestCase):
         acquired = [item for item in outcomes if item is not None]
         self.assertEqual(len(acquired), 1)
         self.assertEqual(sum(item is None for item in outcomes), 1)
-        task = self.scheduler.get("t1", include_lease_token=True)
+        task = self.scheduler.get("t1")
+        with sqlite3.connect(self.db) as db:
+            persisted_lease = db.execute("SELECT lease_token FROM task_queue WHERE task_id='t1'").fetchone()[0]
         self.assertEqual(task["status"], "RUNNING")
         self.assertEqual(task["attempt_count"], 1)
         self.assertEqual(task["lease_owner"], "agent-a")
-        self.assertEqual(task["lease_token"], acquired[0]["lease_token"])
+        self.assertEqual(persisted_lease, acquired[0]["lease_token"])
         self.assertEqual(self.ledger.verify_chain(), (True, None))
 
     def test_claim_rolls_back_lease_when_audit_append_fails(self):
@@ -145,7 +231,7 @@ class TaskSchedulerTests(unittest.TestCase):
             return original(db, **kwargs)
         self.ledger.append_in_transaction = fail_append
         with self.assertRaises(OSError):
-            self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+            self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1", session_token="agent-session")
         task = self.scheduler.get("t1")
         self.assertEqual(task["status"], "QUEUED")
         self.assertIsNone(task["lease_owner"])
@@ -153,11 +239,11 @@ class TaskSchedulerTests(unittest.TestCase):
         self.assertIsNone(task["last_error"])
         self.assertEqual(task["attempt_count"],0)
         self.ledger.append_in_transaction = original
-        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1", session_token="agent-session")
         self.assertEqual(claim["status"], "RUNNING")
 
     def test_heartbeat_rolls_back_extension_when_audit_append_fails(self):
-        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1", session_token="agent-session")
         before = self.scheduler.get("t1")["lease_expires_at"]
         original = self.ledger.append_in_transaction
         def fail_append(db, **kwargs):
@@ -166,14 +252,14 @@ class TaskSchedulerTests(unittest.TestCase):
             return original(db, **kwargs)
         self.ledger.append_in_transaction = fail_append
         with self.assertRaises(OSError):
-            self.scheduler.heartbeat(task_id="t1", agent_id="agent-a", runtime_version="model:v1",
+            self.scheduler.heartbeat(task_id="t1", agent_id="agent-a", runtime_version="model:v1", session_token="agent-session",
                 lease_token=claim["lease_token"], lease_seconds=120)
         after = self.scheduler.get("t1")
         self.assertEqual(after["lease_expires_at"], before)
         self.assertEqual(after["status"], "RUNNING")
 
     def test_checkpoint_rolls_back_reference_when_audit_append_fails(self):
-        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1", session_token="agent-session")
         original = self.ledger.append_in_transaction
         def fail_append(db, **kwargs):
             if kwargs.get("event_type") == "task.checkpoint.saved":
@@ -181,7 +267,7 @@ class TaskSchedulerTests(unittest.TestCase):
             return original(db, **kwargs)
         self.ledger.append_in_transaction = fail_append
         with self.assertRaises(OSError):
-            self.scheduler.checkpoint(task_id="t1", agent_id="agent-a", runtime_version="model:v1",
+            self.scheduler.checkpoint(task_id="t1", agent_id="agent-a", runtime_version="model:v1", session_token="agent-session",
                 lease_token=claim["lease_token"], artifact_ref="artifact:must-not-persist")
         after = self.scheduler.get("t1")
         self.assertIsNone(after["checkpoint_ref"])
@@ -205,10 +291,10 @@ class TaskSchedulerTests(unittest.TestCase):
         self.ledger.append_in_transaction = fail_append
         return original
     def test_submit_for_review_rolls_back_submission_and_task_when_audit_fails(self):
-        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1", session_token="agent-session")
         original = self._fail_atomic_ledger_event("task.submitted_for_review")
         with self.assertRaises(OSError):
-            self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+            self.scheduler.submit_for_review(session_token="agent-session",task_id="t1",agent_id="agent-a",runtime_version="model:v1",
                 lease_token=claim["lease_token"],artifact_ref="artifact:one",artifact_hash="a"*64,
                 evidence_refs=["evidence:one"])
         task = self.scheduler._get("t1",include_lease_token=True)
@@ -219,9 +305,29 @@ class TaskSchedulerTests(unittest.TestCase):
             self.assertEqual(db.execute("SELECT COUNT(*) FROM task_submissions WHERE task_id='t1'").fetchone()[0],0)
         self.ledger.append_in_transaction = original
 
+
+    def test_submit_for_review_requires_live_agent_session_inside_write_transaction(self):
+        claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1", session_token="agent-session")
+        original=self.scheduler.runtime_sessions.verify
+        transaction_states=[]
+        def revoked_verify(token,*,_connection=None):
+            transaction_states.append(bool(_connection and _connection.in_transaction))
+            if token=="agent-session":
+                raise PermissionError("Agent session revoked before submission")
+            return original(token,_connection=_connection)
+        self.scheduler.runtime_sessions.verify=revoked_verify
+        with self.assertRaisesRegex(PermissionError,"revoked before submission"):
+            self.scheduler.submit_for_review(session_token="agent-session",task_id="t1",
+                agent_id="agent-a",runtime_version="model:v1",lease_token=claim["lease_token"],
+                artifact_ref="artifact:revoked",artifact_hash="f"*64,evidence_refs=["evidence:revoked"])
+        self.assertEqual(transaction_states,[True])
+        self.assertEqual(self.scheduler.get("t1")["status"],"RUNNING")
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM task_submissions WHERE task_id='t1'").fetchone()[0],0)
+
     def test_review_submission_rolls_back_both_records_when_audit_fails(self):
-        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
-        self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1", session_token="agent-session")
+        self.scheduler.submit_for_review(session_token="agent-session",task_id="t1",agent_id="agent-a",runtime_version="model:v1",
             lease_token=claim["lease_token"],artifact_ref="artifact:one",artifact_hash="a"*64,
             evidence_refs=["evidence:one"])
         original = self._fail_atomic_ledger_event("task.independent_review.accept")
@@ -234,8 +340,8 @@ class TaskSchedulerTests(unittest.TestCase):
         self.ledger.append_in_transaction = original
 
     def test_task_author_cannot_certify_the_reviewer_for_the_same_task(self):
-        claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1")
-        self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+        claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1", session_token="agent-session")
+        self.scheduler.submit_for_review(session_token="agent-session",task_id="t1",agent_id="agent-a",runtime_version="model:v1",
             lease_token=claim["lease_token"],artifact_ref="artifact:reviewer-conflict",
             artifact_hash="c"*64,evidence_refs=["evidence:submission"])
         with sqlite3.connect(self.db) as db:
@@ -260,8 +366,8 @@ class TaskSchedulerTests(unittest.TestCase):
         self.assertEqual(self.ledger.verify_chain(),(True,None))
 
     def test_reviewer_without_task_compartment_is_denied_before_acceptance(self):
-        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
-        self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1", session_token="agent-session")
+        self.scheduler.submit_for_review(session_token="agent-session",task_id="t1",agent_id="agent-a",runtime_version="model:v1",
             lease_token=claim["lease_token"],artifact_ref="artifact:restricted-review",
             artifact_hash="b"*64,evidence_refs=["evidence:submission"])
         with self.assertRaisesRegex(PermissionError,"clearance or compartment"):
@@ -277,7 +383,7 @@ class TaskSchedulerTests(unittest.TestCase):
         self.assertEqual(self.ledger.verify_chain(),(True,None))
 
     def test_task_author_cannot_certify_final_acceptance_evaluator(self):
-        claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1")
+        claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1", session_token="agent-session")
         with sqlite3.connect(self.db) as db:
             db.execute("UPDATE skill_assessments SET evaluator_id='agent-a' WHERE learner_id='reviewer'")
         with self.assertRaisesRegex(PermissionError,"qualification is missing|not independently assessed"):
@@ -293,7 +399,7 @@ class TaskSchedulerTests(unittest.TestCase):
         self.assertEqual(self.ledger.verify_chain(),(True,None))
 
     def test_final_acceptance_rejects_evaluator_without_task_compartment(self):
-        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1", session_token="agent-session")
         with self.assertRaisesRegex(PermissionError,"clearance or compartment"):
             self.scheduler.complete(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
                 lease_token=claim["lease_token"],
@@ -308,7 +414,7 @@ class TaskSchedulerTests(unittest.TestCase):
         self.assertEqual(self.ledger.verify_chain(),(True,None))
 
     def test_complete_rolls_back_terminal_state_when_audit_fails(self):
-        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1", session_token="agent-session")
         with sqlite3.connect(self.db) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS runtime_runs(
                 run_id TEXT PRIMARY KEY,task_id TEXT NOT NULL,agent_id TEXT NOT NULL,
@@ -330,10 +436,10 @@ class TaskSchedulerTests(unittest.TestCase):
         self.ledger.append_in_transaction = original
 
     def test_fail_rolls_back_retry_transition_when_audit_fails(self):
-        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1", session_token="agent-session")
         original = self._fail_atomic_ledger_event("task.failed")
         with self.assertRaises(OSError):
-            self.scheduler.fail(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+            self.scheduler.fail(task_id="t1",agent_id="agent-a",runtime_version="model:v1", session_token="agent-session",
                 lease_token=claim["lease_token"],error_code="transient")
         task = self.scheduler._get("t1",include_lease_token=True)
         self.assertEqual(task["status"],"RUNNING")
@@ -341,16 +447,16 @@ class TaskSchedulerTests(unittest.TestCase):
         self.ledger.append_in_transaction = original
 
     def test_cancel_rolls_back_and_preserves_active_lease_when_audit_fails(self):
-        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1", session_token="agent-session")
         original = self._fail_atomic_ledger_event("task.cancelled")
         with self.assertRaises(OSError):
-            self.scheduler.cancel(task_id="t1",owner_id="owner",reason_code="owner_cancelled")
+            self.scheduler.cancel(task_id="t1",owner_id="owner",owner_sessions=self.owner_sessions,owner_session=self.owner_session,reason_code="owner_cancelled")
         task = self.scheduler._get("t1",include_lease_token=True)
         self.assertEqual(task["status"],"RUNNING")
         self.assertEqual(task["lease_token"],claim["lease_token"])
         self.ledger.append_in_transaction = original
     def test_reap_expired_restores_lease_when_audit_append_fails(self):
-        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1", session_token="agent-session")
         with sqlite3.connect(self.db) as db:
             db.execute("UPDATE task_queue SET lease_expires_at='2000-01-01T00:00:00Z' WHERE task_id='t1'")
         original = self._fail_atomic_ledger_event("task.lease.expired")
@@ -361,13 +467,24 @@ class TaskSchedulerTests(unittest.TestCase):
         self.assertEqual(task["lease_token"],claim["lease_token"])
         self.ledger.append_in_transaction = original
 
+    def test_owner_reconciliation_rejects_missing_live_session(self):
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE task_queue SET status='BLOCKED_RECONCILIATION',lease_owner=NULL,lease_expires_at=NULL WHERE task_id='t1'")
+        with self.assertRaises(PermissionError):
+            self.scheduler.owner_release_after_reconciliation(
+                task_id="t1", owner_id="owner", owner_sessions=None, owner_session=None,
+                decision="CANCEL", evidence_refs=["case:unauthenticated"],
+                uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
+        self.assertEqual(self.scheduler.get("t1")["status"], "BLOCKED_RECONCILIATION")
+
     def test_owner_reconciliation_restores_blocked_state_when_audit_fails(self):
         with sqlite3.connect(self.db) as db:
             db.execute("UPDATE task_queue SET status='BLOCKED_RECONCILIATION',last_error='needs_review' WHERE task_id='t1'")
         original = self._fail_atomic_ledger_event("task.reconciliation.owner_cancelled")
         with self.assertRaises(OSError):
-            self.scheduler.owner_release_after_reconciliation(task_id="t1",owner_id="owner",
-                decision="CANCEL",evidence_refs=["reconciliation:reviewed"])
+            self.scheduler.owner_release_after_reconciliation(owner_sessions=self.owner_sessions, owner_session=self.owner_session, task_id="t1",owner_id="owner",
+                decision="CANCEL",evidence_refs=["reconciliation:reviewed"],
+                uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
         task = self.scheduler.get("t1")
         self.assertEqual(task["status"],"BLOCKED_RECONCILIATION")
         self.assertEqual(task["last_error"],"needs_review")
@@ -380,7 +497,7 @@ class TaskSchedulerTests(unittest.TestCase):
         def claim():
             try:
                 barrier.wait(timeout=5)
-                results.append(self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:concurrent"))
+                results.append(self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:concurrent", session_token="agent-session-concurrent"))
             except Exception as exc:
                 errors.append(exc)
         workers = [threading.Thread(target=claim) for _ in range(2)]
@@ -395,15 +512,15 @@ class TaskSchedulerTests(unittest.TestCase):
         self.assertEqual(self.scheduler.get("t1")["attempt_count"],1)
         self.assertEqual(self.scheduler.get("t1")["status"],"RUNNING")
     def test_claim_checkpoint_heartbeat_and_independent_completion(self):
-        self.assertIsNone(self.scheduler.claim_next(agent_id="agent-b", runtime_version="model:v1"))
-        task = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        self.assertIsNone(self.scheduler.claim_next(agent_id="agent-b", runtime_version="model:v1", session_token="agent-b-session"))
+        task = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1", session_token="agent-session")
         self.assertEqual(task["status"], "RUNNING")
         checkpoint = self.scheduler.checkpoint(task_id="t1", agent_id="agent-a",
-                                               runtime_version="model:v1", lease_token=task["lease_token"],
+                                               runtime_version="model:v1", session_token="agent-session", lease_token=task["lease_token"],
                                                artifact_ref="artifact:checkpoint-1")
         self.assertTrue(checkpoint["checkpoint_hash"])
         renewed = self.scheduler.heartbeat(task_id="t1", agent_id="agent-a",
-                                           runtime_version="model:v1", lease_token=task["lease_token"],
+                                           runtime_version="model:v1", session_token="agent-session", lease_token=task["lease_token"],
                                            lease_seconds=90)
         self.assertEqual(renewed["lease_owner"], "agent-a")
         with self.assertRaises(PermissionError):
@@ -419,32 +536,32 @@ class TaskSchedulerTests(unittest.TestCase):
         self.assertIsNone(completed["lease_owner"])
 
     def test_retry_budget_is_bounded(self):
-        first_claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        first_claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1", session_token="agent-session")
         first = self.scheduler.fail(task_id="t1", agent_id="agent-a",
-                                     runtime_version="model:v1", lease_token=first_claim["lease_token"],
+                                     runtime_version="model:v1", session_token="agent-session", lease_token=first_claim["lease_token"],
                                      error_code="transient_error")
         self.assertEqual(first["status"], "QUEUED")
         self.assertIsNotNone(first["next_attempt_at"])
-        self.assertIsNone(self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v2"))
+        self.assertIsNone(self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v2", session_token="agent-session-v2"))
         with sqlite3.connect(self.db) as db:
             db.execute("UPDATE task_queue SET next_attempt_at='2000-01-01T00:00:00Z' WHERE task_id='t1'")
-        second_claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v2")
+        second_claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v2", session_token="agent-session-v2")
         second = self.scheduler.fail(task_id="t1", agent_id="agent-a",
-                                      runtime_version="model:v2", lease_token=second_claim["lease_token"],
+                                      runtime_version="model:v2", session_token="agent-session-v2", lease_token=second_claim["lease_token"],
                                       error_code="transient_error")
         self.assertEqual(second["status"], "FAILED")
-        self.assertIsNone(self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v2"))
+        self.assertIsNone(self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v2", session_token="agent-session-v2"))
 
     def test_non_retryable_errors_fail_and_unknown_errors_require_owner_reconciliation(self):
-        claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1")
-        failed=self.scheduler.fail(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+        claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1", session_token="agent-session")
+        failed=self.scheduler.fail(task_id="t1",agent_id="agent-a",runtime_version="model:v1", session_token="agent-session",
             lease_token=claim["lease_token"],error_code="runtime_denied")
         self.assertEqual(failed["status"],"FAILED")
         self.scheduler.enqueue(task_id="t2",mission_id="m1",title="Unknown failure",
             department="whetzy",assigned_agent_id="agent-a",required_skill="engineering",
             payload={"compartment":"PUBLIC","risk_level":"R0","data_class":"PUBLIC","objective":"test unknown failure"},actor_id="owner",actor_version="owner")
-        claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1")
-        blocked=self.scheduler.fail(task_id="t2",agent_id="agent-a",runtime_version="model:v1",
+        claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1", session_token="agent-session")
+        blocked=self.scheduler.fail(task_id="t2",agent_id="agent-a",runtime_version="model:v1", session_token="agent-session",
             lease_token=claim["lease_token"],error_code="unclassified_error")
         self.assertEqual(blocked["status"],"BLOCKED_RECONCILIATION")
         self.assertEqual(blocked["next_attempt_at"],None)
@@ -459,46 +576,46 @@ class TaskSchedulerTests(unittest.TestCase):
                     department="whetzy",assigned_agent_id="agent-a",required_skill="engineering",
                     payload={"compartment":"PUBLIC","risk_level":"R0","data_class":"PUBLIC","objective":"test uncertain result"},
                     actor_id="owner",actor_version="owner")
-            claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1")
+            claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1", session_token="agent-session")
             self.assertEqual(claim["task_id"],task_id)
-            blocked=self.scheduler.fail(task_id=task_id,agent_id="agent-a",runtime_version="model:v1",
+            blocked=self.scheduler.fail(task_id=task_id,agent_id="agent-a",runtime_version="model:v1", session_token="agent-session",
                 lease_token=claim["lease_token"],error_code=error_code)
             self.assertEqual(blocked["status"],"BLOCKED_RECONCILIATION")
             self.assertEqual(blocked["last_error"],error_code)
             self.assertIsNone(blocked["next_attempt_at"])
-            self.assertIsNone(self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v2"))
+            self.assertIsNone(self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v2", session_token="agent-session-v2"))
 
     def test_retry_backoff_blocks_claims_until_due_time(self):
-        claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1")
-        retried=self.scheduler.fail(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+        claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1", session_token="agent-session")
+        retried=self.scheduler.fail(task_id="t1",agent_id="agent-a",runtime_version="model:v1", session_token="agent-session",
             lease_token=claim["lease_token"],error_code="provider_timeout")
         self.assertEqual(retried["status"],"QUEUED")
-        self.assertIsNone(self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v2"))
+        self.assertIsNone(self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v2", session_token="agent-session-v2"))
         with sqlite3.connect(self.db) as db:
             db.execute("UPDATE task_queue SET next_attempt_at='2000-01-01T00:00:00Z' WHERE task_id='t1'")
-        self.assertIsNotNone(self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v2"))
+        self.assertIsNotNone(self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v2", session_token="agent-session-v2"))
 
     def test_expired_lease_is_recovered_and_attempt_limit_applies(self):
-        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1", session_token="agent-session")
         with sqlite3.connect(self.db) as db:
             db.execute("UPDATE task_queue SET lease_expires_at='2000-01-01T00:00:00Z' WHERE task_id='t1'")
         recovered = self.scheduler.reap_expired()
         self.assertEqual(recovered[0]["status"], "BLOCKED_RECONCILIATION")
-        self.scheduler.owner_release_after_reconciliation(task_id="t1", owner_id="owner",
+        self.scheduler.owner_release_after_reconciliation(owner_sessions=self.owner_sessions, owner_session=self.owner_session, task_id="t1", owner_id="owner",
             decision="REQUEUE_AFTER_RECONCILIATION", evidence_refs=["review:attempt-1"],
             uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
-        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v2")
+        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v2", session_token="agent-session-v2")
         with sqlite3.connect(self.db) as db:
             db.execute("UPDATE task_queue SET lease_expires_at='2000-01-01T00:00:00Z' WHERE task_id='t1'")
         recovered = self.scheduler.reap_expired()
         self.assertEqual(recovered[0]["status"], "BLOCKED_RECONCILIATION")
         with self.assertRaises(ValueError):
-            self.scheduler.owner_release_after_reconciliation(task_id="t1", owner_id="owner",
+            self.scheduler.owner_release_after_reconciliation(owner_sessions=self.owner_sessions, owner_session=self.owner_session, task_id="t1", owner_id="owner",
                 decision="REQUEUE_AFTER_RECONCILIATION", evidence_refs=["review:attempt-2"],
                 uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
 
     def test_expired_lease_with_uncertain_tool_action_is_blocked_for_reconciliation(self):
-        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1", session_token="agent-session")
         with sqlite3.connect(self.db) as db:
             db.execute("""CREATE TABLE runtime_action_requests(
                 agent_id TEXT NOT NULL,idempotency_key TEXT NOT NULL,request_hash TEXT NOT NULL,
@@ -511,28 +628,28 @@ class TaskSchedulerTests(unittest.TestCase):
         recovered = self.scheduler.reap_expired()
         self.assertEqual(recovered[0]["status"], "BLOCKED_RECONCILIATION")
         self.assertEqual(recovered[0]["last_error"], "action_reconciliation_required")
-        self.assertIsNone(self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v2"))
+        self.assertIsNone(self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v2", session_token="agent-session-v2"))
 
     def test_only_owner_can_release_reconciliation_blocked_task(self):
-        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1", session_token="agent-session")
         with sqlite3.connect(self.db) as db:
             db.execute("UPDATE task_queue SET status='BLOCKED_RECONCILIATION',lease_owner=NULL,lease_expires_at=NULL WHERE task_id='t1'")
         with self.assertRaises(PermissionError):
-            self.scheduler.owner_release_after_reconciliation(task_id="t1", owner_id="agent-a",
+            self.scheduler.owner_release_after_reconciliation(owner_sessions=self.owner_sessions, owner_session=self.owner_session, task_id="t1", owner_id="agent-a",
                 decision="CANCEL", evidence_refs=["case:reviewed"], uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
         self.assertEqual(self.scheduler.get("t1")["status"], "BLOCKED_RECONCILIATION")
 
     def test_owner_may_cancel_blocked_task_with_evidence(self):
-        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1", session_token="agent-session")
         with sqlite3.connect(self.db) as db:
             db.execute("UPDATE task_queue SET status='BLOCKED_RECONCILIATION',lease_owner=NULL,lease_expires_at=NULL WHERE task_id='t1'")
-        result = self.scheduler.owner_release_after_reconciliation(task_id="t1", owner_id="owner",
+        result = self.scheduler.owner_release_after_reconciliation(owner_sessions=self.owner_sessions, owner_session=self.owner_session, task_id="t1", owner_id="owner",
             decision="CANCEL", evidence_refs=["case:closed"], uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
         self.assertEqual(result["status"], "CANCELLED")
         self.assertIn("case:closed", result["evidence_refs"])
 
     def test_requeue_requires_all_mission_actions_terminal_and_is_explicit(self):
-        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1", session_token="agent-session")
         with sqlite3.connect(self.db) as db:
             db.execute("""CREATE TABLE runtime_action_requests(
                 agent_id TEXT NOT NULL,idempotency_key TEXT NOT NULL,request_hash TEXT NOT NULL,
@@ -543,11 +660,11 @@ class TaskSchedulerTests(unittest.TestCase):
                 VALUES('agent-a','uncertain-01','hash','m1','UNCERTAIN','now')""")
             db.execute("UPDATE task_queue SET status='BLOCKED_RECONCILIATION',lease_owner=NULL,lease_expires_at=NULL WHERE task_id='t1'")
         with self.assertRaises(ValueError):
-            self.scheduler.owner_release_after_reconciliation(task_id="t1", owner_id="owner",
+            self.scheduler.owner_release_after_reconciliation(owner_sessions=self.owner_sessions, owner_session=self.owner_session, task_id="t1", owner_id="owner",
                 decision="REQUEUE_AFTER_RECONCILIATION", evidence_refs=["provider:checked"], uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
         with sqlite3.connect(self.db) as db:
             db.execute("UPDATE runtime_action_requests SET status='RECONCILED_NOT_EXECUTED' WHERE idempotency_key='uncertain-01'")
-        result = self.scheduler.owner_release_after_reconciliation(task_id="t1", owner_id="owner",
+        result = self.scheduler.owner_release_after_reconciliation(owner_sessions=self.owner_sessions, owner_session=self.owner_session, task_id="t1", owner_id="owner",
             decision="REQUEUE_AFTER_RECONCILIATION", evidence_refs=["provider:confirmed-not-executed"], uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
         self.assertEqual(result["status"], "QUEUED")
         self.assertIn("provider:confirmed-not-executed", result["evidence_refs"])
@@ -555,22 +672,28 @@ class TaskSchedulerTests(unittest.TestCase):
         self.assertEqual(result["attempt_count"], 1)
 
     def test_requeue_rejects_missing_evidence_and_exhausted_attempts(self):
-        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1", session_token="agent-session")
         with sqlite3.connect(self.db) as db:
             db.execute("UPDATE task_queue SET status='BLOCKED_RECONCILIATION',attempt_count=max_attempts,lease_owner=NULL,lease_expires_at=NULL WHERE task_id='t1'")
         with self.assertRaises(ValueError):
-            self.scheduler.owner_release_after_reconciliation(task_id="t1", owner_id="owner",
+            self.scheduler.owner_release_after_reconciliation(owner_sessions=self.owner_sessions, owner_session=self.owner_session, task_id="t1", owner_id="owner",
                 decision="REQUEUE_AFTER_RECONCILIATION", evidence_refs=[], uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
         with self.assertRaises(ValueError):
-            self.scheduler.owner_release_after_reconciliation(task_id="t1", owner_id="owner",
+            self.scheduler.owner_release_after_reconciliation(owner_sessions=self.owner_sessions, owner_session=self.owner_session, task_id="t1", owner_id="owner",
                 decision="REQUEUE_AFTER_RECONCILIATION", evidence_refs=["review:complete"], uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
         self.assertEqual(self.scheduler.get("t1")["status"], "BLOCKED_RECONCILIATION")
 
-    def test_owner_cancellation_and_lease_ownership_are_enforced(self):
-        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+    def test_cancel_rejects_missing_live_owner_session(self):
         with self.assertRaises(PermissionError):
-            self.scheduler.cancel(task_id="t1", owner_id="agent-a", reason_code="stop")
-        cancelled = self.scheduler.cancel(task_id="t1", owner_id="owner", reason_code="owner_stop")
+            self.scheduler.cancel(task_id="t1", owner_id="owner",
+                owner_sessions=None, owner_session=None, reason_code="owner_stop")
+        self.assertEqual(self.scheduler.get("t1")["status"], "QUEUED")
+
+    def test_owner_cancellation_and_lease_ownership_are_enforced(self):
+        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1", session_token="agent-session")
+        with self.assertRaises(PermissionError):
+            self.scheduler.cancel(task_id="t1", owner_id="agent-a", owner_sessions=self.owner_sessions,owner_session=self.owner_session,reason_code="stop")
+        cancelled = self.scheduler.cancel(task_id="t1", owner_id="owner", owner_sessions=self.owner_sessions,owner_session=self.owner_session,reason_code="owner_stop")
         self.assertEqual(cancelled["status"], "CANCELLED")
 
     def test_secret_payloads_and_unapproved_missions_are_rejected(self):
@@ -591,33 +714,33 @@ class TaskSchedulerTests(unittest.TestCase):
                                    actor_id="owner", actor_version="owner")
 
     def test_stale_worker_lease_token_is_fenced_after_reclaim(self):
-        first = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        first = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1", session_token="agent-session")
         self.assertNotIn("lease_token", self.scheduler.get("t1"))
         with sqlite3.connect(self.db) as db:
             db.execute("UPDATE task_queue SET lease_expires_at='2000-01-01T00:00:00Z' WHERE task_id='t1'")
         self.scheduler.reap_expired()
-        self.scheduler.owner_release_after_reconciliation(task_id="t1", owner_id="owner",
+        self.scheduler.owner_release_after_reconciliation(owner_sessions=self.owner_sessions, owner_session=self.owner_session, task_id="t1", owner_id="owner",
             decision="REQUEUE_AFTER_RECONCILIATION", evidence_refs=["review:stale-lease"],
             uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
-        second = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v2")
+        second = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v2", session_token="agent-session-v2")
         self.assertNotEqual(first["lease_token"], second["lease_token"])
         with self.assertRaises(PermissionError):
             self.scheduler.heartbeat(task_id="t1", agent_id="agent-a",
-                runtime_version="model:v1", lease_token=first["lease_token"])
+                runtime_version="model:v1", session_token="agent-session", lease_token=first["lease_token"])
         with self.assertRaises(PermissionError):
             self.scheduler.checkpoint(task_id="t1", agent_id="agent-a",
-                runtime_version="model:v1", lease_token=first["lease_token"],
+                runtime_version="model:v1", session_token="agent-session", lease_token=first["lease_token"],
                 artifact_ref="artifact:stale")
         with self.assertRaises(PermissionError):
             self.scheduler.fail(task_id="t1", agent_id="agent-a",
-                runtime_version="model:v1", lease_token=first["lease_token"],
+                runtime_version="model:v1", session_token="agent-session", lease_token=first["lease_token"],
                 error_code="stale_attempt")
         renewed = self.scheduler.heartbeat(task_id="t1", agent_id="agent-a",
-            runtime_version="model:v2", lease_token=second["lease_token"])
+            runtime_version="model:v2", session_token="agent-session-v2", lease_token=second["lease_token"])
         self.assertEqual(renewed["status"], "RUNNING")
 
     def test_expired_lease_reconciliation_is_idempotent_and_evidence_immutable(self):
-        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1", session_token="agent-session")
         with sqlite3.connect(self.db) as db:
             db.execute("UPDATE task_queue SET lease_expires_at='2000-01-01T00:00:00Z' WHERE task_id='t1'")
         expired = self.scheduler.reap_expired()
@@ -625,12 +748,12 @@ class TaskSchedulerTests(unittest.TestCase):
         decision = dict(task_id="t1", owner_id="owner", decision="CANCEL",
             evidence_refs=["incident:reviewed"],
             uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
-        first = self.scheduler.owner_release_after_reconciliation(**decision)
-        second = self.scheduler.owner_release_after_reconciliation(**decision)
+        first = self.scheduler.owner_release_after_reconciliation(owner_sessions=self.owner_sessions, owner_session=self.owner_session, **decision)
+        second = self.scheduler.owner_release_after_reconciliation(owner_sessions=self.owner_sessions, owner_session=self.owner_session, **decision)
         self.assertEqual(first["status"], "CANCELLED")
         self.assertEqual(second["status"], "CANCELLED")
         with self.assertRaises(ValueError):
-            self.scheduler.owner_release_after_reconciliation(**(decision | {
+            self.scheduler.owner_release_after_reconciliation(owner_sessions=self.owner_sessions, owner_session=self.owner_session, **(decision | {
                 "evidence_refs":["incident:changed"]}))
         with sqlite3.connect(self.db) as db:
             count = db.execute("""SELECT COUNT(*) FROM ledger_events
@@ -638,12 +761,12 @@ class TaskSchedulerTests(unittest.TestCase):
         self.assertEqual(count, 1)
 
     def test_expired_lease_cannot_be_replayed_without_explicit_hold(self):
-        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1", session_token="agent-session")
         with sqlite3.connect(self.db) as db:
             db.execute("UPDATE task_queue SET lease_expires_at='2000-01-01T00:00:00Z' WHERE task_id='t1'")
         self.scheduler.reap_expired()
         with self.assertRaises(ValueError):
-            self.scheduler.owner_release_after_reconciliation(task_id="t1", owner_id="owner",
+            self.scheduler.owner_release_after_reconciliation(owner_sessions=self.owner_sessions, owner_session=self.owner_session, task_id="t1", owner_id="owner",
                 decision="REQUEUE_AFTER_RECONCILIATION", evidence_refs=["review:1"])
         self.assertEqual(self.scheduler.get("t1")["status"], "BLOCKED_RECONCILIATION")
 
@@ -652,16 +775,16 @@ class TaskSchedulerTests(unittest.TestCase):
             department="whetzy",assigned_agent_id="agent-a",required_skill="engineering",
             payload={"compartment":"PUBLIC","risk_level":"R0","data_class":"PUBLIC","objective":"write integration"},depends_on=["t1"],
             actor_id="owner",actor_version="owner")
-        first=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1")
+        first=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1", session_token="agent-session")
         self.assertEqual(first["task_id"],"t1")
         self.assertEqual(self.scheduler.get("t2")["depends_on"],["t1"])
-        self.assertIsNone(self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1"))
-        self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+        self.assertIsNone(self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1", session_token="agent-session"))
+        self.scheduler.submit_for_review(session_token="agent-session",task_id="t1",agent_id="agent-a",runtime_version="model:v1",
             lease_token=first["lease_token"],artifact_ref="artifact:t1",artifact_hash="a"*64,
             evidence_refs=["evidence:t1"])
         self.scheduler.review_submission(task_id="t1",reviewer_id="independent-reviewer",
             reviewer_version="reviewer:v1",reviewer_session="independent-reviewer-session",decision="ACCEPT",evidence_refs=["review:t1"])
-        second=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1")
+        second=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1", session_token="agent-session")
         self.assertEqual(second["task_id"],"t2")
 
     def test_enqueue_rejects_missing_or_cross_mission_dependencies(self):
@@ -680,6 +803,10 @@ class TaskSchedulerTests(unittest.TestCase):
         from types import SimpleNamespace
         class Sessions:
             def verify(self, token, *, _connection=None):
+                if token == "agent-session":
+                    return ({}, SimpleNamespace(agent_id="agent-a",runtime_version="model:v1",
+                        departments=("whetzy",),skills=("engineering",),
+                        clearance_level="C0",compartments=("PUBLIC",)))
                 if token != "signed-reviewer-session":
                     raise PermissionError("invalid session")
                 return ({"nonce":"live"}, SimpleNamespace(agent_id="reviewer-b",
@@ -687,6 +814,7 @@ class TaskSchedulerTests(unittest.TestCase):
                     skills=("audit","independent-review"),clearance_level="C0",
                     compartments=("PUBLIC",)))
         self.scheduler.runtime_sessions = Sessions()
+        self.scheduler.runtime_sessions.database = str(self.db)
         with sqlite3.connect(self.db) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS skill_assessments(
                 assessment_id TEXT PRIMARY KEY, learner_id TEXT NOT NULL, skill_id TEXT NOT NULL,
@@ -696,8 +824,8 @@ class TaskSchedulerTests(unittest.TestCase):
             db.execute("INSERT INTO skill_assessments VALUES(?,?,?,?,?,?,?,?,?,datetime('now'))",
                 ("assess-1","reviewer-b","audit","owner","rubric:v1",0.95,5,
                  "evidence:independent-reviewer","reviewer:v1"))
-        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
-        self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1", session_token="agent-session")
+        self.scheduler.submit_for_review(session_token="agent-session",task_id="t1",agent_id="agent-a",runtime_version="model:v1",
             lease_token=claim["lease_token"],artifact_ref="artifact:review",artifact_hash="b"*64,
             evidence_refs=["evidence:submission"])
         with self.assertRaisesRegex(PermissionError,"live authenticated"):
@@ -726,7 +854,7 @@ class TaskSchedulerTests(unittest.TestCase):
         from types import SimpleNamespace
         class Sessions:
             def verify(self, token, *, _connection=None):
-                if token == "author-session":
+                if token in {"author-session","agent-session"}:
                     return ({}, SimpleNamespace(agent_id="agent-a",runtime_version="agent:v1",
                         departments=("whetzy",),skills=("engineering",),
                         clearance_level="C0",compartments=("PUBLIC",)))
@@ -736,6 +864,7 @@ class TaskSchedulerTests(unittest.TestCase):
                         clearance_level="C0",compartments=("PUBLIC",)))
                 raise PermissionError("invalid session")
         self.scheduler.runtime_sessions = Sessions()
+        self.scheduler.runtime_sessions.database = str(self.db)
         with sqlite3.connect(self.db) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS skill_assessments(
                 assessment_id TEXT PRIMARY KEY, learner_id TEXT NOT NULL, skill_id TEXT NOT NULL,
@@ -745,7 +874,7 @@ class TaskSchedulerTests(unittest.TestCase):
             db.execute("INSERT INTO skill_assessments VALUES(?,?,?,?,?,?,?,?,?,datetime('now'))",
                 ("assess-2","reviewer-b","audit","owner","rubric:v1",0.95,5,
                  "evidence:independent-reviewer","reviewer:v1"))
-        claim = self.scheduler.claim_next(agent_id="agent-a",runtime_version="agent:v1")
+        claim = self.scheduler.claim_next(agent_id="agent-a",runtime_version="agent:v1", session_token="agent-session")
         with self.assertRaisesRegex(PermissionError,"author cannot"):
             self.scheduler.complete(task_id="t1",agent_id="agent-a",runtime_version="agent:v1",
                 lease_token=claim["lease_token"],evaluator_session="author-session",
@@ -759,12 +888,17 @@ class TaskSchedulerTests(unittest.TestCase):
         from types import SimpleNamespace
         class Sessions:
             def verify(self, token, *, _connection=None):
+                if token == "agent-session":
+                    return ({}, SimpleNamespace(agent_id="agent-a",runtime_version="agent:v1",
+                        departments=("whetzy",),skills=("engineering",),
+                        clearance_level="C0",compartments=("PUBLIC",)))
                 return ({}, SimpleNamespace(agent_id="reviewer-b",runtime_version="reviewer:v1",
                     departments=("whetzy",),skills=("audit","independent-review"),
                     clearance_level="C0",compartments=("PUBLIC",)))
         self.scheduler.runtime_sessions = Sessions()
-        claim = self.scheduler.claim_next(agent_id="agent-a",runtime_version="agent:v1")
-        self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="agent:v1",
+        self.scheduler.runtime_sessions.database = str(self.db)
+        claim = self.scheduler.claim_next(agent_id="agent-a",runtime_version="agent:v1", session_token="agent-session")
+        self.scheduler.submit_for_review(session_token="agent-session",task_id="t1",agent_id="agent-a",runtime_version="agent:v1",
             lease_token=claim["lease_token"],artifact_ref="artifact:unqualified",artifact_hash="c"*64,
             evidence_refs=["evidence:submission"])
         with self.assertRaisesRegex(PermissionError,"qualification is missing"):
@@ -772,8 +906,8 @@ class TaskSchedulerTests(unittest.TestCase):
                 decision="ACCEPT",evidence_refs=["review:evidence"])
 
     def test_staled_reviewer_skill_blocks_independent_acceptance(self):
-        claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1")
-        self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+        claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1", session_token="agent-session")
+        self.scheduler.submit_for_review(session_token="agent-session",task_id="t1",agent_id="agent-a",runtime_version="model:v1",
             lease_token=claim["lease_token"],artifact_ref="artifact:reviewer-stale",
             artifact_hash="e"*64,evidence_refs=["evidence:submission"])
         self.ledger.append(actor_id="owner",actor_version="owner",domain="ACADEMY",
@@ -795,8 +929,8 @@ class TaskSchedulerTests(unittest.TestCase):
             skill_id="independent-review",evaluator_id="owner",rubric_version="review-rubric:v2",
             score=0.93,sample_size=6,evidence_ref="artifact:reviewer-independent-review",
             runtime_version="reviewer:v1",actor_id="owner")
-        claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1")
-        self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+        claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1", session_token="agent-session")
+        self.scheduler.submit_for_review(session_token="agent-session",task_id="t1",agent_id="agent-a",runtime_version="model:v1",
             lease_token=claim["lease_token"],artifact_ref="artifact:reviewer-alt-skill",
             artifact_hash="f"*64,evidence_refs=["evidence:submission"])
         self.ledger.append(actor_id="owner",actor_version="owner",domain="ACADEMY",
@@ -816,12 +950,17 @@ class TaskSchedulerTests(unittest.TestCase):
         from types import SimpleNamespace
         class Sessions:
             def verify(self, token, *, _connection=None):
+                if token == "agent-session":
+                    return ({}, SimpleNamespace(agent_id="agent-a",runtime_version="agent:v1",
+                        departments=("whetzy",),skills=("engineering",),
+                        clearance_level="C0",compartments=("PUBLIC",)))
                 return ({}, SimpleNamespace(agent_id="reviewer",runtime_version="reviewer:v2",
                     departments=("whetzy",),skills=("audit","independent-review"),
                     clearance_level="C0",compartments=("PUBLIC",)))
         self.scheduler.runtime_sessions=Sessions()
-        claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="agent:v1")
-        self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="agent:v1",
+        self.scheduler.runtime_sessions.database=str(self.db)
+        claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="agent:v1", session_token="agent-session")
+        self.scheduler.submit_for_review(session_token="agent-session",task_id="t1",agent_id="agent-a",runtime_version="agent:v1",
             lease_token=claim["lease_token"],artifact_ref="artifact:stale-review",
             artifact_hash="d"*64,evidence_refs=["evidence:submission"])
         with self.assertRaisesRegex(PermissionError,"version-mismatched"):
@@ -859,15 +998,15 @@ class TaskSchedulerTests(unittest.TestCase):
         kwargs = dict(task_id="t1", owner_id="owner", decision="REQUEUE_AFTER_RECONCILIATION",
             evidence_refs=["owner-review:primary"], uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
         with self.assertRaisesRegex(ValueError, "outstanding primary"):
-            self.scheduler.owner_release_after_reconciliation(**kwargs)
+            self.scheduler.owner_release_after_reconciliation(owner_sessions=self.owner_sessions, owner_session=self.owner_session, **kwargs)
         with sqlite3.connect(self.db) as db:
             db.execute("UPDATE resource_budget_reservations SET status='SETTLED' WHERE request_id='primary-1'")
             db.execute("UPDATE resource_dimension_reservations SET status='RESERVED' WHERE request_id='aux-1'")
         with self.assertRaisesRegex(ValueError, "outstanding auxiliary"):
-            self.scheduler.owner_release_after_reconciliation(**kwargs)
+            self.scheduler.owner_release_after_reconciliation(owner_sessions=self.owner_sessions, owner_session=self.owner_session, **kwargs)
         with sqlite3.connect(self.db) as db:
             db.execute("UPDATE resource_dimension_reservations SET status='SETTLED' WHERE request_id='aux-1'")
-        result = self.scheduler.owner_release_after_reconciliation(**kwargs)
+        result = self.scheduler.owner_release_after_reconciliation(owner_sessions=self.owner_sessions, owner_session=self.owner_session, **kwargs)
         self.assertEqual(result["status"], "QUEUED")
         self.assertFalse(result.get("automatic_replay", True))
 
@@ -886,6 +1025,20 @@ class TaskSchedulerTests(unittest.TestCase):
                 decision="CANCEL", evidence_refs=["owner-review:revoked"],
                 uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
         self.assertEqual(self.scheduler.get("t1")["status"], "BLOCKED_RECONCILIATION")
+
+    def test_owner_reconciliation_release_response_is_explicitly_non_automatic_and_idempotent(self):
+        with sqlite3.connect(self.db) as db:
+            db.execute("""UPDATE task_queue SET status='BLOCKED_RECONCILIATION',
+                lease_owner=NULL,lease_expires_at=NULL,lease_token=NULL WHERE task_id='t1'""")
+        kwargs = dict(task_id="t1", owner_id="owner", decision="CANCEL",
+            evidence_refs=["owner-review:idempotent"],
+            uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
+        first = self.scheduler.owner_release_after_reconciliation(owner_sessions=self.owner_sessions, owner_session=self.owner_session, **kwargs)
+        second = self.scheduler.owner_release_after_reconciliation(owner_sessions=self.owner_sessions, owner_session=self.owner_session, **kwargs)
+        for result in (first, second):
+            self.assertEqual(result["status"], "CANCELLED")
+            self.assertFalse(result["automatic_replay"])
+            self.assertFalse(result["automatic_execution"])
 
 if __name__ == "__main__":
     unittest.main()

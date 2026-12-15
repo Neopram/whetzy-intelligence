@@ -1,0 +1,488 @@
+{
+  "schema_version": "1.0.0",
+  "program_id": "WI_TECHNICAL_EXCELLENCE_TOTAL_CLOSURE",
+  "repository": "Neopram/whetzy-intelligence",
+  "branch": "execution/wi-code-config-closure-2026-12-04",
+  "target_scope": [
+    "src",
+    "scripts",
+    "tests",
+    "ui",
+    "config",
+    "schemas",
+    ".github/workflows",
+    "packaging",
+    "Docker",
+    "PowerShell",
+    "code-facing docs and runbooks"
+  ],
+  "non_goals": [
+    "production deployment",
+    "main merge",
+    "live finance or wallet operations",
+    "external outreach or publication",
+    "paid services or runners",
+    "secret provisioning",
+    "changes to Neopram/whetzy"
+  ],
+  "status_vocabulary": [
+    "NOT_STARTED",
+    "IN_PROGRESS",
+    "PASS",
+    "FAIL",
+    "BLOCKED",
+    "NOT_APPLICABLE",
+    "REPORTED_UNVERIFIED",
+    "REVIEW_REQUIRED"
+  ],
+  "completion_policy": {
+    "unit": "requirement",
+    "pass_requires": [
+      "implementation",
+      "contract",
+      "authorization_when_applicable",
+      "integration_when_applicable",
+      "exact_sha_execution",
+      "security_review_for_high_risk",
+      "documentation_sync",
+      "independent_acceptance_for_high_risk"
+    ],
+    "disallow_inference_from": [
+      "file_presence",
+      "test_presence",
+      "branch_name",
+      "commit_count",
+      "static_inventory_alone",
+      "missing_ci_run"
+    ],
+    "unresolved_statuses": [
+      "NOT_STARTED",
+      "IN_PROGRESS",
+      "FAIL",
+      "BLOCKED",
+      "REPORTED_UNVERIFIED",
+      "REVIEW_REQUIRED"
+    ]
+  },
+  "workstreams": [
+    {
+      "id": "W00",
+      "title": "Baseline, preservation and provenance",
+      "status": "IN_PROGRESS",
+      "dependencies": [],
+      "domains": [
+        "git",
+        "repository_truth",
+        "branch_provenance"
+      ],
+      "objective": "Preserve all known work and select an exact reviewable source baseline.",
+      "acceptance": [
+        "Branch identity and candidate SHA are recorded.",
+        "Refs, PRs, ancestry and work provenance are mapped.",
+        "No divergent branch is merged by assumption."
+      ]
+    },
+    {
+      "id": "W01",
+      "title": "Exhaustive repository and requirement inventory",
+      "status": "IN_PROGRESS",
+      "dependencies": [
+        "W00"
+      ],
+      "domains": [
+        "source",
+        "tests",
+        "configuration",
+        "docs",
+        "workflows"
+      ],
+      "objective": "Map all in-scope artifacts, callable surfaces, configuration consumers and requirements.",
+      "acceptance": [
+        "Every artifact is classified.",
+        "Material entrypoints and writers are mapped.",
+        "Tests link to modules and requirements.",
+        "Static limits and gaps are stated."
+      ]
+    },
+    {
+      "id": "W02",
+      "title": "Architecture and domain fitness",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "W01"
+      ],
+      "domains": [
+        "architecture",
+        "dependencies",
+        "contracts"
+      ],
+      "objective": "Establish real module boundaries and single-owner invariants.",
+      "acceptance": [
+        "Dependency graph and cycles are reviewed.",
+        "State ownership is explicit.",
+        "Fitness functions have positive and negative tests."
+      ]
+    },
+    {
+      "id": "W03",
+      "title": "Configuration, schema and environment",
+      "status": "IN_PROGRESS",
+      "dependencies": [
+        "W01"
+      ],
+      "domains": [
+        "config",
+        "schema",
+        "environment"
+      ],
+      "objective": "Make configuration valid, coherent, consumed and safe by default.",
+      "acceptance": [
+        "Config files parse.",
+        "Schema refs resolve and validate.",
+        "Fields map to real consumers.",
+        "Environment variables have sensitivity and missing-value behavior."
+      ]
+    },
+    {
+      "id": "W04",
+      "title": "Identity, authorization and compartments",
+      "status": "IN_PROGRESS",
+      "dependencies": [
+        "W02",
+        "W03"
+      ],
+      "domains": [
+        "identity",
+        "sessions",
+        "authz",
+        "clearance",
+        "privacy"
+      ],
+      "objective": "Prove identity and exact-scope authorization at privileged entrypoints and writes.",
+      "acceptance": [
+        "Privileged surfaces have authority contracts.",
+        "Forged, expired and revoked sessions fail closed.",
+        "Transactional authorization is tested where required.",
+        "No agent self-elevates."
+      ]
+    },
+    {
+      "id": "W05",
+      "title": "Persistence and migrations",
+      "status": "IN_PROGRESS",
+      "dependencies": [
+        "W02",
+        "W03",
+        "W04"
+      ],
+      "domains": [
+        "sqlite",
+        "migrations",
+        "transactions",
+        "storage"
+      ],
+      "objective": "Prove persistence invariants, migration safety and compatibility.",
+      "acceptance": [
+        "All stores have owner and schema contract.",
+        "Migrations are repeatable and rollback-aware.",
+        "Domain and audit writes are atomic where required.",
+        "Synthetic restore drills pass."
+      ]
+    },
+    {
+      "id": "W06",
+      "title": "EventLedger and writer closure",
+      "status": "IN_PROGRESS",
+      "dependencies": [
+        "W04",
+        "W05"
+      ],
+      "domains": [
+        "eventledger",
+        "audit",
+        "writers"
+      ],
+      "objective": "Classify and secure every domain writer.",
+      "acceptance": [
+        "Current writer inventory is regenerated.",
+        "Every writer is individually classified.",
+        "Privileged writers verify real authority.",
+        "Audit atomicity and rollback are tested."
+      ]
+    },
+    {
+      "id": "W07",
+      "title": "Resource budgets and reconciliation",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "W03",
+        "W04",
+        "W05"
+      ],
+      "domains": [
+        "budget",
+        "provider_cost",
+        "resource_limits"
+      ],
+      "objective": "Prevent unbounded consumption and prove reservations and settlement.",
+      "acceptance": [
+        "Resource dimensions have explicit limits or rationale.",
+        "Missing limits deny gated operations.",
+        "Concurrency cannot oversubscribe budgets.",
+        "Settlement and recovery are idempotent and evidenced."
+      ]
+    },
+    {
+      "id": "W08",
+      "title": "Runtime, scheduler, queue and worker lifecycle",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "W04",
+        "W05",
+        "W06",
+        "W07"
+      ],
+      "domains": [
+        "runtime",
+        "scheduler",
+        "workers",
+        "shutdown"
+      ],
+      "objective": "Prove bounded, auditable and restart-safe execution.",
+      "acceptance": [
+        "Scheduling and execution contracts are distinct.",
+        "Duplicate and stale-lease paths are tested.",
+        "Cancellation and shutdown propagate.",
+        "Uncertain outcomes require reconciliation."
+      ]
+    },
+    {
+      "id": "W09",
+      "title": "Agents, missions, mailbox and orchestration",
+      "status": "IN_PROGRESS",
+      "dependencies": [
+        "W04",
+        "W06",
+        "W07",
+        "W08"
+      ],
+      "domains": [
+        "agents",
+        "missions",
+        "mailbox",
+        "orchestration"
+      ],
+      "objective": "Integrate agent workflows without model-controlled identity or authority.",
+      "acceptance": [
+        "Mission contracts validate.",
+        "Trusted host supplies identity.",
+        "Tool actions require exact grants.",
+        "Review is independent of authorship."
+      ]
+    },
+    {
+      "id": "W10",
+      "title": "Knowledge Fabric and providers",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "W03",
+        "W04",
+        "W08",
+        "W09"
+      ],
+      "domains": [
+        "knowledge",
+        "rag",
+        "models",
+        "providers",
+        "connectors"
+      ],
+      "objective": "Integrate evidence-grounded knowledge and optional providers with source, privacy and cost controls.",
+      "acceptance": [
+        "Claims trace to evidence or are marked unsupported.",
+        "External/model content is untrusted.",
+        "Providers are bounded and safely gated.",
+        "Local deterministic mode works without providers."
+      ]
+    },
+    {
+      "id": "W11",
+      "title": "API, Mission Control and UI contracts",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "W02",
+        "W04",
+        "W09",
+        "W10"
+      ],
+      "domains": [
+        "api",
+        "http",
+        "ui",
+        "accessibility"
+      ],
+      "objective": "Close API/UI authorization and contract drift across user journeys.",
+      "acceptance": [
+        "Every route has authorization mapping.",
+        "Server enforces all permissions independently of UI.",
+        "Error/retry/stale states are tested.",
+        "Security and accessibility gaps are recorded."
+      ]
+    },
+    {
+      "id": "W12",
+      "title": "CI, build, packaging and supply chain",
+      "status": "IN_PROGRESS",
+      "dependencies": [
+        "W00",
+        "W01",
+        "W03"
+      ],
+      "domains": [
+        "github_actions",
+        "packaging",
+        "docker",
+        "windows",
+        "supply_chain"
+      ],
+      "objective": "Make verification reproducible across supported runtimes and preserve exact-SHA evidence.",
+      "acceptance": [
+        "CI runs on execution and review branches.",
+        "Actions use verified full-SHA pins.",
+        "Python matrix runs full verifier.",
+        "Build and evidence artifacts link to exact SHA."
+      ]
+    },
+    {
+      "id": "W13",
+      "title": "Resilience, backup and recovery",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "W05",
+        "W06",
+        "W07",
+        "W08",
+        "W12"
+      ],
+      "domains": [
+        "recovery",
+        "backup",
+        "fault_injection",
+        "operations"
+      ],
+      "objective": "Prove recovery of durable state and safe interruption behavior.",
+      "acceptance": [
+        "Critical crash points are mapped.",
+        "Synthetic backup/restore drills pass.",
+        "Post-restore integrity and ledger chain verify.",
+        "RPO/RTO is evidence-backed or unset."
+      ]
+    },
+    {
+      "id": "W14",
+      "title": "Independent adversarial security review",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "W03",
+        "W04",
+        "W05",
+        "W06",
+        "W07",
+        "W08",
+        "W09",
+        "W10",
+        "W11",
+        "W12",
+        "W13"
+      ],
+      "domains": [
+        "red_team",
+        "threat_model",
+        "abuse_cases",
+        "privacy"
+      ],
+      "objective": "Attempt to falsify security, privacy, integrity and operational claims.",
+      "acceptance": [
+        "Threat model covers privileged surfaces.",
+        "Critical abuse cases execute as tests.",
+        "P0/P1 findings are closed or blocking.",
+        "Reviewer independence is explicit."
+      ]
+    },
+    {
+      "id": "W15",
+      "title": "Cross-component and end-to-end integration",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "W02",
+        "W03",
+        "W04",
+        "W05",
+        "W06",
+        "W07",
+        "W08",
+        "W09",
+        "W10",
+        "W11",
+        "W12",
+        "W13",
+        "W14"
+      ],
+      "domains": [
+        "integration",
+        "e2e",
+        "journeys"
+      ],
+      "objective": "Prove complete synthetic WI workflows from entrypoint to accepted result.",
+      "acceptance": [
+        "Happy path executes on isolated synthetic data.",
+        "Denied path performs no mutation or spend.",
+        "Failure path recovers or enters explicit uncertain state.",
+        "E2E evidence binds to exact SHA."
+      ]
+    },
+    {
+      "id": "W16",
+      "title": "Documentation and operational synchronization",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "W15"
+      ],
+      "domains": [
+        "docs",
+        "runbooks",
+        "handoff",
+        "operability"
+      ],
+      "objective": "Make documentation match implementation and operational truth.",
+      "acceptance": [
+        "Capability lifecycle labels match evidence.",
+        "Setup/failure/backup runbooks match code.",
+        "No production claim exceeds proof.",
+        "Handoff identifies exact next work package."
+      ]
+    },
+    {
+      "id": "W17",
+      "title": "Independent technical acceptance and closure",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "W14",
+        "W15",
+        "W16"
+      ],
+      "domains": [
+        "acceptance",
+        "release_assessment",
+        "closure"
+      ],
+      "objective": "Accept all applicable technical requirements and publish a truthful closure decision.",
+      "acceptance": [
+        "No in-scope requirement is unmapped or unknown.",
+        "Applicable requirements have exact-SHA PASS evidence.",
+        "P0/P1 findings are closed.",
+        "High-risk work has independent acceptance."
+      ]
+    }
+  ]
+}

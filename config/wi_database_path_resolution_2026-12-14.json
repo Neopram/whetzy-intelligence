@@ -1,0 +1,116 @@
+{
+  "schema_version": "1.0.0",
+  "inventory_id": "WI_DATABASE_PATH_RESOLUTION_2026-12-14",
+  "source_snapshot_sha": "88ca5c5a243ea4ea57c34e7bb9980c40506446ea",
+  "review_mode": "STATIC_SOURCE_PATH_AND_COMPOSITION_ROOT_RESOLUTION",
+  "complete": false,
+  "execution_performed": false,
+  "databases": [
+    {
+      "store_id": "WI-OPS",
+      "path_expression": "Path(args.data_dir) / 'wi.sqlite3'",
+      "default_data_dir": ".wi-data",
+      "entrypoint": "wi-mission-control = wi.mission_control:main",
+      "source_evidence": [
+        {
+          "path": "src/wi/mission_control.py",
+          "lines": "5464-5474",
+          "finding": "Mission Control creates root from --data-dir (default .wi-data), then database=root/'wi.sqlite3'; EventLedger and direct services receive this database."
+        },
+        {
+          "path": "src/wi/mission_control.py",
+          "lines": "5525-5529",
+          "finding": "When WI_PREPARE_RUNTIME_HOST=true, build_runtime_host(root=ROOT,database=database,owner_sessions=...) receives the same database path."
+        },
+        {
+          "path": "src/wi/runtime_host.py",
+          "lines": "523-542",
+          "finding": "RuntimeHost normalizes the supplied database and constructs EventLedger, ProfileStore, KnowledgeRegistry and direct SQLite reads from it."
+        }
+      ],
+      "classification": "CONFIRMED_PRIMARY_COMPOSITION_PATH"
+    },
+    {
+      "store_id": "WI-OPS-CLI",
+      "path_expression": "Path(args.data_dir) / 'wi.sqlite3'",
+      "default_data_dir": ".wi-data",
+      "entrypoint": "wi = wi.cli:main",
+      "source_evidence": [
+        {
+          "path": "src/wi/cli.py",
+          "lines": "9-16",
+          "finding": "The standalone wi CLI accepts --data-dir (default .wi-data), creates that directory and opens EventLedger at root/wi.sqlite3."
+        }
+      ],
+      "classification": "CONFIRMED_SEPARATE_ENTRYPOINT_PATH_SAME_LOGICAL_STORE_CONVENTION",
+      "limitations": [
+        "The CLI path can resolve to a different physical file depending on working directory and --data-dir; source does not prove it points to the Mission Control host's file."
+      ]
+    },
+    {
+      "store_id": "FOUNDER-PERSONAL",
+      "path_expression": "database.parent / 'founder_personal' / 'founder_personal.sqlite3'",
+      "artifact_root_expression": "database.parent / 'founder_personal' / 'artifacts'",
+      "activation_condition": "owner_sessions is not None and owner_id == 'FGT'",
+      "source_evidence": [
+        {
+          "path": "src/wi/runtime_host.py",
+          "lines": "767-778",
+          "finding": "RuntimeHost derives the Founder personal DB from the parent of WI-OPS database, constructs a Founder EventLedger and EncryptedArtifactVault under the sibling artifacts root, and passes WI-OPS database as operational_database to FounderPortfolioSnapshotRegistry."
+        },
+        {
+          "path": "src/wi/founder_portfolio_snapshots.py",
+          "lines": "84-99",
+          "finding": "Constructor resolves and validates distinct personal and operational database paths and stores both."
+        },
+        {
+          "path": "src/wi/founder_portfolio_snapshots.py",
+          "lines": "48-72",
+          "finding": "Authorized connection opens Founder DB as main, attaches operational DB as wi_owner_auth and begins the transaction on the combined connection."
+        }
+      ],
+      "classification": "CONFIRMED_CONDITIONAL_CROSS_STORE_PATH"
+    },
+    {
+      "store_id": "AQIL-MARKET-DATA",
+      "path_expression": "database.parent / 'institutional_research' / 'aqil_market_data.sqlite3'",
+      "activation_condition": "owner_sessions is not None and owner_id == 'FGT'",
+      "attached_authority_alias": "wi_operating_auth",
+      "source_evidence": [
+        {
+          "path": "src/wi/runtime_host.py",
+          "lines": "782-791",
+          "finding": "RuntimeHost derives AQIL market-data database from WI-OPS database parent and constructs AQIL domain services with that path."
+        },
+        {
+          "path": "src/wi/aqil_authorization.py",
+          "lines": "14-25",
+          "finding": "Canonical authority DB is resolved from supplied Owner/Runtime authorities; conflicting authority DB paths fail closed."
+        },
+        {
+          "path": "src/wi/aqil_authorization.py",
+          "lines": "38-69",
+          "finding": "AQIL domain DB is main; canonical WI-OPS authority is attached as wi_operating_auth when paths differ; transaction begins as IMMEDIATE for writes or deferred for reads."
+        }
+      ],
+      "classification": "CONFIRMED_CONDITIONAL_CROSS_STORE_PATH"
+    }
+  ],
+  "unresolved": {
+    "repository_wide_sqlite_connection_candidates": 483,
+    "candidate_files": 110,
+    "status": "NOT_RESOLVED_TO_PATH_OR_STORE",
+    "note": "Counts are from static CI artifact on source snapshot 9fc5a40546afe6ebbd0bfb4f409269a5f572bd97. This document resolves only the primary Mission Control/RuntimeHost composition paths and the two known attached-store relationships; it does not claim resolution of the remaining callsites."
+  },
+  "safety": [
+    "No database was opened; no host filesystem, WAL/SHM file, live process, installed scheduled task or deployment configuration was inspected.",
+    "No runtime, behavioral test, test discovery, backup, restore, migration, process action or provider call was performed.",
+    "No quiescence coordinator is designed or implemented by this record."
+  ],
+  "next_steps": [
+    "Trace each remaining SQLite connection AST candidate to its constructor, caller, path expression, URI/read-only mode, transaction owner and store.",
+    "Resolve service-key candidates from Mission Control route handlers through concrete RuntimeHost attributes to methods and persistence roots.",
+    "Resolve filesystem mutation candidates against all four logical artifact roots and backup/temp destinations.",
+    "Reconcile CLI/script launchers and host-installed process/task topology using Owner-attested host evidence."
+  ]
+}

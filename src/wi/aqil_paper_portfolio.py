@@ -1,10 +1,12 @@
 """W10.8 general-purpose Decimal paper portfolio; no external execution."""
 from __future__ import annotations
 import hashlib,json,re,sqlite3,uuid
+from contextlib import closing
 from datetime import datetime,timezone
 from decimal import Decimal,InvalidOperation,localcontext
 from typing import Any
 from pathlib import Path
+from .aqil_authorization import canonical_authority_database, connect_aqil_authorized
 
 class AQILPaperPortfolioError(ValueError):pass
 _DEC=re.compile(r"(?:0|[1-9][0-9]{0,37})(?:\.[0-9]{1,18})?")
@@ -35,6 +37,7 @@ class AQILPaperPortfolio:
  def __init__(self,database:str,*,owner_sessions:Any,owner_id="FGT"):
   if owner_sessions is None or owner_id!=self.OWNER_ID:raise ValueError("FGT Owner session authority is required")
   self.database=str(Path(database).resolve());self.owner_sessions=owner_sessions
+  self.operational_database=canonical_authority_database(owner_sessions,fallback=self.database)
   with self._connect() as db:
    db.executescript("""BEGIN IMMEDIATE;
    CREATE TABLE IF NOT EXISTS aqil_paper_portfolios(
@@ -64,30 +67,33 @@ class AQILPaperPortfolio:
     for action in ("UPDATE","DELETE"):
      name=f"{table}_no_{action.lower()}"
      db.execute(f"CREATE TRIGGER IF NOT EXISTS {name} BEFORE {action} ON {table} BEGIN SELECT RAISE(ABORT,'paper records are immutable'); END")
- def _owner(self,token):
-  identity=self.owner_sessions.verify(token)
+ def _authorized_connection(self,*,write):
+  return connect_aqil_authorized(self.database,owner_sessions=self.owner_sessions,write=write)
+ def _owner(self,token,*,_connection):
+  if not _connection.in_transaction:raise RuntimeError("Owner authorization requires the consuming paper-portfolio transaction")
+  identity=self.owner_sessions.verify(token,_connection=_connection)
   if getattr(identity,"owner_id",None)!=self.OWNER_ID:raise PermissionError("Constitutional FGT Owner authorization required")
  def _event(self,db,kind,aggregate,payload,now):
   digest=hashlib.sha256(json.dumps(payload,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode()).hexdigest()
   db.execute("INSERT INTO aqil_paper_events VALUES(?,?,?,?,?,?)",(str(uuid.uuid4()),self.OWNER_ID,kind,aggregate,digest,now))
  def create_portfolio(self,*,owner_session,name,base_currency,initial_cash):
-  self._owner(owner_session)
   if not isinstance(name,str) or not name.strip() or len(name.strip())>100:raise AQILPaperPortfolioError("name is required and bounded")
   if not isinstance(base_currency,str) or not re.fullmatch(r"[A-Za-z]{3}",base_currency):raise AQILPaperPortfolioError("base_currency must be a three-letter code")
   cash=_decimal(initial_cash,"initial_cash")
   pid="aqil-paper-"+uuid.uuid4().hex;now=datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z")
-  with self._connect() as db:
+  with closing(self._authorized_connection(write=True)) as db, db:
+   self._owner(owner_session,_connection=db)
    db.execute("INSERT INTO aqil_paper_portfolios VALUES(?,?,?,?,?,'PAPER_ONLY')",(pid,name.strip(),base_currency.upper(),_fmt(cash),now))
    self._event(db,"PAPER_PORTFOLIO_CREATED",pid,{"base_currency":base_currency.upper(),"initial_cash":_fmt(cash)},now)
   return {"portfolio_id":pid,"status":"PAPER_ONLY","base_currency":base_currency.upper(),"initial_cash":_fmt(cash),"live_execution":"DISABLED"}
  def record_market_snapshot(self,*,owner_session,instrument_id,price,currency,as_of,source_data_sha256):
-  self._owner(owner_session)
   amount=_decimal(price,"price",positive=True)
   if not isinstance(currency,str) or not re.fullmatch(r"[A-Za-z]{3}",currency):raise AQILPaperPortfolioError("currency must be a three-letter code")
   if not isinstance(source_data_sha256,str) or not _SHA.fullmatch(source_data_sha256):raise AQILPaperPortfolioError("source_data_sha256 must be lowercase SHA-256")
   timestamp=_time(as_of);sid="aqil-paper-market-"+uuid.uuid4().hex
   now=datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z")
-  with self._connect() as db:
+  with closing(self._authorized_connection(write=True)) as db, db:
+   self._owner(owner_session,_connection=db)
    instrument=db.execute("SELECT currency FROM aqil_instruments WHERE instrument_id=?",(instrument_id,)).fetchone()
    if instrument is None:raise AQILPaperPortfolioError("Instrument must exist in the AQIL catalog")
    if instrument[0]!=currency.upper():raise AQILPaperPortfolioError("Market snapshot currency must match catalog instrument currency")
@@ -97,7 +103,6 @@ class AQILPaperPortfolio:
   return {"market_snapshot_id":sid,"status":"UNVERIFIED_SIMULATION_INPUT","market_data_verified":False}
  def simulate_order(self,*,owner_session,portfolio_id,instrument_id,side,quantity,market_snapshot_id,
   idempotency_key,fee_bps,spread_bps,slippage_bps,latency_ms):
-  self._owner(owner_session)
   if side not in {"BUY","SELL"}:raise AQILPaperPortfolioError("side must be BUY or SELL")
   qty=_decimal(quantity,"quantity",positive=True)
   if not isinstance(idempotency_key,str) or not 1<=len(idempotency_key)<=128:raise AQILPaperPortfolioError("idempotency_key is required and bounded")
@@ -111,8 +116,8 @@ class AQILPaperPortfolio:
   now=datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z")
   with localcontext() as ctx:
    ctx.prec=60
-   with self._connect() as db:
-    db.execute("BEGIN IMMEDIATE")
+   with closing(self._authorized_connection(write=True)) as db, db:
+    self._owner(owner_session,_connection=db)
     prior=db.execute("SELECT order_id,request_sha256,status,filled_quantity,fill_price,fee_amount FROM aqil_paper_orders WHERE portfolio_id=? AND idempotency_key=?",
      (portfolio_id,idempotency_key)).fetchone()
     if prior:
@@ -153,24 +158,23 @@ class AQILPaperPortfolio:
    "fill_price":_fmt(fill_price) if filled>0 else None,"fee_amount":_fmt(fee),
    "market_data_verified":False,"live_order_submitted":False,"idempotent_replay":False}
  def snapshot(self,*,owner_session,limit=100):
-  self._owner(owner_session)
   if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:raise AQILPaperPortfolioError("limit must be between 1 and 200")
-  with self._connect() as db:
+  positions=[]
+  with closing(self._authorized_connection(write=False)) as db, db:
+   self._owner(owner_session,_connection=db)
    db.row_factory=sqlite3.Row
    portfolios=[dict(x) for x in db.execute("SELECT portfolio_id,name,base_currency,initial_cash,created_at,status FROM aqil_paper_portfolios ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()]
    orders=[dict(x) for x in db.execute("SELECT order_id,portfolio_id,instrument_id,side,requested_quantity,filled_quantity,fill_price,fee_amount,status,created_at FROM aqil_paper_orders ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()]
-  positions=[]
-  with localcontext() as ctx:
-   ctx.prec=60
-   for p in portfolios:
-    cash=Decimal(p["initial_cash"]);holdings={}
-    with self._connect() as db:
+   with localcontext() as ctx:
+    ctx.prec=60
+    for p in portfolios:
+     cash=Decimal(p["initial_cash"]);holdings={}
      rows=db.execute("SELECT instrument_id,side,quantity,cash_delta FROM aqil_paper_fills WHERE portfolio_id=? ORDER BY created_at,fill_id",(p["portfolio_id"],)).fetchall()
-    for instrument,side,quantity,cash_delta in rows:
-     holdings[instrument]=holdings.get(instrument,Decimal(0))+(Decimal(quantity) if side=="BUY" else -Decimal(quantity))
-     cash+=Decimal(cash_delta)
-    positions.append({"portfolio_id":p["portfolio_id"],"cash":_fmt(cash),"currency":p["base_currency"],
-     "positions":[{"instrument_id":k,"quantity":_fmt(v)} for k,v in sorted(holdings.items()) if v!=0]})
+     for instrument,side,quantity,cash_delta in rows:
+      holdings[instrument]=holdings.get(instrument,Decimal(0))+(Decimal(quantity) if side=="BUY" else -Decimal(quantity))
+      cash+=Decimal(cash_delta)
+     positions.append({"portfolio_id":p["portfolio_id"],"cash":_fmt(cash),"currency":p["base_currency"],
+      "positions":[{"instrument_id":k,"quantity":_fmt(v)} for k,v in sorted(holdings.items()) if v!=0]})
   return {"compartment":"WI_INSTITUTIONAL_RESEARCH","read_only":True,"portfolios":portfolios,
    "positions":positions,"orders":orders,"paper_only":True,"live_execution":"DISABLED",
    "wallets":"DISABLED","custody":"DISABLED","fx_conversion":"NOT_PERFORMED"}

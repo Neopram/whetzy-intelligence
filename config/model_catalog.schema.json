@@ -20,7 +20,8 @@
         "require_terms_verified",
         "no_paid_fallback",
         "director_priority",
-        "benchmark_policy"
+        "benchmark_policy",
+        "max_evidence_age_hours"
       ],
       "properties": {
         "require_terms_verified": {
@@ -34,6 +35,11 @@
         },
         "benchmark_policy": {
           "type": "string"
+        },
+        "max_evidence_age_hours": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 720
         }
       },
       "additionalProperties": false
@@ -131,11 +137,17 @@
             }
           },
           "free_daily_limit": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "minimum": 0
           },
           "free_requests_per_minute": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "minimum": 0
           },
           "eu_in_region_routing": {
@@ -149,7 +161,9 @@
               "pending",
               "approved_public_only",
               "approved_internal",
-              "rejected"
+              "rejected",
+              "OWNER_REVIEW_REQUIRED",
+              "LOCAL_HOST_REVIEW_REQUIRED"
             ]
           },
           "observed_at": {
@@ -158,6 +172,114 @@
           },
           "notes": {
             "type": "string"
+          },
+          "terms_verified_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "quota_observed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "benchmark_observed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "region_verified_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "local_host_verified_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "terms_evidence_ref": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "quota_evidence_ref": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "benchmark_evidence_ref": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "region_evidence_ref": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "local_host_evidence_ref": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "terms_evidence_sha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "quota_evidence_sha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "benchmark_evidence_sha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "region_evidence_sha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "local_host_evidence_sha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "local_execution": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false

@@ -5,6 +5,7 @@ hash-chained ledger append is unavailable, the revocation remains effective and 
 audit event can be reconciled later by an authenticated Owner.
 """
 from __future__ import annotations
+from contextlib import closing
 
 import json
 import sqlite3
@@ -29,7 +30,7 @@ class RuntimeAdministration:
             raise ValueError("RuntimeAdministration and OwnerSessionAuthority must share one database")
         if Path(runtime_sessions.database).resolve() != Path(self.database).resolve():
             raise ValueError("RuntimeAdministration and SessionAuthority must share one database")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS runtime_admin_audit_outbox(
                 outbox_id TEXT PRIMARY KEY, actor_id TEXT NOT NULL, actor_version TEXT NOT NULL,
@@ -78,7 +79,7 @@ class RuntimeAdministration:
         if not isinstance(reason_ref, str) or not reason_ref.strip():
             raise ValueError("Revocation evidence reference is required")
         audit_error = None
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             actor = self._authorize(owner_token, _connection=db)
             revoked = self.runtime_sessions.revoke_agent(
@@ -96,7 +97,7 @@ class RuntimeAdministration:
         if not isinstance(reason_ref, str) or not reason_ref.strip():
             raise ValueError("Revocation evidence reference is required")
         audit_error = None
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             actor = self._authorize(owner_token, _connection=db)
             claims, principal = self.runtime_sessions.verify(runtime_token, _connection=db)
@@ -112,7 +113,7 @@ class RuntimeAdministration:
     def reconcile_audit_outbox(self, *, owner_token: str, limit: int = 100) -> dict[str, int]:
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
             raise ValueError("limit must be between 1 and 500")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             self._authorize(owner_token, _connection=db)

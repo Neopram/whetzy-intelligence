@@ -16,6 +16,28 @@ class ContributionLedgerTests(unittest.TestCase):
         self.item = self.ledger.submit(contributor_id="agent:research", workstream="research",
             description="Validated market sizing analysis", evidence_sha256=digest("artifact-v1"))
 
+    def test_legacy_contribution_ledger_is_not_wired_to_runtime_host_or_mission_control(self):
+        import ast
+
+        root = Path(__file__).resolve().parents[1]
+        runtime_source = (root / "src/wi/runtime_host.py").read_text(encoding="utf-8")
+        mission_source = (root / "src/wi/mission_control.py").read_text(encoding="utf-8")
+        runtime_tree = ast.parse(runtime_source)
+
+        imported_legacy_module = any(
+            isinstance(node, ast.ImportFrom)
+            and node.module == "agent_economy"
+            and any(alias.name == "ContributionLedger" for alias in node.names)
+            for node in ast.walk(runtime_tree)
+        )
+        referenced_legacy_class = any(
+            isinstance(node, ast.Name) and node.id == "ContributionLedger"
+            for node in ast.walk(runtime_tree)
+        )
+        self.assertFalse(imported_legacy_module)
+        self.assertFalse(referenced_legacy_class)
+        self.assertNotIn("ContributionLedger", mission_source)
+
     def test_self_review_is_rejected(self):
         with self.assertRaises(ContributionError):
             self.ledger.review(self.item, reviewer_id="agent:research", decision="ACCEPT", rationale_sha256=digest("self"))

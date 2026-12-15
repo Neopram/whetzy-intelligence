@@ -4,6 +4,7 @@ import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from wi.ledger import EventLedger
 from wi.owner_auth import OwnerSessionAuthority
 from wi.profiles import ProfileStore
@@ -23,6 +24,17 @@ class ProfileStoreTests(unittest.TestCase):
         self.store.create(agent_id="road-runner",display_name="Road Runner",department="CORE",
             role="Research agent",runtime_version="runtime-1",metadata={"team":"research"})
     def tearDown(self):self.temp.cleanup()
+    def _revoke_after_preflight(self, authority, token, revoke):
+        original=authority.verify
+        revoked=False
+        def verify(value,*,_connection=None):
+            nonlocal revoked
+            identity=original(value,_connection=_connection)
+            if value==token and _connection is None and not revoked:
+                revoked=True
+                revoke(value)
+            return identity
+        return verify
     def test_unassigned_runtime_version_is_a_dormant_profile_state(self):
         profile=self.store.create(agent_id="candidate",display_name="Candidate",department="CORE",
             role="Unassigned candidate",runtime_version="unassigned")
@@ -77,6 +89,36 @@ class ProfileStoreTests(unittest.TestCase):
         with self.assertRaises(Exception):
             self.store.add_observation_authenticated(agent_id="road-runner",dimension="curiosity",
                 value=0.5,sample_size=3,confidence=0.5,evaluator_token=token,evidence_ref="revoked")
+    def test_owner_revocation_after_preflight_cannot_commit_profile_mutations(self):
+        metadata_token=self.owner_sessions.issue()
+        with patch.object(self.owner_sessions,"verify",
+                side_effect=self._revoke_after_preflight(self.owner_sessions,metadata_token,self.owner_sessions.revoke)):
+            with self.assertRaises(PermissionError):
+                self.store.set_metadata_authenticated(agent_id="road-runner",
+                    metadata={"team":"revoked-change"},owner_token=metadata_token)
+        self.assertEqual(self.store.get("road-runner").metadata,{"team":"research"})
+
+        assignment_token=self.owner_sessions.issue()
+        with patch.object(self.owner_sessions,"verify",
+                side_effect=self._revoke_after_preflight(self.owner_sessions,assignment_token,self.owner_sessions.revoke)):
+            with self.assertRaises(PermissionError):
+                self.store.assign_runtime_version_authenticated(agent_id="road-runner",
+                    expected_runtime_version="runtime-1",new_runtime_version="runtime-2",
+                    owner_token=assignment_token,approval_ref="resolution:revoked")
+        self.assertEqual(self.store.get("road-runner").runtime_version,"runtime-1")
+
+    def test_evaluator_revocation_after_preflight_cannot_commit_profile_observation(self):
+        token=self.runtime_sessions.issue("bugs-bunny")
+        with patch.object(self.runtime_sessions,"verify",
+                side_effect=self._revoke_after_preflight(self.runtime_sessions,token,self.runtime_sessions.revoke_session)):
+            with self.assertRaises(PermissionError):
+                self.store.add_observation_authenticated(agent_id="road-runner",
+                    dimension="curiosity",value=0.8,sample_size=4,confidence=0.75,
+                    evaluator_token=token,evidence_ref="assessment:revoked")
+        profile=self.store.get("road-runner")
+        self.assertEqual(profile.profile_version,1)
+        self.assertEqual(profile.observed_dimensions["curiosity"]["status"],"UNKNOWN")
+
     def test_metadata_versions_are_append_only(self):
         with sqlite3.connect(self.db) as db:
             with self.assertRaises(sqlite3.IntegrityError):

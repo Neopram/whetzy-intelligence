@@ -1,0 +1,286 @@
+{
+  "schema_version": "1.0.0",
+  "inventory_id": "WI_SQLITE_CONNECTION_RESOLUTION_BATCH3_2026_12_14",
+  "repository": "Neopram/whetzy-intelligence",
+  "branch": "execution/wi-code-config-closure-2026-12-04",
+  "reviewed_branch_head": "cd8fb3a68729ce310c06c60e6a034de4774bde6c",
+  "candidate_artifact": {
+    "workflow_run_id": 49294597707,
+    "artifact_id": 16754232633,
+    "source_commit": "cd8fb3a68729ce310c06c60e6a034de4774bde6c",
+    "name": "wi-static-ledger-audit-cd8fb3a68729ce310c06c60e6a034de4774bde6c"
+  },
+  "review_mode": "STATIC_SOURCE_CALLSITE_AND_CONSTRUCTOR_BINDING_REVIEW",
+  "execution_performed": false,
+  "summary": {
+    "total_repository_connection_candidates": 483,
+    "reviewed_in_this_batch": 60,
+    "cumulative_reviewed": 308,
+    "reviewed_source_files": 10,
+    "wi_ops_file_backed_candidates": 54,
+    "caller_unresolved_candidates": 6,
+    "remaining_unreviewed": 175,
+    "domain_write_sql_candidates": 59,
+    "schema_ddl_candidates": 30,
+    "explicit_transaction_boundary_candidates": 48,
+    "coverage_percent": 63.77
+  },
+  "modules": [
+    {
+      "path": "src/wi/accounting_period_close.py",
+      "sha": "fd7168c59425cdc48200613f31d198204651f10b",
+      "connections": 6,
+      "lines": [
+        43,
+        134,
+        159,
+        180,
+        207,
+        214
+      ],
+      "writes": 8,
+      "ddl": 1,
+      "tx": 6,
+      "classes": [
+        "AccountingPeriodCloseService"
+      ],
+      "store": "WI-OPS",
+      "binding": "RuntimeHost:760",
+      "condition": "Owner FGT, Owner/Runtime sessions, accounting book and AccountingControlService available",
+      "status": "DIRECT_RUNTIMEHOST_BINDING_WITH_MULTI_AUTHORITY_IDENTITY_CHECK"
+    },
+    {
+      "path": "src/wi/accounting_policy_registry.py",
+      "sha": "76d4e8d76e147bffec3eb3c7ceff2ae2d3ce5a46",
+      "connections": 6,
+      "lines": [
+        27,
+        85,
+        104,
+        119,
+        134,
+        144
+      ],
+      "writes": 8,
+      "ddl": 1,
+      "tx": 6,
+      "classes": [
+        "AccountingPolicyRegistry"
+      ],
+      "store": "WI-OPS",
+      "binding": "RuntimeHost:597",
+      "condition": "Owner sessions present and Owner FGT",
+      "status": "DIRECT_RUNTIMEHOST_BINDING_WITH_OWNER_RUNTIME_DB_IDENTITY_CHECK"
+    },
+    {
+      "path": "src/wi/agent_economy_policies.py",
+      "sha": "462de7bd731d15c864deecd8ac363ce4247d939f",
+      "connections": 6,
+      "lines": [
+        24,
+        61,
+        81,
+        95,
+        108,
+        120
+      ],
+      "writes": 7,
+      "ddl": 1,
+      "tx": 6,
+      "classes": [
+        "AgentEconomyPolicyRegistry"
+      ],
+      "store": "WI-OPS",
+      "binding": "RuntimeHost:595",
+      "condition": "Owner sessions present and Owner FGT",
+      "status": "DIRECT_RUNTIMEHOST_BINDING_WITH_OWNER_DB_AND_IDENTITY_CHECK"
+    },
+    {
+      "path": "src/wi/coordination.py",
+      "sha": "fa762e2775cb06baa5a455f40f82155ec0690ff7",
+      "connections": 6,
+      "lines": [
+        31,
+        110,
+        143,
+        173,
+        186,
+        205
+      ],
+      "writes": 4,
+      "ddl": 6,
+      "tx": 3,
+      "classes": [
+        "CoordinationFabric"
+      ],
+      "store": "WI-OPS",
+      "binding": "Mission Control:5518",
+      "condition": "Constructed directly by Mission Control with database and httpd.ledger",
+      "status": "DIRECT_MISSIONCONTROL_BINDING"
+    },
+    {
+      "path": "src/wi/marketplace_deliverable_assurance.py",
+      "sha": "ccfe570276fc7b5b716ad477ddae04478c662f50",
+      "connections": 6,
+      "lines": [
+        24,
+        70,
+        89,
+        107,
+        129,
+        143
+      ],
+      "writes": 9,
+      "ddl": 1,
+      "tx": 6,
+      "classes": [
+        "MarketplaceDeliverableAssurance"
+      ],
+      "store": "WI-OPS",
+      "binding": "RuntimeHost:749",
+      "condition": "Owner sessions present and Owner FGT",
+      "status": "DIRECT_RUNTIMEHOST_BINDING_WITH_OWNER_RUNTIME_DB_IDENTITY_CHECK"
+    },
+    {
+      "path": "src/wi/model_orchestration.py",
+      "sha": "a8338a8a800a5a87b9abc5265d851881eee58a3b",
+      "connections": 6,
+      "lines": [
+        132,
+        172,
+        210,
+        231,
+        244,
+        251
+      ],
+      "writes": 4,
+      "ddl": 7,
+      "tx": 4,
+      "classes": [
+        "QuotaManager",
+        "InferenceUsageLedger"
+      ],
+      "store": "UNRESOLVED_CALLER_AND_DB_BINDING",
+      "binding": null,
+      "condition": "No construction found in the reviewed RuntimeHost, Mission Control or adjacent WhetzyGateway composition files",
+      "status": "CALLER_NOT_FOUND_IN_PRIMARY_COMPOSITION_ROOTS",
+      "notes": [
+        "Three callsites belong to QuotaManager and three to InferenceUsageLedger; each class accepts an independent database path.",
+        "UniversalModelOrchestrator receives instances of both classes; no database identity guard between them was found in the reviewed constructors.",
+        "No EventLedger database identity check is present in these constructors. This does not prove that the classes are unused or that no other caller exists."
+      ]
+    },
+    {
+      "path": "src/wi/owner_auth.py",
+      "sha": "a8be4523cdd6fc6d60d14eddb57430f57a8317f2",
+      "connections": 6,
+      "lines": [
+        79,
+        121,
+        150,
+        167,
+        176,
+        186
+      ],
+      "writes": 7,
+      "ddl": 3,
+      "tx": 4,
+      "classes": [
+        "OwnerSessionAuthority"
+      ],
+      "store": "WI-OPS",
+      "binding": "Mission Control:5510; same exact authority instance is checked/reused by RuntimeHost",
+      "condition": "Mission Control Owner session secret has at least 32 bytes",
+      "status": "DIRECT_MISSIONCONTROL_BINDING_AND_RUNTIMEHOST_IDENTITY_REUSE"
+    },
+    {
+      "path": "src/wi/read_only_pilot.py",
+      "sha": "f6d8fb0103649e789f9952c80a551efe2df29983",
+      "connections": 6,
+      "lines": [
+        47,
+        110,
+        143,
+        175,
+        208,
+        241
+      ],
+      "writes": 3,
+      "ddl": 1,
+      "tx": 5,
+      "classes": [
+        "ReadOnlyPilot"
+      ],
+      "store": "WI-OPS",
+      "binding": "RuntimeHost:712",
+      "condition": "Constructed during RuntimeHost build; constructor validates ledger, Owner and Runtime authorities share database",
+      "status": "DIRECT_RUNTIMEHOST_BINDING_WITH_MULTI_AUTHORITY_IDENTITY_CHECK"
+    },
+    {
+      "path": "src/wi/reconciliation.py",
+      "sha": "4110b56af101c2843d77adf62079de202513b3c6",
+      "connections": 6,
+      "lines": [
+        39,
+        88,
+        113,
+        130,
+        159,
+        313
+      ],
+      "writes": 5,
+      "ddl": 5,
+      "tx": 4,
+      "classes": [
+        "ActionReconciler"
+      ],
+      "store": "WI-OPS",
+      "binding": "RuntimeHost:718",
+      "condition": "Constructed with RuntimeHost database and EventLedger",
+      "status": "DIRECT_RUNTIMEHOST_BINDING_WITH_LEDGER_IDENTITY_CHECK"
+    },
+    {
+      "path": "src/wi/reflections.py",
+      "sha": "6510d953bb26446ad663126cd74573542535a0c9",
+      "connections": 6,
+      "lines": [
+        38,
+        96,
+        149,
+        185,
+        215,
+        238
+      ],
+      "writes": 4,
+      "ddl": 4,
+      "tx": 4,
+      "classes": [
+        "ReflectionJournal"
+      ],
+      "store": "WI-OPS plus protected-artifact root",
+      "binding": "RuntimeHost:681",
+      "condition": "Owner FGT and Owner/Runtime sessions available",
+      "status": "DIRECT_RUNTIMEHOST_BINDING_WITH_CROSS_RESOURCE_ARTIFACT_PHASES",
+      "notes": [
+        "Constructor verifies the database identity of missions, artifact_vault and EventLedger against its own database.",
+        "Reflection creation reads the source runtime artifact, writes a new artifact via artifact_vault.put_runtime, then inserts reflection rows and appends the EventLedger event in a later WI-OPS transaction.",
+        "A future drain must cover both the WI-OPS DB transaction and protected-artifact vault file phase."
+      ]
+    }
+  ],
+  "limitations": [
+    "Candidate counts and line numbers are from the exact-SHA static CI artifact; source blob SHAs are recorded for every reviewed module.",
+    "Fifty-four connection sites map to WI-OPS through direct RuntimeHost or Mission Control composition. Six model_orchestration.py sites remain caller/path unresolved in the reviewed primary composition roots.",
+    "model_orchestration.py contains two independent DB-backed classes (QuotaManager and InferenceUsageLedger) with separately supplied database arguments. The reviewed constructors do not enforce database identity between them or with EventLedger; no caller was found in RuntimeHost, Mission Control or WhetzyGateway source inspected in this batch.",
+    "ReflectionJournal performs a cross-resource phase: it writes a protected artifact via the injected WI-OPS vault before inserting reflection metadata and EventLedger event rows in a later WI-OPS transaction.",
+    "Static SQL write, DDL and transaction counts are lexical candidate totals; they do not prove transaction atomicity or unique writers.",
+    "No database, filesystem data root, host process, task, backup, restore, migration, worker or provider was accessed."
+  ],
+  "next_steps": [
+    "Resolve QuotaManager and InferenceUsageLedger construction paths beyond RuntimeHost/Mission Control and determine whether they share a database and transaction authority.",
+    "Review remaining SQLite connection modules and long-tail callsites, preserving separate class/store instances.",
+    "Join connection identities to SQL writes, DDL and caller-owned transaction boundaries.",
+    "Continue HTTP route-to-service implementation tracing and filesystem mutation/root classification.",
+    "Obtain Owner-attested host data paths, working directories, process identities and installed scheduled-task evidence."
+  ]
+}

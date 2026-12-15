@@ -1,0 +1,102 @@
+{
+  "schema_version": "1.0.0",
+  "inventory_id": "WI_UNRESOLVED_SQLITE_CALLER_RECONCILIATION_2026_12_14",
+  "repository": "Neopram/whetzy-intelligence",
+  "reviewed_source_head": "3444ced7f6a043a5e398b4e73e6da26e3fae7bd0",
+  "scope": {
+    "tracked_python_files": 174,
+    "roots": [
+      "src/",
+      "scripts/"
+    ],
+    "method": "Search each tracked Python file for exact component class names and inspect constructor occurrences; source-level evidence only."
+  },
+  "corrected_findings": [
+    {
+      "component": "JarvisMissionContractService",
+      "connection_candidates": 1,
+      "constructor_calls": [
+        {
+          "path": "src/wi/mission_control.py",
+          "line": 3886,
+          "route": "/api/owner/jarvis/mission-contract/propose"
+        },
+        {
+          "path": "src/wi/mission_control.py",
+          "line": 3917,
+          "route": "/api/owner/jarvis/mission-plan/propose"
+        }
+      ],
+      "store": "WI-OPS",
+      "binding": "Coordination and ExecutiveAuthority; constructor verifies canonical database identity.",
+      "status": "COMPOSED_CALLER_CONFIRMED",
+      "correction": "AXIOM-153's negative finding was incorrect; this is an audit correction, not an application code change."
+    }
+  ],
+  "unresolved": [
+    {
+      "component": "InstitutionalPulse",
+      "connection_candidates": 5,
+      "tracked_references": "class definition only; no constructor call in 174 tracked Python files",
+      "conditional_store": "EventLedger.database when instantiated; constructor rejects database mismatch",
+      "status": "NO_TRACKED_CALLER_STORE_CONDITIONAL"
+    },
+    {
+      "component": "ResearchSignalService",
+      "connection_candidates": 14,
+      "tracked_references": "class definition only; no constructor call in 174 tracked Python files",
+      "conditional_store": "EventLedger.database when instantiated; constructor rejects database mismatch",
+      "status": "NO_TRACKED_CALLER_STORE_CONDITIONAL"
+    },
+    {
+      "component": "QuotaManager",
+      "connection_candidates": 3,
+      "tracked_references": "class definition/type reference only; no constructor call in 174 tracked Python files",
+      "conditional_store": "caller-supplied database path",
+      "status": "NO_TRACKED_CALLER_STORE_UNRESOLVED"
+    },
+    {
+      "component": "InferenceUsageLedger",
+      "connection_candidates": 3,
+      "tracked_references": "class definition/type reference only; no constructor call in 174 tracked Python files",
+      "conditional_store": "caller-supplied database path",
+      "status": "NO_TRACKED_CALLER_STORE_UNRESOLVED"
+    },
+    {
+      "component": "ContributionLedger",
+      "connection_candidates": 1,
+      "tracked_references": "class definition only; no constructor call in 174 tracked Python files",
+      "conditional_store": "caller-supplied database path",
+      "status": "LEGACY_UNWIRED_STORE_UNRESOLVED"
+    },
+    {
+      "component": "TokenLaunchAgent",
+      "connection_candidates": 1,
+      "tracked_references": "class definition only; no constructor call in 174 tracked Python files",
+      "conditional_store": "caller-supplied database path",
+      "status": "LEGACY_OFFLINE_UNWIRED_STORE_UNRESOLVED",
+      "support": "privileged service inventory explicitly guards that it remains offline and not RuntimeHost/HTTP wired."
+    }
+  ],
+  "summary": {
+    "total_connection_candidates": 483,
+    "connection_candidates_caller_store_unresolved": 27,
+    "unresolved_modules": 6,
+    "tracked_python_files_scanned": 174,
+    "jarvis_connection_candidate_composed": 1,
+    "jarvis_constructor_calls": 2,
+    "live_runtime_or_process_inspection_performed": false
+  },
+  "limitations": [
+    "No tracked Python constructor call does not prove absence of external packages, operator scripts outside the repository, dynamic imports, plugins or deployed processes.",
+    "InstitutionalPulse and ResearchSignalService are conditionally EventLedger-bound if constructed; exact EventLedger instance/store is unknown because no tracked caller exists.",
+    "QuotaManager, InferenceUsageLedger, ContributionLedger and TokenLaunchAgent accept caller-supplied database paths; physical stores cannot be assigned from repository source alone.",
+    "No live process, installed task, database, WAL/SHM sidecar, environment, external integration or deployed runtime was inspected."
+  ],
+  "execution": {
+    "tests_authored": 6,
+    "tests_executed": false,
+    "behavioral_tests_discovered_or_collected": false,
+    "db_or_host_operations": false
+  }
+}

@@ -31,8 +31,10 @@ class ExternalProviderRegistry:
  def __init__(self,database:str|Path,*,owner_sessions:Any,runtime_sessions:Any,owner_id:str="FGT"):
   if owner_sessions is None or runtime_sessions is None or owner_id!="FGT": raise ValueError("Constitutional FGT Owner and runtime authorities required")
   self.database=str(Path(database).resolve());self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions;self.owner_id=owner_id
-  if hasattr(owner_sessions,"database") and Path(owner_sessions.database).resolve()!=Path(self.database).resolve():
-   raise ValueError("ExternalProviderRegistry and OwnerSessionAuthority must share one database")
+  for label,authority in (("OwnerSessionAuthority",owner_sessions),("RuntimeSessionAuthority",runtime_sessions)):
+   authority_database=getattr(authority,"database",None)
+   if authority_database is None or Path(authority_database).resolve()!=Path(self.database):
+    raise ValueError(f"ExternalProviderRegistry and {label} must share one canonical SQLite database")
   Path(self.database).parent.mkdir(parents=True,exist_ok=True)
   with self._connect() as db:
    db.executescript("""BEGIN IMMEDIATE;
@@ -50,9 +52,23 @@ class ExternalProviderRegistry:
     db.execute("ALTER TABLE external_provider_reviews ADD COLUMN conflict_of_interest INTEGER NOT NULL DEFAULT 1")
    if "conflict_declaration_ref" not in review_columns:
     db.execute("ALTER TABLE external_provider_reviews ADD COLUMN conflict_declaration_ref TEXT NOT NULL DEFAULT 'legacy-unverified'")
- def _owner(self,token,*,_connection=None):
+ def _owner(self,token,*,_connection):
+  if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
+   raise PermissionError("Provider Owner authorization requires the consuming transaction")
   ident=self.owner_sessions.verify(token,_connection=_connection)
   if getattr(ident,"owner_id",None)!=self.owner_id: raise PermissionError("FGT Owner authorization required")
+ def _reviewer(self,token,*,_connection):
+  if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
+   raise PermissionError("Provider reviewer authorization requires the consuming transaction")
+  try: _,principal=self.runtime_sessions.verify(token,_connection=_connection)
+  except Exception as exc: raise PermissionError("Verified internal reviewer session required") from exc
+  reviewer=getattr(principal,"agent_id",None)
+  departments=set(getattr(principal,"departments",()) or ())
+  if not isinstance(reviewer,str) or not reviewer:
+   raise PermissionError("Reviewer identity unavailable")
+  if not departments.intersection({"quality-assurance","security","legal-compliance","global-audit"}):
+   raise PermissionError("Reviewer must hold a qualified QA, security, legal-compliance or global-audit department")
+  return reviewer
  def register_provider(self,*,owner_session,display_label,legal_entity_ref,accountable_person_ref,jurisdiction_code,legal_status_ref,tax_status_ref,terms_acceptance_ref,privacy_review_ref,data_processing_role):
   label=_ref(display_label,"Provider label",100)
   refs=[_ref(x,n) for x,n in [(legal_entity_ref,"Legal entity evidence"),(accountable_person_ref,"Accountable person evidence"),(legal_status_ref,"Legal status evidence"),(tax_status_ref,"Tax status evidence"),(terms_acceptance_ref,"Terms acceptance evidence"),(privacy_review_ref,"Privacy review evidence")]]
@@ -126,19 +142,14 @@ class ExternalProviderRegistry:
       "provider_activation":"DISABLED","execution_authority":"DENIED"})
   return output
  def review_capability(self,*,agent_token,capability_id,decision,rationale,evidence_ref,conflict_of_interest,conflict_declaration_ref):
-  try: _,principal=self.runtime_sessions.verify(agent_token)
-  except Exception as exc: raise PermissionError("Verified internal reviewer session required") from exc
-  reviewer=getattr(principal,"agent_id",None)
-  if not isinstance(reviewer,str) or not reviewer: raise PermissionError("Reviewer identity unavailable")
-  departments=set(getattr(principal,"departments",()) or ())
-  if not departments.intersection({"quality-assurance","security","legal-compliance","global-audit"}):
-   raise PermissionError("Reviewer must hold a qualified QA, security, legal-compliance or global-audit department")
   if not isinstance(decision,str) or decision not in {"APPROVE_DOSSIER","REJECT"}: raise ExternalProviderError("Unsupported review decision")
   if not isinstance(conflict_of_interest,bool): raise ExternalProviderError("Conflict declaration must be boolean")
   conflict_ref=_ref(conflict_declaration_ref,"Conflict-of-interest declaration")
   if conflict_of_interest and decision=="APPROVE_DOSSIER": raise ExternalProviderError("A conflicted reviewer cannot approve a capability")
   rationale=_ref(rationale,"Review rationale",1000);evidence=_ref(evidence_ref,"Review evidence");now=_now()
   with self._connect() as db:
+   db.execute("BEGIN IMMEDIATE")
+   reviewer=self._reviewer(agent_token,_connection=db)
    row=db.execute("SELECT c.provider_id,c.status,p.status FROM external_provider_capabilities c JOIN external_provider_dossiers p ON p.provider_id=c.provider_id WHERE c.capability_id=?",(capability_id,)).fetchone()
    if not row or row[1]!="DRAFT" or row[2]=="REVOKED": raise ExternalProviderError("Only draft capability of a non-revoked provider can be reviewed")
    db.execute("""INSERT INTO external_provider_reviews

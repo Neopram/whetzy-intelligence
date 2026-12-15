@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest.mock import patch
 
 from wi.accounting import DoubleEntryBook
 from wi.commercial_orders import CommercialOrderService
@@ -14,6 +15,7 @@ from wi.commercial_reconciliation import (
     CommercialSettlementReconciliation,
 )
 from wi.owner_auth import OwnerSessionAuthority
+from wi.ledger import EventLedger
 from wi.runtime import AgentPrincipal, SessionAuthority
 
 
@@ -43,13 +45,14 @@ class CommercialSettlementReconciliationTests(unittest.TestCase):
                     'offer-1','OFFER_APPROVED_FOR_CHANNEL_CONFIGURATION'
                 );
             """)
+        self.ledger = EventLedger(self.database)
         self.owner_sessions = OwnerSessionAuthority(
             b"o" * 32, self.database, owner_id="FGT",
         )
         self.owner_token = self.owner_sessions.issue()
         self.orders = CommercialOrderService(
             self.database, payment_verifier=FakeVerifier(),
-            owner_sessions=self.owner_sessions, owner_id="FGT",
+            owner_sessions=self.owner_sessions, owner_id="FGT", ledger=self.ledger,
         )
         buyer_hash=hashlib.sha256(b"pseudonymous-buyer").hexdigest()
         quote=self.orders.create_quote(
@@ -90,8 +93,73 @@ class CommercialSettlementReconciliationTests(unittest.TestCase):
         self.book.create_account("1100", "Provider clearing", "ASSET")
         self.service = CommercialSettlementReconciliation(
             self.database, accounting=self.book, owner_sessions=self.owner_sessions,
-            runtime_sessions=self.runtime_sessions, owner_id="FGT",
+            runtime_sessions=self.runtime_sessions, owner_id="FGT", ledger=self.ledger,
         )
+
+    def test_authenticated_reconciliation_requires_event_ledger(self):
+        with self.assertRaisesRegex(ValueError,"canonical EventLedger"):
+            CommercialSettlementReconciliation(
+                self.database,accounting=self.book,owner_sessions=self.owner_sessions,
+                runtime_sessions=self.runtime_sessions,owner_id="FGT",
+            )
+
+    def test_complete_commercial_reconciliation_cycle_is_centrally_correlated(self):
+        match=self.reviewed_match()
+        draft=self.service.prepare_accounting_draft(
+            owner_token=self.owner_token,reconciliation_id=match["reconciliation_id"],
+            provider_clearing_account_code="1100",
+        )
+        posted=self.service.post_accounting_draft(
+            owner_token=self.owner_token,reconciliation_id=match["reconciliation_id"],
+        )
+        events=self.ledger.list_events()
+        event_types=[event.event_type for event in events]
+        expected={
+            "COMMERCIAL_QUOTE_CREATED","COMMERCIAL_QUOTE_APPROVED_NOT_SENT",
+            "COMMERCIAL_ORDER_CREATED","COMMERCIAL_PAYMENT_EVENT_ACCEPTED",
+            "COMMERCIAL_SETTLEMENT_RECORDED","COMMERCIAL_BANK_STATEMENT_LINE_RECORDED",
+            "COMMERCIAL_BANK_STATEMENT_LINE_REVIEWED","COMMERCIAL_SETTLEMENT_MATCHED",
+            "COMMERCIAL_ACCOUNTING_DRAFT_PREPARED","COMMERCIAL_ACCOUNTING_JOURNAL_POSTED",
+        }
+        self.assertTrue(expected.issubset(set(event_types)))
+        review_event=next(event for event in events
+            if event.event_type=="COMMERCIAL_BANK_STATEMENT_LINE_REVIEWED")
+        self.assertEqual("finance-reviewer",review_event.actor_id)
+        self.assertEqual("finance-review-v1",review_event.actor_version)
+        self.assertEqual("commercial",review_event.domain)
+        self.assertFalse(draft["revenue_recognition_performed"])
+        self.assertFalse(posted["bank_verified"])
+        self.assertTrue(self.ledger.verify_chain()[0])
+
+    def test_event_ledger_failure_rolls_back_statement_line(self):
+        before=len(self.ledger.list_events())
+        with patch.object(self.ledger,"append_in_transaction",
+                          side_effect=RuntimeError("injected ledger append failure")):
+            with self.assertRaisesRegex(RuntimeError,"ledger append failure"):
+                self.record_line()
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(0,db.execute(
+                "SELECT COUNT(*) FROM commercial_bank_statement_lines"
+            ).fetchone()[0])
+        self.assertEqual(before,len(self.ledger.list_events()))
+
+    def _revoke_owner_after_preflight(self, token):
+        original=self.owner_sessions.verify
+        def verify(value,*,_connection=None):
+            identity=original(value,_connection=_connection)
+            if value==token and _connection is None:
+                self.owner_sessions.revoke(value)
+            return identity
+        return verify
+
+    def _revoke_reviewer_after_preflight(self, token):
+        original=self.runtime_sessions.verify
+        def verify(value,*,_connection=None):
+            result=original(value,_connection=_connection)
+            if value==token and _connection is None:
+                self.runtime_sessions.revoke_session(value)
+            return result
+        return verify
 
     def record_line(self, *, amount=1899, currency="EUR", external_reference="payout-1"):
         booked = (datetime.now(timezone.utc) + timedelta(minutes=1)).isoformat()
@@ -122,6 +190,122 @@ class CommercialSettlementReconciliationTests(unittest.TestCase):
             owner_token=self.owner_token, settlement_id=self.settlement["settlement_id"],
             statement_line_id=line["statement_line_id"],
         )
+
+    def test_constructor_rejects_session_authorities_on_other_databases(self):
+        other_database = Path(self.temp.name) / "other.sqlite"
+        other_owner = OwnerSessionAuthority(b"x" * 32, other_database, owner_id="FGT")
+        with self.assertRaises(ValueError):
+            CommercialSettlementReconciliation(
+                self.database, accounting=self.book, owner_sessions=other_owner,
+                runtime_sessions=self.runtime_sessions, owner_id="FGT",
+            )
+
+        other_runtime = SessionAuthority(
+            b"y" * 32,
+            [AgentPrincipal(
+                "finance-reviewer", "finance-review-v1", ("finance-operations",),
+                ("accounting", "review"),
+            )],
+            database=other_database,
+        )
+        with self.assertRaises(ValueError):
+            CommercialSettlementReconciliation(
+                self.database, accounting=self.book, owner_sessions=self.owner_sessions,
+                runtime_sessions=other_runtime, owner_id="FGT",
+            )
+
+    def test_reviewer_revocation_before_statement_evidence_read_is_fenced(self):
+        line = self.record_line()
+        token = self.runtime_sessions.issue("finance-reviewer")
+        with patch.object(
+            self.runtime_sessions, "verify",
+            side_effect=self._revoke_reviewer_after_preflight(token),
+        ):
+            with self.assertRaises(CommercialReconciliationDenied):
+                self.service.get_statement_line_for_review(
+                    agent_token=token, statement_line_id=line["statement_line_id"],
+                )
+
+    def test_owner_revocation_before_reconciliation_read_is_fenced(self):
+        reconciliation = self.reviewed_match()
+        token = self.owner_sessions.issue()
+        with patch.object(
+            self.owner_sessions, "verify",
+            side_effect=self._revoke_owner_after_preflight(token),
+        ):
+            with self.assertRaises(CommercialReconciliationDenied):
+                self.service.get_reconciliation(
+                    owner_token=token, reconciliation_id=reconciliation["reconciliation_id"],
+                )
+
+
+    def test_owner_revocation_between_preflight_and_statement_write_is_fenced(self):
+        token=self.owner_sessions.issue()
+        with patch.object(self.owner_sessions,"verify",side_effect=self._revoke_owner_after_preflight(token)):
+            with self.assertRaises(CommercialReconciliationDenied):
+                self.service.record_statement_line(owner_token=token,
+                    statement_ref="statement:revoked",source_sha256="a"*64,
+                    bank_account_ref_hash="b"*64,bank_account_code="1000",
+                    line_ref="line-revoked",external_reference="payout-revoked",
+                    currency="EUR",amount_minor=1899,
+                    booked_at=(datetime.now(timezone.utc)+timedelta(minutes=1)).isoformat())
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM commercial_bank_statement_lines WHERE statement_ref='statement:revoked'").fetchone()[0],0)
+
+    def test_reviewer_revocation_between_preflight_and_review_write_is_fenced(self):
+        line=self.record_line()
+        token=self.runtime_sessions.issue("finance-reviewer")
+        with patch.object(self.runtime_sessions,"verify",side_effect=self._revoke_reviewer_after_preflight(token)):
+            with self.assertRaises(CommercialReconciliationDenied):
+                self.service.review_statement_line(agent_token=token,
+                    statement_line_id=line["statement_line_id"],review_state="APPROVED",
+                    rationale_ref="review:revoked")
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM commercial_bank_statement_reviews WHERE statement_line_id=?",
+                (line["statement_line_id"],)).fetchone()[0],0)
+
+    def test_owner_revocation_between_preflight_and_match_write_is_fenced(self):
+        line=self.record_line()
+        self.service.review_statement_line(agent_token=self.reviewer_token,
+            statement_line_id=line["statement_line_id"],review_state="APPROVED",
+            rationale_ref="review:approved")
+        token=self.owner_sessions.issue()
+        with patch.object(self.owner_sessions,"verify",side_effect=self._revoke_owner_after_preflight(token)):
+            with self.assertRaises(CommercialReconciliationDenied):
+                self.service.approve_match(owner_token=token,
+                    settlement_id=self.settlement["settlement_id"],
+                    statement_line_id=line["statement_line_id"])
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM commercial_settlement_reconciliations").fetchone()[0],0)
+
+    def test_owner_revocation_between_preflight_and_accounting_draft_is_fenced(self):
+        reconciliation=self.reviewed_match()
+        token=self.owner_sessions.issue()
+        with patch.object(self.owner_sessions,"verify",side_effect=self._revoke_owner_after_preflight(token)):
+            with self.assertRaises(CommercialReconciliationDenied):
+                self.service.prepare_accounting_draft(owner_token=token,
+                    reconciliation_id=reconciliation["reconciliation_id"],
+                    provider_clearing_account_code="1100")
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM commercial_settlement_accounting_drafts").fetchone()[0],0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM journal_entries WHERE idempotency_key=?",
+                (f"commercial-payout-transfer:{self.settlement['settlement_id']}",)).fetchone()[0],0)
+
+    def test_owner_revocation_between_preflight_and_accounting_posting_is_fenced(self):
+        reconciliation=self.reviewed_match()
+        draft=self.service.prepare_accounting_draft(owner_token=self.owner_token,
+            reconciliation_id=reconciliation["reconciliation_id"],
+            provider_clearing_account_code="1100")
+        token=self.owner_sessions.issue()
+        with patch.object(self.owner_sessions,"verify",side_effect=self._revoke_owner_after_preflight(token)):
+            with self.assertRaises(CommercialReconciliationDenied):
+                self.service.post_accounting_draft(owner_token=token,
+                    reconciliation_id=reconciliation["reconciliation_id"])
+        self.assertEqual(self.book.get_journal(draft["journal_entry_id"])["status"],"DRAFT")
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(db.execute("""SELECT COUNT(*) FROM commercial_settlement_accounting_events
+                WHERE reconciliation_id=? AND event_type='JOURNAL_POSTED'""",
+                (reconciliation["reconciliation_id"],)).fetchone()[0],0)
 
     def test_reviewed_exact_match_is_explicitly_not_bank_verified(self):
         line = self.record_line()
@@ -196,6 +380,23 @@ class CommercialSettlementReconciliationTests(unittest.TestCase):
                     "DELETE FROM commercial_bank_statement_reviews WHERE statement_line_id=?",
                     (line["statement_line_id"],),
                 )
+
+    def test_accounting_draft_reads_journal_from_the_caller_transaction(self):
+        match = self.reviewed_match()
+        original = self.book.get_journal
+
+        def require_shared_transaction(entry_id, *, _connection=None):
+            self.assertIsNotNone(_connection)
+            self.assertTrue(_connection.in_transaction)
+            return original(entry_id, _connection=_connection)
+
+        with patch.object(self.book, "get_journal", side_effect=require_shared_transaction):
+            draft = self.service.prepare_accounting_draft(
+                owner_token=self.owner_token,
+                reconciliation_id=match["reconciliation_id"],
+                provider_clearing_account_code="1100",
+            )
+        self.assertEqual(draft["journal_status"], "DRAFT")
 
     def test_accounting_bridge_creates_and_owner_posts_only_payout_transfer(self):
         match = self.reviewed_match()

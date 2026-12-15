@@ -1,6 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from wi.ledger import EventLedger
 from wi.owner_auth import OwnerSessionAuthority
@@ -29,6 +30,42 @@ class SkillCandidateRegistryTests(unittest.TestCase):
 
     def tearDown(self):
         self.tmp.cleanup()
+
+    def _revoke_after_preflight(self, authority, token):
+        original=authority.verify
+        def verify(value,*,_connection=None):
+            result=original(value,_connection=_connection)
+            if value==token and _connection is None:
+                authority.revoke_session(value)
+            return result
+        return verify
+
+
+    def test_author_session_revocation_between_preflight_and_candidate_commit_is_fenced(self):
+        token=self.sessions.issue("agent-a")
+        with patch.object(self.sessions,"verify",side_effect=self._revoke_after_preflight(self.sessions,token)):
+            with self.assertRaises(SkillCandidateDenied):
+                self.registry.propose(agent_token=token,candidate_id="revoked-candidate",
+                    skill_id="python",content={"procedure":["step"]},rationale="Revoked author",
+                    risk_class="R1",evidence_refs=["mission:revoked"])
+        import sqlite3
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM skill_candidates WHERE candidate_id='revoked-candidate'").fetchone()[0],0)
+
+    def test_reviewer_session_revocation_between_preflight_and_evaluation_commit_is_fenced(self):
+        self.registry.propose(agent_token=self.author_token,candidate_id="python-review-race",
+            skill_id="python",content={"procedure":["step"]},rationale="Review race",
+            risk_class="R1",evidence_refs=["mission:review-race"])
+        token=self.sessions.issue("reviewer")
+        with patch.object(self.sessions,"verify",side_effect=self._revoke_after_preflight(self.sessions,token)):
+            with self.assertRaises(SkillCandidateDenied):
+                self.registry.report_evaluation(reviewer_token=token,candidate_id="python-review-race",
+                    evaluation_ref="eval:revoked",test_suite_id="suite:revoked",
+                    result_digest="c"*64,security_review_ref="security:revoked")
+        import sqlite3
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(db.execute("""SELECT COUNT(*) FROM skill_candidate_events
+                WHERE candidate_id='python-review-race' AND state='EVALUATION_REPORTED_UNVERIFIED'""").fetchone()[0],0)
 
     def test_agent_can_submit_immutable_candidate_for_assigned_skill(self):
         result = self.registry.propose(agent_token=self.author_token, candidate_id="python-v2",

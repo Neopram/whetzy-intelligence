@@ -3,6 +3,7 @@ import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from wi.decision_envelope import decision_envelope_digest, validate_decision_envelope
 from wi.institutional import DecisionJournal
@@ -122,7 +123,7 @@ class DecisionEnvelopeTests(unittest.TestCase):
             opinion("agent:domain", "DOMAIN_REVIEWER", independence="PARTIAL",
                     bases=["separate_evidence"]),
             opinion("agent:red", "RED_TEAM", independence="INDEPENDENT",
-                    bases=["different_model_family", "blind_context"]),
+                    bases=["different_model_family", "blind_context"],model_provider="independent-provider"),
             opinion("agent:evidence", "EVIDENCE_REVIEWER", independence="PARTIAL",
                     bases=["independent_human_review"]),
         ]

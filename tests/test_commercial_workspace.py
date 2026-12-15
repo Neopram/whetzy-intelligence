@@ -154,6 +154,20 @@ class CommercialOpportunityWorkspaceTests(unittest.TestCase):
             self.database, owner_sessions=self.owner_sessions, owner_id="FGT",
         )
 
+    def test_revoked_owner_session_cannot_read_workspace_snapshot(self):
+        self.owner_sessions.revoke(self.owner_token)
+        with self.assertRaises(CommercialWorkspaceDenied):
+            self.workspace.snapshot(owner_token=self.owner_token)
+
+    def test_owner_authority_must_share_workspace_database(self):
+        other = OwnerSessionAuthority(
+            b"x" * 32, Path(self.temp.name) / "other.sqlite", owner_id="FGT",
+        )
+        with self.assertRaises(ValueError):
+            CommercialOpportunityWorkspace(
+                self.database, owner_sessions=other, owner_id="FGT",
+            )
+
     def test_owner_workspace_aggregates_canonical_records_without_claiming_verified_revenue(self):
         result = self.workspace.snapshot(owner_token=self.owner_token)
         self.assertEqual(result["counts"]["opportunities"], 1)

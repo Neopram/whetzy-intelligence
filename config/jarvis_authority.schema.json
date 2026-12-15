@@ -1,0 +1,91 @@
+{
+  "type": "object",
+  "properties": {
+    "allowed_actions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "allowed_scopes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "constitutional_owner": {
+      "const": "FGT"
+    },
+    "default_deny": {
+      "const": true
+    },
+    "delegation_administration": {
+      "const": false
+    },
+    "execution_capability": {
+      "const": false
+    },
+    "external_notifications": {
+      "const": "DISABLED"
+    },
+    "financial_actions": {
+      "const": "DENY"
+    },
+    "non_delegable_actions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "notes": {
+      "type": "string"
+    },
+    "principal_id": {
+      "const": "JARVIS"
+    },
+    "privilege_escalation_prohibited": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "production_actions": {
+      "const": "DENY"
+    },
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "status": {
+      "const": "BOUNDED_READ_AND_PREPARATION_ONLY"
+    }
+  },
+  "required": [
+    "allowed_actions",
+    "allowed_scopes",
+    "constitutional_owner",
+    "default_deny",
+    "delegation_administration",
+    "execution_capability",
+    "external_notifications",
+    "financial_actions",
+    "non_delegable_actions",
+    "notes",
+    "principal_id",
+    "privilege_escalation_prohibited",
+    "production_actions",
+    "schema_version",
+    "status"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:whetzy:wi:config:jarvis_authority:1.0.0",
+  "title": "WI jarvis authority configuration"
+}

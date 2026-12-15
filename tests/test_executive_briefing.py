@@ -67,7 +67,7 @@ class ExecutiveBriefingTests(unittest.TestCase):
 
     def test_constructor_rejects_split_ledger_or_owner_session_database(self):
         other = Path(self.temp.name) / "other.sqlite3"
-        other_sessions = OwnerSessionAuthority(b"other-executive-briefing-secret",other,owner_id="FGT")
+        other_sessions = OwnerSessionAuthority(b"other-executive-briefing-secret-32-bytes",other,owner_id="FGT")
         with self.assertRaises(ValueError):
             ExecutiveBriefing(self.database,owner_sessions=self.sessions,ledger=EventLedger(other),
                 telemetry=self.telemetry,alerts=self.alerts,owner_id="FGT")

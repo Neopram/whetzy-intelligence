@@ -27,6 +27,10 @@ This index separates live operational guidance from architecture, domain specifi
 ## Current operational authority
 
 - [Current continuation handoff — 2026-11-29](WI_CURRENT_CONTINUATION_HANDOFF_2026-11-29.md) — latest WI branch snapshot, GDI-00B progress, transaction-bound AQIL/provider authorization and next work.
+- [AXIOM Session 102 — closure registry coherence](axiom/sessions/AXIOM-102-2026-12-08.md) — requirement/workstream consistency checks, exact-SHA traceability and live verification runbook reconciliation.
+- [WI automated completion and final test programme — 2026-12-09](WI_AUTOMATED_COMPLETION_AND_FINAL_TEST_PLAN_2026-12-09.md) — deep state, exact 100-line completion plan, full deferred test portfolio and final gate.
+- [AXIOM Session 103 — final test deferral and CI guard](axiom/sessions/AXIOM-103-2026-12-09.md) — fail-closed test-execution gate, static-only CI and local verifier protection.
+- [AXIOM Session 107 — W00/W01 live inventory and unknown-session handoff](axiom/sessions/AXIOM-107-2026-12-09.md) — current tracked-tree manifest, test-file portfolio, branch provenance, unresolved traceability and mandatory continuation protocol.
 
 Read these first when reviewing the live implementation or deciding whether a change is safe:
 
@@ -310,3 +314,153 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [AXIOM-029 Mailbox and SQLite assurance closure — 2026-12-03](axiom/sessions/AXIOM-029-2026-12-03.md) — closes the mailbox/storage audit tranche with an evidence matrix; implementation and test authoring complete, runtime verification blocked.
 - [AXIOM-010 request/response/persistence contract — 2026-12-02](axiom/AXIOM_REQUEST_RESPONSE_PERSISTENCE_CONTRACT_2026-12-02.json) — static end-to-end traces across Owner memory review, financial recovery, Business Studio and Coordination; tests not executed.
 - [AXIOM-010 session record — 2026-12-02](axiom/sessions/AXIOM-010-2026-12-02.md) — findings AX010-001–007 and next route-audit work order.
+
+- [AXIOM-108 session record — 2026-12-09](axiom/sessions/AXIOM-108-2026-12-09.md) — W01 symbol-to-test mapping, main-ahead commit crosswalk, canonical communication-event test authoring and the conditional AgentMailbox-to-EventLedger integration finding; 23 tests authored, none executed.
+- [W01 symbol-to-test traceability slice](../config/wi_w01_symbol_test_traceability_2026-12-09.json) — focused source-symbol, test-method, provenance and residual-gap map for communication contract, EventLedger, mailbox, coordination and mailbox worker.
+
+- [AXIOM-109 session record — 2026-12-09](axiom/sessions/AXIOM-109-2026-12-09.md) — runtime-host EventLedger injection verified statically; mailbox send/claim/respond tests and AST composition checks authored, none executed.
+- [W01 symbol-to-test traceability slice](../config/wi_w01_symbol_test_traceability_2026-12-09.json) — focused communication writer and primary host composition map; secondary consumers and full repository coverage remain open.
+
+- [AXIOM-110 session record — 2026-12-09](axiom/sessions/AXIOM-110-2026-12-09.md) — source review of mailbox lifecycle projection and transaction coupling; five central-ledger lifecycle/rollback integration cases authored, none executed.
+
+- [AXIOM-111 session record — 2026-12-09](axiom/sessions/AXIOM-111-2026-12-09.md) — remediation of split SQLite/EventLedger transaction boundaries in Pulse, Signals and Whetzy Stewardship; nine deferred regression cases authored, none executed.
+
+- [AXIOM-112 session record — 2026-12-09](axiom/sessions/AXIOM-112-2026-12-09.md) — corrected communication-envelope append detection and same-file helper-delegation triage; tests authored, none executed.
+
+- [AXIOM-113 session record — 2026-12-09](axiom/sessions/AXIOM-113-2026-12-09.md) — reconciles stale InstitutionalGraph audit claims against current atomic writes, Owner façade and existing deferred tests.
+
+- [AXIOM-114 session record — 2026-12-09](axiom/sessions/AXIOM-114-2026-12-09.md) — maps four active privileged services with local immutable domain stores and records the central EventLedger scope decision still required.
+
+- [AXIOM-115 session record — 2026-12-11](axiom/sessions/AXIOM-115-2026-12-11.md) — improves static recognition of nested scheduler mutation callbacks passed to transactional coordinators and begins manual triage of Owner/runtime authority and financial-domain writers; all new tests remain unexecuted.
+
+- [AXIOM-116 session record — 2026-12-11](axiom/sessions/AXIOM-116-2026-12-11.md) — maps CommercialSettlementReconciliation and TaxObligationRegistry, adds canonical database binding and transaction-fenced privileged reads to the former, and records the tax route-test gap; all behavioural tests remain NOT_RUN.
+
+- [AXIOM-117 session record — 2026-12-11](axiom/sessions/AXIOM-117-2026-12-11.md) — maps accounting-document evidence, immutable period-close snapshots and subscription lifecycle controls; adds subscription webhook payload minimization and two deferred regression cases. All behavioural tests remain NOT_RUN.
+- [AXIOM-118 session record — 2026-12-11](axiom/sessions/AXIOM-118-2026-12-11.md) — closes canonical Owner database binding and transaction-fenced privileged reads in the RuntimeHost agent-economy policy registry; three deferred regression cases added, none executed.
+- [AXIOM-119 session record — 2026-12-11](axiom/sessions/AXIOM-119-2026-12-11.md) — maps RuntimeHost/FGT contribution projection reads to the canonical EventLedger transaction, adds same-database Owner binding and three deferred revocation regression cases; all remain NOT_RUN.
+- [AXIOM-120 session record — 2026-12-11](axiom/sessions/AXIOM-120-2026-12-11.md) — closes canonical FGT Owner database binding and transaction-fenced reads for ContributionIntegrityAnalyzer; adds three deferred domain regressions and one HTTP negative-path test, none executed.
+- [AXIOM-121 session record — 2026-12-11](axiom/sessions/AXIOM-121-2026-12-11.md) — requires FGT identity in token-readiness, token-disclosure and paper-market constructors, with one deferred regression per service; existing transaction-bound checks and all operational blocks remain.
+- [AXIOM-122 session record — 2026-12-11](axiom/sessions/AXIOM-122-2026-12-11.md) — extends direct FGT constructor enforcement to readiness reviews, participation declarations, tokenomics scenarios and contract specs; adds one deferred regression per service.
+- [AXIOM-123 session record — 2026-12-11](axiom/sessions/AXIOM-123-2026-12-11.md) — documents the isolated legacy ContributionLedger's unverified actor strings, its lack of RuntimeHost/MissionControl exposure at the reviewed SHA, and a deferred source guard against accidental wiring.
+- [AXIOM-124 session record — 2026-12-11](axiom/sessions/AXIOM-124-2026-12-11.md) — transaction-fences Owner/Agent commercial metrics reads, binds both authority databases to the evidence ledger, and stores only canonical five-field payment-event payloads; seven deferred regression cases, all NOT_RUN.
+- [AXIOM-125 session record — 2026-12-11](axiom/sessions/AXIOM-125-2026-12-11.md) — supports plain caller-owned SQLite transactions in treasury compartment reads and records superseded versions as immutable local events; one new deferred test, all nine remain NOT_RUN.
+- [AXIOM-126 session record — 2026-12-11](axiom/sessions/AXIOM-126-2026-12-11.md) — separates provisional WI completion estimates for code/documentation, cross-component integration and validation/acceptance; records exact-HEAD provenance limits, stale requirement baseline and deferred final test policy.
+
+- [AXIOM-127 session record — 2026-12-12](axiom/sessions/AXIOM-127-2026-12-12.md) — bounds CashFlowForecastService monetary aggregation and scenarios, fails closed for invalid approved asset classifications, maps five deferred forecast regressions and selected MissionControl routes; exact-SHA static CI passes, all behavioral tests remain NOT_RUN.
+
+- [AXIOM-128 session record — 2026-12-12](axiom/sessions/AXIOM-128-2026-12-12.md) — moves FGT authorization for cash-flow and treasury POST routes ahead of body parsing, uses the verified Owner principal for treasury GET, and adds five deferred HTTP boundary regressions for 401/403, payload/size, service availability and no-service-call denial. Static exact-SHA CI passes; all behavioral tests remain NOT_RUN.
+
+- [AXIOM-129 session record — 2026-12-13](axiom/sessions/AXIOM-129-2026-12-13.md) — extends FGT authorization-before-body checks to all 21 finance POST paths, normalizes the 11 FGT finance GET identity/error boundaries and moves Agent authentication ahead of service lookup on seven finance-review POST paths, and reconciles seven previously missing recovery/tax-tracking/treasury-classification paths into the generic Owner POST allowlist while retaining FGT pre-body authorization. Three deferred HTTP regressions added/expanded; exact-SHA static CI passes; all behavioral tests remain NOT_RUN.
+- [AXIOM-130 session record — 2026-12-13](axiom/sessions/AXIOM-130-2026-12-13.md) — preserves typed Agent-session revocation as HTTP 401 across seven finance-review domain rechecks and distinguishes revoked Owner authentication (401) from generic domain denial (403) on period-close package detail; adds deferred HTTP regression coverage and W01-F037. All behavioral tests remain NOT_RUN.
+- [AXIOM-131 session record — 2026-12-13](axiom/sessions/AXIOM-131-2026-12-13.md) — corrects transaction-bound Owner revocation response mapping across ten FGT finance GET handlers and the shared POST boundary (401 versus domain 403), adds two deferred HTTP regressions and W01-F038; all behavioral tests remain NOT_RUN.
+- [AXIOM-132 session record — 2026-12-13](axiom/sessions/AXIOM-132-2026-12-13.md) — reviews finance transaction/idempotency boundaries, maps SQLite integrity conflicts to HTTP 409, adds immutable DB guards to financial backup receipts/recovery events, and records deferred rollback/integrity regressions plus W01-F039/F040; all behavioral tests remain NOT_RUN.
+- [AXIOM-133 session record — 2026-12-13](axiom/sessions/AXIOM-133-2026-12-13.md) — preserves a single read snapshot across revenue/settlement projections, enforces canonical SQLite identity for finance workspace dependencies, and records deferred regressions plus W01-F041/F042; all behavioral tests remain NOT_RUN.
+- [AXIOM-134 session record — 2026-12-13](axiom/sessions/AXIOM-134-2026-12-13.md) — fixes a shared SQLite transaction read in the commercial payout-to-accounting draft bridge, adds one deferred regression and records W01-F043; provider, bank and accounting evidence remain unverified, all behavioral tests remain NOT_RUN.
+- [AXIOM-135 session record — 2026-12-13](axiom/sessions/AXIOM-135-2026-12-13.md) — completes the accounting draft active-transaction fix, binds payment-event replay to canonical payload equality, adds idempotent exact settlement retries and records W01-F044/F045; all behavioral tests remain NOT_RUN.
+- [AXIOM-138 session record — 2026-12-13](axiom/sessions/AXIOM-138-2026-12-13.md) — wires commercial order and reconciliation mutations to the canonical EventLedger with exact payload allowlists, same-transaction append/idempotency and rollback; adds seven deferred regressions and W01-F049. Historical records remain unbackfilled; payment provider remains dormant; all behavioral tests remain NOT_RUN.
+- [AXIOM-137 session record — 2026-12-13](axiom/sessions/AXIOM-137-2026-12-13.md) — makes pending fulfillment-intent retries recover the same immutable intent without dispatch, adds a deferred regression and W01-F047, and records the missing central EventLedger projection contract as W01-F048; all behavioral tests remain NOT_RUN.
+- [AXIOM-136 session record — 2026-12-13](axiom/sessions/AXIOM-136-2026-12-13.md) — separates commercial Owner authorization denial from service unavailability, maps GET/POST revocation to HTTP 401 and records the unresolved refund/fulfillment state policy; tests remain NOT_RUN.
+- [AXIOM-139 session record — 2026-12-13](axiom/sessions/AXIOM-139-2026-12-13.md) — audits direct commercial EventLedger composition, allowlisted payload minimization and fail-closed refund/dispute/chargeback behavior after fulfillment; adds three deferred regressions and W01-F050/F051. All behavioral tests remain NOT_RUN.
+- [AXIOM-140 session record — 2026-12-13](axiom/sessions/AXIOM-140-2026-12-13.md) — adds a read-only commercial EventLedger projection integrity verifier and six deferred corruption/backup regressions; records W01-F052. No tests or backup/restore operations executed.
+
+- [WI backup and isolated recovery runbook](WI_BACKUP_AND_ISOLATED_RECOVERY_RUNBOOK.md) — Owner-gated manual recovery sequence, isolated-target requirements, integrity checks, abort criteria and explicit production limitations; not operationally rehearsed.
+- [AXIOM-141 session record — 2026-12-13](axiom/sessions/AXIOM-141-2026-12-13.md) — fixes Owner retention-token forwarding, hardens local SQLite backup verification and documents the isolated recovery runbook; four deferred tests, none executed.
+
+- [AXIOM data-estate, backup and schema matrix — 2026-12-13](axiom/AXIOM_DATA_ESTATE_BACKUP_SCHEMA_MATRIX_2026-12-13.json) — candidate-branch inventory of three SQLite stores, four artifact roots, single-store backup coverage and schema-version gaps; static, not a live-host inventory.
+- [AXIOM-142 session record — 2026-12-13](axiom/sessions/AXIOM-142-2026-12-13.md) — maps WI-OPS, Founder-personal and AQIL persistence, identifies backup/schema coverage gaps, authors four deferred static contract tests and records W01-F055/F056/F057.
+
+- [WI multi-store backup-set and isolated recovery contract](WI_MULTI_STORE_BACKUP_SET_AND_RECOVERY_CONTRACT.md) — design-only contract for three SQLite stores, four logical artifact roots, global writer quiescence, independent manifest attestation and isolated restore.
+- [AXIOM-143 session record — 2026-12-13](axiom/sessions/AXIOM-143-2026-12-13.md) — pure non-executing backup planner and manifest validator, nested-root deduplication, seven deferred tests and W01-F058.
+
+- [AXIOM writer and quiescence discovery](axiom/AXIOM_WRITER_QUIESCENCE_DISCOVERY_2026-12-13.md) — partial source-derived register of synchronous/background database and artifact writers, cross-store operations and global barrier requirements.
+
+- [AXIOM-145 session record — 2026-12-14](axiom/sessions/AXIOM-145-2026-12-14.md) — maps Mission Control's threaded HTTP ingress, GET/POST route-guard surface, daemon request-thread lifecycle and Python process entrypoints; records W01-F061 and five deferred static regressions. All tests remain NOT_RUN.
+- [AXIOM-145 HTTP writer ingress discovery](axiom/AXIOM_HTTP_WRITER_INGRESS_DISCOVERY_2026-12-14.md) — exact-source static inventory of 326 route-guard conditions, 286 unique literal method/path pairs, Host/Origin/authentication guards, UI crosswalk provenance and missing request-level drain.
+- [AXIOM-145 deferred HTTP ingress regressions](../tests/test_data_estate_http_ingress_contract.py) — five source/configuration-only regressions; authored, NOT_RUN.
+- [WI data-estate writer registry](../config/wi_data_estate_writer_registry_2026-12-13.json) — updated with Mission Control's HTTP participant; still PARTIAL_STATIC_DISCOVERY and cannot authorize QUIESCED.
+- [AXIOM-145 exact-source HTTP route guard inventory](../config/wi_http_route_guard_inventory_2026-12-14.json) — 326 GET/POST source conditions, 323 literal method/path pairs and 42 conditions requiring manual resolution; not a runtime endpoint or writer-completeness proof.
+- [AXIOM-146 route-to-service candidate map](../config/wi_http_route_to_service_candidates_2026-12-14.json) — 324 anchored HTTP route guard statements, 326 literal method/path pairs, candidate service references and lexical body ranges; manual review required.
+- [AXIOM-146 route-to-service and global writer coverage](axiom/AXIOM146_ROUTE_SERVICE_AND_GLOBAL_WRITER_COVERAGE_2026-12-14.md) — corrected route-guard counts, lexical route-to-service candidates, CI-attested SQLite/ledger audit baseline and remaining host/process gaps.
+- [AXIOM-146 session handoff](axiom/sessions/AXIOM-146-2026-12-14.md) — continuation state, Owner constraints, exact evidence provenance and next steps.
+- [SQLite transaction/EventLedger audit summary](../config/wi_sqlite_transaction_writer_audit_summary_2026-12-14.json) — compact exact-SHA CI evidence; classifications are static triage, not proven defects.
+- [Repository-wide data-estate candidate scanner](../scripts/wi_data_estate_writer_candidate_inventory.py) — read-only AST/PowerShell candidate discovery, wired into static-only CI and awaiting its first updated-HEAD result.
+- [AXIOM-147 database path and route-to-store assurance](axiom/AXIOM147_DATABASE_PATH_AND_ROUTE_STORE_ASSURANCE_2026-12-14.md) — resolves Mission Control/RuntimeHost WI-OPS path derivation and the Founder/AQIL attached-database edges; repository-wide connection and route mapping remain partial.
+- [AXIOM-147 session handoff](axiom/sessions/AXIOM-147-2026-12-14.md) — records exact starting SHA, resolved evidence, unresolved inventory and safety constraints.
+- [AXIOM-147 machine-readable database path resolution](../config/wi_database_path_resolution_2026-12-14.json) — source-derived path expressions and cross-store attachment relationships; not a complete connection-site inventory.
+
+- [AXIOM-148 SQLite connection path attribution — batch 1](axiom/AXIOM148_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH1_2026-12-14.md) — 172 of 483 SQLite connection candidates reviewed across ten modules; records WI-OPS bindings, the dual-instance EncryptedArtifactVault and unresolved ResearchSignalService callers.
+- [AXIOM-148 session handoff](axiom/sessions/AXIOM-148-2026-12-14.md) — exact source artifact, per-module counts, unresolved 311-callsite backlog and deferred execution policy.
+- [AXIOM-148 machine-readable connection attribution](../config/wi_sqlite_connection_resolution_batch1_2026-12-14.json) — exact source blob hashes, callsite line numbers, candidate counts and constructor bindings.
+- [AXIOM-148 SQLite connection path attribution — batch 2](axiom/AXIOM148_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH2_2026-12-14.md) — 76 additional candidates reviewed; 75 map to WI-OPS, one is ephemeral in-memory validation, and 235 repository candidates remain; LearningMemory was resolved to the Mission Control WI-OPS binding.
+- [AXIOM-148 batch 2 session handoff](axiom/sessions/AXIOM-148-BATCH2-2026-12-14.md) — exact source artifact, per-module counts, remaining backlog and Owner safety constraints.
+- [AXIOM-148 batch 2 machine-readable attribution](../config/wi_sqlite_connection_resolution_batch2_2026-12-14.json) — exact source blob hashes, callsite line numbers, SQL candidate counts and constructor/store relationships.
+- [AXIOM-149 SQLite connection path attribution — batch 1](axiom/AXIOM149_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH1_2026-12-14.md) — 60 additional candidates reviewed; 54 bind to WI-OPS, six model-orchestration callers remain unresolved, and ReflectionJournal's artifact-first/DB-second write phase is recorded.
+- [AXIOM-149 batch 1 session handoff](axiom/sessions/AXIOM-149-BATCH1-2026-12-14.md) — exact source artifact, per-module counts, remaining backlog and Owner safety constraints.
+- [AXIOM-149 batch 1 machine-readable attribution](../config/wi_sqlite_connection_resolution_batch3_2026-12-14.json) — exact source blob hashes, callsite line numbers, SQL candidate counts and constructor/store relationships.
+- [AXIOM-150 SQLite connection path attribution — batch 1](axiom/AXIOM150_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH1_2026-12-14.md) — 61 additional connections bound statically to WI-OPS; 369/483 reviewed, 114 unreviewed and 20 earlier caller-unresolved sites retained.
+- [AXIOM Session 150 — batch 1 handoff](axiom/sessions/AXIOM-150-BATCH1-2026-12-14.md) — exact source artifact, per-module review, deferred tests and Owner safety boundaries.
+- [AXIOM-150 batch 1 machine-readable attribution](../config/wi_sqlite_connection_resolution_batch4_2026-12-14.json) — exact source blob hashes, callsite lines, store bindings and candidate triage.
+- [AXIOM-151 SQLite connection path attribution — batch 1](axiom/AXIOM151_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH1_2026-12-14.md) — 43 additional connections reviewed; 38 bind to WI-OPS and five InstitutionalPulse sites remain caller/store unresolved.
+- [AXIOM Session 151 — batch 1 handoff](axiom/sessions/AXIOM-151-BATCH1-2026-12-14.md) — lifecycle/supervisor findings, exact source artifact, deferred tests and Owner safety boundaries.
+- [AXIOM-151 batch 1 machine-readable attribution](../config/wi_sqlite_connection_resolution_batch5_2026-12-14.json) — source hashes, callsite lines, connection arguments and candidate triage.
+- [AXIOM-152 SQLite connection path attribution — batch 1](axiom/AXIOM152_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH1_2026-12-14.md) — 24 additional candidates reviewed across 22 files; 15 WI-OPS-bound, five AQIL-MARKET-DATA, three operator-tool connections and one unresolved legacy ContributionLedger site; cumulative 436/483 reviewed.
+- [AXIOM Session 152 — batch 1 handoff](axiom/sessions/AXIOM-152-BATCH1-2026-12-14.md) — exact starting PR head, evidence provenance, deferred test policy and next work order.
+- [AXIOM-152 machine-readable connection attribution](../config/wi_sqlite_connection_resolution_batch6_2026-12-14.json) — source blob SHAs, connection lines, store bindings and attached AQIL/WI-OPS authority.
+- [AXIOM-152 deferred connection-attribution regressions](../tests/test_data_estate_sqlite_connection_resolution_batch6_contract.py) — eight static source-contract regressions; authored, NOT_RUN.
+- [AXIOM-153 SQLite connection path attribution — batch 1](axiom/AXIOM153_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH1_2026-12-14.md) — 23 additional candidates reviewed; records Founder-Personal/WI-OPS attached authority and the EventLedger class's two runtime store instances; cumulative 459/483 reviewed.
+- [AXIOM Session 153 — batch 1 handoff](axiom/sessions/AXIOM-153-BATCH1-2026-12-14.md) — exact starting PR head, evidence provenance, deferred test policy and next work order.
+- [AXIOM-153 machine-readable connection attribution](../config/wi_sqlite_connection_resolution_batch7_2026-12-14.json) — source blob SHAs, connection lines, store bindings and dual-instance EventLedger attribution.
+- [AXIOM-153 deferred connection-attribution regressions](../tests/test_data_estate_sqlite_connection_resolution_batch7_contract.py) — eight static source-contract regressions; authored, NOT_RUN.
+- [AXIOM-154 SQLite connection path attribution — batch 1](axiom/AXIOM154_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH1_2026-12-14.md) — completes manual triage of all 483 scanner-reported SQLite connection callsites; 24 additional candidates reviewed, one TokenLaunchAgent path remains caller/store unresolved.
+- [AXIOM Session 154 — batch 1 handoff](axiom/sessions/AXIOM-154-BATCH1-2026-12-14.md) — exact starting PR head, evidence provenance, deferred test policy and next work order.
+- [AXIOM-154 machine-readable connection attribution](../config/wi_sqlite_connection_resolution_batch8_2026-12-14.json) — exact source blob SHAs, connection lines, store bindings and unresolved TokenLaunchAgent caller.
+- [AXIOM-154 deferred connection-attribution regressions](../tests/test_data_estate_sqlite_connection_resolution_batch8_contract.py) — eight static source-contract regressions; authored, NOT_RUN.
+- [AXIOM-155 unresolved SQLite caller reconciliation](axiom/AXIOM155_UNRESOLVED_SQLITE_CALLER_RECONCILIATION_2026-12-14.md) — searches 174 tracked Python files, corrects the JarvisMissionContractService caller finding and narrows the 27 remaining no-caller connection candidates.
+- [AXIOM Session 155 — caller reconciliation handoff](axiom/sessions/AXIOM-155-2026-12-14.md) — records the correction, unresolved components and next evidence requirements.
+- [AXIOM-155 machine-readable caller reconciliation](../config/wi_unresolved_sqlite_caller_reconciliation_2026-12-14.json) — bounded source-search results for the 27 unresolved connection candidates.
+- [AXIOM-155 deferred caller-search regressions](../tests/test_data_estate_unresolved_sqlite_caller_reconciliation.py) — six static AST/source tests; authored, NOT_RUN.
+- [AXIOM-156 writer and transaction attribution — batch 1](axiom/AXIOM156_WRITER_TRANSACTION_ATTRIBUTION_BATCH1_2026-12-14.md) — five core modules, 93 SQL-write tokens, 40 DDL, 88 transaction boundaries and external-effect phases; semantic inventory remains partial.
+- [AXIOM Session 156 — batch 1 handoff](axiom/sessions/AXIOM-156-BATCH1-2026-12-14.md) — exact source SHAs, startup/migration writers, ledger boundaries and deferred tests.
+- [AXIOM-156 machine-readable writer attribution](../config/wi_writer_transaction_attribution_batch1_2026-12-14.json) — candidate line arrays, false-positive classification, transaction summaries and cross-service findings.
+- [AXIOM-156 deferred source-contract regressions](../tests/test_writer_transaction_attribution_batch1_contract.py) — nine static regressions; authored, NOT_RUN.
+- [AXIOM-156 writer and transaction attribution — batch 2](axiom/AXIOM156_WRITER_TRANSACTION_ATTRIBUTION_BATCH2_2026-12-14.md) — ResourceBudgetLedger, EventLedger, encrypted artifact vault, financial recovery, runtime supervisors and Mission Control ingress; includes W01-F064 source mismatch.
+- [AXIOM Session 156 — batch 2 handoff](axiom/sessions/AXIOM-156-BATCH2-2026-12-14.md) — exact-HEAD findings, cross-store risks and deferred work.
+- [AXIOM-156 batch 2 machine-readable attribution](../config/wi_writer_transaction_attribution_batch2_2026-12-14.json) — candidate counts, source SHAs and semantic dispositions.
+- [AXIOM-156 batch 2 deferred source regressions](../tests/test_writer_transaction_attribution_batch2_contract.py) — nine static tests, authored and NOT_RUN.
+- [AXIOM-156 writer and transaction attribution — batch 3](axiom/AXIOM156_WRITER_TRANSACTION_ATTRIBUTION_BATCH3_2026-12-14.md) — ContextRegistry, ScheduleRegistry, AQIL authority attachment, Windows DPAPI, PDF temporary files and backup/task scripts; includes W01-F065.
+- [AXIOM Session 156 — batch 3 handoff](axiom/sessions/AXIOM-156-BATCH3-2026-12-14.md) — exact source provenance, cross-store findings and deferred verification.
+- [AXIOM-156 batch 3 machine-readable attribution](../config/wi_writer_transaction_attribution_batch3_2026-12-14.json) — candidate counts, source SHAs and semantic dispositions.
+- [AXIOM-156 batch 3 deferred source regressions](../tests/test_writer_transaction_attribution_batch3_contract.py) — ten static tests, authored and NOT_RUN.
+- [AXIOM-156 AQIL, Founder-Personal and provider governance — batch 4](axiom/AXIOM156_PROVIDER_AQIL_FOUNDER_GOVERNANCE_BATCH4_2026-12-14.md) — experiment/research/paper/risk gates, separate Founder store, external provider approval, GitHub reader and dormant model adapters; includes W01-F067.
+- [AXIOM Session 156 — batch 4 handoff](axiom/sessions/AXIOM-156-BATCH4-2026-12-14.md) — provider activation status, source findings and deferred Owner decisions.
+- [AXIOM-156 batch 4 machine-readable attribution](../config/wi_provider_aqil_founder_governance_attribution_batch4_2026-12-14.json) — candidate counts, source SHAs and semantic dispositions.
+- [AXIOM-156 batch 4 deferred source regressions](../tests/test_provider_aqil_founder_governance_batch4_contract.py) — eleven static tests, authored and NOT_RUN.
+- [AXIOM-157 W01-F067 final provider-session boundary](axiom/AXIOM157_W01_F067_FINAL_PROVIDER_SESSION_BOUNDARY_2026-12-15.md) — adds final live-session revalidation after context/manifest preparation and before model-adapter dispatch; runtime/concurrency certification remains pending.
+- [AXIOM Session 157 handoff](axiom/sessions/AXIOM-157-2026-12-15.md) — source identities, deferred regressions, revocation semantics and continuation constraints.
+- [AXIOM-157 provider-boundary static regressions](../tests/test_w01_f067_provider_boundary_contract.py) — three source-order/compensation checks, authored and NOT_RUN.
+- [AXIOM-158 domain event-stream crosswalk](axiom/AXIOM158_DOMAIN_EVENT_STREAM_CROSSWALK_2026-12-15.md) — maps seven local event tables, two AQIL risk record tables, the WI-OPS and Founder-Personal EventLedgers, and the multi-store backup boundary.
+- [AXIOM-159 SQLite schema/migration path inventory](axiom/AXIOM159_SQLITE_SCHEMA_MIGRATION_PATH_INVENTORY_2026-12-15.md) — records the exact Git tree/path inventory, limitations of existing AST scanners, partial historical migration coverage, and the next recursive DDL audit.
+- [AXIOM-160 per-object SQLite DDL scanner extension](../scripts/wi_data_estate_writer_candidate_inventory.py) — extends the existing recursive scanner with per-object DDL identifiers, index/trigger target candidates, dynamic identifier status and PRAGMA user_version writes.
+- [AXIOM-160 deferred DDL scanner regressions](../tests/test_data_estate_ddl_inventory.py) — three synthetic source contracts for multi-statement DDL, dynamic table identifiers and user_version read/write distinction; AUTHORED / NOT_RUN.
+- [AXIOM-161 dynamic DDL candidate reconciliation](axiom/AXIOM161_DYNAMIC_DDL_CANDIDATE_RECONCILIATION_2026-12-15.md) — manually resolves all eight dynamic object-name candidates to finite source table sets and resolves Accounting's component-local schema version.
+- [AXIOM-162 AQIL market-catalog event immutability](axiom/AXIOM162_AQIL_MARKET_CATALOG_EVENT_IMMUTABILITY_2026-12-15.md) — adds idempotent UPDATE/DELETE guards to `aqil_market_catalog_events` and a deferred append-only regression.
+- [AXIOM Session 162 handoff](axiom/sessions/AXIOM-162-2026-12-15.md) — source/test blob provenance, finding disposition and deployed-database verification limit.
+- [AXIOM-162 machine-readable remediation record](../config/wi_aqil_market_catalog_event_immutability_2026-12-15.json) — before/after blob provenance, trigger names, regression status and explicit non-execution constraints.
+- [AXIOM-162 remediation schema](../config/schemas/wi_aqil_market_catalog_event_immutability.schema.json) — Draft 2020-12 schema for the source fix record.
+
+- [AXIOM Session 161 handoff](axiom/sessions/AXIOM-161-2026-12-15.md) — finite table/action sets, source identities, unknown deployed-database state and required next work.
+- [AXIOM-161 machine-readable dynamic DDL resolution](../config/wi_dynamic_ddl_candidate_reconciliation_2026-12-15.json) — eight DDL candidate resolutions plus the Accounting `user_version` source constant.
+- [AXIOM-161 reconciliation schema](../config/schemas/wi_dynamic_ddl_candidate_reconciliation.schema.json) — Draft 2020-12 schema for the finite-target reconciliation.
+
+
+- [AXIOM Session 159 handoff](axiom/sessions/AXIOM-159-2026-12-15.md) — exact source tree, scan boundaries, CI job conclusions, and DDL inventory continuation constraints.
+- [AXIOM-159 machine-readable schema/migration inventory](../config/wi_sqlite_schema_migration_path_inventory_2026-12-15.json) — tree counts, migration-path search, scanner scope, exact-SHA CI status, and open findings.
+- [AXIOM-159 inventory schema](../config/schemas/wi_sqlite_schema_migration_path_inventory.schema.json) — Draft 2020-12 schema for the structural migration-path record.
+
+- [AXIOM Session 158 handoff](axiom/sessions/AXIOM-158-2026-12-15.md) — exact source snapshot, static findings, limits and next design order.
+- [AXIOM-158 machine-readable event-stream crosswalk](../config/wi_domain_event_stream_crosswalk_2026-12-15.json) — compartment, event-table, ledger, trigger, transaction and backup provenance with source blob hashes.
+- [AXIOM-158 crosswalk schema](../config/schemas/wi_domain_event_stream_crosswalk.schema.json) — Draft 2020-12 structure for the source-derived event crosswalk.
+
+- [AXIOM-157 runtime revocation regression](../tests/test_runtime.py) — revocation injected after manifest construction, asserting no model call and compensation; authored and NOT_RUN.
+
+

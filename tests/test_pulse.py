@@ -1,6 +1,8 @@
 """Tests for Institutional Pulse survey governance."""
 import tempfile
 import unittest
+from unittest.mock import patch
+import sqlite3
 from pathlib import Path
 
 from wi.ledger import EventLedger
@@ -43,6 +45,58 @@ class PulseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.pulse.respond(survey_id="s3", respondent_id="b",
                 sentiment="POSITIVE", feedback="Good", evidence_refs=[])
+
+
+    def test_ledger_failure_rolls_back_survey_creation(self):
+        with patch.object(
+            self.pulse.ledger, "append_in_transaction",
+            side_effect=RuntimeError("injected pulse ledger failure"),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "injected pulse ledger failure"):
+                self.pulse.create_survey(
+                    survey_id="atomic-create", subject_type="department",
+                    subject_id="research", created_by="FGT", question="Question",
+                    purpose="Purpose", audience="council",
+                )
+        with sqlite3.connect(self.db) as db:
+            count = db.execute(
+                "SELECT COUNT(*) FROM pulse_surveys WHERE survey_id='atomic-create'"
+            ).fetchone()[0]
+        self.assertEqual(count, 0)
+        self.assertEqual(self.pulse.ledger.verify_chain(), (True, None))
+
+    def test_ledger_failure_rolls_back_response_and_close(self):
+        self.pulse.create_survey(
+            survey_id="atomic-response", subject_type="department",
+            subject_id="research", created_by="FGT", question="Question",
+            purpose="Purpose", audience="council",
+        )
+        with patch.object(
+            self.pulse.ledger, "append_in_transaction",
+            side_effect=RuntimeError("injected pulse ledger failure"),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "injected pulse ledger failure"):
+                self.pulse.respond(
+                    survey_id="atomic-response", respondent_id="agent-a",
+                    sentiment="NEGATIVE", feedback="Feedback",
+                )
+            with self.assertRaisesRegex(RuntimeError, "injected pulse ledger failure"):
+                self.pulse.close_survey(survey_id="atomic-response", actor_id="FGT")
+        with sqlite3.connect(self.db) as db:
+            responses = db.execute(
+                "SELECT COUNT(*) FROM pulse_responses WHERE survey_id='atomic-response'"
+            ).fetchone()[0]
+            status = db.execute(
+                "SELECT status FROM pulse_surveys WHERE survey_id='atomic-response'"
+            ).fetchone()[0]
+        self.assertEqual(responses, 0)
+        self.assertEqual(status, "OPEN")
+        self.assertEqual(self.pulse.ledger.verify_chain(), (True, None))
+
+    def test_pulse_rejects_a_different_event_ledger_database(self):
+        other = Path(self.temp.name) / "other.db"
+        with self.assertRaisesRegex(ValueError, "share one canonical database"):
+            InstitutionalPulse(self.db, EventLedger(other), owner_id="FGT")
 
 
 if __name__ == "__main__":

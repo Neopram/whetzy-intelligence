@@ -1,0 +1,206 @@
+{
+  "type": "object",
+  "properties": {
+    "departments": {
+      "type": "object",
+      "properties": {
+        "core": {
+          "type": "object",
+          "properties": {
+            "accountable_chamber": {
+              "type": "string"
+            },
+            "domains": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "release_gates": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "accountable_chamber",
+            "domains",
+            "release_gates"
+          ],
+          "additionalProperties": false
+        },
+        "financial": {
+          "type": "object",
+          "properties": {
+            "accountable_chamber": {
+              "type": "string"
+            },
+            "audit_agent": {
+              "type": "string"
+            },
+            "domains": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "release_gates": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "accountable_chamber",
+            "audit_agent",
+            "domains",
+            "release_gates"
+          ],
+          "additionalProperties": false
+        },
+        "whetzy": {
+          "type": "object",
+          "properties": {
+            "accountable_chamber": {
+              "type": "string"
+            },
+            "audit_agent": {
+              "type": "string"
+            },
+            "domains": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "product_excellence_agent": {
+              "type": "string"
+            },
+            "release_gates": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "accountable_chamber",
+            "audit_agent",
+            "domains",
+            "product_excellence_agent",
+            "release_gates"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "core",
+        "financial",
+        "whetzy"
+      ],
+      "additionalProperties": false
+    },
+    "monitoring_sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "jurisdiction": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "jurisdiction",
+          "status",
+          "url"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "owner": {
+      "const": "FGT"
+    },
+    "rules": {
+      "type": "object",
+      "properties": {
+        "agent_is_not_legal_counsel": {
+          "const": true
+        },
+        "individualized_investment_recommendation_requires_mifid_perimeter_review": {
+          "const": true
+        },
+        "legal_clearance_requires_qualified_counsel": {
+          "const": true
+        },
+        "no_regulated_activity_without_required_authorization": {
+          "const": true
+        },
+        "public_market_recommendation_requires_mar_review": {
+          "const": true
+        },
+        "regulatory_change_requires_impact_assessment": {
+          "const": true
+        },
+        "source_capture_must_record_effective_date": {
+          "const": true
+        },
+        "unknown_license_blocks_dependency_adoption": {
+          "const": true
+        }
+      },
+      "required": [
+        "agent_is_not_legal_counsel",
+        "individualized_investment_recommendation_requires_mifid_perimeter_review",
+        "legal_clearance_requires_qualified_counsel",
+        "no_regulated_activity_without_required_authorization",
+        "public_market_recommendation_requires_mar_review",
+        "regulatory_change_requires_impact_assessment",
+        "source_capture_must_record_effective_date",
+        "unknown_license_blocks_dependency_adoption"
+      ],
+      "additionalProperties": false
+    },
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "scope": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "status": {
+      "const": "monitoring_design_only"
+    },
+    "steward_agent": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "departments",
+    "monitoring_sources",
+    "owner",
+    "rules",
+    "schema_version",
+    "scope",
+    "status",
+    "steward_agent"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:whetzy:wi:config:compliance_matrix:1.0.0",
+  "title": "WI compliance matrix configuration"
+}

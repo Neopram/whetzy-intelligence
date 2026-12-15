@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -42,13 +43,20 @@ class TokenReadinessReviewRegistryTests(unittest.TestCase):
         self.temp.cleanup()
 
     def payload(self,**overrides):
+        with sqlite3.connect(self.database) as db:
+            artifact_digest=self.service._artifact_digest("LEGAL_DOSSIER",self.artifact_id,db=db)
         result={"artifact_type":"LEGAL_DOSSIER","artifact_id":self.artifact_id,
-            "artifact_sha256":self.service._artifact_digest("LEGAL_DOSSIER",self.artifact_id),
+            "artifact_sha256":artifact_digest,
             "decision":"COMPLETENESS_CONFIRMED","rationale":"Required fields and evidence metadata are present.",
             "review_scope":"Internal completeness only; no legal opinion.",
             "conflict_of_interest":False,"conflict_declaration_ref":"conflict:declared:none"}
         result.update(overrides)
         return result
+
+    def test_constructor_rejects_non_fgt_owner_identity(self):
+        with self.assertRaises(ValueError):
+            TokenReadinessReviewRegistry(self.database, owner_sessions=self.owners,
+                runtime_sessions=self.agents, owner_id="owner")
 
     def test_qualified_agent_can_only_confirm_internal_completeness(self):
         result=self.service.review(agent_token=self.legal_token,**self.payload())
@@ -72,6 +80,16 @@ class TokenReadinessReviewRegistryTests(unittest.TestCase):
         self.service.review(agent_token=self.legal_token,**self.payload())
         with self.assertRaises(TokenReadinessReviewError):
             self.service.review(agent_token=self.legal_token,**self.payload())
+
+    def test_agent_revocation_is_checked_inside_review_transaction(self):
+        self.agents.revoke_session(self.legal_token)
+        with self.assertRaises(PermissionError):
+            self.service.review(agent_token=self.legal_token,**self.payload())
+
+    def test_owner_revocation_is_checked_inside_review_inventory_transaction(self):
+        self.owners.revoke(self.owner)
+        with self.assertRaises(PermissionError):
+            self.service.list_reviews(owner_session=self.owner,artifact_id=self.artifact_id)
 
     def test_owner_can_read_bounded_review_inventory(self):
         result=self.service.review(agent_token=self.legal_token,**self.payload())

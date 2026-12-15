@@ -4,17 +4,22 @@ from types import SimpleNamespace
 from wi.accounting_document_registry import AccountingDocumentRegistry,AccountingDocumentError
 
 class Owner:
- def verify(self,t):
-  if t!="owner": raise PermissionError()
+ def __init__(self,database):self.database=str(Path(database).resolve());self.revoked=False
+ def verify(self,t,*,_connection=None):
+  if _connection is not None and not _connection.in_transaction:raise AssertionError("Owner auth must share document transaction")
+  if t!="owner" or self.revoked:raise PermissionError()
   return SimpleNamespace(owner_id="FGT")
 class Runtime:
- def verify(self,t):
-  if t!="reviewer": raise PermissionError()
+ def __init__(self,database):self.database=str(Path(database).resolve());self.revoked=False
+ def verify(self,t,*,_connection=None):
+  if _connection is not None and not _connection.in_transaction:raise AssertionError("Reviewer auth must share document transaction")
+  if t!="reviewer" or self.revoked:raise PermissionError()
   return {},SimpleNamespace(agent_id="FINANCE_REVIEWER",departments=("accounting",))
 class AccountingDocumentTests(unittest.TestCase):
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory();self.db=str(Path(self.tmp.name)/"wi.sqlite")
-  self.s=AccountingDocumentRegistry(self.db,owner_sessions=Owner(),runtime_sessions=Runtime())
+  self.owner,self.runtime=Owner(self.db),Runtime(self.db)
+  self.s=AccountingDocumentRegistry(self.db,owner_sessions=self.owner,runtime_sessions=self.runtime)
  def tearDown(self): self.tmp.cleanup()
  def record(self,**kwargs):
   p={"owner_session":"owner","entity_key":"WI_OPERATING","document_type":"EXPENSE_RECEIPT",
@@ -23,6 +28,29 @@ class AccountingDocumentTests(unittest.TestCase):
    "source_stated_tax_minor":None,"expense_category":"SOFTWARE","source_evidence_ref":"document:evidence",
    "source_document_sha256":hashlib.sha256(b"source document").hexdigest()}
   p.update(kwargs);return self.s.record_document(**p)
+ def test_owner_revocation_is_checked_inside_document_record_and_approval(self):
+  self.owner.revoked=True
+  with self.assertRaises(PermissionError): self.record()
+  self.owner.revoked=False
+  d=self.record()
+  self.s.review_document(agent_token="reviewer",document_id=d["document_id"],decision="REVIEW_SOURCE",
+   rationale="Source reviewed",evidence_ref="review:evidence",conflict_of_interest=False,
+   conflict_declaration_ref="conflict:none")
+  self.owner.revoked=True
+  with self.assertRaises(PermissionError):
+   self.s.approve_for_bookkeeping(owner_session="owner",document_id=d["document_id"],approval_evidence_ref="FGT:approval")
+ def test_reviewer_revocation_is_checked_inside_document_review(self):
+  d=self.record();self.runtime.revoked=True
+  with self.assertRaises(PermissionError):
+   self.s.review_document(agent_token="reviewer",document_id=d["document_id"],decision="REVIEW_SOURCE",
+    rationale="Source reviewed",evidence_ref="review:evidence",conflict_of_interest=False,
+    conflict_declaration_ref="conflict:none")
+ def test_document_authorities_must_share_database(self):
+  class WrongOwner:
+   def __init__(self,database):self.database=str(Path(database).resolve())
+  with self.assertRaises(ValueError):
+   AccountingDocumentRegistry(self.db,owner_sessions=WrongOwner(Path(self.tmp.name)/"other.sqlite"),
+    runtime_sessions=self.runtime)
  def test_document_is_evidence_only_and_requires_review_and_fgt(self):
   d=self.record()
   self.assertEqual("RECORDED_UNCLASSIFIED",d["status"])

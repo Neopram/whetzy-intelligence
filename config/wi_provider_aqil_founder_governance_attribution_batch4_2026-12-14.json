@@ -1,0 +1,136 @@
+{
+  "schema_version": "1.0.0",
+  "inventory_id": "WI_PROVIDER_AQIL_FOUNDER_GOVERNANCE_ATTRIBUTION_BATCH4_2026_12_14",
+  "repository": "Neopram/whetzy-intelligence",
+  "branch": "execution/wi-code-config-closure-2026-12-04",
+  "reviewed_head": "e186fc4c224405dc6e29d120102f35361a2274cc",
+  "scanner_artifact": {
+    "workflow_run_id": 49333256187,
+    "artifact_id": 16778336903,
+    "source_snapshot_sha": "0e2bd132e566c451a0288741f3deb156ca9c3354"
+  },
+  "summary": {
+    "modules_reviewed": 10,
+    "sqlite_connection_candidates_in_slice": 7,
+    "sql_write_tokens": 34,
+    "sql_write_trigger_ddl_false_positives": 7,
+    "actual_domain_mutations": 27,
+    "schema_ddl_candidates": 10,
+    "transaction_boundary_candidates": 14,
+    "filesystem_mutation_candidates": 25,
+    "real_filesystem_mutations": 3,
+    "string_normalization_false_positives": 22,
+    "sqlite_attach_detach_candidates": 1,
+    "thread_construction_candidates": 1,
+    "thread_starts_manually_confirmed": 1,
+    "provider_activation_currently_enabled": 0,
+    "static_authorization_race_findings": 1
+  },
+  "modules": [
+    {
+      "path": "src/wi/aqil_experiment_registry.py",
+      "source_blob_sha": "27b3a6c1aa937e7dad2501ec0a12009783766cff"
+    },
+    {
+      "path": "src/wi/aqil_research_pipeline.py",
+      "source_blob_sha": "0cb09631242618021221bea3a80c7e7a91b6a16a"
+    },
+    {
+      "path": "src/wi/aqil_paper_portfolio.py",
+      "source_blob_sha": "600ba0760466b2905f7665e6ff15272a955cbe83"
+    },
+    {
+      "path": "src/wi/aqil_risk_governance.py",
+      "source_blob_sha": "b36b4213847ac7e3335e58094d75e7e8a14d1a1f"
+    },
+    {
+      "path": "src/wi/founder_portfolio_snapshots.py",
+      "source_blob_sha": "5a077aa44a8d35ad51a073952155416094ac265a"
+    },
+    {
+      "path": "src/wi/founder_portfolio_reconciliation.py",
+      "source_blob_sha": "5388ec079c27d0cdab7176d8f2772044c2cccc5e"
+    },
+    {
+      "path": "src/wi/external_provider_registry.py",
+      "source_blob_sha": "d9493179d550ad44f7764822746f294ac53900bf"
+    },
+    {
+      "path": "src/wi/whetzy_github_reader.py",
+      "source_blob_sha": "857615b8fd4e71c80e977317983b51845204d07b"
+    },
+    {
+      "path": "src/wi/providers.py",
+      "source_blob_sha": "27b6dc12369bfb380962340fd2f956ff9b185ba4"
+    },
+    {
+      "path": "src/wi/provider_readiness.py",
+      "source_blob_sha": "1332703e88fee1cd721d4d7dfc6fba9e355ab428"
+    }
+  ],
+  "supporting_sources": [
+    {
+      "path": "src/wi/runtime.py",
+      "source_blob_sha": "01aa17fa42e1f194774e0f8f2402471682195e7d"
+    },
+    {
+      "path": "src/wi/model_orchestration.py",
+      "source_blob_sha": "a8338a8a800a5a87b9abc5265d851881eee58a3b"
+    },
+    {
+      "path": "src/wi/model_gateway.py",
+      "source_blob_sha": "03527a5ea9d7e3144a9e8c8973dfa1dbd1d0de42"
+    },
+    {
+      "path": "src/wi/runtime_host.py",
+      "source_blob_sha": "257c562714372bc71b99c4758a08cc759bbb43ce"
+    },
+    {
+      "path": "config/model_catalog.json",
+      "source_blob_sha": "c1ce6b28acef93d187555cff84a377a192471465"
+    },
+    {
+      "path": "config/research_provider_catalog.json",
+      "source_blob_sha": "1586d17fc7410ed261226b2594f3d52ef4441ebb"
+    },
+    {
+      "path": "config/model_provider_candidates.json",
+      "source_blob_sha": "7b20d5509b7d428469a0d9e14da8eb7fbb2e1be1"
+    },
+    {
+      "path": "config/whetzy_github_app.json",
+      "source_blob_sha": "b650c724df4cc8498a1d351b6928818132ef4db9"
+    }
+  ],
+  "findings": [
+    {
+      "id": "W01-F067",
+      "severity": "HIGH_CONDITIONAL_ON_PROVIDER_ACTIVATION",
+      "title": "Runtime-session verification is not the final operation before model adapter invocation",
+      "status": "STATIC_SEQUENCE_MISMATCH_NOT_RUNTIME_CONFIRMED"
+    },
+    {
+      "id": "EVENT-STREAM-CROSSWALK",
+      "severity": "MEDIUM",
+      "title": "Domain-specific append-only event streams are not all part of EventLedger hash chain"
+    },
+    {
+      "id": "PROVIDER-METERING-BOUNDARY",
+      "severity": "MEDIUM",
+      "title": "Actual runtime quota path differs from uncomposed UniversalModelOrchestrator"
+    }
+  ],
+  "semantic_summary": {
+    "aqil": "Experiment manifests PREREGISTERED_NOT_EXECUTED; research run plans BLOCKED_NOT_EXECUTED_DATA_RIGHTS_UNVERIFIED; paper portfolios PAPER_ONLY; risk reviews internal only and promotion not authorized.",
+    "founder": "Founder-Personal uses separate database/vault and attached WI-OPS Owner authority. Snapshot/reconciliation return DISABLED_NO_APPROVED_ENCRYPTION_PROVIDER when vault protection is not ready; no plaintext fallback.",
+    "external_provider": "ExternalProviderRegistry Owner approval remains OWNER_APPROVED_NOT_AUTHORIZED; provider activation, runtime access, job authority and payment rights denied.",
+    "github_reader": "Read-only adapter restricted to Neopram/whetzy; EventLedger audit; content withheld if audit fails; model_ingestion_allowed=false; GitHub App profile disabled.",
+    "providers": "All model/research catalogs disabled or zero quota. AgentRuntime uses ResourceBudgetLedger and persistent provider_daily_usage. UniversalModelOrchestrator/QuotaManager/InferenceUsageLedger not composed.",
+    "session_order": "After budget/quota reservation, runtime validates skill/session, then revalidates context and builds a manifest before adapter.generate without another sessions.verify."
+  },
+  "limitations": [
+    "Static source evidence only; no provider, GitHub token, network request, model call, experiment, paper order, Founder snapshot, backup or external-provider execution.",
+    "W01-F067 is conditional on future provider activation; no concurrent revocation test was run.",
+    "Local append-only event streams require explicit governance crosswalk; not automatically defects."
+  ]
+}

@@ -1,0 +1,185 @@
+{
+  "type": "object",
+  "properties": {
+    "clearance_checked": {
+      "const": true
+    },
+    "cross_domain_electives": {
+      "type": "boolean"
+    },
+    "default_new_agent_permissions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 0
+    },
+    "director_succession": {
+      "type": "object",
+      "properties": {
+        "direct_owner_channel": {
+          "type": "string"
+        },
+        "former_wi_role": {
+          "type": "string"
+        },
+        "highest_advisory_priority": {
+          "type": "boolean"
+        },
+        "owner_policy_override": {
+          "const": false
+        },
+        "permanent_council_participation": {
+          "type": "boolean"
+        },
+        "root_permissions": {
+          "const": false
+        },
+        "secret_custody": {
+          "const": false
+        }
+      },
+      "required": [
+        "direct_owner_channel",
+        "former_wi_role",
+        "highest_advisory_priority",
+        "owner_policy_override",
+        "permanent_council_participation",
+        "root_permissions",
+        "secret_custody"
+      ],
+      "additionalProperties": false
+    },
+    "independent_assessment_required": {
+      "const": true
+    },
+    "interest_rules": {
+      "type": "object",
+      "properties": {
+        "curiosity_does_not_expand_clearance": {
+          "const": true
+        },
+        "declared_interests_are_not_proven_skills": {
+          "const": true
+        },
+        "electives_require_workload_budget": {
+          "const": true
+        },
+        "observed_interests_require_evidence": {
+          "const": true
+        },
+        "validation_requires_independent_assessment": {
+          "const": true
+        }
+      },
+      "required": [
+        "curiosity_does_not_expand_clearance",
+        "declared_interests_are_not_proven_skills",
+        "electives_require_workload_budget",
+        "observed_interests_require_evidence",
+        "validation_requires_independent_assessment"
+      ],
+      "additionalProperties": false
+    },
+    "max_active_mentees_per_mentor": {
+      "type": "integer"
+    },
+    "max_primary_mentors": {
+      "const": 1
+    },
+    "max_secondary_mentors": {
+      "const": 1
+    },
+    "mentor_assignment_requires": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "mentor_self_certification": {
+      "const": false
+    },
+    "restricted_material_sanitization_required": {
+      "const": true
+    },
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "wi_general_mentor": {
+      "type": "object",
+      "properties": {
+        "direct_fgt_channel": {
+          "type": "string"
+        },
+        "enabled_as_role": {
+          "type": "boolean"
+        },
+        "highest_advisory_priority": {
+          "type": "boolean"
+        },
+        "must_respect_compartments": {
+          "type": "boolean"
+        },
+        "owner_policy_override": {
+          "const": false
+        },
+        "permanent_council_participation": {
+          "type": "boolean"
+        },
+        "root_permissions": {
+          "const": false
+        },
+        "scope": {
+          "type": "string"
+        },
+        "secret_custody": {
+          "const": false
+        },
+        "successor_clearance": {
+          "type": "string"
+        },
+        "successor_status": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "direct_fgt_channel",
+        "enabled_as_role",
+        "highest_advisory_priority",
+        "must_respect_compartments",
+        "owner_policy_override",
+        "permanent_council_participation",
+        "root_permissions",
+        "scope",
+        "secret_custody",
+        "successor_clearance",
+        "successor_status"
+      ],
+      "additionalProperties": false
+    },
+    "workload_budget_required": {
+      "const": true
+    }
+  },
+  "required": [
+    "clearance_checked",
+    "cross_domain_electives",
+    "default_new_agent_permissions",
+    "director_succession",
+    "independent_assessment_required",
+    "interest_rules",
+    "max_active_mentees_per_mentor",
+    "max_primary_mentors",
+    "max_secondary_mentors",
+    "mentor_assignment_requires",
+    "mentor_self_certification",
+    "restricted_material_sanitization_required",
+    "schema_version",
+    "wi_general_mentor",
+    "workload_budget_required"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:whetzy:wi:config:mentorship_policy:1.0.0",
+  "title": "WI mentorship policy configuration"
+}

@@ -40,6 +40,10 @@ class OpenAICompatibleAdapter:
         if not key and provider != "Ollama Local": raise ProviderUnavailable("Provider credential is not configured in the host environment")
         return cls(provider=provider,api_key=key,daily_request_limit=daily_request_limit,timeout_seconds=timeout_seconds)
     def _generate_cancellable(self,*,request_body:bytes,headers:dict,cancellation_event)->bytes:
+        # A pre-cancelled request must not even instantiate a transport. This keeps
+        # cancellation side-effect-free and prevents DNS/socket setup after shutdown.
+        if cancellation_event is not None and cancellation_event.is_set():
+            raise ProviderCancelled("Provider request cancelled before transport start")
         parsed=urlsplit(self.endpoint)
         if parsed.scheme not in {"http","https"} or not parsed.hostname:
             raise ProviderUnavailable("Provider endpoint is not a valid fixed transport target")

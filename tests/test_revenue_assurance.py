@@ -37,6 +37,15 @@ class RevenueTests(unittest.TestCase):
   self.assertFalse(x["settlement_recorded"])
   self.assertFalse(x["verified_settlement"])
   self.assertEqual("NO_SETTLEMENT_RECORD",x["reconciliation_status"])
+ def test_order_summary_reuses_active_caller_transaction(self):
+  with sqlite3.connect(self.db) as d:
+   d.execute("BEGIN")
+   x=self.s.order_summary(order_id="o1",_connection=d)
+   self.assertEqual("EUR",x["currency"])
+  with sqlite3.connect(self.db) as d:
+   with self.assertRaises(RevenueAssuranceError):
+    self.s.order_summary(order_id="o1",_connection=d)
+
  def test_settlement_arithmetic_must_reconcile(self):
   with sqlite3.connect(self.db) as d:
    d.execute("UPDATE commercial_settlements SET net_minor=971 WHERE order_id='o1'")

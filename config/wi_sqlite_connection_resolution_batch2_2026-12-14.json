@@ -1,0 +1,312 @@
+{
+  "schema_version": "1.0.0",
+  "inventory_id": "WI_SQLITE_CONNECTION_RESOLUTION_BATCH2_2026_12_14",
+  "repository": "Neopram/whetzy-intelligence",
+  "branch": "execution/wi-code-config-closure-2026-12-04",
+  "reviewed_branch_head": "execution/wi-code-config-closure-2026-12-04",
+  "candidate_artifact": {
+    "workflow_run_id": 49294597707,
+    "artifact_id": 16754232633,
+    "source_commit": "cd8fb3a68729ce310c06c60e6a034de4774bde6c",
+    "name": "wi-static-ledger-audit-cd8fb3a68729ce310c06c60e6a034de4774bde6c"
+  },
+  "review_mode": "STATIC_SOURCE_CALLSITE_AND_CONSTRUCTOR_BINDING_REVIEW",
+  "execution_performed": false,
+  "summary": {
+    "total_repository_connection_candidates": 483,
+    "reviewed_in_this_batch": 76,
+    "cumulative_reviewed": 248,
+    "reviewed_source_files": 10,
+    "wi_ops_file_backed_candidates": 75,
+    "ephemeral_in_memory_candidates": 1,
+    "caller_unresolved_candidates": 0,
+    "remaining_unreviewed": 235,
+    "domain_write_sql_candidates": 61,
+    "schema_ddl_candidates": 40,
+    "explicit_transaction_boundary_candidates": 65,
+    "coverage_percent": 51.35
+  },
+  "modules": [
+    {
+      "path": "src/wi/accounting_controls.py",
+      "sha": "aa12f69dd06676bd12624d8acf45d01d8728175d",
+      "connections": 8,
+      "lines": [
+        61,
+        118,
+        183,
+        227,
+        246,
+        310,
+        329,
+        344
+      ],
+      "writes": 12,
+      "ddl": 1,
+      "tx": 8,
+      "classes": [
+        "AccountingControlService"
+      ],
+      "store": "WI-OPS",
+      "binding": "RuntimeHost:734",
+      "condition": "Owner sessions present, Owner FGT, accounting policy registry and chart templates available",
+      "status": "DIRECT_RUNTIMEHOST_BINDING_WITH_CANONICAL_AUTHORITY_IDENTITY_CHECK"
+    },
+    {
+      "path": "src/wi/executive_alerts.py",
+      "sha": "e85a61044a2931c7521a93c77ad196975c70a37a",
+      "connections": 8,
+      "lines": [
+        35,
+        91,
+        136,
+        154,
+        169,
+        184,
+        201,
+        223
+      ],
+      "writes": 10,
+      "ddl": 5,
+      "tx": 7,
+      "classes": [
+        "ExecutiveAlertQueue"
+      ],
+      "store": "WI-OPS",
+      "binding": "RuntimeHost:624-626",
+      "condition": "Owner sessions present and Owner FGT",
+      "status": "DIRECT_RUNTIMEHOST_BINDING"
+    },
+    {
+      "path": "src/wi/financial_recovery.py",
+      "sha": "eeeb3f5365a061869503d8df5b3392a907be1f70",
+      "connections": 8,
+      "lines": [
+        33,
+        60,
+        104,
+        114,
+        137,
+        171,
+        203,
+        217
+      ],
+      "writes": 4,
+      "ddl": 6,
+      "tx": 7,
+      "classes": [
+        "FinancialRecoveryControlPlane"
+      ],
+      "store": "WI-OPS plus in-memory validation DB",
+      "binding": "RuntimeHost:762",
+      "condition": "Owner sessions present and Owner FGT",
+      "status": "7_FILE_BACKED_WI_OPS_PLUS_1_EPHEMERAL_MEMORY_CONNECTION",
+      "notes": [
+        "Line 203 opens sqlite3.connect(':memory:') during preview_restore; it is not a persistent data-estate store.",
+        "The control plane receives the WI-OPS EncryptedArtifactVault instance and can write protected artifacts as well as WI-OPS metadata."
+      ]
+    },
+    {
+      "path": "src/wi/governance.py",
+      "sha": "266e697facd19200ba67d16d9db9be22cfbdd2ac",
+      "connections": 8,
+      "lines": [
+        39,
+        71,
+        99,
+        112,
+        134,
+        152,
+        187,
+        201
+      ],
+      "writes": 7,
+      "ddl": 4,
+      "tx": 7,
+      "classes": [
+        "CouncilGovernance"
+      ],
+      "store": "WI-OPS",
+      "binding": "RuntimeHost:590",
+      "condition": "Constructed in RuntimeHost with canonical database and shared EventLedger",
+      "status": "DIRECT_RUNTIMEHOST_BINDING"
+    },
+    {
+      "path": "src/wi/model_probes.py",
+      "sha": "88e4c73a80754847fc94e6c8f805b7fbc751d499",
+      "connections": 8,
+      "lines": [
+        202,
+        277,
+        362,
+        389,
+        426,
+        457,
+        499,
+        524
+      ],
+      "writes": 4,
+      "ddl": 6,
+      "tx": 6,
+      "classes": [
+        "ModelEvidenceArchive"
+      ],
+      "store": "WI-OPS",
+      "binding": "RuntimeHost:634",
+      "condition": "Constructed in RuntimeHost; shares EventLedger database identity",
+      "status": "DIRECT_RUNTIMEHOST_BINDING"
+    },
+    {
+      "path": "src/wi/operations.py",
+      "sha": "6b385b10a1a439dd4af3411a1b46d02ba8f528dc",
+      "connections": 8,
+      "lines": [
+        27,
+        72,
+        83,
+        91,
+        104,
+        116,
+        126,
+        145
+      ],
+      "writes": 3,
+      "ddl": 2,
+      "tx": 3,
+      "classes": [
+        "OperationsStore"
+      ],
+      "store": "WI-OPS",
+      "binding": "Mission Control:5487-5489",
+      "condition": "Constructed as httpd.operations with Mission Control database",
+      "status": "DIRECT_MISSIONCONTROL_BINDING"
+    },
+    {
+      "path": "src/wi/institutional.py",
+      "sha": "09c9b41ab0fe7d6d5d0cfc40be36fc9083df11e2",
+      "connections": 7,
+      "lines": [
+        38,
+        221,
+        640,
+        670,
+        694,
+        732,
+        747
+      ],
+      "writes": 11,
+      "ddl": 8,
+      "tx": 17,
+      "classes": [
+        "InstitutionalGraph",
+        "DecisionJournal",
+        "OpportunityRegistry"
+      ],
+      "store": "WI-OPS",
+      "binding": "RuntimeHost:658-663 and 640-642",
+      "condition": "InstitutionalGraph, DecisionJournal and OpportunityRegistry are Owner-session conditional",
+      "status": "THREE_CLASS_BINDINGS_TO_ONE_WI_OPS_STORE"
+    },
+    {
+      "path": "src/wi/learning_memory.py",
+      "sha": "a2f33467c57b385f4d3354dc3c0928de8680111c",
+      "connections": 7,
+      "lines": [
+        18,
+        58,
+        68,
+        79,
+        99,
+        118,
+        124
+      ],
+      "writes": 6,
+      "ddl": 6,
+      "tx": 4,
+      "classes": [
+        "LearningMemory"
+      ],
+      "store": "WI-OPS",
+      "binding": "Mission Control:5519",
+      "condition": "Constructed directly by Mission Control with the same database variable and httpd.ledger",
+      "status": "DIRECT_MISSIONCONTROL_BINDING",
+      "notes": [
+        "Constructor rejects :memory: and requires canonical database identity with its EventLedger.",
+        "The initial batch draft missed the direct Mission Control construction at src/wi/mission_control.py:5519; this was found during follow-up route/composition tracing and corrected before any behavioural test execution."
+      ]
+    },
+    {
+      "path": "src/wi/mission_control.py",
+      "sha": "f579b396b27444e39fbbefb5c2d0d1740eeb2003",
+      "connections": 7,
+      "lines": [
+        2577,
+        2607,
+        2652,
+        2722,
+        2744,
+        2760,
+        5497
+      ],
+      "writes": 0,
+      "ddl": 0,
+      "tx": 0,
+      "classes": [
+        "Handler.do_GET direct reads",
+        "main.agent_directory",
+        "OperationsStore composition"
+      ],
+      "store": "WI-OPS",
+      "binding": "Mission Control:5484-5497",
+      "condition": "ThreadingHTTPServer is composed with database=root/'wi.sqlite3'",
+      "status": "DIRECT_HTTP_AND_STARTUP_CONNECTIONS",
+      "notes": [
+        "Six Handler.do_GET callsites open self.server.database and execute SELECT queries; source calls are reads, though the connection is not opened with SQLite mode=ro.",
+        "The seventh callsite is main.agent_directory and uses the same database variable for profile metadata SELECTs.",
+        "OperationsStore is separately constructed with the same database at lines 5487-5489."
+      ]
+    },
+    {
+      "path": "src/wi/owner_channel.py",
+      "sha": "7f4b0cb593fcacfbdebeaf493dd4af00ad2b9a2c",
+      "connections": 7,
+      "lines": [
+        38,
+        88,
+        107,
+        126,
+        143,
+        167,
+        184
+      ],
+      "writes": 4,
+      "ddl": 2,
+      "tx": 6,
+      "classes": [
+        "OwnerChannel"
+      ],
+      "store": "WI-OPS",
+      "binding": "RuntimeHost:589",
+      "condition": "Constructed with RuntimeHost database and shared EventLedger",
+      "status": "DIRECT_RUNTIMEHOST_BINDING"
+    }
+  ],
+  "limitations": [
+    "Candidate counts and line numbers are from the exact-SHA static CI artifact; source blob SHAs are recorded for every reviewed module.",
+    "The in-memory connection is not a persistent database or independent data-estate store.",
+    "LearningMemory's constructor enforces EventLedger database identity, but callers outside RuntimeHost and Mission Control remain possible and unresolved.",
+    "Mission Control's six Handler.do_GET connections and one startup agent-directory connection issue SELECT queries; this is source classification, not a SQLite read-only URI guarantee.",
+    "SQL write, DDL and explicit transaction counts are lexical candidate totals; Python connection context managers and caller-owned transactions require semantic interpretation.",
+    "FinancialRecoveryControlPlane receives the WI-OPS artifact vault; its backup/restore paths may coordinate WI-OPS metadata and protected-artifact files, so database and artifact-root drain must be coupled.",
+    "No database, filesystem data root, host process, task, backup, restore, migration, worker or provider was accessed.",
+    "Follow-up composition tracing found httpd.learning_memory=LearningMemory(database,httpd.ledger,owner_id=owner_id) at src/wi/mission_control.py:5519. All seven LearningMemory connection sites therefore bind to WI-OPS; the initial caller-unresolved classification was corrected before any behavioural test was executed.",
+    "The corrected batch result is 75 file-backed WI-OPS candidates plus one ephemeral in-memory connection; zero candidates in this batch remain caller-unresolved."
+  ],
+  "next_steps": [
+    "Review next SQLite connection modules, prioritizing multi-class modules, dynamic arguments, and direct service constructors.",
+    "Resolve LearningMemory callers beyond the two reviewed composition roots.",
+    "Join connection identities to all SQL write/DDL/transaction candidates, including context-manager and helper-owned transactions.",
+    "Continue route-to-service implementation tracing and filesystem mutation/root classification.",
+    "Obtain Owner-attested host data paths, working directories, processes and installed scheduled-task evidence."
+  ]
+}

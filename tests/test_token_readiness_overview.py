@@ -41,6 +41,11 @@ class TokenReadinessOverviewTests(unittest.TestCase):
         self.assertIn("investor_solicitation", result["kill_switches"])
         self.assertIn("wallet_connection", result["kill_switches"])
 
+    def test_owner_revocation_is_checked_inside_overview_read_transaction(self):
+        self.owners.revoke(self.owner)
+        with self.assertRaises(PermissionError):
+            self.service.snapshot(owner_session=self.owner)
+
     def test_invalid_owner_is_rejected(self):
         with self.assertRaises(PermissionError):
             self.service.snapshot(owner_session="not-a-session")

@@ -36,6 +36,10 @@ class TokenomicsScenarioEngineTests(unittest.TestCase):
             "max_supply":"1000000","decimals":2,
             "allocation_percentages":cats,"vesting_schedule":vest}
 
+    def test_constructor_rejects_non_fgt_owner_identity(self):
+        with self.assertRaises(ValueError):
+            TokenomicsScenarioEngine(self.database, owner_sessions=self.sessions, owner_id="owner")
+
     def test_decimal_scenario_is_immutable_and_not_an_entitlement(self):
         result=self.engine.create_scenario(owner_session=self.token,**self.payload())
         self.assertEqual("SIMULATION_ONLY_NOT_AWARD",result["status"])
@@ -80,6 +84,13 @@ class TokenomicsScenarioEngineTests(unittest.TestCase):
     def test_unauthorized_session_is_rejected(self):
         with self.assertRaises(PermissionError):
             self.engine.list_scenarios(owner_session="invalid")
+
+    def test_owner_revocation_is_checked_inside_scenario_write_and_read(self):
+        self.sessions.revoke(self.token)
+        with self.assertRaises(PermissionError):
+            self.engine.create_scenario(owner_session=self.token,**self.payload())
+        with self.assertRaises(PermissionError):
+            self.engine.list_scenarios(owner_session=self.token)
 
     def test_scenarios_are_bounded_and_listed(self):
         created=self.engine.create_scenario(owner_session=self.token,**self.payload())

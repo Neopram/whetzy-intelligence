@@ -1,0 +1,3336 @@
+{
+  "schema_version": "1.0.0",
+  "registry_id": "WI_DATA_ESTATE_WRITER_DISCOVERY",
+  "source_snapshot_sha": "e186fc4c224405dc6e29d120102f35361a2274cc",
+  "review_date": "2026-12-14",
+  "review_mode": "STATIC_WRITER_AND_TRANSACTION_ATTRIBUTION_AXIOM156",
+  "coverage_status": "PARTIAL_STATIC_DISCOVERY",
+  "complete": false,
+  "quiescence_implementation_present": false,
+  "activation_allowed": false,
+  "execution_performed": false,
+  "limitations": [
+    "This is a source-derived discovery register, not proof of every deployed process, route, plugin, script, operator command, user-configured path or out-of-repository writer.",
+    "No live process list, filesystem, database connection, open transaction, deployment topology or host configuration was inspected.",
+    "RuntimeHost composition proves in-process construction paths, not that every component is active in a deployed environment.",
+    "A future coordinator must refuse QUIESCED until every participant is registered and attested for the exact code SHA and host topology.",
+    "AXIOM-145 reviewed MissionControl HTTP source statically at blob f579b396b27444e39fbbefb5c2d0d1740eeb2003: 326 route-guard conditions (137 GET, 189 POST) and 286 unique literal method/path pairs. These are not a complete resolved endpoint count.",
+    "MissionControl uses ThreadingHTTPServer with daemon_threads=true; no Handler-wide in-flight request counter or shared mutation lease was found. RuntimeHost active_ticks is not an HTTP request drain.",
+    "AXIOM-145 adds config/wi_http_route_guard_inventory_2026-12-14.json, bound to Mission Control blob f579b396b27444e39fbbefb5c2d0d1740eeb2003: 326 conditions, 323 literal method/path pairs and 42 conditions without a recovered path literal. This is not a resolved runtime endpoint or route-to-writer proof.",
+    "AXIOM-146 corrected HTTP route guard extraction against Mission Control blob f579b396b27444e39fbbefb5c2d0d1740eeb2003: 324 anchored if/elif guard statements (135 GET, 189 POST), 326 literal method/path pairs and 39 guards without recovered path literals. This is not a resolved runtime endpoint count.",
+    "AXIOM-146 route-to-service candidate map records 188 route guard blocks with direct host/prepared service-key references, 113 nested guards with inherited lexical service-key candidates, 255 guard blocks with domain service-call candidates and 30 with mutation-method-name hints. All are lexical heuristics requiring method-to-store manual review.",
+    "Static CI run 49274032902 on source commit 612aa1f215f69b98305096ebbe83c073c9879c79 parsed 173 Python files across src/ (152) and scripts/ (21) with zero parse errors and found 247 EventLedger append candidates. Its SQLite transaction audit scanned 152 top-level src/wi Python modules with zero parse errors: 388 functions, 539 SQLite write sites, 243 ledger call sites. Classification counts are triage candidates, not proven defects.",
+    "AXIOM-146 adds scripts/wi_data_estate_writer_candidate_inventory.py and wires it into static CI. This new repository-wide SQLite connection/DDL/filesystem/subprocess/thread/PowerShell candidate scan has not yet run on the updated HEAD.",
+    "AXIOM-146's CI candidate scanner found two ATTACH DATABASE callsites: AQIL authority attachment in src/wi/aqil_authorization.py and Founder personal Owner-authority attachment in src/wi/founder_portfolio_snapshots.py. The latter was not separately called out in the earlier cross-store risk register and is now recorded.",
+    "AXIOM-146 updated-HEAD static CI on 9fc5a40546afe6ebbd0bfb4f409269a5f572bd97 scanned 183 source/script files (174 Python, 9 PowerShell), parsed all 174 Python files with zero errors, and emitted 2,254 candidates: 483 SQLite connection callsites (110 files), 612 SQL write candidates (96 files), 305 DDL candidates (96 files), 554 transaction-boundary candidates (104 files), 250 filesystem mutation candidates (115 files), 3 temporary-artifact candidates, 2 ATTACH/DETACH candidates, 7 subprocess candidates, 8 thread/process construction candidates, 11 thread/process/loop-start candidates and 19 PowerShell process/scheduled-task token matches (9 files). These are static candidates and may include reads, schema initialization, helper tooling and false positives.",
+    "The two ATTACH candidates are src/wi/aqil_authorization.py:55 and src/wi/founder_portfolio_snapshots.py:58. Founder personal SQLite is main and WI-OPS is attached as wi_owner_auth for Owner verification.",
+    "AXIOM-148 batch 1 manually attributes 172 of 483 SQLite connection candidates across ten modules: 136 WI-OPS-only, 22 EncryptedArtifactVault class callsites with two store instances, and 14 ResearchSignalService callsites without a caller in the two reviewed composition roots. 311 candidates remain unreviewed.",
+    "AXIOM-148 confirms that the same EncryptedArtifactVault class is instantiated on WI-OPS/protected-artifacts and Founder-personal/Founder artifacts. A future drain must register both instances and roots.",
+    "AXIOM-148 found no ResearchSignalService construction in RuntimeHost or Mission Control; its constructor still requires its database to match the supplied EventLedger database. This is not proof that no other caller exists.",
+    "FinancialRecoveryControlPlane is composed on WI-OPS and receives the WI-OPS EncryptedArtifactVault; backup/recovery operations can span WI-OPS metadata and protected-artifact files and must be drained as a coupled file/database phase.",
+    "Mission Control has six direct Handler.do_GET SQLite connections issuing SELECTs and one startup agent-directory SELECT; they use the default SQLite connection mode, not an explicit mode=ro URI.",
+    "AXIOM-148 batch 2 follow-up found LearningMemory constructed by Mission Control at src/wi/mission_control.py:5519; its seven connection callsites bind to WI-OPS. The initial caller-unresolved classification was corrected before behavioural test execution.",
+    "AXIOM-149 batch 1 reviewed 60 additional SQLite connection candidates across ten modules. Fifty-four bind to WI-OPS through RuntimeHost or Mission Control; six model_orchestration.py callsites (QuotaManager and InferenceUsageLedger) remain caller/path unresolved in the reviewed primary composition roots. Cumulative reviewed 308/483; 175 remain.",
+    "ReflectionJournal writes a protected artifact via the WI-OPS EncryptedArtifactVault before a later WI-OPS reflection metadata/EventLedger transaction. A global drain must couple this file/database phase.",
+    "AXIOM-150 batch 1 reviewed 61 additional SQLite connection candidates across ten modules. All 61 use self.database and bind through RuntimeHost or Mission Control composition to WI-OPS. Cumulative manual review is 369/483 (76.40%); 114 raw candidates remain. Four lexical .replace filesystem candidates were string-normalization false positives; eleven Path.parent.mkdir sites are real directory-creation candidates. WorkerSupervisor includes thread start/ThreadPoolExecutor source paths but no worker was started.",
+    "AXIOM-151 batch 1 reviewed 43 additional connection candidates across eleven modules: 38 bind to WI-OPS, five InstitutionalPulse candidates remain caller/store unresolved in the reviewed primary roots. Cumulative reviewed 412/483 (85.30%); 71 raw candidates remain. RuntimeOperationsSupervisor has a managed-service READY gate and explicit stop/wait; RuntimeHostLifecycle writes process-session state. These are source findings, not proof of running services.",
+    "AXIOM-152 reviewed 24 additional SQLite connection candidates across 22 files: 15 WI-OPS-bound (including read-only projection/verifier paths), five AQIL-MARKET-DATA, three operator-tool connections and one unresolved legacy ContributionLedger caller. Cumulative reviewed 436/483 (90.06%); 47 raw candidates remain; 26 caller/store-unresolved sites remain.",
+    "AXIOM-152 confirms AQIL main-store connections attach canonical WI-OPS authority as wi_operating_auth when distinct; both physical files must be drained/captured together. The manual backup CLI reads its source mode=ro and writes a caller-selected destination plus manifest; this is not a fixed resident data root.",
+    "AXIOM-153 reviewed 23 additional SQLite connection candidates across 21 modules: 19 WI-OPS-only, two Founder-Personal, one EventLedger class callsite with two RuntimeHost instances across WI-OPS and Founder-Personal, and one AQIL-MARKET-DATA. Cumulative reviewed 459/483 (95.03%); 24 raw candidates remained at that checkpoint. AXIOM-155 corrected the JarvisMissionContractService caller finding: Mission Control constructs it in two Owner-only routes.",
+    "AXIOM-154 completes manual triage of all 483 scanner-reported SQLite connection callsites across batches 1-8: 483/483 reviewed, zero raw connection candidates unreviewed. Twenty-seven caller/store-unresolved sites remain: InstitutionalPulse (5), ResearchSignalService (14), QuotaManager/InferenceUsageLedger (6), legacy ContributionLedger (1), and TokenLaunchAgent (1). This does not establish writer-inventory completeness across other candidate categories or live host topology.",
+    "AXIOM-155 searched all 174 tracked Python files under src/ and scripts/: the 27 remaining caller/store-unresolved connection candidates have no tracked constructor call; JarvisMissionContractService is composed twice by Mission Control and is not unresolved. External callers and deployed processes remain unverified.",
+    "AXIOM-156 semantically reviewed 93 SQL domain-write tokens across InstitutionalGovernance, AgentMailbox, SessionAuthority/AgentRuntime, Academy and TaskScheduler. Five were false positives embedded in trigger DDL; 88 represent SQL mutation candidates. The 88 explicit BEGIN candidates comprise 68 write transactions, one conditional runtime evidence transaction and 19 read/query contexts. Eight real filesystem mutations and one bounded ThreadPoolExecutor start are also recorded. This is a five-module slice, not whole-repository writer closure.",
+    "AXIOM-157 on 2026-12-15 added a final SessionAuthority.verify after context/manifest preparation and provider_kwargs construction, inside AgentRuntime's pre-call compensation block. W01-F067 is mitigated at the source dispatch check but is not operationally certified; revocation after that point remains an in-flight uncertain provider action. No provider is enabled and no behavioral tests were run."
+  ],
+  "stores": [
+    {
+      "store_id": "WI-OPS",
+      "path": "wi.sqlite3",
+      "confirmed_components": [
+        "EventLedger",
+        "ProfileStore",
+        "KnowledgeRegistry",
+        "SuccessionRegistry",
+        "MissionStore",
+        "TaskScheduler",
+        "MissionPlanDispatcher",
+        "PolicyEngine",
+        "SessionAuthority",
+        "OwnerChannel",
+        "CouncilGovernance",
+        "ResourceBudgetLedger",
+        "ContextRegistry",
+        "EncryptedArtifactVault metadata",
+        "AgentMailbox",
+        "ModelEvidenceArchive",
+        "AssetRegistry",
+        "CommercialEvidenceLedger",
+        "OpportunityRegistry",
+        "VentureFoundry",
+        "PrototypeDossierService",
+        "AssetDevelopmentEngine",
+        "OwnerGrantedReviewerAuthority",
+        "InstitutionalGraph",
+        "DecisionJournal",
+        "RuntimeArtifactAuthorshipAuthority",
+        "ProductLifecycle",
+        "AssetReviewService",
+        "ActionReconciler",
+        "ReleaseReadinessService",
+        "CommercialOrderService",
+        "DoubleEntryBook",
+        "CommercialSettlementReconciliation",
+        "AccountingPolicyRegistry",
+        "AccountingChartTemplateRegistry",
+        "AccountingControlService",
+        "AccountingDocumentRegistry",
+        "ChannelGovernanceService",
+        "SubscriptionOperations",
+        "CustomerSuccessService",
+        "ExternalProviderRegistry",
+        "MarketplaceJobContracts",
+        "MarketplaceDeliverableAssurance",
+        "RevenueAssurance",
+        "FinancialOperationsWorkspace",
+        "TreasuryCompartmentRegistry",
+        "CashFlowForecastService",
+        "TaxObligationRegistry",
+        "AccountingPeriodCloseService",
+        "FinancialRecoveryControlPlane",
+        "AgentMemoryIndex",
+        "SkillCandidateRegistry",
+        "ReflectionJournal",
+        "AcademyService",
+        "CommercialOpportunityWorkspace",
+        "BusinessStudioWorkspace",
+        "TokenReadinessRegistry",
+        "TokenomicsScenarioEngine",
+        "TokenContractSpecRegistry",
+        "TokenReadinessReviewRegistry",
+        "TokenParticipationRegistry",
+        "TokenPaperMarketEngine",
+        "TokenDisclosureRegistry",
+        "TokenReadinessOverview",
+        "RuntimeHostLifecycle",
+        "RuntimeWatchdog",
+        "DurableWorkerHeartbeat or HeadquartersWorkerHeartbeat",
+        "ScheduleRegistry",
+        "SchedulePoller state",
+        "RuntimeOperationsSupervisor state",
+        "ExecutiveAlertQueue",
+        "OperationsStore",
+        "LearningMemory",
+        "AgentEconomyPolicyRegistry",
+        "CoordinationFabric",
+        "OwnerSessionAuthority",
+        "ReadOnlyPilot",
+        "AgentContributionProjection (read-only EventLedger projection)",
+        "Commercial EventLedger projection index and integrity verifier",
+        "ContributionIntegrityAnalyzer (read-only EventLedger analysis)",
+        "ExecutiveTelemetry (read-only EventLedger snapshot)",
+        "InstitutionalGovernanceEngine",
+        "JarvisMissionContractService (Coordination/ExecutiveAuthority dependency-bound; caller not found in primary roots)",
+        "KnowledgeStore (Mission Control)",
+        "VentureAssetIntake",
+        "WhetzyStewardship (Mission Control owner_id=None; Owner mutations disabled)"
+      ],
+      "evidence": [
+        {
+          "path": "src/wi/runtime_host.py",
+          "lines": "538-541, 512-800, 800-950",
+          "sha": "257c562714372bc71b99c4758a08cc759bbb43ce"
+        },
+        {
+          "path": "src/wi/ledger.py",
+          "lines": "65-118, 168-302",
+          "sha": "433cdd65eabd43e65147819890313f2f83a2dcfe"
+        },
+        {
+          "path": "src/wi/scheduler.py",
+          "lines": "86-109, 165-856",
+          "sha": "fc57aa5cc5d06b8dcecc1491605d26a2d6aa6d96"
+        },
+        {
+          "path": "src/wi/mission_plan_dispatcher.py",
+          "lines": "47-74, 240-439",
+          "sha": "a42149b9e7ddb4b83fe372c5a7083aeed9f9e33b"
+        },
+        {
+          "path": "src/wi/operations.py",
+          "lines": "17-145",
+          "sha": "6b385b10a1a439dd4af3411a1b46d02ba8f528dc"
+        },
+        {
+          "path": "src/wi/runtime_operations.py",
+          "lines": "23-270",
+          "sha": "17708d83c2d6d8a72cec35a4dc6e6995f9e7dd03"
+        }
+      ],
+      "write_entry_patterns": [
+        "Service methods open sqlite3 connections directly",
+        "Constructors create/alter tables and indexes",
+        "EventLedger appends may be included in caller transactions",
+        "Some services use transaction-bound Owner/Runtime verification"
+      ],
+      "unknowns": [
+        "All HTTP/API routes and request middleware",
+        "Directly constructed service instances outside build_runtime_host",
+        "Other local processes and operator scripts",
+        "Untracked/user-configured databases and sidecar paths"
+      ]
+    },
+    {
+      "store_id": "FOUNDER-PERSONAL",
+      "path": "founder_personal/founder_personal.sqlite3",
+      "confirmed_components": [
+        "Founder EventLedger",
+        "Founder EncryptedArtifactVault metadata",
+        "FounderPortfolioSnapshotRegistry",
+        "FounderPortfolioReconciliationRegistry"
+      ],
+      "evidence": [
+        {
+          "path": "src/wi/runtime_host.py",
+          "lines": "760-792",
+          "sha": "257c562714372bc71b99c4758a08cc759bbb43ce"
+        },
+        {
+          "path": "src/wi/founder_portfolio_snapshots.py",
+          "lines": "48-77, 104-217",
+          "sha": "5a077aa44a8d35ad51a073952155416094ac265a"
+        },
+        {
+          "path": "src/wi/founder_portfolio_reconciliation.py",
+          "lines": "51-87, 156-201",
+          "sha": "5388ec079c27d0cdab7176d8f2772044c2cccc5e"
+        },
+        {
+          "path": "src/wi/founder_portfolio_snapshots.py",
+          "lines": "51-70",
+          "sha": "5a077aa44a8d35ad51a073952155416094ac265a"
+        }
+      ],
+      "write_entry_patterns": [
+        "Snapshot and reconciliation methods open their own SQLite connections",
+        "Founder snapshot creation writes encrypted artifact through a separate vault operation, then writes snapshot/event rows in a later Founder DB transaction"
+      ],
+      "cross_store_dependencies": [
+        "Founder snapshot path uses founder_personal/artifacts and Founder vault metadata",
+        "Founder snapshot creation is a multi-step cross-resource operation; file/vault and Founder DB can be between phases",
+        "FounderPortfolioSnapshotRegistry opens the Founder personal database as main and attaches the canonical WI-OPS database as wi_owner_auth in _authorized_connection; Owner verification and the personal transaction share this attached connection."
+      ],
+      "unknowns": [
+        "External ingestion callers and any separate Founder process"
+      ]
+    },
+    {
+      "store_id": "AQIL-MARKET-DATA",
+      "path": "institutional_research/aqil_market_data.sqlite3",
+      "confirmed_components": [
+        "InstitutionalMarketDataCatalog",
+        "AQILExperimentRegistry",
+        "AQILResearchPipeline",
+        "AQILPaperPortfolio",
+        "AQILRiskGovernance"
+      ],
+      "evidence": [
+        {
+          "path": "src/wi/runtime_host.py",
+          "lines": "790-812",
+          "sha": "257c562714372bc71b99c4758a08cc759bbb43ce"
+        },
+        {
+          "path": "src/wi/aqil_authorization.py",
+          "lines": "18-75",
+          "sha": "ecf0cd7e1646e2873b596e704c2a692f1c39ab31"
+        },
+        {
+          "path": "src/wi/institutional_market_data.py",
+          "lines": "21-171",
+          "sha": "a2453028b96d9b1afc88c1c4db3e93f1e0c534c7"
+        },
+        {
+          "path": "src/wi/aqil_experiment_registry.py",
+          "lines": "32-75",
+          "sha": "27b3a6c1aa937e7dad2501ec0a12009783766cff"
+        },
+        {
+          "path": "src/wi/aqil_research_pipeline.py",
+          "lines": "26-105",
+          "sha": "0cb09631242618021221bea3a80c7e7a91b6a16a"
+        },
+        {
+          "path": "src/wi/aqil_paper_portfolio.py",
+          "lines": "31-84, 95-163",
+          "sha": "600ba0760466b2905f7665e6ff15272a955cbe83"
+        },
+        {
+          "path": "src/wi/aqil_risk_governance.py",
+          "lines": "36-74",
+          "sha": "b36b4213847ac7e3335e58094d75e7e8a14d1a1f"
+        }
+      ],
+      "write_entry_patterns": [
+        "AQIL domain operations use connect_aqil_authorized and write transactions",
+        "AQIL authorization attaches the canonical WI-OPS authority database when distinct",
+        "AQIL constructors also create domain tables/triggers"
+      ],
+      "cross_store_dependencies": [
+        "AQIL transaction may keep WI-OPS authority database attached while verifying Owner/Runtime authority",
+        "Barrier must account for attached-database connections and all reads/writes on both database files",
+        "AXIOM-152 confirms AQILRiskGovernance constructor schema initialization uses the AQIL main database; operational connections delegate to connect_aqil_authorized, which attaches canonical WI-OPS authority when distinct."
+      ],
+      "unknowns": [
+        "Other standalone AQIL scripts and direct domain constructors"
+      ]
+    }
+  ],
+  "artifact_roots": [
+    {
+      "root_id": "WI-OPS-PROTECTED-ARTIFACTS",
+      "path": "protected-artifacts",
+      "store_owner": "WI-OPS metadata",
+      "writers": [
+        "EncryptedArtifactVault.put",
+        "EncryptedArtifactVault retention/disablement/recovery paths",
+        "EncryptedArtifactVault recovery and file reconciliation methods"
+      ],
+      "file_write_pattern": "temporary file write followed by os.replace; DB metadata/event transaction is separate from file creation",
+      "evidence": [
+        {
+          "path": "src/wi/runtime_host.py",
+          "lines": "673-677",
+          "sha": "257c562714372bc71b99c4758a08cc759bbb43ce"
+        },
+        {
+          "path": "src/wi/artifact_vault.py",
+          "lines": "209-263, 835-955",
+          "sha": "d0ba506b970dafcd7b18a7fe59d7b61e2784101f"
+        }
+      ]
+    },
+    {
+      "root_id": "SKILL-CANDIDATE-ARTIFACTS",
+      "path": "skill-candidate-artifacts",
+      "store_owner": "WI-OPS SkillCandidateRegistry references",
+      "writers": [
+        "ArtifactStore.__init__",
+        "ArtifactStore.put"
+      ],
+      "file_write_pattern": "mkdir, temporary write_bytes, atomic os.replace; registry database references are separate writes",
+      "evidence": [
+        {
+          "path": "src/wi/runtime_host.py",
+          "lines": "677-680",
+          "sha": "257c562714372bc71b99c4758a08cc759bbb43ce"
+        },
+        {
+          "path": "src/wi/runtime.py",
+          "lines": "174-199",
+          "sha": "01aa17fa42e1f194774e0f8f2402471682195e7d"
+        }
+      ]
+    },
+    {
+      "root_id": "FOUNDER-PERSONAL-ARTIFACTS",
+      "path": "founder_personal/artifacts",
+      "store_owner": "FOUNDER-PERSONAL vault metadata",
+      "writers": [
+        "Founder EncryptedArtifactVault.put",
+        "Founder vault retention/disablement/recovery paths"
+      ],
+      "file_write_pattern": "separate filesystem write/replace followed by Founder DB metadata/event transaction",
+      "evidence": [
+        {
+          "path": "src/wi/runtime_host.py",
+          "lines": "766-778",
+          "sha": "257c562714372bc71b99c4758a08cc759bbb43ce"
+        },
+        {
+          "path": "src/wi/artifact_vault.py",
+          "lines": "209-263, 835-955",
+          "sha": "d0ba506b970dafcd7b18a7fe59d7b61e2784101f"
+        }
+      ]
+    },
+    {
+      "root_id": "FINANCIAL-BACKUP-MANIFESTS",
+      "path": "protected-artifacts/financial-backup-manifests",
+      "store_owner": "Nested under WI-OPS-PROTECTED-ARTIFACTS",
+      "writers": [
+        "FinancialRecoveryControlPlane.create_backup sidecar writer"
+      ],
+      "file_write_pattern": "temporary write_text, chmod where supported, os.replace after database/vault operations",
+      "evidence": [
+        {
+          "path": "src/wi/financial_recovery.py",
+          "lines": "135-170",
+          "sha": "eeeb3f5365a061869503d8df5b3392a907be1f70"
+        }
+      ],
+      "parent_root_id": "WI-OPS-PROTECTED-ARTIFACTS",
+      "copy_independently": false
+    }
+  ],
+  "process_and_service_participants": [
+    {
+      "participant_id": "runtime-host-lifecycle",
+      "class": "RuntimeHostLifecycle",
+      "module": "src/wi/runtime_host.py",
+      "role": "host process session open/close writes and managed-service stop/wait lifecycle",
+      "quiescence_requirement": "block new host starts; stop accepting work; wait for managed services and host-session close; host construction may perform DDL before start"
+    },
+    {
+      "participant_id": "agent-worker-supervisor",
+      "class": "WorkerSupervisor",
+      "module": "src/wi/worker_supervisor.py",
+      "role": "runs AgentRuntime.execute_one in a thread pool and emits heartbeat writes",
+      "quiescence_requirement": "stop claiming new tasks; cooperatively cancel or drain active tasks; wait for every executor future and heartbeat transaction"
+    },
+    {
+      "participant_id": "mailbox-processing-supervisor",
+      "class": "AgentMailboxProcessingSupervisor",
+      "module": "src/wi/mailbox_worker.py",
+      "role": "polls mailbox and processes messages; can write mailbox, runtime reply, encrypted artifacts",
+      "quiescence_requirement": "stop new polls; wait for in-flight process_one and downstream generation/artifact writes"
+    },
+    {
+      "participant_id": "schedule-poller",
+      "class": "SchedulePoller",
+      "module": "src/wi/schedule_registry.py",
+      "role": "polls and materializes schedules/occurrences and can dispatch work",
+      "quiescence_requirement": "stop poll loop; drain active poll/materialization/dispatch and DB transaction"
+    },
+    {
+      "participant_id": "runtime-operations-supervisor",
+      "class": "RuntimeOperationsSupervisor",
+      "module": "src/wi/runtime_operations.py",
+      "role": "watchdog, schedule coordination and retention sweeps that can delete/disable data and write completion ledger",
+      "quiescence_requirement": "stop loop and poller; prevent retention sweep start; drain active sweep and all DB/file effects"
+    },
+    {
+      "participant_id": "runtime-supervisor",
+      "class": "RuntimeSupervisor",
+      "module": "src/wi/runtime_supervisor.py",
+      "role": "runtime lifecycle/worker orchestration and operational writes",
+      "quiescence_requirement": "inspect exact implementation and prove start/stop/drain hooks before registration"
+    },
+    {
+      "participant_id": "http-api-and-direct-callers",
+      "class": "HTTP/API ingress and direct service callers",
+      "module": "repository-wide route adapters and external callers",
+      "role": "synchronous request handlers can invoke database/file writers without going through a background supervisor",
+      "quiescence_requirement": "global ingress fence rejects new mutations; per-operation in-flight reference counter drains all handlers and direct commands"
+    },
+    {
+      "participant_id": "host-startup-and-schema-initializers",
+      "class": "RuntimeHost constructor graph",
+      "module": "src/wi/runtime_host.py",
+      "role": "component constructors create tables/indexes/triggers and may run additive schema changes",
+      "quiescence_requirement": "block host construction and every schema initializer while barrier is held"
+    },
+    {
+      "participant_id": "external-processes-and-scripts",
+      "class": "Other local processes, CLI, scheduled tasks, scripts and operator tools",
+      "module": "repository-wide / host deployment",
+      "role": "may open database paths or artifact roots outside the primary RuntimeHost process",
+      "quiescence_requirement": "host-level process inventory and OS/service fence required; no source-only completeness proof"
+    },
+    {
+      "participant_id": "mission-control-http-server",
+      "class": "ThreadingHTTPServer / Handler",
+      "module": "src/wi/mission_control.py",
+      "role": "Concurrent GET/POST request handlers perform route-local authorization and invoke synchronous WI services; server uses daemon request threads.",
+      "quiescence_requirement": "Fence new mutating requests before route dispatch; lease every accepted mutation across its complete DB/artifact operation; count and drain every accepted Handler request before capture. Do not treat active_ticks or server_close as proof of HTTP request drain."
+    },
+    {
+      "participant_id": "cli-and-operator-entrypoints",
+      "class": "Python CLI, PowerShell scripts and scheduled-task definitions",
+      "module": "pyproject.toml; src/wi/cli.py; scripts/*.py; scripts/*.ps1",
+      "role": "Declared entrypoints include wi=wi.cli:main and wi-mission-control=wi.mission_control:main. Tracked scripts include local deployment, backup, Windows setup, verification, cloudflared installation/tunnel execution and backup scheduled-task registration.",
+      "quiescence_requirement": "Block new CLI/script launches, reconcile every live process and installed scheduled task against Owner-attested host evidence, and drain each process's database/file operations. Tracked registration scripts are not proof that a task is installed or running."
+    },
+    {
+      "participant_id": "repository-wide-static-writer-inventory",
+      "class": "Read-only AST and PowerShell candidate scanner",
+      "module": "scripts/wi_data_estate_writer_candidate_inventory.py",
+      "role": "Static candidate discovery across src/ and scripts/ Python and PowerShell files for SQLite connections, SQL writes/DDL/ATTACH/transaction boundaries, filesystem mutations, subprocess calls, thread/process starts and scheduled-task/process command tokens.",
+      "quiescence_requirement": "Use as a discovery aid only. Resolve every candidate to database path, artifact root, process identity and caller; reconcile with live host topology before claiming writer completeness."
+    },
+    {
+      "participant_id": "wi-manual-backup-and-integrity-cli",
+      "class": "Operator-invoked backup and integrity scripts",
+      "module": "scripts/backup_wi.py; scripts/audit_sqlite_foreign_key_integrity.py",
+      "role": "Integrity audit opens the selected DB read-only; backup opens source read-only and writes a new caller-selected destination DB plus manifest.",
+      "quiescence_requirement": "Treat any live invocation as an external process. Attest source/destination paths and drain it before a consistent capture; the destination path is not a fixed WI artifact root."
+    },
+    {
+      "participant_id": "schedule-poller-thread",
+      "class": "SchedulePoller background thread",
+      "module": "src/wi/schedule_registry.py; src/wi/runtime_operations.py",
+      "role": "SchedulePoller.start constructs and starts a thread; RuntimeOperationsSupervisor starts it only after lifecycle READY and managed-service registration.",
+      "quiescence_requirement": "Treat poller thread and supervisor as explicit participants. Require supervisor stop, poller stop and wait_stopped acknowledgement before capture; source presence does not prove active status."
+    }
+  ],
+  "required_global_protocol": [
+    "OWNER_APPROVED_BARRIER_POLICY_AND_EXACT_SHA",
+    "HOST_LEVEL_EXCLUSIVE_MAINTENANCE_LEASE",
+    "GLOBAL_MUTATION_INGRESS_FENCE",
+    "PER_STORE_AND_PER_ROOT_IN_FLIGHT_OPERATION_DRAIN",
+    "STOP_AND_DRAIN_ALL_BACKGROUND_SUPERVISORS",
+    "BLOCK_HOST_CONSTRUCTION_AND_SCHEMA_INITIALIZERS",
+    "DRAIN_SQLITE_TRANSACTIONS_AND_ATTACHED_DATABASE_CONNECTIONS",
+    "DRAIN_FILESYSTEM_TEMP_WRITE_RENAME_DELETE_OPERATIONS",
+    "VERIFY_NO_UNREGISTERED_PROCESS_OR_WRITER",
+    "HOLD_FENCE_THROUGH_ALL_STORE_AND_ROOT_CAPTURE_AND_VERIFICATION",
+    "DURABLE_RELEASE_ACKNOWLEDGEMENTS_OR_OWNER_VISIBLE_INCIDENT"
+  ],
+  "cross_store_risks": [
+    {
+      "risk_id": "AQIL-ATTACHED-WI-OPS-AUTHORITY",
+      "severity": "HIGH",
+      "description": "AQIL authorized connections attach the canonical WI-OPS database for Owner/Runtime verification while the AQIL database is main. Quiescence and connection-drain accounting must include both attached database files."
+    },
+    {
+      "risk_id": "FOUNDER-VAULT-THEN-FOUNDER-DB",
+      "severity": "HIGH",
+      "description": "Founder snapshot creation writes an encrypted artifact through a separate vault operation, then writes Founder snapshot/event rows in a later Founder DB transaction. A capture between phases can include an orphaned artifact or a missing snapshot row."
+    },
+    {
+      "risk_id": "ARTIFACT-FILE-THEN-METADATA",
+      "severity": "HIGH",
+      "description": "EncryptedArtifactVault writes encrypted file content before inserting metadata/event rows. A capture between phases can include unreferenced files; reverse ordering/retention paths can also leave metadata/file mismatch."
+    },
+    {
+      "risk_id": "FINANCIAL-SIDECAR-AFTER-RECORD",
+      "severity": "MEDIUM",
+      "description": "Financial recovery records encrypted backup metadata and DB receipt before attempting the nested sidecar manifest write. Sidecar failure is tolerated and reported as manifest_available=false; it is not an atomic part of the preceding DB/vault transaction."
+    },
+    {
+      "risk_id": "FOUNDER-PERSONAL-ATTACHED-WI-OPS-AUTHORITY",
+      "severity": "HIGH",
+      "description": "FounderPortfolioSnapshotRegistry._authorized_connection attaches the canonical WI-OPS database as wi_owner_auth while the Founder personal database is main, then begins a transaction on that connection. A consistent capture must drain this attached-database transaction and include both database files in the cross-store barrier, in addition to the separate encrypted artifact/vault phases. AXIOM-153 confirms FounderPortfolioReconciliationRegistry operational reads also reuse the snapshot registry's authorized connection; its constructor schema connection is Founder-Personal only."
+    },
+    {
+      "risk_id": "ENCRYPTED_ARTIFACT_VAULT_DUAL_STORE_INSTANCES",
+      "severity": "HIGH",
+      "description": "RuntimeHost instantiates EncryptedArtifactVault on WI-OPS/protected-artifacts and again on FOUNDER-PERSONAL/Founder artifacts. Its 22 source connection callsites are shared class methods; a global drain must register both instances and both roots, not collapse them to one database."
+    },
+    {
+      "risk_id": "RESEARCH_SIGNAL_SERVICE_CALLER_UNRESOLVED",
+      "severity": "MEDIUM",
+      "description": "ResearchSignalService has 14 SQLite connection callsites and validates database identity against its EventLedger, but no construction was found in the reviewed RuntimeHost or Mission Control composition roots. Other callers remain unreviewed."
+    },
+    {
+      "risk_id": "REFLECTION-VAULT-THEN-REFLECTION-DB",
+      "severity": "HIGH",
+      "description": "ReflectionJournal reads a source runtime artifact, writes a new protected artifact with artifact_vault.put_runtime, then commits agent_reflections, agent_reflection_events and the EventLedger event in a later WI-OPS SQLite transaction. A capture between phases can retain an orphan artifact without the corresponding reflection rows/event."
+    },
+    {
+      "risk_id": "OPERATOR_BACKUP_DESTINATION_AND_MANIFEST",
+      "severity": "MEDIUM",
+      "description": "The manual backup CLI opens source read-only, writes a new caller-selected destination DB, verifies it, then atomically replaces a manifest. It is not a resident WI writer or fixed data root, but any invocation overlapping a global capture must be identified and drained."
+    },
+    {
+      "risk_id": "EVENTLEDGER_DUAL_RUNTIME_STORE_INSTANCES",
+      "severity": "HIGH",
+      "description": "RuntimeHost constructs the EventLedger class on both WI-OPS and Founder-Personal. The class-level SQLite connection callsite is shared, so source-callsite counts alone understate the number of physical stores/instances that a drain and backup protocol must register."
+    },
+    {
+      "risk_id": "SCHEDULE_POLLER_THREAD_LIFECYCLE",
+      "severity": "MEDIUM",
+      "description": "SchedulePoller has an explicit thread construction/start path. RuntimeOperationsSupervisor gates start on READY and managed-service membership and provides stop/wait. A future quiescence coordinator must collect positive stop/join acknowledgement; merely observing source or status is not a drain proof."
+    },
+    {
+      "risk_id": "RUNTIME-SUPERVISOR-ROUTE-KEYWORD-MISMATCH",
+      "severity": "HIGH",
+      "description": "Mission Control /api/owner/runtime/supervise passes owner_principal to RuntimeSupervisor.run_once, while the constructed RuntimeSupervisor accepts owner_session. This source-level caller/signature mismatch will reject the unexpected keyword if reached; no request was issued. Requires Owner-authorized correction and later deferred integration verification."
+    },
+    {
+      "risk_id": "FINANCIAL-RECOVERY-LOCAL-EVENT-STREAM",
+      "severity": "MEDIUM",
+      "description": "FinancialRecoveryControlPlane writes immutable financial_recovery_events and backup receipts in a WI-OPS transaction but does not append EventLedger for those inserts. Whether this is an intentional separate authoritative stream or requires EventLedger cross-reference is an Owner governance decision; do not silently infer either."
+    },
+    {
+      "risk_id": "SCHEDULE-DISPATCH-OWNER-REVOCATION-TOCTOU",
+      "severity": "MEDIUM",
+      "description": "ScheduleRegistry verifies Owner session in a separate auth_db transaction, closes it, then calls TaskScheduler.enqueue, which accepts actor_id/actor_version but no Owner session. A concurrent revocation between check and queue commit is a potential TOCTOU gap; no runtime test was performed."
+    },
+    {
+      "risk_id": "AQIL-AUTHORITY-ATTACHMENT-AND-LOCAL-EVENT-STREAM",
+      "severity": "MEDIUM",
+      "description": "AQIL data resides in a separate main database and attaches WI-OPS authority as wi_operating_auth for verification; catalog writes and aqil_market_catalog_events are local to AQIL. Both physical files and the local event stream must be included in backup/capture mapping."
+    },
+    {
+      "risk_id": "DPAPI-CURRENT-USER-VAULT-ACL",
+      "severity": "MEDIUM",
+      "description": "Windows DPAPI stores use current-user encryption and atomic file replacement but the Python classes do not set explicit filesystem ACLs. The configured GitHub App profile is disabled; verify effective directory ACL and profile recovery before opt-in."
+    },
+    {
+      "risk_id": "BACKUP-SCHEDULED-TASK-UNVERIFIED",
+      "severity": "MEDIUM",
+      "description": "Tracked PowerShell scripts can register a daily interactive current-user backup task and apply a private ACL, but no host task inventory was inspected; installation and execution state are unknown."
+    },
+    {
+      "risk_id": "RUNTIME-PROVIDER-SESSION-REVOCATION-TOCTOU",
+      "severity": "HIGH_CONDITIONAL_ON_PROVIDER_ACTIVATION",
+      "description": "AgentRuntime performs a final skill/session verification after budget reservation, then revalidates context records and builds a context manifest before adapter.generate without another sessions.verify. Concurrent session revocation during those later steps could allow a provider call; current model adapters are disabled and no runtime test was run."
+    },
+    {
+      "risk_id": "DOMAIN-EVENT-STREAM-CROSSWALK",
+      "severity": "MEDIUM",
+      "description": "AQIL, Founder-Personal and ExternalProviderRegistry use local append-only event/receipt tables; not all transitions are in EventLedger hash chain. Define authoritative stream, cross-reference and export/backup coverage; this is a governance decision, not an automatic defect."
+    },
+    {
+      "risk_id": "UNCOMPOSED-MODEL-ORCHESTRATOR-AND-INVOICE-METERING",
+      "severity": "MEDIUM",
+      "description": "UniversalModelOrchestrator, QuotaManager and InferenceUsageLedger have no tracked constructor/composition path. Actual AgentRuntime uses ResourceBudgetLedger and provider_daily_usage; per-token invoice/cost metering is not demonstrated."
+    }
+  ],
+  "next_gaps": [
+    "Review 612 SQL write, 305 schema DDL and 554 transaction-boundary candidates to classify constructor-time schema work, domain mutations and transaction scope.",
+    "Resolve both ATTACH DATABASE candidates, including FounderPortfolioSnapshotRegistry._authorized_connection attaching WI-OPS as wi_owner_auth while Founder personal SQLite is main.",
+    "Review 7 subprocess candidates, 8 thread/process constructors, 11 start/loop candidates and 19 PowerShell tokens; separate application lifecycle, explicit opt-in service-manager commands, CLI tooling and scheduled-task definitions.",
+    "Review all 250 filesystem mutation candidates and 3 temporary-artifact candidates; resolve each path to a WI artifact root, backup destination or unrelated tooling file.",
+    "Resolve all 483 SQLite connection candidates to actual path expressions, mode and owning store; classify read/write and attached-database behavior.",
+    "Trace FounderPortfolioSnapshotRegistry._authorized_connection: Founder personal DB is main and WI-OPS is attached as wi_owner_auth; include both connection participants in the global transaction drain and snapshot protocol.",
+    "Resolve the 39 HTTP route guards without recovered path literals and all dynamic/fall-through branches; reconcile all 326 literal method/path pairs with the UI crosswalk.",
+    "Manually trace the 255 route blocks with candidate domain service calls through each service implementation and RuntimeHost constructor wiring to exact SQLite stores, attached databases and artifact roots; distinguish reads from mutations.",
+    "Manually reconcile all 388 SQLite-write/ledger function candidates, especially 152 DOMAIN_WRITE_WITHOUT_SAME_FUNCTION_LEDGER_CALL classifications and 26 helper candidates; these are triage classes, not established defects.",
+    "Inspect exact RuntimeSupervisor and all process/service runners, including lifecycle startup, schema initialization, background loops and shutdown acknowledgements.",
+    "Inspect CLI and all 9 tracked PowerShell scripts; reconcile backup task registration and tunnel/deployment processes with Owner-attested host evidence. Tracked definitions do not prove installed tasks or live processes.",
+    "Identify every database, WAL/SHM sidecar, attached database, artifact root, backup destination and temporary directory from deployed host configuration and untracked paths.",
+    "Design the in-flight operation lease API and failure-safe process-wide ingress fence only after writer inventory and process topology are reconciled.",
+    "Prove cross-process fencing, crash recovery and durable drain acknowledgements; an in-process lock is insufficient.",
+    "Only after registry completeness and explicit Owner approval, implement a disabled-by-default coordinator; do not activate it during design.",
+    "Resolve ResearchSignalService callers beyond the reviewed RuntimeHost and Mission Control composition roots; do not assume the class is unused.",
+    "Map all SQLite connection candidates to their actual database argument, caller, read/write/URI mode, transaction owner and EventLedger connection identity.",
+    "Reconcile source connection sites with SQL write/DDL candidates and filesystem mutation/temporary-artifact candidates; static token counts are not unique transactions or proven defects.",
+    "Continue connection-to-transaction/EventLedger attribution, including context-manager and helper-owned transactions, and couple FinancialRecovery WI-OPS writes to protected-artifact file phases.",
+    "Resolve QuotaManager and InferenceUsageLedger constructor callers beyond RuntimeHost/Mission Control and establish whether both use the same physical database and transaction authority.",
+    "Include ReflectionJournal protected-artifact writes and later WI-OPS metadata/EventLedger transaction in one coordinated drain/recovery boundary.",
+    "Trace RuntimeHostLifecycle process-session open/close and RuntimeOperationsSupervisor/SchedulePoller start-stop-wait paths as separate mutation/drain participants; do not activate them for audit.",
+    "AXIOM-152 distinguishes AQIL main-store connections with attached WI-OPS authority and operator backup source/destination paths; retain these as separate cross-store and external-process participants.",
+    "AXIOM-153 confirms EventLedger is instantiated on both WI-OPS and Founder-Personal and Founder reconciliation reuses the Founder snapshot registry's WI-OPS-attached Owner connection. Register instances and physical stores separately, not by class name.",
+    "AXIOM-154 current connection status: all 483/483 scanner-reported SQLite connection callsites have been manually triaged; zero raw connection candidates remain unreviewed. Twenty-seven caller/store-unresolved sites remain: InstitutionalPulse (5), ResearchSignalService (14), QuotaManager/InferenceUsageLedger (6), ContributionLedger (1), and TokenLaunchAgent (1).",
+    "AXIOM-154 confirms SchedulePoller thread construction/start is gated by RuntimeOperationsSupervisor READY/managed-service checks and has stop/wait paths. Require actual stop/join evidence before any capture; do not infer activation.",
+    "AXIOM-155 caller reconciliation: 174 tracked Python files searched. JarvisMissionContractService has two Mission Control construction sites and is WI-OPS-bound. The 27 unresolved connection candidates remain in InstitutionalPulse (5), ResearchSignalService (14), QuotaManager (3), InferenceUsageLedger (3), ContributionLedger (1), and TokenLaunchAgent (1), with no tracked constructor caller found.",
+    "AXIOM-156 identifies constructor/configuration writes in InstitutionalGovernance and AgentMailbox, direct SessionAuthority authority-state writes, and non-EventLedger provider usage counters; map direct callers and approve an explicit audit/reconciliation disposition for each.",
+    "Continue semantic attribution of SQL writes and transaction boundaries in ResourceBudgetLedger, EventLedger, protected artifact vault, FinancialRecovery, RuntimeOperationsSupervisor and HTTP ingress. The five-module AXIOM-156 tranche is not repository-wide semantic coverage.",
+    "Reconcile provider/tool dispatch phases against reservation state, idempotency records, artifact files, terminal ledger events and Owner uncertain-action procedures.",
+    "Reconcile real filesystem writes with physical roots and DB references. AXIOM-156 found eight real mkdir/temp/write/replace operations in its five-module slice; do not equate SQLite transaction completion with artifact publication or drain.",
+    "AXIOM-156 batch 2: ResourceBudgetLedger, EventLedger, EncryptedArtifactVault, FinancialRecovery, RuntimeOperationsSupervisor, RuntimeSupervisor, RuntimeHost and Mission Control semantically attributed against exact scanner artifact. W01-F064 records a static RuntimeSupervisor route keyword mismatch; Owner-authorized correction remains pending.",
+    "Trace the 28 real filesystem operations in AXIOM-156 batch 2 to exact deployment data_dir, configured roots, caller-supplied backup/restore destinations, ACLs, retention, hashes and rollback owners.",
+    "Resolve the governance disposition for financial_recovery_events versus EventLedger and add a documented crosswalk if separate streams remain.",
+    "Continue writer-heavy modules: ContextRegistry, ScheduleRegistry, Scheduler, InstitutionalMarketData, Windows DPAPI credential files and scripts/backup_wi.py.",
+    "AXIOM-156 batch 3: ContextRegistry, ScheduleRegistry, AQIL authority attachment, DPAPI vaults, PDF temp files and manual backup scripts reviewed. W01-F065 is a potential Owner-session revocation TOCTOU in schedule dispatch; Owner design review pending.",
+    "Trace AQIL main database and attached WI-OPS authority as separate physical stores in export/backup/restore and quiescence protocols; include all AQIL experiment/research/paper-portfolio projections.",
+    "Verify DPAPI credential vault effective Windows ACLs and current-user profile recovery/backup on an authorized host; profile remains disabled.",
+    "Verify installed scheduled tasks and live backup processes only from Owner-attested host evidence; source task registration is not installation evidence.",
+    "Trace remaining context/PDF ingestion callers and downstream Markdown persistence routes to their final data roots.",
+    "AXIOM-156 batch 4: AQIL/Founder-Personal/provider governance and runtime provider path attributed. W01-F067 requires Owner review before any provider activation.",
+    "Define event-stream crosswalk for AQIL, Founder-Personal and ExternalProviderRegistry; include separate physical databases and artifact roots in backup/export/restore.",
+    "Decide whether UniversalModelOrchestrator is retired or composed; do not count QuotaManager/InferenceUsageLedger as active controls. Complete per-token and invoice metering before provider activation.",
+    "AXIOM-157 W01-F067 remediation is present in src/wi/runtime.py: final session verification follows context manifest and kwargs construction; deferred tests are authored / NOT_RUN. Before provider activation, verify behavior under the authorized final suite and decide whether strict cross-process instantaneous revocation requires a dedicated dispatch lease/handshake."
+  ],
+  "sqlite_connection_resolution_batch_1": {
+    "artifact": "config/wi_sqlite_connection_resolution_batch1_2026-12-14.json",
+    "source_artifact_workflow_run_id": 49278480961,
+    "source_artifact_commit": "9fc5a40546afe6ebbd0bfb4f409269a5f572bd97",
+    "reviewed_branch_head": "cd8fb3a68729ce310c06c60e6a034de4774bde6c",
+    "status": "PARTIAL_SOURCE_CALLSITE_AND_CONSTRUCTOR_ATTRIBUTION",
+    "summary": {
+      "repository_connection_candidates": 483,
+      "reviewed_connection_candidates": 172,
+      "reviewed_files": 10,
+      "wi_ops_only": 136,
+      "encrypted_artifact_vault_dual_instance": 22,
+      "caller_unresolved_in_reviewed_composition_roots": 14,
+      "remaining_unreviewed": 311
+    },
+    "limitations": [
+      "All 172 matched connection calls use self.database, but EncryptedArtifactVault has two RuntimeHost instances bound to different stores.",
+      "ResearchSignalService requires its database path to match its EventLedger database, but no instantiation was found in RuntimeHost or Mission Control; other callers remain possible.",
+      "The static transaction-boundary count sees explicit SQL BEGIN/COMMIT/ROLLBACK tokens only; Python connection context managers require semantic review."
+    ],
+    "latest_static_ci_run_id": 49294585744,
+    "latest_static_ci_conclusion": "SUCCESS",
+    "latest_candidate_artifact_id": 16753873229,
+    "latest_candidate_artifact_source_commit": "cd8fb3a68729ce310c06c60e6a034de4774bde6c",
+    "latest_parse_errors": 0
+  },
+  "sqlite_connection_resolution_batch_2": {
+    "artifact": "config/wi_sqlite_connection_resolution_batch2_2026-12-14.json",
+    "source_artifact_workflow_run_id": 49294597707,
+    "source_artifact_commit": "cd8fb3a68729ce310c06c60e6a034de4774bde6c",
+    "reviewed_branch_head": "cd8fb3a68729ce310c06c60e6a034de4774bde6c",
+    "status": "PARTIAL_SOURCE_CALLSITE_AND_CONSTRUCTOR_ATTRIBUTION",
+    "summary": {
+      "repository_connection_candidates": 483,
+      "reviewed_in_batch": 76,
+      "cumulative_reviewed": 248,
+      "wi_ops_file_backed": 75,
+      "ephemeral_memory": 1,
+      "caller_unresolved_in_reviewed_roots": 0,
+      "remaining_unreviewed": 235
+    },
+    "limitations": [
+      "FinancialRecoveryControlPlane spans WI-OPS SQLite and the WI-OPS protected-artifact root.",
+      "Mission Control direct Handler.do_GET connection callsites are SELECT paths, not SQLite mode=ro connections.",
+      "Static SQL token counts do not prove transaction atomicity or unique writers.",
+      "Follow-up tracing corrected the first AXIOM-148 batch 2 draft: Mission Control constructs LearningMemory(database,httpd.ledger,...) at src/wi/mission_control.py:5519, so its seven connection sites bind to WI-OPS. The corrected batch has 75 file-backed WI-OPS connections, one ephemeral in-memory connection and zero unresolved callers in the reviewed slice."
+    ]
+  },
+  "sqlite_connection_resolution_batch_3": {
+    "artifact": "config/wi_sqlite_connection_resolution_batch3_2026-12-14.json",
+    "source_artifact_workflow_run_id": 49294597707,
+    "source_artifact_commit": "cd8fb3a68729ce310c06c60e6a034de4774bde6c",
+    "status": "PARTIAL_SOURCE_CALLSITE_AND_CONSTRUCTOR_ATTRIBUTION",
+    "summary": {
+      "repository_connection_candidates": 483,
+      "reviewed_in_batch": 60,
+      "cumulative_reviewed": 308,
+      "wi_ops_file_backed": 54,
+      "caller_unresolved_in_reviewed_roots": 6,
+      "remaining_unreviewed": 175
+    },
+    "limitations": [
+      "Model orchestration has two independently path-bound DB classes; callers and database identity remain unresolved in primary roots.",
+      "ReflectionJournal spans WI-OPS protected-artifact files and a later WI-OPS metadata/EventLedger transaction.",
+      "Static source findings do not establish active deployment or host process topology."
+    ]
+  },
+  "sqlite_connection_resolution_batch_4": {
+    "artifact": "config/wi_sqlite_connection_resolution_batch4_2026-12-14.json",
+    "report": "docs/axiom/AXIOM150_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH1_2026-12-14.md",
+    "session": "docs/axiom/sessions/AXIOM-150-BATCH1-2026-12-14.md",
+    "source_artifact_workflow_run_id": 49298011162,
+    "source_artifact_commit": "ce0aeaf65633ceaeb18d691d3b42646d0d3d480c",
+    "status": "PARTIAL_SOURCE_CALLSITE_AND_CONSTRUCTOR_ATTRIBUTION",
+    "summary": {
+      "repository_connection_candidates": 483,
+      "reviewed_in_batch": 61,
+      "cumulative_reviewed": 369,
+      "cumulative_review_percent": 76.4,
+      "direct_wi_ops_file_backed": 61,
+      "caller_unresolved_in_this_batch": 0,
+      "previously_unresolved_candidates": 20,
+      "remaining_unreviewed": 114
+    },
+    "source_modules": [
+      {
+        "path": "src/wi/profiles.py",
+        "source_blob_sha": "20a4191d1e1c1d8f2a47d1be07abd3b6b05436a5",
+        "connection_count": 7,
+        "connection_lines": [
+          48,
+          96,
+          119,
+          135,
+          160,
+          189,
+          234
+        ],
+        "connection_scopes": [
+          "ProfileStore.__init__",
+          "ProfileStore.create",
+          "ProfileStore.get",
+          "ProfileStore.profile_version_history",
+          "ProfileStore.set_metadata_authenticated",
+          "ProfileStore.assign_runtime_version_authenticated",
+          "ProfileStore.add_observation_authenticated"
+        ],
+        "component": "ProfileStore",
+        "database_attribute": "self.database",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:538 — ProfileStore(database, ledger, owner_sessions=owner_sessions)",
+        "condition": "RuntimeHost composition; host preparation is explicitly opt-in and does not itself start workers.",
+        "candidate_counts": {
+          "sqlite_connections": 7,
+          "domain_write_sql": 7,
+          "schema_ddl": 7,
+          "transaction_boundaries": 4,
+          "filesystem_mutation": 1
+        },
+        "status": "DIRECT_RUNTIMEHOST_WI_OPS"
+      },
+      {
+        "path": "src/wi/public_web_research.py",
+        "source_blob_sha": "96cf1b581ca4c46548651225a96b9a3e2f041195",
+        "connection_count": 7,
+        "connection_lines": [
+          18,
+          29,
+          58,
+          76,
+          84,
+          91,
+          98
+        ],
+        "connection_scopes": [
+          "PublicWebResearch.__init__",
+          "PublicWebResearch.search",
+          "PublicWebResearch.search",
+          "PublicWebResearch.get_authenticated",
+          "PublicWebResearch.get",
+          "PublicWebResearch.list_authenticated",
+          "PublicWebResearch.list"
+        ],
+        "component": "PublicWebResearch",
+        "database_attribute": "self.database",
+        "store": "WI-OPS",
+        "binding": "Mission Control:5519 — PublicWebResearch(database, httpd.ledger, ...); Mission Control database is root/wi.sqlite3 at lines 5481-5482.",
+        "condition": "Mission Control server composition.",
+        "candidate_counts": {
+          "sqlite_connections": 7,
+          "domain_write_sql": 2,
+          "schema_ddl": 2,
+          "transaction_boundaries": 5,
+          "filesystem_mutation": 1
+        },
+        "status": "DIRECT_MISSION_CONTROL_WI_OPS"
+      },
+      {
+        "path": "src/wi/runtime_supervisor.py",
+        "source_blob_sha": "366dc3e91813f1798e3a19eab761d4b2ea5c646b",
+        "connection_count": 7,
+        "connection_lines": [
+          43,
+          59,
+          100,
+          117,
+          188,
+          225,
+          280
+        ],
+        "connection_scopes": [
+          "RuntimeSupervisor.__init__",
+          "RuntimeSupervisor._persist_progress",
+          "RuntimeSupervisor._verify_owner_preflight",
+          "RuntimeSupervisor._run_once_admitted",
+          "RuntimeSupervisor._run_once_admitted",
+          "RuntimeSupervisor.resolve_interrupted",
+          "RuntimeSupervisor.recent_runs"
+        ],
+        "component": "RuntimeSupervisor",
+        "database_attribute": "self.database",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:802 — RuntimeSupervisor(database=database, ledger=ledger, runtime=runtime, ...)",
+        "condition": "Explicit RuntimeHost construction; this source binding does not prove a running supervisor.",
+        "candidate_counts": {
+          "sqlite_connections": 7,
+          "domain_write_sql": 4,
+          "schema_ddl": 1,
+          "transaction_boundaries": 7,
+          "filesystem_mutation": 1
+        },
+        "status": "DIRECT_RUNTIMEHOST_WI_OPS"
+      },
+      {
+        "path": "src/wi/skill_candidates.py",
+        "source_blob_sha": "aaf294c845810acaa9fd634ca20b30066a215f7e",
+        "connection_count": 7,
+        "connection_lines": [
+          60,
+          151,
+          162,
+          203,
+          238,
+          262,
+          276
+        ],
+        "connection_scopes": [
+          "SkillCandidateRegistry.__init__",
+          "SkillCandidateRegistry.propose",
+          "SkillCandidateRegistry.propose",
+          "SkillCandidateRegistry.report_evaluation",
+          "SkillCandidateRegistry.get",
+          "SkillCandidateRegistry.list_candidates",
+          "SkillCandidateRegistry.summary"
+        ],
+        "component": "SkillCandidateRegistry",
+        "database_attribute": "self.database",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:678 — SkillCandidateRegistry(database, artifact_store=skill_candidate_artifacts, ...)",
+        "condition": "Only composed when Owner sessions exist and owner_id == FGT. ArtifactStore root is database.parent/skill-candidate-artifacts.",
+        "candidate_counts": {
+          "sqlite_connections": 7,
+          "domain_write_sql": 4,
+          "schema_ddl": 6,
+          "transaction_boundaries": 2,
+          "filesystem_mutation": 2
+        },
+        "status": "DIRECT_RUNTIMEHOST_WI_OPS_WITH_SEPARATE_ARTIFACT_ROOT"
+      },
+      {
+        "path": "src/wi/training.py",
+        "source_blob_sha": "4ec7323cf805f4196bc4547699fa125d01c298a3",
+        "connection_count": 6,
+        "connection_lines": [
+          57,
+          176,
+          204,
+          233,
+          283,
+          331
+        ],
+        "connection_scopes": [
+          "KnowledgeRegistry.__init__",
+          "KnowledgeRegistry.register_source",
+          "KnowledgeRegistry.review_source",
+          "KnowledgeRegistry.get_source",
+          "KnowledgeRegistry.assign_mentor",
+          "KnowledgeRegistry.record_assessment"
+        ],
+        "component": "KnowledgeRegistry",
+        "database_attribute": "self.database",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:539 — KnowledgeRegistry(database, ledger)",
+        "condition": "RuntimeHost composition.",
+        "candidate_counts": {
+          "sqlite_connections": 6,
+          "domain_write_sql": 4,
+          "schema_ddl": 3,
+          "transaction_boundaries": 4,
+          "filesystem_mutation": 1
+        },
+        "status": "DIRECT_RUNTIMEHOST_WI_OPS"
+      },
+      {
+        "path": "src/wi/treasury_compartments.py",
+        "source_blob_sha": "5facabcf289615b3f10012b144d1ee4bfaeac391",
+        "connection_count": 6,
+        "connection_lines": [
+          40,
+          102,
+          127,
+          142,
+          169,
+          190
+        ],
+        "connection_scopes": [
+          "TreasuryCompartmentRegistry.__init__",
+          "TreasuryCompartmentRegistry.create_draft",
+          "TreasuryCompartmentRegistry.review",
+          "TreasuryCompartmentRegistry.approve",
+          "TreasuryCompartmentRegistry.suspend",
+          "TreasuryCompartmentRegistry.list_compartments"
+        ],
+        "component": "TreasuryCompartmentRegistry",
+        "database_attribute": "self.database",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:754 — TreasuryCompartmentRegistry(database, owner_sessions=owner_sessions, runtime_sessions=sessions, ...)",
+        "condition": "Only composed when Owner sessions exist and owner_id == FGT.",
+        "candidate_counts": {
+          "sqlite_connections": 6,
+          "domain_write_sql": 12,
+          "schema_ddl": 1,
+          "transaction_boundaries": 6,
+          "filesystem_mutation": 1
+        },
+        "status": "DIRECT_RUNTIMEHOST_WI_OPS"
+      },
+      {
+        "path": "src/wi/worker_supervisor.py",
+        "source_blob_sha": "bd506560aba10b6e88a0900ade1de94a232a489b",
+        "connection_count": 6,
+        "connection_lines": [
+          25,
+          35,
+          50,
+          84,
+          97,
+          118
+        ],
+        "connection_scopes": [
+          "DurableWorkerHeartbeat.__init__",
+          "DurableWorkerHeartbeat.__call__",
+          "DurableWorkerHeartbeat.recent",
+          "HeadquartersWorkerHeartbeat.__init__",
+          "HeadquartersWorkerHeartbeat.__call__",
+          "HeadquartersWorkerHeartbeat.recent"
+        ],
+        "component": "DurableWorkerHeartbeat / HeadquartersWorkerHeartbeat",
+        "database_attribute": "self.database",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:816-820 selects one heartbeat implementation with database=database; worker pool composition is at line 821.",
+        "condition": "Heartbeat instance selection depends on headquarters presence. WorkerSupervisor.start/run_until_stopped contain thread creation/start candidates; RuntimeHost sets worker_pool only when worker_execution_ready and principals are truthy.",
+        "candidate_counts": {
+          "sqlite_connections": 6,
+          "domain_write_sql": 2,
+          "schema_ddl": 2,
+          "transaction_boundaries": 2,
+          "filesystem_mutation": 2,
+          "thread_or_process_construction": 2,
+          "thread_process_or_loop_start": 2
+        },
+        "status": "DIRECT_RUNTIMEHOST_WI_OPS_WITH_DORMANT_WORKER_GUARD"
+      },
+      {
+        "path": "src/wi/accounting_chart_templates.py",
+        "source_blob_sha": "cc4bb0554568ad2581509728bc9197ab8473cd2f",
+        "connection_count": 5,
+        "connection_lines": [
+          30,
+          82,
+          102,
+          117,
+          131
+        ],
+        "connection_scopes": [
+          "AccountingChartTemplateRegistry.__init__",
+          "AccountingChartTemplateRegistry.create_draft",
+          "AccountingChartTemplateRegistry.review",
+          "AccountingChartTemplateRegistry.approve_template",
+          "AccountingChartTemplateRegistry.list_templates"
+        ],
+        "component": "AccountingChartTemplateRegistry",
+        "database_attribute": "self.database",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:731 — AccountingChartTemplateRegistry(database, ...)",
+        "condition": "Only composed when Owner sessions exist, owner_id == FGT and accounting policy registry is available.",
+        "candidate_counts": {
+          "sqlite_connections": 5,
+          "domain_write_sql": 8,
+          "schema_ddl": 1,
+          "transaction_boundaries": 5,
+          "filesystem_mutation": 1
+        },
+        "status": "DIRECT_RUNTIMEHOST_WI_OPS"
+      },
+      {
+        "path": "src/wi/executive_briefing.py",
+        "source_blob_sha": "cd03ad9d3dc42d06c62b3948759e09b0793bfb51",
+        "connection_count": 5,
+        "connection_lines": [
+          28,
+          50,
+          86,
+          152,
+          172
+        ],
+        "connection_scopes": [
+          "ExecutiveBriefing.__init__",
+          "ExecutiveBriefing._stored",
+          "ExecutiveBriefing.generate",
+          "ExecutiveBriefing.generate",
+          "ExecutiveBriefing.get"
+        ],
+        "component": "ExecutiveBriefing",
+        "database_attribute": "self.database",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:626 — ExecutiveBriefing(database, ...)",
+        "condition": "Only composed when Owner sessions exist, owner_id == FGT and telemetry and alert services are available.",
+        "candidate_counts": {
+          "sqlite_connections": 5,
+          "domain_write_sql": 2,
+          "schema_ddl": 3,
+          "transaction_boundaries": 4,
+          "filesystem_mutation": 1
+        },
+        "status": "DIRECT_RUNTIMEHOST_WI_OPS"
+      },
+      {
+        "path": "src/wi/policy.py",
+        "source_blob_sha": "638d7dcf24b44326059866f3408c39d0d20344a4",
+        "connection_count": 5,
+        "connection_lines": [
+          81,
+          132,
+          188,
+          219,
+          235
+        ],
+        "connection_scopes": [
+          "PolicyEngine.__init__",
+          "PolicyEngine.grant_authenticated",
+          "PolicyEngine.approve_action_authenticated",
+          "PolicyEngine.revoke_authenticated",
+          "PolicyEngine.authorize"
+        ],
+        "component": "PolicyEngine",
+        "database_attribute": "self.database",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:578 — PolicyEngine(database, owner_id=owner_id, owner_sessions=owner_sessions, ledger=ledger)",
+        "condition": "RuntimeHost composition.",
+        "candidate_counts": {
+          "sqlite_connections": 5,
+          "domain_write_sql": 7,
+          "schema_ddl": 6,
+          "transaction_boundaries": 4,
+          "filesystem_mutation": 4
+        },
+        "status": "DIRECT_RUNTIMEHOST_WI_OPS"
+      }
+    ],
+    "candidate_triage": {
+      "filesystem": {
+        "candidate_count": 15,
+        "directory_creation_sites": 11,
+        "string_replace_false_positives": 4,
+        "note": "The 11 Path.parent.mkdir sites create parent directories during service/registry construction. Four .replace matches are string normalization operations (not file rename/replace). No tempfile write or file-content write candidate was found in these ten modules."
+      },
+      "lifecycle": {
+        "construction_candidates": 2,
+        "start_candidates": 2,
+        "locations": [
+          "src/wi/worker_supervisor.py:155",
+          "src/wi/worker_supervisor.py:157",
+          "src/wi/worker_supervisor.py:250",
+          "src/wi/worker_supervisor.py:258"
+        ],
+        "note": "These are source-level WorkerSupervisor thread/ThreadPoolExecutor construction and start sites. RuntimeHost worker_pool construction remains guarded by worker_execution_ready and principals; no worker was activated or started by this audit."
+      }
+    },
+    "limitations": [
+      "Static constructor attribution does not prove service instantiation, method invocation or deployed process activity.",
+      "Connection candidate totals include read/query methods and do not prove every connection is a writer.",
+      "Prior unresolved ResearchSignalService (14) and model-orchestration QuotaManager/InferenceUsageLedger (6) sites remain unresolved.",
+      "No host process, live database, artifact root, installed task, backup, restore or runtime was inspected."
+    ]
+  },
+  "sqlite_connection_resolution_batch_5": {
+    "artifact": "config/wi_sqlite_connection_resolution_batch5_2026-12-14.json",
+    "report": "docs/axiom/AXIOM151_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH1_2026-12-14.md",
+    "session": "docs/axiom/sessions/AXIOM-151-BATCH1-2026-12-14.md",
+    "source_artifact_workflow_run_id": 49298011162,
+    "source_artifact_commit": "ce0aeaf65633ceaeb18d691d3b42646d0d3d480c",
+    "status": "PARTIAL_SOURCE_CALLSITE_AND_AUTHORITY_IDENTITY_ATTRIBUTION",
+    "summary": {
+      "repository_connection_candidates": 483,
+      "reviewed_in_batch": 43,
+      "cumulative_reviewed": 412,
+      "cumulative_review_percent": 85.3,
+      "direct_wi_ops_file_backed": 38,
+      "caller_and_store_unresolved_in_this_batch": 5,
+      "previous_unresolved_candidates": 20,
+      "cumulative_unresolved_candidates": 25,
+      "remaining_unreviewed": 71
+    },
+    "source_modules": [
+      {
+        "path": "src/wi/pulse.py",
+        "source_blob_sha": "166efd81a27cd378057fbb976e2f63f9ecce7c3e",
+        "connection_count": 5,
+        "connection_lines": [
+          34,
+          65,
+          94,
+          118,
+          137
+        ],
+        "connection_scopes": [
+          "InstitutionalPulse.__init__",
+          "InstitutionalPulse.create_survey",
+          "InstitutionalPulse.respond",
+          "InstitutionalPulse.close_survey",
+          "InstitutionalPulse.summary"
+        ],
+        "connection_arguments": [
+          "self.database",
+          "self.database",
+          "self.database",
+          "self.database",
+          "self.database"
+        ],
+        "component": "InstitutionalPulse",
+        "store": "UNRESOLVED",
+        "binding": null,
+        "condition": "No constructor call located in the reviewed RuntimeHost or Mission Control composition roots; constructor independently requires a matching EventLedger database.",
+        "candidate_counts": {
+          "sqlite_connections": 5,
+          "domain_write_sql": 3,
+          "schema_ddl": 2,
+          "filesystem_mutation": 3
+        },
+        "status": "CALLER_AND_STORE_UNRESOLVED_IN_REVIEWED_PRIMARY_ROOTS"
+      },
+      {
+        "path": "src/wi/runtime_operations.py",
+        "source_blob_sha": "17708d83c2d6d8a72cec35a4dc6e6995f9e7dd03",
+        "connection_count": 5,
+        "connection_lines": [
+          68,
+          90,
+          119,
+          166,
+          186
+        ],
+        "connection_scopes": [
+          "RuntimeOperationsSupervisor.__init__",
+          "RuntimeOperationsSupervisor.status",
+          "RuntimeOperationsSupervisor.retention_preview",
+          "RuntimeOperationsSupervisor._retention_if_due",
+          "RuntimeOperationsSupervisor._retention_if_due"
+        ],
+        "connection_arguments": [
+          "self.database",
+          "self.database",
+          "self.database",
+          "self.database",
+          "self.database"
+        ],
+        "component": "RuntimeOperationsSupervisor",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:826 — RuntimeOperationsSupervisor(database=database, ledger=ledger, lifecycle=lifecycle, ...)",
+        "condition": "RuntimeHost composition; start() requires lifecycle READY and registration in lifecycle.managed_services; start launches SchedulePoller and a thread; stop()/wait_stopped() are provided.",
+        "candidate_counts": {
+          "sqlite_connections": 5,
+          "domain_write_sql": 2,
+          "schema_ddl": 2,
+          "transaction_boundaries": 3,
+          "filesystem_mutation": 2,
+          "thread_or_process_construction": 1,
+          "thread_process_or_loop_start": 2
+        },
+        "status": "DIRECT_RUNTIMEHOST_WI_OPS_WITH_MANAGED_SERVICE_LIFECYCLE"
+      },
+      {
+        "path": "src/wi/tax_obligations.py",
+        "source_blob_sha": "910e86cb5d7e88be90f5ecc746a5e1b460a4d17f",
+        "connection_count": 5,
+        "connection_lines": [
+          50,
+          113,
+          140,
+          155,
+          169
+        ],
+        "connection_scopes": [
+          "TaxObligationRegistry.__init__",
+          "TaxObligationRegistry.create_draft",
+          "TaxObligationRegistry.review",
+          "TaxObligationRegistry.approve_tracking",
+          "TaxObligationRegistry.list_obligations"
+        ],
+        "connection_arguments": [
+          "self.database",
+          "self.database",
+          "self.database",
+          "self.database",
+          "self.database"
+        ],
+        "component": "TaxObligationRegistry",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:758 — TaxObligationRegistry(database, owner_sessions=owner_sessions, runtime_sessions=sessions, policy_registry=accounting_policy_registry, ...)",
+        "condition": "Only composed with Owner sessions, owner_id == FGT and accounting policy registry; constructor checks DB identity across Owner, Runtime and policy authorities.",
+        "candidate_counts": {
+          "sqlite_connections": 5,
+          "domain_write_sql": 8,
+          "schema_ddl": 1,
+          "transaction_boundaries": 5,
+          "filesystem_mutation": 1
+        },
+        "status": "DIRECT_RUNTIMEHOST_WI_OPS_WITH_THREE_AUTHORITY_IDENTITY_CHECK"
+      },
+      {
+        "path": "src/wi/whetzy_gateway.py",
+        "source_blob_sha": "c857e43e784f596cf632521ea617414e0e540569",
+        "connection_count": 5,
+        "connection_lines": [
+          43,
+          199,
+          255,
+          286,
+          320
+        ],
+        "connection_scopes": [
+          "WhetzyGovernanceGateway.__init__",
+          "WhetzyGovernanceGateway.create_read_grant",
+          "WhetzyGovernanceGateway.revoke_read_grant",
+          "WhetzyGovernanceGateway.reconcile_audit_outbox",
+          "WhetzyGovernanceGateway.authorize_read"
+        ],
+        "connection_arguments": [
+          "self.database",
+          "self.database",
+          "self.database",
+          "self.database",
+          "self.database"
+        ],
+        "component": "WhetzyGovernanceGateway",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:610-612 — WhetzyGovernanceGateway(database, owner_sessions=owner_sessions, runtime_sessions=sessions, ledger=ledger, ...)",
+        "condition": "Only composed when whetzy_owner_authority_ready(owner_sessions) is true; constructor checks canonical DB identity with both session authorities and EventLedger. Gateway is read-authorization-only; no Whetzy data fetch.",
+        "candidate_counts": {
+          "sqlite_connections": 5,
+          "domain_write_sql": 7,
+          "schema_ddl": 8,
+          "transaction_boundaries": 5,
+          "filesystem_mutation": 2
+        },
+        "status": "DIRECT_RUNTIMEHOST_WI_OPS_WITH_CANONICAL_AUTHORITY_GUARDS"
+      },
+      {
+        "path": "src/wi/runtime_administration.py",
+        "source_blob_sha": "e8585e813109e9417569db73460a0b39930dcbbf",
+        "connection_count": 4,
+        "connection_lines": [
+          33,
+          82,
+          100,
+          116
+        ],
+        "connection_scopes": [
+          "RuntimeAdministration.__init__",
+          "RuntimeAdministration.revoke_agent",
+          "RuntimeAdministration.revoke_session",
+          "RuntimeAdministration.reconcile_audit_outbox"
+        ],
+        "connection_arguments": [
+          "self.database",
+          "self.database",
+          "self.database",
+          "self.database"
+        ],
+        "component": "RuntimeAdministration",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:607-609 — RuntimeAdministration(owner_sessions=owner_sessions, runtime_sessions=sessions, ledger=ledger, ...)",
+        "condition": "Only composed when Owner sessions exist; derives database from EventLedger and rejects Owner/Runtime authorities bound to a different DB.",
+        "candidate_counts": {
+          "sqlite_connections": 4,
+          "domain_write_sql": 2,
+          "schema_ddl": 2,
+          "transaction_boundaries": 4
+        },
+        "status": "DIRECT_RUNTIMEHOST_WI_OPS_DERIVED_FROM_LEDGER"
+      },
+      {
+        "path": "src/wi/runtime_host.py",
+        "source_blob_sha": "257c562714372bc71b99c4758a08cc759bbb43ce",
+        "connection_count": 4,
+        "connection_lines": [
+          181,
+          231,
+          248,
+          541
+        ],
+        "connection_scopes": [
+          "RuntimeHostLifecycle._open_process_session",
+          "RuntimeHostLifecycle._close_process_session",
+          "RuntimeHostLifecycle.start",
+          "build_runtime_host"
+        ],
+        "connection_arguments": [
+          "self.database",
+          "self.database",
+          "self.database",
+          "database"
+        ],
+        "component": "RuntimeHostLifecycle / build_runtime_host",
+        "store": "WI-OPS",
+        "binding": "RuntimeHostLifecycle constructed at :796 with the same database/EventLedger; build_runtime_host resolves database at :523. The :541 call is an agent_profiles SELECT; lifecycle methods :181/:231 write process-session state/events and :248 probes the DB.",
+        "condition": "Host lifecycle starts only from PREPARED_NOT_STARTED via explicit start(); source code itself documents that it never starts workers or provider calls.",
+        "candidate_counts": {
+          "sqlite_connections": 4,
+          "domain_write_sql": 3,
+          "schema_ddl": 2,
+          "transaction_boundaries": 2
+        },
+        "status": "RUNTIMEHOST_CANONICAL_WI_OPS_LIFECYCLE_AND_BUILD_READ"
+      },
+      {
+        "path": "src/wi/evolution_evaluator.py",
+        "source_blob_sha": "f6a15369b2b3af5007cb864383d3927fdae9669e",
+        "connection_count": 3,
+        "connection_lines": [
+          48,
+          156,
+          181
+        ],
+        "connection_scopes": [
+          "EvolutionEvaluator.__init__",
+          "EvolutionEvaluator.evaluate",
+          "EvolutionEvaluator.list"
+        ],
+        "connection_arguments": [
+          "self.database",
+          "self.database",
+          "self.database"
+        ],
+        "component": "EvolutionEvaluator",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:684 — EvolutionEvaluator(database, candidate_registry=skill_candidates, ..., sandbox_adapter=None)",
+        "condition": "Only composed with Owner sessions, owner_id == FGT and SkillCandidateRegistry. RuntimeHost explicitly passes sandbox_adapter=None; module documents that candidate code is not executed without a trusted sandbox attestation.",
+        "candidate_counts": {
+          "sqlite_connections": 3,
+          "domain_write_sql": 2,
+          "schema_ddl": 3,
+          "transaction_boundaries": 2
+        },
+        "status": "DIRECT_RUNTIMEHOST_WI_OPS_WITH_SANDBOX_ABSENT_BY_DEFAULT"
+      },
+      {
+        "path": "src/wi/executive_authority.py",
+        "source_blob_sha": "24f217e66932eb8b1b52b98eedae67013e36126a",
+        "connection_count": 3,
+        "connection_lines": [
+          57,
+          91,
+          140
+        ],
+        "connection_scopes": [
+          "ExecutiveAuthority.__init__",
+          "ExecutiveAuthority._record",
+          "ExecutiveAuthority.snapshot"
+        ],
+        "connection_arguments": [
+          "self.database",
+          "self.database",
+          "self.database"
+        ],
+        "component": "ExecutiveAuthority",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:619 — ExecutiveAuthority(database, owner_sessions=owner_sessions, ledger=ledger, owner_id=owner_id)",
+        "condition": "Only composed when Owner sessions exist and owner_id == FGT; constructor validates shared Owner/EventLedger database identity.",
+        "candidate_counts": {
+          "sqlite_connections": 3,
+          "domain_write_sql": 2,
+          "schema_ddl": 3,
+          "transaction_boundaries": 3,
+          "filesystem_mutation": 3
+        },
+        "status": "DIRECT_RUNTIMEHOST_WI_OPS_WITH_OWNER_IDENTITY_CHECK"
+      },
+      {
+        "path": "src/wi/external_notifications.py",
+        "source_blob_sha": "cef4b4d345607151238ff91e5f1d3617d57d9fab",
+        "connection_count": 3,
+        "connection_lines": [
+          36,
+          55,
+          80
+        ],
+        "connection_scopes": [
+          "ExternalNotificationPolicy.__init__",
+          "ExternalNotificationPolicy.snapshot",
+          "ExternalNotificationPolicy.evaluate_attempt"
+        ],
+        "connection_arguments": [
+          "self.database",
+          "self.database",
+          "self.database"
+        ],
+        "component": "ExternalNotificationPolicy",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:629-631 — ExternalNotificationPolicy(database, owner_sessions=owner_sessions, ledger=ledger, config_path=..., ...)",
+        "condition": "Only composed when Owner sessions exist and owner_id == FGT. Constructor requires every notification channel disabled and destination allowlists empty; module states no send adapter exists.",
+        "candidate_counts": {
+          "sqlite_connections": 3,
+          "domain_write_sql": 2,
+          "schema_ddl": 3,
+          "transaction_boundaries": 2,
+          "filesystem_mutation": 1
+        },
+        "status": "DIRECT_RUNTIMEHOST_WI_OPS_EXTERNAL_DELIVERY_DISABLED"
+      },
+      {
+        "path": "src/wi/mission_plan_dispatcher.py",
+        "source_blob_sha": "a42149b9e7ddb4b83fe372c5a7083aeed9f9e33b",
+        "connection_count": 3,
+        "connection_lines": [
+          47,
+          240,
+          288
+        ],
+        "connection_scopes": [
+          "MissionPlanDispatcher.__init__",
+          "MissionPlanDispatcher.propose",
+          "MissionPlanDispatcher.approve_and_dispatch"
+        ],
+        "connection_arguments": [
+          "self.database",
+          "self.database",
+          "self.database"
+        ],
+        "component": "MissionPlanDispatcher",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:575 — MissionPlanDispatcher(database=str(database), ledger=ledger, ...)",
+        "condition": "RuntimeHost composition; constructor checks that its DB, EventLedger and optional KnowledgeRegistry share one canonical SQLite path. Dispatch requires approval of the exact digest-bound proposal.",
+        "candidate_counts": {
+          "sqlite_connections": 3,
+          "domain_write_sql": 7,
+          "schema_ddl": 4,
+          "transaction_boundaries": 3
+        },
+        "status": "DIRECT_RUNTIMEHOST_WI_OPS_CANONICAL_TRANSACTION"
+      },
+      {
+        "path": "src/wi/runtime_watchdog.py",
+        "source_blob_sha": "b1d72d2aa624156092974d0f6b82a788f82c666d",
+        "connection_count": 3,
+        "connection_lines": [
+          25,
+          51,
+          75
+        ],
+        "connection_scopes": [
+          "RuntimeWatchdog.__init__",
+          "RuntimeWatchdog.evaluate",
+          "RuntimeWatchdog.evaluate"
+        ],
+        "connection_arguments": [
+          "self.database",
+          "self.database",
+          "self.database"
+        ],
+        "component": "RuntimeWatchdog",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:801 — RuntimeWatchdog(database=database, ledger=ledger, lifecycle=lifecycle)",
+        "condition": "Explicitly polled by RuntimeOperationsSupervisor; recommendations only, automatic_restart=false and process_termination=false.",
+        "candidate_counts": {
+          "sqlite_connections": 3,
+          "domain_write_sql": 2,
+          "schema_ddl": 1,
+          "transaction_boundaries": 2,
+          "filesystem_mutation": 1
+        },
+        "status": "DIRECT_RUNTIMEHOST_WI_OPS_EXPLICIT_POLL_ONLY"
+      }
+    ],
+    "candidate_triage": {
+      "filesystem": {
+        "candidate_count": 13,
+        "directory_creation_sites": 5,
+        "string_replace_false_positives": 8,
+        "note": "Five Path.parent.mkdir sites create parent directories during constructor execution. Eight lexical .replace matches are string/date normalization, not filesystem changes. No file-content write or temporary-file candidate was identified in this slice."
+      },
+      "lifecycle": {
+        "thread_or_process_construction_candidates": 1,
+        "thread_process_or_loop_start_candidates": 2,
+        "locations": [
+          "src/wi/runtime_operations.py:229",
+          "src/wi/runtime_operations.py:230",
+          "src/wi/runtime_operations.py:232"
+        ],
+        "note": "RuntimeOperationsSupervisor.start() starts the SchedulePoller and a thread only after lifecycle READY and managed_services membership checks. stop()/wait_stopped() provide shutdown/join behavior. No supervisor was started in this audit."
+      }
+    },
+    "limitations": [
+      "Five InstitutionalPulse connections remain caller/store unresolved because no construction was found in the reviewed RuntimeHost or Mission Control roots; this is bounded negative evidence.",
+      "RuntimeHostLifecycle contains both process-session state writers and read/probe connections; build_runtime_host line 541 is an agent-profile SELECT.",
+      "RuntimeOperationsSupervisor includes a managed-service-gated thread/poller start path. Source availability does not prove that it is currently running.",
+      "ExternalNotificationPolicy contains no send adapter and statically requires all delivery channels disabled with empty allowlists; this does not prove any live external integration state.",
+      "No host, process, task, data root, DB, or operational runtime was inspected."
+    ]
+  },
+  "sqlite_connection_resolution_batch_6": {
+    "artifact": "config/wi_sqlite_connection_resolution_batch6_2026-12-14.json",
+    "report": "docs/axiom/AXIOM152_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH1_2026-12-14.md",
+    "session": "docs/axiom/sessions/AXIOM-152-BATCH1-2026-12-14.md",
+    "source_snapshot_sha": "d30503af7d190cc90c12b11210257db45353dc9d",
+    "scanner_artifact_workflow_run_id": 49298011162,
+    "scanner_artifact_source_commit": "ce0aeaf65633ceaeb18d691d3b42646d0d3d480c",
+    "status": "PARTIAL_STATIC_SOURCE_AND_RUNTIMEHOST_STORE_ATTRIBUTION",
+    "summary": {
+      "total_repository_connection_candidates": 483,
+      "previously_reviewed": 412,
+      "reviewed_in_this_batch": 24,
+      "cumulative_reviewed": 436,
+      "cumulative_review_percent": 90.06,
+      "wi_ops_bound_candidates": 15,
+      "aqil_market_data_candidates": 5,
+      "operator_tool_candidates": 3,
+      "caller_and_store_unresolved_in_this_batch": 1,
+      "previous_unresolved_candidates": 25,
+      "cumulative_unresolved_candidates": 26,
+      "remaining_unreviewed": 47,
+      "domain_write_sql_candidates_in_reviewed_modules": 88,
+      "schema_ddl_candidates_in_reviewed_modules": 24,
+      "transaction_boundary_candidates_in_reviewed_modules": 55,
+      "filesystem_mutation_candidates_in_reviewed_modules": 33,
+      "sqlite_attach_detach_candidates_in_reviewed_modules": 1
+    },
+    "source_modules": [
+      {
+        "path": "scripts/audit_sqlite_foreign_key_integrity.py",
+        "source_blob_sha": "6f7d1f105f00f95ea22bc716d7b142b87b2f2bb7",
+        "connection_count": 1,
+        "connection_lines": [
+          45
+        ],
+        "connection_scopes": [
+          "audit_database"
+        ],
+        "connection_arguments": [
+          "_readonly_uri(path)"
+        ],
+        "component": "SQLiteForeignKeyIntegrityAudit",
+        "store": "OPERATOR_TOOL_READ_ONLY",
+        "binding": "URI uses mode=ro; operator-invoked integrity audit, not a resident writer."
+      },
+      {
+        "path": "scripts/backup_wi.py",
+        "source_blob_sha": "16f2ac3fa7a1f24548f23628b1a7a6b732ed7bd0",
+        "connection_count": 2,
+        "connection_lines": [
+          41,
+          44
+        ],
+        "connection_scopes": [
+          "backup_database",
+          "backup_database"
+        ],
+        "connection_arguments": [
+          "source URI mode=ro",
+          "destination"
+        ],
+        "component": "ManualDatabaseBackupCLI",
+        "store": "OPERATOR_BACKUP_SOURCE_AND_DESTINATION",
+        "binding": "Source is read-only; destination is a caller-selected new backup DB and manifest."
+      },
+      {
+        "path": "src/wi/accounting.py",
+        "source_blob_sha": "0fd3a991b2a26b458d1712318546da0c9952b37a",
+        "connection_count": 1,
+        "connection_lines": [
+          64
+        ],
+        "connection_scopes": [
+          "DoubleEntryBook._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "DoubleEntryBook",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:727; receives canonical RuntimeHost database."
+      },
+      {
+        "path": "src/wi/accounting_document_registry.py",
+        "source_blob_sha": "e47a28e00ae1d2aa934590fc865f1a96b33d24e2",
+        "connection_count": 1,
+        "connection_lines": [
+          30
+        ],
+        "connection_scopes": [
+          "AccountingDocumentRegistry._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "AccountingDocumentRegistry",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:737; Owner and Runtime authority DB identities checked."
+      },
+      {
+        "path": "src/wi/agent_contribution_projection.py",
+        "source_blob_sha": "25d57344b6174cc96e18bdbacd58ca231f3efd32",
+        "connection_count": 1,
+        "connection_lines": [
+          75
+        ],
+        "connection_scopes": [
+          "AgentContributionProjection.snapshot"
+        ],
+        "connection_arguments": [
+          "self.ledger.database"
+        ],
+        "component": "AgentContributionProjection",
+        "store": "WI-OPS_READ_ONLY",
+        "binding": "RuntimeHost:593; canonical EventLedger/FGT Owner identity; evidence projection read path."
+      },
+      {
+        "path": "src/wi/agent_economy.py",
+        "source_blob_sha": "f7f3c92652868911f58e5cc19bc454b07ecdae15",
+        "connection_count": 1,
+        "connection_lines": [
+          37
+        ],
+        "connection_scopes": [
+          "ContributionLedger._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "ContributionLedger (legacy)",
+        "store": "UNRESOLVED",
+        "binding": "No RuntimeHost/Mission Control constructor found; independent path and no canonical authority identity guard. Retain AXIOM-123 bounded legacy finding."
+      },
+      {
+        "path": "src/wi/aqil_authorization.py",
+        "source_blob_sha": "ecf0cd7e1646e2873b596e704c2a692f1c39ab31",
+        "connection_count": 1,
+        "connection_lines": [
+          45
+        ],
+        "connection_scopes": [
+          "connect_aqil_authorized"
+        ],
+        "connection_arguments": [
+          "str(domain_path)"
+        ],
+        "component": "AQIL authorized connection helper",
+        "store": "AQIL-MARKET-DATA_WITH_WI-OPS_ATTACHED_AUTHORITY",
+        "binding": "AQIL main DB; attaches canonical WI-OPS as wi_operating_auth when distinct."
+      },
+      {
+        "path": "src/wi/aqil_experiment_registry.py",
+        "source_blob_sha": "27b3a6c1aa937e7dad2501ec0a12009783766cff",
+        "connection_count": 1,
+        "connection_lines": [
+          36
+        ],
+        "connection_scopes": [
+          "AQILExperimentRegistry._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "AQILExperimentRegistry",
+        "store": "AQIL-MARKET-DATA",
+        "binding": "RuntimeHost:785; dedicated AQIL DB and shared authority identity."
+      },
+      {
+        "path": "src/wi/aqil_paper_portfolio.py",
+        "source_blob_sha": "600ba0760466b2905f7665e6ff15272a955cbe83",
+        "connection_count": 1,
+        "connection_lines": [
+          32
+        ],
+        "connection_scopes": [
+          "AQILPaperPortfolio._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "AQILPaperPortfolio",
+        "store": "AQIL-MARKET-DATA",
+        "binding": "RuntimeHost:789; operational methods use connect_aqil_authorized."
+      },
+      {
+        "path": "src/wi/aqil_research_pipeline.py",
+        "source_blob_sha": "0cb09631242618021221bea3a80c7e7a91b6a16a",
+        "connection_count": 1,
+        "connection_lines": [
+          27
+        ],
+        "connection_scopes": [
+          "AQILResearchPipeline._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "AQILResearchPipeline",
+        "store": "AQIL-MARKET-DATA",
+        "binding": "RuntimeHost:787; operational methods use connect_aqil_authorized."
+      },
+      {
+        "path": "src/wi/aqil_risk_governance.py",
+        "source_blob_sha": "b36b4213847ac7e3335e58094d75e7e8a14d1a1f",
+        "connection_count": 1,
+        "connection_lines": [
+          49
+        ],
+        "connection_scopes": [
+          "AQILRiskGovernance.__init__"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "AQILRiskGovernance",
+        "store": "AQIL-MARKET-DATA",
+        "binding": "RuntimeHost:791; constructor schema connection uses AQIL main DB; operational method delegates to authorized helper."
+      },
+      {
+        "path": "src/wi/asset_development.py",
+        "source_blob_sha": "8303e175ca3111166321be78a991812150cdb679",
+        "connection_count": 1,
+        "connection_lines": [
+          99
+        ],
+        "connection_scopes": [
+          "AssetDevelopmentEngine._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "AssetDevelopmentEngine",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:654; Owner and AssetRegistry DB identity checks."
+      },
+      {
+        "path": "src/wi/asset_lifecycle.py",
+        "source_blob_sha": "fbc88518f9c434e19c9ba2afa98eca5ea9ca8234",
+        "connection_count": 1,
+        "connection_lines": [
+          109
+        ],
+        "connection_scopes": [
+          "ProductLifecycle._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "ProductLifecycle",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:664; Owner and dependency DB identities checked."
+      },
+      {
+        "path": "src/wi/asset_registry.py",
+        "source_blob_sha": "e9508cebb28d99cb4458468f1c571726cae3aabb",
+        "connection_count": 1,
+        "connection_lines": [
+          124
+        ],
+        "connection_scopes": [
+          "AssetRegistry._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "AssetRegistry",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:635; FGT Owner and Runtime authority identity checked."
+      },
+      {
+        "path": "src/wi/asset_review.py",
+        "source_blob_sha": "b8f53ce900b02ceea65250ea7022dec95048c5e7",
+        "connection_count": 1,
+        "connection_lines": [
+          175
+        ],
+        "connection_scopes": [
+          "AssetReviewService._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "AssetReviewService",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:667; lifecycle, Owner, reviewer and authorship dependencies share canonical DB."
+      },
+      {
+        "path": "src/wi/business_studio.py",
+        "source_blob_sha": "6672e3983d4579d37fc51902f0f48df50daff31e",
+        "connection_count": 1,
+        "connection_lines": [
+          58
+        ],
+        "connection_scopes": [
+          "BusinessStudioWorkspace.snapshot"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "BusinessStudioWorkspace",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:694; FGT Owner database identity checked."
+      },
+      {
+        "path": "src/wi/cash_flow_forecast.py",
+        "source_blob_sha": "f3dd61c2a98a5e3171b22a89d53dea53e9cb5f3c",
+        "connection_count": 1,
+        "connection_lines": [
+          69
+        ],
+        "connection_scopes": [
+          "CashFlowForecastService.forecast"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "CashFlowForecastService",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:756; Owner, DoubleEntryBook and Treasury registry share DB."
+      },
+      {
+        "path": "src/wi/channel_governance.py",
+        "source_blob_sha": "65d6f1a927190a4db6244235449118478bebdddf",
+        "connection_count": 1,
+        "connection_lines": [
+          33
+        ],
+        "connection_scopes": [
+          "ChannelGovernanceService._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "ChannelGovernanceService",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:739; canonical database and FGT Owner."
+      },
+      {
+        "path": "src/wi/commercial_catalog.py",
+        "source_blob_sha": "e5ec905e44594aac735529ddf487ca74f0c28085",
+        "connection_count": 1,
+        "connection_lines": [
+          34
+        ],
+        "connection_scopes": [
+          "CommercialCatalogService._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "CommercialCatalogService",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:724; canonical database and FGT Owner."
+      },
+      {
+        "path": "src/wi/commercial_event_ledger.py",
+        "source_blob_sha": "bfa4009c6dc90c4b8a7a88b0792431bbe5c2751e",
+        "connection_count": 2,
+        "connection_lines": [
+          82,
+          169
+        ],
+        "connection_scopes": [
+          "ensure_commercial_projection_schema",
+          "verify_commercial_projection"
+        ],
+        "connection_arguments": [
+          "path derived from CommercialOrderService.database",
+          "ledger.database"
+        ],
+        "component": "Commercial EventLedger projection helper",
+        "store": "WI-OPS",
+        "binding": "CommercialOrderService checks same canonical EventLedger DB; schema helper performs DDL, verifier is read-only; append uses caller transaction."
+      },
+      {
+        "path": "src/wi/commercial_evidence.py",
+        "source_blob_sha": "f1974696ea6e58801a533e6c0019872e47930165",
+        "connection_count": 1,
+        "connection_lines": [
+          216
+        ],
+        "connection_scopes": [
+          "CommercialEvidenceLedger._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "CommercialEvidenceLedger",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:636; canonical database and Owner identity."
+      },
+      {
+        "path": "src/wi/commercial_orders.py",
+        "source_blob_sha": "a83fc9fdf04c544b298d719ec09863f3b81c6293",
+        "connection_count": 1,
+        "connection_lines": [
+          45
+        ],
+        "connection_scopes": [
+          "CommercialOrderService._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "CommercialOrderService",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:726; validates Owner and EventLedger share one canonical DB before schema init."
+      }
+    ]
+  },
+  "sqlite_connection_resolution_batch_7": {
+    "artifact": "config/wi_sqlite_connection_resolution_batch7_2026-12-14.json",
+    "report": "docs/axiom/AXIOM153_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH1_2026-12-14.md",
+    "session": "docs/axiom/sessions/AXIOM-153-BATCH1-2026-12-14.md",
+    "source_snapshot_sha": "7e49db2635304775adad47d71ae565d57f0e6a26",
+    "scanner_artifact_workflow_run_id": 49298011162,
+    "scanner_artifact_source_commit": "ce0aeaf65633ceaeb18d691d3b42646d0d3d480c",
+    "status": "PARTIAL_STATIC_SOURCE_AND_RUNTIMEHOST_STORE_ATTRIBUTION",
+    "summary": {
+      "total_repository_connection_candidates": 483,
+      "previously_reviewed": 436,
+      "reviewed_in_this_batch": 23,
+      "cumulative_reviewed": 459,
+      "cumulative_review_percent": 95.03,
+      "wi_ops_only_candidates": 19,
+      "founder_personal_only_candidates": 2,
+      "eventledger_dual_runtime_instance_candidates": 1,
+      "aqil_market_data_candidates": 1,
+      "wi_ops_dependency_bound_service_without_primary_root_composition": 0,
+      "previous_unresolved_candidates": 26,
+      "cumulative_unresolved_candidates": 26,
+      "remaining_unreviewed": 24,
+      "domain_write_sql_candidates_in_reviewed_modules": 115,
+      "schema_ddl_candidates_in_reviewed_modules": 41,
+      "transaction_boundary_candidates_in_reviewed_modules": 105,
+      "filesystem_mutation_candidates_in_reviewed_modules": 36,
+      "sqlite_attach_detach_candidates_in_reviewed_modules": 1,
+      "wi_ops_mission_control_composed": 1,
+      "caller_and_store_unresolved_in_this_batch": 0
+    },
+    "source_modules": [
+      {
+        "path": "src/wi/commercial_reconciliation.py",
+        "source_blob_sha": "63e900da7408139cd073cce599a6c1ace5d3244c",
+        "connection_count": 1,
+        "connection_lines": [
+          166
+        ],
+        "connection_scopes": [
+          "CommercialSettlementReconciliation._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "CommercialSettlementReconciliation",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:728; constructor checks accounting, Owner/Runtime authorities and EventLedger share canonical DB."
+      },
+      {
+        "path": "src/wi/commercial_workspace.py",
+        "source_blob_sha": "f15edfe21e380df2858e9f89b554e3f4afbfe861",
+        "connection_count": 1,
+        "connection_lines": [
+          61
+        ],
+        "connection_scopes": [
+          "CommercialOpportunityWorkspace.snapshot"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "CommercialOpportunityWorkspace",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:693; constructed with canonical database, FGT Owner and CommercialEvidenceLedger."
+      },
+      {
+        "path": "src/wi/contribution_integrity.py",
+        "source_blob_sha": "6e52dc9dd1e96257b9839326c0a57f8edf4d04ed",
+        "connection_count": 1,
+        "connection_lines": [
+          69
+        ],
+        "connection_scopes": [
+          "ContributionIntegrityAnalyzer.analyze"
+        ],
+        "connection_arguments": [
+          "self.ledger.database"
+        ],
+        "component": "ContributionIntegrityAnalyzer",
+        "store": "WI-OPS_READ_ONLY",
+        "binding": "RuntimeHost:601; canonical EventLedger/FGT Owner evidence analysis."
+      },
+      {
+        "path": "src/wi/customer_success.py",
+        "source_blob_sha": "5978a564b9174d27a14a6025c84f2199d9b5939b",
+        "connection_count": 1,
+        "connection_lines": [
+          43
+        ],
+        "connection_scopes": [
+          "CustomerSuccessService._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "CustomerSuccessService",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:743; canonical database and Owner/Runtime authorities."
+      },
+      {
+        "path": "src/wi/executive_telemetry.py",
+        "source_blob_sha": "e8d176a1adf61b56fe599f33869206cbdd782134",
+        "connection_count": 1,
+        "connection_lines": [
+          62
+        ],
+        "connection_scopes": [
+          "ExecutiveTelemetry.snapshot"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "ExecutiveTelemetry",
+        "store": "WI-OPS_READ_ONLY",
+        "binding": "RuntimeHost:621; requires same database as canonical EventLedger; snapshot reads chain and ledger events."
+      },
+      {
+        "path": "src/wi/external_provider_registry.py",
+        "source_blob_sha": "d9493179d550ad44f7764822746f294ac53900bf",
+        "connection_count": 1,
+        "connection_lines": [
+          26
+        ],
+        "connection_scopes": [
+          "ExternalProviderRegistry._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "ExternalProviderRegistry",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:745; FGT Owner and Runtime authority database identities checked."
+      },
+      {
+        "path": "src/wi/financial_operations_workspace.py",
+        "source_blob_sha": "6ae96eed9948e6a93ccabb04f4646641db41b31d",
+        "connection_count": 1,
+        "connection_lines": [
+          49
+        ],
+        "connection_scopes": [
+          "FinancialOperationsWorkspace.snapshot"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "FinancialOperationsWorkspace",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:752; shares database with Owner, accounting, revenue assurance and order service."
+      },
+      {
+        "path": "src/wi/founder_portfolio_reconciliation.py",
+        "source_blob_sha": "5388ec079c27d0cdab7176d8f2772044c2cccc5e",
+        "connection_count": 1,
+        "connection_lines": [
+          52
+        ],
+        "connection_scopes": [
+          "FounderPortfolioReconciliationRegistry._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "FounderPortfolioReconciliationRegistry",
+        "store": "FOUNDER-PERSONAL_WITH_WI-OPS_ATTACHED_AUTHORITY",
+        "binding": "RuntimeHost:776; Founder DB is main; operational reads/retrieval reuse snapshot registry's authorized connection with WI-OPS attached."
+      },
+      {
+        "path": "src/wi/founder_portfolio_snapshots.py",
+        "source_blob_sha": "5a077aa44a8d35ad51a073952155416094ac265a",
+        "connection_count": 1,
+        "connection_lines": [
+          49
+        ],
+        "connection_scopes": [
+          "FounderPortfolioSnapshotRegistry._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "FounderPortfolioSnapshotRegistry",
+        "store": "FOUNDER-PERSONAL_WITH_WI-OPS_ATTACHED_AUTHORITY",
+        "binding": "RuntimeHost:773-774; Founder DB is main and WI-OPS is attached as wi_owner_auth for Owner verification."
+      },
+      {
+        "path": "src/wi/institutional_governance.py",
+        "source_blob_sha": "1d5a233ff2a3b0a4d5949bf3018a9dfce1f33bf5",
+        "connection_count": 1,
+        "connection_lines": [
+          86
+        ],
+        "connection_scopes": [
+          "InstitutionalGovernanceEngine._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "InstitutionalGovernanceEngine",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:615; constructed with canonical database and EventLedger identity."
+      },
+      {
+        "path": "src/wi/institutional_market_data.py",
+        "source_blob_sha": "a2453028b96d9b1afc88c1c4db3e93f1e0c534c7",
+        "connection_count": 1,
+        "connection_lines": [
+          21
+        ],
+        "connection_scopes": [
+          "InstitutionalMarketDataCatalog.__init__"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "InstitutionalMarketDataCatalog",
+        "store": "AQIL-MARKET-DATA",
+        "binding": "RuntimeHost:783; dedicated AQIL DB; operational methods use connect_aqil_authorized and attach WI-OPS authority."
+      },
+      {
+        "path": "src/wi/jarvis_mission_contracts.py",
+        "source_blob_sha": "409cb40e8da0d49d8ac2103b6eb219d45b35fc21",
+        "connection_count": 1,
+        "connection_lines": [
+          82
+        ],
+        "connection_scopes": [
+          "JarvisMissionContractService.prepare"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "JarvisMissionContractService",
+        "store": "WI-OPS_BY_DEPENDENCY_IDENTITY_CALLER_NOT_FOUND_IN_PRIMARY_ROOTS",
+        "binding": "Mission Control:3886 and :3917 construct the service with server.coordination and executive_authority; constructor verifies both dependencies share the canonical database.",
+        "status": "DIRECT_MISSION_CONTROL_WI_OPS_DEPENDENCY_BINDING"
+      },
+      {
+        "path": "src/wi/knowledge.py",
+        "source_blob_sha": "621dd98466a3a80116efb8989d62e496179dc3ed",
+        "connection_count": 1,
+        "connection_lines": [
+          94
+        ],
+        "connection_scopes": [
+          "KnowledgeStore._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "KnowledgeStore",
+        "store": "WI-OPS",
+        "binding": "Mission Control:5491; constructor receives canonical database and EventLedger and enforces same DB."
+      },
+      {
+        "path": "src/wi/ledger.py",
+        "source_blob_sha": "433cdd65eabd43e65147819890313f2f83a2dcfe",
+        "connection_count": 1,
+        "connection_lines": [
+          66
+        ],
+        "connection_scopes": [
+          "EventLedger._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "EventLedger",
+        "store": "WI-OPS_AND_FOUNDER-PERSONAL_DUAL_RUNTIME_INSTANCES",
+        "binding": "RuntimeHost:538 creates WI-OPS EventLedger; RuntimeHost:767 creates a second EventLedger on Founder-Personal."
+      },
+      {
+        "path": "src/wi/mailbox.py",
+        "source_blob_sha": "978143e7b912f2407e248ea87b83dbef573210c0",
+        "connection_count": 1,
+        "connection_lines": [
+          195
+        ],
+        "connection_scopes": [
+          "AgentMailbox._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "AgentMailbox",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:632; constructed with canonical database, SessionAuthority and EventLedger."
+      },
+      {
+        "path": "src/wi/marketplace_job_contracts.py",
+        "source_blob_sha": "42c8327e1647adcc5e8694c66991f1fe9f474368",
+        "connection_count": 1,
+        "connection_lines": [
+          18
+        ],
+        "connection_scopes": [
+          "MarketplaceJobContracts._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "MarketplaceJobContracts",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:747; canonical database, FGT Owner and ExternalProviderRegistry."
+      },
+      {
+        "path": "src/wi/missions.py",
+        "source_blob_sha": "f84ef8d2db5540f2c7e44c9b37485a8d9f504e34",
+        "connection_count": 1,
+        "connection_lines": [
+          91
+        ],
+        "connection_scopes": [
+          "MissionStore._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "MissionStore",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:573; constructor requires the same database as EventLedger."
+      },
+      {
+        "path": "src/wi/opportunity_registry.py",
+        "source_blob_sha": "16e0c1e55beb33922e925dfb6c9f167cd2e9b98e",
+        "connection_count": 1,
+        "connection_lines": [
+          54
+        ],
+        "connection_scopes": [
+          "OpportunityRegistry._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "OpportunityRegistry",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:640; constructor enforces same database as EventLedger and Owner authority."
+      },
+      {
+        "path": "src/wi/prototype_dossier.py",
+        "source_blob_sha": "f5b6a1efc60ae2e5d4c60b5e38d1b3c9b4d37e31",
+        "connection_count": 1,
+        "connection_lines": [
+          93
+        ],
+        "connection_scopes": [
+          "PrototypeDossierService._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "PrototypeDossierService",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:645; constructor enforces same database as EventLedger and VentureFoundry."
+      },
+      {
+        "path": "src/wi/release_readiness.py",
+        "source_blob_sha": "9070d017eccaa4204800f04234c099d51c576eed",
+        "connection_count": 2,
+        "connection_lines": [
+          53,
+          133
+        ],
+        "connection_scopes": [
+          "ReleaseReadinessService.__init__",
+          "ReleaseReadinessService.approve"
+        ],
+        "connection_arguments": [
+          "self.database",
+          "self.database"
+        ],
+        "component": "ReleaseReadinessService",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:719; both connection sites use canonical database and ProductLifecycle dependency."
+      },
+      {
+        "path": "src/wi/revenue_assurance.py",
+        "source_blob_sha": "b48597d825229890095539a0b53292f1a75a3bb0",
+        "connection_count": 2,
+        "connection_lines": [
+          63,
+          146
+        ],
+        "connection_scopes": [
+          "RevenueAssurance.order_summary",
+          "RevenueAssurance.order_summary"
+        ],
+        "connection_arguments": [
+          "self.database",
+          "self.database"
+        ],
+        "component": "RevenueAssurance",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:751; RevenueAssurance(database) is passed into FinancialOperationsWorkspace."
+      }
+    ],
+    "caller_reconciliation_record": "docs/axiom/AXIOM155_UNRESOLVED_SQLITE_CALLER_RECONCILIATION_2026-12-14.md"
+  },
+  "sqlite_connection_resolution_batch_8": {
+    "artifact": "config/wi_sqlite_connection_resolution_batch8_2026-12-14.json",
+    "report": "docs/axiom/AXIOM154_SQLITE_CONNECTION_PATH_ATTRIBUTION_BATCH1_2026-12-14.md",
+    "session": "docs/axiom/sessions/AXIOM-154-BATCH1-2026-12-14.md",
+    "source_snapshot_sha": "6e0bea7631d8ee5dc8e05e51236072b8db3e3321",
+    "scanner_artifact_workflow_run_id": 49298011162,
+    "scanner_artifact_source_commit": "ce0aeaf65633ceaeb18d691d3b42646d0d3d480c",
+    "status": "ALL_SQLITE_CONNECTION_CALLSITES_TRIAGED_WITH_27_CALLER_STORE_UNRESOLVED",
+    "summary": {
+      "total_repository_connection_candidates": 483,
+      "previously_reviewed": 459,
+      "reviewed_in_this_batch": 24,
+      "cumulative_reviewed": 483,
+      "cumulative_review_percent": 100,
+      "wi_ops_bound_candidates": 23,
+      "caller_and_store_unresolved_in_this_batch": 1,
+      "previous_unresolved_candidates": 26,
+      "cumulative_unresolved_candidates": 27,
+      "remaining_unreviewed": 0,
+      "domain_write_sql_candidates_in_reviewed_modules": 65,
+      "schema_ddl_candidates_in_reviewed_modules": 23,
+      "transaction_boundary_candidates_in_reviewed_modules": 62,
+      "filesystem_mutation_candidates_in_reviewed_modules": 21,
+      "thread_or_process_construction_candidates": 1,
+      "thread_process_or_loop_start_candidates": 1
+    },
+    "source_modules": [
+      {
+        "path": "src/wi/review_authorities.py",
+        "source_blob_sha": "e8c63b0f5feae1bd67bfa28eb05c7cccbee5d68f",
+        "connection_count": 2,
+        "connection_lines": [
+          20,
+          192
+        ],
+        "connection_scopes": [
+          "OwnerGrantedReviewerAuthority._connect",
+          "RuntimeArtifactAuthorshipAuthority.__init__"
+        ],
+        "connection_arguments": [
+          "self.database",
+          "self.database"
+        ],
+        "component": "OwnerGrantedReviewerAuthority / RuntimeArtifactAuthorshipAuthority",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:656 and :663; Owner/Runtime authority identities and runtime artifact authorship use canonical database."
+      },
+      {
+        "path": "src/wi/schedule_registry.py",
+        "source_blob_sha": "132b74d2dd8c656428f36e0c127b5330fb6a945d",
+        "connection_count": 1,
+        "connection_lines": [
+          24
+        ],
+        "connection_scopes": [
+          "ScheduleRegistry._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "ScheduleRegistry",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:824; canonical database and EventLedger. SchedulePoller has an explicit thread start path, but no start was performed."
+      },
+      {
+        "path": "src/wi/subscription_operations.py",
+        "source_blob_sha": "dca89cf5ffe6fcfb1c0699c39615ac2092450292",
+        "connection_count": 1,
+        "connection_lines": [
+          27
+        ],
+        "connection_scopes": [
+          "SubscriptionOperations._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "SubscriptionOperations",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:741; constructor binds OwnerSessionAuthority to canonical database."
+      },
+      {
+        "path": "src/wi/succession.py",
+        "source_blob_sha": "a0b3d9e746a804f674530224bf36f22230d8fee4",
+        "connection_count": 1,
+        "connection_lines": [
+          19
+        ],
+        "connection_scopes": [
+          "SuccessionRegistry._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "SuccessionRegistry",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:572; constructor requires same database as EventLedger."
+      },
+      {
+        "path": "src/wi/token_contract_specs.py",
+        "source_blob_sha": "148dd4d25d991aad37ede7e2fcfa1be1881ec9cf",
+        "connection_count": 3,
+        "connection_lines": [
+          61,
+          119,
+          139
+        ],
+        "connection_scopes": [
+          "TokenContractSpecRegistry.__init__",
+          "TokenContractSpecRegistry.record_spec",
+          "TokenContractSpecRegistry.list_specs"
+        ],
+        "connection_arguments": [
+          "self.database",
+          "self.database",
+          "self.database"
+        ],
+        "component": "TokenContractSpecRegistry",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:700; require_canonical_authority_database binds FGT Owner authority."
+      },
+      {
+        "path": "src/wi/token_disclosures.py",
+        "source_blob_sha": "ce6cf649eab9513cee63598afdd31b19576325fd",
+        "connection_count": 1,
+        "connection_lines": [
+          53
+        ],
+        "connection_scopes": [
+          "TokenDisclosureRegistry._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "TokenDisclosureRegistry",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:708; canonical FGT Owner authority database."
+      },
+      {
+        "path": "src/wi/token_launch_agent.py",
+        "source_blob_sha": "cd35c440c876d7d33b405c36360aaa70aab806de",
+        "connection_count": 1,
+        "connection_lines": [
+          76
+        ],
+        "connection_scopes": [
+          "TokenLaunchAgent._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "TokenLaunchAgent",
+        "store": "UNRESOLVED",
+        "binding": "No construction found in reviewed RuntimeHost or Mission Control roots. Constructor accepts an independent path and has no canonical Owner/EventLedger database identity binding."
+      },
+      {
+        "path": "src/wi/token_paper_market.py",
+        "source_blob_sha": "212d8bdf026d353752af955bdf6ce08c9b158ff5",
+        "connection_count": 1,
+        "connection_lines": [
+          41
+        ],
+        "connection_scopes": [
+          "TokenPaperMarketEngine._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "TokenPaperMarketEngine",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:706; canonical Owner and Runtime authority database."
+      },
+      {
+        "path": "src/wi/token_participation.py",
+        "source_blob_sha": "553fe74d6790e0081d26f58e1a045b03e454dcd0",
+        "connection_count": 3,
+        "connection_lines": [
+          36,
+          72,
+          97
+        ],
+        "connection_scopes": [
+          "TokenParticipationRegistry.__init__",
+          "TokenParticipationRegistry.declare",
+          "TokenParticipationRegistry.list_declarations"
+        ],
+        "connection_arguments": [
+          "self.database",
+          "self.database",
+          "self.database"
+        ],
+        "component": "TokenParticipationRegistry",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:704; require_canonical_authority_database binds FGT Owner and Runtime authorities."
+      },
+      {
+        "path": "src/wi/token_readiness.py",
+        "source_blob_sha": "bb322f1c8d0830a15fae177b1d86f4b0e0be0133",
+        "connection_count": 1,
+        "connection_lines": [
+          56
+        ],
+        "connection_scopes": [
+          "TokenReadinessRegistry._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "TokenReadinessRegistry",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:696; canonical FGT Owner authority database."
+      },
+      {
+        "path": "src/wi/token_readiness_overview.py",
+        "source_blob_sha": "9ed9d82de4ddb64538e796ea9934188d0de518db",
+        "connection_count": 1,
+        "connection_lines": [
+          66
+        ],
+        "connection_scopes": [
+          "TokenReadinessOverview.snapshot"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "TokenReadinessOverview",
+        "store": "WI-OPS_READ_ONLY",
+        "binding": "RuntimeHost:710; canonical Owner database and snapshot path."
+      },
+      {
+        "path": "src/wi/token_readiness_reviews.py",
+        "source_blob_sha": "31b1e7ac496727a359540c89c430481f4966a508",
+        "connection_count": 3,
+        "connection_lines": [
+          45,
+          112,
+          132
+        ],
+        "connection_scopes": [
+          "TokenReadinessReviewRegistry.__init__",
+          "TokenReadinessReviewRegistry.review",
+          "TokenReadinessReviewRegistry.list_reviews"
+        ],
+        "connection_arguments": [
+          "self.database",
+          "self.database",
+          "self.database"
+        ],
+        "component": "TokenReadinessReviewRegistry",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:702; require_canonical_authority_database binds Owner and Runtime authorities."
+      },
+      {
+        "path": "src/wi/tokenomics_scenarios.py",
+        "source_blob_sha": "2a9b833d34b0c1347acdfbdad650fb55daa49c21",
+        "connection_count": 1,
+        "connection_lines": [
+          47
+        ],
+        "connection_scopes": [
+          "TokenomicsScenarioEngine._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "TokenomicsScenarioEngine",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:698; canonical FGT Owner authority database."
+      },
+      {
+        "path": "src/wi/venture.py",
+        "source_blob_sha": "b6c1f8a330c3711594e09c8063513bc0f5d6d907",
+        "connection_count": 1,
+        "connection_lines": [
+          33
+        ],
+        "connection_scopes": [
+          "VentureFoundry._connect"
+        ],
+        "connection_arguments": [
+          "self.database"
+        ],
+        "component": "VentureFoundry",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:643; constructor checks EventLedger, Owner, Runtime and InstitutionalGovernance database identity."
+      },
+      {
+        "path": "src/wi/venture_asset_intake.py",
+        "source_blob_sha": "b97e9355f8c5d6e62950b56add971f7f3de95641",
+        "connection_count": 1,
+        "connection_lines": [
+          46
+        ],
+        "connection_scopes": [
+          "VentureAssetIntake.register_approved_venture"
+        ],
+        "connection_arguments": [
+          "self.foundry.database"
+        ],
+        "component": "VentureAssetIntake",
+        "store": "WI-OPS",
+        "binding": "RuntimeHost:648; derives database from canonical VentureFoundry and checks AssetRegistry/Owner authority identity."
+      },
+      {
+        "path": "src/wi/whetzy_stewardship.py",
+        "source_blob_sha": "654145861f64d04a1d3666f8cf8b45f3a01f458e",
+        "connection_count": 2,
+        "connection_lines": [
+          62,
+          78
+        ],
+        "connection_scopes": [
+          "WhetzyStewardship.__init__",
+          "WhetzyStewardship._connect"
+        ],
+        "connection_arguments": [
+          "self.database",
+          "self.database"
+        ],
+        "component": "WhetzyStewardship",
+        "store": "WI-OPS_READ_ONLY_MISSION_CONTROL",
+        "binding": "Mission Control:5492; same database as Mission Control EventLedger; owner_id=None makes Owner decision/approval methods fail closed."
+      }
+    ]
+  },
+  "sqlite_connection_caller_reconciliation_2026_12_14": {
+    "record": "config/wi_unresolved_sqlite_caller_reconciliation_2026-12-14.json",
+    "report": "docs/axiom/AXIOM155_UNRESOLVED_SQLITE_CALLER_RECONCILIATION_2026-12-14.md",
+    "session": "docs/axiom/sessions/AXIOM-155-2026-12-14.md",
+    "source_head": "3444ced7f6a043a5e398b4e73e6da26e3fae7bd0",
+    "tracked_python_files_scanned": 174,
+    "unresolved_connection_candidates": 27,
+    "jarvis_mission_contract_callsites": 2,
+    "status": "PARTIAL_SOURCE_CALLER_RECONCILIATION"
+  },
+  "sqlite_writer_transaction_attribution_batch_1": {
+    "artifact": "config/wi_writer_transaction_attribution_batch1_2026-12-14.json",
+    "report": "docs/axiom/AXIOM156_WRITER_TRANSACTION_ATTRIBUTION_BATCH1_2026-12-14.md",
+    "session": "docs/axiom/sessions/AXIOM-156-BATCH1-2026-12-14.md",
+    "test": "tests/test_writer_transaction_attribution_batch1_contract.py",
+    "reviewed_head": "0be15323fd2fe41933839885564677759d1fda5d",
+    "scanner_artifact_workflow_run_id": 49298011162,
+    "scanner_artifact_id": 16754634237,
+    "status": "PARTIAL_SEMANTIC_WRITER_AND_TRANSACTION_ATTRIBUTION",
+    "summary": {
+      "modules_reviewed": 5,
+      "sqlite_connection_candidates_in_slice": 67,
+      "sql_domain_write_candidates": 93,
+      "false_positive_write_tokens_inside_trigger_ddl": 5,
+      "sql_mutation_candidates_after_false_positive_review": 88,
+      "schema_ddl_candidates": 40,
+      "explicit_transaction_boundary_candidates": 88,
+      "write_transaction_boundaries": 68,
+      "conditional_read_write_transaction_boundaries": 1,
+      "read_transaction_boundaries": 19,
+      "filesystem_mutation_candidates": 18,
+      "real_filesystem_mutation_operations": 8,
+      "string_normalization_false_positives": 10,
+      "thread_or_process_construction_candidates": 1,
+      "thread_process_or_loop_start_candidates": 1
+    },
+    "source_modules": [
+      {
+        "path": "src/wi/institutional_governance.py",
+        "source_blob_sha": "1d5a233ff2a3b0a4d5949bf3018a9dfce1f33bf5",
+        "sql_write_candidates": 21,
+        "sql_write_false_positives": [
+          94,
+          194
+        ],
+        "ddl_candidates": 4,
+        "transaction_boundaries": 23,
+        "read_transaction_boundaries": 5,
+        "conditional_transaction_boundaries": [],
+        "filesystem": [
+          {
+            "line": 81,
+            "type": "directory_creation",
+            "status": "REAL"
+          },
+          {
+            "line": 684,
+            "type": "string_normalization",
+            "status": "FALSE_POSITIVE"
+          },
+          {
+            "line": 685,
+            "type": "string_normalization",
+            "status": "FALSE_POSITIVE"
+          }
+        ],
+        "thread_construction": [],
+        "thread_start": [],
+        "findings": [
+          "Construction invokes _register_configured_bodies, which upserts governance_bodies from configuration without EventLedger append in that method.",
+          "Operational governance mutators append EventLedger on the same connection/transaction.",
+          "Five explicit BEGIN boundaries are read/query contexts."
+        ]
+      },
+      {
+        "path": "src/wi/mailbox.py",
+        "source_blob_sha": "978143e7b912f2407e248ea87b83dbef573210c0",
+        "sql_write_candidates": 20,
+        "sql_write_false_positives": [
+          75,
+          172
+        ],
+        "ddl_candidates": 6,
+        "transaction_boundaries": 13,
+        "read_transaction_boundaries": 5,
+        "conditional_transaction_boundaries": [],
+        "filesystem": [
+          {
+            "line": 73,
+            "type": "directory_creation",
+            "status": "REAL"
+          }
+        ],
+        "thread_construction": [],
+        "thread_start": [],
+        "findings": [
+          "Constructor schema/data migration optionally rewrites legacy plaintext payload rows to encrypted form; this migration is not a MESSAGE_* business event.",
+          "Normal message send/claim/defer/respond/read/uncertain/retention operations append local and EventLedger communication events on the caller transaction.",
+          "Retention sweep logs each erased message; deletion of old agent_mailbox_rate_events rows is not individually evented.",
+          "Mailbox connection context commits on success and rolls back on exception."
+        ]
+      },
+      {
+        "path": "src/wi/runtime.py",
+        "source_blob_sha": "01aa17fa42e1f194774e0f8f2402471682195e7d",
+        "sql_write_candidates": 18,
+        "sql_write_false_positives": [],
+        "ddl_candidates": 10,
+        "transaction_boundaries": 20,
+        "read_transaction_boundaries": 0,
+        "conditional_transaction_boundaries": [
+          277
+        ],
+        "filesystem": [
+          {
+            "line": 58,
+            "type": "directory_creation",
+            "status": "REAL"
+          },
+          {
+            "line": 177,
+            "type": "directory_creation",
+            "status": "REAL"
+          },
+          {
+            "line": 181,
+            "type": "directory_creation",
+            "status": "REAL"
+          },
+          {
+            "line": 184,
+            "type": "atomic_file_replace",
+            "status": "REAL"
+          },
+          {
+            "line": 184,
+            "type": "temporary_file_write",
+            "status": "REAL"
+          }
+        ],
+        "thread_construction": [
+          931
+        ],
+        "thread_start": [
+          932
+        ],
+        "findings": [
+          "SessionAuthority writes signing-key, session and revocation state; the direct component API has no EventLedger append. RuntimeAdministration wraps some Owner revocations with ledger/outbox recording; direct callers are a separate audit surface.",
+          "Provider daily usage counters are written in local transactions without EventLedger append in those counter paths; ResourceBudget reservations/settlements are separate.",
+          "execute_one persists reservation/counter and qualification state before provider.generate outside SQLite, then settles budgets, writes an artifact and persists review/failure/uncertain outcome.",
+          "generate_mailbox_reply commits an IN_PROGRESS claim and start event before adapter work outside SQLite; artifact and terminal COMPLETED/FAILED/UNCERTAIN status are persisted later. Failed terminal audit leaves the durable claim IN_PROGRESS and not replayable.",
+          "execute_tool commits an IN_PROGRESS action claim and start event, reserves budget, commits dispatch_authorized, invokes the adapter outside SQLite, then persists COMPLETED or UNCERTAIN/FAILED outcome. Pre-dispatch reservation/policy denials delete the claim and append a matching event in one transaction.",
+          "ArtifactStore creates content-addressed folders, writes temporary data and publishes through os.replace outside a SQLite transaction.",
+          "execute_parallel uses a bounded ThreadPoolExecutor: maximum eight workers, maximum 32 supplied sessions, and joins futures before returning; this is call-time concurrency, not a resident daemon."
+        ]
+      },
+      {
+        "path": "src/wi/academy.py",
+        "source_blob_sha": "c8565a8f891ad6661591622227000fa82afef3ea",
+        "sql_write_candidates": 17,
+        "sql_write_false_positives": [
+          101
+        ],
+        "ddl_candidates": 13,
+        "transaction_boundaries": 22,
+        "read_transaction_boundaries": 9,
+        "conditional_transaction_boundaries": [],
+        "filesystem": [
+          {
+            "line": 315,
+            "type": "string_normalization",
+            "status": "FALSE_POSITIVE"
+          },
+          {
+            "line": 476,
+            "type": "string_normalization",
+            "status": "FALSE_POSITIVE"
+          }
+        ],
+        "thread_construction": [],
+        "thread_start": [],
+        "findings": [
+          "Constructor verifies EventLedger, KnowledgeRegistry, CareerService, MeritEngine, SuccessionRegistry and Owner/Runtime authorities share canonical WI-OPS before schema init and curriculum seeding.",
+          "New curriculum seed records append EventLedger in the same DB context.",
+          "Assessment, certification, mentorship and promotion operations compose dependent service projections and ledger writes on the caller-owned connection/transaction.",
+          "SuccessionRegistry in-transaction methods append EventLedger on the supplied connection; Academy additionally writes academy_succession_events in that transaction as a second projection.",
+          "Nine explicit BEGIN read boundaries cover curricula, certificates, progress, enrollments, assessments, promotions, mentorship, succession and summary queries."
+        ]
+      },
+      {
+        "path": "src/wi/scheduler.py",
+        "source_blob_sha": "fc57aa5cc5d06b8dcecc1491605d26a2d6aa6d96",
+        "sql_write_candidates": 17,
+        "sql_write_false_positives": [],
+        "ddl_candidates": 7,
+        "transaction_boundaries": 10,
+        "read_transaction_boundaries": 0,
+        "conditional_transaction_boundaries": [],
+        "filesystem": [
+          {
+            "line": 38,
+            "type": "string_normalization",
+            "status": "FALSE_POSITIVE"
+          },
+          {
+            "line": 85,
+            "type": "directory_creation",
+            "status": "REAL"
+          },
+          {
+            "line": 206,
+            "type": "string_normalization",
+            "status": "FALSE_POSITIVE"
+          },
+          {
+            "line": 207,
+            "type": "string_normalization",
+            "status": "FALSE_POSITIVE"
+          },
+          {
+            "line": 290,
+            "type": "string_normalization",
+            "status": "FALSE_POSITIVE"
+          },
+          {
+            "line": 603,
+            "type": "string_normalization",
+            "status": "FALSE_POSITIVE"
+          },
+          {
+            "line": 609,
+            "type": "string_normalization",
+            "status": "FALSE_POSITIVE"
+          }
+        ],
+        "thread_construction": [],
+        "thread_start": [],
+        "findings": [
+          "Constructor verifies canonical EventLedger/MissionStore database and initializes schema under BEGIN IMMEDIATE.",
+          "_atomic_transition verifies optional agent session, applies queue mutation and appends primary/additional EventLedger events in the same transaction.",
+          "Queue transitions use this helper or direct BEGIN IMMEDIATE plus EventLedger.",
+          "Owner reconciliation release requires evidence, HOLD_FOR_MANUAL_REVIEW, no unresolved mission action and no reserved budgets before requeue; it never invokes a model/tool."
+        ]
+      }
+    ],
+    "semantic_findings": {
+      "constructor_and_migration_writers": [
+        {
+          "path": "src/wi/institutional_governance.py",
+          "method": "_register_configured_bodies",
+          "line": 235,
+          "operation": "upsert governance_bodies from configuration",
+          "eventledger": "NO_APPEND_IN_METHOD",
+          "context": "Automatically invoked during service construction; WI-OPS configuration-reconciliation writer."
+        },
+        {
+          "path": "src/wi/mailbox.py",
+          "method": "__init__",
+          "line": 170,
+          "operation": "encrypt legacy plaintext mailbox payload rows when encryption provider is available",
+          "eventledger": "NO_MESSAGE_EVENT_FOR_MIGRATION",
+          "context": "Startup schema/data migration, committed by mailbox connection context manager."
+        },
+        {
+          "path": "src/wi/runtime.py",
+          "method": "SessionAuthority.__init__",
+          "line": 82,
+          "operation": "seed runtime_signing_key_state fingerprint with INSERT OR IGNORE",
+          "eventledger": "NO_APPEND_IN_SESSION_AUTHORITY_API",
+          "context": "Authority bootstrap write inside BEGIN IMMEDIATE."
+        },
+        {
+          "path": "src/wi/runtime.py",
+          "method": "AgentRuntime.__init__",
+          "line": 249,
+          "operation": "ALTER TABLE runtime_action_requests ADD mission_id when absent",
+          "eventledger": "SCHEMA_MIGRATION_ONLY",
+          "context": "Runtime schema setup under BEGIN IMMEDIATE."
+        },
+        {
+          "path": "src/wi/academy.py",
+          "method": "_init_schema",
+          "line": 73,
+          "operation": "ALTER TABLE academy_assessment_attempts add rubric_scores_json when absent",
+          "eventledger": "SCHEMA_MIGRATION_ONLY",
+          "context": "Constructor schema initialization; curriculum seed inserts are separately evented."
+        }
+      ],
+      "non_ledger_counter_and_cleanup_writes": [
+        {
+          "path": "src/wi/runtime.py",
+          "lines": [
+            515,
+            538,
+            843
+          ],
+          "operation": "provider_daily_usage counter increment/decrement",
+          "eventledger": "NO_APPEND_IN_COUNTER_TRANSACTION",
+          "context": "Separate from ResourceBudget reserve/settle transactions and provider invocation."
+        },
+        {
+          "path": "src/wi/mailbox.py",
+          "line": 853,
+          "operation": "delete old agent_mailbox_rate_events",
+          "eventledger": "NO_PER_DELETE_EVENT",
+          "context": "Retention cleanup shares transaction with per-message payload-erasure events."
+        }
+      ],
+      "authority_api_write_boundary": {
+        "path": "src/wi/runtime.py",
+        "component": "SessionAuthority",
+        "methods": [
+          "issue",
+          "revoke_session",
+          "revoke_agent",
+          "rotate_secret"
+        ],
+        "status": "DATABASE_MUTATIONS_WITHOUT_DIRECT_EVENTLEDGER_APPEND_IN_THIS_COMPONENT",
+        "note": "RuntimeAdministration provides an Owner-facing wrapper that records EventLedger or durable audit-outbox entries for revocations; this batch does not assume every caller bypasses that wrapper."
+      },
+      "external_effect_phases": [
+        {
+          "component": "AgentRuntime.execute_one",
+          "prepare": "resource reservations; provider_daily_usage increment; qualification/context revalidation",
+          "external": "model adapter.generate outside SQLite transaction",
+          "commit": "budget settlement; artifact write; scheduler submission or task failure/uncertain evidence",
+          "uncertainty": "provider_invoked/provider_response_received distinguish unknown provider outcome from response received but not committed"
+        },
+        {
+          "component": "AgentRuntime.generate_mailbox_reply",
+          "prepare": "runtime_mailbox_replies IN_PROGRESS row and runtime.mailbox.reply_started ledger event",
+          "external": "budget reservations and model adapter.generate outside SQLite transaction",
+          "commit": "artifact write followed by _close_mailbox_reply COMPLETED/FAILED/UNCERTAIN and ledger event",
+          "uncertainty": "failed terminal audit leaves durable IN_PROGRESS claim and blocks replay"
+        },
+        {
+          "component": "AgentRuntime.execute_tool",
+          "prepare": "runtime_action_requests IN_PROGRESS plus started event; budget reservation; policy authorization; dispatch_authorized event",
+          "external": "tool adapter.execute outside SQLite transaction",
+          "commit": "budget settlement then COMPLETED/FAILED/UNCERTAIN state and ledger event",
+          "uncertainty": "external action may have succeeded before adapter/transport failure; no automatic replay"
+        }
+      ],
+      "cross_service_atomicity": [
+        {
+          "path": "src/wi/academy.py",
+          "methods": [
+            "record_assessment",
+            "issue_certificate",
+            "revoke_certificate",
+            "assign_mentor",
+            "review_promotion",
+            "create_succession_role",
+            "add_succession_candidate",
+            "assess_succession",
+            "appoint_successor"
+          ],
+          "status": "SAME_DB_CONNECTION_AND_TRANSACTION",
+          "details": "Academy, KnowledgeRegistry, CareerService, SuccessionRegistry and EventLedger use caller-owned connection on canonical WI-OPS."
+        },
+        {
+          "path": "src/wi/scheduler.py",
+          "method": "_atomic_transition",
+          "status": "SAME_DB_CONNECTION_AND_TRANSACTION",
+          "details": "Optional session verification, queue mutation and primary/extra/additional EventLedger events are committed atomically."
+        },
+        {
+          "path": "src/wi/mailbox.py",
+          "method": "_record_event",
+          "status": "CALLER_OWNED_TRANSACTION",
+          "details": "Local message event and optional EventLedger communication envelope are appended on caller's active connection."
+        }
+      ],
+      "filesystem_and_concurrency": [
+        {
+          "path": "src/wi/runtime.py",
+          "component": "ArtifactStore",
+          "status": "CONTENT_ADDRESSED_FILESYSTEM_WRITE",
+          "lines": [
+            177,
+            181,
+            184
+          ],
+          "details": "Directory creation, temporary write and os.replace occur outside any SQLite transaction."
+        },
+        {
+          "path": "src/wi/runtime.py",
+          "component": "AgentRuntime.execute_parallel",
+          "status": "BOUNDED_CALL_TIME_CONCURRENCY",
+          "lines": [
+            931,
+            932
+          ],
+          "details": "ThreadPoolExecutor max eight workers, up to 32 supplied sessions, waits for submitted futures; not a resident daemon."
+        }
+      ]
+    },
+    "limitations": [
+      "Counts are lexical/AST candidates, not unique logical mutations, defect counts or live operations.",
+      "Five SQLITE_DOMAIN_WRITE_SQL tokens are false positives caused by BEFORE UPDATE trigger DDL; 88 candidates remain actual INSERT/UPDATE/DELETE/UPSERT operations in the slice.",
+      "A BEGIN transaction boundary does not by itself prove a write. Nineteen boundaries are read-only query contexts and one runtime evidence transaction is conditional.",
+      "Source wiring and constructor behavior do not prove any conditional service is instantiated, ready or active in production.",
+      "Absence of EventLedger append in a component method is not proof every caller bypasses a wrapper; RuntimeAdministration records ledger/outbox events for some SessionAuthority revocations.",
+      "Provider/model/tool adapters, budgets and artifact files do not share one distributed ACID transaction with SQLite; explicit uncertainty/idempotency/reconciliation remains essential.",
+      "No database, WAL/SHM, live artifact root, worker, provider, process, task, backup, restore, migration or deployment was accessed."
+    ]
+  },
+  "sqlite_writer_transaction_attribution_batch_2": {
+    "artifact": "config/wi_writer_transaction_attribution_batch2_2026-12-14.json",
+    "report": "docs/axiom/AXIOM156_WRITER_TRANSACTION_ATTRIBUTION_BATCH2_2026-12-14.md",
+    "session": "docs/axiom/sessions/AXIOM-156-BATCH2-2026-12-14.md",
+    "test": "tests/test_writer_transaction_attribution_batch2_contract.py",
+    "reviewed_head": "0e2bd132e566c451a0288741f3deb156ca9c3354",
+    "scanner_artifact_workflow_run_id": 49333256187,
+    "scanner_artifact_id": 16778336903,
+    "status": "PARTIAL_SEMANTIC_WRITER_AND_TRANSACTION_ATTRIBUTION",
+    "summary": {
+      "modules_reviewed": 8,
+      "sqlite_connection_candidates_in_slice": 69,
+      "sql_domain_write_candidates": 40,
+      "sql_mutation_candidates_after_trigger_ddl_false_positives": 35,
+      "write_tokens_inside_trigger_ddl_false_positives": 5,
+      "schema_ddl_candidates": 42,
+      "explicit_transaction_boundary_candidates": 54,
+      "filesystem_mutation_candidates": 43,
+      "real_filesystem_mutation_operations": 28,
+      "string_normalization_false_positives": 15,
+      "thread_or_process_construction_candidates": 2,
+      "thread_process_or_loop_start_candidates": 5,
+      "known_static_route_contract_mismatches": 1
+    },
+    "source_modules": [
+      {
+        "path": "src/wi/resource_budgets.py",
+        "source_blob_sha": "f0c44d4005369618b149b30035a5ece9948506a4",
+        "sqlite_connections": 15,
+        "sql_writes": 11,
+        "ddl": 11,
+        "transactions": 14,
+        "filesystem": 5,
+        "threads": 0,
+        "starts": 0
+      },
+      {
+        "path": "src/wi/ledger.py",
+        "source_blob_sha": "433cdd65eabd43e65147819890313f2f83a2dcfe",
+        "sqlite_connections": 1,
+        "sql_writes": 3,
+        "ddl": 6,
+        "transactions": 3,
+        "filesystem": 3,
+        "threads": 0,
+        "starts": 0
+      },
+      {
+        "path": "src/wi/artifact_vault.py",
+        "source_blob_sha": "d0ba506b970dafcd7b18a7fe59d7b61e2784101f",
+        "sqlite_connections": 22,
+        "sql_writes": 13,
+        "ddl": 14,
+        "transactions": 18,
+        "filesystem": 26,
+        "threads": 0,
+        "starts": 0
+      },
+      {
+        "path": "src/wi/financial_recovery.py",
+        "source_blob_sha": "eeeb3f5365a061869503d8df5b3392a907be1f70",
+        "sqlite_connections": 8,
+        "sql_writes": 4,
+        "ddl": 6,
+        "transactions": 7,
+        "filesystem": 5,
+        "threads": 0,
+        "starts": 0
+      },
+      {
+        "path": "src/wi/runtime_operations.py",
+        "source_blob_sha": "17708d83c2d6d8a72cec35a4dc6e6995f9e7dd03",
+        "sqlite_connections": 5,
+        "sql_writes": 2,
+        "ddl": 2,
+        "transactions": 3,
+        "filesystem": 2,
+        "threads": 1,
+        "starts": 2
+      },
+      {
+        "path": "src/wi/runtime_supervisor.py",
+        "source_blob_sha": "366dc3e91813f1798e3a19eab761d4b2ea5c646b",
+        "sqlite_connections": 7,
+        "sql_writes": 4,
+        "ddl": 1,
+        "transactions": 7,
+        "filesystem": 1,
+        "threads": 0,
+        "starts": 0
+      },
+      {
+        "path": "src/wi/runtime_host.py",
+        "source_blob_sha": "257c562714372bc71b99c4758a08cc759bbb43ce",
+        "sqlite_connections": 4,
+        "sql_writes": 3,
+        "ddl": 2,
+        "transactions": 2,
+        "filesystem": 0,
+        "threads": 0,
+        "starts": 0
+      },
+      {
+        "path": "src/wi/mission_control.py",
+        "source_blob_sha": "f579b396b27444e39fbbefb5c2d0d1740eeb2003",
+        "sqlite_connections": 7,
+        "sql_writes": 0,
+        "ddl": 0,
+        "transactions": 0,
+        "filesystem": 1,
+        "threads": 1,
+        "starts": 3
+      }
+    ],
+    "key_findings": [
+      "ResourceBudgetLedger: all 11 SQL mutation sites pair with EventLedger on same active transaction.",
+      "EventLedger checks canonical main DB and active transaction; actor authentication remains caller responsibility.",
+      "EncryptedArtifactVault uses independent budget, ciphertext and metadata/event phases with Owner-only orphan reconciliation.",
+      "FinancialRecovery is multi-phase; financial_recovery_events is a separate immutable event stream; live restore disabled.",
+      "RuntimeOperationsSupervisor start/stop is managed-service gated and joins poller plus operations thread.",
+      "RuntimeSupervisor is an explicit Owner tick, not a resident daemon.",
+      "W01-F064: Mission Control passes owner_principal to RuntimeSupervisor.run_once, whose signature requires owner_session; static mismatch, no runtime test.",
+      "RuntimeHost active_ticks and registered services do not drain concurrent HTTP Handler threads."
+    ]
+  },
+  "sqlite_writer_transaction_attribution_batch_3": {
+    "artifact": "config/wi_writer_transaction_attribution_batch3_2026-12-14.json",
+    "report": "docs/axiom/AXIOM156_WRITER_TRANSACTION_ATTRIBUTION_BATCH3_2026-12-14.md",
+    "session": "docs/axiom/sessions/AXIOM-156-BATCH3-2026-12-14.md",
+    "test": "tests/test_writer_transaction_attribution_batch3_contract.py",
+    "reviewed_head": "871cc37ca95c7b1af6d2dddf22ad1aad308e8f23",
+    "scanner_artifact_workflow_run_id": 49333256187,
+    "scanner_artifact_id": 16778336903,
+    "status": "PARTIAL_SEMANTIC_WRITER_AND_TRANSACTION_ATTRIBUTION",
+    "summary": {
+      "modules_reviewed": 8,
+      "sqlite_connection_candidates_in_slice": 30,
+      "sql_domain_write_candidates": 38,
+      "schema_ddl_candidates": 22,
+      "explicit_transaction_boundary_candidates": 32,
+      "filesystem_mutation_candidates": 41,
+      "real_filesystem_mutation_operations": 16,
+      "string_normalization_false_positives": 25,
+      "filesystem_temporary_artifact_candidates": 3,
+      "sqlite_attach_detach_candidates": 1,
+      "thread_or_process_construction_candidates": 1,
+      "thread_process_or_loop_start_candidates": 1,
+      "powershell_process_or_scheduled_task_entrypoint_candidates": 3,
+      "known_static_authorization_gaps": 1
+    },
+    "source_modules": [
+      {
+        "path": "src/wi/context_registry.py",
+        "source_blob_sha": "cc1883717f7e0cf9e0b44f5c5ccba85306fdd5e6",
+        "sqlite_connections": 13,
+        "sql_writes": 8,
+        "ddl": 8,
+        "transactions": 11,
+        "filesystem": 8
+      },
+      {
+        "path": "src/wi/schedule_registry.py",
+        "source_blob_sha": "132b74d2dd8c656428f36e0c127b5330fb6a945d",
+        "sqlite_connections": 1,
+        "sql_writes": 8,
+        "ddl": 6,
+        "transactions": 10,
+        "filesystem": 7,
+        "thread_construction": 1,
+        "thread_start": 1
+      },
+      {
+        "path": "src/wi/scheduler.py",
+        "source_blob_sha": "fc57aa5cc5d06b8dcecc1491605d26a2d6aa6d96",
+        "sqlite_connections": 12,
+        "sql_writes": 17,
+        "ddl": 7,
+        "transactions": 10,
+        "filesystem": 7
+      },
+      {
+        "path": "src/wi/institutional_market_data.py",
+        "source_blob_sha": "a2453028b96d9b1afc88c1c4db3e93f1e0c534c7",
+        "sqlite_connections": 1,
+        "sql_writes": 5,
+        "ddl": 1,
+        "transactions": 1,
+        "filesystem": 6
+      },
+      {
+        "path": "src/wi/aqil_authorization.py",
+        "source_blob_sha": "ecf0cd7e1646e2873b596e704c2a692f1c39ab31",
+        "sqlite_connections": 1,
+        "attach_detach": 1
+      },
+      {
+        "path": "src/wi/windows_dpapi.py",
+        "source_blob_sha": "b329e2d3687ea129640dee058dc53df2d0bc2a20",
+        "filesystem": 6,
+        "temp_artifacts": 2
+      },
+      {
+        "path": "src/wi/pdf_ingestion.py",
+        "source_blob_sha": "f2d5790f4778247dace44eec58df0a970c3793bb",
+        "filesystem": 2,
+        "temp_artifacts": 1
+      },
+      {
+        "path": "scripts/backup_wi.py",
+        "source_blob_sha": "16f2ac3fa7a1f24548f23628b1a7a6b732ed7bd0",
+        "sqlite_connections": 2,
+        "filesystem": 5
+      }
+    ],
+    "supporting_sources": [
+      {
+        "path": "config/whetzy_github_app.json",
+        "source_blob_sha": "b650c724df4cc8498a1d351b6928818132ef4db9"
+      },
+      {
+        "path": "scripts/backup_local.ps1",
+        "source_blob_sha": "7eb28e47f7ee9df0f4ce6872f0601c483c750a36"
+      },
+      {
+        "path": "scripts/register_backup_task.ps1",
+        "source_blob_sha": "ec1bac6609b934ed4b44b2d4740e12024bd05ca5"
+      },
+      {
+        "path": "src/wi/runtime_host.py",
+        "source_blob_sha": "257c562714372bc71b99c4758a08cc759bbb43ce"
+      },
+      {
+        "path": "src/wi/mission_control.py",
+        "source_blob_sha": "f579b396b27444e39fbbefb5c2d0d1740eeb2003"
+      }
+    ],
+    "key_findings": [
+      "ContextRegistry: all eight domain mutation sites pair with EventLedger on same WI-OPS transaction; encrypted content remains in SQLite.",
+      "ScheduleRegistry: materialization and poller state transitions are evented; poller is a managed single-use daemon.",
+      "W01-F065: possible Owner-session revocation TOCTOU between separate dispatch revalidation and TaskScheduler.enqueue; source-derived, not runtime-confirmed.",
+      "AQIL: separate market-data database attaches WI-OPS for Owner/Runtime verification and writes its own local append-only catalog events; no payload/network/paid data access.",
+      "DPAPI vault is external/current-user and config disabled; explicit filesystem ACL remains to verify.",
+      "PDF ingestion temp file is unlinked in finally and parser is offline-only.",
+      "Backup CLI uses read-only source and integrity/ledger checks; PowerShell wrapper applies user ACL; task registration script does not prove installation."
+    ]
+  },
+  "sqlite_writer_transaction_attribution_batch_4": {
+    "artifact": "config/wi_provider_aqil_founder_governance_attribution_batch4_2026-12-14.json",
+    "report": "docs/axiom/AXIOM156_PROVIDER_AQIL_FOUNDER_GOVERNANCE_BATCH4_2026-12-14.md",
+    "session": "docs/axiom/sessions/AXIOM-156-BATCH4-2026-12-14.md",
+    "test": "tests/test_provider_aqil_founder_governance_batch4_contract.py",
+    "reviewed_head": "e186fc4c224405dc6e29d120102f35361a2274cc",
+    "status": "PARTIAL_SEMANTIC_GOVERNANCE_AND_PROVIDER_ATTRIBUTION",
+    "summary": {
+      "modules_reviewed": 10,
+      "sqlite_connection_candidates_in_slice": 7,
+      "sql_write_tokens": 34,
+      "sql_write_trigger_ddl_false_positives": 7,
+      "actual_domain_mutations": 27,
+      "schema_ddl_candidates": 10,
+      "transaction_boundary_candidates": 14,
+      "filesystem_mutation_candidates": 25,
+      "real_filesystem_mutations": 3,
+      "string_normalization_false_positives": 22,
+      "sqlite_attach_detach_candidates": 1,
+      "thread_construction_candidates": 1,
+      "thread_starts_manually_confirmed": 1,
+      "provider_activation_currently_enabled": 0,
+      "static_authorization_race_findings": 1
+    },
+    "key_findings": [
+      "AQIL experiment/research/paper/risk remain preregistration, blocked plan, paper-only and internal-review paths; no live research/trading/promotion.",
+      "Founder-Personal uses separate DB/vault and local immutable receipts; protection not ready causes no plaintext fallback.",
+      "ExternalProviderRegistry Owner approval does not grant runtime/job/payment authority; separate local event stream.",
+      "Whetzy GitHub reader is explicit, repository-scoped read-only, EventLedger-audited, and model ingestion disabled; app config off.",
+      "All model/research catalogs disabled or zero quota; actual runtime uses AgentRuntime + ResourceBudgetLedger + provider_daily_usage, not UniversalModelOrchestrator.",
+      "W01-F067: session verification precedes context revalidation and manifest creation, with no second verify immediately before adapter.generate; latent until providers are enabled."
+    ]
+  }
+}

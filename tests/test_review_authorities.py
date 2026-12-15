@@ -5,11 +5,15 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from wi.review_authorities import OwnerGrantedReviewerAuthority, RuntimeArtifactAuthorshipAuthority
+from wi.asset_review import AssetReviewUnavailable
 from wi.owner_auth import OwnerSessionAuthority
 from wi.runtime import AgentPrincipal, SessionAuthority
 
 
 class FakeOwner:
+    def __init__(self, database):
+        self.database = database
+
     def verify(self, token, *, _connection=None):
         if token != "owner":
             raise PermissionError("bad owner session")
@@ -17,6 +21,9 @@ class FakeOwner:
 
 
 class FakeRuntime:
+    def __init__(self, database):
+        self.database = database
+
     def verify(self, token, *, _connection=None):
         if token not in {"agent-a", "agent-b"}:
             raise PermissionError("bad runtime session")
@@ -28,7 +35,7 @@ class ReviewAuthorityTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.db = str(Path(self.tmp.name) / "wi.sqlite")
         self.auth = OwnerGrantedReviewerAuthority(
-            self.db, owner_sessions=FakeOwner(), runtime_sessions=FakeRuntime(), owner_id="FGT")
+            self.db, owner_sessions=FakeOwner(self.db), runtime_sessions=FakeRuntime(self.db), owner_id="FGT")
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -37,6 +44,11 @@ class ReviewAuthorityTests(unittest.TestCase):
         return self.auth.grant(owner_session="owner", reviewer_session=agent,
             categories=categories or ["FUNCTIONAL"], asset_scopes=scopes or ["asset-1"],
             clearance="ASSURANCE-L1", approval_evidence_ref="owner-decision:42")
+
+    def test_missing_authority_database_is_rejected(self):
+        with self.assertRaises(ValueError):
+            OwnerGrantedReviewerAuthority(
+                self.db, owner_sessions=object(), runtime_sessions=FakeRuntime(self.db), owner_id="FGT")
 
     def test_owner_grant_and_live_session_resolve_reviewer(self):
         self.grant()
@@ -136,7 +148,7 @@ class TransactionBoundResearchReviewerTests(unittest.TestCase):
     def test_wrong_category_and_scope_fail_closed(self):
         with sqlite3.connect(self.db) as db:
             db.execute("BEGIN IMMEDIATE")
-            with self.assertRaises(PermissionError):
+            with self.assertRaises(AssetReviewUnavailable):
                 self.auth.verify_reviewer_in_transaction(
                     self.reviewer_token, category="SECURITY", scope="claim:claim-9", _connection=db)
             with self.assertRaises(Exception):

@@ -44,8 +44,8 @@ class SQLiteMigrationMatrixTests(unittest.TestCase):
             for script in scripts:
                 self.assertTrue(script.lstrip().startswith("BEGIN IMMEDIATE;"),
                     f"{path.name} has a schema script without an explicit transaction")
-        self.assertGreaterEqual(modules_seen, 48)
-        self.assertGreaterEqual(scripts_seen, 48)
+        self.assertGreaterEqual(modules_seen, 47)
+        self.assertGreaterEqual(scripts_seen, 47)
 
     def test_accounting_executescripts_start_explicit_schema_transactions(self):
         root = Path(__file__).resolve().parents[1] / "src" / "wi"

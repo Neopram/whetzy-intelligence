@@ -1,0 +1,557 @@
+{
+  "schema_version": "1.0.0",
+  "inventory_id": "WI_DOMAIN_EVENT_STREAM_CROSSWALK_2026_12_15",
+  "repository": "Neopram/whetzy-intelligence",
+  "branch": "execution/wi-code-config-closure-2026-12-04",
+  "reviewed_source_snapshot": "b2aaf3af1c86bd88923a54ceef00e5e39dc11ed7",
+  "classification": "SOURCE_STATIC_CROSSWALK_NOT_RUNTIME_PROOF",
+  "summary": {
+    "explicit_domain_event_tables": 7,
+    "aqil_domain_event_tables": 4,
+    "founder_personal_receipt_event_tables": 2,
+    "external_provider_event_tables": 1,
+    "aqil_risk_immutable_record_tables_without_event_table": 2,
+    "EventLedger_instances_in_composition": 2,
+    "stores_in_scope": 3,
+    "artifact_roots_in_backup_plan": 4
+  },
+  "stores": [
+    {
+      "store_id": "WI-OPS",
+      "relative_path": "wi.sqlite3",
+      "role": "canonical operational database; owns primary EventLedger and ExternalProviderRegistry",
+      "event_ledger_instance": "WI_OPS_LEDGER",
+      "evidence": [
+        "src/wi/runtime_host.py:760-812",
+        "src/wi/external_provider_registry.py:31-83"
+      ]
+    },
+    {
+      "store_id": "FOUNDER-PERSONAL",
+      "relative_path": "founder_personal/founder_personal.sqlite3",
+      "role": "Founder-private database; separate EventLedger, vault metadata and Founder portfolio receipts",
+      "event_ledger_instance": "FOUNDER_PERSONAL_LEDGER",
+      "evidence": [
+        "src/wi/runtime_host.py:760-778",
+        "src/wi/founder_portfolio_snapshots.py:104-139"
+      ]
+    },
+    {
+      "store_id": "AQIL-MARKET-DATA",
+      "relative_path": "institutional_research/aqil_market_data.sqlite3",
+      "role": "separate institutional market/research database; domain writes use attached WI-OPS authority",
+      "event_ledger_instance": null,
+      "evidence": [
+        "src/wi/runtime_host.py:790-812",
+        "src/wi/aqil_authorization.py:18-59"
+      ]
+    }
+  ],
+  "event_streams": [
+    {
+      "id": "AQIL-CATALOG",
+      "store_id": "AQIL-MARKET-DATA",
+      "table": "aqil_market_catalog_events",
+      "event_types": [
+        "PROVIDER_RIGHTS_EVIDENCE_RECORDED",
+        "INSTRUMENT_IDENTITY_RECORDED",
+        "DATASET_MANIFEST_RECORDED"
+      ],
+      "transaction_scope": "same AQIL authorized write transaction as catalog mutation",
+      "sql_immutability_triggers": "NOT_DECLARED_IN_REVIEWED_MODULE_SCHEMA",
+      "event_ledger_link": "NONE_FOUND",
+      "event_id_format": "UUID",
+      "evidence": [
+        "src/wi/institutional_market_data.py:40-53",
+        "src/wi/institutional_market_data.py:90-163"
+      ],
+      "finding": "EV-02"
+    },
+    {
+      "id": "AQIL-EXPERIMENTS",
+      "store_id": "AQIL-MARKET-DATA",
+      "table": "aqil_experiment_events",
+      "event_types": [
+        "EXPERIMENT_PREREGISTERED"
+      ],
+      "transaction_scope": "same AQIL authorized write transaction as immutable experiment manifest",
+      "sql_immutability_triggers": "UPDATE_AND_DELETE_TRIGGERS_DECLARED",
+      "event_ledger_link": "NONE_FOUND",
+      "event_id_format": "UUID",
+      "evidence": [
+        "src/wi/aqil_experiment_registry.py:60-75",
+        "src/wi/aqil_experiment_registry.py:125-128"
+      ]
+    },
+    {
+      "id": "AQIL-RESEARCH-PLANS",
+      "store_id": "AQIL-MARKET-DATA",
+      "table": "aqil_research_run_events",
+      "event_types": [
+        "RESEARCH_RUN_PLAN_RECORDED"
+      ],
+      "transaction_scope": "same AQIL authorized write transaction as blocked research run plan",
+      "sql_immutability_triggers": "UPDATE_AND_DELETE_TRIGGERS_DECLARED",
+      "event_ledger_link": "NONE_FOUND",
+      "event_id_format": "UUID",
+      "evidence": [
+        "src/wi/aqil_research_pipeline.py:44-59",
+        "src/wi/aqil_research_pipeline.py:145-147"
+      ]
+    },
+    {
+      "id": "AQIL-PAPER",
+      "store_id": "AQIL-MARKET-DATA",
+      "table": "aqil_paper_events",
+      "event_types": [
+        "PAPER_PORTFOLIO_CREATED",
+        "PAPER_MARKET_SNAPSHOT_RECORDED",
+        "PAPER_ORDER_SIMULATED"
+      ],
+      "transaction_scope": "same AQIL authorized write transaction as paper portfolio/snapshot/order mutation",
+      "sql_immutability_triggers": "UPDATE_AND_DELETE_TRIGGERS_DECLARED",
+      "event_ledger_link": "NONE_FOUND",
+      "event_id_format": "UUID",
+      "evidence": [
+        "src/wi/aqil_paper_portfolio.py:62-78",
+        "src/wi/aqil_paper_portfolio.py:84-156"
+      ]
+    },
+    {
+      "id": "FOUNDER-SNAPSHOT-RECEIPTS",
+      "store_id": "FOUNDER-PERSONAL",
+      "table": "founder_portfolio_events",
+      "event_types": [
+        "FOUNDER_PORTFOLIO_SNAPSHOT_ENCRYPTED"
+      ],
+      "transaction_scope": "separate Founder personal receipt transaction after vault artifact+metadata+local EventLedger commit",
+      "sql_immutability_triggers": "UPDATE_AND_DELETE_TRIGGERS_DECLARED",
+      "event_ledger_link": "DERIVABLE_VIA_ARTIFACT_DIGEST_JOIN_NOT_EXPLICIT_LEDGER_EVENT_ID",
+      "event_id_format": "UUID",
+      "evidence": [
+        "src/wi/founder_portfolio_snapshots.py:119-138",
+        "src/wi/founder_portfolio_snapshots.py:141-196"
+      ],
+      "finding": "EV-04"
+    },
+    {
+      "id": "FOUNDER-RECONCILIATION-RECEIPTS",
+      "store_id": "FOUNDER-PERSONAL",
+      "table": "founder_portfolio_reconciliation_events",
+      "event_types": [
+        "FOUNDER_PORTFOLIO_RECONCILIATION_RECORDED"
+      ],
+      "transaction_scope": "separate Founder personal receipt transaction after encrypted report artifact+metadata+local EventLedger commit",
+      "sql_immutability_triggers": "UPDATE_AND_DELETE_TRIGGERS_DECLARED",
+      "event_ledger_link": "DERIVABLE_VIA_ARTIFACT_DIGEST_JOIN_NOT_EXPLICIT_LEDGER_EVENT_ID",
+      "event_id_format": "UUID",
+      "evidence": [
+        "src/wi/founder_portfolio_reconciliation.py:76-91",
+        "src/wi/founder_portfolio_reconciliation.py:155-185"
+      ],
+      "finding": "EV-04"
+    },
+    {
+      "id": "EXTERNAL-PROVIDER",
+      "store_id": "WI-OPS",
+      "table": "external_provider_events",
+      "event_types": [
+        "PROVIDER_DOSSIER_RECORDED",
+        "CAPABILITY_DOSSIER_RECORDED",
+        "CAPABILITY_INDEPENDENT_REVIEWED",
+        "CAPABILITY_OWNER_APPROVED_NOT_AUTHORIZED",
+        "PROVIDER_REVOKED"
+      ],
+      "transaction_scope": "same WI-OPS write transaction as provider/capability/review/status mutation",
+      "sql_immutability_triggers": "UPDATE_AND_DELETE_TRIGGERS_DECLARED",
+      "event_ledger_link": "NONE_FOUND_IN_SERVICE_OR_RUNTIMEHOST_INJECTION",
+      "event_id_format": "UUID",
+      "evidence": [
+        "src/wi/external_provider_registry.py:31-48",
+        "src/wi/external_provider_registry.py:80-187",
+        "src/wi/runtime_host.py:740-780"
+      ],
+      "finding": "EV-05"
+    }
+  ],
+  "record_only_domains": [
+    {
+      "id": "AQIL-RISK-GOVERNANCE",
+      "store_id": "AQIL-MARKET-DATA",
+      "tables": [
+        "aqil_risk_reviews",
+        "aqil_owner_risk_decisions"
+      ],
+      "event_table": null,
+      "sql_immutability_triggers": "UPDATE_AND_DELETE_TRIGGERS_DECLARED_ON_BOTH_RECORD_TABLES",
+      "event_ledger_link": "NONE_FOUND",
+      "record_identifiers": [
+        "review_id",
+        "decision_id"
+      ],
+      "meaning": "immutable decision/review records, not a separate event stream",
+      "evidence": [
+        "src/wi/aqil_risk_governance.py:52-70",
+        "src/wi/aqil_risk_governance.py:136-203",
+        "src/wi/aqil_risk_governance.py:210-254"
+      ],
+      "finding": "EV-03"
+    }
+  ],
+  "ledger_instances": [
+    {
+      "id": "WI_OPS_LEDGER",
+      "store_id": "WI-OPS",
+      "table": "ledger_events",
+      "event_type_for_artifact_vault": "artifact.encrypted.created",
+      "hash_chain": "YES",
+      "storage_level_immutability_triggers": "NOT_DECLARED_FOR_LEDGER_EVENTS_IN_REVIEWED_LEDGER_SCHEMA",
+      "notes": "Hash-chain verification detects modifications; do not describe as immutable storage. ExternalProviderRegistry does not receive or call this ledger in the reviewed RuntimeHost composition.",
+      "evidence": [
+        "src/wi/runtime_host.py:538-541",
+        "src/wi/ledger.py:82-157",
+        "src/wi/ledger.py:265-292"
+      ]
+    },
+    {
+      "id": "FOUNDER_PERSONAL_LEDGER",
+      "store_id": "FOUNDER-PERSONAL",
+      "table": "ledger_events",
+      "event_type_for_artifact_vault": "artifact.encrypted.created",
+      "hash_chain": "YES",
+      "storage_level_immutability_triggers": "NOT_DECLARED_FOR_LEDGER_EVENTS_IN_REVIEWED_LEDGER_SCHEMA",
+      "notes": "Separate EventLedger instance constructed on founder_personal.sqlite3 and passed to the Founder EncryptedArtifactVault. It is not the WI-OPS chain.",
+      "evidence": [
+        "src/wi/runtime_host.py:766-778",
+        "src/wi/artifact_vault.py:61-87",
+        "src/wi/artifact_vault.py:265-275",
+        "src/wi/ledger.py:82-157"
+      ]
+    },
+    {
+      "id": "AQIL_LEDGER",
+      "store_id": "AQIL-MARKET-DATA",
+      "table": null,
+      "event_type_for_artifact_vault": null,
+      "hash_chain": "NO_EVENTLEDGER_INSTANCE_IN_REVIEWED_RUNTIMEHOST_COMPOSITION",
+      "storage_level_immutability_triggers": null,
+      "notes": "AQIL local event tables/records are stored in the AQIL database; connect_aqil_authorized attaches WI-OPS as wi_operating_auth for transaction-bound authority but the reviewed domain modules do not append to EventLedger.",
+      "evidence": [
+        "src/wi/aqil_authorization.py:18-59",
+        "src/wi/runtime_host.py:790-812"
+      ]
+    }
+  ],
+  "data_estate_authority": {
+    "aqil_authority_attachment": {
+      "domain_main_database": "AQIL-MARKET-DATA",
+      "attached_operational_schema": "wi_operating_auth",
+      "transaction": "BEGIN IMMEDIATE for writes; BEGIN for reads",
+      "authority_tables": [
+        "owner_sessions",
+        "owner_session_key_states",
+        "runtime_sessions",
+        "runtime_agent_revocations",
+        "runtime_signing_key_state"
+      ],
+      "caveat": "Attached authority is used for validation/locking. No assertion of crash-atomicity across attached database files is made; journal-mode and crash-recovery evidence were not reviewed."
+    },
+    "founder_authority_attachment": {
+      "domain_main_database": "FOUNDER-PERSONAL",
+      "attached_operational_schema": "wi_owner_auth",
+      "transaction": "BEGIN IMMEDIATE for writes; BEGIN for reads",
+      "authority_tables": [
+        "owner_sessions",
+        "owner_session_key_states"
+      ],
+      "caveat": "Founder personal writes are in the personal database; attached WI-OPS is used for Owner verification. No assertion of crash-atomicity across both database files is made."
+    }
+  },
+  "backup_scope": {
+    "planned_stores": [
+      "WI-OPS",
+      "FOUNDER-PERSONAL",
+      "AQIL-MARKET-DATA"
+    ],
+    "planned_artifact_roots": [
+      "WI-OPS-PROTECTED-ARTIFACTS",
+      "SKILL-CANDIDATE-ARTIFACTS",
+      "FOUNDER-PERSONAL-ARTIFACTS",
+      "FINANCIAL-BACKUP-MANIFESTS"
+    ],
+    "plan_status": "DESIGN_ONLY_NOT_EXECUTABLE",
+    "current_cli_scope": "scripts/backup_wi.py backs up the supplied data_dir/wi.sqlite3 only; it does not orchestrate all three databases or all four roots.",
+    "no_backup_or_restore_executed": true,
+    "evidence": [
+      "config/wi_data_estate_writer_registry_2026-12-13.json",
+      "src/wi/data_estate_backup.py:17-83",
+      "scripts/backup_wi.py:27-193"
+    ]
+  },
+  "findings": [
+    {
+      "id": "EV-01",
+      "severity": "HIGH",
+      "title": "Domain event streams are compartment-local and have no uniform crosswalk into a canonical ledger",
+      "status": "STATIC_SOURCE_GAP_CANDIDATE",
+      "scope": "AQIL local event tables, Founder receipt events, and ExternalProviderRegistry events; no shared source_event_id-to-ledger_event_id mapping identified."
+    },
+    {
+      "id": "EV-02",
+      "severity": "MEDIUM",
+      "title": "AQIL market catalog event table has no UPDATE/DELETE trigger declared by its reviewed constructor",
+      "status": "SOURCE_BOOTSTRAP_REMEDIATED_RUNTIME_DB_SCHEMA_UNVERIFIED",
+      "scope": "The source omission identified at the reviewed source snapshot was remediated in commit 284344e4bc2aaac3ff7212e2a1c6c0a0cf7fb3fa by adding BEFORE UPDATE/DELETE triggers to the InstitutionalMarketDataCatalog bootstrap. Existing/historical AQIL database schemas remain uninspected."
+    },
+    {
+      "id": "EV-03",
+      "severity": "MEDIUM",
+      "title": "AQIL risk reviews and Owner decisions are immutable record tables, not an event stream",
+      "status": "CLASSIFICATION_CORRECTION",
+      "scope": "Do not count these two tables as *_events or state that a dedicated risk event table exists."
+    },
+    {
+      "id": "EV-04",
+      "severity": "MEDIUM",
+      "title": "Founder vault artifact commit and Founder portfolio receipt are separate transactions",
+      "status": "CONFIRMED_SOURCE_SEQUENCE_RUNTIME_NOT_TESTED",
+      "scope": "Artifact file + protected_artifacts + Founder EventLedger event precede the later snapshot/reconciliation receipt event; a post-artifact receipt failure can leave an orphaned encrypted artifact record."
+    },
+    {
+      "id": "EV-05",
+      "severity": "MEDIUM",
+      "title": "External provider event rows share WI-OPS file but do not append to the WI-OPS EventLedger in the reviewed service/composition",
+      "status": "STATIC_SOURCE_GAP_CANDIDATE",
+      "scope": "Same physical DB does not imply ledger_events membership."
+    },
+    {
+      "id": "EV-06",
+      "severity": "MEDIUM",
+      "title": "Ledger append helper is unqualified to the main schema",
+      "status": "STATIC_API_CONSTRAINT",
+      "scope": "EventLedger.append_in_transaction inserts into unqualified ledger_events; an AQIL-main connection with wi_operating_auth attached would target main AQIL if passed directly. A schema-aware adapter or outbox projection is needed."
+    }
+  ],
+  "required_next_design": [
+    "Define a metadata-only crosswalk contract: source_store_id, source_table, source_event_id, aggregate_id, source_digest, occurred_at, canonical_ledger_instance_id, canonical_ledger_event_id, canonical_event_hash, projection_status, idempotency_key.",
+    "For AQIL, use a durable outbox in AQIL main and an idempotent projector to WI-OPS; do not call current EventLedger.append_in_transaction with AQIL as main expecting the attached WI-OPS schema.",
+    "For ExternalProviderRegistry, decide whether to inject the canonical WI-OPS EventLedger and append in the same WI-OPS transaction.",
+    "For Founder-Personal, preserve the separate private ledger and use Owner-approved digest-only cross references if any projection to WI-OPS is required.",
+    "Add explicit immutability protection and verification coverage to aqil_market_catalog_events, following a repository-wide DDL/migration reconciliation.",
+    "Decide whether AQIL risk review/decision rows are sufficient as immutable decision records or need a separate explicit domain event stream.",
+    "Reconcile all three stores and all artifact roots in the backup/restore contract before enabling QUIESCED."
+  ],
+  "limitations": [
+    "Static source review only; no database was opened and no journal mode was inspected.",
+    "No direct-SQL, process-concurrency, crash, attached-database durability, or restore test was run.",
+    "The absence of a component-level append call is not a repository-wide proof that no external wrapper records an event.",
+    "EventLedger is hash-chained/tamper-evident; reviewed schema does not declare UPDATE/DELETE triggers on ledger_events, so it is not storage-level immutable.",
+    "No providers, workers, runtime, backup, restore, migration, network, or external operation was activated."
+  ],
+  "next_steps": [
+    "Review current exact-SHA static CI for AXIOM-157 plus this documentation batch.",
+    "Design the source-event outbox/crosswalk schema before implementing ledger projections.",
+    "Resolve aqil_market_catalog_events trigger coverage through full DDL/migration search.",
+    "Keep all provider catalogs disabled and the global quiescence activation flag false."
+  ],
+  "source_artifacts": [
+    {
+      "path": "src/wi/runtime_host.py",
+      "blob_sha": "257c562714372bc71b99c4758a08cc759bbb43ce",
+      "lines": "760-812"
+    },
+    {
+      "path": "src/wi/aqil_authorization.py",
+      "blob_sha": "ecf0cd7e1646e2873b596e704c2a692f1c39ab31",
+      "lines": "1-59"
+    },
+    {
+      "path": "src/wi/institutional_market_data.py",
+      "blob_sha": "a2453028b96d9b1afc88c1c4db3e93f1e0c534c7",
+      "lines": "21-171"
+    },
+    {
+      "path": "src/wi/aqil_experiment_registry.py",
+      "blob_sha": "27b3a6c1aa937e7dad2501ec0a12009783766cff",
+      "lines": "41-140"
+    },
+    {
+      "path": "src/wi/aqil_research_pipeline.py",
+      "blob_sha": "0cb09631242618021221bea3a80c7e7a91b6a16a",
+      "lines": "32-155"
+    },
+    {
+      "path": "src/wi/aqil_paper_portfolio.py",
+      "blob_sha": "600ba0760466b2905f7665e6ff15272a955cbe83",
+      "lines": "37-163"
+    },
+    {
+      "path": "src/wi/aqil_risk_governance.py",
+      "blob_sha": "b36b4213847ac7e3335e58094d75e7e8a14d1a1f",
+      "lines": "36-285"
+    },
+    {
+      "path": "src/wi/external_provider_registry.py",
+      "blob_sha": "d9493179d550ad44f7764822746f294ac53900bf",
+      "lines": "31-187"
+    },
+    {
+      "path": "src/wi/founder_portfolio_snapshots.py",
+      "blob_sha": "5a077aa44a8d35ad51a073952155416094ac265a",
+      "lines": "48-217"
+    },
+    {
+      "path": "src/wi/founder_portfolio_reconciliation.py",
+      "blob_sha": "5388ec079c27d0cdab7176d8f2772044c2cccc5e",
+      "lines": "51-201"
+    },
+    {
+      "path": "src/wi/artifact_vault.py",
+      "blob_sha": "d0ba506b970dafcd7b18a7fe59d7b61e2784101f",
+      "lines": "61-282"
+    },
+    {
+      "path": "src/wi/ledger.py",
+      "blob_sha": "433cdd65eabd43e65147819890313f2f83a2dcfe",
+      "lines": "82-157,265-292"
+    },
+    {
+      "path": "src/wi/data_estate_backup.py",
+      "blob_sha": "8ed2550056dfc039b5f10fa701ae7d97b38e1613",
+      "lines": "17-83"
+    },
+    {
+      "path": "scripts/backup_wi.py",
+      "blob_sha": "16f2ac3fa7a1f24548f23628b1a7a6b732ed7bd0",
+      "lines": "1-193"
+    },
+    {
+      "path": "config/wi_data_estate_writer_registry_2026-12-13.json",
+      "blob_sha": "a4b2ea337a27c13afae528e05841c5ce68dfcc99",
+      "lines": "stores and artifact_roots"
+    }
+  ],
+  "ddl_cross_check": {
+    "source_head": "29abce8fffce64b6ec33e77e829c9a5ee4c17e2c",
+    "scanner_path": "scripts/wi_data_estate_writer_candidate_inventory.py",
+    "scanner_blob_sha": "ac3b68cac6ac0177f59f3f2d0dbee5bd0a4b28b0",
+    "artifact_id": 16907832275,
+    "workflow_run_id": 49598031677,
+    "workflow_conclusion": "success",
+    "summary": {
+      "candidate_ddl_statements": 662,
+      "tables": 312,
+      "indexes": 69,
+      "triggers": 281,
+      "create_statements": 616,
+      "alter_statements": 45,
+      "drop_statements": 1,
+      "dynamic_identifier_candidates": 8,
+      "pragma_user_version_write_candidates": 1,
+      "python_files_parsed": 174,
+      "powershell_files_scanned": 9,
+      "parse_errors": 0
+    },
+    "object_resolution": [
+      {
+        "object": "aqil_market_catalog_events",
+        "kind": "TABLE",
+        "path": "src/wi/institutional_market_data.py",
+        "line": 40,
+        "trigger_targets": [],
+        "resolution": "NO_UPDATE_OR_DELETE_TRIGGER_IN_REVIEWED_SOURCE_DDL",
+        "status": "CONFIRMED_SOURCE_BOOTSTRAP_OMISSION_RUNTIME_DB_SCHEMA_UNVERIFIED"
+      },
+      {
+        "object": "aqil_paper_events",
+        "kind": "TABLE",
+        "path": "src/wi/aqil_paper_portfolio.py",
+        "line": 62,
+        "trigger_targets": [
+          "aqil_paper_events"
+        ],
+        "trigger_actions": [
+          "UPDATE",
+          "DELETE"
+        ],
+        "resolution": "SOURCE_LOOP_MANUALLY_RESOLVED; fixed table tuple includes aqil_paper_events; dynamic trigger names were emitted as unresolved by scanner"
+      },
+      {
+        "object": "aqil_experiment_events",
+        "kind": "TABLE",
+        "path": "src/wi/aqil_experiment_registry.py",
+        "line": 60,
+        "trigger_targets": [
+          "aqil_experiment_events"
+        ],
+        "trigger_actions": [
+          "UPDATE",
+          "DELETE"
+        ],
+        "resolution": "EXPLICIT_TRIGGER_OBJECTS"
+      },
+      {
+        "object": "aqil_research_run_events",
+        "kind": "TABLE",
+        "path": "src/wi/aqil_research_pipeline.py",
+        "line": 44,
+        "trigger_targets": [
+          "aqil_research_run_events"
+        ],
+        "trigger_actions": [
+          "UPDATE",
+          "DELETE"
+        ],
+        "resolution": "EXPLICIT_TRIGGER_OBJECTS"
+      },
+      {
+        "object": "aqil_risk_reviews",
+        "kind": "RECORD_TABLE",
+        "path": "src/wi/aqil_risk_governance.py",
+        "line": 52,
+        "trigger_targets": [
+          "aqil_risk_reviews"
+        ],
+        "trigger_actions": [
+          "UPDATE",
+          "DELETE"
+        ],
+        "resolution": "IMMUTABLE_RECORD_TABLE_NOT_EVENT_STREAM"
+      },
+      {
+        "object": "aqil_owner_risk_decisions",
+        "kind": "RECORD_TABLE",
+        "path": "src/wi/aqil_risk_governance.py",
+        "line": 59,
+        "trigger_targets": [
+          "aqil_owner_risk_decisions"
+        ],
+        "trigger_actions": [
+          "UPDATE",
+          "DELETE"
+        ],
+        "resolution": "IMMUTABLE_RECORD_TABLE_NOT_EVENT_STREAM"
+      }
+    ],
+    "source_limits": [
+      "Static scanner output is a source candidate inventory, not a read of sqlite_master in any existing database.",
+      "Eight DDL candidates retain dynamic object identifiers and require manual loop/helper resolution.",
+      "One PRAGMA user_version write is present in accounting.py and uses a dynamic SCHEMA_VERSION value; this is subsystem-local evidence, not a central migration registry.",
+      "The scanner is regex-based; SQL grammar, comments, generated/external DDL and non-source database objects remain outside proof."
+    ]
+  },
+  "remediation": {
+    "axiom": "AXIOM-162",
+    "commit": "284344e4bc2aaac3ff7212e2a1c6c0a0cf7fb3fa",
+    "source_path": "src/wi/institutional_market_data.py",
+    "source_blob_sha": "8dbaab00bbb10d8de1478ce063e9229891ef8ebe",
+    "trigger_names": [
+      "aqil_catalog_events_immutable_update",
+      "aqil_catalog_events_immutable_delete"
+    ],
+    "test_path": "tests/test_institutional_market_data.py",
+    "test_name": "test_catalog_event_log_is_append_only",
+    "test_status": "AUTHORED_NOT_RUN",
+    "database_state": "NOT_VERIFIED"
+  }
+}

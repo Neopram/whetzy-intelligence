@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import json
 import sqlite3
 import tempfile
 import threading
@@ -104,6 +106,44 @@ class WIDatabaseBackupTests(unittest.TestCase):
             self.assertEqual(len(source_ledger.list_events(limit=100)), 1)
             with sqlite3.connect(source) as db:
                 self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+
+
+    def test_backup_writes_sha256_manifest_with_database_and_integrity_evidence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "wi.sqlite3"
+            ledger = EventLedger(source)
+            ledger.append(actor_id="owner", actor_version="test", domain="ops",
+                event_type="backup.manifest", aggregate_id="manifest", correlation_id="manifest",
+                payload={"origin": "test"})
+            destination = root / "backups" / "wi.sqlite3"
+            report = backup_database(source, destination)
+            manifest_path = Path(report["manifest_path"])
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            self.assertEqual(hashlib.sha256(destination.read_bytes()).hexdigest(),
+                             manifest["database_sha256"])
+            self.assertEqual("WI_SQLITE_BACKUP_MANIFEST_V1", manifest["format"])
+            self.assertEqual("ok", manifest["integrity_check"])
+            self.assertEqual(0, manifest["foreign_key_errors"])
+            self.assertTrue(manifest["ledger_chain_valid"])
+            self.assertEqual("LOCAL_SIDECAR_NOT_AN_INDEPENDENT_EXTERNAL_TRUST_ANCHOR",
+                             manifest["trust_boundary"])
+
+    def test_backup_rejects_foreign_key_corruption_and_removes_unverified_copy(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "wi.sqlite3"
+            EventLedger(source)
+            with sqlite3.connect(source) as db:
+                db.execute("PRAGMA foreign_keys=OFF")
+                db.execute("CREATE TABLE parent_record(id INTEGER PRIMARY KEY)")
+                db.execute("CREATE TABLE child_record(parent_id INTEGER REFERENCES parent_record(id))")
+                db.execute("INSERT INTO child_record(parent_id) VALUES(999)")
+            destination = root / "backup" / "wi.sqlite3"
+            with self.assertRaisesRegex(RuntimeError, "foreign-key check failed"):
+                backup_database(source, destination)
+            self.assertFalse(destination.exists())
+            self.assertFalse(destination.with_suffix(".sqlite3.manifest.json").exists())
 
     def test_backup_refuses_to_overwrite_an_existing_file(self):
         with tempfile.TemporaryDirectory() as tmp:

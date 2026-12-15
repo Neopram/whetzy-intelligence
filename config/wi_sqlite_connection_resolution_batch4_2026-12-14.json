@@ -1,0 +1,415 @@
+{
+  "schema_version": "1.0.0",
+  "inventory_id": "WI_SQLITE_CONNECTION_RESOLUTION_BATCH4_2026_12_14",
+  "repository": "Neopram/whetzy-intelligence",
+  "branch": "execution/wi-code-config-closure-2026-12-04",
+  "reviewed_branch_head": "ce0aeaf65633ceaeb18d691d3b42646d0d3d480c",
+  "candidate_artifact": {
+    "workflow_run_id": 49298011162,
+    "artifact_id": 16754634237,
+    "event": "pull_request",
+    "source_commit": "ce0aeaf65633ceaeb18d691d3b42646d0d3d480c",
+    "name": "wi-static-ledger-audit-f6b3027bcd0ecb6bccf744f3f43b323f4571bdef"
+  },
+  "review_mode": "STATIC_SOURCE_CALLSITE_AND_RUNTIMEHOST_CONSTRUCTOR_BINDING_REVIEW",
+  "execution_performed": false,
+  "summary": {
+    "total_repository_connection_candidates": 483,
+    "previously_reviewed": 308,
+    "reviewed_in_this_batch": 61,
+    "cumulative_reviewed": 369,
+    "direct_wi_ops_file_backed_candidates": 61,
+    "caller_unresolved_in_this_batch": 0,
+    "previously_unresolved_candidates": 20,
+    "remaining_unreviewed": 114,
+    "coverage_percent": 76.4,
+    "domain_write_sql_candidates_in_reviewed_modules": 52,
+    "schema_ddl_candidates_in_reviewed_modules": 32,
+    "explicit_transaction_boundary_candidates_in_reviewed_modules": 43,
+    "filesystem_mutation_candidates_in_reviewed_modules": 15,
+    "thread_or_process_construction_candidates_in_reviewed_modules": 2,
+    "thread_process_or_loop_start_candidates_in_reviewed_modules": 2
+  },
+  "modules": [
+    {
+      "path": "src/wi/profiles.py",
+      "sha": "20a4191d1e1c1d8f2a47d1be07abd3b6b05436a5",
+      "class": "ProfileStore",
+      "connections": 7,
+      "lines": [
+        48,
+        96,
+        119,
+        135,
+        160,
+        189,
+        234
+      ],
+      "scopes": [
+        "ProfileStore.__init__",
+        "ProfileStore.create",
+        "ProfileStore.get",
+        "ProfileStore.profile_version_history",
+        "ProfileStore.set_metadata_authenticated",
+        "ProfileStore.assign_runtime_version_authenticated",
+        "ProfileStore.add_observation_authenticated"
+      ],
+      "binding": "RuntimeHost:538 — ProfileStore(database, ledger, owner_sessions=owner_sessions)",
+      "condition": "RuntimeHost composition; host preparation is explicitly opt-in and does not itself start workers.",
+      "status": "DIRECT_RUNTIMEHOST_WI_OPS",
+      "candidate_counts": {
+        "sqlite_connections": 7,
+        "domain_write_sql": 7,
+        "schema_ddl": 7,
+        "transaction_boundaries": 4,
+        "filesystem_mutation": 1
+      }
+    },
+    {
+      "path": "src/wi/public_web_research.py",
+      "sha": "96cf1b581ca4c46548651225a96b9a3e2f041195",
+      "class": "PublicWebResearch",
+      "connections": 7,
+      "lines": [
+        18,
+        29,
+        58,
+        76,
+        84,
+        91,
+        98
+      ],
+      "scopes": [
+        "PublicWebResearch.__init__",
+        "PublicWebResearch.search",
+        "PublicWebResearch.search",
+        "PublicWebResearch.get_authenticated",
+        "PublicWebResearch.get",
+        "PublicWebResearch.list_authenticated",
+        "PublicWebResearch.list"
+      ],
+      "binding": "Mission Control:5519 — PublicWebResearch(database, httpd.ledger, ...); Mission Control database is root/wi.sqlite3 at lines 5481-5482.",
+      "condition": "Mission Control server composition.",
+      "status": "DIRECT_MISSION_CONTROL_WI_OPS",
+      "candidate_counts": {
+        "sqlite_connections": 7,
+        "domain_write_sql": 2,
+        "schema_ddl": 2,
+        "transaction_boundaries": 5,
+        "filesystem_mutation": 1
+      }
+    },
+    {
+      "path": "src/wi/runtime_supervisor.py",
+      "sha": "366dc3e91813f1798e3a19eab761d4b2ea5c646b",
+      "class": "RuntimeSupervisor",
+      "connections": 7,
+      "lines": [
+        43,
+        59,
+        100,
+        117,
+        188,
+        225,
+        280
+      ],
+      "scopes": [
+        "RuntimeSupervisor.__init__",
+        "RuntimeSupervisor._persist_progress",
+        "RuntimeSupervisor._verify_owner_preflight",
+        "RuntimeSupervisor._run_once_admitted",
+        "RuntimeSupervisor._run_once_admitted",
+        "RuntimeSupervisor.resolve_interrupted",
+        "RuntimeSupervisor.recent_runs"
+      ],
+      "binding": "RuntimeHost:802 — RuntimeSupervisor(database=database, ledger=ledger, runtime=runtime, ...)",
+      "condition": "Explicit RuntimeHost construction; this source binding does not prove a running supervisor.",
+      "status": "DIRECT_RUNTIMEHOST_WI_OPS",
+      "candidate_counts": {
+        "sqlite_connections": 7,
+        "domain_write_sql": 4,
+        "schema_ddl": 1,
+        "transaction_boundaries": 7,
+        "filesystem_mutation": 1
+      }
+    },
+    {
+      "path": "src/wi/skill_candidates.py",
+      "sha": "aaf294c845810acaa9fd634ca20b30066a215f7e",
+      "class": "SkillCandidateRegistry",
+      "connections": 7,
+      "lines": [
+        60,
+        151,
+        162,
+        203,
+        238,
+        262,
+        276
+      ],
+      "scopes": [
+        "SkillCandidateRegistry.__init__",
+        "SkillCandidateRegistry.propose",
+        "SkillCandidateRegistry.propose",
+        "SkillCandidateRegistry.report_evaluation",
+        "SkillCandidateRegistry.get",
+        "SkillCandidateRegistry.list_candidates",
+        "SkillCandidateRegistry.summary"
+      ],
+      "binding": "RuntimeHost:678 — SkillCandidateRegistry(database, artifact_store=skill_candidate_artifacts, ...)",
+      "condition": "Only composed when Owner sessions exist and owner_id == FGT. ArtifactStore root is database.parent/skill-candidate-artifacts.",
+      "status": "DIRECT_RUNTIMEHOST_WI_OPS_WITH_SEPARATE_ARTIFACT_ROOT",
+      "candidate_counts": {
+        "sqlite_connections": 7,
+        "domain_write_sql": 4,
+        "schema_ddl": 6,
+        "transaction_boundaries": 2,
+        "filesystem_mutation": 2
+      }
+    },
+    {
+      "path": "src/wi/training.py",
+      "sha": "4ec7323cf805f4196bc4547699fa125d01c298a3",
+      "class": "KnowledgeRegistry",
+      "connections": 6,
+      "lines": [
+        57,
+        176,
+        204,
+        233,
+        283,
+        331
+      ],
+      "scopes": [
+        "KnowledgeRegistry.__init__",
+        "KnowledgeRegistry.register_source",
+        "KnowledgeRegistry.review_source",
+        "KnowledgeRegistry.get_source",
+        "KnowledgeRegistry.assign_mentor",
+        "KnowledgeRegistry.record_assessment"
+      ],
+      "binding": "RuntimeHost:539 — KnowledgeRegistry(database, ledger)",
+      "condition": "RuntimeHost composition.",
+      "status": "DIRECT_RUNTIMEHOST_WI_OPS",
+      "candidate_counts": {
+        "sqlite_connections": 6,
+        "domain_write_sql": 4,
+        "schema_ddl": 3,
+        "transaction_boundaries": 4,
+        "filesystem_mutation": 1
+      }
+    },
+    {
+      "path": "src/wi/treasury_compartments.py",
+      "sha": "5facabcf289615b3f10012b144d1ee4bfaeac391",
+      "class": "TreasuryCompartmentRegistry",
+      "connections": 6,
+      "lines": [
+        40,
+        102,
+        127,
+        142,
+        169,
+        190
+      ],
+      "scopes": [
+        "TreasuryCompartmentRegistry.__init__",
+        "TreasuryCompartmentRegistry.create_draft",
+        "TreasuryCompartmentRegistry.review",
+        "TreasuryCompartmentRegistry.approve",
+        "TreasuryCompartmentRegistry.suspend",
+        "TreasuryCompartmentRegistry.list_compartments"
+      ],
+      "binding": "RuntimeHost:754 — TreasuryCompartmentRegistry(database, owner_sessions=owner_sessions, runtime_sessions=sessions, ...)",
+      "condition": "Only composed when Owner sessions exist and owner_id == FGT.",
+      "status": "DIRECT_RUNTIMEHOST_WI_OPS",
+      "candidate_counts": {
+        "sqlite_connections": 6,
+        "domain_write_sql": 12,
+        "schema_ddl": 1,
+        "transaction_boundaries": 6,
+        "filesystem_mutation": 1
+      }
+    },
+    {
+      "path": "src/wi/worker_supervisor.py",
+      "sha": "bd506560aba10b6e88a0900ade1de94a232a489b",
+      "class": "DurableWorkerHeartbeat / HeadquartersWorkerHeartbeat",
+      "connections": 6,
+      "lines": [
+        25,
+        35,
+        50,
+        84,
+        97,
+        118
+      ],
+      "scopes": [
+        "DurableWorkerHeartbeat.__init__",
+        "DurableWorkerHeartbeat.__call__",
+        "DurableWorkerHeartbeat.recent",
+        "HeadquartersWorkerHeartbeat.__init__",
+        "HeadquartersWorkerHeartbeat.__call__",
+        "HeadquartersWorkerHeartbeat.recent"
+      ],
+      "binding": "RuntimeHost:816-820 selects one heartbeat implementation with database=database; worker pool composition is at line 821.",
+      "condition": "Heartbeat instance selection depends on headquarters presence. WorkerSupervisor.start/run_until_stopped contain thread creation/start candidates; RuntimeHost sets worker_pool only when worker_execution_ready and principals are truthy.",
+      "status": "DIRECT_RUNTIMEHOST_WI_OPS_WITH_DORMANT_WORKER_GUARD",
+      "candidate_counts": {
+        "sqlite_connections": 6,
+        "domain_write_sql": 2,
+        "schema_ddl": 2,
+        "transaction_boundaries": 2,
+        "filesystem_mutation": 2,
+        "thread_or_process_construction": 2,
+        "thread_process_or_loop_start": 2
+      }
+    },
+    {
+      "path": "src/wi/accounting_chart_templates.py",
+      "sha": "cc4bb0554568ad2581509728bc9197ab8473cd2f",
+      "class": "AccountingChartTemplateRegistry",
+      "connections": 5,
+      "lines": [
+        30,
+        82,
+        102,
+        117,
+        131
+      ],
+      "scopes": [
+        "AccountingChartTemplateRegistry.__init__",
+        "AccountingChartTemplateRegistry.create_draft",
+        "AccountingChartTemplateRegistry.review",
+        "AccountingChartTemplateRegistry.approve_template",
+        "AccountingChartTemplateRegistry.list_templates"
+      ],
+      "binding": "RuntimeHost:731 — AccountingChartTemplateRegistry(database, ...)",
+      "condition": "Only composed when Owner sessions exist, owner_id == FGT and accounting policy registry is available.",
+      "status": "DIRECT_RUNTIMEHOST_WI_OPS",
+      "candidate_counts": {
+        "sqlite_connections": 5,
+        "domain_write_sql": 8,
+        "schema_ddl": 1,
+        "transaction_boundaries": 5,
+        "filesystem_mutation": 1
+      }
+    },
+    {
+      "path": "src/wi/executive_briefing.py",
+      "sha": "cd03ad9d3dc42d06c62b3948759e09b0793bfb51",
+      "class": "ExecutiveBriefing",
+      "connections": 5,
+      "lines": [
+        28,
+        50,
+        86,
+        152,
+        172
+      ],
+      "scopes": [
+        "ExecutiveBriefing.__init__",
+        "ExecutiveBriefing._stored",
+        "ExecutiveBriefing.generate",
+        "ExecutiveBriefing.generate",
+        "ExecutiveBriefing.get"
+      ],
+      "binding": "RuntimeHost:626 — ExecutiveBriefing(database, ...)",
+      "condition": "Only composed when Owner sessions exist, owner_id == FGT and telemetry and alert services are available.",
+      "status": "DIRECT_RUNTIMEHOST_WI_OPS",
+      "candidate_counts": {
+        "sqlite_connections": 5,
+        "domain_write_sql": 2,
+        "schema_ddl": 3,
+        "transaction_boundaries": 4,
+        "filesystem_mutation": 1
+      }
+    },
+    {
+      "path": "src/wi/policy.py",
+      "sha": "638d7dcf24b44326059866f3408c39d0d20344a4",
+      "class": "PolicyEngine",
+      "connections": 5,
+      "lines": [
+        81,
+        132,
+        188,
+        219,
+        235
+      ],
+      "scopes": [
+        "PolicyEngine.__init__",
+        "PolicyEngine.grant_authenticated",
+        "PolicyEngine.approve_action_authenticated",
+        "PolicyEngine.revoke_authenticated",
+        "PolicyEngine.authorize"
+      ],
+      "binding": "RuntimeHost:578 — PolicyEngine(database, owner_id=owner_id, owner_sessions=owner_sessions, ledger=ledger)",
+      "condition": "RuntimeHost composition.",
+      "status": "DIRECT_RUNTIMEHOST_WI_OPS",
+      "candidate_counts": {
+        "sqlite_connections": 5,
+        "domain_write_sql": 7,
+        "schema_ddl": 6,
+        "transaction_boundaries": 4,
+        "filesystem_mutation": 4
+      }
+    }
+  ],
+  "candidate_triage": {
+    "filesystem": {
+      "candidate_count": 15,
+      "directory_creation_sites": 11,
+      "string_replace_false_positives": 4,
+      "note": "The 11 Path.parent.mkdir sites create parent directories during service/registry construction. Four .replace matches are string normalization operations (not file rename/replace). No tempfile write or file-content write candidate was found in these ten modules."
+    },
+    "lifecycle": {
+      "construction_candidates": 2,
+      "start_candidates": 2,
+      "locations": [
+        "src/wi/worker_supervisor.py:155",
+        "src/wi/worker_supervisor.py:157",
+        "src/wi/worker_supervisor.py:250",
+        "src/wi/worker_supervisor.py:258"
+      ],
+      "note": "These are source-level WorkerSupervisor thread/ThreadPoolExecutor construction and start sites. RuntimeHost worker_pool construction remains guarded by worker_execution_ready and principals; no worker was activated or started by this audit."
+    }
+  },
+  "unresolved_from_prior_batches": [
+    {
+      "path": "src/wi/signals.py",
+      "class": "ResearchSignalService",
+      "connection_candidates": 14,
+      "status": "No caller located in reviewed RuntimeHost/Mission Control roots; constructor requires matching EventLedger database identity."
+    },
+    {
+      "path": "src/wi/model_orchestration.py",
+      "classes": [
+        "QuotaManager",
+        "InferenceUsageLedger"
+      ],
+      "connection_candidates": 6,
+      "status": "No caller located in reviewed RuntimeHost/Mission Control/WhetzyGateway roots; separate DB path arguments and no constructor-level identity guard."
+    }
+  ],
+  "limitations": [
+    "The 61 connections are attributed to the WI-OPS database through static constructor composition and self.database arguments. This does not mean every connection performs a write; several methods are read/query paths.",
+    "The 52 SQL domain-write, 32 DDL and 43 transaction-boundary counts are lexical scanner candidates for these ten files, not proof of distinct transactions or atomicity.",
+    "RuntimeHost composition proves source wiring only. It does not prove RuntimeHost is currently prepared, active, deployed or that any conditional Owner-only service is instantiated on a live host.",
+    "PublicWebResearch is directly composed by Mission Control against root/wi.sqlite3; this is source configuration, not a live database inspection.",
+    "SkillCandidateRegistry uses the separate skill-candidate-artifacts root in addition to WI-OPS metadata; that root is already represented in AXIOM-144's four-root inventory.",
+    "WorkerSupervisor contains thread creation/start paths. The current source guards worker-pool composition, but no process inventory, host startup, loop activation or shutdown-drain behavior was inspected dynamically.",
+    "Eleven Path.parent.mkdir candidates can create directories during constructor execution. Four lexical .replace matches in policy.py and skill_candidates.py are string normalization, not filesystem mutations.",
+    "No DB, live artifact root, WAL/SHM file, host process, installed scheduled task, network, runtime, backup, restore, migration, worker, polling loop, provider or deployment was accessed."
+  ],
+  "next_steps": [
+    "Continue manual attribution of the remaining 114 unreviewed SQLite connection candidates; preserve method scopes and separate read versus write paths.",
+    "Resolve ResearchSignalService callers beyond RuntimeHost and Mission Control (14 previously unresolved connection sites).",
+    "Resolve QuotaManager and InferenceUsageLedger callers beyond RuntimeHost, Mission Control and WhetzyGateway (6 previously unresolved connection sites), and establish database identity.",
+    "Join all 483 connection sites to the 612 SQL domain-write, 305 DDL and 554 transaction-boundary candidates, including implicit connection-context transactions.",
+    "Reconcile the 250 filesystem mutation candidates against all configured DB, artifact and backup roots; classify false positives and directory-creation side effects.",
+    "Trace WorkerSupervisor, RuntimeSupervisor, watchdog and operations-service start/stop/drain contracts without activating any service.",
+    "Continue HTTP route-to-service/store mapping and resolve dynamic route branches.",
+    "Obtain Owner-attested host paths, processes, installed scheduled tasks and external writer inventory before any global quiescence design."
+  ]
+}

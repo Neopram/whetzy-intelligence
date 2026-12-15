@@ -1,0 +1,890 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://whetzy.local/schemas/wi_sqlite_schema_migration_path_inventory_2026-12-15.schema.json",
+  "title": "WI SQLite schema/migration path inventory",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "inventory_id",
+    "repository",
+    "branch",
+    "reviewed_head",
+    "git_tree_sha",
+    "tree_truncated",
+    "tracked_blob_count",
+    "python_file_count",
+    "src_wi_python_file_count",
+    "migration_path_search",
+    "scanners",
+    "verification",
+    "status",
+    "implications",
+    "next_steps",
+    "execution_limits",
+    "ci_artifact",
+    "inventory_results",
+    "scanner_extension",
+    "post_extension_verification",
+    "post_extension_ci_artifact",
+    "post_extension_inventory_results",
+    "manual_dynamic_resolution"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "inventory_id": {
+      "const": "WI_SQLITE_SCHEMA_MIGRATION_PATH_INVENTORY_2026_12_15"
+    },
+    "repository": {
+      "const": "Neopram/whetzy-intelligence"
+    },
+    "branch": {
+      "type": "string"
+    },
+    "reviewed_head": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "git_tree_sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "tree_truncated": {
+      "const": false
+    },
+    "tracked_blob_count": {
+      "type": "integer",
+      "const": 1128
+    },
+    "python_file_count": {
+      "type": "integer",
+      "const": 384
+    },
+    "src_wi_python_file_count": {
+      "type": "integer",
+      "const": 152
+    },
+    "migration_path_search": {
+      "type": "object",
+      "required": [
+        "matched_path_count",
+        "path_patterns",
+        "interpretation"
+      ],
+      "properties": {
+        "matched_path_count": {
+          "const": 0
+        },
+        "path_patterns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "interpretation": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "scanners": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "blob_sha",
+          "scope",
+          "coverage_limit"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "blob_sha": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "coverage_limit": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "verification": {
+      "type": "object",
+      "required": [
+        "push_run_id",
+        "pull_request_run_id",
+        "exact_head",
+        "push_conclusion",
+        "pull_request_conclusion",
+        "static_job",
+        "private_image_build",
+        "final_owner_gate",
+        "behavioural_suite",
+        "tests_executed_by_this_audit"
+      ],
+      "properties": {
+        "push_run_id": {
+          "type": "integer"
+        },
+        "pull_request_run_id": {
+          "type": "integer"
+        },
+        "exact_head": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "push_conclusion": {
+          "const": "success"
+        },
+        "pull_request_conclusion": {
+          "const": "success"
+        },
+        "static_job": {
+          "const": "success"
+        },
+        "private_image_build": {
+          "const": "success_build_only_not_run_or_published"
+        },
+        "final_owner_gate": {
+          "const": "skipped"
+        },
+        "behavioural_suite": {
+          "const": "skipped"
+        },
+        "tests_executed_by_this_audit": {
+          "const": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "status": {
+      "const": "PER_OBJECT_DDL_SCAN_CI_VERIFIED_EV02_SOURCE_BOOTSTRAP_OMISSION_CONFIRMED_RUNTIME_DB_SCHEMA_UNVERIFIED"
+    },
+    "implications": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "next_steps": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "execution_limits": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "ci_artifact": {
+      "type": "object",
+      "required": [
+        "artifact_id",
+        "artifact_name",
+        "source_workflow_run_id",
+        "source_head",
+        "downloaded_and_inspected",
+        "included_files"
+      ],
+      "properties": {
+        "artifact_id": {
+          "type": "integer",
+          "const": 16904624970
+        },
+        "artifact_name": {
+          "type": "string"
+        },
+        "source_workflow_run_id": {
+          "type": "integer",
+          "const": 49594534704
+        },
+        "source_head": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "downloaded_and_inspected": {
+          "const": true
+        },
+        "included_files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "inventory_results": {
+      "type": "object",
+      "required": [
+        "data_estate_writer_candidates",
+        "ledger_transaction_audit",
+        "eventledger_actor_inventory"
+      ],
+      "properties": {
+        "data_estate_writer_candidates": {
+          "type": "object",
+          "required": [
+            "files_discovered",
+            "python_files_discovered",
+            "python_files_parsed",
+            "powershell_files_scanned",
+            "parse_errors",
+            "candidate_records",
+            "sqlite_connections",
+            "sqlite_domain_write_sql",
+            "sqlite_schema_ddl",
+            "files_with_sqlite_schema_ddl",
+            "sqlite_transaction_boundaries",
+            "sqlite_attach_detach"
+          ],
+          "properties": {
+            "files_discovered": {
+              "const": 183
+            },
+            "python_files_discovered": {
+              "const": 174
+            },
+            "python_files_parsed": {
+              "const": 174
+            },
+            "powershell_files_scanned": {
+              "const": 9
+            },
+            "parse_errors": {
+              "const": 0
+            },
+            "candidate_records": {
+              "const": 2254
+            },
+            "sqlite_connections": {
+              "const": 483
+            },
+            "sqlite_domain_write_sql": {
+              "const": 612
+            },
+            "sqlite_schema_ddl": {
+              "const": 305
+            },
+            "files_with_sqlite_schema_ddl": {
+              "const": 96
+            },
+            "sqlite_transaction_boundaries": {
+              "const": 554
+            },
+            "sqlite_attach_detach": {
+              "const": 2
+            }
+          },
+          "additionalProperties": false
+        },
+        "ledger_transaction_audit": {
+          "type": "object",
+          "required": [
+            "python_modules",
+            "functions_with_sqlite_writes_or_ledger_calls",
+            "sqlite_write_sites",
+            "ledger_call_sites",
+            "parse_errors",
+            "classifications"
+          ],
+          "properties": {
+            "python_modules": {
+              "const": 152
+            },
+            "functions_with_sqlite_writes_or_ledger_calls": {
+              "const": 388
+            },
+            "sqlite_write_sites": {
+              "const": 539
+            },
+            "ledger_call_sites": {
+              "const": 243
+            },
+            "parse_errors": {
+              "const": 0
+            },
+            "classifications": {
+              "type": "object",
+              "required": [
+                "DOMAIN_WRITE_WITHOUT_SAME_FUNCTION_LEDGER_CALL",
+                "DOMAIN_WRITE_WITH_TRANSACTIONAL_HELPER_CANDIDATE",
+                "DOMAIN_WRITE_WITH_TRANSACTIONAL_COORDINATOR_CANDIDATE",
+                "TRANSACTIONAL_LEDGER_CANDIDATE",
+                "LEDGER_CALL_WITHOUT_DETECTED_DOMAIN_WRITE"
+              ],
+              "properties": {
+                "DOMAIN_WRITE_WITHOUT_SAME_FUNCTION_LEDGER_CALL": {
+                  "const": 152
+                },
+                "DOMAIN_WRITE_WITH_TRANSACTIONAL_HELPER_CANDIDATE": {
+                  "const": 26
+                },
+                "DOMAIN_WRITE_WITH_TRANSACTIONAL_COORDINATOR_CANDIDATE": {
+                  "const": 1
+                },
+                "TRANSACTIONAL_LEDGER_CANDIDATE": {
+                  "const": 194
+                },
+                "LEDGER_CALL_WITHOUT_DETECTED_DOMAIN_WRITE": {
+                  "const": 15
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "eventledger_actor_inventory": {
+          "type": "object",
+          "required": [
+            "files_discovered",
+            "files_parsed",
+            "append_candidates",
+            "parse_errors"
+          ],
+          "properties": {
+            "files_discovered": {
+              "const": 174
+            },
+            "files_parsed": {
+              "const": 174
+            },
+            "append_candidates": {
+              "const": 247
+            },
+            "parse_errors": {
+              "const": 0
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "scanner_extension": {
+      "type": "object",
+      "required": [
+        "path",
+        "source_commit",
+        "source_blob",
+        "test_path",
+        "test_commit",
+        "test_blob",
+        "features",
+        "regressions_authored",
+        "regressions_executed",
+        "runtime_or_database_access"
+      ],
+      "properties": {
+        "path": {
+          "const": "scripts/wi_data_estate_writer_candidate_inventory.py"
+        },
+        "source_commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "source_blob": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "test_path": {
+          "const": "tests/test_data_estate_ddl_inventory.py"
+        },
+        "test_commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "test_blob": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "features": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "regressions_authored": {
+          "const": 3
+        },
+        "regressions_executed": {
+          "const": false
+        },
+        "runtime_or_database_access": {
+          "const": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "post_extension_verification": {
+      "type": "object",
+      "required": [
+        "exact_head",
+        "push_status",
+        "pull_request_status",
+        "static_compile_and_schema_validation",
+        "behavioural_suite",
+        "owner_final_gate"
+      ],
+      "properties": {
+        "exact_head": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "push_status": {
+          "type": "string"
+        },
+        "pull_request_status": {
+          "type": "string"
+        },
+        "static_compile_and_schema_validation": {
+          "type": "string"
+        },
+        "behavioural_suite": {
+          "const": "must_remain_skipped"
+        },
+        "owner_final_gate": {
+          "const": "must_remain_skipped"
+        }
+      },
+      "additionalProperties": false
+    },
+    "post_extension_ci_artifact": {
+      "type": "object",
+      "required": [
+        "artifact_id",
+        "artifact_name",
+        "source_workflow_run_id",
+        "source_pull_request_run_id",
+        "source_head",
+        "downloaded_and_inspected"
+      ],
+      "properties": {
+        "artifact_id": {
+          "type": "integer",
+          "const": 16907832275
+        },
+        "artifact_name": {
+          "type": "string"
+        },
+        "source_workflow_run_id": {
+          "type": "integer",
+          "const": 49598031677
+        },
+        "source_pull_request_run_id": {
+          "type": "integer",
+          "const": 49598048909
+        },
+        "source_head": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "downloaded_and_inspected": {
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "post_extension_inventory_results": {
+      "type": "object",
+      "required": [
+        "data_estate_writer_candidates",
+        "ledger_transaction_audit",
+        "eventledger_actor_inventory",
+        "targeted_aqil_resolution"
+      ],
+      "properties": {
+        "data_estate_writer_candidates": {
+          "type": "object",
+          "required": [
+            "files_discovered",
+            "python_files_discovered",
+            "python_files_parsed",
+            "powershell_files_scanned",
+            "parse_errors",
+            "candidate_records",
+            "sqlite_connections",
+            "sqlite_domain_write_sql",
+            "sqlite_schema_ddl",
+            "ddl_objects",
+            "ddl_operations",
+            "dynamic_ddl_object_identifiers",
+            "sqlite_schema_version_write_candidates",
+            "sqlite_transaction_boundaries",
+            "sqlite_attach_detach"
+          ],
+          "properties": {
+            "files_discovered": {
+              "const": 183
+            },
+            "python_files_discovered": {
+              "const": 174
+            },
+            "python_files_parsed": {
+              "const": 174
+            },
+            "powershell_files_scanned": {
+              "const": 9
+            },
+            "parse_errors": {
+              "const": 0
+            },
+            "candidate_records": {
+              "const": 2613
+            },
+            "sqlite_connections": {
+              "const": 483
+            },
+            "sqlite_domain_write_sql": {
+              "const": 612
+            },
+            "sqlite_schema_ddl": {
+              "const": 662
+            },
+            "ddl_objects": {
+              "type": "object",
+              "required": [
+                "tables",
+                "indexes",
+                "triggers"
+              ],
+              "properties": {
+                "tables": {
+                  "const": 312
+                },
+                "indexes": {
+                  "const": 69
+                },
+                "triggers": {
+                  "const": 281
+                }
+              },
+              "additionalProperties": false
+            },
+            "ddl_operations": {
+              "type": "object",
+              "required": [
+                "create",
+                "alter",
+                "drop"
+              ],
+              "properties": {
+                "create": {
+                  "const": 616
+                },
+                "alter": {
+                  "const": 45
+                },
+                "drop": {
+                  "const": 1
+                }
+              },
+              "additionalProperties": false
+            },
+            "dynamic_ddl_object_identifiers": {
+              "const": 8
+            },
+            "sqlite_schema_version_write_candidates": {
+              "const": 1
+            },
+            "sqlite_transaction_boundaries": {
+              "const": 554
+            },
+            "sqlite_attach_detach": {
+              "const": 2
+            }
+          },
+          "additionalProperties": false
+        },
+        "ledger_transaction_audit": {
+          "type": "object",
+          "required": [
+            "python_modules",
+            "functions_with_sqlite_writes_or_ledger_calls",
+            "sqlite_write_sites",
+            "ledger_call_sites",
+            "parse_errors",
+            "classifications"
+          ],
+          "properties": {
+            "python_modules": {
+              "const": 152
+            },
+            "functions_with_sqlite_writes_or_ledger_calls": {
+              "const": 388
+            },
+            "sqlite_write_sites": {
+              "const": 539
+            },
+            "ledger_call_sites": {
+              "const": 243
+            },
+            "parse_errors": {
+              "const": 0
+            },
+            "classifications": {
+              "type": "object",
+              "required": [
+                "DOMAIN_WRITE_WITHOUT_SAME_FUNCTION_LEDGER_CALL",
+                "DOMAIN_WRITE_WITH_TRANSACTIONAL_HELPER_CANDIDATE",
+                "DOMAIN_WRITE_WITH_TRANSACTIONAL_COORDINATOR_CANDIDATE",
+                "TRANSACTIONAL_LEDGER_CANDIDATE",
+                "LEDGER_CALL_WITHOUT_DETECTED_DOMAIN_WRITE"
+              ],
+              "properties": {
+                "DOMAIN_WRITE_WITHOUT_SAME_FUNCTION_LEDGER_CALL": {
+                  "const": 152
+                },
+                "DOMAIN_WRITE_WITH_TRANSACTIONAL_HELPER_CANDIDATE": {
+                  "const": 26
+                },
+                "DOMAIN_WRITE_WITH_TRANSACTIONAL_COORDINATOR_CANDIDATE": {
+                  "const": 1
+                },
+                "TRANSACTIONAL_LEDGER_CANDIDATE": {
+                  "const": 194
+                },
+                "LEDGER_CALL_WITHOUT_DETECTED_DOMAIN_WRITE": {
+                  "const": 15
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "eventledger_actor_inventory": {
+          "type": "object",
+          "required": [
+            "files_discovered",
+            "files_parsed",
+            "append_candidates",
+            "parse_errors"
+          ],
+          "properties": {
+            "files_discovered": {
+              "const": 174
+            },
+            "files_parsed": {
+              "const": 174
+            },
+            "append_candidates": {
+              "const": 247
+            },
+            "parse_errors": {
+              "const": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "targeted_aqil_resolution": {
+          "type": "object",
+          "required": [
+            "aqil_market_catalog_events",
+            "aqil_paper_events",
+            "aqil_experiment_events",
+            "aqil_research_run_events",
+            "aqil_risk_reviews",
+            "aqil_owner_risk_decisions"
+          ],
+          "properties": {
+            "aqil_market_catalog_events": {
+              "type": "object",
+              "required": [
+                "line",
+                "trigger_target_count",
+                "status"
+              ],
+              "properties": {
+                "line": {
+                  "const": 40
+                },
+                "trigger_target_count": {
+                  "const": 0
+                },
+                "status": {
+                  "const": "CONFIRMED_SOURCE_BOOTSTRAP_OMISSION_RUNTIME_DB_SCHEMA_UNVERIFIED"
+                }
+              },
+              "additionalProperties": false
+            },
+            "aqil_paper_events": {
+              "type": "object",
+              "required": [
+                "line",
+                "trigger_actions",
+                "resolution"
+              ],
+              "properties": {
+                "line": {
+                  "const": 62
+                },
+                "trigger_actions": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "UPDATE",
+                      "DELETE"
+                    ]
+                  }
+                },
+                "resolution": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            },
+            "aqil_experiment_events": {
+              "type": "object",
+              "required": [
+                "trigger_actions",
+                "resolution"
+              ],
+              "properties": {
+                "trigger_actions": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "UPDATE",
+                      "DELETE"
+                    ]
+                  }
+                },
+                "resolution": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            },
+            "aqil_research_run_events": {
+              "type": "object",
+              "required": [
+                "trigger_actions",
+                "resolution"
+              ],
+              "properties": {
+                "trigger_actions": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "UPDATE",
+                      "DELETE"
+                    ]
+                  }
+                },
+                "resolution": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            },
+            "aqil_risk_reviews": {
+              "type": "object",
+              "required": [
+                "kind",
+                "trigger_actions"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "immutable_record_table"
+                },
+                "trigger_actions": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "UPDATE",
+                      "DELETE"
+                    ]
+                  }
+                }
+              },
+              "additionalProperties": false
+            },
+            "aqil_owner_risk_decisions": {
+              "type": "object",
+              "required": [
+                "kind",
+                "trigger_actions"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "immutable_record_table"
+                },
+                "trigger_actions": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "UPDATE",
+                      "DELETE"
+                    ]
+                  }
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "manual_dynamic_resolution": {
+      "type": "object",
+      "required": [
+        "reconciliation_record",
+        "report",
+        "source_head",
+        "scanner_dynamic_ddl_candidates",
+        "manually_resolved",
+        "remaining_unresolved_after_source_review",
+        "deployed_database_state",
+        "accounting_user_version_value",
+        "caveat"
+      ],
+      "properties": {
+        "reconciliation_record": {
+          "const": "config/wi_dynamic_ddl_candidate_reconciliation_2026-12-15.json"
+        },
+        "report": {
+          "const": "docs/axiom/AXIOM161_DYNAMIC_DDL_CANDIDATE_RECONCILIATION_2026-12-15.md"
+        },
+        "source_head": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "scanner_dynamic_ddl_candidates": {
+          "const": 8
+        },
+        "manually_resolved": {
+          "const": 8
+        },
+        "remaining_unresolved_after_source_review": {
+          "const": 0
+        },
+        "deployed_database_state": {
+          "const": "NOT_VERIFIED"
+        },
+        "accounting_user_version_value": {
+          "const": 2
+        },
+        "caveat": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

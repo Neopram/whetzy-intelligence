@@ -3,7 +3,7 @@
 Local-first, zero-budget-first, controlled-autonomy corporate operating system for Whetzy and independently governed divisions.
 
 ## Status
-**Executable core and governed runtime — in development, not production-verified.** The repository contains an authenticated task runtime, dependency-aware scheduler, transactional mission dispatch, bounded worker/operations services, Owner lifecycle controls, protected artifacts/context, policy-gated tools, mailbox processing, and Owner-attested recovery for uncertain actions and budget reservations. The host remains PREPARED_NOT_STARTED by default; workers, operations polling and providers remain dormant until explicit Owner activation. This is not a production autonomous company: exact-SHA tests, browser E2E, independent verification of external evidence references, provider cost/invoice metering, full operational round trips and deployment verification remain open. Recovery evidence references are Owner-supplied pointers/attestations; Mission Control does not independently validate the referenced external receipt.
+**Executable core and governed runtime — in development, not production-verified.** The repository contains an authenticated task runtime, dependency-aware scheduler, transactional mission dispatch, bounded worker/operations services, Owner lifecycle controls, protected artifacts/context, policy-gated tools, mailbox processing, and Owner-attested recovery for uncertain actions and budget reservations. The host remains PREPARED_NOT_STARTED by default; workers, operations polling and providers remain dormant until explicit Owner activation. The pre-deferral source SHA `21a06908cb0f72b3223bee1441b985b418a9a691` had 1,915 Python tests and one Headquarters Chromium smoke test pass in CI; those are historical baseline results, not final certification. Behavioral tests are now deferred by Owner order until the full project is documented, implemented, integrated and operational. Complete multi-agent round trips, independent external-evidence verification, provider cost/invoice metering, backup/restore acceptance and deployment verification remain open. Recovery evidence references are Owner-supplied pointers/attestations; Mission Control does not independently validate the referenced external receipt.
 
 - Budget: EUR 0 initially; no paid fallback without owner approval.
 - Owner: final authority for reserved actions.
@@ -37,6 +37,7 @@ Windows Cloudflare setup: `scripts/install_cloudflared.ps1` installs the SHA-256
 - WI OS is an evolutionary user-space platform target. It is not a custom Windows kernel, and its programmes do not replace existing acceptance denominators.
 
 - [Documentation index and authority guide](docs/INDEX.md)
+- [Current AXIOM continuation handoff — 2026-12-09](docs/axiom/sessions/AXIOM-107-2026-12-09.md) — exact-SHA W00/W01 inventory, 189-file test portfolio, branch/PR divergence and mandatory instructions for sessions without chat history.
 - [Current continuation handoff (2026-11-28)](docs/WI_CONTINUATION_STATUS_2026-11-28.md)
 - [E2E coverage and looping audit (2026-11-28)](docs/WI_E2E_COVERAGE_AND_LOOP_AUDIT_2026-11-28.md)
 - [Local exact-SHA verification runbook](docs/LOCAL_VERIFICATION.md)

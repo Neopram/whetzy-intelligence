@@ -4,10 +4,13 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+from .communication_contract import validate_communication_envelope
 
 
 def utc_now() -> str:
@@ -74,7 +77,7 @@ class EventLedger:
             raise ValueError("Caller transaction must use the EventLedger canonical database")
 
     def _initialize(self) -> None:
-        with self._connect() as db:
+        with closing(self._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS ledger_events (
                 event_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -98,6 +101,19 @@ class EventLedger:
                     + ", ".join(sorted(missing)))
             db.execute("CREATE INDEX IF NOT EXISTS idx_events_aggregate ON ledger_events(aggregate_id, event_id)")
             db.execute("CREATE INDEX IF NOT EXISTS idx_events_type ON ledger_events(event_type, event_id)")
+            db.execute("""CREATE TABLE IF NOT EXISTS communication_event_idempotency (
+                event_id TEXT PRIMARY KEY,
+                idempotency_key TEXT NOT NULL UNIQUE,
+                content_hash TEXT NOT NULL,
+                ledger_event_id INTEGER NOT NULL UNIQUE REFERENCES ledger_events(event_id),
+                recorded_at TEXT NOT NULL
+            )""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS prevent_communication_idempotency_update
+                BEFORE UPDATE ON communication_event_idempotency
+                BEGIN SELECT RAISE(ABORT, 'communication idempotency records are immutable'); END""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS prevent_communication_idempotency_delete
+                BEFORE DELETE ON communication_event_idempotency
+                BEGIN SELECT RAISE(ABORT, 'communication idempotency records are immutable'); END""")
 
     def append_in_transaction(self, db: sqlite3.Connection, *, actor_id: str, actor_version: str,
                               domain: str, event_type: str, aggregate_id: str,
@@ -149,11 +165,69 @@ class EventLedger:
         method cannot prove who the caller is and must not be used as an authorization
         boundary for Owner, runtime-agent or privileged service actions.
         """
-        with self._connect() as db:
+        with closing(self._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             return self.append_in_transaction(db, actor_id=actor_id, actor_version=actor_version,
                 domain=domain, event_type=event_type, aggregate_id=aggregate_id,
                 correlation_id=correlation_id, payload=payload, timestamp_utc=timestamp_utc)
+
+    def append_communication_event(self, envelope: dict[str, Any]) -> LedgerEvent:
+        """Append a canonical envelope in a ledger-owned transaction.
+
+        The caller must authenticate and authorize envelope.actor_id before calling.
+        This method guarantees contract integrity and idempotency, not authentication.
+        """
+        with closing(self._connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            return self.append_communication_event_in_transaction(db, envelope)
+
+    def append_communication_event_in_transaction(
+        self, db: sqlite3.Connection, envelope: dict[str, Any]
+    ) -> LedgerEvent:
+        """Append a canonical envelope inside the caller's domain transaction.
+
+        The connection must target this ledger's canonical database and already hold
+        an active transaction. The caller must authenticate/authorize actor_id before
+        changing domain state. The envelope is retained in the canonical hash chain;
+        the side table is only a uniqueness index.
+        """
+        self._require_same_database(db)
+        if not db.in_transaction:
+            raise RuntimeError("append_communication_event_in_transaction requires an active transaction")
+        if db.row_factory is None:
+            db.row_factory = sqlite3.Row
+        normalized = validate_communication_envelope(envelope)
+        existing = db.execute("""SELECT event_id,idempotency_key,content_hash,ledger_event_id
+            FROM communication_event_idempotency
+            WHERE event_id=? OR idempotency_key=?""",
+            (normalized["event_id"], normalized["idempotency_key"])).fetchone()
+        if existing is not None:
+            if (existing["event_id"] != normalized["event_id"]
+                    or existing["idempotency_key"] != normalized["idempotency_key"]
+                    or existing["content_hash"] != normalized["content_hash"]):
+                raise ValueError("Communication event identity or idempotency key was reused with different content")
+            row = db.execute("SELECT * FROM ledger_events WHERE event_id=?",
+                             (existing["ledger_event_id"],)).fetchone()
+            if row is None:
+                raise RuntimeError("Communication idempotency index references a missing ledger event")
+            return self._row_to_event(row)
+        event = self.append_in_transaction(
+            db,
+            actor_id=normalized["actor_id"],
+            actor_version=normalized["actor_runtime_version"],
+            domain="communication",
+            event_type=normalized["event_type"],
+            aggregate_id=normalized["mission_id"],
+            correlation_id=normalized["correlation_id"],
+            payload={"communication_envelope": normalized},
+            timestamp_utc=normalized["recorded_at"],
+        )
+        db.execute("""INSERT INTO communication_event_idempotency
+            (event_id,idempotency_key,content_hash,ledger_event_id,recorded_at)
+            VALUES(?,?,?,?,?)""",
+            (normalized["event_id"], normalized["idempotency_key"],
+             normalized["content_hash"], event.event_id, normalized["recorded_at"]))
+        return event
 
     def list_events(self, *, aggregate_id: str | None = None, limit: int = 100, latest: bool = False) -> list[LedgerEvent]:
         """Unauthenticated internal audit projection; callers must enforce their own access.
@@ -163,7 +237,7 @@ class EventLedger:
         """
         if not 1 <= limit <= 10000:
             raise ValueError("limit must be between 1 and 10000")
-        with self._connect() as db:
+        with closing(self._connect()) as db, db:
             return self.list_events_in_transaction(db, aggregate_id=aggregate_id, limit=limit, latest=latest)
 
     def list_events_in_transaction(self, db: sqlite3.Connection, *, aggregate_id: str | None = None,
@@ -193,7 +267,7 @@ class EventLedger:
 
     def verify_chain(self) -> tuple[bool, int | None]:
         """Return (valid, first_bad_event_id); hash chain is tamper-evident, not immutable storage."""
-        with self._connect() as db:
+        with closing(self._connect()) as db, db:
             return self.verify_chain_in_transaction(db)
 
     def verify_chain_in_transaction(self, db: sqlite3.Connection) -> tuple[bool, int | None]:
@@ -217,3 +291,91 @@ class EventLedger:
                 return False, int(row["event_id"])
             previous_hash = expected
         return True, None
+
+    def verify_communication_event_index(self) -> dict[str, Any]:
+        """Audit canonical communication envelopes against their immutable idempotency index.
+
+        This is a read-only reconciliation report. It checks envelope integrity,
+        ledger-column agreement, index coverage, and index content bindings; it does
+        not repair or mutate either source.
+        """
+        with closing(self._connect()) as db:
+            ledger_rows = db.execute(
+                """SELECT event_id,timestamp_utc,actor_id,actor_version,domain,event_type,
+                          aggregate_id,correlation_id,payload_json
+                   FROM ledger_events
+                   WHERE domain='communication' ORDER BY event_id"""
+            ).fetchall()
+            index_rows = db.execute(
+                """SELECT event_id,idempotency_key,content_hash,ledger_event_id,recorded_at
+                   FROM communication_event_idempotency ORDER BY ledger_event_id"""
+            ).fetchall()
+
+            index_by_ledger_id = {int(row["ledger_event_id"]): row for row in index_rows}
+            communication_ledger_ids = {int(row["event_id"]) for row in ledger_rows}
+            seen_event_ids: set[str] = set()
+            causation_refs: list[tuple[int, str, str]] = []
+            errors: list[dict[str, Any]] = []
+            for row in ledger_rows:
+                ledger_id = int(row["event_id"])
+                try:
+                    payload = json.loads(row["payload_json"])
+                    envelope = payload.get("communication_envelope") if isinstance(payload, dict) else None
+                    normalized = validate_communication_envelope(envelope)
+                except Exception as exc:
+                    errors.append({"ledger_event_id": ledger_id,
+                                   "code": "INVALID_OR_MISSING_ENVELOPE",
+                                   "detail": type(exc).__name__})
+                    continue
+
+                event_id = normalized["event_id"]
+                if event_id in seen_event_ids:
+                    errors.append({"ledger_event_id": ledger_id,
+                                   "event_id": event_id,
+                                   "code": "DUPLICATE_ENVELOPE_EVENT_ID"})
+                seen_event_ids.add(event_id)
+                if normalized["causation_id"] is not None:
+                    causation_refs.append((ledger_id, event_id, normalized["causation_id"]))
+                if (normalized["recorded_at"] != row["timestamp_utc"]
+                        or normalized["actor_id"] != row["actor_id"]
+                        or normalized["actor_runtime_version"] != row["actor_version"]
+                        or normalized["event_type"] != row["event_type"]
+                        or normalized["mission_id"] != row["aggregate_id"]
+                        or normalized["correlation_id"] != row["correlation_id"]):
+                    errors.append({"ledger_event_id": ledger_id,
+                                   "event_id": event_id,
+                                   "code": "LEDGER_COLUMN_MISMATCH"})
+                index = index_by_ledger_id.get(ledger_id)
+                if index is None:
+                    errors.append({"ledger_event_id": ledger_id,
+                                   "event_id": event_id,
+                                   "code": "MISSING_IDEMPOTENCY_INDEX"})
+                elif (index["event_id"] != event_id
+                      or index["idempotency_key"] != normalized["idempotency_key"]
+                      or index["content_hash"] != normalized["content_hash"]
+                      or index["recorded_at"] != normalized["recorded_at"]):
+                    errors.append({"ledger_event_id": ledger_id,
+                                   "event_id": event_id,
+                                   "code": "IDEMPOTENCY_INDEX_MISMATCH"})
+
+            for ledger_id, event_id, causation_id in causation_refs:
+                if causation_id not in seen_event_ids:
+                    errors.append({"ledger_event_id": ledger_id,
+                                   "event_id": event_id,
+                                   "code": "MISSING_CAUSATION_EVENT",
+                                   "causation_id": causation_id})
+
+            for row in index_rows:
+                ledger_id = int(row["ledger_event_id"])
+                if ledger_id not in communication_ledger_ids:
+                    errors.append({"ledger_event_id": ledger_id,
+                                   "event_id": row["event_id"],
+                                   "code": "ORPHAN_IDEMPOTENCY_INDEX"})
+
+            return {
+                "status": "PASS" if not errors else "FAIL",
+                "communication_ledger_events": len(ledger_rows),
+                "idempotency_index_rows": len(index_rows),
+                "errors": errors,
+                "read_only": True,
+            }

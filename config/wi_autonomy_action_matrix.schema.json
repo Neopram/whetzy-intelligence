@@ -1,0 +1,59 @@
+{
+  "type": "object",
+  "properties": {
+    "approval_binding": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "autonomous_low_risk": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "default": {
+      "const": "DENY"
+    },
+    "never_grant_to_agents": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "owner_approval_required": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "rank_xp_reputation_or_council_title_grants_permission": {
+      "const": false
+    },
+    "schema_version": {
+      "const": "1.0.0"
+    }
+  },
+  "required": [
+    "approval_binding",
+    "autonomous_low_risk",
+    "default",
+    "never_grant_to_agents",
+    "owner_approval_required",
+    "rank_xp_reputation_or_council_title_grants_permission",
+    "schema_version"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:whetzy:wi:config:wi_autonomy_action_matrix:1.0.0",
+  "title": "WI wi autonomy action matrix configuration"
+}

@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from .ledger import EventLedger, canonical_json, utc_now
+from contextlib import closing
 
 class WhetzyAccessDenied(PermissionError):
     """A Whetzy request has no valid exact-scope grant."""
@@ -39,7 +40,7 @@ class WhetzyGovernanceGateway:
         self.owner_sessions, self.runtime_sessions = owner_sessions, runtime_sessions
         self.ledger, self.owner_id = ledger, owner_id
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS whetzy_access_grants(
                 grant_id TEXT PRIMARY KEY, business_unit_id TEXT NOT NULL,
@@ -195,7 +196,7 @@ class WhetzyGovernanceGateway:
             raise ValueError("Grant expiry must be within the next 24 hours")
         created_at = utc_now()
 
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             actor = self._owner(owner_token, _connection=db)
@@ -251,7 +252,7 @@ class WhetzyGovernanceGateway:
         if not isinstance(grant_id,str) or not grant_id.strip() or not isinstance(reason_ref,str) or not reason_ref.strip():
             raise ValueError("Grant ID and revocation evidence are required")
         audit_error = None
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             actor = self._owner(owner_token, _connection=db)
             now = utc_now()
@@ -282,7 +283,7 @@ class WhetzyGovernanceGateway:
     def reconcile_audit_outbox(self, *, owner_token: str, limit: int = 100) -> dict[str, int]:
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1 <= limit <= 500:
             raise ValueError("limit must be between 1 and 500")
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.row_factory=sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             actor=self._owner(owner_token,_connection=db)
@@ -316,7 +317,7 @@ class WhetzyGovernanceGateway:
         if not isinstance(purpose,str) or not purpose.strip() or len(purpose) > 240:
             raise ValueError("Declared purpose of at most 240 characters required")
         now = datetime.now(timezone.utc)
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             # Verify against the same locked database snapshot as the grant/quota write;

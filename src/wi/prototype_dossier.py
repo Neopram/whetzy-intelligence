@@ -52,7 +52,12 @@ class PrototypeDossierService:
             raise ValueError("Trusted OwnerSessionAuthority is required")
         if not callable(getattr(runtime_sessions, "verify", None)):
             raise ValueError("Trusted runtime SessionAuthority is required")
-        self.database = str(database)
+        canonical_database = str(Path(database).resolve())
+        if Path(owner_sessions.database).resolve() != Path(canonical_database).resolve():
+            raise ValueError("PrototypeDossierService and OwnerSessionAuthority must share one canonical database")
+        if Path(runtime_sessions.database).resolve() != Path(canonical_database).resolve():
+            raise ValueError("PrototypeDossierService and RuntimeSessionAuthority must share one canonical database")
+        self.database = canonical_database
         self.foundry = foundry
         self.ledger = ledger
         self.owner_sessions = owner_sessions
@@ -103,19 +108,22 @@ class PrototypeDossierService:
         finally:
             db.close()
 
-    def _actor(self, *, owner_token: str | None, agent_token: str | None) -> str:
+    def _actor(self, *, owner_token: str | None, agent_token: str | None,
+               _connection: sqlite3.Connection) -> str:
+        if not isinstance(_connection, sqlite3.Connection) or not _connection.in_transaction:
+            raise PrototypeDossierDenied("Prototype dossier authorization requires the consuming transaction")
         if bool(owner_token) == bool(agent_token):
             raise PrototypeDossierDenied("Supply exactly one authenticated Owner or agent session")
         if owner_token:
             try:
-                identity = self.owner_sessions.verify(owner_token)
+                identity = self.owner_sessions.verify(owner_token, _connection=_connection)
             except Exception as exc:
                 raise PrototypeDossierDenied("Authenticated FGT Owner session required") from exc
             if getattr(identity, "owner_id", None) != self.owner_id:
                 raise PrototypeDossierDenied("Only constitutional Owner FGT may act as Owner")
             return identity.owner_id
         try:
-            _, principal = self.runtime_sessions.verify(agent_token)
+            _, principal = self.runtime_sessions.verify(agent_token, _connection=_connection)
         except Exception as exc:
             raise PrototypeDossierDenied("Valid runtime agent session required") from exc
         if not (set(principal.departments) & self.AGENT_DEPARTMENTS):
@@ -146,7 +154,6 @@ class PrototypeDossierService:
                        isolation_evidence_refs: list[str], data_class: str,
                        isolation: dict[str, Any],
                        owner_token: str | None = None, agent_token: str | None = None) -> dict[str, Any]:
-        actor = self._actor(owner_token=owner_token, agent_token=agent_token)
         if not isinstance(venture_id, str) or not venture_id.strip():
             raise PrototypeDossierError("A canonical venture identifier is required")
         if (not isinstance(source_repository, str)
@@ -194,6 +201,7 @@ class PrototypeDossierService:
         now = datetime.now(timezone.utc).isoformat(timespec="seconds")
         with self._connection() as db:
             db.execute("BEGIN IMMEDIATE")
+            actor = self._actor(owner_token=owner_token, agent_token=agent_token, _connection=db)
             venture = db.execute("SELECT stage,cost_ceiling_eur,prototype_ref FROM ventures WHERE venture_id=?",
                                  (venture_id,)).fetchone()
             if venture is None:
@@ -235,8 +243,9 @@ class PrototypeDossierService:
 
     def get_dossier(self, *, dossier_id: str,
                     owner_token: str | None = None, agent_token: str | None = None) -> dict[str, Any]:
-        actor = self._actor(owner_token=owner_token, agent_token=agent_token)
         with self._connection() as db:
+            db.execute("BEGIN")
+            actor = self._actor(owner_token=owner_token, agent_token=agent_token, _connection=db)
             row = db.execute("SELECT * FROM venture_prototype_dossiers WHERE dossier_id=?",
                              (dossier_id,)).fetchone()
         if row is None:

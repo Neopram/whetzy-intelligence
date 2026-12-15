@@ -4,6 +4,7 @@ A reconciliation decision is an auditable statement backed by an evidence refere
 It never retries, replays, or executes an external action.
 """
 from __future__ import annotations
+from contextlib import closing
 
 import hashlib
 import json
@@ -35,7 +36,7 @@ class ActionReconciler:
         if ledger is not None and Path(ledger.database).resolve() != Path(database).resolve():
             raise ValueError("Action reconciliation and event ledger must share one database")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             # Runtime action columns may be upgraded by multiple workers at startup.
             db.execute("BEGIN IMMEDIATE")
             tables = {row[0] for row in db.execute(
@@ -84,7 +85,7 @@ class ActionReconciler:
             raise PermissionError("Only the configured owner may inspect unresolved external actions")
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 1000:
             raise ValueError("limit must be between 1 and 1000")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.row_factory = sqlite3.Row
             rows = db.execute("""SELECT agent_id,idempotency_key,mission_id,status,created_at
                 FROM runtime_action_requests WHERE status IN ('IN_PROGRESS','UNCERTAIN')
@@ -109,7 +110,7 @@ class ActionReconciler:
             raise ValueError("agent_id must contain 1–128 characters")
         if not isinstance(idempotency_key, str) or not _KEY.fullmatch(idempotency_key):
             raise ValueError("A printable 8–128 character idempotency key is required")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN")
             identity = owner_sessions.verify(owner_session, _connection=db)
@@ -126,7 +127,7 @@ class ActionReconciler:
         """Verify Owner authority and list unresolved actions in one read transaction."""
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 1000:
             raise ValueError("limit must be between 1 and 1000")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN")
             identity = owner_sessions.verify(owner_session, _connection=db)
@@ -155,7 +156,7 @@ class ActionReconciler:
                 or len(evidence_ref) > 1024 or any(ord(c) < 32 for c in evidence_ref)):
             raise ValueError("A concise evidence reference is required")
         now = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             if _owner_sessions is not None:
@@ -309,7 +310,7 @@ class ActionReconciler:
         """Return the append-only reconciliation history to the configured owner."""
         if owner_id != self.owner_id:
             raise PermissionError("Only the configured owner may inspect reconciliation history")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.row_factory = sqlite3.Row
             rows = db.execute("""SELECT mission_id,decision,evidence_ref,owner_id,recorded_at
                 FROM runtime_reconciliation_audit

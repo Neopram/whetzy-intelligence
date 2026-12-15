@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -40,7 +41,11 @@ class EvolutionEvaluator:
             raise ValueError("Evolution evaluator and EventLedger must share one database")
         if owner_sessions is None or not callable(getattr(owner_sessions,"verify",None)):
             raise ValueError("Trusted OwnerSessionAuthority is required")
-        with sqlite3.connect(self.database) as db:
+        if Path(owner_sessions.database).resolve() != Path(self.database).resolve():
+            raise ValueError("OwnerSessionAuthority and EvolutionEvaluator must share one canonical database")
+        if getattr(owner_sessions,"owner_id",None) != "FGT":
+            raise ValueError("Evolution evaluator requires the canonical FGT Owner authority")
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("""CREATE TABLE IF NOT EXISTS evolution_evaluations(
                 evaluation_id TEXT PRIMARY KEY,candidate_id TEXT NOT NULL,suite_id TEXT NOT NULL,
                 state TEXT NOT NULL,result_digest TEXT NOT NULL,attestation_digest TEXT,
@@ -53,8 +58,8 @@ class EvolutionEvaluator:
                 BEFORE DELETE ON evolution_evaluations
                 BEGIN SELECT RAISE(ABORT,'evolution evaluations are append-only'); END""")
 
-    def _owner(self,token:str):
-        try:identity=self.owner_sessions.verify(token)
+    def _owner(self,token:str,*,_connection:sqlite3.Connection|None=None):
+        try:identity=self.owner_sessions.verify(token,_connection=_connection)
         except Exception as exc:raise EvaluationDenied("Authenticated FGT Owner session required") from exc
         if identity.owner_id!="FGT":raise EvaluationDenied("Only FGT may request candidate evaluation")
         return identity
@@ -92,11 +97,18 @@ class EvolutionEvaluator:
         except Exception:
             return False,None
 
+    @staticmethod
+    def _public_attestation(attestation:dict[str,Any])->dict[str,Any]:
+        """Project only the documented, non-secret sandbox attestation contract."""
+        public_fields=("network_access","filesystem_scope","process_limit","memory_limit_mb",
+            "cpu_seconds","wall_seconds","isolation_provider","deterministic")
+        return {key:attestation[key] for key in public_fields if key in attestation}
+
     def status(self)->dict[str,Any]:
         ready,attestation=self._preflight()
         return {"adapter_configured":self.sandbox_adapter is not None,
             "execution_enabled":ready,"default_state":"READY" if ready else "UNAVAILABLE",
-            "preflight_attestation":attestation if ready else None,
+            "preflight_attestation":self._public_attestation(attestation) if ready else None,
             "limits":dict(self.DEFAULT_LIMITS),
             "allowed_isolation_providers":sorted(self.ALLOWED_ISOLATION_PROVIDERS),
             "promotion_enabled":False,"runtime_activation_enabled":False}
@@ -131,17 +143,19 @@ class EvolutionEvaluator:
         state=("VERIFIED_PASS" if verified and valid_shape and raw.get("passed") is True and tests_failed==0
             else "VERIFIED_FAIL" if verified and valid_shape and (raw.get("passed") is False or tests_failed>0)
             else "UNVERIFIED")
+        public_attestation=(self._public_attestation(attestation) if valid_shape
+            else {"state":"INVALID_OR_MISSING"})
         safe_result={"candidate_id":candidate_id,"suite_id":suite_id,"state":state,
             "passed":raw.get("passed") is True,"tests_run":tests_run,"tests_failed":tests_failed,
-            "attestation":attestation if valid_shape else {"state":"INVALID_OR_MISSING"},
-            "adapter_result_ref":raw.get("result_ref")}
+            "attestation":public_attestation}
         result_digest=hashlib.sha256(canonical_json(safe_result).encode("utf-8")).hexdigest()
-        attestation_digest=(hashlib.sha256(canonical_json(attestation).encode("utf-8")).hexdigest()
+        attestation_digest=(hashlib.sha256(canonical_json(public_attestation).encode("utf-8")).hexdigest()
             if valid_shape else None)
         isolation_provider=attestation.get("isolation_provider") if valid_shape else None
         now=utc_now()
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            owner=self._owner(owner_token,_connection=db)
             db.execute("""INSERT INTO evolution_evaluations
                 (evaluation_id,candidate_id,suite_id,state,result_digest,attestation_digest,
                  isolation_provider,tests_run,tests_failed,created_at)
@@ -162,10 +176,11 @@ class EvolutionEvaluator:
             "promotion_allowed":False,"runtime_activation_performed":False}
 
     def list(self,*,owner_token:str,limit:int=100)->list[dict[str,Any]]:
-        self._owner(owner_token)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
             raise ValueError("limit must be between 1 and 200")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute("BEGIN")
+            self._owner(owner_token,_connection=db)
             rows=db.execute("""SELECT evaluation_id,candidate_id,suite_id,state,result_digest,
                 attestation_digest,isolation_provider,tests_run,tests_failed,created_at
                 FROM evolution_evaluations ORDER BY created_at DESC LIMIT ?""",(limit,)).fetchall()

@@ -28,7 +28,10 @@ class ScheduleRegistryTests(unittest.TestCase):
         second = self.registry.materialize_due(now=now)
         self.assertEqual(len(first), 1)
         self.assertEqual(second, [])
-        self.assertEqual(first[0]["scheduled_local"], "2026-11-24T10:30")
+        self.assertEqual(first[0]["scheduled_local"], "2026-11-24T09:30")
+        # Wall-clock time remains the configured Athens local time; UTC conversion
+        # applies the zone offset separately (winter time is UTC+02:00).
+        self.assertEqual(first[0]["scheduled_utc"], "2026-11-24T07:30:00Z")
 
     def test_skip_policy_does_not_replay_missed_days(self):
         self.registry.register_daily(schedule_id="skip", owner_id="FGT",

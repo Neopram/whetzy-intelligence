@@ -1,5 +1,6 @@
 """Voluntary, revocable internal-agent token research interest; never an entitlement."""
 from __future__ import annotations
+from contextlib import closing
 
 import hashlib
 import re
@@ -7,6 +8,7 @@ import sqlite3
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
+from .service_authorization import require_canonical_authority_database
 from typing import Any
 
 
@@ -26,10 +28,12 @@ class TokenParticipationRegistry:
     def __init__(self,database: str|Path,*,owner_sessions: Any,runtime_sessions: Any,owner_id: str="FGT"):
         if owner_sessions is None or runtime_sessions is None:
             raise ValueError("Owner and runtime session authorities are required")
-        self.database=str(database);self.owner_sessions=owner_sessions
-        self.runtime_sessions=runtime_sessions;self.owner_id=owner_id
+        if owner_id != "FGT":
+            raise ValueError("TokenParticipationRegistry requires the canonical FGT Owner identity")
+        self.database=require_canonical_authority_database(database,OwnerSessionAuthority=owner_sessions,RuntimeSessionAuthority=runtime_sessions)
+        self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions;self.owner_id=owner_id
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.executescript("""BEGIN IMMEDIATE;
             CREATE TABLE IF NOT EXISTS token_agent_interest_declarations(
                 declaration_id TEXT PRIMARY KEY,proposal_id TEXT NOT NULL,agent_id TEXT NOT NULL,
@@ -43,30 +47,37 @@ class TokenParticipationRegistry:
             BEFORE DELETE ON token_agent_interest_declarations BEGIN SELECT RAISE(ABORT,'interest declarations are immutable'); END;
             """)
 
-    def _owner(self,token: str)->None:
-        try: identity=self.owner_sessions.verify(token)
+    def _owner(self,token: str,*,_connection:sqlite3.Connection)->None:
+        if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
+            raise PermissionError("Owner authorization requires the active participation transaction")
+        try: identity=self.owner_sessions.verify(token,_connection=_connection)
         except Exception as exc: raise PermissionError("Valid FGT Owner session required") from exc
         if getattr(identity,"owner_id",None)!=self.owner_id:
             raise PermissionError("Constitutional FGT Owner authorization required")
 
+    def _agent(self,token: str,*,_connection:sqlite3.Connection):
+        if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
+            raise PermissionError("Agent authorization requires the active participation transaction")
+        try: return self.runtime_sessions.verify(token,_connection=_connection)
+        except Exception as exc: raise PermissionError("Verified internal Agent session required") from exc
+
     def declare(self,*,agent_token: str,proposal_id: str,interested: bool,scope: str,
                 conflict_disclosure_sha256: str,declaration_sha256: str)->dict[str,Any]:
-        try: _,principal=self.runtime_sessions.verify(agent_token)
-        except Exception as exc: raise PermissionError("Verified internal Agent session required") from exc
-        agent_id=getattr(principal,"agent_id",None)
-        departments=set(getattr(principal,"departments",()) or ())
-        if not isinstance(agent_id,str) or not agent_id:
-            raise PermissionError("Verified Agent identity unavailable")
-        if "whetzy" in {str(x).casefold() for x in departments}:
-            raise PermissionError("Whetzy-domain agents are outside WI token participation")
         if not isinstance(interested,bool): raise TokenParticipationError("interested must be boolean")
         if scope not in self.SCOPES: raise TokenParticipationError("Unsupported participation scope")
         conflict=_ref(conflict_disclosure_sha256,"conflict_disclosure_sha256")
         declaration=_ref(declaration_sha256,"declaration_sha256")
         now=datetime.now(timezone.utc).isoformat(timespec="seconds")
         declaration_id="tip-"+uuid.uuid4().hex
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            _,principal=self._agent(agent_token,_connection=db)
+            agent_id=getattr(principal,"agent_id",None)
+            departments=set(getattr(principal,"departments",()) or ())
+            if not isinstance(agent_id,str) or not agent_id:
+                raise PermissionError("Verified Agent identity unavailable")
+            if "whetzy" in {str(x).casefold() for x in departments}:
+                raise PermissionError("Whetzy-domain agents are outside WI token participation")
             if not db.execute("SELECT 1 FROM token_readiness_proposals WHERE proposal_id=?",(proposal_id,)).fetchone():
                 raise TokenParticipationError("Unknown token proposal")
             row=db.execute("SELECT MAX(version) FROM token_agent_interest_declarations WHERE proposal_id=? AND agent_id=?",
@@ -81,10 +92,11 @@ class TokenParticipationRegistry:
             "compensation":"NONE","wallet":"NONE","voting_right":"NONE","financial_entitlement":"NONE"}
 
     def list_declarations(self,*,owner_session: str,proposal_id: str|None=None,limit: int=100)->list[dict[str,Any]]:
-        self._owner(owner_session)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=300:
             raise TokenParticipationError("limit must be between 1 and 300")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute("BEGIN")
+            self._owner(owner_session,_connection=db)
             db.row_factory=sqlite3.Row
             if proposal_id is None:
                 rows=db.execute("""SELECT d.* FROM token_agent_interest_declarations d

@@ -114,23 +114,24 @@ class OpportunityRegistry:
                     BEGIN SELECT RAISE(ABORT,'opportunity review events are append-only'); END;
             """)
 
-    def _owner(self, token: str):
+    def _owner(self, token: str, *, _connection: sqlite3.Connection | None = None):
         try:
-            identity = self.owner_sessions.verify(token)
+            identity = self.owner_sessions.verify(token, _connection=_connection)
         except Exception as exc:
             raise OpportunityDenied("Authenticated FGT Owner session required") from exc
         if getattr(identity, "owner_id", None) != self.owner_id:
             raise OpportunityDenied("Only constitutional Owner FGT may review eligibility")
         return identity
 
-    def _actor(self, *, owner_token: str | None, agent_token: str | None):
+    def _actor(self, *, owner_token: str | None, agent_token: str | None,
+               _connection: sqlite3.Connection | None = None):
         if bool(owner_token) == bool(agent_token):
             raise OpportunityDenied("Supply exactly one authenticated Owner or agent session")
         if owner_token:
-            owner = self._owner(owner_token)
+            owner = self._owner(owner_token, _connection=_connection)
             return owner.owner_id
         try:
-            _, principal = self.runtime_sessions.verify(agent_token)
+            _, principal = self.runtime_sessions.verify(agent_token, _connection=_connection)
         except Exception as exc:
             raise OpportunityDenied("Valid runtime agent session required") from exc
         if not (set(principal.departments) & self.RESEARCH_DEPARTMENTS):
@@ -179,6 +180,11 @@ class OpportunityRegistry:
         now = utc_now()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            transaction_actor = self._actor(owner_token=owner_token, agent_token=agent_token,
+                                            _connection=db)
+            if transaction_actor != actor:
+                raise OpportunityDenied("Actor session changed or was revoked before opportunity commit")
+            actor = transaction_actor
             db.execute("""INSERT INTO opportunity_records
                 VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
                 (opportunity_id, category, title.strip(), jurisdiction.strip(), source_ref.strip(),
@@ -217,6 +223,10 @@ class OpportunityRegistry:
             state = "ELIGIBLE"
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            transaction_owner = self._owner(owner_token, _connection=db)
+            if transaction_owner.nonce != owner.nonce:
+                raise OpportunityDenied("Owner session changed or was revoked before eligibility decision commit")
+            owner = transaction_owner
             row = db.execute("SELECT category,expires_at FROM opportunity_records WHERE opportunity_id=?",
                              (opportunity_id,)).fetchone()
             if row is None:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import ast
 import json
 import re
 from collections import Counter
@@ -108,7 +109,7 @@ def audit_index_links(root: Path, errors: list[str]) -> int:
             continue
         local = (index.parent / parsed.path).resolve()
         checked += 1
-        if not local.is_file():
+        if not local.exists():
             errors.append(f"docs/INDEX.md has a broken local link: {target}")
     return checked
 
@@ -121,6 +122,33 @@ def audit_routes_and_assets(root: Path, errors: list[str], warnings: list[str]) 
         return {"api_routes": 0, "assets": 0}
     source = source_path.read_text(encoding="utf-8")
     html = html_path.read_text(encoding="utf-8")
+
+    # Match the actual static serving registry rather than searching for URL
+    # literals that the request handler does not use.
+    asset_names: set[str] = set()
+    try:
+        module = ast.parse(source, filename=str(source_path))
+        for node in module.body:
+            value = None
+            targets = []
+            if isinstance(node, ast.Assign):
+                targets, value = node.targets, node.value
+            elif isinstance(node, ast.AnnAssign):
+                targets, value = [node.target], node.value
+            if any(isinstance(target, ast.Name) and target.id == "ASSETS" for target in targets):
+                if isinstance(value, ast.Dict):
+                    for key_node in value.keys:
+                        if key_node is None:
+                            continue
+                        try:
+                            key = ast.literal_eval(key_node)
+                        except (ValueError, TypeError):
+                            continue
+                        if isinstance(key, str):
+                            asset_names.add(key)
+                break
+    except SyntaxError:
+        asset_names = set()
 
     get_start = source.find("def do_GET")
     post_start = source.find("def do_POST")
@@ -155,7 +183,7 @@ def audit_routes_and_assets(root: Path, errors: list[str], warnings: list[str]) 
         if not local.is_file():
             errors.append(f"ui/index.html references missing local asset: {path}")
             continue
-        served_literal = f'"/{rel}"' in source or f"'{path}'" in source
+        served_literal = rel in asset_names or f'"/{rel}"' in source or f"'{path}'" in source
         if not served_literal:
             errors.append(f"ui/index.html local asset is not explicitly present in Mission Control asset map: {path}")
     return {"api_routes": route_count, "assets": checked_assets}

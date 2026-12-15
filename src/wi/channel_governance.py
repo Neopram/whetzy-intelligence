@@ -38,7 +38,10 @@ class ChannelGovernanceService:
     def __init__(self,database: str|Path,*,owner_sessions: Any,owner_id: str):
         if owner_sessions is None or not isinstance(owner_id,str) or not owner_id.strip():
             raise ValueError("Owner session authority and Owner ID are required")
-        self.database=str(database);self.owner_sessions=owner_sessions;self.owner_id=owner_id
+        self.database=str(Path(database).resolve());self.owner_sessions=owner_sessions;self.owner_id=owner_id
+        authority_database=getattr(owner_sessions,"database",None)
+        if authority_database is None or Path(authority_database).resolve()!=Path(self.database).resolve():
+            raise ValueError("ChannelGovernance and OwnerSessionAuthority must share one canonical SQLite database")
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
         with self._connect() as db:
             db.executescript("""BEGIN IMMEDIATE;
@@ -72,17 +75,20 @@ class ChannelGovernanceService:
                 BEGIN SELECT RAISE(ABORT,'channel listing drafts are immutable'); END;
             """)
 
-    def _owner(self,token):
-        identity=self.owner_sessions.verify(token)
+    def _owner(self,token,*,_connection: sqlite3.Connection):
+        if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
+            raise PermissionError("Channel governance authorization requires the active caller transaction")
+        identity=self.owner_sessions.verify(token,_connection=_connection)
         if getattr(identity,"owner_id",None)!=self.owner_id:
             raise PermissionError("Only the configured authenticated Owner may govern channels")
         return identity
 
     def list_channels(self,*,owner_session: str,limit: int=50) -> list[dict[str,Any]]:
-        self._owner(owner_session)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
             raise ChannelGovernanceError("limit must be between 1 and 200")
         with self._connect() as db:
+            db.execute("BEGIN")
+            self._owner(owner_session,_connection=db)
             db.row_factory=sqlite3.Row
             rows=db.execute("SELECT * FROM commercial_channels WHERE owner_id=? ORDER BY created_at DESC LIMIT ?",
                 (self.owner_id,limit)).fetchall()
@@ -105,7 +111,6 @@ class ChannelGovernanceService:
     def register_channel(self,*,owner_session: str,channel_type: str,provider_name: str,
                          legal_entity_ref: str,jurisdiction: str,currency: str,
                          evidence_refs: dict[str,str]) -> dict[str,Any]:
-        self._owner(owner_session)
         if channel_type not in CHANNEL_TYPES:
             raise ChannelGovernanceError("Unsupported channel type")
         for key,value in {"provider_name":provider_name,"legal_entity_ref":legal_entity_ref,
@@ -120,20 +125,23 @@ class ChannelGovernanceService:
             raise ChannelGovernanceError("Every channel evidence reference must be non-empty")
         channel_id="ch-"+uuid.uuid4().hex;created=_now()
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            identity=self._owner(owner_session,_connection=db)
             db.execute("INSERT INTO commercial_channels VALUES(?,?,?,?,?,?,?,?,?)",
                 (channel_id,channel_type,provider_name.strip(),legal_entity_ref.strip(),
                  jurisdiction.strip(),currency,_json(evidence_refs),self.owner_id,created))
             db.execute("INSERT INTO commercial_channel_events VALUES(?,?,?,?,?,?)",
                 (str(uuid.uuid4()),channel_id,"CHANNEL_REGISTERED",legal_entity_ref.strip(),
-                 _json({"status":"DRAFT_NOT_CONNECTED"}),created))
+                 _json({"status":"DRAFT_NOT_CONNECTED","owner_session_nonce":identity.nonce}),created))
         return {"channel_id":channel_id,"status":"DRAFT_NOT_CONNECTED"}
 
     def approve_configuration(self,*,owner_session: str,channel_id: str,
                               owner_decision_ref: str) -> dict[str,Any]:
-        self._owner(owner_session)
         if not isinstance(owner_decision_ref,str) or not owner_decision_ref.strip():
             raise ChannelGovernanceError("Explicit Owner decision evidence is required")
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            identity=self._owner(owner_session,_connection=db)
             channel=db.execute("SELECT channel_id FROM commercial_channels WHERE channel_id=? AND owner_id=?",
                                (channel_id,self.owner_id)).fetchone()
             if not channel:
@@ -144,12 +152,13 @@ class ChannelGovernanceService:
                 raise ChannelGovernanceError("Channel configuration approval is immutable and already exists")
             db.execute("INSERT INTO commercial_channel_events VALUES(?,?,?,?,?,?)",
                 (str(uuid.uuid4()),channel_id,"CHANNEL_CONFIGURATION_APPROVED",
-                 owner_decision_ref.strip(),_json({"status":"CHANNEL_CONFIGURATION_APPROVED_NOT_CONNECTED"}),_now()))
+                 owner_decision_ref.strip(),_json({"status":"CHANNEL_CONFIGURATION_APPROVED_NOT_CONNECTED","owner_session_nonce":identity.nonce}),_now()))
         return {"channel_id":channel_id,"status":"CHANNEL_CONFIGURATION_APPROVED_NOT_CONNECTED"}
 
     def prepare_listing(self,*,owner_session: str,channel_id: str,offer_id: str) -> dict[str,Any]:
-        self._owner(owner_session)
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            self._owner(owner_session,_connection=db)
             channel=db.execute("""SELECT 1 FROM commercial_channels c JOIN commercial_channel_events e
                 ON e.channel_id=c.channel_id WHERE c.channel_id=? AND c.owner_id=?
                 AND e.event_type='CHANNEL_CONFIGURATION_APPROVED'""",(channel_id,self.owner_id)).fetchone()

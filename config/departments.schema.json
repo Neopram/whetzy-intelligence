@@ -1,0 +1,240 @@
+{
+  "type": "object",
+  "properties": {
+    "creation_policy": {
+      "type": "object",
+      "properties": {
+        "new_identity_permissions": {
+          "const": "none_by_default"
+        },
+        "requires": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "new_identity_permissions",
+        "requires"
+      ],
+      "additionalProperties": false
+    },
+    "departments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "acting_chief_agent_id": {
+            "type": "string"
+          },
+          "audit_compartment": {
+            "type": "string"
+          },
+          "compartment": {
+            "type": "string"
+          },
+          "council": {
+            "type": "string"
+          },
+          "executive_function": {
+            "type": "object",
+            "properties": {
+              "accountable_to": {
+                "type": "string"
+              },
+              "mandate": {
+                "type": "string"
+              },
+              "permissions": {
+                "const": "none_by_default; requires explicit principal grants through Whetzy Governance Gateway"
+              },
+              "reports_to": {
+                "type": "string"
+              },
+              "role_id": {
+                "type": "string"
+              },
+              "separation": {
+                "type": "string"
+              },
+              "status": {
+                "const": "proposed_role_not_assigned"
+              }
+            },
+            "required": [
+              "accountable_to",
+              "mandate",
+              "permissions",
+              "reports_to",
+              "role_id",
+              "separation",
+              "status"
+            ],
+            "additionalProperties": false
+          },
+          "id": {
+            "type": "string"
+          },
+          "independent_auditor_agent_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "operating_mandate": {
+            "type": "object",
+            "properties": {
+              "autonomy_target": {
+                "type": "string"
+              },
+              "effective_level": {
+                "const": "level_1_observer"
+              },
+              "initial_target_level": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              },
+              "starting_level": {
+                "const": "level_1_observer"
+              },
+              "transition": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "autonomy_target",
+              "effective_level",
+              "initial_target_level",
+              "note",
+              "starting_level",
+              "transition"
+            ],
+            "additionalProperties": false
+          },
+          "product_excellence_lead_agent_id": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "research_labs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "audit_owner": {
+                  "type": "string"
+                },
+                "charter": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "mode": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "policy": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "teams": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "audit_owner",
+                "charter",
+                "id",
+                "mode",
+                "name",
+                "policy",
+                "status",
+                "teams"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "signal_chief_agent_id": {
+            "type": "string"
+          },
+          "signal_mode": {
+            "const": "chamber_approved_research_only"
+          },
+          "status": {
+            "type": "string"
+          },
+          "teams": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "treasury_mode": {
+            "const": "non_custodial_read_only"
+          },
+          "treasury_steward_agent_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "compartment",
+          "council",
+          "id",
+          "name",
+          "purpose",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "transversal_functions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "agent_id": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "legal_advice": {
+            "const": false
+          },
+          "scope": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "agent_id",
+          "id",
+          "scope"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "creation_policy",
+    "departments",
+    "schema_version",
+    "transversal_functions"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:whetzy:wi:config:departments:1.0.0",
+  "title": "WI departments configuration"
+}

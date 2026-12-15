@@ -11,6 +11,7 @@ import hashlib
 import json
 import re
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -35,7 +36,7 @@ class ContextRegistry:
         self.owner_id = owner_id
         self.encryption_provider = encryption_provider
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("""CREATE TABLE IF NOT EXISTS institutional_context (
                 context_ref TEXT PRIMARY KEY, department TEXT NOT NULL,
                 compartment TEXT NOT NULL, data_class TEXT NOT NULL,
@@ -67,16 +68,18 @@ class ContextRegistry:
 
     def _authorize_owner(self, db: sqlite3.Connection, owner_id: str,
                          owner_sessions: Any = None, owner_session: str | None = None) -> str:
-        if owner_sessions is None:
-            if owner_id != self.owner_id:
-                raise ContextAccessDenied("Only the canonical Owner may perform this operation")
-            return owner_id
+        if not db.in_transaction:
+            raise RuntimeError("Context Owner authorization requires the consuming transaction")
+        if owner_sessions is None or not isinstance(owner_session, str) or not owner_session:
+            raise ContextAccessDenied("A live authenticated Owner session is required")
+        if Path(getattr(owner_sessions, "database", "")).resolve() != Path(self.database).resolve():
+            raise ContextAccessDenied("OwnerSessionAuthority must use the context registry's canonical database")
         try:
             identity=owner_sessions.verify(owner_session,_connection=db)
         except Exception as exc:
-            raise ContextAccessDenied("A valid Owner session is required") from exc
-        if identity.owner_id != self.owner_id:
-            raise ContextAccessDenied("Authenticated session is not the canonical Owner")
+            raise ContextAccessDenied("Invalid, expired, revoked or unknown Owner session") from exc
+        if identity.owner_id != self.owner_id or owner_id != self.owner_id:
+            raise ContextAccessDenied("Authenticated session and asserted identity must match the canonical Owner")
         return identity.owner_id
 
     def legacy_expiry_inventory_authenticated(self, *, owner_sessions: Any, owner_session: str,
@@ -89,7 +92,7 @@ class ContextRegistry:
         """Owner-only bounded inventory; never silently assigns retention to legacy rows."""
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=5000:
             raise ValueError("Legacy inventory limit must be between 1 and 5000")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN")
             owner_id=self._authorize_owner(db,owner_id,_owner_sessions,_owner_session)
             db.row_factory=sqlite3.Row
@@ -111,8 +114,6 @@ class ContextRegistry:
                               _owner_session: str | None = None) -> dict[str, Any]:
         """Apply an explicit Owner-selected retention period to selected legacy rows."""
         from datetime import datetime, timedelta, timezone
-        if _owner_sessions is None and owner_id != self.owner_id:
-            raise ContextAccessDenied("Only the canonical Owner may migrate legacy context retention")
         if isinstance(retention_days,bool) or not isinstance(retention_days,int) or not 1<=retention_days<=3650:
             raise ValueError("Legacy retention_days must be between 1 and 3650")
         if not isinstance(context_refs,list) or not context_refs or len(context_refs)>500:
@@ -120,7 +121,7 @@ class ContextRegistry:
         if any(not isinstance(ref,str) or not ref.strip() for ref in context_refs) or len(set(context_refs))!=len(context_refs):
             raise ValueError("Legacy context references must be unique and non-empty")
         migrated=[]
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.row_factory=sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             owner_id=self._authorize_owner(db,owner_id,_owner_sessions,_owner_session)
@@ -165,8 +166,6 @@ class ContextRegistry:
             allowed_agents: list[str], allowed_data_classes: list[str], enabled: bool = True,
             _owner_sessions: Any = None, _owner_session: str | None = None) -> dict[str, Any]:
         """Owner-managed compartment boundary, applied in addition to per-record ACLs."""
-        if _owner_sessions is None and owner_id != self.owner_id:
-            raise ContextAccessDenied("Only the canonical Owner may configure compartment policies")
         if any(not isinstance(value,str) or not value.strip() or len(value)>128
                for value in (department,compartment)):
             raise ValueError("Department and compartment identifiers are required and bounded")
@@ -181,7 +180,7 @@ class ContextRegistry:
         if not isinstance(enabled,bool):
             raise ValueError("Compartment policy enabled must be boolean")
         now=utc_now()
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             owner_id=self._authorize_owner(db,owner_id,_owner_sessions,_owner_session)
             db.execute("""INSERT INTO context_compartment_policies
@@ -225,8 +224,6 @@ class ContextRegistry:
                 content: str, retention_days: int = 365,
                 _owner_sessions: Any = None,
                 _owner_session: str | None = None) -> dict[str, Any]:
-        if _owner_sessions is None and owner_id != self.owner_id:
-            raise ContextAccessDenied("Only the canonical Owner may publish institutional context")
         if not self.protection_ready:
             raise RuntimeError("Context encryption is unavailable; refusing plaintext publication")
         if not all(isinstance(x, str) and x.strip() for x in
@@ -241,7 +238,7 @@ class ContextRegistry:
         if len(set(allowed_agents)) != len(allowed_agents) or any(
                 not isinstance(x, str) or not x.strip() for x in allowed_agents):
             raise ValueError("Agent allowlist must contain unique non-empty identities")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             policy=db.execute("""SELECT allowed_agents_json,allowed_data_classes_json,enabled
                 FROM context_compartment_policies WHERE department=? AND compartment=?""",
                 (department,compartment)).fetchone()
@@ -264,16 +261,9 @@ class ContextRegistry:
         now_dt = datetime.now(timezone.utc)
         now = now_dt.isoformat(timespec="seconds").replace("+00:00", "Z")
         expires_at = (now_dt + timedelta(days=retention_days)).isoformat(timespec="seconds").replace("+00:00", "Z")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            if _owner_sessions is not None:
-                try:
-                    identity=_owner_sessions.verify(_owner_session,_connection=db)
-                except Exception as exc:
-                    raise ContextAccessDenied("A valid Owner session is required") from exc
-                if identity.owner_id != self.owner_id:
-                    raise ContextAccessDenied("Authenticated session is not the canonical Owner")
-                owner_id=identity.owner_id
+            owner_id=self._authorize_owner(db,owner_id,_owner_sessions,_owner_session)
             db.execute("""INSERT INTO institutional_context
                 (context_ref,department,compartment,data_class,allowed_agents_json,source_ref,
                  source_hash,provenance_json,content,content_hash,published_at,enabled,expires_at)
@@ -318,7 +308,7 @@ class ContextRegistry:
         now_text=utc_now()
         results=[]
         placeholders=",".join("?" for _ in context_refs)
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.row_factory=sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             rows=db.execute(f"SELECT * FROM institutional_context WHERE context_ref IN ({placeholders})",
@@ -410,11 +400,9 @@ class ContextRegistry:
                      _owner_sessions: Any = None,
                      _owner_session: str | None = None) -> dict[str, Any]:
         """Export encrypted context under one Owner-authenticated read/audit transaction."""
-        if _owner_sessions is None and owner_id != self.owner_id:
-            raise ContextAccessDenied("Only the canonical Owner may export institutional context")
         if not self.protection_ready:
             raise RuntimeError("Context encryption is unavailable; refusing plaintext export")
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.row_factory=sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             owner_id=self._authorize_owner(db,owner_id,_owner_sessions,_owner_session)
@@ -451,12 +439,10 @@ class ContextRegistry:
     def place_legal_hold(self, *, owner_id: str, context_ref: str,
                          hold_ref: str, reason_ref: str, _owner_sessions: Any = None,
                          _owner_session: str | None = None) -> dict[str, Any]:
-        if _owner_sessions is None and owner_id != self.owner_id:
-            raise ContextAccessDenied("Only the canonical Owner may place a context legal hold")
         if not all(isinstance(value,str) and value.strip() and len(value)<=512
                    for value in (context_ref,hold_ref,reason_ref)):
             raise ValueError("Context, hold and reason references are required")
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             owner_id=self._authorize_owner(db,owner_id,_owner_sessions,_owner_session)
             if db.execute("SELECT 1 FROM institutional_context WHERE context_ref=?",
@@ -485,12 +471,10 @@ class ContextRegistry:
     def release_legal_hold(self, *, owner_id: str, context_ref: str,
                            hold_ref: str, release_ref: str, _owner_sessions: Any = None,
                            _owner_session: str | None = None) -> dict[str, Any]:
-        if _owner_sessions is None and owner_id != self.owner_id:
-            raise ContextAccessDenied("Only the canonical Owner may release a context legal hold")
         if not all(isinstance(value,str) and value.strip() and len(value)<=512
                    for value in (context_ref,hold_ref,release_ref)):
             raise ValueError("Context, hold and release references are required")
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             owner_id=self._authorize_owner(db,owner_id,_owner_sessions,_owner_session)
             latest=db.execute("""SELECT action FROM context_legal_hold_events
@@ -518,15 +502,13 @@ class ContextRegistry:
                           _owner_session: str | None = None) -> dict:
         """Owner-only dry run of expired context rows; performs no disablement."""
         from datetime import datetime, timezone
-        if _owner_sessions is None and owner_id != self.owner_id:
-            raise ContextAccessDenied("Only the canonical Owner may inspect context retention")
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 5000:
             raise ValueError("Context retention preview limit must be between 1 and 5000")
         moment = now or datetime.now(timezone.utc)
         if moment.tzinfo is None:
             raise ValueError("Context retention preview timestamp must be timezone-aware")
         cutoff = moment.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN")
             owner_id=self._authorize_owner(db,owner_id,_owner_sessions,_owner_session)
             eligible = db.execute("""SELECT COUNT(*) FROM institutional_context c
@@ -556,15 +538,13 @@ class ContextRegistry:
                         _owner_sessions: Any = None,
                         _owner_session: str | None = None) -> int:
         from datetime import datetime, timezone
-        if _owner_sessions is None and owner_id != self.owner_id:
-            raise ContextAccessDenied("Only the canonical Owner may run context retention")
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 5000:
             raise ValueError("Context retention batch limit must be between 1 and 5000")
         moment = now or datetime.now(timezone.utc)
         if moment.tzinfo is None:
             raise ValueError("Context retention timestamp must be timezone-aware")
         cutoff = moment.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             owner_id=self._authorize_owner(db,owner_id,_owner_sessions,_owner_session)
@@ -593,20 +573,11 @@ class ContextRegistry:
 
     def disable(self, *, owner_id: str, context_ref: str, reason_code: str,
                 _owner_sessions: Any = None, _owner_session: str | None = None) -> None:
-        if _owner_sessions is None and owner_id != self.owner_id:
-            raise ContextAccessDenied("Only the canonical Owner may disable context")
         if not isinstance(reason_code, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", reason_code):
             raise ValueError("A sanitized reason code is required")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            if _owner_sessions is not None:
-                try:
-                    identity=_owner_sessions.verify(_owner_session,_connection=db)
-                except Exception as exc:
-                    raise ContextAccessDenied("A valid Owner session is required") from exc
-                if identity.owner_id != self.owner_id:
-                    raise ContextAccessDenied("Authenticated session is not the canonical Owner")
-                owner_id=identity.owner_id
+            owner_id=self._authorize_owner(db,owner_id,_owner_sessions,_owner_session)
             row = db.execute("SELECT department FROM institutional_context WHERE context_ref=? AND enabled=1",
                              (context_ref,)).fetchone()
             if row is None:

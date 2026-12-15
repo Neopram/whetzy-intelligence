@@ -1,0 +1,250 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://whetzy.local/schemas/wi_aqil_market_catalog_event_immutability_2026-12-15.schema.json",
+  "title": "WI AQIL market catalog event immutability remediation record",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "remediation_id",
+    "repository",
+    "branch",
+    "starting_head",
+    "implementation_commit",
+    "source",
+    "regression",
+    "finding_disposition",
+    "execution",
+    "verification",
+    "next_steps"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "remediation_id": {
+      "const": "WI_AQIL_MARKET_CATALOG_EVENT_IMMUTABILITY_2026_12_15"
+    },
+    "repository": {
+      "const": "Neopram/whetzy-intelligence"
+    },
+    "branch": {
+      "type": "string"
+    },
+    "starting_head": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "implementation_commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "path",
+        "before_blob_sha",
+        "after_blob_sha",
+        "table",
+        "guards",
+        "creation",
+        "existing_event_writes"
+      ],
+      "properties": {
+        "path": {
+          "const": "src/wi/institutional_market_data.py"
+        },
+        "before_blob_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "after_blob_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "table": {
+          "const": "aqil_market_catalog_events"
+        },
+        "guards": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "timing",
+              "action"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "timing": {
+                "enum": [
+                  "BEFORE UPDATE",
+                  "BEFORE DELETE"
+                ]
+              },
+              "action": {
+                "const": "RAISE(ABORT)"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "creation": {
+          "type": "string"
+        },
+        "existing_event_writes": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "regression": {
+      "type": "object",
+      "required": [
+        "path",
+        "before_blob_sha",
+        "after_blob_sha",
+        "test_name",
+        "assertions",
+        "status"
+      ],
+      "properties": {
+        "path": {
+          "const": "tests/test_institutional_market_data.py"
+        },
+        "before_blob_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "after_blob_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "test_name": {
+          "const": "test_catalog_event_log_is_append_only"
+        },
+        "assertions": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "string"
+          }
+        },
+        "status": {
+          "const": "AUTHORED_NOT_RUN"
+        }
+      },
+      "additionalProperties": false
+    },
+    "finding_disposition": {
+      "type": "object",
+      "required": [
+        "finding_id",
+        "prior_status",
+        "current_status",
+        "scope"
+      ],
+      "properties": {
+        "finding_id": {
+          "const": "EV-02"
+        },
+        "prior_status": {
+          "const": "CONFIRMED_SOURCE_BOOTSTRAP_OMISSION_RUNTIME_DB_SCHEMA_UNVERIFIED"
+        },
+        "current_status": {
+          "const": "SOURCE_BOOTSTRAP_REMEDIATED_RUNTIME_DB_SCHEMA_UNVERIFIED"
+        },
+        "scope": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "execution": {
+      "type": "object",
+      "required": [
+        "tests_executed",
+        "behavioral_test_discovery_or_collection",
+        "database_opened",
+        "ddl_executed",
+        "migration_executed",
+        "runtime_or_worker_started",
+        "provider_activated",
+        "backup_or_restore",
+        "deployment",
+        "merge"
+      ],
+      "properties": {
+        "tests_executed": {
+          "const": false
+        },
+        "behavioral_test_discovery_or_collection": {
+          "const": false
+        },
+        "database_opened": {
+          "const": false
+        },
+        "ddl_executed": {
+          "const": false
+        },
+        "migration_executed": {
+          "const": false
+        },
+        "runtime_or_worker_started": {
+          "const": false
+        },
+        "provider_activated": {
+          "const": false
+        },
+        "backup_or_restore": {
+          "const": false
+        },
+        "deployment": {
+          "const": false
+        },
+        "merge": {
+          "const": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "verification": {
+      "type": "object",
+      "required": [
+        "exact_implementation_head",
+        "push_ci",
+        "pull_request_ci",
+        "behavioral_suite",
+        "owner_final_gate"
+      ],
+      "properties": {
+        "exact_implementation_head": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "push_ci": {
+          "type": "string"
+        },
+        "pull_request_ci": {
+          "type": "string"
+        },
+        "behavioral_suite": {
+          "const": "must_remain_skipped"
+        },
+        "owner_final_gate": {
+          "const": "must_remain_skipped"
+        }
+      },
+      "additionalProperties": false
+    },
+    "next_steps": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false
+}

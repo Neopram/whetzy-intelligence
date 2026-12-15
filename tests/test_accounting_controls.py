@@ -9,16 +9,20 @@ from wi.accounting_controls import AccountingControlService, AccountingControlEr
 
 
 class OwnerSessions:
-    def verify(self, token):
-        if token != "owner":
-            raise PermissionError("bad owner")
+    def __init__(self,database): self.database=str(Path(database).resolve());self.revoked=False
+    def verify(self,token,*,_connection=None):
+        if _connection is not None and not _connection.in_transaction:
+            raise AssertionError("Owner verification must share accounting transaction")
+        if token!="owner" or self.revoked: raise PermissionError("bad or revoked owner")
         return SimpleNamespace(owner_id="FGT")
 
 
 class RuntimeSessions:
-    def verify(self, token):
-        if token != "accountant":
-            raise PermissionError("bad agent")
+    def __init__(self,database): self.database=str(Path(database).resolve());self.revoked=False
+    def verify(self,token,*,_connection=None):
+        if _connection is not None and not _connection.in_transaction:
+            raise AssertionError("Reviewer verification must share accounting transaction")
+        if token!="accountant" or self.revoked: raise PermissionError("bad or revoked agent")
         return {}, SimpleNamespace(agent_id="ACCOUNTANT_1", departments=("accounting",))
 
 
@@ -26,7 +30,7 @@ class AccountingControlTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.db = str(Path(self.tmp.name) / "wi.sqlite")
-        self.owner, self.runtime = OwnerSessions(), RuntimeSessions()
+        self.owner, self.runtime = OwnerSessions(self.db), RuntimeSessions(self.db)
         self.book = DoubleEntryBook(self.db)
         self.policies = AccountingPolicyRegistry(self.db, owner_sessions=self.owner,
                                                   runtime_sessions=self.runtime, owner_id="FGT")
@@ -81,6 +85,124 @@ class AccountingControlTests(unittest.TestCase):
             "idempotency_key":"opening:2026-01:EUR"}
         values.update(overrides)
         return self.controls.create_opening_balance(**values)
+
+    def test_owner_revocation_is_checked_inside_chart_and_opening_transactions(self):
+        self.owner.revoked=True
+        with self.assertRaises(PermissionError):
+            self.apply()
+        self.owner.revoked=False
+        self.apply()
+        self.owner.revoked=True
+        with self.assertRaises(PermissionError):
+            self.opening()
+
+    def test_reviewer_revocation_is_checked_inside_opening_review_transaction(self):
+        self.apply()
+        draft=self.opening()
+        self.runtime.revoked=True
+        with self.assertRaises(PermissionError):
+            self.controls.review_opening_balance(agent_token="accountant",
+                opening_id=draft["opening_id"],decision="APPROVE_OPENING_BALANCE",
+                rationale="review",evidence_ref="review:evidence",
+                conflict_of_interest=False,conflict_declaration_ref="conflict:none")
+        with sqlite3.connect(self.db) as db:
+            status=db.execute("SELECT status FROM accounting_opening_balances WHERE opening_id=?",
+                (draft["opening_id"],)).fetchone()[0]
+        self.assertEqual("DRAFT",status)
+
+    def test_opening_approval_and_journal_posting_are_one_transaction(self):
+        self.apply()
+        draft=self.opening()
+        self.controls.review_opening_balance(agent_token="accountant",
+            opening_id=draft["opening_id"],decision="APPROVE_OPENING_BALANCE",
+            rationale="review",evidence_ref="review:evidence",
+            conflict_of_interest=False,conflict_declaration_ref="conflict:none")
+        original=self.book.post_journal
+        def fail_post(entry_id,*,_connection=None):
+            self.assertIsNotNone(_connection)
+            self.assertTrue(_connection.in_transaction)
+            raise AccountingError("simulated posting failure")
+        self.book.post_journal=fail_post
+        try:
+            with self.assertRaises(AccountingError):
+                self.controls.approve_and_post_opening_balance(owner_session="owner",
+                    opening_id=draft["opening_id"],approval_evidence_ref="FGT:approval")
+        finally:
+            self.book.post_journal=original
+        with sqlite3.connect(self.db) as db:
+            status=db.execute("SELECT status FROM accounting_opening_balances WHERE opening_id=?",
+                (draft["opening_id"],)).fetchone()[0]
+            count=db.execute("SELECT COUNT(*) FROM journal_entries WHERE idempotency_key=?",
+                ("opening:"+ "opening:2026-01:EUR",)).fetchone()[0]
+        self.assertEqual("REVIEWED_NOT_FGT_APPROVED",status)
+        self.assertEqual(0,count)
+
+    def test_authority_databases_must_match_accounting_control_database(self):
+        class WrongOwner:
+            def __init__(self,database): self.database=str(Path(database).resolve())
+        wrong=WrongOwner(Path(self.tmp.name)/"other.sqlite")
+        with self.assertRaises(ValueError):
+            AccountingControlService(self.db,owner_sessions=wrong,runtime_sessions=self.runtime,
+                accounting=self.book,chart_templates=self.charts,policy_registry=self.policies,owner_id="FGT")
+
+    def test_owner_revocation_is_checked_inside_chart_and_opening_transactions(self):
+        self.owner.revoked=True
+        with self.assertRaises(PermissionError):
+            self.apply()
+        self.owner.revoked=False
+        self.apply()
+        self.owner.revoked=True
+        with self.assertRaises(PermissionError):
+            self.opening()
+
+    def test_reviewer_revocation_is_checked_inside_opening_review_transaction(self):
+        self.apply()
+        draft=self.opening()
+        self.runtime.revoked=True
+        with self.assertRaises(PermissionError):
+            self.controls.review_opening_balance(agent_token="accountant",
+                opening_id=draft["opening_id"],decision="APPROVE_OPENING_BALANCE",
+                rationale="review",evidence_ref="review:evidence",
+                conflict_of_interest=False,conflict_declaration_ref="conflict:none")
+        with sqlite3.connect(self.db) as db:
+            status=db.execute("SELECT status FROM accounting_opening_balances WHERE opening_id=?",
+                (draft["opening_id"],)).fetchone()[0]
+        self.assertEqual("DRAFT",status)
+
+    def test_opening_approval_and_journal_posting_are_one_transaction(self):
+        self.apply()
+        draft=self.opening()
+        self.controls.review_opening_balance(agent_token="accountant",
+            opening_id=draft["opening_id"],decision="APPROVE_OPENING_BALANCE",
+            rationale="review",evidence_ref="review:evidence",
+            conflict_of_interest=False,conflict_declaration_ref="conflict:none")
+        original=self.book.post_journal
+        def fail_post(entry_id,*,_connection=None):
+            self.assertIsNotNone(_connection)
+            self.assertTrue(_connection.in_transaction)
+            raise AccountingError("simulated posting failure")
+        self.book.post_journal=fail_post
+        try:
+            with self.assertRaises(AccountingError):
+                self.controls.approve_and_post_opening_balance(owner_session="owner",
+                    opening_id=draft["opening_id"],approval_evidence_ref="FGT:approval")
+        finally:
+            self.book.post_journal=original
+        with sqlite3.connect(self.db) as db:
+            status=db.execute("SELECT status FROM accounting_opening_balances WHERE opening_id=?",
+                (draft["opening_id"],)).fetchone()[0]
+            count=db.execute("SELECT COUNT(*) FROM journal_entries WHERE idempotency_key=?",
+                ("opening:opening:2026-01:EUR",)).fetchone()[0]
+        self.assertEqual("REVIEWED_NOT_FGT_APPROVED",status)
+        self.assertEqual(0,count)
+
+    def test_authority_databases_must_match_accounting_control_database(self):
+        class WrongOwner:
+            def __init__(self,database): self.database=str(Path(database).resolve())
+        wrong=WrongOwner(Path(self.tmp.name)/"other.sqlite")
+        with self.assertRaises(ValueError):
+            AccountingControlService(self.db,owner_sessions=wrong,runtime_sessions=self.runtime,
+                accounting=self.book,chart_templates=self.charts,policy_registry=self.policies,owner_id="FGT")
 
     def test_apply_chart_is_idempotent_and_does_not_create_balances(self):
         result = self.apply()

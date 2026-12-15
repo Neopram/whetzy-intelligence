@@ -4,6 +4,7 @@ This service prepares and records pilot governance only. It never starts agents,
 executes callbacks, contacts providers, or performs financial/external actions.
 """
 from __future__ import annotations
+from contextlib import closing
 
 import json
 import re
@@ -24,10 +25,14 @@ class ReadOnlyPilot:
             raise ValueError("Canonical Owner identity is required")
         if Path(ledger.database).resolve() != Path(database).resolve():
             raise ValueError("Pilot registry and ledger must share one database")
-        if owner_sessions is not None and not callable(getattr(owner_sessions, "verify", None)):
-            raise ValueError("Trusted OwnerSessionAuthority is invalid")
+        if owner_sessions is None or not callable(getattr(owner_sessions, "verify", None)):
+            raise ValueError("Trusted OwnerSessionAuthority is required")
         if not callable(getattr(runtime_sessions, "verify", None)):
             raise ValueError("Trusted runtime SessionAuthority is required")
+        if Path(owner_sessions.database).resolve() != Path(database).resolve():
+            raise ValueError("OwnerSessionAuthority and pilot registry must share one database")
+        if Path(runtime_sessions.database).resolve() != Path(database).resolve():
+            raise ValueError("Runtime SessionAuthority and pilot registry must share one database")
         if not isinstance(registered_agent_ids, list) or any(
             not isinstance(agent_id, str) or not agent_id.strip() for agent_id in registered_agent_ids
         ):
@@ -39,7 +44,7 @@ class ReadOnlyPilot:
         self.runtime_sessions = runtime_sessions
         self.registered_agent_ids = set(registered_agent_ids)
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("""CREATE TABLE IF NOT EXISTS read_only_pilots (
                 pilot_id TEXT PRIMARY KEY, status TEXT NOT NULL,
                 principal_ids_json TEXT NOT NULL, capabilities_json TEXT NOT NULL,
@@ -102,7 +107,7 @@ class ReadOnlyPilot:
         if scope.get("external_effects") is not False or scope.get("financial_actions") is not False:
             raise PermissionError("Pilot must explicitly disable external and financial effects")
         now = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             owner_id=self._owner(owner_token,_connection=db)
             if db.execute("SELECT 1 FROM read_only_pilots WHERE pilot_id=?", (pilot_id,)).fetchone():
@@ -135,7 +140,7 @@ class ReadOnlyPilot:
         if len(set(evidence_refs)) != len(evidence_refs):
             raise ValueError("Evidence references must be unique and bounded")
         now = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             reviewer=self._reviewer(agent_token,_connection=db)
@@ -167,7 +172,7 @@ class ReadOnlyPilot:
         if not isinstance(acceptance_ref, str) or not acceptance_ref.strip() or len(acceptance_ref) > 512:
             raise ValueError("A bounded Owner acceptance evidence reference is required")
         now = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             owner_id=self._owner(owner_token,_connection=db)
@@ -200,7 +205,7 @@ class ReadOnlyPilot:
             raise PermissionError("Only the canonical Owner may inspect pilot records")
         if not isinstance(pilot_id, str) or not pilot_id.strip():
             raise ValueError("A pilot identifier is required")
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN")
             if _owner_sessions is not None:
                 owner_id=self._owner(_owner_session,_connection=db)
@@ -233,7 +238,7 @@ class ReadOnlyPilot:
             raise PermissionError("Only the canonical Owner may list pilot records")
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
             raise ValueError("limit must be between 1 and 200")
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN")
             if _owner_sessions is not None:
                 owner_id=self._owner(_owner_session,_connection=db)

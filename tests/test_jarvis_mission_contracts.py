@@ -142,7 +142,7 @@ class JarvisMissionContractServiceTests(unittest.TestCase):
         self.assertEqual(contract["authorization_effect"], "NONE")
         self.assertEqual(self.authority.calls[-1]["action"], "DRAFT_PLAN")
         self.assertEqual(self.authority.calls[-1]["scope"], "PREPARE")
-        self.assertEqual(self.authority.calls[-1]["context"]["contract_digest"],
+        self.assertEqual(self.authority.calls[0]["context"]["contract_digest"],
             contract["contract_digest"])
 
     def test_positive_eur_spend_returns_hold_and_never_dispatches(self):

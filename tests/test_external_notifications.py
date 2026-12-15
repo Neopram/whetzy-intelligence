@@ -45,6 +45,29 @@ class ExternalNotificationPolicyTests(unittest.TestCase):
     def test_invalid_owner_session_is_rejected(self):
         with self.assertRaises(PermissionError):
             self.policy.snapshot(owner_token="invalid")
+    def test_owner_verification_is_fenced_by_policy_transaction(self):
+        original=self.sessions.verify
+        observed=[]
+        def verify(token,*,_connection=None):
+            observed.append((_connection is not None,
+                bool(_connection and _connection.in_transaction)))
+            return original(token,_connection=_connection)
+        self.sessions.verify=verify
+        try:
+            self.policy.evaluate_attempt(owner_token=self.token,channel="PUSH",
+                destination="device-opaque-id",content="notice",classification="INTERNAL")
+            self.policy.snapshot(owner_token=self.token)
+        finally:
+            self.sessions.verify=original
+        self.assertEqual(observed,[(True,True),(True,True)])
+
+    def test_policy_rejects_ledger_on_another_database(self):
+        other=self.root/"other.sqlite3"
+        other_ledger=EventLedger(other)
+        with self.assertRaises(ValueError):
+            ExternalNotificationPolicy(self.database,owner_sessions=self.sessions,
+                ledger=other_ledger,config_path=self.config,owner_id="FGT")
+
     def test_no_send_method_exists(self):
         self.assertFalse(hasattr(self.policy,"send"))
     def test_attempts_are_append_only_and_ledger_linked(self):

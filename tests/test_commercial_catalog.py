@@ -3,15 +3,18 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from wi.commercial_catalog import CommercialCatalogService, CommercialCatalogError
 
 
 class FakeOwner:
-    def verify(self, token):
-        if token != "owner":
+    def __init__(self):
+        self.revoked = False
+    def verify(self, token, *, _connection=None):
+        if token != "owner" or self.revoked:
             raise PermissionError("bad owner")
-        return SimpleNamespace(owner_id="FGT")
+        return SimpleNamespace(owner_id="FGT", nonce="owner-session")
 
 
 class CommercialCatalogTests(unittest.TestCase):
@@ -28,7 +31,8 @@ class CommercialCatalogTests(unittest.TestCase):
                 status TEXT)""")
             db.execute("INSERT INTO owner_release_approvals VALUES(?,?,?,?,?)",
                 ("ra-1","asset-1","pv-1","FGT","OWNER_RELEASE_APPROVED_NOT_PUBLISHED"))
-        self.service=CommercialCatalogService(self.db,owner_sessions=FakeOwner(),owner_id="FGT")
+        self.owner=FakeOwner()
+        self.service=CommercialCatalogService(self.db,owner_sessions=self.owner,owner_id="FGT")
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -39,6 +43,34 @@ class CommercialCatalogTests(unittest.TestCase):
             currency="EUR",amount_minor=1999,billing_interval="ONE_TIME",
             fulfillment_type="DOWNLOAD",fulfillment_ref="artifact:sha256",
             terms_ref="terms:v1",support_policy_ref="support:v1")
+
+    def _revoke_after_preflight(self):
+        original=self.owner.verify
+        def verify(token,*,_connection=None):
+            identity=original(token,_connection=_connection)
+            if _connection is None:
+                self.owner.revoked=True
+            return identity
+        return verify
+
+    def test_owner_revocation_between_preflight_and_offer_writes_is_fenced(self):
+        with patch.object(self.owner,"verify",side_effect=self._revoke_after_preflight()):
+            with self.assertRaises(PermissionError):
+                self.create()
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM commercial_offers").fetchone()[0],0)
+
+        self.owner.revoked=False
+        offer=self.create()
+        with patch.object(self.owner,"verify",side_effect=self._revoke_after_preflight()):
+            with self.assertRaises(PermissionError):
+                self.service.approve_for_channel_configuration(owner_session="owner",
+                    offer_id=offer["offer_id"],approval_evidence_ref="owner-decision:revoked")
+        self.owner.revoked=False
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("""SELECT COUNT(*) FROM commercial_offer_events
+                WHERE offer_id=? AND event_type='OFFER_APPROVED_FOR_CHANNEL_CONFIGURATION'""",
+                (offer["offer_id"],)).fetchone()[0],0)
 
     def test_offer_requires_release_approval(self):
         with self.assertRaises(CommercialCatalogError):

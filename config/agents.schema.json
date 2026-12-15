@@ -1,0 +1,536 @@
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "agent_id": {
+        "type": "string"
+      },
+      "avatar": {
+        "type": "object",
+        "properties": {
+          "alt_text": {
+            "type": "string"
+          },
+          "asset_id": {
+            "type": "string"
+          },
+          "asset_status": {
+            "const": "BRIEF_ONLY_NOT_RENDERED"
+          },
+          "license_status": {
+            "const": "original_artwork_required"
+          },
+          "style": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "alt_text",
+          "asset_id",
+          "asset_status",
+          "license_status",
+          "style"
+        ],
+        "additionalProperties": false
+      },
+      "career_seed": {
+        "type": "object",
+        "properties": {
+          "institutional_cv": {
+            "type": "string"
+          },
+          "permissions": {
+            "const": "none_by_default"
+          },
+          "proficiency": {
+            "type": "string"
+          },
+          "promotion_eligible": {
+            "const": false
+          },
+          "rank": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "institutional_cv",
+          "permissions",
+          "proficiency",
+          "promotion_eligible",
+          "rank",
+          "state"
+        ],
+        "additionalProperties": false
+      },
+      "clearance": {
+        "type": "object",
+        "properties": {
+          "compartments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "default_access": {
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "C0",
+              "C1",
+              "C2",
+              "C3",
+              "C4"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "compartments",
+          "default_access",
+          "level",
+          "note"
+        ],
+        "additionalProperties": false
+      },
+      "declared_style": {
+        "type": "object",
+        "properties": {
+          "collaboration": {
+            "type": "string"
+          },
+          "communication": {
+            "type": "string"
+          },
+          "decision_style": {
+            "type": "string"
+          },
+          "dissent": {
+            "type": "string"
+          },
+          "learning": {
+            "type": "string"
+          },
+          "orientation": {
+            "type": "string"
+          },
+          "reliability": {
+            "type": "string"
+          },
+          "risk_posture": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "orientation"
+        ],
+        "additionalProperties": false
+      },
+      "department": {
+        "type": "string"
+      },
+      "desk": {
+        "type": "string"
+      },
+      "display_name": {
+        "type": "string"
+      },
+      "interests": {
+        "type": "object",
+        "properties": {
+          "declared": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "observed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "const": "DECLARED_UNVERIFIED"
+          },
+          "validated": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "declared",
+          "observed",
+          "status",
+          "validated"
+        ],
+        "additionalProperties": false
+      },
+      "learning_plan": {
+        "type": "object",
+        "properties": {
+          "assessment": {
+            "type": "string"
+          },
+          "initial_goals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "self_certification": {
+            "const": false
+          }
+        },
+        "required": [
+          "assessment",
+          "initial_goals",
+          "self_certification"
+        ],
+        "additionalProperties": false
+      },
+      "mentorship": {
+        "type": "object",
+        "properties": {
+          "clearance_checked": {
+            "const": false
+          },
+          "cross_domain_electives_allowed": {
+            "type": "boolean"
+          },
+          "role_mentor": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "clearance_checked",
+          "cross_domain_electives_allowed",
+          "role_mentor",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "observed_dimensions": {
+        "type": "object",
+        "properties": {
+          "collaboration": {
+            "type": "object",
+            "properties": {
+              "confidence": {
+                "const": null
+              },
+              "sample_size": {
+                "const": 0
+              },
+              "status": {
+                "const": "UNKNOWN"
+              },
+              "value": {
+                "const": null
+              }
+            },
+            "required": [
+              "confidence",
+              "sample_size",
+              "status",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "communication": {
+            "type": "object",
+            "properties": {
+              "confidence": {
+                "const": null
+              },
+              "sample_size": {
+                "const": 0
+              },
+              "status": {
+                "const": "UNKNOWN"
+              },
+              "value": {
+                "const": null
+              }
+            },
+            "required": [
+              "confidence",
+              "sample_size",
+              "status",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "decision_style": {
+            "type": "object",
+            "properties": {
+              "confidence": {
+                "const": null
+              },
+              "sample_size": {
+                "const": 0
+              },
+              "status": {
+                "const": "UNKNOWN"
+              },
+              "value": {
+                "const": null
+              }
+            },
+            "required": [
+              "confidence",
+              "sample_size",
+              "status",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "dissent": {
+            "type": "object",
+            "properties": {
+              "confidence": {
+                "const": null
+              },
+              "sample_size": {
+                "const": 0
+              },
+              "status": {
+                "const": "UNKNOWN"
+              },
+              "value": {
+                "const": null
+              }
+            },
+            "required": [
+              "confidence",
+              "sample_size",
+              "status",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "learning": {
+            "type": "object",
+            "properties": {
+              "confidence": {
+                "const": null
+              },
+              "sample_size": {
+                "const": 0
+              },
+              "status": {
+                "const": "UNKNOWN"
+              },
+              "value": {
+                "const": null
+              }
+            },
+            "required": [
+              "confidence",
+              "sample_size",
+              "status",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "orientation": {
+            "type": "object",
+            "properties": {
+              "confidence": {
+                "const": null
+              },
+              "sample_size": {
+                "const": 0
+              },
+              "status": {
+                "const": "UNKNOWN"
+              },
+              "value": {
+                "const": null
+              }
+            },
+            "required": [
+              "confidence",
+              "sample_size",
+              "status",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "reliability": {
+            "type": "object",
+            "properties": {
+              "confidence": {
+                "const": null
+              },
+              "sample_size": {
+                "const": 0
+              },
+              "status": {
+                "const": "UNKNOWN"
+              },
+              "value": {
+                "const": null
+              }
+            },
+            "required": [
+              "confidence",
+              "sample_size",
+              "status",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "risk_posture": {
+            "type": "object",
+            "properties": {
+              "confidence": {
+                "const": null
+              },
+              "sample_size": {
+                "const": 0
+              },
+              "status": {
+                "const": "UNKNOWN"
+              },
+              "value": {
+                "const": null
+              }
+            },
+            "required": [
+              "confidence",
+              "sample_size",
+              "status",
+              "value"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "orientation"
+        ],
+        "additionalProperties": false
+      },
+      "office_room": {
+        "type": "string"
+      },
+      "profile": {
+        "type": "object",
+        "properties": {
+          "declared_traits": {
+            "type": "object",
+            "properties": {
+              "collaboration": {
+                "type": "string"
+              },
+              "communication": {
+                "type": "string"
+              },
+              "decision_style": {
+                "type": "string"
+              },
+              "dissent": {
+                "type": "string"
+              },
+              "learning": {
+                "type": "string"
+              },
+              "orientation": {
+                "type": "string"
+              },
+              "reliability": {
+                "type": "string"
+              },
+              "risk_posture": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "orientation"
+            ],
+            "additionalProperties": false
+          },
+          "evidence_status": {
+            "const": "declared_seed_not_yet_observed"
+          },
+          "hard_boundaries": {
+            "type": "string"
+          },
+          "mandate": {
+            "type": "string"
+          },
+          "measured_traits_status": {
+            "const": "UNKNOWN_UNTIL_EVIDENCE"
+          },
+          "mission": {
+            "type": "string"
+          },
+          "operating_style": {
+            "type": "string"
+          },
+          "recreation_interests": {
+            "type": "string"
+          },
+          "specialties": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "declared_traits",
+          "evidence_status",
+          "hard_boundaries",
+          "mandate",
+          "measured_traits_status",
+          "mission",
+          "operating_style",
+          "recreation_interests",
+          "specialties"
+        ],
+        "additionalProperties": false
+      },
+      "profile_version": {
+        "type": "integer"
+      },
+      "role": {
+        "type": "string"
+      },
+      "runtime_version": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "agent_id",
+      "avatar",
+      "career_seed",
+      "clearance",
+      "declared_style",
+      "department",
+      "display_name",
+      "interests",
+      "learning_plan",
+      "mentorship",
+      "observed_dimensions",
+      "office_room",
+      "profile",
+      "profile_version",
+      "role",
+      "runtime_version"
+    ],
+    "additionalProperties": false,
+    "minItems": 1
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:whetzy:wi:config:agents:1.0.0",
+  "title": "WI agents configuration"
+}

@@ -4,6 +4,7 @@ These services record knowledge and proposals; they do not execute external acti
 The append-only WI event ledger remains the audit source. SQLite tables are query projections.
 """
 from __future__ import annotations
+from contextlib import closing
 
 import json
 import sqlite3
@@ -237,16 +238,10 @@ class DecisionJournal:
         # RuntimeHost supplies the canonical authority object. A caller cannot replace it
         # with another authority that happens to point at the same SQLite file.
         self.runtime_sessions = runtime_sessions
+        self._initialize_schema()
 
-    def _require_runtime_authority(self, runtime_sessions: Any) -> None:
-        if self.runtime_sessions is None:
-            raise PermissionError("DecisionJournal is not bound to a canonical RuntimeHost SessionAuthority")
-        if runtime_sessions is not self.runtime_sessions:
-            raise PermissionError("DecisionJournal requires its canonical RuntimeHost SessionAuthority")
-        if not callable(getattr(self.runtime_sessions, "verify", None)):
-            raise PermissionError("Trusted SessionAuthority is required")
-        if Path(self.runtime_sessions.database).resolve() != Path(self.database).resolve():
-            raise ValueError("DecisionJournal and SessionAuthority must share one database")
+    def _initialize_schema(self) -> None:
+        """Create journal storage at construction, independent of optional auth facades."""
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
@@ -261,6 +256,16 @@ class DecisionJournal:
                 forecast_key TEXT NOT NULL, evidence_ref TEXT NOT NULL, created_at TEXT NOT NULL,
                 UNIQUE(decision_id, forecaster_id, forecast_key))""")
             db.execute("CREATE INDEX IF NOT EXISTS idx_forecasts_decision ON decision_forecasts(decision_id)")
+
+    def _require_runtime_authority(self, runtime_sessions: Any) -> None:
+        if self.runtime_sessions is None:
+            raise PermissionError("DecisionJournal is not bound to a canonical RuntimeHost SessionAuthority")
+        if not callable(getattr(runtime_sessions, "verify", None)):
+            raise PermissionError("Trusted SessionAuthority is required")
+        if Path(runtime_sessions.database).resolve() != Path(self.database).resolve():
+            raise ValueError("DecisionJournal and SessionAuthority must share one SQLite database")
+        if runtime_sessions is not self.runtime_sessions:
+            raise PermissionError("DecisionJournal requires its canonical RuntimeHost SessionAuthority")
 
     def create(self, *, decision_id: str, question: str, decision_owner: str,
                options: list[str], evidence_refs: list[str], assumptions: dict[str, Any]) -> dict[str, Any]:
@@ -319,7 +324,7 @@ class DecisionJournal:
                 actor_version=runtime_version, domain="CORE", event_type="decision.proposed",
                 aggregate_id=decision_id, correlation_id=decision_id,
                 payload={"question": question, "options": options, "evidence_refs": evidence_refs,
-                         "authorization": "transaction-bound-runtime-session"})
+                         "authorization_basis": "transaction-bound-runtime-session"})
         # Do not call the raw get() projection here: it includes every agent's
         # forecasts and is not an agent-scoped read facade.
         return {
@@ -426,7 +431,7 @@ class DecisionJournal:
                          "opinion_count": len(normalized["opinions"]),
                          "objection_count": len(normalized["objections"]),
                          "execution_authorized": False,
-                         "authorization": "transaction-bound-runtime-session"})
+                         "authorization_basis": "transaction-bound-runtime-session"})
         # Avoid raw get(): the projection contains forecasts from every agent.
         return {
             "decision_id": decision_id,
@@ -505,7 +510,7 @@ class DecisionJournal:
                 aggregate_id=decision_id, correlation_id=decision_id,
                 payload={"forecast_id": forecast_id, "probability": probability,
                          "forecast_key": forecast_key, "evidence_ref": evidence_ref,
-                         "authorization": "transaction-bound-runtime-session"})
+                         "authorization_basis": "transaction-bound-runtime-session"})
         return {"forecast_id": forecast_id, "decision_id": decision_id,
                 "forecaster_id": forecaster_id, "runtime_version": runtime_version,
                 "probability": probability, "forecast_key": forecast_key,
@@ -632,7 +637,7 @@ class OpportunityRegistry:
         self.ledger = ledger
         self.owner_id = _required(owner_id, "owner_id")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS opportunities (
                 opportunity_id TEXT PRIMARY KEY, title TEXT NOT NULL, source_url TEXT NOT NULL,
@@ -662,7 +667,7 @@ class OpportunityRegistry:
         if not isinstance(terms_reviewed, bool):
             raise ValueError("terms_reviewed must be boolean")
         created = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("INSERT INTO opportunities VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (opportunity_id, title, source_url, created, description, float(estimated_cost_eur),
@@ -686,7 +691,7 @@ class OpportunityRegistry:
         else:
             actor_id = _required(actor_id, "actor_id")
         now = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             if target == "APPROVED":
@@ -724,7 +729,7 @@ class OpportunityRegistry:
             raise PermissionError("Trusted OwnerSessionAuthority is required")
         if Path(owner_sessions.database).resolve() != Path(self.database).resolve():
             raise ValueError("OpportunityRegistry and OwnerSessionAuthority must share one database")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN")
             identity = owner_sessions.verify(owner_session, _connection=db)
             if identity.owner_id != self.owner_id:
@@ -739,7 +744,7 @@ class OpportunityRegistry:
 
     def get(self, opportunity_id: str) -> dict[str, Any]:
         """Return a research record with decoded hidden-cost list (internal projection)."""
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.row_factory = sqlite3.Row
             row = db.execute("SELECT * FROM opportunities WHERE opportunity_id=?", (opportunity_id,)).fetchone()
         if row is None:

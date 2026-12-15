@@ -1,6 +1,7 @@
 """Versioned evidence-gated learning and institutional memory promotion."""
 from __future__ import annotations
 import json,sqlite3,re
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 from .ledger import EventLedger,utc_now
@@ -14,7 +15,7 @@ class LearningMemory:
   if Path(ledger.database).resolve()!=Path(self.database).resolve():
    raise ValueError("LearningMemory and EventLedger must share one database")
   Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-  with sqlite3.connect(self.database,timeout=10) as db:
+  with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
    db.execute("BEGIN IMMEDIATE")
    db.execute("""CREATE TABLE IF NOT EXISTS learning_proposals(
     proposal_id TEXT PRIMARY KEY,author_id TEXT NOT NULL,topic TEXT NOT NULL,proposal_type TEXT NOT NULL,
@@ -54,7 +55,7 @@ class LearningMemory:
   if not isinstance(evidence_refs,list) or not 1<=len(evidence_refs)<=30 or any(not isinstance(x,str) or not x.strip() for x in evidence_refs):
    raise ValueError("One to 30 evidence references are required")
   now=utc_now()
-  with sqlite3.connect(self.database,timeout=10) as db:
+  with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
    db.execute("BEGIN IMMEDIATE")
    db.execute("INSERT INTO learning_proposals VALUES(?,?,?,?,?,?,?,?,?,?,'PROPOSED',?,NULL,NULL)",
     (proposal_id,author_id,topic,proposal_type,visibility,compartment,summary,artifact_ref,artifact_hash,json.dumps(evidence_refs),now))
@@ -64,7 +65,7 @@ class LearningMemory:
      "artifact_hash":artifact_hash,"evidence_count":len(evidence_refs)},timestamp_utc=now)
   return self.get(proposal_id)
  def get(self,proposal_id:str)->dict:
-  with sqlite3.connect(self.database) as db:
+  with closing(sqlite3.connect(self.database)) as db, db:
    db.row_factory=sqlite3.Row;row=db.execute("SELECT * FROM learning_proposals WHERE proposal_id=?",(proposal_id,)).fetchone()
    if not row:raise KeyError(proposal_id)
    item=dict(row);item["evidence_refs"]=json.loads(item.pop("evidence_json"))
@@ -75,7 +76,7 @@ class LearningMemory:
   if decision not in {"ACCEPT","REJECT"} or not isinstance(evaluation_ref,str) or not evaluation_ref.strip():
    raise ValueError("Review decision and evaluation evidence are required")
   now=utc_now()
-  with sqlite3.connect(self.database,timeout=10) as db:
+  with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
    db.execute("BEGIN IMMEDIATE")
    row=db.execute("SELECT author_id,compartment,status FROM learning_proposals WHERE proposal_id=?",(proposal_id,)).fetchone()
    if row is None:raise KeyError(proposal_id)
@@ -95,7 +96,7 @@ class LearningMemory:
   if not isinstance(approval_ref,str) or not approval_ref.strip() or not isinstance(memory_id,str) or not memory_id.strip():
    raise ValueError("Owner approval reference and memory ID are required")
   now=utc_now()
-  with sqlite3.connect(self.database,timeout=10) as db:
+  with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
    db.execute("BEGIN IMMEDIATE")
    proposal=db.execute("SELECT visibility,compartment,artifact_ref,artifact_hash,status FROM learning_proposals WHERE proposal_id=?",(proposal_id,)).fetchone()
    if proposal is None:raise KeyError(proposal_id)
@@ -114,13 +115,13 @@ class LearningMemory:
   return {"memory_id":memory_id,"version":version,"status":"PROMOTED","artifact_ref":artifact_ref}
  def list_memory(self,*,reader_id:str,compartments:set[str],limit:int=100)->list[dict]:
   if not 1<=limit<=200:raise ValueError("limit must be 1–200")
-  with sqlite3.connect(self.database) as db:
+  with closing(sqlite3.connect(self.database)) as db, db:
    rows=db.execute("SELECT memory_id,version,proposal_id,visibility,compartment,artifact_ref,artifact_hash,created_at FROM memory_versions WHERE active=1 ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()
   return [{"memory_id":r[0],"version":r[1],"proposal_id":r[2],"visibility":r[3],"compartment":r[4],
    "artifact_ref":r[5],"artifact_hash":r[6],"created_at":r[7]} for r in rows
    if r[3]=="SHARED" and r[4] in compartments or r[3]=="PRIVATE" and r[4] in compartments and r[2] and self.get(r[2])["author_id"]==reader_id]
  def summary(self)->dict:
-  with sqlite3.connect(self.database) as db:
+  with closing(sqlite3.connect(self.database)) as db, db:
    proposals=db.execute("SELECT status,COUNT(*) FROM learning_proposals GROUP BY status").fetchall()
    active=db.execute("SELECT COUNT(*) FROM memory_versions WHERE active=1").fetchone()[0]
   counts={status:count for status,count in proposals}

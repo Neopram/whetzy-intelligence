@@ -1,0 +1,250 @@
+{
+  "schema_version": "1.0.0",
+  "inventory_id": "WI_WRITER_TRANSACTION_ATTRIBUTION_BATCH2_2026_12_14",
+  "repository": "Neopram/whetzy-intelligence",
+  "branch": "execution/wi-code-config-closure-2026-12-04",
+  "reviewed_branch_head": "0e2bd132e566c451a0288741f3deb156ca9c3354",
+  "scanner_artifact": {
+    "workflow_run_id": 49333256187,
+    "artifact_id": 16778336903,
+    "name": "wi-static-ledger-audit-0e2bd132e566c451a0288741f3deb156ca9c3354",
+    "source_snapshot_sha": "0e2bd132e566c451a0288741f3deb156ca9c3354",
+    "scope": "183 discovered source/script files; 174 Python files parsed; 9 PowerShell files scanned; zero parse errors; 2,254 AST/token candidate records."
+  },
+  "review_mode": "STATIC_WRITER_TRANSACTION_AND_CROSS_STORE_ATTRIBUTION",
+  "execution_performed": false,
+  "summary": {
+    "modules_reviewed": 8,
+    "sqlite_connection_candidates_in_slice": 69,
+    "sql_domain_write_candidates": 40,
+    "sql_mutation_candidates_after_trigger_ddl_false_positives": 35,
+    "write_tokens_inside_trigger_ddl_false_positives": 5,
+    "schema_ddl_candidates": 42,
+    "explicit_transaction_boundary_candidates": 54,
+    "filesystem_mutation_candidates": 43,
+    "real_filesystem_mutation_operations": 28,
+    "string_normalization_false_positives": 15,
+    "thread_or_process_construction_candidates": 2,
+    "thread_process_or_loop_start_candidates": 5,
+    "known_static_route_contract_mismatches": 1
+  },
+  "modules": [
+    {
+      "path": "src/wi/resource_budgets.py",
+      "source_blob_sha": "f0c44d4005369618b149b30035a5ece9948506a4",
+      "candidate_counts": {
+        "sqlite_connections": 15,
+        "sql_writes": 11,
+        "ddl": 11,
+        "transactions": 14,
+        "filesystem": 5,
+        "threads": 0,
+        "starts": 0
+      }
+    },
+    {
+      "path": "src/wi/ledger.py",
+      "source_blob_sha": "433cdd65eabd43e65147819890313f2f83a2dcfe",
+      "candidate_counts": {
+        "sqlite_connections": 1,
+        "sql_writes": 3,
+        "ddl": 6,
+        "transactions": 3,
+        "filesystem": 3,
+        "threads": 0,
+        "starts": 0
+      }
+    },
+    {
+      "path": "src/wi/artifact_vault.py",
+      "source_blob_sha": "d0ba506b970dafcd7b18a7fe59d7b61e2784101f",
+      "candidate_counts": {
+        "sqlite_connections": 22,
+        "sql_writes": 13,
+        "ddl": 14,
+        "transactions": 18,
+        "filesystem": 26,
+        "threads": 0,
+        "starts": 0
+      }
+    },
+    {
+      "path": "src/wi/financial_recovery.py",
+      "source_blob_sha": "eeeb3f5365a061869503d8df5b3392a907be1f70",
+      "candidate_counts": {
+        "sqlite_connections": 8,
+        "sql_writes": 4,
+        "ddl": 6,
+        "transactions": 7,
+        "filesystem": 5,
+        "threads": 0,
+        "starts": 0
+      }
+    },
+    {
+      "path": "src/wi/runtime_operations.py",
+      "source_blob_sha": "17708d83c2d6d8a72cec35a4dc6e6995f9e7dd03",
+      "candidate_counts": {
+        "sqlite_connections": 5,
+        "sql_writes": 2,
+        "ddl": 2,
+        "transactions": 3,
+        "filesystem": 2,
+        "threads": 1,
+        "starts": 2
+      }
+    },
+    {
+      "path": "src/wi/runtime_supervisor.py",
+      "source_blob_sha": "366dc3e91813f1798e3a19eab761d4b2ea5c646b",
+      "candidate_counts": {
+        "sqlite_connections": 7,
+        "sql_writes": 4,
+        "ddl": 1,
+        "transactions": 7,
+        "filesystem": 1,
+        "threads": 0,
+        "starts": 0
+      }
+    },
+    {
+      "path": "src/wi/runtime_host.py",
+      "source_blob_sha": "257c562714372bc71b99c4758a08cc759bbb43ce",
+      "candidate_counts": {
+        "sqlite_connections": 4,
+        "sql_writes": 3,
+        "ddl": 2,
+        "transactions": 2,
+        "filesystem": 0,
+        "threads": 0,
+        "starts": 0
+      }
+    },
+    {
+      "path": "src/wi/mission_control.py",
+      "source_blob_sha": "f579b396b27444e39fbbefb5c2d0d1740eeb2003",
+      "candidate_counts": {
+        "sqlite_connections": 7,
+        "sql_writes": 0,
+        "ddl": 0,
+        "transactions": 0,
+        "filesystem": 1,
+        "threads": 1,
+        "starts": 3
+      }
+    }
+  ],
+  "semantic_findings": {
+    "resource_budget_atomicity": {
+      "component": "ResourceBudgetLedger",
+      "domain_write_methods": 11,
+      "eventledger": "All eleven SQL mutation sites append through EventLedger on the same active WI-OPS transaction."
+    },
+    "event_ledger_contract": {
+      "component": "EventLedger",
+      "canonical_path_check": true,
+      "active_transaction_required": true,
+      "actor_authentication_performed": false,
+      "caller_must_authorize_on_same_connection": true
+    },
+    "artifact_vault_cross_store": {
+      "component": "EncryptedArtifactVault",
+      "database": "WI-OPS",
+      "root": "database.parent/protected-artifacts",
+      "phases": [
+        "storage budget reserve",
+        "ciphertext temp write and atomic replace",
+        "storage budget settlement",
+        "protected_artifacts metadata plus EventLedger transaction"
+      ],
+      "non_atomic_boundaries": [
+        "budget reservation/settlement are separate transactions",
+        "filesystem publication is not in SQLite transaction",
+        "retention metadata disable and physical deletion are separate transactions",
+        "restore may leave encrypted unreferenced final ciphertext after DB rollback"
+      ]
+    },
+    "financial_recovery": {
+      "component": "FinancialRecoveryControlPlane",
+      "database": "WI-OPS",
+      "backup_phases": [
+        "serialize canonical SQLite under Owner-authenticated BEGIN IMMEDIATE",
+        "EncryptedArtifactVault.put with separate budget/file/metadata/EventLedger operations",
+        "Owner revalidation then immutable financial_backup_records and financial_recovery_events insert transaction",
+        "write optional financial-backup-manifests sidecar after DB receipt commit"
+      ],
+      "local_event_stream": "financial_recovery_events; not EventLedger append in create_encrypted_backup",
+      "restore_preview": ":memory: deserialize and integrity checks only",
+      "live_restore": "DISABLED",
+      "external_backup_destination": "caller-supplied at vault backup API; not configured by this constructor"
+    },
+    "runtime_operations": {
+      "component": "RuntimeOperationsSupervisor",
+      "managed_service_registration_required": true,
+      "starts": [
+        "SchedulePoller.start",
+        "wi-runtime-operations thread"
+      ],
+      "stops": [
+        "stop event",
+        "SchedulePoller.stop",
+        "wait_stopped joins supervisor and poller"
+      ],
+      "retention_phases": [
+        "mailbox retention sweep",
+        "artifact vault retention sweep",
+        "optional context registry retention sweep",
+        "maintenance status plus EventLedger completion transaction"
+      ],
+      "partial_completion_possible": true
+    },
+    "runtime_supervisor": {
+      "component": "RuntimeSupervisor",
+      "explicit_owner_tick": true,
+      "host_active_tick_lease": true,
+      "agent_execution_outside_db_transaction": true,
+      "automatic_replay": false,
+      "thread_or_daemon": false
+    },
+    "runtime_host": {
+      "component": "RuntimeHostLifecycle",
+      "process_session_events_same_transaction": true,
+      "shutdown": [
+        "close task tick admission",
+        "wait active_ticks",
+        "stop managed services",
+        "stop worker supervisors",
+        "wait for all registered participants",
+        "close process session"
+      ],
+      "http_handler_drain": "NOT_IMPLEMENTED_IN_REVIEWED_SOURCE"
+    },
+    "http_contract_mismatch": {
+      "severity": "HIGH",
+      "route": "src/wi/mission_control.py:/api/owner/runtime/supervise",
+      "route_call": "supervisor.run_once(owner_principal=principal, request_id=request_id, max_agents=max_agents)",
+      "constructed_class": "src/wi/runtime_supervisor.py:RuntimeSupervisor",
+      "method_signature": "run_once(self, *, owner_session: str, request_id: str, max_agents: int = 4, cancellation_event: Any = None)",
+      "finding": "Unexpected keyword owner_principal; source-level mismatch, no behavioral request or test run.",
+      "status": "STATIC_CALLER_SIGNATURE_MISMATCH_REQUIRES_OWNER_APPROVED_FIX_AND_LATER_E2E"
+    }
+  },
+  "limitations": [
+    "Exact scanner counts are candidate counts, not unique logical mutations, defects or proof of active processes.",
+    "Five of 40 SQL write tokens are trigger DDL false positives; 35 actual SQL mutation sites were semantically attributed in this slice.",
+    "Fifteen of 43 filesystem tokens are string/date normalization false positives; 28 real filesystem operations remain candidates whose physical runtime paths depend on deployment data_dir or caller-supplied destination.",
+    "No database, WAL/SHM sidecar, live artifact root, host process list, installed scheduled task, worker, provider, poller, backup, restore, migration or deployment was accessed.",
+    "The route/signature mismatch is established by source signatures/callsite only; no request was issued and no exception was observed.",
+    "FinancialRecovery local event rows and EventLedger are distinct records; this batch does not decide whether every financial recovery event should also be mirrored into EventLedger.",
+    "No global quiescence/admission lease is implemented for HTTP handlers; source-only lifecycle does not establish a safe capture boundary."
+  ],
+  "next_steps": [
+    "Obtain Owner authorization to correct W01-F064; preserve the intended authentication boundary and pass the live Owner session in the form required by RuntimeSupervisor.",
+    "Trace all 28 real filesystem operations to exact deployed data_dir, configured vault roots, caller-supplied backup/restore destinations, ACLs, retention, hashes and rollback ownership.",
+    "Resolve whether financial_recovery_events must be mirrored into EventLedger or remains an intentionally separate immutable audit stream; document the authoritative crosswalk and recovery procedure.",
+    "Inspect remaining writer-heavy modules, especially context_registry, schedule_registry, scheduler, institutional_market_data, Windows DPAPI credential files and scripts/backup_wi.py.",
+    "Design one operation lease spanning budget reservation, provider/tool calls, artifact publication, metadata and terminal audit.",
+    "Add a shared HTTP mutation admission lease and in-flight Handler counter; RuntimeHost active ticks alone do not drain HTTP requests.",
+    "Obtain Owner-attested host data paths, process IDs and installed scheduled-task evidence before live quiescence or backup rehearsal."
+  ]
+}

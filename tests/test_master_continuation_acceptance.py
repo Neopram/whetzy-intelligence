@@ -69,7 +69,7 @@ class MasterContinuationAcceptanceTests(unittest.TestCase):
         items = {item["id"]: item for item in self.registry["items"]}
         self.assertEqual("IN_PROGRESS", items["G6-13"]["status"])
         self.assertIn("Founder-approved releases", items["G6-13"]["requirement"])
-        self.assertEqual("NOT_STARTED", items["G6-14"]["status"])
+        self.assertEqual("IN_PROGRESS", items["G6-14"]["status"])
 
     def test_payment_integrity_requires_signed_idempotent_events(self):
         items = {item["id"]: item for item in self.registry["items"]}

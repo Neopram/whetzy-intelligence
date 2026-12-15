@@ -1,6 +1,8 @@
 """Tests for the research-only signal dossier approval pipeline."""
 import tempfile
 import unittest
+import sqlite3
+from unittest.mock import patch
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -45,10 +47,10 @@ class SignalTests(unittest.TestCase):
         )
         for member, role in chamber_members:
             self.service.register_chamber_member(member_id=member, role=role, actor_id="FGT")
-        self.service.register_chamber_member(member_id="reviewer-market",
+        self.service.register_chamber_member(member_id="reviewer-market_intelligence",
             role="market_intelligence", actor_id="FGT")
         with self.assertRaises(PermissionError):
-            self.service.vote_chamber(signal_id="sig1", voter_id="reviewer-market",
+            self.service.vote_chamber(signal_id="sig1", voter_id="reviewer-market_intelligence",
                 vote="APPROVE", rationale_ref="conflicted-vote")
         for index, (member, _) in enumerate(chamber_members, start=1):
             self.service.vote_chamber(signal_id="sig1", voter_id=member,
@@ -67,6 +69,85 @@ class SignalTests(unittest.TestCase):
             decision="FAIL", evidence_ref="risk:fail", rationale="Tail risk not acceptable")
         with self.assertRaises(PermissionError):
             self.service.present_to_owner(signal_id="sig1", actor_id="WI")
+
+
+    def test_ledger_failure_rolls_back_signal_creation_and_review_transition(self):
+        now = datetime.now(timezone.utc)
+        with patch.object(
+            self.service.ledger, "append_in_transaction",
+            side_effect=RuntimeError("injected signal ledger failure"),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "injected signal ledger failure"):
+                self.service.create(
+                    signal_id="sig-atomic-create", instrument="EURUSD", venue="reference",
+                    horizon="intraday", thesis="Test", invalidation="Invalidated",
+                    source_asof=(now - timedelta(minutes=1)).isoformat(),
+                    data_quality_ref="dq:atomic", backtest_ref="bt:atomic",
+                    cost_model_ref="cost:atomic", risk_ref="risk:atomic",
+                    expiry_utc=(now + timedelta(hours=1)).isoformat(), created_by="researcher",
+                )
+        with sqlite3.connect(self.db) as db:
+            created = db.execute(
+                "SELECT COUNT(*) FROM research_signals WHERE signal_id='sig-atomic-create'"
+            ).fetchone()[0]
+        self.assertEqual(created, 0)
+        self.service.create(
+            signal_id="sig-atomic-review", instrument="EURUSD", venue="reference",
+            horizon="intraday", thesis="Test", invalidation="Invalidated",
+            source_asof=(now - timedelta(minutes=1)).isoformat(),
+            data_quality_ref="dq:atomic", backtest_ref="bt:atomic",
+            cost_model_ref="cost:atomic", risk_ref="risk:atomic",
+            expiry_utc=(now + timedelta(hours=1)).isoformat(), created_by="researcher",
+        )
+        with patch.object(
+            self.service.ledger, "append_in_transaction",
+            side_effect=RuntimeError("injected signal ledger failure"),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "injected signal ledger failure"):
+                self.service.submit_for_review(signal_id="sig-atomic-review", actor_id="researcher")
+        with sqlite3.connect(self.db) as db:
+            status = db.execute(
+                "SELECT status FROM research_signals WHERE signal_id='sig-atomic-review'"
+            ).fetchone()[0]
+        self.assertEqual(status, "DRAFT")
+        self.assertEqual(self.service.ledger.verify_chain(), (True, None))
+
+    def test_ledger_failure_rolls_back_reviewer_registration_and_review(self):
+        with patch.object(
+            self.service.ledger, "append_in_transaction",
+            side_effect=RuntimeError("injected signal ledger failure"),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "injected signal ledger failure"):
+                self.service.register_reviewer(
+                    agent_id="atomic-reviewer", desk="risk",
+                    qualification_ref="qualification:atomic", actor_id="FGT",
+                )
+        with sqlite3.connect(self.db) as db:
+            registered = db.execute(
+                "SELECT COUNT(*) FROM signal_reviewers WHERE agent_id='atomic-reviewer'"
+            ).fetchone()[0]
+        self.assertEqual(registered, 0)
+        with patch.object(
+            self.service.ledger, "append_in_transaction",
+            side_effect=RuntimeError("injected signal ledger failure"),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "injected signal ledger failure"):
+                self.service.review(
+                    signal_id="sig1", desk="risk", reviewer_id="reviewer-risk",
+                    decision="PASS", evidence_ref="risk:atomic", rationale="Atomicity check",
+                )
+        with sqlite3.connect(self.db) as db:
+            reviews = db.execute(
+                "SELECT COUNT(*) FROM signal_reviews WHERE signal_id='sig1' AND desk='risk'"
+            ).fetchone()[0]
+        self.assertEqual(reviews, 0)
+        self.assertEqual(self.service.ledger.verify_chain(), (True, None))
+
+
+    def test_signal_service_rejects_a_different_event_ledger_database(self):
+        other = Path(self.temp.name) / "other.db"
+        with self.assertRaisesRegex(ValueError, "share one canonical database"):
+            ResearchSignalService(self.db, EventLedger(other), owner_id="FGT")
 
 
 if __name__ == "__main__":

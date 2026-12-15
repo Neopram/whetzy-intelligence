@@ -12,7 +12,7 @@ import re
 import sqlite3
 import uuid
 from datetime import datetime, timezone
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -191,6 +191,7 @@ class DoubleEntryBook:
         idempotency_key: str, lines: Iterable[dict[str, Any]],
         source_sha256: str | None = None, reversal_of: str | None = None,
         effective_date: str | None = None,
+        _connection: sqlite3.Connection | None = None,
     ) -> str:
         curr = _currency(currency)
         desc = str(description).strip()
@@ -241,8 +242,13 @@ class DoubleEntryBook:
         payload_hash = hashlib.sha256(_canonical(payload).encode("utf-8")).hexdigest()
         entry_id = str(uuid.uuid4())
         try:
-            with self._connection() as db:
-                db.execute("BEGIN IMMEDIATE")
+            if _connection is not None and (
+                not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction
+            ):
+                raise AccountingError("Shared journal creation requires an active caller transaction")
+            with (self._connection() if _connection is None else nullcontext(_connection)) as db:
+                if _connection is None:
+                    db.execute("BEGIN IMMEDIATE")
                 existing = db.execute(
                     "SELECT entry_id,payload_sha256 FROM journal_entries WHERE idempotency_key=?",
                     (key,),
@@ -288,9 +294,15 @@ class DoubleEntryBook:
         except sqlite3.IntegrityError as exc:
             raise AccountingError("Journal violates a database integrity constraint") from exc
 
-    def post_journal(self, entry_id: str) -> None:
-        with self._connection() as db:
-            db.execute("BEGIN IMMEDIATE")
+    def post_journal(self, entry_id: str, *,
+                     _connection: sqlite3.Connection | None = None) -> None:
+        if _connection is not None and (
+            not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction
+        ):
+            raise AccountingError("Shared journal posting requires an active caller transaction")
+        with (self._connection() if _connection is None else nullcontext(_connection)) as db:
+            if _connection is None:
+                db.execute("BEGIN IMMEDIATE")
             entry = db.execute(
                 "SELECT status,effective_date,created_at FROM journal_entries WHERE entry_id=?", (entry_id,)
             ).fetchone()
@@ -348,8 +360,13 @@ class DoubleEntryBook:
             effective_date=effective_date or _now()[:10],
         )
 
-    def get_journal(self, entry_id: str) -> dict[str, Any]:
-        with self._connection() as db:
+    def get_journal(self, entry_id: str, *,
+                    _connection: sqlite3.Connection | None = None) -> dict[str, Any]:
+        if _connection is not None and (
+            not isinstance(_connection, sqlite3.Connection) or not _connection.in_transaction
+        ):
+            raise AccountingError("Shared journal reads require an active caller transaction")
+        with (self._connection() if _connection is None else nullcontext(_connection)) as db:
             entry = db.execute(
                 "SELECT * FROM journal_entries WHERE entry_id=?", (entry_id,)
             ).fetchone()
@@ -364,15 +381,18 @@ class DoubleEntryBook:
         result["lines"] = [dict(line) for line in lines]
         return result
 
-    def trial_balance(self, *, currency: str) -> list[dict[str, Any]]:
-        """Return posted balances for one currency, aggregating safely in Python integers."""
+    def trial_balance(self, *, currency: str,
+                      _connection: sqlite3.Connection | None = None) -> list[dict[str, Any]]:
+        """Return posted balances; optionally reuse a caller-owned consistent read transaction."""
         curr = _currency(currency)
-        with self._connection() as db:
-            accounts = db.execute(
+        if _connection is not None:
+            if not isinstance(_connection, sqlite3.Connection) or not _connection.in_transaction:
+                raise AccountingError("Shared trial-balance reads require an active caller transaction")
+            accounts = _connection.execute(
                 """SELECT account_code,name,account_type,normal_balance,active
                    FROM accounts ORDER BY account_code"""
             ).fetchall()
-            lines = db.execute(
+            lines = _connection.execute(
                 """SELECT l.account_code,l.side,l.amount_minor
                    FROM journal_lines l
                    JOIN journal_entries e ON e.entry_id=l.entry_id
@@ -380,6 +400,20 @@ class DoubleEntryBook:
                    ORDER BY l.account_code,l.line_number""",
                 (curr,),
             ).fetchall()
+        else:
+            with self._connection() as db:
+                accounts = db.execute(
+                    """SELECT account_code,name,account_type,normal_balance,active
+                       FROM accounts ORDER BY account_code"""
+                ).fetchall()
+                lines = db.execute(
+                    """SELECT l.account_code,l.side,l.amount_minor
+                       FROM journal_lines l
+                       JOIN journal_entries e ON e.entry_id=l.entry_id
+                       WHERE e.status='POSTED' AND e.currency=?
+                       ORDER BY l.account_code,l.line_number""",
+                    (curr,),
+                ).fetchall()
         totals: dict[str, dict[str, int]] = {}
         for line in lines:
             bucket = totals.setdefault(line["account_code"], {"debits": 0, "credits": 0})
@@ -401,9 +435,13 @@ class DoubleEntryBook:
             })
         return result
 
-    def verify(self) -> dict[str, Any]:
-        """Return structural integrity and posted-entry balance checks."""
-        with self._connection() as db:
+    def verify(self, *, _connection: sqlite3.Connection | None = None) -> dict[str, Any]:
+        """Return structural integrity and posted-entry checks on an optional caller snapshot."""
+        if _connection is not None and (
+            not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction
+        ):
+            raise AccountingError("Shared accounting verification requires an active caller transaction")
+        with (self._connection() if _connection is None else nullcontext(_connection)) as db:
             integrity = db.execute("PRAGMA integrity_check").fetchone()[0]
             entries = db.execute(
                 "SELECT entry_id FROM journal_entries WHERE status='POSTED' ORDER BY entry_id"

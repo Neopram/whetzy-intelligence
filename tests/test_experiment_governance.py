@@ -2,8 +2,10 @@ import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from wi.commercial_evidence import CommercialEvidenceError, CommercialEvidenceLedger
+from wi.experiment_governance import ExperimentGovernanceDenied
 from wi.commercial_service import CommercialEvidenceService
 from wi.ledger import EventLedger
 from wi.owner_auth import OwnerSessionAuthority
@@ -45,12 +47,84 @@ class ExperimentGovernanceTests(unittest.TestCase):
         )
         self.service.activate_experiment(owner_token=self.owner_token, experiment_id="exp-governed")
 
+    def _revoke_owner_after_preflight(self, token):
+        original=self.owner_sessions.verify
+        def verify(value,*,_connection=None):
+            identity=original(value,_connection=_connection)
+            if value==token and _connection is None:
+                self.owner_sessions.revoke(value)
+            return identity
+        return verify
+
+    def _revoke_agent_after_preflight(self, token):
+        original=self.runtime_sessions.verify
+        def verify(value,*,_connection=None):
+            result=original(value,_connection=_connection)
+            if value==token and _connection is None:
+                self.runtime_sessions.revoke_session(value)
+            return result
+        return verify
+
     def record_source(self, source_ref="measurement:evidence-1"):
         return self.service.record_evidence(
             agent_token=self.researcher_token, experiment_id="exp-governed",
             evidence_type="PUBLIC_DEMAND_SIGNAL", source_ref=source_ref,
             source_sha256="a" * 64,
         )
+
+    def test_owner_revocation_between_preflight_and_plan_write_is_fenced(self):
+        self.service.create_experiment(owner_token=self.owner_token,experiment_id="exp-plan-race",
+            venture_id="venture-1",title="Plan race",hypothesis="No bypass",
+            target_buyer="Training providers",metric="qualified_problem_count",
+            cohort="Publicly identified training providers",stop_rule="Zero budget")
+        token=self.owner_sessions.issue()
+        with patch.object(self.owner_sessions,"verify",side_effect=self._revoke_owner_after_preflight(token)):
+            with self.assertRaises(ExperimentGovernanceDenied):
+                self.service.define_experiment_plan(owner_token=token,experiment_id="exp-plan-race",
+                    sample_plan={"minimum_sample_size":2,"maximum_sample_size":4,"cohort_ref":"cohort:race"},
+                    stop_rule={"metric_key":"qualified_problem_count","operator":"LT","threshold":2})
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM commercial_experiment_plans WHERE experiment_id='exp-plan-race'").fetchone()[0],0)
+
+    def test_agent_revocation_between_preflight_and_measurement_write_is_fenced(self):
+        self.record_source()
+        token=self.runtime_sessions.issue("researcher")
+        with patch.object(self.runtime_sessions,"verify",side_effect=self._revoke_agent_after_preflight(token)):
+            with self.assertRaises(ExperimentGovernanceDenied):
+                self.service.record_experiment_measurement(agent_token=token,
+                    experiment_id="exp-governed",sample_size=2,
+                    metric_key="qualified_problem_count",metric_value=1,
+                    evidence_refs=["measurement:evidence-1"])
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM commercial_experiment_measurements WHERE experiment_id='exp-governed'").fetchone()[0],0)
+
+    def test_owner_revocation_between_preflight_and_evaluation_write_is_fenced(self):
+        self.record_source()
+        self.service.record_experiment_measurement(agent_token=self.researcher_token,
+            experiment_id="exp-governed",sample_size=2,metric_key="qualified_problem_count",
+            metric_value=1,evidence_refs=["measurement:evidence-1"])
+        token=self.owner_sessions.issue()
+        with patch.object(self.owner_sessions,"verify",side_effect=self._revoke_owner_after_preflight(token)):
+            with self.assertRaises(ExperimentGovernanceDenied):
+                self.service.evaluate_experiment(owner_token=token,experiment_id="exp-governed")
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM commercial_experiment_evaluations WHERE experiment_id='exp-governed'").fetchone()[0],0)
+
+    def test_owner_revocation_between_preflight_and_outcome_write_is_fenced(self):
+        self.record_source()
+        self.service.record_experiment_measurement(agent_token=self.researcher_token,
+            experiment_id="exp-governed",sample_size=2,metric_key="qualified_problem_count",
+            metric_value=1,evidence_refs=["measurement:evidence-1"])
+        evaluation=self.service.evaluate_experiment(owner_token=self.owner_token,experiment_id="exp-governed")
+        token=self.owner_sessions.issue()
+        with patch.object(self.owner_sessions,"verify",side_effect=self._revoke_owner_after_preflight(token)):
+            with self.assertRaises(ExperimentGovernanceDenied):
+                self.service.record_experiment_outcome(owner_token=token,
+                    experiment_id="exp-governed",evaluation_id=evaluation["evaluation_id"],
+                    decision="STOP",decision_ref="owner-decision:revoked")
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM commercial_experiment_outcomes WHERE experiment_id='exp-governed'").fetchone()[0],0)
+            self.assertEqual(db.execute("SELECT state FROM commercial_experiments WHERE experiment_id='exp-governed'").fetchone()[0],"ACTIVE")
 
     def test_structured_plan_is_zero_budget_and_immutable(self):
         self.assertEqual(self.plan["budget_ceiling_minor"], 0)

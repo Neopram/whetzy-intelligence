@@ -4,6 +4,7 @@ The index stores metadata only. Sensitive memory text remains in ContextRegistry
 which enforces encryption, compartment ACLs, data-class limits and retention.
 """
 from __future__ import annotations
+from contextlib import closing
 
 import hashlib
 import json
@@ -54,7 +55,7 @@ class AgentMemoryIndex:
             raise ValueError("Agent data-class ceilings must map agent IDs to supported classes")
         self.agent_data_class_ceilings = dict(ceilings)
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS agent_memory_index(
                 memory_id TEXT PRIMARY KEY, memory_type TEXT NOT NULL,
@@ -119,12 +120,13 @@ class AgentMemoryIndex:
         return row[0] if row else None
 
 
-    def _verify_episodic_source(self, *, author_agent_id: str,
-                                source_ref: str, source_hash: str) -> int:
+    def _verify_episodic_source(self, *, owner_token: str, author_agent_id: str,
+                                source_ref: str, source_hash: str,
+                                _connection: sqlite3.Connection | None = None) -> int:
         if not re.fullmatch(r"event:[1-9][0-9]*", source_ref):
             raise AgentMemoryDenied("Episodic memory must reference a canonical ledger event")
         event_id = int(source_ref.split(":", 1)[1])
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             row = db.execute("""SELECT actor_id,event_type,aggregate_id,payload_json,event_hash,
                 domain,correlation_id FROM ledger_events WHERE event_id=?""", (event_id,)).fetchone()
         if row is None:
@@ -141,24 +143,31 @@ class AgentMemoryIndex:
         if source_hash != event_hash:
             raise AgentMemoryDenied("Episodic source hash does not match the canonical ledger event")
         if event_type == "runtime.result.persisted":
-            self._verify_runtime_result_source(author_agent_id=author_agent_id,
-                department=domain,task_id=aggregate_id,mission_id=correlation_id,payload=payload)
+            self._verify_runtime_result_source(owner_token=owner_token,author_agent_id=author_agent_id,
+                department=domain,task_id=aggregate_id,mission_id=correlation_id,
+                payload=payload,_connection=_connection)
         return event_id
 
-    def _verify_runtime_result_source(self, *, author_agent_id: str, department: str,
-                                      task_id: str, mission_id: str, payload: dict) -> None:
+    def _verify_runtime_result_source(self, *, owner_token: str, author_agent_id: str, department: str,
+                                      task_id: str, mission_id: str, payload: dict,
+                                      _connection: sqlite3.Connection | None = None) -> None:
         if self.artifact_vault is None or not callable(getattr(self.artifact_vault,"get_owner",None)):
             raise AgentMemoryDenied("Encrypted ArtifactVault verification is unavailable")
         run_id=payload.get("run_id")
         event_artifact_hash=payload.get("artifact_hash")
         if not isinstance(run_id,str) or not run_id or not isinstance(event_artifact_hash,str):
             raise AgentMemoryDenied("Runtime result event lacks run/artifact identity")
-        with sqlite3.connect(self.database) as db:
-            mission=db.execute("SELECT department FROM missions WHERE mission_id=?",(mission_id,)).fetchone()
-            task=db.execute("""SELECT mission_id,department,assigned_agent_id,status
-                FROM task_queue WHERE task_id=?""",(task_id,)).fetchone()
-            run=db.execute("""SELECT task_id,agent_id,status,artifact_ref,artifact_hash
-                FROM runtime_runs WHERE run_id=?""",(run_id,)).fetchone()
+        try:
+            with closing(sqlite3.connect(self.database)) as db, db:
+                mission=db.execute("SELECT department FROM missions WHERE mission_id=?",(mission_id,)).fetchone()
+                task=db.execute("""SELECT mission_id,department,assigned_agent_id,status
+                    FROM task_queue WHERE task_id=?""",(task_id,)).fetchone()
+                run=db.execute("""SELECT task_id,agent_id,status,artifact_ref,artifact_hash
+                    FROM runtime_runs WHERE run_id=?""",(run_id,)).fetchone()
+        except sqlite3.Error as exc:
+            # Missing/corrupt canonical runtime tables are missing provenance,
+            # never a reason to admit a claimed runtime artifact.
+            raise AgentMemoryDenied("Canonical runtime result provenance is unavailable") from exc
         if mission is None or mission[0]!=department:
             raise AgentMemoryDenied("Runtime result mission does not exist in the event department")
         if task is None or task[0]!=mission_id or task[1]!=department or task[2]!=author_agent_id:
@@ -175,7 +184,10 @@ class AgentMemoryIndex:
         if artifact_hash!=event_artifact_hash or not artifact_ref:
             raise AgentMemoryDenied("Runtime event and run record artifact digests do not match")
         try:
-            artifact=self.artifact_vault.get_owner(artifact_ref)
+            artifact=self.artifact_vault.get_owner(
+                artifact_ref, owner_id=getattr(self.owner_sessions,"owner_id","FGT"),
+                owner_token=owner_token, owner_sessions=self.owner_sessions,
+                _connection=_connection)
         except Exception as exc:
             raise AgentMemoryDenied("Runtime result artifact failed encrypted-vault verification") from exc
         if not isinstance(artifact,dict) or artifact.get("agent_id")!=author_agent_id or artifact.get("task_id")!=task_id:
@@ -207,7 +219,7 @@ class AgentMemoryIndex:
                 raise ValueError("contradiction_group must be null or a bounded non-empty identifier")
         elif claim_kind is not None or contradiction_group is not None:
             raise ValueError("claim_kind and contradiction_group are only valid for SEMANTIC memory")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             owner = self._owner(owner_token,_connection=db)
             row = db.execute("""SELECT department,compartment,data_class,allowed_agents_json,
@@ -224,8 +236,8 @@ class AgentMemoryIndex:
                 raise AgentMemoryDenied("Context record must have a future retention expiry")
             if not _HASH.fullmatch(source_hash or ""):
                 raise AgentMemoryDenied("Context source hash is invalid")
-            source_event_id = (self._verify_episodic_source(author_agent_id=author_agent_id,
-                source_ref=source_ref, source_hash=source_hash)
+            source_event_id = (self._verify_episodic_source(owner_token=owner_token,
+                author_agent_id=author_agent_id,source_ref=source_ref, source_hash=source_hash,_connection=db)
                 if memory_type == "EPISODIC" else None)
             if supersedes_memory_id:
                 previous = db.execute("""SELECT author_agent_id,memory_type,department,compartment
@@ -271,7 +283,7 @@ class AgentMemoryIndex:
             raise ValueError("decision must be APPROVE or REJECT")
         if not isinstance(reason_ref, str) or not reason_ref.strip() or len(reason_ref) > 512:
             raise ValueError("A bounded review evidence reference is required")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             owner=self._owner(owner_token,_connection=db)
             row = db.execute("SELECT department FROM agent_memory_index WHERE memory_id=?",
@@ -298,7 +310,7 @@ class AgentMemoryIndex:
         if not all(isinstance(value, str) and value.strip() for value in
                    (memory_id, replacement_memory_id, reason_ref)):
             raise ValueError("Memory IDs and supersession evidence are required")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             owner=self._owner(owner_token,_connection=db)
             row = db.execute("""SELECT author_agent_id,memory_type,department,compartment
@@ -327,7 +339,7 @@ class AgentMemoryIndex:
         return self.get(memory_id, owner_token=owner_token)
 
     def get(self, memory_id: str, *, owner_token: str) -> dict[str, Any]:
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN")
             self._owner(owner_token,_connection=db)
             db.row_factory = sqlite3.Row
@@ -346,7 +358,7 @@ class AgentMemoryIndex:
     def list_review_queue(self, *, owner_token: str, limit: int = 100) -> list[dict[str, Any]]:
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
             raise ValueError("limit must be between 1 and 200")
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN")
             self._owner(owner_token,_connection=db)
             rows = db.execute("""SELECT m.memory_id,m.memory_type,m.author_agent_id,m.department,
@@ -375,7 +387,7 @@ class AgentMemoryIndex:
         if not types or not types.issubset(_MEMORY_TYPES):
             raise ValueError("Unsupported memory type filter")
         ceiling = self.agent_data_class_ceilings.get(principal.agent_id,"PUBLIC")
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             rows = db.execute("""SELECT m.memory_id,m.memory_type,m.context_ref,m.source_ref,
                 m.source_hash,m.confidence,m.created_at,m.expires_at,m.metadata_digest,
                 m.allowed_agents_json,m.claim_kind,m.contradiction_group
@@ -408,7 +420,7 @@ class AgentMemoryIndex:
     def list_records(self, *, owner_token: str, limit: int = 100) -> list[dict[str, Any]]:
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
             raise ValueError("limit must be between 1 and 200")
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN")
             self._owner(owner_token,_connection=db)
             rows=db.execute("""SELECT m.memory_id,m.memory_type,m.author_agent_id,m.department,
@@ -422,7 +434,7 @@ class AgentMemoryIndex:
         return [dict(zip(keys,row)) for row in rows]
 
     def export(self, *, owner_token: str, memory_id: str) -> dict[str, Any]:
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN")
             owner=self._owner(owner_token,_connection=db)
             row=db.execute("SELECT context_ref,memory_type,source_ref,source_hash,metadata_digest FROM agent_memory_index WHERE memory_id=?",
@@ -437,7 +449,7 @@ class AgentMemoryIndex:
     def revoke(self, *, owner_token: str, memory_id: str, reason_code: str) -> dict[str, Any]:
         if not isinstance(reason_code,str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}",reason_code):
             raise ValueError("A sanitized revocation reason code is required")
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             owner=self._owner(owner_token,_connection=db)
             row=db.execute("SELECT context_ref,department FROM agent_memory_index WHERE memory_id=?",
@@ -468,7 +480,7 @@ class AgentMemoryIndex:
             "retrieval_disabled":True}
 
     def summary(self, *, owner_token: str) -> dict[str, int]:
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with closing(sqlite3.connect(self.database,timeout=10)) as db, db:
             db.execute("BEGIN")
             self._owner(owner_token,_connection=db)
             counts=db.execute("""SELECT e.state,COUNT(*) FROM agent_memory_events e

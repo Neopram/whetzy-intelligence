@@ -1,10 +1,11 @@
 from __future__ import annotations
 import unittest
+from decimal import Decimal
 from types import SimpleNamespace
 from wi.founder_portfolio_risk import FounderPortfolioRiskAnalytics, FounderPortfolioRiskError
 
 class FakeReconciliations:
- def __init__(self,report):self.report=report
+ def __init__(self,report):self.report=report;self.owner_sessions=None
  def read_reconciliation(self,*,owner_session,reconciliation_id):
   if owner_session!="owner":raise PermissionError()
   return self.report
@@ -19,9 +20,11 @@ class FounderPortfolioRiskTests(unittest.TestCase):
      "subject_ref":"XYZ","issuer_ref":"ISSUER-B","asset_class":"EQUITY","liquidity_state":"ILLIQUID"},
     {"record_type":"POSITION","provenance_state":"UNKNOWN","amount":None,"currency":"EUR"},
     {"record_type":"POSITION","provenance_state":"DISPUTED","amount":"500.00","currency":"USD"}]}
-  self.service=FounderPortfolioRiskAnalytics(owner_sessions=SimpleNamespace(
-   verify=lambda t:SimpleNamespace(owner_id="FGT")),
-   reconciliation_registry=FakeReconciliations(self.report))
+  owner=SimpleNamespace(database="/tmp/wi-operating.sqlite3")
+  reconciliations=FakeReconciliations(self.report)
+  reconciliations.owner_sessions=owner
+  self.service=FounderPortfolioRiskAnalytics(owner_sessions=owner,
+   reconciliation_registry=reconciliations)
  def test_currency_exposure_and_concentration_are_separate(self):
   result=self.service.analyze(owner_session="owner",reconciliation_id="r1")
   self.assertEqual(result["exposure_by_currency"]["EUR"]["gross_exposure"],"200.00")
@@ -36,7 +39,7 @@ class FounderPortfolioRiskTests(unittest.TestCase):
    {"scenario_id":"stress-1","dimension":"issuer_ref","group":"ISSUER-A","shock_pct":"-25"}])
   impact=result["stress_scenarios"][0]["currency_impacts"][0]
   self.assertEqual(impact["scenario_impact"],"-30.00")
-  self.assertEqual(impact["scenario_net_exposure"],"90.00")
+  self.assertEqual(Decimal(impact["scenario_net_exposure"]),Decimal("90.00"))
  def test_float_shock_and_out_of_bounds_shock_are_rejected(self):
   with self.assertRaises(FounderPortfolioRiskError):
    self.service.analyze(owner_session="owner",reconciliation_id="r1",scenarios=[

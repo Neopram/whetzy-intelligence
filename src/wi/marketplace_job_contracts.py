@@ -22,7 +22,13 @@ class MarketplaceJobContracts:
 
  def __init__(self,database:str|Path,*,owner_sessions:Any,provider_registry:Any,owner_id:str="FGT"):
   if owner_sessions is None or provider_registry is None or owner_id!="FGT": raise ValueError("FGT Owner and provider registry required")
-  self.database=str(database);self.owner_sessions=owner_sessions;self.providers=provider_registry;self.owner_id=owner_id
+  self.database=str(Path(database).resolve());self.owner_sessions=owner_sessions;self.providers=provider_registry;self.owner_id=owner_id
+  owner_database=getattr(owner_sessions,"database",None)
+  provider_database=getattr(provider_registry,"database",None)
+  if owner_database is None or Path(owner_database).resolve()!=Path(self.database):
+   raise ValueError("MarketplaceJobContracts and OwnerSessionAuthority must share one canonical SQLite database")
+  if provider_database is None or Path(provider_database).resolve()!=Path(self.database):
+   raise ValueError("MarketplaceJobContracts and ExternalProviderRegistry must share one canonical SQLite database")
   Path(self.database).parent.mkdir(parents=True,exist_ok=True)
   with self._connect() as db:
    db.executescript("""BEGIN IMMEDIATE;
@@ -44,12 +50,13 @@ class MarketplaceJobContracts:
     confidentiality_ref,ip_license_ref,cancellation_ref,stop_rights
    ON marketplace_job_contracts BEGIN SELECT RAISE(ABORT,'job contract terms are immutable'); END;
    """)
- def _owner(self,token):
-  ident=self.owner_sessions.verify(token)
+ def _owner(self,token,*,_connection):
+  if not isinstance(_connection,sqlite3.Connection) or not _connection.in_transaction:
+   raise PermissionError("Marketplace job Owner authorization requires the consuming transaction")
+  ident=self.owner_sessions.verify(token,_connection=_connection)
   if getattr(ident,"owner_id",None)!=self.owner_id: raise PermissionError("FGT Owner authorization required")
  def create_draft(self,*,owner_session,provider_id,capability_id,title,task_scope,deliverable_types,
   acceptance_criteria,deadline,budget_minor,currency,confidentiality_ref,ip_license_ref,cancellation_ref):
-  self._owner(owner_session)
   title=_ref(title,"Job title",120);scope=_ref(task_scope,"Task scope",2000)
   if currency!="EUR" or isinstance(budget_minor,bool) or budget_minor!=0: raise MarketplaceJobError("Only EUR 0 job drafts are permitted")
   if not isinstance(deliverable_types,list) or not 1<=len(deliverable_types)<=10: raise MarketplaceJobError("1..10 deliverable types required")
@@ -65,6 +72,7 @@ class MarketplaceJobContracts:
   job_id="job-"+uuid.uuid4().hex;now=_now()
   with self._connect() as db:
    db.execute("BEGIN IMMEDIATE")
+   self._owner(owner_session,_connection=db)
    cap=db.execute("""SELECT c.version,c.scope_json,c.status,c.expires_at,p.status
     FROM external_provider_capabilities c JOIN external_provider_dossiers p ON p.provider_id=c.provider_id
     WHERE c.capability_id=? AND c.provider_id=?""",(capability_id,provider_id)).fetchone()
@@ -85,9 +93,10 @@ class MarketplaceJobContracts:
      json.dumps({"status":"DRAFT_NOT_AUTHORIZED","budget_minor":0,"execution":"DISABLED"},sort_keys=True),now))
   return {"job_id":job_id,"status":"DRAFT_NOT_AUTHORIZED","budget_eur":0,"execution":"DISABLED","provider_contact":"DISABLED"}
  def approve_draft(self,*,owner_session,job_id,approval_evidence_ref):
-  self._owner(owner_session);evidence=_ref(approval_evidence_ref,"Founder approval evidence");now=_now()
+  evidence=_ref(approval_evidence_ref,"Founder approval evidence");now=_now()
   with self._connect() as db:
    db.execute("BEGIN IMMEDIATE")
+   self._owner(owner_session,_connection=db)
    row=db.execute("SELECT provider_id,capability_id,status FROM marketplace_job_contracts WHERE job_id=?",(job_id,)).fetchone()
    if not row or row[2]!="DRAFT_NOT_AUTHORIZED": raise MarketplaceJobError("Only draft jobs may be approved")
    cap=db.execute("""SELECT c.status,c.expires_at,p.status FROM external_provider_capabilities c
@@ -100,9 +109,10 @@ class MarketplaceJobContracts:
      json.dumps({"status":"OWNER_APPROVED_NOT_ACTIVATED","activation":"DISABLED"},sort_keys=True),now))
   return {"job_id":job_id,"status":"OWNER_APPROVED_NOT_ACTIVATED","activation":"DISABLED","external_contact":"DISABLED"}
  def list_jobs(self,*,owner_session,limit=50):
-  self._owner(owner_session)
   if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200: raise MarketplaceJobError("limit must be 1..200")
   with self._connect() as db:
+   db.execute("BEGIN")
+   self._owner(owner_session,_connection=db)
    db.row_factory=sqlite3.Row
    rows=db.execute("""SELECT job_id,provider_id,capability_id,capability_version,title,task_scope_json,
     deliverable_types_json,acceptance_criteria_json,allowed_tools_json,allowed_data_classes_json,
@@ -118,8 +128,10 @@ class MarketplaceJobContracts:
     result.append(item)
   return result
  def cancel_draft(self,*,owner_session,job_id,evidence_ref,reason):
-  self._owner(owner_session);evidence=_ref(evidence_ref,"Cancellation evidence");reason=_ref(reason,"Cancellation reason",500);now=_now()
+  evidence=_ref(evidence_ref,"Cancellation evidence");reason=_ref(reason,"Cancellation reason",500);now=_now()
   with self._connect() as db:
+   db.execute("BEGIN IMMEDIATE")
+   self._owner(owner_session,_connection=db)
    row=db.execute("SELECT status FROM marketplace_job_contracts WHERE job_id=?",(job_id,)).fetchone()
    if not row or row[0] not in {"DRAFT_NOT_AUTHORIZED","OWNER_APPROVED_NOT_ACTIVATED"}: raise MarketplaceJobError("Only unactivated job drafts can be cancelled")
    db.execute("UPDATE marketplace_job_contracts SET status='CANCELLED',updated_at=? WHERE job_id=?",(now,job_id))
