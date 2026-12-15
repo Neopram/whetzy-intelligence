@@ -101,3 +101,16 @@ Recommended sequence: define a metadata-only crosswalk; use a durable AQIL outbo
 This is static source inspection tied to the exact source blob identities in the machine-readable crosswalk. No database was opened, no event count was queried, and no journal mode, external process, direct-SQL writer, crash boundary or restore was tested. The reviewed sources do not prove that no external wrapper records additional events.
 
 No behavioural tests, test discovery or collection were run. No provider, runtime, worker, polling loop, database, backup, restore, migration, deployment or external operation was activated. Provider catalogs remain disabled; global quiescence remains unavailable and activation remains disabled.
+
+
+## 8. AXIOM-160 per-object DDL cross-check
+
+The recursive DDL-aware scanner was extended and its exact-HEAD Push and PR workflows succeeded at `29abce8fffce64b6ec33e77e829c9a5ee4c17e2c`. The resulting artifact (`16907832275`, run `49598031677`) contains 662 per-object DDL candidates: 312 tables, 69 indexes and 281 triggers; 616 CREATE, 45 ALTER and 1 DROP. Eight object identifiers remain dynamic/unresolved; one dynamic `PRAGMA user_version` assignment is also recorded. All 174 Python files and 9 PowerShell files were parsed/scanned with zero parse errors.
+
+For `InstitutionalMarketDataCatalog`, the inventory identifies `aqil_market_catalog_events` at line 40, but no trigger targets that table anywhere in the generated DDL object records. The same constructor creates triggers only for `aqil_data_providers`, `aqil_instruments` and `aqil_dataset_manifests`. EV-02 is therefore upgraded to **CONFIRMED_SOURCE_BOOTSTRAP_OMISSION_RUNTIME_DB_SCHEMA_UNVERIFIED**. This confirms the omission in reviewed source bootstrap code; it does not prove that every existing AQIL database lacks a manually or historically installed trigger.
+
+The dynamic trigger in `AQILPaperPortfolio` is a different case. Its fixed table tuple explicitly includes `aqil_paper_events`, and the loop emits both UPDATE and DELETE triggers. The scanner marks the interpolated identifier unresolved, but manual inspection resolves that specific loop. The explicit triggers for `aqil_experiment_events` and `aqil_research_run_events` are also present. The two AQIL risk tables remain immutable record tables, not event streams.
+
+The new inventory also found a subsystem-local assignment to `PRAGMA user_version` in `accounting.py:150`, with the value supplied by `self.SCHEMA_VERSION`. This does not constitute a central WI-wide schema migration registry, but the historical migration matrix must be read with this local versioning evidence in mind.
+
+The scan remains static and regex-based. It does not inspect `sqlite_master`, historical database files, runtime-applied DDL or external schema provisioning. Eight dynamic DDL candidates require further manual resolution; the DDL scanner tests remain AUTHORED / NOT_RUN.
