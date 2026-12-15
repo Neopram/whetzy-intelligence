@@ -104,3 +104,8 @@ The object-level evidence upgrades EV-02: `aqil_market_catalog_events` is create
 One generated trigger case was manually resolved: `AQILPaperPortfolio` iterates a fixed tuple containing `aqil_paper_events`, then creates UPDATE and DELETE triggers. The scanner marks the interpolated trigger identifiers unresolved, but the fixed source tuple supplies the precise target set. Other dynamic DDL cases remain to be resolved.
 
 The previous baseline artifact at `18a8c33e` is retained as a pre-extension comparison; it is not the validation evidence for AXIOM-160. The new artifact and exact workflow run IDs above are the post-extension evidence. The final behavioural suite and Owner execution gate remained **SKIPPED** in both workflows.
+
+
+## 9. Subsequent source remediation of AQIL catalog events
+
+The EV-02 omission in `InstitutionalMarketDataCatalog` was subsequently fixed in commit `284344e4bc2aaac3ff7212e2a1c6c0a0cf7fb3fa` by creating UPDATE and DELETE rejection triggers for `aqil_market_catalog_events`. A focused regression was authored but not executed. This closes the current source-bootstrap gap, not the deployed-database verification gap: no existing AQIL DB was opened or migrated.
