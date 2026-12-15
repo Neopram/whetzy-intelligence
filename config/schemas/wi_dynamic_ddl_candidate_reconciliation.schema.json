@@ -1,0 +1,274 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://whetzy.local/schemas/wi_dynamic_ddl_candidate_reconciliation_2026-12-15.schema.json",
+  "title": "WI dynamic DDL candidate reconciliation",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "inventory_id",
+    "repository",
+    "branch",
+    "reviewed_source_head",
+    "static_ddl_artifact_id",
+    "static_ddl_workflow_run_id",
+    "scan_summary",
+    "resolution_summary",
+    "resolutions",
+    "schema_version_write",
+    "evidence_limits",
+    "next_steps",
+    "execution"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "inventory_id": {
+      "const": "WI_DYNAMIC_DDL_CANDIDATE_RECONCILIATION_2026_12_15"
+    },
+    "repository": {
+      "const": "Neopram/whetzy-intelligence"
+    },
+    "branch": {
+      "type": "string"
+    },
+    "reviewed_source_head": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "static_ddl_artifact_id": {
+      "const": 16907832275
+    },
+    "static_ddl_workflow_run_id": {
+      "const": 49598031677
+    },
+    "scan_summary": {
+      "type": "object",
+      "required": [
+        "ddl_candidates",
+        "dynamic_ddl_object_identifier_candidates",
+        "dynamic_pragma_user_version_assignment_candidates",
+        "python_files_parsed",
+        "powershell_files_scanned",
+        "parse_errors"
+      ],
+      "properties": {
+        "ddl_candidates": {
+          "const": 662
+        },
+        "dynamic_ddl_object_identifier_candidates": {
+          "const": 8
+        },
+        "dynamic_pragma_user_version_assignment_candidates": {
+          "const": 1
+        },
+        "python_files_parsed": {
+          "const": 174
+        },
+        "powershell_files_scanned": {
+          "const": 9
+        },
+        "parse_errors": {
+          "const": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "resolution_summary": {
+      "type": "object",
+      "required": [
+        "dynamic_ddl_candidates_manually_resolved",
+        "dynamic_ddl_candidates_unresolved_after_source_review",
+        "local_schema_version_value_resolved",
+        "classification"
+      ],
+      "properties": {
+        "dynamic_ddl_candidates_manually_resolved": {
+          "const": 8
+        },
+        "dynamic_ddl_candidates_unresolved_after_source_review": {
+          "const": 0
+        },
+        "local_schema_version_value_resolved": {
+          "const": 2
+        },
+        "classification": {
+          "const": "SOURCE_ONLY_FINITE_TARGETS_RESOLVED_DATABASE_STATE_NOT_VERIFIED"
+        }
+      },
+      "additionalProperties": false
+    },
+    "resolutions": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "path",
+          "source_blob_sha",
+          "line_range",
+          "template_count",
+          "dynamic_fields",
+          "target_tables",
+          "actions",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "source_blob_sha": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "line_range": {
+            "type": "string"
+          },
+          "template_count": {
+            "type": "integer"
+          },
+          "dynamic_fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "target_tables": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "generated_trigger_templates": {
+            "type": "string"
+          },
+          "call_sites": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "const": "FINITE_SOURCE_SET_RESOLVED"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "schema_version_write": {
+      "type": "object",
+      "required": [
+        "id",
+        "path",
+        "source_blob_sha",
+        "line_range",
+        "object",
+        "declared_value",
+        "accepted_existing_versions",
+        "assignment",
+        "status",
+        "caveat"
+      ],
+      "properties": {
+        "id": {
+          "const": "VER-01"
+        },
+        "path": {
+          "const": "src/wi/accounting.py"
+        },
+        "source_blob_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "line_range": {
+          "type": "string"
+        },
+        "object": {
+          "const": "DoubleEntryBook.SCHEMA_VERSION"
+        },
+        "declared_value": {
+          "const": 2
+        },
+        "accepted_existing_versions": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "assignment": {
+          "type": "string"
+        },
+        "status": {
+          "const": "CONSTANT_VALUE_RESOLVED_COMPONENT_LOCAL_VERSIONING"
+        },
+        "caveat": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "evidence_limits": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "next_steps": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "execution": {
+      "type": "object",
+      "required": [
+        "tests_authored_in_previous_axiom160",
+        "tests_executed",
+        "database_opened",
+        "ddl_executed",
+        "migration_executed",
+        "runtime_or_worker_started",
+        "provider_activated",
+        "backup_or_restore"
+      ],
+      "properties": {
+        "tests_authored_in_previous_axiom160": {
+          "const": true
+        },
+        "tests_executed": {
+          "const": false
+        },
+        "database_opened": {
+          "const": false
+        },
+        "ddl_executed": {
+          "const": false
+        },
+        "migration_executed": {
+          "const": false
+        },
+        "runtime_or_worker_started": {
+          "const": false
+        },
+        "provider_activated": {
+          "const": false
+        },
+        "backup_or_restore": {
+          "const": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
