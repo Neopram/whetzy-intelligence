@@ -42,6 +42,12 @@
       "blob_sha": "b97651921dccec87a8546a68c8240ebdca114340",
       "scope": "Documented selected historical constructor migrations",
       "coverage_limit": "Explicitly states no central user_version registry, exhaustive historical release archive, full schema-version registry, complete per-release DDL manifest, production DB snapshot set or migration rollback policy."
+    },
+    {
+      "path": "scripts/wi_data_estate_writer_candidate_inventory.py",
+      "blob_sha": "e2437fd041160eb747a85c1387a1d1b1f656fed1",
+      "scope": "Recursive static AST and PowerShell candidate inventory over src/ and scripts/; detects SQLite DML, connection, attach/detach, transaction, filesystem/process candidates and literal CREATE/ALTER/DROP TABLE/INDEX/TRIGGER/VIEW calls.",
+      "coverage_limit": "The scanner records only the first matching DDL token per SQL call; it does not preserve full SQL or each object identifier in an executescript block. String/dynamic SQL, generated schema and database-resident or externally applied DDL remain unresolved. It does not scan tests/."
     }
   ],
   "verification": {
@@ -56,17 +62,20 @@
     "behavioural_suite": "skipped",
     "tests_executed_by_this_audit": false
   },
-  "status": "TREE_LEVEL_INVENTORY_COMPLETE_SOURCE_DDL_COVERAGE_INCOMPLETE",
+  "status": "TREE_AND_CI_CANDIDATE_INVENTORIES_VERIFIED_PER_STATEMENT_DDL_CROSSWALK_INCOMPLETE",
   "implications": [
     "EV-02 remains a static DDL gap candidate, not a proven database-schema defect.",
     "No UPDATE/DELETE trigger for aqil_market_catalog_events was found in the reviewed constructor; broader migration/DDL coverage is not yet established.",
-    "Source path search cannot establish actual triggers present in an existing database or applied manually."
+    "Source path search cannot establish actual triggers present in an existing database or applied manually.",
+    "The repository already has a recursive DDL-aware candidate scanner (wi_data_estate_writer_candidate_inventory.py); AXIOM-159 must extend it, not build a duplicate from scratch.",
+    "The CI artifact confirms 305 DDL candidate callsites in 96 files, but each record preserves only the first DDL token per SQL call and not the full statement/object name. An executescript block containing multiple DDL statements is therefore not a per-object DDL inventory."
   ],
   "next_steps": [
-    "Author a read-only recursive AST/literal-SQL DDL inventory over src/wi/**/*.py, scripts and tests; enumerate CREATE/ALTER/DROP TABLE, INDEX and TRIGGER plus PRAGMA user_version and executescript boundaries.",
-    "Search exact table identifiers and trigger names across all source modules and constructor migrations; classify dynamic or unresolved DDL separately.",
-    "Crosswalk every DDL finding against supported historical schema fixtures and the incomplete migration matrix.",
-    "Only after source DDL reconciliation, design the AQIL outbox and idempotent WI-OPS projector; do not write directly into an attached schema through the current unqualified EventLedger helper.",
+    "Extend the existing recursive wi_data_estate_writer_candidate_inventory.py scanner to emit every DDL statement and object identifier from each literal SQL call, including multi-statement executescript blocks.",
+    "Preserve exact SQL source spans, statement kind, object type/name, scope, blob SHA and dynamic/unresolved classification; flag CREATE/DROP TRIGGER and PRAGMA user_version explicitly.",
+    "Add deferred synthetic regressions for several DDL statements within one executescript, dynamic f-string identifiers, concatenated literals, trigger target names, and parse failures; do not execute them during this audit.",
+    "Reconcile all DDL callsites for aqil_market_catalog_events; EV-02 remains a static candidate until per-object source and supported database schemas are reconciled.",
+    "Only after source DDL reconciliation, design the AQIL outbox and idempotent WI-OPS projector; keep the current main-schema EventLedger helper constraint explicit.",
     "Keep runtime database inspection, migration execution and recovery drills behind Owner approval and a separately authorized final gate."
   ],
   "execution_limits": [
@@ -74,5 +83,53 @@
     "No migration or DDL executed.",
     "No behavioral tests discovered, collected or executed.",
     "No provider, runtime, worker, backup, restore, deployment or merge operation."
-  ]
+  ],
+  "ci_artifact": {
+    "artifact_id": 16904624970,
+    "artifact_name": "wi-static-ledger-audit-18a8c33e3149024f805c9fe6bfe29e1b9891258f",
+    "source_workflow_run_id": 49594534704,
+    "source_head": "18a8c33e3149024f805c9fe6bfe29e1b9891258f",
+    "downloaded_and_inspected": true,
+    "included_files": [
+      "data-estate-writer-candidates.json",
+      "ledger-transaction-audit.json",
+      "eventledger-actor-inventory.json"
+    ]
+  },
+  "inventory_results": {
+    "data_estate_writer_candidates": {
+      "files_discovered": 183,
+      "python_files_discovered": 174,
+      "python_files_parsed": 174,
+      "powershell_files_scanned": 9,
+      "parse_errors": 0,
+      "candidate_records": 2254,
+      "sqlite_connections": 483,
+      "sqlite_domain_write_sql": 612,
+      "sqlite_schema_ddl": 305,
+      "files_with_sqlite_schema_ddl": 96,
+      "sqlite_transaction_boundaries": 554,
+      "sqlite_attach_detach": 2
+    },
+    "ledger_transaction_audit": {
+      "python_modules": 152,
+      "functions_with_sqlite_writes_or_ledger_calls": 388,
+      "sqlite_write_sites": 539,
+      "ledger_call_sites": 243,
+      "parse_errors": 0,
+      "classifications": {
+        "DOMAIN_WRITE_WITHOUT_SAME_FUNCTION_LEDGER_CALL": 152,
+        "DOMAIN_WRITE_WITH_TRANSACTIONAL_HELPER_CANDIDATE": 26,
+        "DOMAIN_WRITE_WITH_TRANSACTIONAL_COORDINATOR_CANDIDATE": 1,
+        "TRANSACTIONAL_LEDGER_CANDIDATE": 194,
+        "LEDGER_CALL_WITHOUT_DETECTED_DOMAIN_WRITE": 15
+      }
+    },
+    "eventledger_actor_inventory": {
+      "files_discovered": 174,
+      "files_parsed": 174,
+      "append_candidates": 247,
+      "parse_errors": 0
+    }
+  }
 }
