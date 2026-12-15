@@ -24,6 +24,23 @@ This is a static AST/source audit of domain write SQL and EventLedger call sites
 
 This scanner recursively traverses `src/wi/**/*.py` and indexes EventLedger construction and selected ledger method calls. It does not inventory all local domain event tables or schema DDL. It also documents AST limitations around aliases, dependency injection, reflective calls, authorization and runtime transaction identity.
 
+### Existing recursive DDL-aware candidate scanner and CI artifact
+
+A third, broader scanner already exists: `scripts/wi_data_estate_writer_candidate_inventory.py`. It recursively scans Python and PowerShell files under `src/` and `scripts/`, and its SQL recognizer includes `CREATE/ALTER/DROP TABLE/INDEX/TRIGGER/VIEW`, as well as ATTACH/DETACH and transaction boundaries. The correct next step is to **extend this scanner**, not create a duplicate.
+
+Its exact-HEAD CI artifact was downloaded and inspected:
+
+- Workflow run: `49594534704`; artifact ID: `16904624970`; source HEAD: `18a8c33e3149024f805c9fe6bfe29e1b9891258f`.
+- Data-estate candidate inventory: 183 files discovered (174 Python parsed, 9 PowerShell); 0 parse errors; 2,254 candidate records; 483 SQLite connection candidates; 612 SQL write candidates; **305 DDL candidates across 96 files**; 554 transaction-boundary candidates; 2 ATTACH/DETACH candidates.
+- Ledger-transaction inventory: 152 Python modules, 388 functions with SQLite writes or ledger calls, 539 SQL write sites, 243 EventLedger call sites, 0 parse errors. Classifications: 152 without same-function ledger calls, 26 transactional-helper candidates, 1 transactional-coordinator candidate, 194 transactional-ledger candidates, and 15 ledger calls without a detected same-function domain write.
+- EventLedger actor inventory: 174 Python files parsed, 247 append candidates, 0 parse errors.
+
+These are scanner candidates, not runtime proofs. In particular, a `DOMAIN_WRITE_WITHOUT_SAME_FUNCTION_LEDGER_CALL` result is not automatically a defect: the service may use a local event table, delegate to a helper, or record an artifact event through another ledger instance. The classification must be resolved against actual connection identity and transaction boundaries.
+
+The current data-estate scanner's key limitation is that it records only the first matching DDL token per SQL call and does not preserve the full SQL or the object name. Multiple statements inside one `executescript` therefore collapse into one DDL candidate. It also does not scan `tests/`, and dynamic/generated SQL or database-resident DDL remains outside what it can prove.
+
+For `InstitutionalMarketDataCatalog`, the artifact identifies a schema-DDL candidate at the constructor's `executescript` call. Manual review of that exact source block shows trigger declarations for provider, instrument and dataset rows, but no trigger for `aqil_market_catalog_events`. This sustains EV-02 as a **static gap candidate**; it does not establish the schema of every historical or deployed AQIL database.
+
 ### Historical migration matrix
 
 `docs/WI_SQLITE_HISTORICAL_MIGRATION_MATRIX_2026-11-28.md` explicitly describes its migration coverage as partial. It states that no central `user_version` registry, complete historical release archive, canonical schema-version registry, complete per-release DDL manifest, production database snapshot set or migration rollback policy was established in the inspected work.
@@ -36,7 +53,19 @@ The absence of UPDATE/DELETE trigger declarations for `aqil_market_catalog_event
 
 Before calling it a confirmed defect, WI needs a recursive source DDL inventory and then (under separate authority) a read-only inspection of actual supported database schemas. The current source-only path inventory cannot answer what triggers exist in a live database.
 
-## 4. Required next audit
+## 4. Required next audit — extend the existing scanner
+
+Do not build a second DDL scanner. Extend `scripts/wi_data_estate_writer_candidate_inventory.py` so it emits every DDL statement and the object identifier for each literal SQL call, including each statement inside an `executescript` block.
+
+The extension should retain source path, blob SHA, line span, owning function/class, statement type, object type/name, transaction wrapper candidate, full or normalized SQL evidence, and a dynamic/unresolved flag. It should explicitly recognize trigger targets and `PRAGMA user_version` writes. Dynamic identifiers and generated SQL must be marked unresolved rather than silently treated as absent.
+
+Add deferred synthetic regressions for multiple DDL statements in one executescript, dynamic f-string identifiers, concatenated literals, trigger target names and parse failures. Keep them authored but not executed in this session.
+
+Then use the extended inventory to reconcile every source reference to `aqil_market_catalog_events` and its potential triggers/migrations. Only after that source pass should any claim about EV-02 be promoted. Actual historical/deployed database schemas still require a separately authorized read-only inspection.
+
+Only after source DDL reconciliation should the team design the AQIL durable outbox and idempotent projector. The current EventLedger append helper is unqualified to the main schema; it must not be used from an AQIL-main connection with the expectation that it writes into attached WI-OPS.
+
+
 
 Author a read-only recursive AST/literal-SQL inventory covering `src/wi/**/*.py`, `scripts/**/*.py` and relevant tests. It should enumerate literal and partially dynamic forms of:
 
