@@ -255,5 +255,16 @@
         ]
       }
     }
+  },
+  "manual_dynamic_resolution": {
+    "reconciliation_record": "config/wi_dynamic_ddl_candidate_reconciliation_2026-12-15.json",
+    "report": "docs/axiom/AXIOM161_DYNAMIC_DDL_CANDIDATE_RECONCILIATION_2026-12-15.md",
+    "source_head": "29abce8fffce64b6ec33e77e829c9a5ee4c17e2c",
+    "scanner_dynamic_ddl_candidates": 8,
+    "manually_resolved": 8,
+    "remaining_unresolved_after_source_review": 0,
+    "deployed_database_state": "NOT_VERIFIED",
+    "accounting_user_version_value": 2,
+    "caveat": "This is finite source-level target resolution; no database was opened or queried."
   }
 }
