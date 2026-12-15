@@ -1,0 +1,182 @@
+{
+  "schema_version": "1.0.0",
+  "inventory_id": "WI_DYNAMIC_DDL_CANDIDATE_RECONCILIATION_2026_12_15",
+  "repository": "Neopram/whetzy-intelligence",
+  "branch": "execution/wi-code-config-closure-2026-12-04",
+  "reviewed_source_head": "29abce8fffce64b6ec33e77e829c9a5ee4c17e2c",
+  "static_ddl_artifact_id": 16907832275,
+  "static_ddl_workflow_run_id": 49598031677,
+  "scan_summary": {
+    "ddl_candidates": 662,
+    "dynamic_ddl_object_identifier_candidates": 8,
+    "dynamic_pragma_user_version_assignment_candidates": 1,
+    "python_files_parsed": 174,
+    "powershell_files_scanned": 9,
+    "parse_errors": 0
+  },
+  "resolution_summary": {
+    "dynamic_ddl_candidates_manually_resolved": 8,
+    "dynamic_ddl_candidates_unresolved_after_source_review": 0,
+    "local_schema_version_value_resolved": 2,
+    "classification": "SOURCE_ONLY_FINITE_TARGETS_RESOLVED_DATABASE_STATE_NOT_VERIFIED"
+  },
+  "resolutions": [
+    {
+      "id": "DYN-01",
+      "path": "src/wi/academy.py",
+      "source_blob_sha": "c8565a8f891ad6661591622227000fa82afef3ea",
+      "line_range": "97-102",
+      "template_count": 2,
+      "dynamic_fields": [
+        "trigger_name",
+        "target_table",
+        "action"
+      ],
+      "target_tables": [
+        "academy_curriculum_versions",
+        "academy_enrollments",
+        "academy_assessment_attempts",
+        "academy_certifications",
+        "academy_promotion_proposals",
+        "academy_enrollment_events",
+        "academy_certification_events",
+        "academy_mentorship_events",
+        "academy_promotion_events",
+        "academy_succession_events"
+      ],
+      "actions": [
+        "UPDATE",
+        "DELETE"
+      ],
+      "generated_trigger_templates": "Each of the two execute templates iterates the same ten-entry fixed table tuple; one template creates the *_no_update trigger and one the *_no_delete trigger.",
+      "status": "FINITE_SOURCE_SET_RESOLVED"
+    },
+    {
+      "id": "DYN-02",
+      "path": "src/wi/aqil_paper_portfolio.py",
+      "source_blob_sha": "600ba0760466b2905f7665e6ff15272a955cbe83",
+      "line_range": "65-70",
+      "template_count": 1,
+      "dynamic_fields": [
+        "trigger_name",
+        "target_table",
+        "action"
+      ],
+      "target_tables": [
+        "aqil_paper_portfolios",
+        "aqil_paper_market_snapshots",
+        "aqil_paper_orders",
+        "aqil_paper_fills",
+        "aqil_paper_events"
+      ],
+      "actions": [
+        "UPDATE",
+        "DELETE"
+      ],
+      "generated_trigger_templates": "Nested iteration over a fixed five-table tuple and the fixed UPDATE/DELETE action tuple; aqil_paper_events is explicitly included.",
+      "status": "FINITE_SOURCE_SET_RESOLVED"
+    },
+    {
+      "id": "DYN-03",
+      "path": "src/wi/customer_success.py",
+      "source_blob_sha": "5978a564b9174d27a14a6025c84f2199d9b5939b",
+      "line_range": "73-89",
+      "template_count": 1,
+      "dynamic_fields": [
+        "table"
+      ],
+      "target_tables": [
+        "support_cases"
+      ],
+      "actions": [
+        "ALTER TABLE ADD COLUMN"
+      ],
+      "call_sites": [
+        "support_cases.purpose_ref",
+        "support_cases.intake_actor_id",
+        "support_cases.retention_until",
+        "support_cases.legal_hold",
+        "support_cases.redacted_at"
+      ],
+      "status": "FINITE_SOURCE_SET_RESOLVED"
+    },
+    {
+      "id": "DYN-04",
+      "path": "src/wi/reflections.py",
+      "source_blob_sha": "6510d953bb26446ad663126cd74573542535a0c9",
+      "line_range": "50-54",
+      "template_count": 2,
+      "dynamic_fields": [
+        "trigger_name",
+        "target_table"
+      ],
+      "target_tables": [
+        "agent_reflections",
+        "agent_reflection_events"
+      ],
+      "actions": [
+        "UPDATE",
+        "DELETE"
+      ],
+      "status": "FINITE_SOURCE_SET_RESOLVED"
+    },
+    {
+      "id": "DYN-05",
+      "path": "src/wi/skill_candidates.py",
+      "source_blob_sha": "aaf294c845810acaa9fd634ca20b30066a215f7e",
+      "line_range": "75-79",
+      "template_count": 2,
+      "dynamic_fields": [
+        "trigger_name",
+        "target_table"
+      ],
+      "target_tables": [
+        "skill_candidates",
+        "skill_candidate_events"
+      ],
+      "actions": [
+        "UPDATE",
+        "DELETE"
+      ],
+      "status": "FINITE_SOURCE_SET_RESOLVED"
+    }
+  ],
+  "schema_version_write": {
+    "id": "VER-01",
+    "path": "src/wi/accounting.py",
+    "source_blob_sha": "0fd3a991b2a26b458d1712318546da0c9952b37a",
+    "line_range": "51,84-85,150",
+    "object": "DoubleEntryBook.SCHEMA_VERSION",
+    "declared_value": 2,
+    "accepted_existing_versions": [
+      0,
+      1,
+      2
+    ],
+    "assignment": "PRAGMA user_version = self.SCHEMA_VERSION",
+    "status": "CONSTANT_VALUE_RESOLVED_COMPONENT_LOCAL_VERSIONING",
+    "caveat": "SQLite user_version is database-file scoped. This source review establishes Accounting's local convention only; it does not prove that the database file is exclusively owned by Accounting or that other WI components do not assign their own schema version."
+  },
+  "evidence_limits": [
+    "All resolutions are from source review of fixed tuples/call sites; no statement was executed.",
+    "Finite source sets do not prove that all triggers/columns exist in any historical or deployed SQLite file.",
+    "The scanner's SQL matching remains regex-based and may miss generated or nonliteral SQL, comments/strings false positives, external DDL and schemas not represented in source.",
+    "No live sqlite_master/sqlite_schema query or PRAGMA user_version read was performed."
+  ],
+  "next_steps": [
+    "Keep source-bootstrap omission for aqil_market_catalog_events visible; add a DELETE/UPDATE immutability trigger through a separately reviewed source change only after confirming the table's lifecycle/retention intent.",
+    "Under separate Owner authorization, inspect supported AQIL database schemas read-only to determine whether historical files contain the missing trigger; do not infer database state from source.",
+    "Review whether Accounting's database file is shared with any other component before treating PRAGMA user_version=2 as an authoritative database-wide schema version.",
+    "Continue the DDL-to-domain-table crosswalk and then design the AQIL outbox/projector; keep behavior tests and migration/recovery activity behind the final gate."
+  ],
+  "execution": {
+    "tests_authored_in_previous_axiom160": true,
+    "tests_executed": false,
+    "database_opened": false,
+    "ddl_executed": false,
+    "migration_executed": false,
+    "runtime_or_worker_started": false,
+    "provider_activated": false,
+    "backup_or_restore": false
+  }
+}
