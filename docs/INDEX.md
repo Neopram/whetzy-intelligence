@@ -438,6 +438,11 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [AXIOM-157 W01-F067 final provider-session boundary](axiom/AXIOM157_W01_F067_FINAL_PROVIDER_SESSION_BOUNDARY_2026-12-15.md) — adds final live-session revalidation after context/manifest preparation and before model-adapter dispatch; runtime/concurrency certification remains pending.
 - [AXIOM Session 157 handoff](axiom/sessions/AXIOM-157-2026-12-15.md) — source identities, deferred regressions, revocation semantics and continuation constraints.
 - [AXIOM-157 provider-boundary static regressions](../tests/test_w01_f067_provider_boundary_contract.py) — three source-order/compensation checks, authored and NOT_RUN.
+- [AXIOM-158 domain event-stream crosswalk](axiom/AXIOM158_DOMAIN_EVENT_STREAM_CROSSWALK_2026-12-15.md) — maps seven local event tables, two AQIL risk record tables, the WI-OPS and Founder-Personal EventLedgers, and the multi-store backup boundary.
+- [AXIOM Session 158 handoff](axiom/sessions/AXIOM-158-2026-12-15.md) — exact source snapshot, static findings, limits and next design order.
+- [AXIOM-158 machine-readable event-stream crosswalk](../config/wi_domain_event_stream_crosswalk_2026-12-15.json) — compartment, event-table, ledger, trigger, transaction and backup provenance with source blob hashes.
+- [AXIOM-158 crosswalk schema](../config/schemas/wi_domain_event_stream_crosswalk.schema.json) — Draft 2020-12 structure for the source-derived event crosswalk.
+
 - [AXIOM-157 runtime revocation regression](../tests/test_runtime.py) — revocation injected after manifest construction, asserting no model call and compensation; authored and NOT_RUN.
 
 
