@@ -105,14 +105,21 @@ def test_actual_agent_runtime_uses_persistent_quota_and_budget_not_uncomposed_or
     assert "UniversalModelOrchestrator(" not in host
     assert "QuotaManager(" not in host and "InferenceUsageLedger(" not in host
 
-def test_runtime_session_is_not_reverified_after_context_manifest_before_provider_call() -> None:
+def test_runtime_session_is_reverified_after_context_manifest_before_provider_call() -> None:
     runtime = _source("src/wi/runtime.py")
     start = runtime.index("final_context_records=self._revalidate_context_records")
     end = runtime.index("provider_invoked = True", start)
     final_boundary = runtime[start:end]
-    assert "self._make_context_manifest" in final_boundary
-    assert "self.sessions.verify(session_token)" not in final_boundary
-    assert "result=adapter.generate(**provider_kwargs)" in runtime[end:end+500]
+    manifest = final_boundary.index("context_manifest=self._make_context_manifest")
+    kwargs = final_boundary.index("provider_kwargs=", manifest)
+    cancellation = final_boundary.rindex("self._raise_if_cancelled(cancellation_event)")
+    session = final_boundary.rindex("self.sessions.verify(session_token)")
+    preflight_except = final_boundary.index("            except Exception:", session)
+    assert manifest < kwargs < cancellation < session < preflight_except
+    assert final_boundary[session:preflight_except].strip() == "self.sessions.verify(session_token)"
+    assert "provider_daily_usage SET requests=MAX(requests-1,0)" in final_boundary
+    assert "revoked_or_cancelled_before_provider" in final_boundary
+    assert "result=adapter.generate(**provider_kwargs)" in runtime[end:end+300]
 
 def test_provider_catalogs_and_global_gates_remain_disabled() -> None:
     models = json.loads((ROOT / "config/model_catalog.json").read_text(encoding="utf-8"))
