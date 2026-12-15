@@ -439,6 +439,11 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [AXIOM Session 157 handoff](axiom/sessions/AXIOM-157-2026-12-15.md) — source identities, deferred regressions, revocation semantics and continuation constraints.
 - [AXIOM-157 provider-boundary static regressions](../tests/test_w01_f067_provider_boundary_contract.py) — three source-order/compensation checks, authored and NOT_RUN.
 - [AXIOM-158 domain event-stream crosswalk](axiom/AXIOM158_DOMAIN_EVENT_STREAM_CROSSWALK_2026-12-15.md) — maps seven local event tables, two AQIL risk record tables, the WI-OPS and Founder-Personal EventLedgers, and the multi-store backup boundary.
+- [AXIOM-159 SQLite schema/migration path inventory](axiom/AXIOM159_SQLITE_SCHEMA_MIGRATION_PATH_INVENTORY_2026-12-15.md) — records the exact Git tree/path inventory, limitations of existing AST scanners, partial historical migration coverage, and the next recursive DDL audit.
+- [AXIOM Session 159 handoff](axiom/sessions/AXIOM-159-2026-12-15.md) — exact source tree, scan boundaries, CI job conclusions, and DDL inventory continuation constraints.
+- [AXIOM-159 machine-readable schema/migration inventory](../config/wi_sqlite_schema_migration_path_inventory_2026-12-15.json) — tree counts, migration-path search, scanner scope, exact-SHA CI status, and open findings.
+- [AXIOM-159 inventory schema](../config/schemas/wi_sqlite_schema_migration_path_inventory.schema.json) — Draft 2020-12 schema for the structural migration-path record.
+
 - [AXIOM Session 158 handoff](axiom/sessions/AXIOM-158-2026-12-15.md) — exact source snapshot, static findings, limits and next design order.
 - [AXIOM-158 machine-readable event-stream crosswalk](../config/wi_domain_event_stream_crosswalk_2026-12-15.json) — compartment, event-table, ledger, trigger, transaction and backup provenance with source blob hashes.
 - [AXIOM-158 crosswalk schema](../config/schemas/wi_domain_event_stream_crosswalk.schema.json) — Draft 2020-12 structure for the source-derived event crosswalk.
