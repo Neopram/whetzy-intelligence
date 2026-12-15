@@ -1,0 +1,185 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://whetzy.local/schemas/wi_sqlite_schema_migration_path_inventory_2026-12-15.schema.json",
+  "title": "WI SQLite schema/migration path inventory",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "inventory_id",
+    "repository",
+    "branch",
+    "reviewed_head",
+    "git_tree_sha",
+    "tree_truncated",
+    "tracked_blob_count",
+    "python_file_count",
+    "src_wi_python_file_count",
+    "migration_path_search",
+    "scanners",
+    "verification",
+    "status",
+    "implications",
+    "next_steps",
+    "execution_limits"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "inventory_id": {
+      "const": "WI_SQLITE_SCHEMA_MIGRATION_PATH_INVENTORY_2026_12_15"
+    },
+    "repository": {
+      "const": "Neopram/whetzy-intelligence"
+    },
+    "branch": {
+      "type": "string"
+    },
+    "reviewed_head": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "git_tree_sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "tree_truncated": {
+      "const": false
+    },
+    "tracked_blob_count": {
+      "type": "integer",
+      "const": 1128
+    },
+    "python_file_count": {
+      "type": "integer",
+      "const": 384
+    },
+    "src_wi_python_file_count": {
+      "type": "integer",
+      "const": 152
+    },
+    "migration_path_search": {
+      "type": "object",
+      "required": [
+        "matched_path_count",
+        "path_patterns",
+        "interpretation"
+      ],
+      "properties": {
+        "matched_path_count": {
+          "const": 0
+        },
+        "path_patterns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "interpretation": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "scanners": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "blob_sha",
+          "scope",
+          "coverage_limit"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "blob_sha": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "coverage_limit": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "verification": {
+      "type": "object",
+      "required": [
+        "push_run_id",
+        "pull_request_run_id",
+        "exact_head",
+        "push_conclusion",
+        "pull_request_conclusion",
+        "static_job",
+        "private_image_build",
+        "final_owner_gate",
+        "behavioural_suite",
+        "tests_executed_by_this_audit"
+      ],
+      "properties": {
+        "push_run_id": {
+          "type": "integer"
+        },
+        "pull_request_run_id": {
+          "type": "integer"
+        },
+        "exact_head": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "push_conclusion": {
+          "const": "success"
+        },
+        "pull_request_conclusion": {
+          "const": "success"
+        },
+        "static_job": {
+          "const": "success"
+        },
+        "private_image_build": {
+          "const": "success_build_only_not_run_or_published"
+        },
+        "final_owner_gate": {
+          "const": "skipped"
+        },
+        "behavioural_suite": {
+          "const": "skipped"
+        },
+        "tests_executed_by_this_audit": {
+          "const": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "status": {
+      "const": "TREE_LEVEL_INVENTORY_COMPLETE_SOURCE_DDL_COVERAGE_INCOMPLETE"
+    },
+    "implications": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "next_steps": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "execution_limits": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false
+}
