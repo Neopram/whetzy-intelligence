@@ -20,7 +20,9 @@
     "status",
     "implications",
     "next_steps",
-    "execution_limits"
+    "execution_limits",
+    "ci_artifact",
+    "inventory_results"
   ],
   "properties": {
     "schema_version": {
@@ -160,7 +162,7 @@
       "additionalProperties": false
     },
     "status": {
-      "const": "TREE_LEVEL_INVENTORY_COMPLETE_SOURCE_DDL_COVERAGE_INCOMPLETE"
+      "const": "TREE_AND_CI_CANDIDATE_INVENTORIES_VERIFIED_PER_STATEMENT_DDL_CROSSWALK_INCOMPLETE"
     },
     "implications": {
       "type": "array",
@@ -179,6 +181,192 @@
       "items": {
         "type": "string"
       }
+    },
+    "ci_artifact": {
+      "type": "object",
+      "required": [
+        "artifact_id",
+        "artifact_name",
+        "source_workflow_run_id",
+        "source_head",
+        "downloaded_and_inspected",
+        "included_files"
+      ],
+      "properties": {
+        "artifact_id": {
+          "type": "integer",
+          "const": 16904624970
+        },
+        "artifact_name": {
+          "type": "string"
+        },
+        "source_workflow_run_id": {
+          "type": "integer",
+          "const": 49594534704
+        },
+        "source_head": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "downloaded_and_inspected": {
+          "const": true
+        },
+        "included_files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "inventory_results": {
+      "type": "object",
+      "required": [
+        "data_estate_writer_candidates",
+        "ledger_transaction_audit",
+        "eventledger_actor_inventory"
+      ],
+      "properties": {
+        "data_estate_writer_candidates": {
+          "type": "object",
+          "required": [
+            "files_discovered",
+            "python_files_discovered",
+            "python_files_parsed",
+            "powershell_files_scanned",
+            "parse_errors",
+            "candidate_records",
+            "sqlite_connections",
+            "sqlite_domain_write_sql",
+            "sqlite_schema_ddl",
+            "files_with_sqlite_schema_ddl",
+            "sqlite_transaction_boundaries",
+            "sqlite_attach_detach"
+          ],
+          "properties": {
+            "files_discovered": {
+              "const": 183
+            },
+            "python_files_discovered": {
+              "const": 174
+            },
+            "python_files_parsed": {
+              "const": 174
+            },
+            "powershell_files_scanned": {
+              "const": 9
+            },
+            "parse_errors": {
+              "const": 0
+            },
+            "candidate_records": {
+              "const": 2254
+            },
+            "sqlite_connections": {
+              "const": 483
+            },
+            "sqlite_domain_write_sql": {
+              "const": 612
+            },
+            "sqlite_schema_ddl": {
+              "const": 305
+            },
+            "files_with_sqlite_schema_ddl": {
+              "const": 96
+            },
+            "sqlite_transaction_boundaries": {
+              "const": 554
+            },
+            "sqlite_attach_detach": {
+              "const": 2
+            }
+          },
+          "additionalProperties": false
+        },
+        "ledger_transaction_audit": {
+          "type": "object",
+          "required": [
+            "python_modules",
+            "functions_with_sqlite_writes_or_ledger_calls",
+            "sqlite_write_sites",
+            "ledger_call_sites",
+            "parse_errors",
+            "classifications"
+          ],
+          "properties": {
+            "python_modules": {
+              "const": 152
+            },
+            "functions_with_sqlite_writes_or_ledger_calls": {
+              "const": 388
+            },
+            "sqlite_write_sites": {
+              "const": 539
+            },
+            "ledger_call_sites": {
+              "const": 243
+            },
+            "parse_errors": {
+              "const": 0
+            },
+            "classifications": {
+              "type": "object",
+              "required": [
+                "DOMAIN_WRITE_WITHOUT_SAME_FUNCTION_LEDGER_CALL",
+                "DOMAIN_WRITE_WITH_TRANSACTIONAL_HELPER_CANDIDATE",
+                "DOMAIN_WRITE_WITH_TRANSACTIONAL_COORDINATOR_CANDIDATE",
+                "TRANSACTIONAL_LEDGER_CANDIDATE",
+                "LEDGER_CALL_WITHOUT_DETECTED_DOMAIN_WRITE"
+              ],
+              "properties": {
+                "DOMAIN_WRITE_WITHOUT_SAME_FUNCTION_LEDGER_CALL": {
+                  "const": 152
+                },
+                "DOMAIN_WRITE_WITH_TRANSACTIONAL_HELPER_CANDIDATE": {
+                  "const": 26
+                },
+                "DOMAIN_WRITE_WITH_TRANSACTIONAL_COORDINATOR_CANDIDATE": {
+                  "const": 1
+                },
+                "TRANSACTIONAL_LEDGER_CANDIDATE": {
+                  "const": 194
+                },
+                "LEDGER_CALL_WITHOUT_DETECTED_DOMAIN_WRITE": {
+                  "const": 15
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "eventledger_actor_inventory": {
+          "type": "object",
+          "required": [
+            "files_discovered",
+            "files_parsed",
+            "append_candidates",
+            "parse_errors"
+          ],
+          "properties": {
+            "files_discovered": {
+              "const": 174
+            },
+            "files_parsed": {
+              "const": 174
+            },
+            "append_candidates": {
+              "const": 247
+            },
+            "parse_errors": {
+              "const": 0
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": false
