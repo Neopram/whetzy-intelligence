@@ -73,3 +73,8 @@ The three AXIOM-160 synthetic tests remain AUTHORED / NOT_RUN. No test discovery
 2. With separate Owner authority, inspect supported AQIL database schemas read-only to distinguish bootstrap omission from actual deployed DB state.
 3. Review the Accounting DB file's ownership before defining any shared schema-version policy.
 4. Proceed to the AQIL durable outbox and idempotent WI-OPS projector design only after event-store and DDL crosswalk are reconciled.
+
+
+## 7. Subsequent AXIOM-162 remediation
+
+The source-bootstrap omission for `aqil_market_catalog_events` identified during this reconciliation was subsequently fixed in `284344e4bc2aaac3ff7212e2a1c6c0a0cf7fb3fa` by adding idempotent UPDATE and DELETE rejection triggers. EV-02 is now `SOURCE_BOOTSTRAP_REMEDIATED_RUNTIME_DB_SCHEMA_UNVERIFIED`. The historical deployed database state remains unknown; the new append-only regression remains AUTHORED / NOT_RUN.
