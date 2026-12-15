@@ -435,4 +435,9 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [AXIOM Session 156 — batch 4 handoff](axiom/sessions/AXIOM-156-BATCH4-2026-12-14.md) — provider activation status, source findings and deferred Owner decisions.
 - [AXIOM-156 batch 4 machine-readable attribution](../config/wi_provider_aqil_founder_governance_attribution_batch4_2026-12-14.json) — candidate counts, source SHAs and semantic dispositions.
 - [AXIOM-156 batch 4 deferred source regressions](../tests/test_provider_aqil_founder_governance_batch4_contract.py) — eleven static tests, authored and NOT_RUN.
+- [AXIOM-157 W01-F067 final provider-session boundary](axiom/AXIOM157_W01_F067_FINAL_PROVIDER_SESSION_BOUNDARY_2026-12-15.md) — adds final live-session revalidation after context/manifest preparation and before model-adapter dispatch; runtime/concurrency certification remains pending.
+- [AXIOM Session 157 handoff](axiom/sessions/AXIOM-157-2026-12-15.md) — source identities, deferred regressions, revocation semantics and continuation constraints.
+- [AXIOM-157 provider-boundary static regressions](../tests/test_w01_f067_provider_boundary_contract.py) — three source-order/compensation checks, authored and NOT_RUN.
+- [AXIOM-157 runtime revocation regression](../tests/test_runtime.py) — revocation injected after manifest construction, asserting no model call and compensation; authored and NOT_RUN.
+
 
