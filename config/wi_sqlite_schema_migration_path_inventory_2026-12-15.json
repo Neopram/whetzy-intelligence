@@ -216,7 +216,12 @@
       "aqil_market_catalog_events": {
         "line": 40,
         "trigger_target_count": 0,
-        "status": "CONFIRMED_SOURCE_BOOTSTRAP_OMISSION_RUNTIME_DB_SCHEMA_UNVERIFIED"
+        "status": "SOURCE_BOOTSTRAP_REMEDIATED_RUNTIME_DB_SCHEMA_UNVERIFIED",
+        "remediation_commit": "284344e4bc2aaac3ff7212e2a1c6c0a0cf7fb3fa",
+        "trigger_names": [
+          "aqil_catalog_events_immutable_update",
+          "aqil_catalog_events_immutable_delete"
+        ]
       },
       "aqil_paper_events": {
         "line": 62,
@@ -266,5 +271,12 @@
     "deployed_database_state": "NOT_VERIFIED",
     "accounting_user_version_value": 2,
     "caveat": "This is finite source-level target resolution; no database was opened or queried."
+  },
+  "source_remediation": {
+    "axiom": "AXIOM-162",
+    "commit": "284344e4bc2aaac3ff7212e2a1c6c0a0cf7fb3fa",
+    "test": "tests/test_institutional_market_data.py::test_catalog_event_log_is_append_only",
+    "test_status": "AUTHORED_NOT_RUN",
+    "database_state": "NOT_VERIFIED"
   }
 }
