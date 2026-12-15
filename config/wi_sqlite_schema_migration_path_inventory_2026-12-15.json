@@ -62,7 +62,7 @@
     "behavioural_suite": "skipped",
     "tests_executed_by_this_audit": false
   },
-  "status": "DDL_OBJECT_LEVEL_SCAN_IMPLEMENTED_REGRESSIONS_AUTHORED_NOT_RUN_CI_PENDING",
+  "status": "PER_OBJECT_DDL_SCAN_CI_VERIFIED_EV02_SOURCE_BOOTSTRAP_OMISSION_CONFIRMED_RUNTIME_DB_SCHEMA_UNVERIFIED",
   "implications": [
     "EV-02 remains a static DDL gap candidate, not a proven database-schema defect.",
     "No UPDATE/DELETE trigger for aqil_market_catalog_events was found in the reviewed constructor; broader migration/DDL coverage is not yet established.",
@@ -71,12 +71,11 @@
     "The CI artifact confirms 305 DDL candidate callsites in 96 files, but each record preserves only the first DDL token per SQL call and not the full statement/object name. An executescript block containing multiple DDL statements is therefore not a per-object DDL inventory."
   ],
   "next_steps": [
-    "Verify exact resulting HEAD push and pull-request static workflows; the prior run at 18a8c33 predates scanner changes and is not their CI evidence.",
-    "Inspect the new per-object DDL artifact for InstitutionalMarketDataCatalog and exact aqil_market_catalog_events triggers/objects; check all dynamic/unresolved records rather than treating absence as proof.",
-    "Reconcile every DDL callsite and source object name against the local event-table crosswalk, including AQIL, Founder-Personal and ExternalProviderRegistry.",
-    "Keep the three synthetic regressions authored but not executed; final behavioural suite and Owner gate remain skipped.",
-    "After source DDL reconciliation, design the AQIL outbox and idempotent WI-OPS projector; preserve EventLedger main-schema targeting constraint.",
-    "Keep runtime database inspection, migration execution, backup/restore and recovery drills behind Owner approval and a separately authorized final gate."
+    "Manually resolve the remaining dynamic DDL candidates across academy.py, customer_success.py, reflections.py, skill_candidates.py and any other reported dynamic records; retain their exact finite target sets and avoid general assumptions.",
+    "For EV-02, obtain separately authorized read-only schema evidence for each supported AQIL database; source bootstrap omission does not prove the state of historical/deployed files.",
+    "Review the single accounting.py PRAGMA user_version assignment and decide how this component-local version is documented alongside a future central migration registry.",
+    "Only after source DDL and database schema reconciliation, design the AQIL outbox and idempotent WI-OPS projector; do not write into attached WI-OPS via the unqualified EventLedger helper.",
+    "Keep behavioral tests, runtime, database migration, backup/restore and recovery drills behind Owner approval and a separately authorized final gate."
   ],
   "execution_limits": [
     "No database opened or queried.",
@@ -152,11 +151,109 @@
     "runtime_or_database_access": false
   },
   "post_extension_verification": {
-    "exact_head": "2ab060bf50e242fb164accf7747bed642563ba61",
-    "push_status": "pending_at_last_check",
-    "pull_request_status": "pending_at_last_check",
-    "static_compile_and_schema_validation": "pending",
-    "behavioural_suite": "must_remain_skipped",
-    "owner_final_gate": "must_remain_skipped"
+    "exact_head": "29abce8fffce64b6ec33e77e829c9a5ee4c17e2c",
+    "push_status": "success",
+    "pull_request_status": "success",
+    "static_compile_and_schema_validation": "success",
+    "behavioural_suite": "skipped",
+    "owner_final_gate": "skipped"
+  },
+  "post_extension_ci_artifact": {
+    "artifact_id": 16907832275,
+    "artifact_name": "wi-static-ledger-audit-29abce8fffce64b6ec33e77e829c9a5ee4c17e2c",
+    "source_workflow_run_id": 49598031677,
+    "source_pull_request_run_id": 49598048909,
+    "source_head": "29abce8fffce64b6ec33e77e829c9a5ee4c17e82",
+    "downloaded_and_inspected": true
+  },
+  "post_extension_inventory_results": {
+    "data_estate_writer_candidates": {
+      "files_discovered": 183,
+      "python_files_discovered": 174,
+      "python_files_parsed": 174,
+      "powershell_files_scanned": 9,
+      "parse_errors": 0,
+      "candidate_records": 2613,
+      "sqlite_connections": 483,
+      "sqlite_domain_write_sql": 612,
+      "sqlite_schema_ddl": 662,
+      "ddl_objects": {
+        "tables": 312,
+        "indexes": 69,
+        "triggers": 281
+      },
+      "ddl_operations": {
+        "create": 616,
+        "alter": 45,
+        "drop": 1
+      },
+      "dynamic_ddl_object_identifiers": 8,
+      "sqlite_schema_version_write_candidates": 1,
+      "sqlite_transaction_boundaries": 554,
+      "sqlite_attach_detach": 2
+    },
+    "ledger_transaction_audit": {
+      "python_modules": 152,
+      "functions_with_sqlite_writes_or_ledger_calls": 388,
+      "sqlite_write_sites": 539,
+      "ledger_call_sites": 243,
+      "parse_errors": 0,
+      "classifications": {
+        "DOMAIN_WRITE_WITHOUT_SAME_FUNCTION_LEDGER_CALL": 152,
+        "DOMAIN_WRITE_WITH_TRANSACTIONAL_HELPER_CANDIDATE": 26,
+        "DOMAIN_WRITE_WITH_TRANSACTIONAL_COORDINATOR_CANDIDATE": 1,
+        "TRANSACTIONAL_LEDGER_CANDIDATE": 194,
+        "LEDGER_CALL_WITHOUT_DETECTED_DOMAIN_WRITE": 15
+      }
+    },
+    "eventledger_actor_inventory": {
+      "files_discovered": 174,
+      "files_parsed": 174,
+      "append_candidates": 247,
+      "parse_errors": 0
+    },
+    "targeted_aqil_resolution": {
+      "aqil_market_catalog_events": {
+        "line": 40,
+        "trigger_target_count": 0,
+        "status": "CONFIRMED_SOURCE_BOOTSTRAP_OMISSION_RUNTIME_DB_SCHEMA_UNVERIFIED"
+      },
+      "aqil_paper_events": {
+        "line": 62,
+        "trigger_actions": [
+          "UPDATE",
+          "DELETE"
+        ],
+        "resolution": "fixed source loop table tuple manually inspected includes aqil_paper_events"
+      },
+      "aqil_experiment_events": {
+        "trigger_actions": [
+          "UPDATE",
+          "DELETE"
+        ],
+        "resolution": "explicit trigger objects"
+      },
+      "aqil_research_run_events": {
+        "trigger_actions": [
+          "UPDATE",
+          "DELETE"
+        ],
+        "resolution": "explicit trigger objects"
+      },
+      "aqil_risk_reviews": {
+        "kind": "immutable_record_table",
+        "trigger_actions": [
+          "UPDATE",
+          "DELETE"
+        ]
+      },
+      "aqil_owner_risk_decisions": {
+        "kind": "immutable_record_table",
+        "trigger_actions": [
+          "UPDATE",
+          "DELETE"
+        ]
+      }
+    }
   }
 }
