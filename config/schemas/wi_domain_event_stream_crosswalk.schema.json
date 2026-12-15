@@ -1,0 +1,428 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://whetzy.local/schemas/wi_domain_event_stream_crosswalk_2026-12-15.schema.json",
+  "title": "WI domain event stream crosswalk",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "inventory_id",
+    "repository",
+    "branch",
+    "reviewed_source_snapshot",
+    "classification",
+    "summary",
+    "stores",
+    "event_streams",
+    "record_only_domains",
+    "ledger_instances",
+    "data_estate_authority",
+    "backup_scope",
+    "findings",
+    "required_next_design",
+    "limitations",
+    "next_steps"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "inventory_id": {
+      "const": "WI_DOMAIN_EVENT_STREAM_CROSSWALK_2026_12_15"
+    },
+    "repository": {
+      "const": "Neopram/whetzy-intelligence"
+    },
+    "branch": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reviewed_source_snapshot": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "classification": {
+      "const": "SOURCE_STATIC_CROSSWALK_NOT_RUNTIME_PROOF"
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "explicit_domain_event_tables",
+        "aqil_domain_event_tables",
+        "founder_personal_receipt_event_tables",
+        "external_provider_event_tables",
+        "aqil_risk_immutable_record_tables_without_event_table",
+        "EventLedger_instances_in_composition",
+        "stores_in_scope",
+        "artifact_roots_in_backup_plan"
+      ],
+      "properties": {
+        "explicit_domain_event_tables": {
+          "type": "integer",
+          "const": 7
+        },
+        "aqil_domain_event_tables": {
+          "type": "integer",
+          "const": 4
+        },
+        "founder_personal_receipt_event_tables": {
+          "type": "integer",
+          "const": 2
+        },
+        "external_provider_event_tables": {
+          "type": "integer",
+          "const": 1
+        },
+        "aqil_risk_immutable_record_tables_without_event_table": {
+          "type": "integer",
+          "const": 2
+        },
+        "EventLedger_instances_in_composition": {
+          "type": "integer",
+          "const": 2
+        },
+        "stores_in_scope": {
+          "type": "integer",
+          "const": 3
+        },
+        "artifact_roots_in_backup_plan": {
+          "type": "integer",
+          "const": 4
+        }
+      },
+      "additionalProperties": false
+    },
+    "stores": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": [
+          "store_id",
+          "relative_path",
+          "role",
+          "event_ledger_instance",
+          "evidence"
+        ],
+        "properties": {
+          "store_id": {
+            "type": "string"
+          },
+          "relative_path": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "event_ledger_instance": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "event_streams": {
+      "type": "array",
+      "minItems": 7,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "store_id",
+          "table",
+          "event_types",
+          "transaction_scope",
+          "sql_immutability_triggers",
+          "event_ledger_link",
+          "event_id_format",
+          "evidence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "store_id": {
+            "type": "string"
+          },
+          "table": {
+            "type": "string"
+          },
+          "event_types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "transaction_scope": {
+            "type": "string"
+          },
+          "sql_immutability_triggers": {
+            "type": "string"
+          },
+          "event_ledger_link": {
+            "type": "string"
+          },
+          "event_id_format": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "finding": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "record_only_domains": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "store_id",
+          "tables",
+          "event_table",
+          "sql_immutability_triggers",
+          "event_ledger_link",
+          "record_identifiers",
+          "meaning",
+          "evidence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "store_id": {
+            "type": "string"
+          },
+          "tables": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "event_table": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sql_immutability_triggers": {
+            "type": "string"
+          },
+          "event_ledger_link": {
+            "type": "string"
+          },
+          "record_identifiers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "meaning": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "finding": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "ledger_instances": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "store_id",
+          "table",
+          "event_type_for_artifact_vault",
+          "hash_chain",
+          "storage_level_immutability_triggers",
+          "notes",
+          "evidence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "store_id": {
+            "type": "string"
+          },
+          "table": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "event_type_for_artifact_vault": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hash_chain": {
+            "type": "string"
+          },
+          "storage_level_immutability_triggers": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "data_estate_authority": {
+      "type": "object"
+    },
+    "backup_scope": {
+      "type": "object",
+      "required": [
+        "planned_stores",
+        "planned_artifact_roots",
+        "plan_status",
+        "current_cli_scope",
+        "no_backup_or_restore_executed",
+        "evidence"
+      ],
+      "properties": {
+        "planned_stores": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "planned_artifact_roots": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "plan_status": {
+          "const": "DESIGN_ONLY_NOT_EXECUTABLE"
+        },
+        "current_cli_scope": {
+          "type": "string"
+        },
+        "no_backup_or_restore_executed": {
+          "const": true
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "findings": {
+      "type": "array",
+      "minItems": 6,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "severity",
+          "title",
+          "status",
+          "scope"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "required_next_design": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "next_steps": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "source_artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "blob_sha",
+          "lines"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "blob_sha": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "lines": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}
