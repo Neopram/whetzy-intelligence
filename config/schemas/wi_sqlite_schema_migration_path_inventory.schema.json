@@ -26,7 +26,8 @@
     "scanner_extension",
     "post_extension_verification",
     "post_extension_ci_artifact",
-    "post_extension_inventory_results"
+    "post_extension_inventory_results",
+    "manual_dynamic_resolution"
   ],
   "properties": {
     "schema_version": {
@@ -835,6 +836,51 @@
             }
           },
           "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "manual_dynamic_resolution": {
+      "type": "object",
+      "required": [
+        "reconciliation_record",
+        "report",
+        "source_head",
+        "scanner_dynamic_ddl_candidates",
+        "manually_resolved",
+        "remaining_unresolved_after_source_review",
+        "deployed_database_state",
+        "accounting_user_version_value",
+        "caveat"
+      ],
+      "properties": {
+        "reconciliation_record": {
+          "const": "config/wi_dynamic_ddl_candidate_reconciliation_2026-12-15.json"
+        },
+        "report": {
+          "const": "docs/axiom/AXIOM161_DYNAMIC_DDL_CANDIDATE_RECONCILIATION_2026-12-15.md"
+        },
+        "source_head": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "scanner_dynamic_ddl_candidates": {
+          "const": 8
+        },
+        "manually_resolved": {
+          "const": 8
+        },
+        "remaining_unresolved_after_source_review": {
+          "const": 0
+        },
+        "deployed_database_state": {
+          "const": "NOT_VERIFIED"
+        },
+        "accounting_user_version_value": {
+          "const": 2
+        },
+        "caveat": {
+          "type": "string"
         }
       },
       "additionalProperties": false
