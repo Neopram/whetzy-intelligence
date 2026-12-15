@@ -536,6 +536,42 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(events,[])
         self.assertTrue(self.ledger.verify_chain()[0])
 
+    def test_session_revoked_during_context_manifest_is_blocked_before_provider(self):
+        registry,runtime=self._runtime_with_context("ctx:runtime-session-revoked")
+        class CountingModel:
+            daily_request_limit=5
+            allowed_data_classes=("PUBLIC",)
+            def __init__(self): self.calls=0
+            def generate(self,**kwargs):
+                self.calls+=1
+                return {"text":"must not run"}
+        model=CountingModel()
+        runtime.adapters["fake"]=model
+        original_manifest=runtime._make_context_manifest
+        def revoke_after_manifest(**kwargs):
+            manifest=original_manifest(**kwargs)
+            self.sessions.revoke_session(self.worker)
+            return manifest
+        runtime._make_context_manifest=revoke_after_manifest
+        with self.assertRaises(RuntimeDenied):
+            runtime.execute_one(session_token=self.worker)
+        self.assertEqual(model.calls,0)
+        with sqlite3.connect(self.db) as db:
+            requests=db.execute(
+                "SELECT COALESCE(MAX(requests),0) FROM provider_daily_usage WHERE provider='fake'"
+            ).fetchone()[0]
+            released=db.execute(
+                "SELECT COUNT(*) FROM resource_budget_reservations WHERE status='RELEASED'"
+            ).fetchone()[0]
+            db.execute("UPDATE task_queue SET lease_expires_at='2000-01-01T00:00:00Z' WHERE task_id='t1'")
+        self.assertEqual(requests,0)
+        self.assertGreaterEqual(released,1)
+        # Revoked sessions cannot finalize the lease; the existing reaper records
+        # the conservative non-retryable reconciliation state.
+        self.scheduler.reap_expired()
+        self.assertEqual(self.scheduler.get("t1")["status"],"BLOCKED_RECONCILIATION")
+        self.assertTrue(self.ledger.verify_chain()[0])
+
     def test_execution_persists_result_until_independent_acceptance(self):
         result=self.runtime.execute_one(session_token=self.worker)
         self.assertEqual(result["status"],"AWAITING_REVIEW")
