@@ -14,14 +14,14 @@
     "explicit_file_reference_is_not_semantic_coverage_proof": true,
     "semantic_review_count_full": 0,
     "targeted_reviewed_test_files": 22,
-    "tests_authored_in_this_session": 69
+    "tests_authored_in_this_session": 73
   },
   "counts": {
-    "test_files": 221,
-    "python": 219,
+    "test_files": 222,
+    "python": 220,
     "javascript": 1,
     "typescript": 1,
-    "files_with_source_candidates": 172,
+    "files_with_source_candidates": 173,
     "files_without_established_source_relation": 30,
     "files_explicitly_referenced_by_at_least_one_requirement": 8,
     "semantically_reviewed_files": 0,
@@ -3185,15 +3185,15 @@
     },
     {
       "path": "tests/test_runtime.py",
-      "blob_sha": "cc24d4e62a023a139e842f978cb5acfe2de8f0bd",
-      "size_bytes": 96683,
+      "blob_sha": "d68f4e80e512ce45ff221a36468f5ab2e114979c",
+      "size_bytes": 98504,
       "language": "python",
       "candidate_source_files": [
         "src/wi/runtime.py"
       ],
       "source_mapping_status": "PATH_OR_CURATED_CANDIDATE_NOT_SEMANTICALLY_REVIEWED",
       "explicitly_referenced_by_requirement_ids": [],
-      "test_intent_review": "NOT_REVIEWED",
+      "test_intent_review": "TARGETED AXIOM-157 W01-F067 REGRESSION ADDED: session revocation during final context-manifest construction must prevent provider invocation. Remaining test file not semantically reviewed.",
       "execution_policy": "DEFERRED_BY_OWNER_ORDER",
       "current_session_execution": "NOT_RUN"
     },
@@ -4674,6 +4674,28 @@
         "test_provider_catalogs_and_global_gates_remain_disabled"
       ],
       "review_note": "Eleven static source-contract tests authored only; NOT_RUN. No network, provider, GitHub token, model, experiment, paper trade or Founder data was accessed."
+    },
+    {
+      "path": "tests/test_w01_f067_provider_boundary_contract.py",
+      "blob_sha": "a938a426c469affe7172d4e9d8aff0d867175da9",
+      "size_bytes": 2182,
+      "language": "python",
+      "candidate_source_files": [
+        "src/wi/runtime.py",
+        "tests/test_runtime.py"
+      ],
+      "source_mapping_status": "AXIOM157_W01_F067_FINAL_PROVIDER_BOUNDARY",
+      "explicitly_referenced_by_requirement_ids": [],
+      "test_intent_review": "THREE STATIC SOURCE-ORDER AND PRE-CALL COMPENSATION CONTRACT REGRESSIONS FOR W01-F067.",
+      "execution_policy": "DEFERRED_BY_OWNER_ORDER",
+      "current_session_execution": "NOT_RUN",
+      "authored_test_case_count": 3,
+      "authored_test_methods": [
+        "test_final_session_verification_follows_context_manifest_and_precedes_provider_call",
+        "test_final_boundary_failure_releases_quota_and_both_resource_reservations",
+        "test_provider_invocation_uncertainty_handling_remains_after_dispatch_boundary"
+      ],
+      "review_note": "Three static regressions authored for AXIOM-157. Together with one deferred behavioral regression added to tests/test_runtime.py, four cases were authored and none were executed."
     }
   ],
   "limitations": [
