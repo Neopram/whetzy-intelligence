@@ -22,6 +22,8 @@ ENV_EXAMPLE = Path(".env.example")
 HOST_TESTS = Path("tests/test_promptops_host.py")
 GIT_TESTS = Path("tests/test_promptops_git.py")
 EVALUATION_TESTS = Path("tests/test_promptops_evaluation.py")
+GOVERNANCE_TESTS = Path("tests/test_promptops_governance.py")
+EXPECTED_FOCUSED_TEST_COUNT = 56
 
 REGISTRY_WRITES = {
     "save_context_snapshot",
@@ -161,7 +163,7 @@ def audit(root: Path) -> dict[str, Any]:
         root / GOVERNANCE, root / HOST_ADAPTER, root / GIT_INSPECTOR,
         root / EVALUATOR, root / RUNTIME_HOST, root / POLICY, root / EVALUATION_REPORT_SCHEMA,
         root / DOCKERFILE, root / DOCKERIGNORE, root / ENV_EXAMPLE,
-        root / HOST_TESTS, root / GIT_TESTS, root / EVALUATION_TESTS,
+        root / HOST_TESTS, root / GIT_TESTS, root / EVALUATION_TESTS, root / GOVERNANCE_TESTS,
     ]
     for path in paths:
         if not path.is_file():
@@ -173,7 +175,7 @@ def audit(root: Path) -> dict[str, Any]:
         (
             governance_tree, host_tree, git_tree, evaluator_tree,
             runtime_tree, policy, evaluation_report_schema,
-            host_tests_tree, git_tests_tree, evaluation_tests_tree,
+            host_tests_tree, git_tests_tree, evaluation_tests_tree, governance_tests_tree,
         ) = (
             _load_ast(root / GOVERNANCE),
             _load_ast(root / HOST_ADAPTER),
@@ -185,6 +187,7 @@ def audit(root: Path) -> dict[str, Any]:
             _load_ast(root / HOST_TESTS),
             _load_ast(root / GIT_TESTS),
             _load_ast(root / EVALUATION_TESTS),
+            _load_ast(root / GOVERNANCE_TESTS),
         )
     except (OSError, UnicodeDecodeError, SyntaxError, json.JSONDecodeError) as exc:
         return {"status": "FAIL", "errors": [f"PromptOps AST/policy parsing failed: {exc}"]}
@@ -240,6 +243,12 @@ def audit(root: Path) -> dict[str, Any]:
             evaluation, "verify_reviewer_in_transaction", keyword="_connection"
         ):
             errors.append("independent reviewer evaluation must verify its live grant in the write transaction")
+        if evaluation is not None:
+            evaluation_source = ast.unparse(evaluation)
+            if "PROMPTOPS_PROFILE_CATEGORIES" not in ast.unparse(governance_tree):
+                errors.append("registry must define explicit profile-to-reviewer-category bindings")
+            if "expected_scope" not in evaluation_source or "PROTECTED_PROMPT_CLASSES" not in evaluation_source:
+                errors.append("registry must bind reviewer scope to prompt ID and protect constitutional/security classes")
         if "promptops_evaluation_reports" not in ast.unparse(governance_tree):
             errors.append("evaluation reports must be persisted as first-class hashed records")
         for method in ("resolve_pinned_prompt_base", "get_proposal_metadata", "get_evaluation_report"):
@@ -451,6 +460,10 @@ def audit(root: Path) -> dict[str, Any]:
                 and max(call_lines["verify_reviewer_in_transaction"]) < min(call_lines["get_proposal"])
             ):
                 errors.append("reviewer authorization must precede reading full proposal content")
+        if evaluate is not None:
+            evaluate_source = ast.unparse(evaluate)
+            if "PROTECTED_PROMPT_CLASSES" not in evaluate_source:
+                errors.append("runner must require security evaluation profiles for protected prompt classes")
         if evaluate is None or not _has_registry_call(
             evaluate, "record_evaluation",
             {"reviewer_authority", "reviewer_token", "report_document"},
@@ -518,12 +531,26 @@ def audit(root: Path) -> dict[str, Any]:
         errors.append("mid-run prompt replacement must remain prohibited")
 
     for label, tree, class_name in (
+        ("registry", governance_tests_tree, "PromptOpsGovernanceTests"),
         ("host", host_tests_tree, "PromptOpsHostAdapterTests"),
         ("Git", git_tests_tree, "TrustedGitRepositoryInspectorTests"),
         ("evaluation", evaluation_tests_tree, "PromptOpsEvaluationRunnerTests"),
     ):
         if _class_node(tree, class_name) is None:
             errors.append(f"{label} regression test class {class_name} is missing")
+
+    focused_trees = (
+        governance_tests_tree, host_tests_tree, git_tests_tree, evaluation_tests_tree,
+    )
+    focused_test_count = sum(
+        1 for tree in focused_trees for node in ast.walk(tree)
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        and node.name.startswith("test_")
+    )
+    if focused_test_count != EXPECTED_FOCUSED_TEST_COUNT:
+        errors.append(
+            f"focused PromptOps test inventory changed: expected {EXPECTED_FOCUSED_TEST_COUNT}, found {focused_test_count}"
+        )
 
     status = "FAIL" if errors else "PASS"
     return {
@@ -534,6 +561,7 @@ def audit(root: Path) -> dict[str, Any]:
             "host_public_methods": sorted(HOST_PUBLIC_METHODS),
             "git_inspector_methods": sorted(GIT_METHODS),
             "evaluation_profiles": sorted(EVALUATION_PROFILES),
+            "focused_test_count": EXPECTED_FOCUSED_TEST_COUNT,
             "runtime_host_composition": True,
             "behavioral_tests_executed": False,
         },
