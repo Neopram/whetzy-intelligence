@@ -524,6 +524,9 @@ class PromptOpsRegistry:
             "evaluation_id", "proposal_id", "evaluator_id", "profile_id", "result",
             "report_sha256", "evidence_refs_json", "created_at",
         },
+        "promptops_evaluation_reports": {
+            "evaluation_id", "report_sha256", "report_json", "created_at",
+        },
     }
 
     def __init__(self, database: str | Path, ledger: EventLedger):
@@ -567,6 +570,10 @@ class PromptOpsRegistry:
                 proposal_id TEXT NOT NULL REFERENCES promptops_change_proposals(proposal_id),
                 evaluator_id TEXT NOT NULL, profile_id TEXT NOT NULL, result TEXT NOT NULL,
                 report_sha256 TEXT NOT NULL, evidence_refs_json TEXT NOT NULL, created_at TEXT NOT NULL
+            )""",
+            """CREATE TABLE IF NOT EXISTS promptops_evaluation_reports (
+                evaluation_id TEXT PRIMARY KEY REFERENCES promptops_evaluations(evaluation_id),
+                report_sha256 TEXT NOT NULL, report_json TEXT NOT NULL, created_at TEXT NOT NULL
             )""",
         )
         with closing(self._connect()) as db, db:
@@ -752,6 +759,68 @@ class PromptOpsRegistry:
         verify_effective_prompt_bundle(result)
         return result
 
+    def resolve_pinned_prompt_base(
+        self, *, prompt_id: str, version: str, content_sha256: str,
+    ) -> dict[str, Any]:
+        """Resolve prompt content only from a previously stored, verified effective bundle."""
+        prompt_key = _require_identifier(prompt_id, "prompt_id")
+        version_key = _required_text(version, "version", maximum=64)
+        digest = _require_hash(content_sha256, "content_sha256")
+        with closing(self._connect()) as db, db:
+            bundles = db.execute(
+                "SELECT bundle_id,bundle_json FROM promptops_effective_bundles ORDER BY created_at DESC,bundle_id DESC"
+            ).fetchall()
+            snapshots_by_id: dict[str, str] = {}
+            for row in bundles:
+                bundle = json.loads(row["bundle_json"])
+                verify_effective_prompt_bundle(bundle)
+                matching = [
+                    item for item in bundle["prompt_components"]
+                    if item["prompt_id"] == prompt_key
+                    and item["version"] == version_key
+                    and item["content_sha256"] == digest
+                ]
+                if not matching:
+                    continue
+                component = matching[0]
+                snapshot_id = bundle["context_snapshot_id"]
+                if snapshot_id not in snapshots_by_id:
+                    snapshot = db.execute(
+                        "SELECT snapshot_json FROM promptops_context_snapshots WHERE snapshot_id=?",
+                        (snapshot_id,),
+                    ).fetchone()
+                    if snapshot is None:
+                        raise PromptOpsValidationError("pinned prompt bundle references a missing context snapshot")
+                    snapshots_by_id[snapshot_id] = snapshot["snapshot_json"]
+                snapshot_document = json.loads(snapshots_by_id[snapshot_id])
+                verify_context_snapshot(snapshot_document)
+                prefix = f"git:{bundle['head_sha']}:"
+                source_ref = component["source_ref"]
+                if not source_ref.startswith(prefix):
+                    raise PromptOpsValidationError("pinned prompt source does not match its stored HEAD")
+                source_path = _safe_relative_path(source_ref[len(prefix):]).as_posix()
+                source = next(
+                    (item for item in snapshot_document["sources"] if item["path"] == source_path),
+                    None,
+                )
+                if source is None or source["content_sha256"] != digest:
+                    raise PromptOpsValidationError("pinned prompt source hash does not match its context snapshot")
+                if sha256_text(source["content"]) != digest:
+                    raise PromptOpsValidationError("pinned prompt source content failed hash verification")
+                return {
+                    "prompt_id": prompt_key,
+                    "version": version_key,
+                    "content_sha256": digest,
+                    "content": source["content"],
+                    "source_ref": source_ref,
+                    "bundle_id": row["bundle_id"],
+                    "bundle_sha256": bundle["bundle_sha256"],
+                    "context_snapshot_id": snapshot_id,
+                    "head_sha": bundle["head_sha"],
+                    "branch": bundle["branch"],
+                }
+        raise KeyError(f"No verified pinned base prompt exists for {prompt_key}@{version_key}")
+
     def create_proposal(
         self, proposal: Mapping[str, Any], *, actor_id: str,
         owner_sessions: Any | None = None, owner_token: str | None = None,
@@ -827,17 +896,28 @@ class PromptOpsRegistry:
         *,
         evaluation_id: str,
         proposal_id: str,
-        evaluator_id: str,
+        evaluator_id: str | None,
         profile_id: str,
         result: str,
         report_sha256: str,
         evidence_refs: list[str],
         owner_sessions: Any | None = None,
         owner_token: str | None = None,
+        reviewer_authority: Any | None = None,
+        reviewer_token: str | None = None,
+        reviewer_category: str | None = None,
+        reviewer_scope: str | None = None,
+        report_document: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
+        """Append evaluation evidence, optionally bound to a live independent reviewer.
+
+        The reviewer path derives evaluator_id from OwnerGrantedReviewerAuthority and
+        verifies its runtime session/grant inside the same transaction that stores
+        the report, evaluation row and EventLedger event. The no-auth path remains
+        available only for trusted internal attribution-only callers.
+        """
         evaluation = _require_identifier(evaluation_id, "evaluation_id")
         proposal_key = _require_identifier(proposal_id, "proposal_id")
-        evaluator = _require_identifier(evaluator_id, "evaluator_id")
         profile = _require_identifier(profile_id, "profile_id")
         report_hash = _require_hash(report_sha256, "report_sha256")
         if result not in {"PASS", "FAIL", "BLOCKED", "NOT_EXECUTED"}:
@@ -849,20 +929,71 @@ class PromptOpsRegistry:
             _reject_secret_material(reference, field="evaluation evidence_ref")
         if len(set(refs)) != len(refs):
             raise PromptOpsValidationError("evaluation evidence references must be unique")
+
+        owner_path = owner_sessions is not None or owner_token is not None
+        reviewer_path = reviewer_authority is not None or reviewer_token is not None
+        if owner_path and reviewer_path:
+            raise ValueError("evaluation must use exactly one authentication authority")
+        if reviewer_path:
+            if reviewer_authority is None or not isinstance(reviewer_token, str) or not reviewer_token:
+                raise PermissionError("reviewer authority and live reviewer session are both required")
+            if owner_sessions is not None or owner_token is not None:
+                raise ValueError("reviewer evaluation cannot be authorized by an Owner session")
+            reviewer_database = getattr(reviewer_authority, "database", None)
+            if (not isinstance(reviewer_database, (str, Path))
+                    or Path(reviewer_database).resolve() != Path(self.database).resolve()):
+                raise ValueError("reviewer authority and PromptOps registry must share one canonical database")
+            verify_reviewer = getattr(reviewer_authority, "verify_reviewer_in_transaction", None)
+            if not callable(verify_reviewer):
+                raise TypeError("reviewer authority must support transaction-bound verification")
+            if reviewer_category not in {"TECHNICAL", "SECURITY", "RESEARCH"}:
+                raise ValueError("supported PromptOps reviewer categories are TECHNICAL, SECURITY and RESEARCH")
+            scope = _required_text(reviewer_scope, "reviewer_scope", maximum=200)
+            if scope == "*":
+                raise ValueError("wildcard prompt review scope is prohibited")
+        else:
+            evaluator = self._actor(evaluator_id)
+
+        report_json: str | None = None
+        if report_document is not None:
+            if not isinstance(report_document, Mapping):
+                raise PromptOpsValidationError("report_document must be a mapping")
+            report_json = canonical_json(dict(report_document))
+            if len(report_json.encode("utf-8")) > 262144:
+                raise PromptOpsValidationError("evaluation report exceeds 256 KiB")
+            _reject_secret_material(report_json, field="evaluation report")
+            if not secrets.compare_digest(sha256_text(report_json), report_hash):
+                raise PromptOpsValidationError("evaluation report document does not match report_sha256")
+
         now = utc_now()
         with closing(self._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            self._authenticate_owner_in_transaction(
-                db, actor_id=evaluator, owner_sessions=owner_sessions, owner_token=owner_token,
-            )
             proposal = db.execute(
-                "SELECT created_by,prompt_class FROM promptops_change_proposals WHERE proposal_id=?",
+                "SELECT created_by,prompt_class,prompt_id FROM promptops_change_proposals WHERE proposal_id=?",
                 (proposal_key,),
             ).fetchone()
             if proposal is None:
                 raise KeyError(proposal_key)
+
+            reviewer_identity = None
+            if reviewer_path:
+                reviewer_identity = reviewer_authority.verify_reviewer_in_transaction(
+                    reviewer_token,
+                    category=reviewer_category,
+                    scope=scope,
+                    _connection=db,
+                )
+                evaluator = self._actor(getattr(reviewer_identity, "reviewer_id", None))
+                if evaluator_id is not None and self._actor(evaluator_id) != evaluator:
+                    raise PermissionError("evaluator_id does not match the authenticated reviewer identity")
+            else:
+                self._authenticate_owner_in_transaction(
+                    db, actor_id=evaluator, owner_sessions=owner_sessions, owner_token=owner_token,
+                )
+
             if proposal["created_by"] == evaluator:
                 raise PermissionError("proposal authors cannot evaluate their own prompt changes")
+
             db.execute(
                 """INSERT INTO promptops_evaluations
                 (evaluation_id,proposal_id,evaluator_id,profile_id,result,report_sha256,evidence_refs_json,created_at)
@@ -870,14 +1001,44 @@ class PromptOpsRegistry:
                 (evaluation, proposal_key, evaluator, profile, result, report_hash,
                  canonical_json(refs), now),
             )
+            if report_json is not None:
+                db.execute(
+                    """INSERT INTO promptops_evaluation_reports
+                    (evaluation_id,report_sha256,report_json,created_at) VALUES(?,?,?,?)""",
+                    (evaluation, report_hash, report_json, now),
+                )
             self.ledger.append_in_transaction(
-                db, actor_id=evaluator, actor_version="promptops-evaluator-v1",
+                db, actor_id=evaluator, actor_version="promptops-independent-reviewer-v1" if reviewer_path
+                else "promptops-evaluator-v1",
                 domain="promptops", event_type="promptops.prompt_change.evaluated",
                 aggregate_id=proposal_key, correlation_id=evaluation,
                 payload={
                     "evaluation_id": evaluation, "profile_id": profile, "result": result,
                     "report_sha256": report_hash, "evidence_count": len(refs),
-                    "prompt_class": proposal["prompt_class"],
+                    "prompt_id": proposal["prompt_id"], "prompt_class": proposal["prompt_class"],
+                    "reviewer_category": reviewer_category if reviewer_path else None,
+                    "review_scope": scope if reviewer_path else None,
+                    "independent_reviewer": bool(reviewer_path),
+                    "report_persisted": report_json is not None,
                 },
             )
         return self.get_proposal(proposal_key)
+
+    def get_evaluation_report(self, evaluation_id: str) -> dict[str, Any]:
+        evaluation = _require_identifier(evaluation_id, "evaluation_id")
+        with closing(self._connect()) as db, db:
+            row = db.execute(
+                "SELECT report_sha256,report_json,created_at FROM promptops_evaluation_reports WHERE evaluation_id=?",
+                (evaluation,),
+            ).fetchone()
+        if row is None:
+            raise KeyError(evaluation)
+        report = json.loads(row["report_json"])
+        if not secrets.compare_digest(sha256_text(canonical_json(report)), row["report_sha256"]):
+            raise PromptOpsValidationError("stored evaluation report digest mismatch")
+        return {
+            "evaluation_id": evaluation,
+            "report_sha256": row["report_sha256"],
+            "created_at": row["created_at"],
+            "report": report,
+        }
