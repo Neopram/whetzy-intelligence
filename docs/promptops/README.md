@@ -74,6 +74,8 @@ The static evaluator in `src/wi/promptops_evaluation.py` runs four versioned pro
 
 The runner reuses Owner-granted Runtime reviewer sessions with exact `prompt:<prompt_id>` scopes and TECHNICAL/SECURITY categories. Reviewer authority is rechecked in the same transaction that stores the evaluation report and EventLedger event. The current profiles are deterministic textual/hash checks only. Missing pinned base returns BLOCKED. Model-based/golden-set task quality, LLM/provider calls, automatic repairs, approval, activation and rollback remain disabled.
 
+The pinned base must also match the exact prompt class, not merely its ID, version and content hash. Constitutional and security/authority prompt classes require a SECURITY profile. The focused suite now contains 57 cases (23 registry, 10 host, 13 Git and 11 evaluation) and awaits exact-head CI execution.
+
 The CI workflow now has a bounded PromptOps-focused regression job after the static audit. It is separate from the global final behavioral suite and does not change the Owner-authorized final gate. A passing focused job is not full WI verification.
  
 ## Evidence vocabulary
