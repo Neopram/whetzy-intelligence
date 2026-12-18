@@ -383,3 +383,52 @@ The separate actor inventory contains 247 EventLedger append candidates across 1
 5. Reconcile subprocess and thread/loop start candidates with explicit lifecycle gates; source presence alone is not proof of activation.
 
 **Disposition:** the full artifacts are now recovered and their record totals/statuses reconciled. This closes the artifact-retrieval gap only; it does not close individual candidate review, writer identity, global ledger coverage, host topology, database atomicity, quiescence or operational acceptance. No behavioral tests, host/database inspection, process activation, backup/restore or external action was performed. QA remains IN_PROGRESS; all unexecuted tests remain NOT_RUN.
+
+
+## 15. P1 continuation — 19 PowerShell host candidates and exact callsite dispositions (2026-12-18)
+
+### Scope and method
+
+Reviewed all 19 records labelled `STATIC_CANDIDATE_REQUIRES_HOST_RECONCILIATION` in the recovered artifact against the exact source files at scanner source SHA `9fc5a40546afe6ebbd0bfb4f409269a5f572bd97`. This is source-level semantic triage only. It does not query Windows, enumerate installed tasks/services, inspect process state, or establish that any script was run.
+
+### Exact 19-record disposition
+
+| Source callsite | Static meaning | Disposition / missing host evidence |
+|---|---|---|
+| `scripts/backup_local.ps1:34` | Invokes `backup_wi.py` for a SQLite online backup. | Real filesystem/DB read and backup write if run; no schedule or execution proven. Verify task state, effective DataDir and backup ACLs on the Owner host. |
+| `scripts/deploy_local.ps1:11` | Reads Python major/minor version. | Preflight read-only command; not a WI service start. No host execution evidence. |
+| `scripts/deploy_local.ps1:26` | Generates a random secret via Python. | Secret-generation helper used during first bootstrap; writes DPAPI files later in script. No evidence it ran or secrets exist. |
+| `scripts/deploy_local.ps1:95` | Starts `wi.mission_control` bound to loopback. | Long-running WI host entrypoint; explicit script invocation required. No process/listener state inspected. |
+| `scripts/import_wi_github_app_key.ps1:50` | Invokes Python key-vault writer with PEM path and DPAPI vault path. | Credential mutation if run; source ACL hardening precedes it. No evidence of imported key, vault file or host ACL. |
+| `scripts/install_cloudflared.ps1:49` | Starts elevated `msiexec.exe` to install pinned cloudflared MSI. | Privileged machine mutation; gated by script execution/UAC. No installation or elevation evidence. |
+| `scripts/install_cloudflared.ps1:64` | Runs installed cloudflared version check. | Read-only version probe after installer path; does not start a tunnel. No execution evidence. |
+| `scripts/prepare_cloudflare_tunnel.ps1:108` | Validates generated tunnel ingress configuration. | Validation command only; source explicitly says no DNS route, Access app, public route or tunnel process is created/started. Host config/cert/ACL state unknown. |
+| `scripts/register_backup_task.ps1:19` | Constructs a Windows scheduled-task action targeting `backup_local.ps1`. | Registration preparation; not itself proof a task exists. Host Task Scheduler inventory required. |
+| `scripts/register_backup_task.ps1:24` | Calls `Register-ScheduledTask`. | Persistent scheduled-task mutation if run. No task inventory, principal, trigger or last-run evidence. |
+| `scripts/run_cloudflare_tunnel.ps1:125` | Validates tunnel ingress config. | Validation only; no tunnel process yet. Access-policy attestation switch is a caller assertion, not independent proof of policy. |
+| `scripts/run_cloudflare_tunnel.ps1:135` | Starts `cloudflared tunnel run`. | Long-running external network process; gated by explicit script invocation and Access attestation parameter. No process, tunnel or public-ingress state inspected. |
+| `scripts/setup_wi_windows.ps1:41` | Reads Python version. | Read-only preflight. No setup execution evidence. |
+| `scripts/setup_wi_windows.ps1:57` | Imports WI core modules with Python. | Import/preflight only; not a host start. No execution evidence. |
+| `scripts/setup_wi_windows.ps1:104` | Invokes cloudflared installer when `-InstallCloudflared` is supplied. | Conditional privileged install path; no parameter history or installed-state evidence. |
+| `scripts/setup_wi_windows.ps1:129` | Invokes backup-task registration unless `-SkipBackupTask`. | Conditional persistent task mutation; no invocation or task state evidence. |
+| `scripts/setup_wi_windows.ps1:154` | Invokes deploy script only when `-Start` is supplied. | Conditional Mission Control start; default setup path is preflight/preparation. No invocation/process evidence. |
+| `scripts/verify_wi.ps1:13` | Reads Python 3.12 launcher version. | Read-only verifier preflight. No execution evidence. |
+| `scripts/verify_wi.ps1:20` | Invokes `verify_wi.py` with forwarded verifier arguments. | Test/verification entrypoint; scanner candidate does not prove which arguments or suites were run. No host execution evidence. |
+
+### Consolidated semantic classes
+
+- 5 read-only/preflight invocations: deploy version, cloudflared version, setup version, setup imports, verify version.
+- 2 configuration-validation invocations: tunnel ingress validation in prepare/run scripts.
+- 3 explicit persistent/privileged mutation paths: key import, elevated MSI installation, scheduled-task registration (with the task-action constructor as its companion callsite).
+- 3 direct long-running/operational entrypoints: Mission Control deploy, cloudflared tunnel run, backup execution.
+- 4 conditional orchestration invocations: setup installer, setup backup-task registration, setup deploy/start, and verifier invocation.
+
+The categories describe source semantics and are not additive runtime counts: helper/parent script callsites overlap, and the 19 scanner records are expressions, not 19 independent services or active processes.
+
+### Updated disposition
+
+All 19 records now have a source-level semantic classification and an explicit host-evidence requirement. Their scanner status remains `REQUIRES_HOST_RECONCILIATION` because source inspection cannot answer whether any Windows task, process, service, installed package, credential vault, tunnel or listener exists. Host quiescence remains UNKNOWN. The next valid evidence must be Owner-attested and read-only: process/service inventory, scheduled-task inventory and last-run metadata, installed cloudflared version, listener inventory, WI data/backup roots and ACLs, and confirmation of any credential-vault presence without exposing secret contents.
+
+**ATTACH boundary note:** both reviewed helpers begin the transaction on the same connection that owns the attached authority schema. This establishes source-level transaction scope, not crash atomicity across files. The deployed journal modes for both files, filesystem characteristics, SQLite runtime version and crash-recovery behavior remain unverified. Keep both paths as a distinct cross-file quiescence domain.
+
+**Disposition:** 19/19 source callsites semantically triaged; 0/19 host states verified. This is not host closure, not quiescence evidence, and not operational acceptance. No script, test, database, host process, task, installer or tunnel was executed.
