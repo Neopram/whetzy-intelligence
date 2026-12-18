@@ -1,0 +1,208 @@
+# QA-01 — Claim lineage census
+
+**Date:** 2026-12-18  
+**Repository:** Neopram/whetzy-intelligence  
+**Evidence baseline:** execution/wi-code-config-closure-2026-12-04 @ 73a0fe46c7655ef53ebb185f0f55320739fb0c07  
+**Census branch:** qa/claim-lineage-census-2026-12-18  
+**Scope:** first material-claim pass across API, architecture, runbooks, product/asset catalogue and release.  
+**Disposition:** DOCUMENTARY / SOURCE-TRACED / NOT A QA ACCEPTANCE.
+
+## 1. Executive finding
+
+This census links 33 material claims to their governing ADR or authoritative document, current implementation candidate, consumer and test/evidence location. It is a bounded first pass, not a complete semantic audit of the repository.
+
+The main result is not “QA complete”. It is a map of what can currently be supported and what remains unproven:
+
+- API authorization and several read-only boundaries are visible in current source and have corresponding regression tests authored. The tests were not run in this session.
+- Architecture documents deliberately mix accepted incremental decisions with target-state specifications. A listed capability or UI surface is not proof of implementation.
+- Agent/runtime and provider activation remain dormant by default; the checked-in runtime-principal manifest is empty.
+- Product/asset/review/release primitives exist, but their lifecycle outputs stop at PLANNED, READY_FOR_OWNER_RELEASE_APPROVAL, OWNER_RELEASE_APPROVED_NOT_PUBLISHED or APPROVED_FOR_CHANNEL_CONFIGURATION_NOT_PUBLISHED. These are not published or deployed products.
+- The release and runbook documentation contains stale references that must be reconciled before a single release candidate can be frozen.
+- The global writer/data-estate inventory is explicitly partial. It is not yet a safe quiescence, migration or recovery acceptance.
+- The final behavioral execution gate remains closed.
+
+No claim in this document is promoted to TESTED, OPERATIONAL or PRODUCTION_VERIFIED.
+
+## 2. Source and authority rules
+
+Evidence classes used below:
+
+- **SOURCE-MAPPED:** the implementation path and relevant source condition were inspected at the baseline SHA. This is static source evidence, not a runtime observation.
+- **TEST-AUTHORED / NOT-RUN:** a relevant test exists in the source tree, but it was not executed on this baseline in this session.
+- **STATIC-CANDIDATE:** scanner output identifies lexical candidates only. It does not prove route reachability, actual mutation, connection identity or storage destination.
+- **SPECIFICATION-ONLY:** the document is a design/target contract, not implementation proof.
+- **STALE / CONFLICT:** the document or status field is inconsistent with a later branch, code state or release vehicle and must be reconciled.
+- **OPERATIONAL-UNKNOWN:** Git source cannot establish the state of the Owner's host, credentials, database, installed tasks, providers, backups or deployment.
+
+A matching test filename, source symbol or route literal is not semantic coverage. A test is not a PASS until it has executed on the exact candidate SHA and retained its result. An append-only trigger or hash chain is not proof against privileged replacement of the entire database or filesystem.
+
+Authority hierarchy for this census: accepted ADRs constrain design; current implementation constrains what the code does; the requirement/acceptance ledger constrains whether a requirement is accepted; runbooks describe procedures and preconditions; session handoffs record evidence and deferred decisions. The documentation index is navigation, not an authority override.
+
+## 3. Repository/branch reconciliation
+
+The supplied continuation details (PR #516, SHA c259080202ad27cdcad128400c136c89142147e7 and branch integration/whetzy-unified-2026-12-06) do not resolve in the GitHub repository available for this review. Neither that branch nor the stated SHA nor PR #516 is present in the accessible repository history.
+
+The verifiable technical-closure line is PR #66:
+- State: OPEN / DRAFT / unmerged.
+- Head branch: execution/wi-code-config-closure-2026-12-04.
+- Head SHA at census start: 73a0fe46c7655ef53ebb185f0f55320739fb0c07.
+- Base branch: audit/axiom-wi-2026-12-01.
+- Latest handoff before this census: docs/axiom/sessions/AXIOM-162-2026-12-15.md.
+- The reported QA-01 path and SESSION_CHECKPOINT.json do not exist on that branch. This census therefore uses the established AXIOM handoff convention and does not pretend the supplied checkpoint was found.
+
+The single-release lane is a different PR, #62:
+- OPEN / DRAFT / unmerged.
+- Head: release/wi-single-release-2026-11-30 @ 1e628917c31150b7750a9f95472205edb82c4ef4.
+- Its base snapshot is main @ d9b7c076606086d26bfb819629fb058b9ece387a.
+- GitHub compare reports four commits on main not on that release branch and 292 commits on that branch not on main. This is an ancestry/reconciliation warning, not a merge recommendation.
+- PR #66 is a technical-closure programme, not the single-release PR.
+
+PRs #68 and #69 are separate Draft PromptOps work stacked on the PR #66 line. This QA tranche is isolated on a new branch based on the exact PR #66 head; it does not modify main, PR #66, PR #68 or PR #69.
+
+## 4. API claim census
+
+| ID | Material claim and authority | Implementation and consumer | Test/evidence linkage | Disposition |
+|---|---|---|---|---|
+| API-01 | Mission Control has a constrained local/private network policy. ADR-0001 supports local-first; ADR-0002 reserves control of sensitive access to the Owner. | src/wi/mission_control.py:457-531 validates loopback/private bind mode, exact Host/Origin and minimum Owner/session secret lengths; Handler Host/Origin guards at :718-744. ui/app.js:263-267 sends the Owner bearer on Owner requests. | tests/test_mission_control.py:1599-1608 (same-origin POST) and :1934-1937 (untrusted Host rejection). | SOURCE-MAPPED; TEST-AUTHORED / NOT-RUN. Reconcile this with the older Owner Activation Runbook statement that Mission Control binds only to loopback; current source also has explicit private-gateway modes. |
+| API-02 | Internal read projections require a verified OWNER principal; /api/health is a deliberately bounded health exception. | src/wi/mission_control.py:746-800 resolves/rate-limits the bearer principal; :800-826 applies the Owner-only path/prefix policy before protected projections. ui/app.js is the browser consumer. | tests/test_mission_control.py:1164-1184 covers a protected route matrix: absent Owner → 401, Agent → 403, Owner → 200; :1186-1192 checks the controlled-local health projection. | SOURCE-MAPPED; TEST-AUTHORED / NOT-RUN. The source guard is centralized for listed/prefixed routes; the 326 route-literal inventory is not a proof of complete semantic route coverage. |
+| API-03 | Knowledge Observatory is an Owner-authenticated read surface, not an HTTP ingestion/write API. | src/wi/mission_control.py GET routes at :800 onward; do_POST at :2775 rejects /api/knowledge and descendants with 405 before generic message handling. | tests/test_mission_control.py:1836-1847 verifies Owner access and empty-by-default projections; :1849 onward checks POST/raw-byte write rejection and unchanged persisted counts. | SOURCE-MAPPED; TEST-AUTHORED / NOT-RUN. ADR-0003 and ADR-0008 are supporting evidence/provenance principles, not a claim that semantic RAG is complete. |
+| API-04 | Agent presence/mailbox actions must be bound to a verified Agent identity and a ready runtime lifecycle; an Owner session is not an Agent runtime credential. | src/wi/mission_control.py do_POST at :2775 onward validates Agent bearer/role and attached runtime services; src/wi/runtime_host.py:113-285 implements explicit lifecycle state. | tests/test_mission_control.py:417-443, :754-792 and tests/test_runtime_host.py:7-41 cover identity, unregistered principals, prepared-host denial and explicit lifecycle. | SOURCE-MAPPED; TEST-AUTHORED / NOT-RUN. No live Agent principal or worker is inferred from a registered profile. |
+| API-05 | The HTTP route inventory is a lexical source census, not a count of fully resolved endpoints. | config/wi_http_route_guard_inventory_2026-12-14.json records 324 anchored guard statements (135 GET, 189 POST), 326 unique literal method/path pairs and 39 guards without a recovered path literal. | docs/axiom/AXIOM146_ROUTE_SERVICE_AND_GLOBAL_WRITER_COVERAGE_2026-12-14.md §2 documents the corrected extraction and supersedes earlier totals. | STATIC-CANDIDATE. Do not label 326 as the number of reachable or independently tested HTTP endpoints. |
+| API-06 | Route-to-service and persistence mappings are incomplete. | config/wi_http_route_to_service_candidates_2026-12-14.json records 188 guard blocks with service-key candidates, 113 lexical inherited service-key candidates, 255 guard blocks with candidate domain calls, 227 distinct call expressions, 30 possible mutation-method hints and 7 direct SQLite/file signals. | AXIOM-146 §3 says these are candidates and do not prove reachability, mutation, connection identity or store/root. | STATIC-CANDIDATE / OPEN. Resolve every candidate through constructors, callers, service implementations, transaction boundaries and failure paths before declaring API/data lineage complete. |
+
+## 5. Architecture claim census
+
+| ID | Material claim and authority | Implementation and consumer | Test/evidence linkage | Disposition |
+|---|---|---|---|---|
+| ARC-01 | The WI OS master architecture is a target constitution/evolution specification, not a statement that all planes or capability families are implemented. | docs/WI_OS_MASTER_ARCHITECTURE_AND_ENGINEERING_CONSTITUTION_1_0_2026-11-29.md explicitly labels itself target/specification. docs/ARCHITECTURE.md is a high-level component map. | ADR-0009: docs/adr/0009-wi-agent-operating-system-evolution.md:3-29 says integration gates remain open and existing services stay authoritative. | SPECIFICATION-ONLY for unimplemented target capabilities. Each capability needs its own source, consumer and test row before maturity is promoted. |
+| ARC-02 | WI-AOS composes existing WI authorities; it must not create parallel profile, skill, task, permission, memory, approval, budget or audit authorities. | src/wi/agent_operating_system.py:130-358 builds proposals/contracts and explicitly returns no authorization effect; :361-579 builds context selection/manifests without granting access. | tests/test_agent_operating_system.py:90-177 verifies proposals do not authorize dispatch; :271 onward tests context controls/manifests. | SOURCE-MAPPED; TEST-AUTHORED / NOT-RUN. ADR-0009 is accepted direction, but integration is still gated. |
+| ARC-03 | Whetzy, Financial Intelligence and WI Core require explicit data/credential/risk separation; Owner retains reserved authority. | ADR-0002; current Owner governance is implemented in src/wi/institutional_governance.py:240-299 and :607-716. Mission Control governance routes have integration tests. | tests/test_mission_control.py:481-613 checks FGT-only docket access/ratification and rejects Agent/non-FGT paths. | SOURCE-MAPPED; TEST-AUTHORED / NOT-RUN. This does not prove every cross-compartment call path has been semantically audited. |
+| ARC-04 | EventLedger is an append-only, hash-chained historical ledger for the Phase 01 prototype; it is not an authentication authority and not a defense against privileged full-database rewrite. | ADR-0003; src/wi/ledger.py:54-78 and :118-170. Its append API explicitly treats actor fields as attribution, not credentials. | EventLedger tests and the writer/transaction inventories are relevant, but the writer audit still classifies many candidate boundaries as unresolved (see RUN-06 and AXIOM-146). | SOURCE-MAPPED with explicit limitation. Never infer authorization from a ledger actor_id or database append-only trigger alone. |
+| ARC-05 | Headquarters is an event-backed projection and must not fabricate live Agent presence or movement. | ADR-0007; ui/app.js:1-3 and the presence/rendering projection; Mission Control exposes persisted events/presence. | tests/test_mission_control.py:1349-1375 covers layout/presence projections; runtime-presence tests are elsewhere in the HTTP suite. | Incrementally implemented projection. ADR-0007 explicitly says this is not yet a full 3D/live-agent simulation. A visual floor or registered profile is not proof of a running Agent. |
+| ARC-06 | Institutional intelligence services are incremental primitives, not a complete autonomous runtime, research scanner, graph UI or production decision-support system. | ADR-0008; src/wi/runtime_host.py:113-285 and :512 onward provide lifecycle and host composition; services remain separately gated. | tests/test_runtime_host.py:7-41 and :151-204 cover explicit start, empty principal denial, interrupted process and single-live-host boundaries. | SOURCE-MAPPED primitives; end-to-end operational capability remains unverified. |
+| ARC-07 | The WI Director permanent-adviser/contestable-office role remains proposed until FGT ratifies ADR-0004; configured reserved-seat labels are not active appointments. | docs/adr/0004-wi-director-constitutional-role.md; src/wi/institutional_governance.py:255-299 requires explicit Owner seat appointment; config/chamber_governance.json contains policy metadata. | docs/WI_REMAINING_ARCHITECTURE_ADR_DOC_AUDIT_BATCH_10.md §3 records the conflicting descriptions and required FGT decision. | STALE / CONFLICT, HIGH. Update conflicting leadership/continuity docs or obtain explicit Owner ratification; do not describe the seat as an existing right. |
+
+## 6. Runbook and operational claim census
+
+| ID | Material claim and authority | Implementation and consumer | Test/evidence linkage | Disposition |
+|---|---|---|---|---|
+| RUN-01 | Owner activation is staged and local-first; the runbook does not itself enable secrets or providers. | docs/OWNER_ACTIVATION_RUNBOOK.md:1-21 documents FGT identity, Owner token handling and queue-only initial behavior. src/wi/mission_control.py:457-531 supplies the network policy. | tests/test_mission_control.py:1599-1617 and :1934-1937 cover Origin/Host protections. | SOURCE/DOC MAPPED. Runbook statement “loopback only” at :36 is narrower than current code's explicitly configured private gateway modes; reconcile wording. |
+| RUN-02 | The runtime-principal manifest is empty and default-disabled; registered profiles are not active Agents. | config/runtime_principals.json has principals=[] and default_enabled=false. docs/OWNER_ACTIVATION_RUNBOOK.md:48-63 says the manifest is intentionally empty and the supervisor must be started separately. | src/wi/runtime_host.py:512-558 validates principals/clearance; tests/test_runtime_host.py:35-41 rejects empty runtime principals. | SOURCE-MAPPED. No Owner-host roster/process state was inspected. |
+| RUN-03 | Model/research providers, source ingestion, wallets and live finance are separately gated; merely setting a key is not activation. | docs/OWNER_ACTIVATION_RUNBOOK.md:23-43; provider adapters and readiness projection in RuntimeHost/Mission Control; current config is default-disabled. | tests/test_runtime_host.py:295-351 exercises explicit opt-in/disabled credential boundaries; exact external account quota, billing and connectivity remain untested. | SOURCE/DOC MAPPED; OPERATIONAL-UNKNOWN. No provider was called and no account credential or quota was inspected. |
+| RUN-04 | Deployment runbooks describe preparation, not a running release; their topology/history needs refresh. | docs/WI_DEPLOYMENT_AND_OPERATIONS_RUNBOOK_2026-11-29.md:1-60 and :403-474 states PREPARED / NOT RELEASED / NOT RUNNING and records no Access app, DNS, Tunnel or cloud project. It includes both an earlier Railway profile and a later Cloudflare local-tunnel alternative. | src/wi/mission_control.py:457-531 and :542-550 implement guarded network modes; the runbook itself says PowerShell/Tunnel validation was not executed. | STALE / OPERATIONAL-UNKNOWN. The runbook's baseline main SHA and Railway-first sections are historical; select one deployment topology and revalidate account-side configuration before execution. |
+| RUN-05 | Backup/recovery is documented but not operationally rehearsed; off-host durability and restore are not proven. | docs/WI_BACKUP_AND_ISOLATED_RECOVERY_RUNBOOK.md records DOCUMENTED / NOT OPERATIONALLY REHEARSED; scripts/backup_wi.py is the backup implementation candidate. | ADR-0003:7 makes migration/restore testing mandatory. AXIOM writer/data-estate findings require cross-store writer and artifact-root reconciliation before a safe global freeze. | OPERATIONAL-UNKNOWN / RELEASE BLOCKER. Do not treat backup code or a manifest as a successful backup/restore drill. |
+| RUN-06 | Global writer/quiescence coverage is incomplete; stopping known workers alone is not sufficient. | docs/axiom/AXIOM146_ROUTE_SERVICE_AND_GLOBAL_WRITER_COVERAGE_2026-12-14.md §§3, 7-10; config/wi_http_route_to_service_candidates_2026-12-14.json; writer register remains PARTIAL_STATIC_DISCOVERY, complete=false, quiescence_implementation_present=false, activation_allowed=false. | AXIOM-146 reports 388 functions with SQLite/EventLedger candidates, 539 SQLite write sites and 243 ledger call sites; 152 same-function ledger gaps and 26 helper candidates are triage classifications, not proven defects. | STATIC-CANDIDATE / HIGH OPEN. Resolve attached databases, filesystem roots, subprocesses, startup/shutdown paths and installed host tasks; no quiescence claim is permitted yet. |
+| RUN-07 | Behavioral tests must remain deferred until all readiness gates and explicit Owner authorization are satisfied. | config/wi_final_verification_gate.json:1-50 has automatic_test_execution=false, final_suite_authorized=false, candidate_sha=null, all eight readiness gates false and Owner approval false. | Exact HEAD push workflow 49601440913: static audit and private image build jobs SUCCESS; final Owner gate and final behavioral suite SKIPPED. Static job compiled source/test modules and validated schemas/contracts without running tests. | AUTHORITATIVE DEFER. No test discovery/collection/behavioral execution, backup/restore, runtime or deployment is claimed by this census. |
+
+## 7. Product and asset catalogue claim census
+
+| ID | Material claim and authority | Implementation and consumer | Test/evidence linkage | Disposition |
+|---|---|---|---|---|
+| CAT-01 | Division and product-surface catalogues are inventory contracts, not feature-completion evidence. | docs/WI_DIVISION_PRODUCT_ASSET_CATALOG.md:1-36 defines divisions, UI surfaces, shared services and required per-item truth fields. Line 35 explicitly says a static catalogue entry is not implementation evidence. | Consumer is the future asset/acceptance inventory; no single test proves every listed surface. | SPECIFICATION-ONLY until each item has an owner, implementation, consumer, test, evidence and last-verification timestamp. |
+| CAT-02 | Institutional Asset Registry tracks governed lifecycle states and immutable history; it is a low-level service, not a public route. | src/wi/asset_registry.py:35-150 defines states, shared OwnerSessionAuthority and append-only event tables; :176-241 registers with verified session; :256-293 enforces transitions and evidence/approval references. | tests/test_asset_registry.py:58-127, :164-247 cover revocation, Owner checks, approval evidence, health-monitor limits and append-only events. No direct public asset-registry HTTP route is exposed in Mission Control. | SOURCE-MAPPED; TEST-AUTHORED / NOT-RUN. ADR-0002 is the closest authority/isolation decision; the detailed lifecycle is a service contract, not a separately numbered ADR. |
+| CAT-03 | Asset development creates a PLANNED work package; it does not grant execution or deployment. | src/wi/asset_development.py:33-58 and :117-190 requires canonical Owner/session/database and creates PLANNED plans only for approved assets. | tests/test_asset_development.py is the source candidate; the lifecycle consumer is ProductLifecycle. | SOURCE-MAPPED; test status NOT-RUN. A plan is not a build, runtime, release or distribution. |
+| CAT-04 | ProductLifecycle records metadata for an artifact that already exists; it does not create, execute, publish, distribute or deploy it. | src/wi/asset_lifecycle.py:1-5 and :34-75 explicitly define the boundary and require OwnerSessionAuthority, AssetRegistry and AssetDevelopmentEngine on one file-backed database. | tests/test_asset_lifecycle.py:72-118 checks record-without-release, Owner access, approval/external-enable rejection, plan/hash binding, version monotonicity and immutable rows. | SOURCE-MAPPED; TEST-AUTHORED / NOT-RUN. Result RECORDED_NOT_RELEASE_APPROVED is not release readiness. |
+| CAT-05 | Asset review needs four distinct independent categories; even a complete review only prepares an Owner release decision. | src/wi/asset_review.py:75-174 and :218-334; categories are enforced before READY_FOR_OWNER_RELEASE_APPROVAL. | tests/test_asset_review.py:92-101, :134-168, :172-188 covers four approvals, transactional reviewer checks, reviewer independence, duplicate decisions and fail-closed authorship. | SOURCE-MAPPED; TEST-AUTHORED / NOT-RUN. Review approval is not Owner release approval. |
+| CAT-06 | Commercial Offer Catalogue is internal metadata only; channel approval is still NOT_PUBLISHED. | docs/COMMERCIAL_OFFER_CATALOGUE.md:1-23; src/wi/commercial_catalog.py:30-94 and :96-238 requires release approval and an authenticated Owner; append-only records. | tests/test_commercial_catalog.py:56-86, :88-160 covers revocation fencing, release prerequisite, DRAFT→APPROVED_FOR_CHANNEL_CONFIGURATION_NOT_PUBLISHED, immutable pricing and duplicate approval. | SOURCE-MAPPED; TEST-AUTHORED / NOT-RUN. No storefront, channel, checkout, payment, fulfillment, entitlement or customer-contact adapter is active. |
+
+## 8. Release claim census
+
+| ID | Material claim and authority | Implementation and consumer | Test/evidence linkage | Disposition |
+|---|---|---|---|---|
+| REL-01 | Founder release readiness is an immutable Owner approval for one exact product version/manifest, not publication or deployment. | docs/FOUNDER_GATED_RELEASE_READINESS.md:1-36; src/wi/release_readiness.py:26-79 and :79-174 requires authenticated Owner, four approved QA categories, rights/artifact evidence, a fresh FGT-ratified governance docket and atomic re-verification. | tests/test_release_readiness.py:86-159 and :160-203 covers session recheck, no publication, version/digest binding, QA, rights, governance freshness/uniqueness and append-only records. | SOURCE-MAPPED; TEST-AUTHORED / NOT-RUN. Status is OWNER_RELEASE_APPROVED_NOT_PUBLISHED only. |
+| REL-02 | Commercial channel configuration approval does not mean the offer was published or sold. | src/wi/commercial_catalog.py:211-238 persists APPROVED_FOR_CHANNEL_CONFIGURATION_NOT_PUBLISHED. | tests/test_commercial_catalog.py:80-86 and :146-150. | SOURCE-MAPPED; TEST-AUTHORED / NOT-RUN. Separate distribution/payment/fulfilment approvals and adapters are absent. |
+| REL-03 | The single-release cutover runbook still names Draft PR #25 as its release vehicle; that reference is historical and stale. | docs/WI_SINGLE_RELEASE_CUTOVER_RUNBOOK.md:1-27 refers to PR #25; later sections record PR #25 merged and subsequent deployment preparation. | PR #62 is the open single-release consolidation lane; its own description says Draft/unmerged. | STALE / HIGH. Refresh the runbook to name the current approved release vehicle and remove obsolete PR #25 instructions without erasing historical decisions. |
+| REL-04 | PR #62 is the separate single-release integration lane, but remains OPEN / DRAFT / unmerged and is behind current main ancestry. | release/wi-single-release-2026-11-30 @ 1e628917c31150b7750a9f95472205edb82c4ef4, based on main @ d9b7c076606086d26bfb819629fb058b9ece387a. | GitHub compare reports main has 4 commits absent from the release branch and the release branch has 292 commits absent from main. | STALE / RECONCILIATION REQUIRED. Exact imported change-set, exclusions and ancestry must be reviewed before any merge decision. |
+| REL-05 | PR #66 is the current technical-closure lane, not the single-release vehicle; it remains OPEN / DRAFT / unmerged. | execution/wi-code-config-closure-2026-12-04 @ 73a0fe46c7655ef53ebb185f0f55320739fb0c07; base audit/axiom-wi-2026-12-01. | GitHub compare against main reports 4 commits on main absent from the branch and 1,727 commits on the branch absent from main. This is ancestry evidence requiring review, not a direct PR diff size. | OPEN / HIGH. Preserve the technical/release separation; do not retarget, rebase or merge by assumption. |
+| REL-06 | Exact-HEAD CI evidence is static-only; no behavioral test PASS exists for the census baseline. | Push workflow 49601440913 is bound to the exact HEAD 73a0fe46c7655ef53ebb185f0f55320739fb0c07. | Jobs “Static-only source, schema and governance audit” and “Build private control-plane image only” SUCCESS; “Owner-authorized final execution gate” and “Final behavioural suite” SKIPPED. The static job compiled test modules but did not execute them. | STATIC-CI SUCCESS only. A successful image build does not mean the image was started, published or deployed. |
+| REL-07 | No release/deployment state can be inferred from code integration or a private image build. | docs/WI_DEPLOYMENT_AND_OPERATIONS_RUNBOOK_2026-11-29.md:433-474 says no Access app, DNS route, Tunnel or running Mission Control process was created at that snapshot; cutover still requires exact-SHA, recovery, security and Owner gates. | Current source/workflow provides no Owner-attested host, cloud account, DNS, process, task, database or production deployment evidence. | OPERATIONAL-UNKNOWN / RELEASE BLOCKED. Recheck account/host reality only through a separately authorized operational procedure. |
+
+## 9. Cross-cutting gaps and contradictions
+
+1. **API lineage is not closed.** 39 route guards have no recovered path literal; 255 guard blocks contain candidate domain calls; 227 distinct candidate expressions still need call-graph and constructor tracing. The current route inventory is not a complete endpoint-to-consumer-to-store map.
+2. **Data-estate/writer lineage is not closed.** AXIOM-146 retains PARTIAL_STATIC_DISCOVERY and activation_allowed=false. The 152 no-same-function-ledger and 26 helper classifications are triage signals, not automatically defects; connection identity and delegated writes must be resolved.
+3. **ADR-0004 is unresolved.** The current governance engine requires an explicit appointment; older leadership documents describe the role inconsistently. FGT decision is still required.
+4. **Runbooks disagree on topology.** Owner Activation describes loopback-only while the later deployment guide adds guarded private-gateway modes. The deployment guide itself contains historical Railway-first and Cloudflare local-tunnel alternatives. Choose and test one target.
+5. **Release vehicle references are stale.** The cutover runbook still identifies PR #25, which its own later history says was merged. PR #62 is the distinct Draft release lane; PR #66 is technical closure.
+6. **Catalogue maturity is not uniformly evidenced.** The division catalogue is explicitly non-authoritative for implementation. Each listed surface must be tied to a real service, HTTP/UI consumer, test and operational evidence.
+7. **Test portfolio mapping is partial.** config/wi_test_portfolio_2026-12-09.json reports 222 test files, 173 source-candidate links, 30 files without established source relation and only 8 files explicitly referenced by at least one requirement. Its summary reports zero full semantic reviews and zero behavioral executions in that inventory session; a separate 22-file targeted review is partial, not complete coverage.
+8. **Requirement status is not acceptance.** config/wi_requirement_traceability.json reports 70 requirements across 18 workstreams: 55 DISCOVERED and 15 IMPLEMENTATION_IN_PROGRESS. None of those states is VERIFIED.
+9. **Operational facts remain unobserved.** Repository review cannot establish the Owner host's actual processes, scheduled tasks, data directories, database schema, credentials, backups, DNS, provider accounts or deployed SHA.
+
+## 10. Next work, ordered by dependency and risk
+
+**P0 — freeze truth before expanding scope**
+- Keep final_suite_authorized=false and automatic_test_execution=false until all readiness gates have evidence.
+- Refresh the live release authority table: main SHA, PR #62, PR #66, PR #68/#69, base/head ancestry, exact candidate SHA and release decision owner.
+- Correct the obsolete PR #25 release references and the Owner Activation / deployment topology contradiction.
+- Obtain/record the FGT decision for ADR-0004 or keep all conflicting role language explicitly PROPOSED.
+
+**P1 — complete API and persistence lineage**
+- Resolve all 39 route guards without literal paths and the 326 literal method/path pairs.
+- Trace each of the 255 service-call candidate blocks through route handler → constructor wiring → service method → database/file/attached DB → EventLedger behavior → consumer.
+- Review all 30 mutation-method hints and 7 direct DB/file signals; inspect fall-through, error and rollback paths.
+- Reconcile the 388 transaction/ledger candidate functions, especially the 152 no-same-function-ledger and 26 helper candidates, without classifying candidates as defects until connection/call-graph evidence exists.
+- Map each route/service claim to its negative and positive test methods and requirement IDs; preserve AUTHORED_NOT_EXECUTED.
+
+**P2 — operational/runbook truth**
+- Reconcile tracked CLI/PowerShell entrypoints with separately Owner-attested host process/task and topology evidence.
+- Reconcile all attached stores, encrypted artifacts, sidecars and filesystem roots before designing the quiescence admission/drain barrier.
+- Complete a reviewed backup/restore/rollback plan and retain actual rehearsal evidence only when explicitly authorized.
+- Verify provider/account terms, quota, credentials and network path before any activation; no provider call is implied by readiness metadata.
+
+**P3 — final acceptance**
+- Only after documentation, source integration, traceability, operational reality, security/privacy review and recovery are complete: freeze exact SHA, obtain explicit Owner approval, then run the separately authorized full test matrix and browser/operational acceptance.
+- Promote a claim to TESTED only with exact-SHA execution evidence; promote it to OPERATIONAL only with a timestamped Owner-attested observation and scope.
+
+## 11. Evidence manifest
+
+The following blobs were read from the census baseline. Blob SHAs bind the source snapshots; they are not proof that tests ran.
+
+| Path | Blob SHA |
+|---|---|
+| src/wi/mission_control.py | f579b396b27444e39fbbefb5c2d0d1740eeb2003 |
+| tests/test_mission_control.py | 01c20853ded25ce4e6b341bc1207fa1408eed135 |
+| ui/app.js | b9e12101fa9687238a8f488ce05f208426d96135 |
+| config/wi_http_route_guard_inventory_2026-12-14.json | 1b04477ad90e56061c36b5eb46d18a7a74a33dc0 |
+| config/wi_http_route_to_service_candidates_2026-12-14.json | 594883ffc14ef3a0bf2ea370c4ab9a5c3d3ed37c |
+| docs/axiom/AXIOM146_ROUTE_SERVICE_AND_GLOBAL_WRITER_COVERAGE_2026-12-14.md | read on census branch baseline |
+| docs/adr/0001-local-first-zero-cost.md | 6737e10294176bd6bfaa2ab915fff6d26ac6962b |
+| docs/adr/0002-division-isolation.md | c49ec2c3eb9dd2a41118a72b5b3c0ec0b612c0b4 |
+| docs/adr/0003-append-only-memory-ledger.md | 0bae3f10b38291799fb2f3bb3a8af07bd0d9429c |
+| docs/adr/0004-wi-director-constitutional-role.md | e7633c1929e0c86cf72c3e88ecb32a48422f71ef |
+| docs/adr/0007-event-backed-headquarters.md | 60de93838e17d9d0f591eced7d4b56b7973b841e |
+| docs/adr/0008-institutional-intelligence-services.md | 6102a7af3dd35d2812267029e6add158d26d7165 |
+| docs/adr/0009-wi-agent-operating-system-evolution.md | 22e9b94add7edfb9bc183d3d9ceec88e8071b2ab |
+| src/wi/agent_operating_system.py | c2c7e2dd2535f4ab8de5770f2a20504611e07bbc |
+| tests/test_agent_operating_system.py | f4a389e1219425849102186af314a349e07aa644 |
+| src/wi/runtime_host.py | 257c562714372bc71b99c4758a08cc759bbb43ce |
+| tests/test_runtime_host.py | 2cb2a296c3713d7bddbe15f5d2a87dc17811230d |
+| config/runtime_principals.json | 72036244f40830e8bcc73af65d1683abd5d491d0 |
+| src/wi/ledger.py | 433cdd65eabd43e65147819890313f2f83a2dcfe |
+| src/wi/asset_registry.py | e9508cebb28d99cb4458468f1c571726cae3aabb |
+| tests/test_asset_registry.py | 7d31b98c34b0e2e115a8b7c354f3ace10d0e1e79 |
+| src/wi/asset_development.py | 8303e175ca3111166321be78a991812150cdb679 |
+| src/wi/asset_lifecycle.py | fbc88518f9c434e19c9ba2afa98eca5ea9ca8234 |
+| tests/test_asset_lifecycle.py | fe15b1c059cf5e5209c3658c8de1d53d4967d9f3 |
+| src/wi/asset_review.py | b8f53ce900b02ceea65250ea7022dec95048c5e7 |
+| tests/test_asset_review.py | 9f581a1d4f52a2d3d6d4d769a9c4cece9f9e27b0 |
+| src/wi/commercial_catalog.py | e5ec905e44594aac735529ddf487ca74f0c28085 |
+| tests/test_commercial_catalog.py | 294e1b629501c78a8d415edab0cc99a4f20f21d4 |
+| src/wi/release_readiness.py | 9070d017eccaa4204800f04234c099d51c576eed |
+| tests/test_release_readiness.py | f3278ec1a6680ee09984525cd307d0d2d4d8f647 |
+| config/wi_final_verification_gate.json | 9a859f8758d12d5ccf46867b706e7a535a1ca42a |
+| config/wi_test_portfolio_2026-12-09.json | f0d788d76b2db7e1d435719233e825e21352d1fd |
+| config/wi_requirement_traceability.json | d080b7af31dbc4030164fa42a8ac81b8f2f85d69 |
+| docs/OWNER_ACTIVATION_RUNBOOK.md | 7c0eeea89ff470c8dd28d3cb28b6f73f2d0708cf |
+| docs/WI_DEPLOYMENT_AND_OPERATIONS_RUNBOOK_2026-11-29.md | ebe8d1f845b5174a9301af25b6c534ca5145d196 |
+| docs/WI_DIVISION_PRODUCT_ASSET_CATALOG.md | ecb5d7bbb38a7debdb2c3714dfc6d98093ad78c8 |
+| docs/COMMERCIAL_OFFER_CATALOGUE.md | 8c49cc0d4e03fe97d1069e481802679057fe3c9c |
+| docs/FOUNDER_GATED_RELEASE_READINESS.md | e9f5123c4409d000a97dd7b40b6cb8c61845769f |
+| docs/WI_SINGLE_RELEASE_CUTOVER_RUNBOOK.md | 258b9ed195ad625d04aaae862fe07d51fb04884a |
+| docs/WI_REMAINING_ARCHITECTURE_ADR_DOC_AUDIT_BATCH_10.md | cdfea8f4b6ea78056b1d0f3f71d970e75ff552b2 |
+
+## 12. Safety and execution boundary
+
+This tranche is documentation/index/handoff only. No behavioral test discovery, collection or execution was performed. No database was opened, no schema or migration was executed, no host process/task/filesystem was inspected, no backup or restore was run, no worker/provider/account was activated, no Whetzy read/write occurred, no wallet/payment/trading action occurred, and no deployment, merge or production promotion was performed.
+
+**Current QA-01 status: IN_PROGRESS — 33 material claims mapped; semantic coverage, full API/data lineage, runbook reconciliation and operational acceptance remain open.**
