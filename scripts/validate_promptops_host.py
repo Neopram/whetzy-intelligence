@@ -470,12 +470,12 @@ def audit(root: Path) -> dict[str, Any]:
             errors.append("PromptOps evaluator must explicitly report approval as disabled")
         if not _dict_false_value(methods.get("status", ast.Module(body=[], type_ignores=[])), "activation_enabled"):
             errors.append("PromptOps evaluator must explicitly report activation as disabled")
-        if FORBIDDEN_NETWORK_IMPORTS & _imports(evaluator_tree):
+        if FORBIDDEN_NETWORK_IMPORTS & _imports(evaluator_tree) or _has_network_urllib_import(evaluator_tree):
             errors.append("PromptOps evaluator must not import network/provider clients")
 
-    if FORBIDDEN_NETWORK_IMPORTS & _imports(host_tree):
+    if FORBIDDEN_NETWORK_IMPORTS & _imports(host_tree) or _has_network_urllib_import(host_tree):
         errors.append("PromptOps host adapter must not import network clients")
-    if FORBIDDEN_NETWORK_IMPORTS & _imports(git_tree):
+    if FORBIDDEN_NETWORK_IMPORTS & _imports(git_tree) or _has_network_urllib_import(git_tree):
         errors.append("Git inspector must not import network clients")
 
     runtime_source = ast.unparse(runtime_tree)
