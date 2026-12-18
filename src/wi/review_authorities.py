@@ -41,7 +41,7 @@ class OwnerGrantedReviewerAuthority:
                     f"OwnerGrantedReviewerAuthority and {label} must share one canonical SQLite database"
                 )
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with self._connect() as db:
+        with closing(self._connect()) as db, db:
             db.executescript("""BEGIN IMMEDIATE;
                 CREATE TABLE IF NOT EXISTS reviewer_grants(
                     grant_id TEXT PRIMARY KEY, agent_id TEXT NOT NULL,
@@ -89,7 +89,7 @@ class OwnerGrantedReviewerAuthority:
         if not isinstance(approval_evidence_ref, str) or not approval_evidence_ref.strip() or len(approval_evidence_ref) > 500:
             raise ValueError("Owner approval evidence reference is required")
         grant_id = "rg-" + uuid.uuid4().hex
-        with self._connect() as db:
+        with closing(self._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             self._owner(owner_session, _connection=db)
             try:
@@ -104,7 +104,7 @@ class OwnerGrantedReviewerAuthority:
     def revoke(self, *, owner_session: str, grant_id: str, reason: str) -> None:
         if not isinstance(reason, str) or not reason.strip() or len(reason) > 500:
             raise ValueError("Revocation reason is required")
-        with self._connect() as db:
+        with closing(self._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             self._owner(owner_session, _connection=db)
             active = db.execute("""SELECT 1 FROM reviewer_grants g
@@ -157,7 +157,7 @@ class OwnerGrantedReviewerAuthority:
         transaction connection that inserts the review decision.
         """
         _, principal = self.runtime_sessions.verify(session_token)
-        with self._connect() as db:
+        with closing(self._connect()) as db, db:
             rows = db.execute("""SELECT g.categories_json,g.asset_scopes_json,g.clearance
                 FROM reviewer_grants g WHERE g.agent_id=? AND NOT EXISTS(
                     SELECT 1 FROM reviewer_grant_revocations r WHERE r.grant_id=g.grant_id)""",

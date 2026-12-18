@@ -50,3 +50,19 @@ A focused unittest module with 21 cases has been authored. Under the repository'
 2. Execute focused tests only when the repository's final-test gate is authorized or a separate explicitly approved bounded test authorization exists.
 3. Add a trusted host adapter that supplies authenticated actor identity, verified Git state and a centrally managed source allowlist.
 4. Implement evaluator execution separately; keep approval/activation absent until a dedicated Owner-session-bound design is reviewed.
+
+
+## Superseding implementation update — 2026-12-18
+
+The original Engine Foundation 001 description above is historical and records the scope as it existed when that package was authored. The following capabilities were added in subsequent stacked PromptOps increments:
+
+- Owner-authenticated trusted host facade with same-transaction Owner-session verification.
+- Concrete read-only WI Git inspector with origin/branch/HEAD/cleanliness checks, sidecar lock, immutable `git cat-file blob` source reads and observation revalidation.
+- RuntimeHost private composition of PromptOps registry, inspector, Owner host adapter and deterministic evaluation runner.
+- Independent reviewer-bound PromptOps evaluation using existing `OwnerGrantedReviewerAuthority`, exact prompt scopes and same-transaction grant/session verification.
+- Canonical hashed report persistence and lookup digest verification.
+- Four deterministic static evaluation profiles and a report JSON Schema.
+
+Still not implemented: context polling, proposal generation, golden-set/model evaluation, provider calls, automatic repair, approval, activation, rollback automation, mid-run replacement or public HTTP/agent tool exposure. Reviewer grants are not created by this package. The bounded PromptOps-focused CI job is separate from the global final behavioral gate.
+
+See `TRUSTED_HOST_ADAPTER.md`, `PROMPTOPS_EVALUATION_RUNNER.md` and run `PROMPTOPS-GIT-EVALUATION-001-2026-12-18.md`. Focused behavioral test execution and independent security review remain pending until exact-head CI evidence is available.

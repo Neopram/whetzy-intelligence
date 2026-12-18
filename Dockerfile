@@ -13,6 +13,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+# PromptOps reads committed blobs from a separately mounted, read-only WI checkout.
+# Git is used only for local, bounded, read-only plumbing commands.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY pyproject.toml README.md ./
 COPY src/ ./src/
 COPY ui/ ./ui/

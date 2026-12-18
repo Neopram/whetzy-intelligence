@@ -122,6 +122,28 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
+  promptops-focused-tests:
+    name: Focused PromptOps regression tests (bounded subset)
+    needs: [static-audit]
+    if: github.event_name == 'pull_request' && needs.static-audit.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout exact source
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
+
+      - name: Execute focused PromptOps regression subset only
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -p 'test_promptops_*.py' -v
+
   container-build:
     name: Build private control-plane image only
     runs-on: ubuntu-latest

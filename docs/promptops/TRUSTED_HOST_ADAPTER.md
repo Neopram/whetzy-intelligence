@@ -1,55 +1,54 @@
-# PromptOps Trusted Host Adapter — v1
+# PromptOps Trusted Host Adapter — v2
 
-**Status:** IMPLEMENTED / TEST_AUTHORED / STATIC_GATE_PENDING / INDEPENDENT_REVIEW_REQUIRED  
+**Status:** IMPLEMENTED / FOCUSED_TESTS_PENDING / INDEPENDENT_SECURITY_REVIEW_REQUIRED  
 **Date:** 2026-12-18  
-**Scope:** bounded Owner-authenticated persistence facade; no autonomous prompt lifecycle.
+**Scope:** Owner-authenticated run-boundary snapshots and immutable bundle/proposal persistence.
 
-## Purpose
+## RuntimeHost composition
 
-This layer connects the bounded PromptOps registry to a trusted application host without making the registry itself an HTTP or agent authorization boundary. It reuses the repository's existing `OwnerSessionAuthority`, `PromptOpsRegistry` and `EventLedger`; it creates no second identity store and no new database.
+`build_runtime_host()` composes `PromptOpsRegistry`, `TrustedGitRepositoryInspector`, `PromptOpsHostAdapter` and `PromptOpsEvaluationRunner` into its private in-process registry when the canonical FGT Owner authority and runtime reviewer authority are available. These are not HTTP routes or default agent tools. The public RuntimeHost status projection remains an allowlisted DTO; the private host registry must never be serialized or exposed to agents.
 
-## Trusted inputs
+## Trusted Git provenance
 
-The host constructs `PromptOpsHostAdapter` with:
+`TrustedGitRepositoryInspector` is a concrete read-only Git implementation fixed to `Neopram/whetzy-intelligence`. It validates the configured checkout root, origin URL, attached branch and full 40-character HEAD, and reports dirty worktrees as non-clean.
 
-- the canonical WI repository checkout root;
-- the existing registry and Owner session authority, which must resolve to the same SQLite file;
-- a host-owned source allowlist;
-- a trusted repository inspector.
+A capture holds an OS sidecar lock (POSIX `flock`, Windows `msvcrt.locking`). The inspector supports a host-configured lock file outside the source checkout; RuntimeHost places it beside the canonical WI database under `WI_DATA_DIR`. This lets the Git checkout be mounted read-only. Direct/local inspector use defaults to a lock file under the Git metadata directory.
 
-The inspector must implement `locked_observation()` as a context manager. It must yield an immutable `RepositoryObservation` for exactly the configured checkout, including repository slug, branch, full HEAD SHA, root and a clean-worktree assertion. The lock or immutable-checkout guarantee must remain in force until the context manager exits. The adapter keeps that lock while it reads and hashes the allowlisted files and commits the snapshot plus its EventLedger event.
+Before materializing each source blob, the inspector reads its object size with `git cat-file -s`. It refuses files over 256 KiB and source sets over 1 MiB. It then reads with `git cat-file blob <observed-head>:<path>`, so hashes bind to immutable commit objects rather than a mutable worktree. The host validates every requested path against the allowlist before calling the inspector. The adapter re-inspects branch, HEAD and cleanliness before persisting the snapshot. Inspection failures and observed drift fail closed.
 
-The inspector is an explicit host integration point, not an implementation provided here. It must not accept repository, branch, SHA, root or cleanliness claims from a request, an agent or prompt content. A dirty checkout, different repository, different root or non-locked observation is rejected.
+Git commands are local and read-only; the inspector never fetches, checks out, writes refs, modifies the index or calls a provider. Commands use bounded subprocess timeouts, disabled interactive prompts, `shell=False`, `GIT_OPTIONAL_LOCKS=0` and `GIT_NO_LAZY_FETCH=1`. Missing Git objects fail closed rather than triggering an implicit remote fetch.
+
+The lock is advisory: another process that ignores the sidecar lock can still mutate refs/index/worktree. Committed content remains pinned to the observed immutable commit object, and the adapter verifies the checkout observation again before persistence. Host integrity and correct lock-file permissions remain operational requirements.
+
+
+## Container/deployment configuration
+
+The repository's `.dockerignore` intentionally excludes `.git`; the image therefore does not pretend its copied `/app` tree is a Git checkout. The Dockerfile installs the minimal Git client required for local plumbing operations.
+
+For containerized context capture, the operator must mount a separate clean checkout of `Neopram/whetzy-intelligence` at an absolute path, preferably read-only, set `WI_PROMPTOPS_REPOSITORY_ROOT` to that mount, and ensure the runtime user can read its worktree and `.git` metadata. The lock file is stored under `WI_DATA_DIR`, not inside the read-only checkout.
+
+When `WI_PROMPTOPS_REPOSITORY_ROOT` is absent, RuntimeHost probes its application root. In the standard Docker image that root has no `.git`; the host reports `promptops_git_capture_available=false` and `promptops_git_capture_status=UNAVAILABLE_OR_UNTRUSTED_GIT_CHECKOUT`. It does not fall back to reading arbitrary application files or to fetching from GitHub. Context capture remains unavailable until an operator supplies the trusted checkout. Proposal submission and bundle pinning remain separate registry operations.
+
+## Source allowlist
+
+The host adapter provides a code-owned default allowlist for WI repository instructions and PromptOps policy/master/suite material. Request data may select only from that list. A request, agent or prompt cannot add source paths.
+
+The snapshot path validator rejects traversal, symlinks, selected secret/private directories, non-UTF-8 content, oversized sources and common credential patterns. Secret detection is heuristic, not complete DLP. Never add credentials, private data, runtime databases or unreviewed uploads to the allowlist.
 
 ## Identity and transaction boundary
 
-The adapter accepts an Owner session token, not an actor ID. It derives the audit actor from the verified session. The registry then verifies that same token again after `BEGIN IMMEDIATE`, using the exact SQLite connection that writes the PromptOps record and EventLedger event. The session authority and registry are required to use one database.
+The adapter accepts an Owner session, never a caller-provided actor identity. It derives the audit actor from the verified session, and the registry verifies that token again after `BEGIN IMMEDIATE` on the exact SQLite connection used for the PromptOps record and EventLedger event. Owner sessions, registry and ledger must share one canonical SQLite file.
 
-This second verification is deliberate: it fences a session revocation that occurs between the adapter's initial identity lookup and its persistence operation. If the session has expired, been revoked or was signed by a stale key, the domain record and ledger event are not written.
+The lower-level registry APIs still permit explicit internal attribution-only use when no authentication arguments are supplied. These are not authorization boundaries. API/agent callers must never receive direct access to registry write methods.
 
-The lower-level `PromptOpsRegistry` retains its existing attribution-only mode for trusted internal callers and existing tests. Actor strings alone are not authentication. A host/API/agent must expose the adapter facade, never the registry's direct write methods.
+## Exposed operations and disabled capabilities
 
-## Exposed operations
+The Owner adapter exposes only `capture_context`, `pin_effective_bundle` and `submit_change_proposal`. It has no reviewer-grant creation, evaluation, approval, activation, rollback, automatic polling, mid-run replacement, tool execution, agent dispatch or public HTTP route.
 
-| Operation | Behavior |
-|---|---|
-| `capture_context` | Read only requested files from the host allowlist, pin their content hashes and trusted repository observation, then persist an append-only context record and audit event. |
-| `pin_effective_bundle` | Validate and persist a complete effective prompt bundle bound to a stored context snapshot and exact source hashes. This is a pin, not activation. |
-| `submit_change_proposal` | Derive `created_by` from the Owner session, validate a persistent prompt proposal and store it as `PROPOSED`. |
-
-There is no method to issue Owner sessions, evaluate a proposal, approve a proposal, activate a prompt, roll back a live prompt, replace a prompt mid-run, execute a tool or dispatch an agent. The adapter does not poll repositories or refresh context automatically.
-
-## Data minimization and limitations
-
-- The allowlist is configured by the host at construction; a request can select entries but cannot add paths.
-- The existing snapshot builder rejects traversal, symlinks, non-UTF-8 files, blocked private/secret path segments and oversized content.
-- Secret detection is heuristic, not complete DLP; the allowlist must remain narrow and must not include credentials, private data, runtime databases or unreviewed user uploads.
-- The trusted inspector's clean/locked assertion is a host contract. This change does not ship a Git implementation, repository watcher, HTTP route, dependency-injection setup or runtime integration.
-- Prompt proposals created under the Owner identity cannot be evaluated by that same identity; the registry already rejects self-evaluation. A separately authenticated reviewer/evaluation host boundary remains future work.
-- The host adapter does not establish that a prompt change is safe merely because proposal booleans claim that authority and permissions do not change. Independent review must inspect the actual diff.
+Reviewer grants remain governed by the existing Owner-controlled `OwnerGrantedReviewerAuthority`; no reviewer grants are preconfigured or silently created here.
 
 ## Verification boundary
 
-Nine focused host-adapter regression tests are authored. They cover Owner identity derivation, invalid sessions, allowlist enforcement, same-transaction revocation fencing, database co-location, repository identity, bundle pinning without activation and actor spoofing. They have **not** been executed.
+The bounded PromptOps-focused CI job covers the host adapter, Git inspector, registry and deterministic evaluator. It is separate from the repository's global final verification gate. A passing focused job is not proof that WI's full behavioral/E2E matrix passed.
 
-The static CI gate parses Python source/test modules and checks the authorization wiring. A static pass is not behavioral verification or independent security review. Do not mark this component VERIFIED or expose it to network/agent callers until the trusted inspector and host integration are independently reviewed and the applicable behavioral suite is authorized and passes.
+Independent security review remains required for Git lock semantics, the host source allowlist, same-transaction Owner/reviewer fencing and non-exposure of internal RuntimeHost objects.

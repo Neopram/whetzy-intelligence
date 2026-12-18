@@ -3,7 +3,7 @@
 **Version:** 1.1.0  
 **Created:** 2026-12-04  
 **Program:** Whetzy Intelligence (WI) — AXIOM closeout  
-**Status:** Prompt specifications and a bounded library foundation authored; behavioral verification and runtime integration remain pending.
+**Status:** Prompt specifications, registry, trusted host/Git capture and deterministic static evaluator implemented; focused exact-HEAD CI and independent security review pending.
 
 ## Purpose
 
@@ -51,18 +51,33 @@ The bounded library foundation is in src/wi/promptops_governance.py. It provides
 - [Engine Foundation run record](runs/PROMPTOPS-ENGINE-FOUNDATION-001-2026-12-18.md) — exact implementation scope and verification boundary.
 - [Engine Foundation handoff](handoffs/PROMPTOPS-ENGINE-FOUNDATION-001.md) — next allowed package.
 
-This is AUTHORED / STATIC CI PASS / BEHAVIORAL TESTS NOT RUN / REVIEW_REQUIRED (23 focused test cases authored). It does not provide automatic context refresh, proposal generation, evaluation execution, Owner approval, prompt activation, rollback automation or AgentRuntime integration. The API has no approval or activation method. Static CI may compile and inspect these artifacts; behavioral tests remain deferred.
+Historical scope of Engine Foundation 001: it implemented the registry and schemas only. Its 23 original tests were authored but were not executed as part of that stage. Later increments add the trusted host/Git boundary and a separate deterministic static evaluation runner. The registry still has no approval, activation or rollback API; full runtime prompt enforcement and autonomous evolution are not implemented.
 
 ## Trusted host adapter — WI-PROMPTOPS-003
 
-The first Owner-authenticated host facade is implemented in `src/wi/promptops_host.py`. It reuses `OwnerSessionAuthority` and verifies the session again inside the same SQLite write transaction as the PromptOps record and EventLedger event.
+The Owner-authenticated host facade is implemented in `src/wi/promptops_host.py` and composed privately by `src/wi/runtime_host.py`. It reuses the existing Owner session authority and verifies the session again inside the same SQLite write transaction as each PromptOps record and EventLedger event.
 
-- [Trusted Host Adapter contract](TRUSTED_HOST_ADAPTER.md) — checkout lock, identity derivation, allowlist, exposed operations and limitations.
-- [Trusted Host Adapter run record](runs/PROMPTOPS-TRUSTED-HOST-ADAPTER-001-2026-12-18.md) — exact scope and verification boundary.
-- [Trusted Host Adapter handoff](handoffs/PROMPTOPS-TRUSTED-HOST-ADAPTER-001.md) — next authorized implementation steps.
+- [Trusted Host Adapter v2 contract](TRUSTED_HOST_ADAPTER.md) — RuntimeHost composition, immutable Git object reads, sidecar lock, allowlist and limitations.
+- [Trusted Host Adapter run record](runs/PROMPTOPS-TRUSTED-HOST-ADAPTER-001-2026-12-18.md) — first authenticated facade.
+- [Trusted Host Adapter handoff](handoffs/PROMPTOPS-TRUSTED-HOST-ADAPTER-001.md) — historical handoff for that increment.
 
-The host boundary only supports run-boundary context capture, effective-bundle pinning and PROPOSED prompt changes. It exposes no evaluation, approval, activation, rollback, tool execution or agent dispatch. A concrete trusted Git inspector and authenticated HTTP/runtime integration remain unimplemented. Nine regression tests are authored but not executed; static CI and independent security review are pending.
+`TrustedGitRepositoryInspector` now validates the exact WI origin, attached branch, full HEAD and clean worktree, reads committed blobs by HEAD SHA and revalidates the observation. It does not fetch or write Git refs. The host remains private to RuntimeHost; no public HTTP route or agent tool is added.
 
+## Deterministic evaluation runner — WI-PROMPTOPS-004
+
+The static evaluator in `src/wi/promptops_evaluation.py` runs four versioned profiles against a previously pinned prompt base and persists canonical, hashed reports through `PromptOpsRegistry`.
+
+- [Evaluation Runner contract](PROMPTOPS_EVALUATION_RUNNER.md) — reviewer authority, four profiles, report binding and limits.
+- [Run record](runs/PROMPTOPS-GIT-EVALUATION-001-2026-12-18.md) — Git inspector, RuntimeHost composition and evaluation stage.
+- [Handoff](handoffs/PROMPTOPS-GIT-EVALUATION-001.md) — exact remaining acceptance work.
+- [Evaluation report schema](../../schemas/wi_promptops_evaluation_report.schema.json) — machine-readable report contract.
+
+The runner reuses Owner-granted Runtime reviewer sessions with exact `prompt:<prompt_id>` scopes and TECHNICAL/SECURITY categories. Reviewer authority is rechecked in the same transaction that stores the evaluation report and EventLedger event. The current profiles are deterministic textual/hash checks only. Missing pinned base returns BLOCKED. Model-based/golden-set task quality, LLM/provider calls, automatic repairs, approval, activation and rollback remain disabled.
+
+The pinned base must also match the exact prompt class, not merely its ID, version and content hash. Constitutional and security/authority prompt classes require a SECURITY profile. The focused suite contains 59 cases (23 registry, 10 host, 15 Git and 11 evaluation). Exact HEAD `ab200c25abd0560ab74e070ad117e4ed753be702` passed the bounded suite 59/59 in Actions run [50330611082](https://github.com/Neopram/whetzy-intelligence/actions/runs/50330611082) in 0.720 seconds. The static audit and private image build also passed; the Owner final gate and global behavioural/E2E suite remain skipped.
+
+The CI workflow has a bounded PromptOps-focused regression job after the static audit. Latest exact-head CI: **59/59 PASS**; no SQLite `ResourceWarning` was observed. It is separate from the global final behavioral suite and does not change the Owner-authorized final gate. A passing focused job is not full WI verification.
+ 
 ## Evidence vocabulary
 
 Use exact statuses and do not collapse them:

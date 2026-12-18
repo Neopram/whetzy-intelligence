@@ -1,18 +1,21 @@
 # WI PromptOps — Current Handoff
 
-**Last run:** WI-PROMPTOPS-002  
+**Last run:** WI-PROMPTOPS-004  
 **Date:** 2026-12-18  
-**Prompt:** WI-PROMPTOPS-002  
-**Status:** IMPLEMENTATION_AUTHORED_STATIC_CI_PASS_NOT_TESTED_REVIEW_REQUIRED
+**Prompt:** WI-PROMPTOPS-004  
+**Status:** IMPLEMENTED_59_FOCUSED_TESTS_PASS_EXACT_HEAD_INDEPENDENT_SECURITY_REVIEW_REQUIRED
 
-## Pinned state
+## Pinned state — latest remote observation
 
-- Repository: Neopram/whetzy-intelligence
-- main: d9b7c076606086d26bfb819629fb058b9ece387a
-- Published AXIOM branch: audit/axiom-wi-2026-12-01
-- Published AXIOM SHA: d01c928f0c7d42814e2e35971683ff0690969463
-- PromptOps branch: promptops/wi-axiom-2026-12-04
-- PromptOps latest run commit: 3e85fe920ef79823767308a1bd01a4af9a51725b
+- Repository: `Neopram/whetzy-intelligence`
+- `main` latest observed SHA: `fc27dcbdb603a3e2e0ba2bd5e35e787d59672096` (not modified by this PromptOps chain).
+- Technical-closure PR #66: OPEN / DRAFT / unmerged; head `73a0fe46c7655ef53ebb185f0f55320739fb0c07`.
+- Adaptive governance PR #68: OPEN / DRAFT / unmerged; branch `promptops/adaptive-governance-2026-12-18`, head `7ed73bdca01fd80b3f957d613a2655f61f907888`.
+- Engine foundation PR #69: OPEN / DRAFT / unmerged; branch `promptops/engine-foundation-2026-12-18`, head `347175aa99011dc5e507a411d1c0e24c2a68e243`.
+- Trusted host PR #70: OPEN / DRAFT / unmerged; branch `promptops/trusted-host-adapter-2026-12-18`, head `69780233c1398c671e74a01239c42850e6703292`.
+- Independent QA lineage PR #71: OPEN / DRAFT / unmerged; separate branch `qa/claim-lineage-census-2026-12-18`; not part of this PromptOps chain.
+- Current PromptOps increment: [PR #72](https://github.com/Neopram/whetzy-intelligence/pull/72), OPEN / DRAFT / unmerged; branch `promptops/git-inspector-and-evaluator-2026-12-18`, exact verified head `378cd6c9fb7147549780352be1e5379b0ffa9302`.
+- Parent chain is stacked: #68 → #69 → #70 → current Git/evaluation increment. No PR is merged and `main` is untouched.
 
 ## Completed
 
@@ -784,7 +787,7 @@ Open a Draft implementation PR targeting the adaptive-governance branch, review 
 - No behavioral test execution is claimed. Independent review remains REQUIRED.
 
 
-## Continuation — Trusted Host Adapter 001
+## Historical continuation — Trusted Host Adapter 001 (superseded by the Git/evaluation increment)
 
 **Updated:** 2026-12-18  
 **Branch:** `promptops/trusted-host-adapter-2026-12-18`  
@@ -809,3 +812,173 @@ Verification state:
 - No merge, deployment, image publication or changes to `main`.
 
 Continue from `docs/promptops/handoffs/PROMPTOPS-TRUSTED-HOST-ADAPTER-001.md`. Do not expose direct registry write methods; their no-token mode is attribution-only and intended for trusted internal callers.
+
+
+## Latest continuation — Git Inspector & Deterministic Prompt Evaluation 001
+
+**Updated:** 2026-12-18  
+**Run record:** `docs/promptops/runs/PROMPTOPS-GIT-EVALUATION-001-2026-12-18.md`  
+**Dedicated handoff:** `docs/promptops/handoffs/PROMPTOPS-GIT-EVALUATION-001.md`  
+**Branch:** `promptops/git-inspector-and-evaluator-2026-12-18`  
+**Parent:** PR #70 at `69780233c1398c671e74a01239c42850e6703292`
+
+### Implemented
+
+- Read-only trusted Git inspector for WI repository origin, attached branch, exact full HEAD and clean-worktree checks.
+- OS sidecar lock and committed-blob reads using immutable Git HEAD, with observation revalidation before snapshot persistence.
+- Snapshot builder can consume byte sources from a trusted inspector, avoiding mutable worktree reads.
+- RuntimeHost privately composes PromptOps registry, Git inspector, Owner host adapter and deterministic evaluation runner.
+- Existing Owner-granted reviewer authority is reused; no grants are issued by this package.
+- Reviewer session/grant is preflighted before full proposal content is retrieved and rechecked inside the evaluation write transaction.
+- Immutable hashed evaluation report storage and digest-verified report retrieval.
+- Four deterministic static evaluation profiles and report JSON Schema.
+- Policy/schema updated to state evaluator implementation level `IMPLEMENTED_STATIC_ONLY`.
+- Focused PromptOps regression test job added as a bounded CI job independent of the global final behavioral gate.
+- Expanded AST validator covers the host, inspector, evaluator, RuntimeHost wiring and report schema.
+
+### Truth and limits
+
+- Focused regression inventory: **59 TESTED** (23 registry, 10 Owner host, 15 Git inspector, 11 evaluation); exact-head Actions run 50330611082 passed.
+- The focused suite does not replace the global final behavioral/E2E matrix.
+- Git sidecar locking is advisory; immutable blob reads are pinned to commit SHA and observation is rechecked.
+- Static textual checks cannot prove semantic safety or robust injection resistance.
+- Model-based evaluation, task-quality golden sets, cost/latency tests, paid providers, automatic repair, reviewer-grant creation, approval, activation, rollback, automatic refresh and mid-run prompt replacement remain disabled/unimplemented.
+- No HTTP route or agent tool exposes these services.
+- Independent security review is REQUIRED; no merge, deployment, grant issuance, or changes to `main`.
+
+Continue from `docs/promptops/handoffs/PROMPTOPS-GIT-EVALUATION-001.md`. Check the exact branch SHA and both the static and focused-test CI jobs before treating the code as tested.
+
+
+## Continuation — exact-head static gate correction
+
+**Updated:** 2026-12-18  
+**Branch:** `promptops/git-inspector-and-evaluator-2026-12-18`
+
+- PR #72 exact-head workflow run `50326784738` reached the new trusted-host AST gate.
+- Python compile, schema-backed configuration validation and adaptive PromptOps policy validation passed; private Docker image build passed.
+- The AST gate failed because its source-text assertion expected double-quoted literals in `ast.unparse()`, while Python's AST unparser emitted single-quoted set literals. The implementation's actual regular-file mode allowlist (`100644`, `100755`) and explicit symlink/submodule rejection were present.
+- Corrected `scripts/validate_promptops_host.py` to inspect AST string constants rather than depend on quote formatting. Correction commit: `75d9b04e0e455d3d64373f210368589ce5774f1a`.
+- **Verification boundary:** no workflow run or status check has yet been observed for the correction commit. The previous failure remains the only exact-head CI result for the earlier SHA; do not report the correction as CI-passing.
+- The 57 focused tests remain authored, not executed. The Owner final gate and global behavioural suite remain skipped. Independent security review is still required.
+- Preserve the PR stack as Draft and unmerged; do not touch `main`, issue reviewer grants, activate prompts, deploy or publish an image.
+
+
+## Continuation — focused PromptOps regression closure
+
+**Updated:** 2026-12-18  
+**Branch:** `promptops/git-inspector-and-evaluator-2026-12-18`  
+**Verified branch HEAD:** `d67e818c2b312fed6ea4ef41141161accab84964`  
+**PR:** #72  
+**GitHub Actions:** run `50327576638` (#6923)
+
+### Test execution result
+
+- Static-only source/schema/governance audit: **PASS**.
+- Private control-plane Docker image build: **PASS** (built only; not run or published).
+- Focused PromptOps regression suite: **57/57 PASS** in 1.083 seconds.
+- Final behavioural/E2E matrix: **SKIPPED**.
+- Owner-authorized final execution gate: **SKIPPED**.
+- Workflow run #6923: **SUCCESS** for its static, private-image-build and bounded PromptOps focused-test jobs.
+
+### Corrections made after first execution
+
+- The first focused run on the prior head exposed three test-fixture errors because `StaticInspector` did not initialize its `read_requests` trace.
+- The duplicate-ID test used a deliberately mismatched source hash, so source-integrity validation correctly fired before the duplicate-ID assertion. The fixture now uses the actual hash from the captured source, isolating the duplicate-ID invariant.
+- These were test-fixture corrections; no production authorization or validation gate was weakened.
+
+### Remaining verification boundary
+
+- 57/57 focused tests establish only the bounded PromptOps test subset, not global WI correctness or production readiness.
+- Independent security review remains REQUIRED for checkout-lock semantics, reviewer-scope enforcement, RuntimeHost non-exposure, Docker mount/permissions and trust-boundary composition.
+- Static evaluation is deterministic/static-only. Model-based evaluation, task-quality golden sets, cost/latency tests, automatic repair, reviewer-grant creation, approval, activation, rollback and automatic refresh remain disabled or unimplemented.
+- Keep PR #72 and its parent chain Draft and unmerged. Do not modify `main`, issue grants, activate prompts, deploy or publish an image.
+
+### Next continuation
+
+1. Obtain and record independent security review of PR #72 and parent PromptOps changes.
+2. Resolve review findings with focused regression tests and exact-head CI.
+3. Only after accepted review, plan a separate, bounded host integration increment; do not turn this PR into an activation or autonomy release.
+
+
+## Continuation — submodule cleanliness hardening
+
+**Updated:** 2026-12-18  
+**Implementation head:** `f9aed69d4d31fccde1b06e144b57ad23698be3ae`  
+**GitHub Actions:** run `50328240475` (#6927)
+
+- Corrected trusted Git checkout cleanliness detection: Git status now uses `--ignore-submodules=none`, so modified submodule worktrees cannot be mislabeled clean.
+- Added a real local-Git regression that creates a tracked submodule, modifies its worktree and asserts the observation is not clean.
+- Focused inventory is now **58 tests** (23 registry, 10 Owner host, 14 Git inspector, 11 evaluation).
+- Static source/schema/governance audit: **PASS**.
+- Private Docker image build: **PASS** (build only; not run or published).
+- Focused PromptOps regression suite: **58/58 PASS** in 1.665 seconds.
+- Workflow run #6927: **SUCCESS** on the exact implementation head. Global final behavioural/E2E matrix and Owner-authorized gate remain **SKIPPED**.
+- This is an additional checkout-integrity hardening; it does not change prompt activation, authority grants or agent exposure.
+
+Independent security review remains REQUIRED. Keep the PR stack Draft and unmerged, and do not touch `main`, deploy, issue reviewer grants or activate prompts.
+
+### Continuation — configured repository-root symlink hardening
+
+- Self-review found that RuntimeHost resolved `WI_PROMPTOPS_REPOSITORY_ROOT` before passing it to the Git inspector. This erased evidence that the configured root itself was a symbolic link, bypassing the inspector's root-symlink guard.
+- Added `resolve_configured_repository_root` in `src/wi/promptops_git.py`; RuntimeHost now rejects a symbolic-link root before resolution and translates configuration errors into `RuntimeHostUnavailable`.
+- Added `test_runtime_config_rejects_root_symlink_before_resolution`; focused PromptOps regression inventory is now **59 tests**.
+- Exact implementation HEAD `97c8110c6585189b585d73239fe63d5d243af35b`.
+- PR workflow [#6933](https://github.com/Neopram/whetzy-intelligence/actions/runs/50329710162): **SUCCESS**. Static source/schema/governance audit: PASS. Private Docker image build: PASS (build only; not run or published). Focused PromptOps regression suite: **59/59 PASS** in 1.235 seconds.
+- Final behavioural suite: **SKIPPED**. Owner-authorized final execution gate: **SKIPPED**. No reviewer grants were created, no prompt was approved or activated, and no deployment or runtime execution occurred.
+- An intermediate compile failure on SHA `3bb876b9a654d1c8a61d7192c250167de3da12fc` exposed literal escaped-newline import formatting in the new code/test imports; both imports were corrected, and the later exact-head workflow above passed.
+- PR #72 remains OPEN/DRAFT/unmerged. Independent security review is still required; this self-review is not an independent certification.
+
+
+## Continuation — exact-head 59-test PromptOps verification
+
+**Updated:** 2026-12-18  
+**Current PR:** [#72](https://github.com/Neopram/whetzy-intelligence/pull/72) — OPEN / DRAFT / unmerged  
+**Branch:** `promptops/git-inspector-and-evaluator-2026-12-18`  
+**Exact verified HEAD:** `378cd6c9fb7147549780352be1e5379b0ffa9302`  
+**GitHub Actions:** [50329980397](https://github.com/Neopram/whetzy-intelligence/actions/runs/50329980397)
+
+### Verification result
+
+- Static source/schema/governance audit: **PASS**.
+- Private control-plane Docker image build: **PASS** (build only; not run or published).
+- Focused PromptOps regression suite: **59/59 PASS** — `Ran 59 tests in 4.433s`.
+- SQLite connection cleanup: four `OwnerGrantedReviewerAuthority` connection sites now use explicit close semantics; no `ResourceWarning` was observed in this run.
+- Owner-authorized final execution gate: **SKIPPED**.
+- Global final behavioral/E2E suite: **SKIPPED**.
+
+### Focused test inventory
+
+- Registry and context/bundle/proposal persistence: 23.
+- Owner host adapter and authorization boundary: 10.
+- Git inspector, clean checkout, submodule, lock, path and blob limits: 15.
+- Independent reviewer and evaluation/report binding: 11.
+- Total: **59**.
+
+### Current limits and next work
+
+- Independent security review remains REQUIRED. The successful focused suite is not certification of WI or production readiness.
+- No new reviewer grants were created; no approval, prompt activation, rollback, automatic refresh or mid-run replacement was enabled.
+- No HTTP route or agent tool exposes the private PromptOps services.
+- Model-based/golden-set evaluation, task quality, cost/latency tests and paid provider calls remain deferred.
+- PR #72 and parent PRs #68–#70 remain Draft and unmerged; `main` is untouched.
+- Continue from `docs/promptops/handoffs/PROMPTOPS-GIT-EVALUATION-001.md` and obtain an independent security review before widening exposure or implementing activation controls.
+
+
+## Continuation — exact-head 59-test PromptOps verification
+
+**Updated:** 2026-12-18  
+**Current PR:** [#72](https://github.com/Neopram/whetzy-intelligence/pull/72) — OPEN / DRAFT / unmerged  
+**Branch:** `promptops/git-inspector-and-evaluator-2026-12-18`  
+**Exact verified HEAD:** `ab200c25abd0560ab74e070ad117e4ed753be702`  
+**GitHub Actions:** [50330611082](https://github.com/Neopram/whetzy-intelligence/actions/runs/50330611082)
+
+- Static source/schema/governance audit: **PASS**.
+- Private control-plane Docker image build: **PASS** (build only; not run or published).
+- Focused PromptOps regression suite: **59/59 PASS** — `Ran 59 tests in 0.720s`.
+- SQLite connection cleanup: the four reviewer-authority connection sites now close explicitly; no `ResourceWarning` was observed in this run.
+- Owner-authorized final execution gate: **SKIPPED**.
+- Global final behavioral/E2E suite: **SKIPPED**.
+
+Test inventory: 23 registry, 10 Owner host, 15 Git inspector and 11 evaluation tests.
+
+Independent security review remains REQUIRED. The suite does not certify full WI correctness or production readiness. No reviewer grants were created, no HTTP route or agent tool exposes PromptOps, and prompt approval/activation/rollback, model-based evaluation, golden sets, automatic refresh and mid-run replacement remain disabled/unimplemented. PRs #68–#70 and #72 remain Draft/unmerged; `main` is untouched.

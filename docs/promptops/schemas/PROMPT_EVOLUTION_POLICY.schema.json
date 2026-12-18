@@ -100,7 +100,7 @@
         },
         "evaluation_runner": {
           "type": "string",
-          "const": "NOT_IMPLEMENTED"
+          "const": "IMPLEMENTED_STATIC_ONLY"
         },
         "prompt_version_pinning": {
           "type": "string",
