@@ -872,26 +872,26 @@ class PromptOpsRegistry:
         return self.get_proposal(document["proposal_id"])
 
     def get_proposal_metadata(self, proposal_id: str) -> dict[str, Any]:
-        """Return the minimum proposal metadata needed to authorize a scoped reviewer."""
+        """Return indexed metadata only; do not read proposal_json before reviewer preflight."""
         key = _require_identifier(proposal_id, "proposal_id")
         with closing(self._connect()) as db, db:
             row = db.execute(
-                "SELECT proposal_json FROM promptops_change_proposals WHERE proposal_id=?",
+                """SELECT proposal_id,prompt_id,prompt_class,base_version,proposed_version,
+                base_content_sha256,proposed_content_sha256,created_by
+                FROM promptops_change_proposals WHERE proposal_id=?""",
                 (key,),
             ).fetchone()
         if row is None:
             raise KeyError(key)
-        proposal = json.loads(row["proposal_json"])
         return {
-            "proposal_id": proposal["proposal_id"],
-            "prompt_id": proposal["prompt_id"],
-            "prompt_class": proposal["prompt_class"],
-            "base_version": proposal["base_version"],
-            "proposed_version": proposal["proposed_version"],
-            "base_content_sha256": proposal["base_content_sha256"],
-            "proposed_content_sha256": proposal["proposed_content_sha256"],
-            "created_by": proposal["created_by"],
-            "activation_state": proposal["activation_state"],
+            "proposal_id": row["proposal_id"],
+            "prompt_id": row["prompt_id"],
+            "prompt_class": row["prompt_class"],
+            "base_version": row["base_version"],
+            "proposed_version": row["proposed_version"],
+            "base_content_sha256": row["base_content_sha256"],
+            "proposed_content_sha256": row["proposed_content_sha256"],
+            "created_by": row["created_by"],
         }
 
     def get_proposal(self, proposal_id: str) -> dict[str, Any]:
