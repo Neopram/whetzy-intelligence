@@ -61,7 +61,7 @@ The first Owner-authenticated host facade is implemented in `src/wi/promptops_ho
 - [Trusted Host Adapter run record](runs/PROMPTOPS-TRUSTED-HOST-ADAPTER-001-2026-12-18.md) — exact scope and verification boundary.
 - [Trusted Host Adapter handoff](handoffs/PROMPTOPS-TRUSTED-HOST-ADAPTER-001.md) — next authorized implementation steps.
 
-The host boundary only supports run-boundary context capture, effective-bundle pinning and PROPOSED prompt changes. It exposes no evaluation, approval, activation, rollback, tool execution or agent dispatch. A concrete trusted Git inspector and authenticated HTTP/runtime integration remain unimplemented. Eight regression tests are authored but not executed; static CI and independent security review are pending.
+The host boundary only supports run-boundary context capture, effective-bundle pinning and PROPOSED prompt changes. It exposes no evaluation, approval, activation, rollback, tool execution or agent dispatch. A concrete trusted Git inspector and authenticated HTTP/runtime integration remain unimplemented. Nine regression tests are authored but not executed; static CI and independent security review are pending.
 
 ## Evidence vocabulary
 
