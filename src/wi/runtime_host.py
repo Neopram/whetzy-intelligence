@@ -18,7 +18,7 @@ from .skill_candidates import SkillCandidateRegistry
 from .reflections import ReflectionJournal
 from .evolution_evaluator import EvolutionEvaluator
 from .promptops_governance import PromptOpsRegistry
-from .promptops_git import TrustedGitRepositoryInspector
+from .promptops_git import TrustedGitInspectorError, TrustedGitRepositoryInspector
 from .promptops_host import PromptOpsHostAdapter
 from .promptops_evaluation import PromptOpsEvaluationRunner
 from .career import CareerService
@@ -661,10 +661,31 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   runtime_sessions=sessions,owner_id=owner_id) if owner_sessions is not None else None
  promptops_registry=(PromptOpsRegistry(database,ledger)
   if owner_sessions is not None and owner_id=="FGT" else None)
- promptops_git_inspector=(TrustedGitRepositoryInspector(root)
+ promptops_repository_root=root
+ configured_promptops_root=os.environ.get("WI_PROMPTOPS_REPOSITORY_ROOT","").strip()
+ if configured_promptops_root:
+  candidate=Path(configured_promptops_root)
+  if not candidate.is_absolute():
+   raise RuntimeHostUnavailable("WI_PROMPTOPS_REPOSITORY_ROOT must be an absolute host-configured path")
+  try:
+   promptops_repository_root=candidate.resolve(strict=True)
+  except OSError as exc:
+   raise RuntimeHostUnavailable("WI_PROMPTOPS_REPOSITORY_ROOT does not resolve to an existing checkout") from exc
+ promptops_git_inspector=(TrustedGitRepositoryInspector(promptops_repository_root)
   if promptops_registry is not None else None)
+ promptops_git_capture_available=False
+ promptops_git_capture_status="NOT_CONFIGURED"
+ if promptops_git_inspector is not None:
+  promptops_git_capture_status="UNAVAILABLE_OR_UNTRUSTED_GIT_CHECKOUT"
+  try:
+   with promptops_git_inspector.locked_observation() as promptops_observation:
+    promptops_git_capture_available=promptops_observation.is_clean is True
+    promptops_git_capture_status=("READY" if promptops_git_capture_available
+     else "BLOCKED_DIRTY_CHECKOUT")
+  except (TrustedGitInspectorError,PermissionError,OSError,ValueError):
+   promptops_git_capture_available=False
  promptops_host_adapter=(PromptOpsHostAdapter(
-  repo_root=root,registry=promptops_registry,owner_sessions=owner_sessions,
+  repo_root=promptops_repository_root,registry=promptops_registry,owner_sessions=owner_sessions,
   inspector=promptops_git_inspector,
   allowed_sources=PromptOpsHostAdapter.DEFAULT_ALLOWED_SOURCES)
   if promptops_registry is not None and promptops_git_inspector is not None else None)
@@ -862,6 +883,8 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   "owner_sessions":owner_sessions,"reviewer_authority":reviewer_authority,"institutional_graph_access":institutional_graph_access,"decision_journal":decision_journal,
   "promptops_registry":promptops_registry,"promptops_git_inspector":promptops_git_inspector,
   "promptops_host_adapter":promptops_host_adapter,"promptops_evaluation_runner":promptops_evaluation_runner,
+  "promptops_git_capture_available":promptops_git_capture_available,
+  "promptops_git_capture_status":promptops_git_capture_status,
   "tools":tools,"policy":policy,"owner_id":owner_id,
   "model_adapters":sorted(adapters),"tool_adapters":sorted(tools),"session_issuer":sessions.issue,"status":"PREPARED_NOT_STARTED"}
  if executive_telemetry is not None: executive_telemetry.runtime_host = host_result
