@@ -26,7 +26,10 @@ class PromptOpsEvaluationRunnerTests(unittest.TestCase):
         self.owner_token = self.owner_sessions.issue()
         self.runtime_sessions = SessionAuthority(
             b"r" * 32,
-            [AgentPrincipal("reviewer-1", "v1", ("quality",), ("prompt-review",))],
+            [
+                AgentPrincipal("reviewer-1", "v1", ("quality",), ("prompt-review",)),
+                AgentPrincipal("reviewer-unapproved", "v1", ("quality",), ("prompt-review",)),
+            ],
             self.database,
         )
         self.reviewer_token = self.runtime_sessions.issue("reviewer-1")
@@ -172,7 +175,7 @@ class PromptOpsEvaluationRunnerTests(unittest.TestCase):
     def test_missing_pinned_base_is_recorded_as_blocked_not_assumed_pass(self):
         proposal = {
             "proposal_id": "proposal-no-base",
-            "prompt_id": "WI-OTHER-PROMPT",
+            "prompt_id": "WI-SPECIALIST-REVIEWER",
             "prompt_class": "SPECIALIST_WORKFLOW",
             "base_version": "1.0.0",
             "proposed_version": "1.1.0",
@@ -253,12 +256,7 @@ class PromptOpsEvaluationRunnerTests(unittest.TestCase):
             )
 
     def test_unapproved_reviewer_identity_cannot_write_evaluation(self):
-        other = SessionAuthority(
-            b"x" * 32,
-            [AgentPrincipal("reviewer-unapproved", "v1", ("quality",), ("prompt-review",))],
-            self.database,
-        )
-        unapproved_token = other.issue("reviewer-unapproved")
+        unapproved_token = self.runtime_sessions.issue("reviewer-unapproved")
         proposed = self.base_content + "\nAdd a structured finding section.\n"
         self.make_proposal("proposal-no-grant", proposed)
         with self.assertRaises(Exception):
