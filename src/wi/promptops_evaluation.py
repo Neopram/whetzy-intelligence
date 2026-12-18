@@ -16,6 +16,7 @@ from typing import Any
 
 from .ledger import canonical_json
 from .promptops_governance import (
+    PROTECTED_PROMPT_CLASSES,
     PromptOpsRegistry,
     PromptOpsValidationError,
     sha256_text,
@@ -288,6 +289,8 @@ class PromptOpsEvaluationRunner:
             raise ValueError("Unknown or non-executable PromptOps evaluation profile")
         profile = self.PROFILES[profile_id]
         metadata = self.registry.get_proposal_metadata(proposal_id)
+        if metadata["prompt_class"] in PROTECTED_PROMPT_CLASSES and profile["category"] != "SECURITY":
+            raise PromptOpsEvaluationDenied("Constitutional and security prompts require a SECURITY evaluation profile")
         reviewer_scope = "prompt:" + metadata["prompt_id"]
         with closing(sqlite3.connect(self.registry.database, timeout=10)) as db, db:
             db.execute("BEGIN")
