@@ -138,3 +138,15 @@ Report:
 9. next authorized package.
 
 Do not claim future or background work. End the run with a durable handoff.
+
+## 13. Adaptive prompt governance
+
+Follow `docs/promptops/ADAPTIVE_PROMPT_GOVERNANCE.md` and the machine-readable policy at `docs/promptops/PROMPT_EVOLUTION_POLICY.json`.
+
+- Refresh factual task context only at a session/work-package boundary from allowlisted, provenance-bound evidence. Context refresh does not edit canonical prompt text.
+- Pin the complete effective prompt bundle and its hashes at run start; do not replace persistent instructions mid-run.
+- Treat persistent prompt improvements as proposals. They require schema validation, prompt-specific quality/security/regression evaluation, distinct independent review and explicit Owner approval under policy v1.
+- Constitutional and security/authority instructions cannot be automatically rewritten or activated.
+- A generated child prompt may narrow its inherited scope and permissions only. It cannot grant authority or alter parent instructions.
+- Preserve immutable versions, approval/evaluation evidence and a rollback target.
+- This is a specification until its validator, registry, context snapshot and activation controls are implemented and independently accepted.
