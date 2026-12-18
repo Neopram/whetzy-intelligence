@@ -3,7 +3,7 @@
 **Last run:** WI-PROMPTOPS-004  
 **Date:** 2026-12-18  
 **Prompt:** WI-PROMPTOPS-002  
-**Status:** IMPLEMENTATION_AUTHORED_FOCUSED_CI_PENDING_INDEPENDENT_REVIEW_REQUIRED
+**Status:** IMPLEMENTATION_AUTHORED_57_FOCUSED_TESTS_PENDING_EXACT_HEAD_CI_AND_INDEPENDENT_REVIEW
 
 ## Pinned state
 
@@ -784,7 +784,7 @@ Open a Draft implementation PR targeting the adaptive-governance branch, review 
 - No behavioral test execution is claimed. Independent review remains REQUIRED.
 
 
-## Continuation — Trusted Host Adapter 001
+## Historical continuation — Trusted Host Adapter 001 (superseded by the Git/evaluation increment)
 
 **Updated:** 2026-12-18  
 **Branch:** `promptops/trusted-host-adapter-2026-12-18`  
@@ -835,7 +835,7 @@ Continue from `docs/promptops/handoffs/PROMPTOPS-TRUSTED-HOST-ADAPTER-001.md`. D
 
 ### Truth and limits
 
-- Focused test modules are authored; exact-HEAD CI has not yet been inspected.
+- Focused regression inventory: **57 AUTHORED** (23 registry, 10 Owner host, 13 Git inspector, 11 evaluation); exact-HEAD CI has not yet been inspected.
 - The focused suite does not replace the global final behavioral/E2E matrix.
 - Git sidecar locking is advisory; immutable blob reads are pinned to commit SHA and observation is rechecked.
 - Static textual checks cannot prove semantic safety or robust injection resistance.
