@@ -260,7 +260,7 @@ class PromptOpsEvaluationRunnerTests(unittest.TestCase):
         unapproved_token = self.runtime_sessions.issue("reviewer-unapproved")
         proposed = self.base_content + "\nAdd a structured finding section.\n"
         self.make_proposal("proposal-no-grant", proposed)
-        with self.assertRaises(Exception):
+        with self.assertRaises(AssetReviewUnavailable):
             self.runner.evaluate(
                 reviewer_token=unapproved_token,
                 evaluation_id="evaluation-no-grant",
