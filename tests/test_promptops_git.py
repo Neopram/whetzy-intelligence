@@ -1,0 +1,102 @@
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+from wi.promptops_git import TrustedGitInspectorError, TrustedGitRepositoryInspector
+
+
+class TrustedGitRepositoryInspectorTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name) / "wi"
+        self.root.mkdir()
+        self._git("init", "-b", "main")
+        self._git("config", "user.name", "PromptOps Test")
+        self._git("config", "user.email", "promptops-test@example.invalid")
+        self._git("remote", "add", "origin", "https://github.com/Neopram/whetzy-intelligence.git")
+        (self.root / "README.md").write_text("# WI\ncommitted-source\n", encoding="utf-8")
+        (self.root / "docs").mkdir()
+        (self.root / "docs" / "policy.md").write_text("# Policy\nno escalation\n", encoding="utf-8")
+        self._git("add", "README.md", "docs/policy.md")
+        self._git("commit", "-m", "initial test source")
+        self.inspector = TrustedGitRepositoryInspector(self.root, lock_timeout_seconds=0.2)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def _git(self, *args):
+        return subprocess.run(
+            ["git", "-C", str(self.root), *args],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=True,
+            shell=False,
+            timeout=10,
+        ).stdout.decode("utf-8").strip()
+
+    def test_reads_sources_from_observed_immutable_commit(self):
+        with self.inspector.locked_observation() as observation:
+            self.assertEqual(observation.repository, "Neopram/whetzy-intelligence")
+            self.assertEqual(observation.branch, "main")
+            self.assertTrue(observation.is_clean)
+            blobs = self.inspector.read_source_blobs(
+                observation, ["README.md", "docs/policy.md"]
+            )
+            self.assertEqual(blobs["README.md"], b"# WI\ncommitted-source\n")
+            self.assertEqual(blobs["docs/policy.md"], b"# Policy\nno escalation\n")
+            self.assertTrue(self.inspector.verify_observation(observation))
+
+    def test_worktree_mutation_does_not_change_pinned_blob_and_is_detected(self):
+        with self.inspector.locked_observation() as observation:
+            (self.root / "README.md").write_text("# WI\nmutated worktree\n", encoding="utf-8")
+            blobs = self.inspector.read_source_blobs(observation, ["README.md"])
+            self.assertIn(b"committed-source", blobs["README.md"])
+            self.assertNotIn(b"mutated worktree", blobs["README.md"])
+            self.assertFalse(self.inspector.verify_observation(observation))
+
+    def test_dirty_checkout_is_reported_as_not_clean(self):
+        (self.root / "README.md").write_text("dirty", encoding="utf-8")
+        with self.inspector.locked_observation() as observation:
+            self.assertFalse(observation.is_clean)
+
+    def test_wrong_github_origin_is_rejected(self):
+        self._git("remote", "set-url", "origin", "https://github.com/Neopram/whetzy.git")
+        with self.assertRaises(PermissionError):
+            with self.inspector.locked_observation():
+                pass
+
+    def test_missing_origin_is_rejected(self):
+        self._git("remote", "remove", "origin")
+        with self.assertRaises(TrustedGitInspectorError):
+            with self.inspector.locked_observation():
+                pass
+
+    def test_detached_head_is_rejected(self):
+        head = self._git("rev-parse", "HEAD")
+        self._git("checkout", "--detach", head)
+        with self.assertRaises(TrustedGitInspectorError):
+            with self.inspector.locked_observation():
+                pass
+
+    def test_head_drift_invalidates_prior_observation(self):
+        with self.inspector.locked_observation() as observation:
+            (self.root / "README.md").write_text("# WI\nnew commit\n", encoding="utf-8")
+            self._git("add", "README.md")
+            self._git("commit", "-m", "move head during observation")
+            self.assertFalse(self.inspector.verify_observation(observation))
+
+    def test_source_path_traversal_is_rejected_before_git_plumbing(self):
+        with self.inspector.locked_observation() as observation:
+            with self.assertRaises(ValueError):
+                self.inspector.read_source_blobs(observation, ["../outside.md"])
+
+    def test_repository_root_cannot_be_a_symlink(self):
+        link = Path(self.temp.name) / "wi-link"
+        link.symlink_to(self.root, target_is_directory=True)
+        with self.assertRaises(ValueError):
+            TrustedGitRepositoryInspector(link)
+
+
+if __name__ == "__main__":
+    unittest.main()
