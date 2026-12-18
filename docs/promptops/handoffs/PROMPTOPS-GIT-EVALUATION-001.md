@@ -16,7 +16,7 @@
 - `src/wi/promptops_governance.py`: pinned-base resolver, reviewer-bound transactional evaluation records and hashed report storage.
 - `src/wi/promptops_evaluation.py`: deterministic static evaluator with four registered profiles.
 - `src/wi/runtime_host.py`: private in-process PromptOps composition.
-- Focused regression tests: 53 total — 23 registry, 10 Owner host, 12 Git inspector and 8 evaluation cases; authored, pending exact-head execution.
+- Focused regression tests: 56 total — 23 registry, 10 Owner host, 13 Git inspector and 10 evaluation cases; authored, pending exact-head execution.
 - `scripts/validate_promptops_host.py`: expanded AST boundary validator.
 - `.github/workflows/ci.yml`: bounded PromptOps focused-test job, separate from the global final gate.
 
