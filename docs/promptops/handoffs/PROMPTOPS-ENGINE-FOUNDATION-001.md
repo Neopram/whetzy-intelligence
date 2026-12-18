@@ -31,3 +31,12 @@ Context automation, proposal generation, evaluation execution, Owner approval, p
 ## Next allowed package
 
 After independent review, implement a trusted host adapter that resolves a real authenticated actor, obtains the current Git HEAD from a trusted inspector, sources allowlists from trusted configuration and persists an exact run bundle. Keep approval/activation disabled.
+
+
+## Exact-HEAD CI
+
+- Static implementation snapshot: `6e046569f2ab892300829a95e62176ffb27d1e08`.
+- Workflow [50314633423](https://github.com/Neopram/whetzy-intelligence/actions/runs/50314633423): **SUCCESS**.
+- Static audit and private image build: **SUCCESS**.
+- Behavioural suite and Owner final gate: **SKIPPED**.
+- Independent review: still REQUIRED.
