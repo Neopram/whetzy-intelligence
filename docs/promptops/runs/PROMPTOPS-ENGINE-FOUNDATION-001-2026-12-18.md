@@ -13,7 +13,7 @@ Turn the design direction from PR #68 into a bounded library foundation for evid
 ## Files added or changed
 
 - src/wi/promptops_governance.py: snapshot builder/verifier, effective-bundle builder/verifier, proposal validator and SQLite/EventLedger registry.
-- tests/test_promptops_governance.py: 21 authored regression cases. All remain NOT_RUN under current test deferral.
+- tests/test_promptops_governance.py: 22 authored regression cases. All remain NOT_RUN under current test deferral.
 - scripts/validate_promptops_policy.py: static policy/schema/routing consistency audit.
 - Four JSON Schemas under schemas/wi_promptops_*.
 - .github/workflows/ci.yml: include PromptOps-targeted PRs in static CI and run the policy audit. Final behavioral test job and authorization gate are unchanged.
@@ -32,7 +32,7 @@ Turn the design direction from PR #68 into a bounded library foundation for evid
 ## Verification boundary
 
 - Python behavioral tests: AUTHORED / NOT_RUN.
-- Static compile and schema/policy CI: pending for the final PR head.
+- Static compile and schema/policy CI: pending for the final PR head. No behavioral test execution is authorized by this package.
 - No test runner was invoked locally.
 - No runtime, workers, providers, credentials, production configuration or tool permissions were enabled.
 - No main, PR #66 or PR #68 branch was modified by this implementation branch.
