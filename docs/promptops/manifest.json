@@ -261,7 +261,7 @@
         "tests/test_promptops_git.py",
         "tests/test_promptops_evaluation.py"
       ],
-      "authored_test_cases": 53,
+      "authored_test_cases": 56,
       "components": {
         "context_snapshot_builder": "IMPLEMENTED_FOCUSED_TESTS_PENDING",
         "immutable_git_blob_inspector": "IMPLEMENTED_FOCUSED_TESTS_PENDING",
@@ -297,8 +297,8 @@
       "test_breakdown": {
         "tests/test_promptops_governance.py": 23,
         "tests/test_promptops_host.py": 10,
-        "tests/test_promptops_git.py": 12,
-        "tests/test_promptops_evaluation.py": 8
+        "tests/test_promptops_git.py": 13,
+        "tests/test_promptops_evaluation.py": 10
       }
     }
   }
