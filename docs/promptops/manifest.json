@@ -5,7 +5,7 @@
   "created": "2026-12-04",
   "repository": "Neopram/whetzy-intelligence",
   "scope": "WI repository only; Neopram/whetzy is explicitly excluded",
-  "status": "PROMPT_SPECIFICATIONS_REGISTRY_TRUSTED_HOST_AND_STATIC_EVALUATOR_IMPLEMENTED_FOCUSED_CI_PENDING_REVIEW_REQUIRED",
+  "status": "PROMPT_SPECIFICATIONS_REGISTRY_TRUSTED_HOST_AND_STATIC_EVALUATOR_IMPLEMENTED_FOCUSED_CI_PASS_INDEPENDENT_REVIEW_REQUIRED",
   "master_prompt": {
     "id": "WI-PO-00",
     "path": "docs/promptops/MASTER_PROMPT.md",
@@ -247,7 +247,7 @@
     "implementation_foundation": {
       "run_id": "WI-PROMPTOPS-004",
       "branch": "promptops/git-inspector-and-evaluator-2026-12-18",
-      "status": "IMPLEMENTED_FOCUSED_CI_PENDING_INDEPENDENT_REVIEW_REQUIRED",
+      "status": "IMPLEMENTED_FOCUSED_CI_PASS_INDEPENDENT_SECURITY_REVIEW_REQUIRED",
       "modules": [
         "src/wi/promptops_governance.py",
         "src/wi/promptops_git.py",
@@ -261,7 +261,7 @@
         "tests/test_promptops_git.py",
         "tests/test_promptops_evaluation.py"
       ],
-      "authored_test_cases": 57,
+      "authored_test_cases": 59,
       "components": {
         "context_snapshot_builder": "IMPLEMENTED_FOCUSED_TESTS_PENDING",
         "immutable_git_blob_inspector": "IMPLEMENTED_FOCUSED_TESTS_PENDING",
@@ -287,19 +287,27 @@
         "agent_tool_exposure_and_public_http_routes",
         "mid_run_prompt_replacement"
       ],
-      "focused_test_job": "PENDING_EXACT_HEAD_CI",
-      "latest_stage_static_ci_conclusion": "PENDING",
+      "focused_test_job": "PASS_59_OF_59",
+      "latest_stage_static_ci_conclusion": "SUCCESS",
       "next_review": "INDEPENDENT_SECURITY_REVIEW_REQUIRED",
       "verified_foundation_snapshot_sha": "672b870313f303f1e35e4adc0ea474e4c7888fd5",
       "foundation_static_ci_workflow": 50314923827,
       "foundation_static_ci_conclusion": "SUCCESS",
-      "behavioral_tests": "AUTHORED_PENDING_FOCUSED_CI",
+      "behavioral_tests": "TESTED_59_OF_59_EXACT_HEAD",
       "test_breakdown": {
         "tests/test_promptops_governance.py": 23,
         "tests/test_promptops_host.py": 10,
-        "tests/test_promptops_git.py": 13,
+        "tests/test_promptops_git.py": 15,
         "tests/test_promptops_evaluation.py": 11
-      }
+      },
+      "latest_exact_head": "378cd6c9fb7147549780352be1e5379b0ffa9302",
+      "latest_ci_run_id": 50329980397,
+      "latest_ci_run_url": "https://github.com/Neopram/whetzy-intelligence/actions/runs/50329980397",
+      "private_image_build": "PASS_BUILD_ONLY_NOT_RUN_OR_PUBLISHED",
+      "latest_static_audit": "PASS",
+      "owner_final_gate": "SKIPPED",
+      "global_final_behavioral_suite": "SKIPPED",
+      "sqlite_resource_warnings": "NONE_OBSERVED_ON_LATEST_FOCUSED_RUN"
     }
   }
 }

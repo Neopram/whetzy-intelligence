@@ -3,7 +3,7 @@
 **Date:** 2026-12-18  
 **Branch:** `promptops/git-inspector-and-evaluator-2026-12-18`  
 **Parent:** PR #70, branch `promptops/trusted-host-adapter-2026-12-18`, base SHA `69780233c1398c671e74a01239c42850e6703292`  
-**Status:** IMPLEMENTATION_AUTHORED / FOCUSED_TESTS_PENDING / INDEPENDENT_REVIEW_REQUIRED
+**Status:** IMPLEMENTED / STATIC_CI_PASS / FOCUSED_TESTS_59_OF_59_PASS / INDEPENDENT_SECURITY_REVIEW_REQUIRED
 
 ## Objective
 
@@ -19,7 +19,7 @@ Complete the bounded next increment: immutable Git source capture, RuntimeHost c
 - Added immutable hashed evaluation report persistence and lookup verification to PromptOpsRegistry.
 - Added four deterministic static evaluation profiles; missing pinned base yields BLOCKED.
 - Updated governance policy/schema to state `IMPLEMENTED_STATIC_ONLY` for the evaluator.
-- Added 57 focused PromptOps regression cases across registry (23), Owner host (10), Git inspector (13) and evaluator (11), plus a bounded PromptOps-only CI job separate from the global final suite.
+- Added 59 focused PromptOps regression cases across registry (23), Owner host (10), Git inspector (15) and evaluator (11), plus a bounded PromptOps-only CI job separate from the global final suite.
 - Expanded the AST gate to audit host, inspector, evaluator, runtime wiring and policy declaration.
 
 ## Explicit non-goals
@@ -28,7 +28,11 @@ No new reviewer grants, HTTP endpoint, default tool exposure, model/provider eva
 
 ## Verification boundary
 
-- Focused behavioral tests: 57 AUTHORED; exact-HEAD CI pending.
-- Global final behavioral suite: remains gated and is not part of this bounded subset.
-- Independent security review: REQUIRED.
+- Exact verified HEAD: `378cd6c9fb7147549780352be1e5379b0ffa9302`.
+- GitHub Actions run [50329980397](https://github.com/Neopram/whetzy-intelligence/actions/runs/50329980397): **SUCCESS** on the exact HEAD.
+- Static source/schema/governance audit: **PASS**.
+- Private control-plane Docker image build: **PASS** (build only; not run or published).
+- Focused PromptOps regression suite: **59/59 PASS** (`Ran 59 tests in 4.433s`). No SQLite `ResourceWarning` was observed in this run.
+- Owner-authorized final execution gate: **SKIPPED**; global final behavioural/E2E suite: **SKIPPED**.
+- Independent security review: **REQUIRED**.
 - No production credentials, paid providers, data sources or side effects were enabled.
