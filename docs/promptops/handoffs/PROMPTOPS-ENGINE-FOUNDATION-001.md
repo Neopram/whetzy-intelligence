@@ -23,7 +23,7 @@ Context automation, proposal generation, evaluation execution, Owner approval, p
 
 ## Verification
 
-- 22 regression tests authored, NOT_RUN.
+- 23 regression tests authored, NOT_RUN.
 - Static Python compile, JSON Schema and policy checks await exact-HEAD CI.
 - Independent review required.
 - Current PromptOps final suite gate is not bypassed.
