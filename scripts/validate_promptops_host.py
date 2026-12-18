@@ -15,6 +15,7 @@ GIT_INSPECTOR = Path("src/wi/promptops_git.py")
 EVALUATOR = Path("src/wi/promptops_evaluation.py")
 RUNTIME_HOST = Path("src/wi/runtime_host.py")
 POLICY = Path("docs/promptops/PROMPT_EVOLUTION_POLICY.json")
+EVALUATION_REPORT_SCHEMA = Path("schemas/wi_promptops_evaluation_report.schema.json")
 HOST_TESTS = Path("tests/test_promptops_host.py")
 GIT_TESTS = Path("tests/test_promptops_git.py")
 EVALUATION_TESTS = Path("tests/test_promptops_evaluation.py")
@@ -155,7 +156,7 @@ def audit(root: Path) -> dict[str, Any]:
     errors: list[str] = []
     paths = [
         root / GOVERNANCE, root / HOST_ADAPTER, root / GIT_INSPECTOR,
-        root / EVALUATOR, root / RUNTIME_HOST, root / POLICY,
+        root / EVALUATOR, root / RUNTIME_HOST, root / POLICY, root / EVALUATION_REPORT_SCHEMA,
         root / HOST_TESTS, root / GIT_TESTS, root / EVALUATION_TESTS,
     ]
     for path in paths:
@@ -167,7 +168,7 @@ def audit(root: Path) -> dict[str, Any]:
     try:
         (
             governance_tree, host_tree, git_tree, evaluator_tree,
-            runtime_tree, policy,
+            runtime_tree, policy, evaluation_report_schema,
             host_tests_tree, git_tests_tree, evaluation_tests_tree,
         ) = (
             _load_ast(root / GOVERNANCE),
@@ -176,6 +177,7 @@ def audit(root: Path) -> dict[str, Any]:
             _load_ast(root / EVALUATOR),
             _load_ast(root / RUNTIME_HOST),
             json.loads((root / POLICY).read_text(encoding="utf-8")),
+            json.loads((root / EVALUATION_REPORT_SCHEMA).read_text(encoding="utf-8")),
             _load_ast(root / HOST_TESTS),
             _load_ast(root / GIT_TESTS),
             _load_ast(root / EVALUATION_TESTS),
@@ -344,6 +346,19 @@ def audit(root: Path) -> dict[str, Any]:
 
     if policy.get("implementation_status", {}).get("evaluation_runner") != "IMPLEMENTED_STATIC_ONLY":
         errors.append("PromptOps policy must state the deterministic evaluator implementation level")
+    try:
+        from jsonschema.validators import validator_for
+        report_validator = validator_for(evaluation_report_schema)
+        report_validator.check_schema(evaluation_report_schema)
+    except ImportError:
+        errors.append("jsonschema is required to validate the PromptOps evaluation report schema")
+    except Exception as exc:
+        errors.append(f"PromptOps evaluation report schema is invalid: {type(exc).__name__}: {exc}")
+    schema_profiles = set(
+        evaluation_report_schema.get("properties", {}).get("profile_id", {}).get("enum", [])
+    )
+    if schema_profiles != EVALUATION_PROFILES:
+        errors.append("PromptOps evaluation report schema profile IDs do not match the executable profile registry")
     if not EVALUATION_PROFILES <= set(policy.get("evaluation_profiles", [])):
         errors.append("PromptOps policy is missing one or more implemented static evaluation profiles")
     if policy.get("execution_rules", {}).get("automatic_persistent_prompt_activation") is not False:
