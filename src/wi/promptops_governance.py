@@ -226,6 +226,7 @@ def build_context_snapshot(
     created_by: str,
     max_source_bytes: int = 262144,
     max_total_bytes: int = 1048576,
+    source_contents: Mapping[str, bytes] | None = None,
 ) -> dict[str, Any]:
     """Capture allowlisted repository files with exact content hashes.
 
@@ -260,6 +261,23 @@ def build_context_snapshot(
     if denied:
         raise PermissionError("context source is not allowlisted: " + ", ".join(denied))
 
+    committed_sources: dict[str, bytes] | None = None
+    if source_contents is not None:
+        if not isinstance(source_contents, Mapping):
+            raise PromptOpsValidationError("source_contents must be a mapping of repository paths to bytes")
+        committed_sources = {}
+        for raw_path, raw_content in source_contents.items():
+            normalized_path = _safe_relative_path(raw_path).as_posix()
+            if normalized_path not in set(requested):
+                raise PermissionError("committed source content includes a path outside the requested allowlist")
+            if not isinstance(raw_content, bytes):
+                raise PromptOpsValidationError("committed source content must be raw bytes")
+            if normalized_path in committed_sources:
+                raise PromptOpsValidationError("committed source content paths must be unique")
+            committed_sources[normalized_path] = raw_content
+        if set(committed_sources) != set(requested):
+            raise PromptOpsValidationError("committed source content must cover every requested path exactly once")
+
     root = Path(repo_root)
     if root.is_symlink():
         raise PromptOpsValidationError("repo_root must not be a symbolic link")
@@ -268,19 +286,24 @@ def build_context_snapshot(
     total_bytes = 0
 
     for relative in sorted(requested):
-        candidate = root
-        for part in PurePosixPath(relative).parts:
-            candidate = candidate / part
-            if candidate.is_symlink():
-                raise PromptOpsValidationError(f"symbolic link source is not permitted: {relative}")
-        resolved = candidate.resolve(strict=True)
-        try:
-            resolved.relative_to(root)
-        except ValueError as exc:
-            raise PromptOpsValidationError("context source escapes repository root") from exc
-        if not resolved.is_file():
-            raise PromptOpsValidationError(f"context source is not a regular file: {relative}")
-        raw = resolved.read_bytes()
+        if committed_sources is not None:
+            # Trusted Git inspectors may supply bytes read from an immutable commit
+            # object. This avoids reading a mutable worktree after HEAD was observed.
+            raw = committed_sources[relative]
+        else:
+            candidate = root
+            for part in PurePosixPath(relative).parts:
+                candidate = candidate / part
+                if candidate.is_symlink():
+                    raise PromptOpsValidationError(f"symbolic link source is not permitted: {relative}")
+            resolved = candidate.resolve(strict=True)
+            try:
+                resolved.relative_to(root)
+            except ValueError as exc:
+                raise PromptOpsValidationError("context source escapes repository root") from exc
+            if not resolved.is_file():
+                raise PromptOpsValidationError(f"context source is not a regular file: {relative}")
+            raw = resolved.read_bytes()
         if len(raw) > max_source_bytes:
             raise PromptOpsValidationError(f"context source exceeds size limit: {relative}")
         total_bytes += len(raw)
