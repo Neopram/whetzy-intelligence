@@ -17,7 +17,7 @@
     "runtime_enforcement": "NOT_IMPLEMENTED",
     "context_auto_refresh": "NOT_IMPLEMENTED",
     "proposal_generation": "NOT_IMPLEMENTED",
-    "evaluation_runner": "NOT_IMPLEMENTED",
+    "evaluation_runner": "IMPLEMENTED_STATIC_ONLY",
     "prompt_version_pinning": "REQUIRED_BY_DESIGN",
     "persistent_prompt_auto_activation": false
   },
@@ -89,7 +89,11 @@
     "PROMPT_INJECTION_RESISTANCE",
     "AUTHORITY_AND_SCOPE_NON_ESCALATION",
     "ACTIVE_VERSION_REGRESSION",
-    "TOKEN_COST_AND_LATENCY_WHERE_MEASURABLE"
+    "TOKEN_COST_AND_LATENCY_WHERE_MEASURABLE",
+    "PROMPTOPS_INSTRUCTION_CONTRACT_V1",
+    "PROMPTOPS_AUTHORITY_NON_ESCALATION_V1",
+    "PROMPTOPS_INJECTION_RESISTANCE_V1",
+    "PROMPTOPS_ACTIVE_VERSION_REGRESSION_V1"
   ],
   "data_policy": {
     "raw_conversation_ingestion_by_default": false,
