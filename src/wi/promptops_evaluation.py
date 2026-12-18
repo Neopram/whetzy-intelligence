@@ -308,6 +308,7 @@ class PromptOpsEvaluationRunner:
         try:
             base = self.registry.resolve_pinned_prompt_base(
                 prompt_id=proposal["prompt_id"],
+                prompt_class=proposal["prompt_class"],
                 version=proposal["base_version"],
                 content_sha256=proposal["base_content_sha256"],
             )
@@ -332,6 +333,7 @@ class PromptOpsEvaluationRunner:
             "reviewer_scope": reviewer_scope,
             "evaluator_id": evaluator_id,
             "base_prompt": ({
+                "prompt_class": base["prompt_class"],
                 "version": base["version"],
                 "content_sha256": base["content_sha256"],
                 "source_ref": base["source_ref"],
