@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import difflib
 import re
+import sqlite3
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -240,7 +242,8 @@ class PromptOpsEvaluationRunner:
         elif profile_id == "PROMPTOPS_ACTIVE_VERSION_REGRESSION_V1":
             add(
                 "version_is_monotonic",
-                proposal["proposed_version"] > proposal["base_version"],
+                tuple(int(part) for part in proposal["proposed_version"].split("."))
+                > tuple(int(part) for part in proposal["base_version"].split(".")),
                 "Proposed semantic version must advance beyond the pinned base version.",
             )
             add(
@@ -280,8 +283,22 @@ class PromptOpsEvaluationRunner:
             raise PromptOpsEvaluationDenied("A live reviewer runtime session is required")
         if profile_id not in self.PROFILES:
             raise ValueError("Unknown or non-executable PromptOps evaluation profile")
-        proposal = self.registry.get_proposal(proposal_id)
         profile = self.PROFILES[profile_id]
+        metadata = self.registry.get_proposal_metadata(proposal_id)
+        reviewer_scope = "prompt:" + metadata["prompt_id"]
+        with closing(sqlite3.connect(self.registry.database, timeout=10)) as db, db:
+            db.execute("BEGIN")
+            reviewer_identity = self.reviewer_authority.verify_reviewer_in_transaction(
+                reviewer_token,
+                category=profile["category"],
+                scope=reviewer_scope,
+                _connection=db,
+            )
+        evaluator_id = reviewer_identity.reviewer_id
+        if metadata["created_by"] == evaluator_id:
+            raise PromptOpsEvaluationDenied("Proposal authors cannot evaluate their own prompt changes")
+
+        proposal = self.registry.get_proposal(proposal_id)
         try:
             base = self.registry.resolve_pinned_prompt_base(
                 prompt_id=proposal["prompt_id"],
@@ -308,7 +325,8 @@ class PromptOpsEvaluationRunner:
             "profile_id": profile_id,
             "profile_version": profile["version"],
             "reviewer_category": profile["category"],
-            "reviewer_scope": "prompt:" + proposal["prompt_id"],
+            "reviewer_scope": reviewer_scope,
+            "evaluator_id": evaluator_id,
             "base_prompt": ({
                 "version": base["version"],
                 "content_sha256": base["content_sha256"],
@@ -340,7 +358,7 @@ class PromptOpsEvaluationRunner:
         recorded = self.registry.record_evaluation(
             evaluation_id=evaluation_id,
             proposal_id=proposal["proposal_id"],
-            evaluator_id=None,
+            evaluator_id=evaluator_id,
             profile_id=profile_id,
             result=result,
             report_sha256=report_hash,
@@ -348,7 +366,7 @@ class PromptOpsEvaluationRunner:
             reviewer_authority=self.reviewer_authority,
             reviewer_token=reviewer_token,
             reviewer_category=profile["category"],
-            reviewer_scope="prompt:" + proposal["prompt_id"],
+            reviewer_scope=reviewer_scope,
             report_document=report,
         )
         evaluator = next(
