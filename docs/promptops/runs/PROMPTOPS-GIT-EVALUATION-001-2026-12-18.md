@@ -11,11 +11,11 @@ Complete the bounded next increment: immutable Git source capture, RuntimeHost c
 
 ## Changes
 
-- Added `TrustedGitRepositoryInspector` with origin/repository validation, full HEAD and clean-worktree checks, OS sidecar lock, immutable `git cat-file blob` source reads and observation revalidation.
-- Updated snapshot construction to consume byte content from exact committed Git blobs rather than mutable worktree files when supplied by the trusted inspector.
+- Added `TrustedGitRepositoryInspector` with origin/repository validation, full HEAD and clean-worktree checks, OS sidecar lock, exact Git tree-mode validation (regular files only; symlinks/submodules denied), immutable `git cat-file blob` reads, 256 KiB per-file / 1 MiB total limits, no-lazy-fetch mode and observation revalidation.
+- Authorized every requested path against the host allowlist before any blob read; updated snapshot construction to consume byte content from exact committed Git blobs rather than mutable worktree files.
 - Connected PromptOps registry, inspector, Owner host adapter and evaluator to the private RuntimeHost composition. No HTTP route or agent tool was added.
 - Added a code-owned default source allowlist.
-- Reused `OwnerGrantedReviewerAuthority` for category- and exact-prompt-scope reviewer grants. Reviewer identity is verified before reading proposal content and again in the evaluation write transaction.
+- Reused `OwnerGrantedReviewerAuthority` for profile-mapped TECHNICAL/SECURITY and exact-prompt-scope reviewer grants. Metadata-only reviewer preflight precedes full proposal retrieval; reviewer session/grant is verified again in the evaluation write transaction. Protected classes require SECURITY profiles.
 - Added immutable hashed evaluation report persistence and lookup verification to PromptOpsRegistry.
 - Added four deterministic static evaluation profiles; missing pinned base yields BLOCKED.
 - Updated governance policy/schema to state `IMPLEMENTED_STATIC_ONLY` for the evaluator.
