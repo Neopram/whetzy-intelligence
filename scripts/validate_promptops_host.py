@@ -398,11 +398,13 @@ def audit(root: Path) -> dict[str, Any]:
                     or min(node.lineno for node in tree_calls) >= min(node.lineno for node in size_calls)
                     or min(node.lineno for node in size_calls) >= min(node.lineno for node in blob_calls)):
                 errors.append("Git entry mode and blob size must be validated before blob content is materialized")
-            git_source = ast.unparse(git)
+            git_constants = _constant_strings(git)
             if (
-                '"100644"' not in git_source
-                or '"100755"' not in git_source
-                or "symlinks and submodules are denied" not in git_source
+                not {"100644", "100755"} <= git_constants
+                or not any(
+                    "symlinks and submodules are denied" in value
+                    for value in git_constants
+                )
             ):
                 errors.append("Git inspector must allow only regular file modes and explicitly reject symlink/submodule entries")
 
