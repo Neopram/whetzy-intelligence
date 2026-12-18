@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0.0",
   "program_id": "WI-AXIOM-PROMPTOPS",
-  "program_version": "1.2.0",
+  "program_version": "1.3.0",
   "created": "2026-12-04",
   "repository": "Neopram/whetzy-intelligence",
   "scope": "WI repository only; Neopram/whetzy is explicitly excluded",
-  "status": "PROMPT_SPECIFICATIONS_AND_LIBRARY_FOUNDATION_AUTHORED_NOT_TESTED_RUNTIME_NOT_WIRED",
+  "status": "PROMPT_SPECIFICATIONS_REGISTRY_TRUSTED_HOST_AND_STATIC_EVALUATOR_IMPLEMENTED_FOCUSED_CI_PENDING_REVIEW_REQUIRED",
   "master_prompt": {
     "id": "WI-PO-00",
     "path": "docs/promptops/MASTER_PROMPT.md",
@@ -234,7 +234,7 @@
     "policy_path": "docs/promptops/ADAPTIVE_PROMPT_GOVERNANCE.md",
     "machine_policy_path": "docs/promptops/PROMPT_EVOLUTION_POLICY.json",
     "schema_path": "docs/promptops/schemas/PROMPT_EVOLUTION_POLICY.schema.json",
-    "status": "SPECIFICATION_ONLY",
+    "status": "SPECIFICATION_PLUS_STATIC_EVALUATOR_IMPLEMENTED",
     "runtime_enforcement": "NOT_IMPLEMENTED",
     "persistent_prompt_auto_activation": false,
     "context_refresh_target": "RUN_BOUNDARY_ONLY",
@@ -245,34 +245,55 @@
       "W17"
     ],
     "implementation_foundation": {
-      "run_id": "WI-PROMPTOPS-002",
-      "branch": "promptops/engine-foundation-2026-12-18",
-      "status": "STATIC_CI_PASS_BEHAVIORAL_TESTS_NOT_RUN_REVIEW_REQUIRED",
-      "module": "src/wi/promptops_governance.py",
-      "tests": "tests/test_promptops_governance.py",
-      "authored_test_cases": 23,
+      "run_id": "WI-PROMPTOPS-004",
+      "branch": "promptops/git-inspector-and-evaluator-2026-12-18",
+      "status": "IMPLEMENTED_FOCUSED_CI_PENDING_INDEPENDENT_REVIEW_REQUIRED",
+      "modules": [
+        "src/wi/promptops_governance.py",
+        "src/wi/promptops_git.py",
+        "src/wi/promptops_host.py",
+        "src/wi/promptops_evaluation.py",
+        "src/wi/runtime_host.py"
+      ],
+      "tests": [
+        "tests/test_promptops_governance.py",
+        "tests/test_promptops_host.py",
+        "tests/test_promptops_git.py",
+        "tests/test_promptops_evaluation.py"
+      ],
+      "authored_test_cases": 48,
       "components": {
-        "context_snapshot_builder": "AUTHORED_NOT_TESTED",
-        "effective_bundle_hash_and_pinning": "AUTHORED_NOT_TESTED",
-        "append_only_sqlite_eventledger_registry": "AUTHORED_NOT_TESTED",
-        "prompt_proposal_validation_and_storage": "AUTHORED_NOT_TESTED",
-        "evaluation_evidence_storage": "AUTHORED_NOT_TESTED",
-        "static_policy_validator": "AUTHORED_NOT_CI_VERIFIED"
+        "context_snapshot_builder": "AUTHORED_TESTS_PENDING_FOCUSED_CI",
+        "immutable_git_blob_inspector": "IMPLEMENTED_TESTS_PENDING_FOCUSED_CI",
+        "owner_authenticated_host_adapter": "IMPLEMENTED_TESTS_PENDING_FOCUSED_CI",
+        "runtime_host_private_composition": "IMPLEMENTED_STATIC_AUDIT_PENDING",
+        "effective_bundle_hash_and_pinning": "AUTHORED_TESTS_PENDING_FOCUSED_CI",
+        "append_only_sqlite_eventledger_registry": "AUTHORED_TESTS_PENDING_FOCUSED_CI",
+        "independent_reviewer_transaction_fence": "IMPLEMENTED_TESTS_PENDING_FOCUSED_CI",
+        "deterministic_prompt_evaluation": "IMPLEMENTED_STATIC_ONLY_TESTS_PENDING_FOCUSED_CI",
+        "hashed_evaluation_report_storage": "IMPLEMENTED_TESTS_PENDING_FOCUSED_CI",
+        "static_policy_and_runtime_validator": "EXTENDED_STATIC_CI_PENDING"
       },
       "not_implemented": [
         "automatic_context_refresh",
         "automatic_prompt_proposal_generation",
-        "evaluation_execution",
+        "model_based_or_golden_set_evaluation",
+        "task_quality_golden_set_execution",
+        "provider_calls_and_cost_latency_evaluation",
+        "automatic_prompt_repair",
         "owner_approval_controller",
         "prompt_activation",
         "prompt_rollback_controller",
-        "AgentRuntime_and_Mission_Control_wiring"
+        "agent_tool_exposure_and_public_http_routes",
+        "mid_run_prompt_replacement"
       ],
-      "next_review": "INDEPENDENT_REVIEW_REQUIRED",
-      "verified_snapshot_sha": "672b870313f303f1e35e4adc0ea474e4c7888fd5",
-      "static_ci_workflow": 50314923827,
-      "static_ci_conclusion": "SUCCESS",
-      "behavioral_tests": "AUTHORED_NOT_RUN"
+      "focused_test_job": "PENDING_EXACT_HEAD_CI",
+      "latest_stage_static_ci_conclusion": "PENDING",
+      "next_review": "INDEPENDENT_SECURITY_REVIEW_REQUIRED",
+      "verified_foundation_snapshot_sha": "672b870313f303f1e35e4adc0ea474e4c7888fd5",
+      "foundation_static_ci_workflow": 50314923827,
+      "foundation_static_ci_conclusion": "SUCCESS",
+      "behavioral_tests": "AUTHORED_PENDING_FOCUSED_CI"
     }
   }
 }
