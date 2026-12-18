@@ -419,11 +419,11 @@ Reviewed all 19 records labelled `STATIC_CANDIDATE_REQUIRES_HOST_RECONCILIATION`
 
 - 5 read-only/preflight invocations: deploy version, cloudflared version, setup version, setup imports, verify version.
 - 2 configuration-validation invocations: tunnel ingress validation in prepare/run scripts.
-- 3 explicit persistent/privileged mutation paths: key import, elevated MSI installation, scheduled-task registration (with the task-action constructor as its companion callsite).
-- 3 direct long-running/operational entrypoints: Mission Control deploy, cloudflared tunnel run, backup execution.
-- 4 conditional orchestration invocations: setup installer, setup backup-task registration, setup deploy/start, and verifier invocation.
+- 4 persistent/privileged mutation-related callsites: key import, elevated MSI installation, scheduled-task action construction and scheduled-task registration.
+- 2 long-running process entrypoints: Mission Control deploy and cloudflared tunnel run; backup execution is a separate bounded command invoked by the backup script/task.
+- 3 conditional setup orchestration callsites: setup installer, setup backup-task registration, and setup deploy/start. The verifier invocation is a separate verification entrypoint.
 
-The categories describe source semantics and are not additive runtime counts: helper/parent script callsites overlap, and the 19 scanner records are expressions, not 19 independent services or active processes.
+These are overlapping semantic labels, not a partition of the 19 rows: parent/child script invocations overlap, and the scanner records expressions rather than 19 independent services or active processes.
 
 ### Updated disposition
 
