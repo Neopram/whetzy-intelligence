@@ -23,7 +23,7 @@ HOST_TESTS = Path("tests/test_promptops_host.py")
 GIT_TESTS = Path("tests/test_promptops_git.py")
 EVALUATION_TESTS = Path("tests/test_promptops_evaluation.py")
 GOVERNANCE_TESTS = Path("tests/test_promptops_governance.py")
-EXPECTED_FOCUSED_TEST_COUNT = 58
+EXPECTED_FOCUSED_TEST_COUNT = 59
 
 REGISTRY_WRITES = {
     "save_context_snapshot",
