@@ -138,6 +138,7 @@ class PromptOpsHostAdapterTests(unittest.TestCase):
             branch="main",
             head_sha="a" * 40,
             repository_root=self.repo_root,
+            is_clean=True,
         )
         adapter = PromptOpsHostAdapter(
             repo_root=self.repo_root,
@@ -147,6 +148,24 @@ class PromptOpsHostAdapterTests(unittest.TestCase):
             allowed_sources=["README.md"],
         )
         with self.assertRaises(PermissionError):
+            adapter.capture_context(self.token, requested_sources=["README.md"])
+
+    def test_dirty_checkout_observation_is_rejected(self):
+        dirty = RepositoryObservation(
+            repository="Neopram/whetzy-intelligence",
+            branch="promptops/engine-foundation-2026-12-18",
+            head_sha="a" * 40,
+            repository_root=self.repo_root,
+            is_clean=False,
+        )
+        adapter = PromptOpsHostAdapter(
+            repo_root=self.repo_root,
+            registry=self.registry,
+            owner_sessions=self.owner_sessions,
+            inspector=StaticInspector(dirty),
+            allowed_sources=["README.md"],
+        )
+        with self.assertRaisesRegex(PermissionError, "clean, locked checkout"):
             adapter.capture_context(self.token, requested_sources=["README.md"])
 
     def test_bundle_pin_is_owner_authenticated_but_does_not_activate(self):
