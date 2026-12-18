@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping, Protocol
+from typing import Any, ContextManager, Mapping, Protocol
 
 from .owner_auth import OwnerSessionAuthority
 from .promptops_governance import (
@@ -25,18 +25,21 @@ class RepositoryObservation:
     branch: str
     head_sha: str
     repository_root: Path
+    is_clean: bool
 
 
 class TrustedRepositoryInspector(Protocol):
-    """Host integration that reports the exact repository checkout being inspected.
+    """Host integration that locks and reports the exact repository checkout.
 
-    Implementations must obtain repository, branch and HEAD from the trusted local
-    checkout, not from request payloads, prompt content, environment supplied by an
-    untrusted caller, or an agent-selected repository reference.
+    Implementations must obtain repository, branch, HEAD and cleanliness from the
+    trusted local checkout, not from request payloads, prompt content, environment
+    supplied by an untrusted caller, or an agent-selected repository reference.
+    The returned context manager must prevent checkout/worktree mutation until the
+    caller exits the context, for example with a read lock or immutable worktree.
     """
 
-    def inspect(self) -> RepositoryObservation:
-        """Return the current repository identity, branch, HEAD and checkout root."""
+    def locked_observation(self) -> ContextManager[RepositoryObservation]:
+        """Hold a stable checkout view and yield its repository observation."""
 
 
 class PromptOpsHostAdapter:
@@ -87,8 +90,7 @@ class PromptOpsHostAdapter:
             raise PermissionError("a valid Owner session is required")
         return self.owner_sessions.verify(owner_token)
 
-    def _observation(self) -> RepositoryObservation:
-        observed = self.inspector.inspect()
+    def _validate_observation(self, observed: RepositoryObservation) -> RepositoryObservation:
         if not isinstance(observed, RepositoryObservation):
             raise TypeError("trusted repository inspector returned an invalid observation")
         if observed.repository != self.REPOSITORY:
@@ -98,6 +100,8 @@ class PromptOpsHostAdapter:
             raise PermissionError("trusted repository observation points through a symbolic link")
         if observed_root.resolve(strict=True) != self.repo_root:
             raise PermissionError("trusted repository observation does not match configured checkout")
+        if observed.is_clean is not True:
+            raise PermissionError("PromptOps context capture requires a clean, locked checkout")
         if not isinstance(observed.branch, str) or not observed.branch.strip():
             raise ValueError("trusted repository inspector returned an invalid branch")
         return observed
@@ -110,23 +114,26 @@ class PromptOpsHostAdapter:
     ) -> dict[str, Any]:
         """Capture a bounded run-boundary snapshot from the host allowlist."""
         identity = self._owner(owner_token)
-        observed = self._observation()
-        snapshot = build_context_snapshot(
-            self.repo_root,
-            repository=self.REPOSITORY,
-            branch=observed.branch,
-            expected_head_sha=observed.head_sha,
-            observed_head_sha=observed.head_sha,
-            requested_sources=requested_sources,
-            allowlisted_sources=list(self.allowed_sources),
-            created_by=identity.owner_id,
-        )
-        return self.registry.save_context_snapshot(
-            snapshot,
-            actor_id=identity.owner_id,
-            owner_sessions=self.owner_sessions,
-            owner_token=owner_token,
-        )
+        # Keep the host-provided checkout read lock until its bytes are hashed and
+        # the matching snapshot/event have committed to the shared database.
+        with self.inspector.locked_observation() as raw_observation:
+            observed = self._validate_observation(raw_observation)
+            snapshot = build_context_snapshot(
+                self.repo_root,
+                repository=self.REPOSITORY,
+                branch=observed.branch,
+                expected_head_sha=observed.head_sha,
+                observed_head_sha=observed.head_sha,
+                requested_sources=requested_sources,
+                allowlisted_sources=list(self.allowed_sources),
+                created_by=identity.owner_id,
+            )
+            return self.registry.save_context_snapshot(
+                snapshot,
+                actor_id=identity.owner_id,
+                owner_sessions=self.owner_sessions,
+                owner_token=owner_token,
+            )
 
     def pin_effective_bundle(
         self,
