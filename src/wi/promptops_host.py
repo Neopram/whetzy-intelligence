@@ -61,6 +61,27 @@ class PromptOpsHostAdapter:
     """
 
     REPOSITORY = "Neopram/whetzy-intelligence"
+    DEFAULT_ALLOWED_SOURCES = (
+        ".opencode/AGENTS.md",
+        "WI_ARCHITECTURE.md",
+        "WI_SECURITY.md",
+        "WORKING_AGREEMENT.md",
+        "docs/promptops/README.md",
+        "docs/promptops/MASTER_PROMPT.md",
+        "docs/promptops/manifest.json",
+        "docs/promptops/PROMPT_EVOLUTION_POLICY.json",
+        "docs/promptops/schemas/PROMPT_EVOLUTION_POLICY.schema.json",
+        "docs/promptops/prompts/01_BOOTSTRAP_STATE_RECONCILIATION.md",
+        "docs/promptops/prompts/02_F0_CANONICAL_BASELINE.md",
+        "docs/promptops/prompts/03_F1_SECURITY_AUTHORIZATION.md",
+        "docs/promptops/prompts/04_F2_EVENTLEDGER_INTEGRITY.md",
+        "docs/promptops/prompts/05_F3_PERSISTENCE_RECOVERY.md",
+        "docs/promptops/prompts/06_F4_INTEGRATION_FUNCTIONALITY.md",
+        "docs/promptops/prompts/07_F5_QUALITY_VERIFICATION.md",
+        "docs/promptops/prompts/08_F6_RELEASE_DEPLOYMENT_READINESS.md",
+        "docs/promptops/prompts/09_F7_INDEPENDENT_CERTIFICATION.md",
+        "docs/promptops/prompts/10_ADAPTIVE_PROMPT_GOVERNANCE.md",
+    )
 
     def __init__(
         self,
