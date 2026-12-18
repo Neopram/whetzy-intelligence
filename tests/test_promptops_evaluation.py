@@ -276,7 +276,7 @@ class PromptOpsEvaluationRunnerTests(unittest.TestCase):
             "base_version": "1.0.0",
             "proposed_version": "1.1.0",
             "base_content_sha256": self.base_hash,
-            "proposed_content": self.base_content + "\\nAdd a security review requirement.\\n",
+            "proposed_content": self.base_content + "\nAdd a security review requirement.\n",
             "change_summary": "Protected prompt test.",
             "evidence_refs": ["review:protected-prompt"],
             "created_by": "FGT",
@@ -300,7 +300,7 @@ class PromptOpsEvaluationRunnerTests(unittest.TestCase):
                 )
 
     def test_registry_rejects_reviewer_scope_or_category_mismatch(self):
-        self.make_proposal("proposal-reviewer-binding", self.base_content + "\\nAdd a summary.\\n")
+        self.make_proposal("proposal-reviewer-binding", self.base_content + "\nAdd a summary.\n")
         common = {
             "evaluation_id": "evaluation-reviewer-binding",
             "proposal_id": "proposal-reviewer-binding",
