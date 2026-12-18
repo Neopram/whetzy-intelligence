@@ -352,3 +352,34 @@ Both are attached-database authority transactions, not ordinary one-file SQLite 
 The scanner source `scripts/wi_data_estate_writer_candidate_inventory.py` explicitly walks tracked `src/` and `scripts/` Python and PowerShell files, parses Python AST and token-scans PowerShell. It labels all records as candidates. It does not import WI modules, open databases, inspect data roots, resolve dynamic SQL/path expressions, prove connection identity, prove scheduled-task installation, or identify untracked external processes. The artifact summary is available, but its full record-level JSON artifact was not present as a tracked repository file in this review. Therefore the 2,254-record detail-level disposition is not claimed complete.
 
 **Disposition:** scanner summary recovered and reconciled; both ATTACH callsites source-reconciled; full record-level writer inventory, call-graph/connection identity, journal-mode/crash behavior, external host topology and quiescence protocol remain OPEN. No behavioral test or host/database inspection was performed.
+
+
+## 14. P1 continuation — full writer artifact recovered and record-level census (2026-12-18)
+
+### Artifact identity and integrity
+
+The complete GitHub Actions artifact was retrieved from workflow run `49278480961`, artifact ID `16748216528`, name `wi-static-ledger-audit-9fc5a40546afe6ebbd0bfb4f409269a5f572bd97`. GitHub reported SHA-256 digest `e797e63a126e1acf94a7ed76cb84b75b39a8d963f4e107d96cab702b1950193f`, size 100,936 bytes, created 2026-12-14 and not expired at retrieval. The ZIP contains all three expected JSON files: `ledger-transaction-audit.json` (978,444 bytes), `eventledger-actor-inventory.json` (124,805 bytes), and `data-estate-writer-candidates.json` (702,978 bytes). This supersedes the earlier statement that the full record-level JSON was not available to this review. The artifact remains historical static evidence for source SHA `9fc5a40546afe6ebbd0bfb4f409269a5f572bd97`, not evidence for the current PR HEAD.
+
+### Record-level census and triage labels
+
+- The 2,254-record repository-wide inventory has 2,235 records labelled `STATIC_CANDIDATE_REQUIRES_MANUAL_REVIEW` and 19 labelled `STATIC_CANDIDATE_REQUIRES_HOST_RECONCILIATION`; zero parse errors. These are scanner review-status labels, not findings, vulnerabilities, or completed human dispositions.
+- All 19 host-reconciliation labels are PowerShell process/scheduled-task entrypoint candidates. The records cover Python invocation/deployment, backup-task registration, Cloudflare tunnel commands, Windows setup/verification and an elevated MSI installer invocation. Static callsites do not prove that any task, installer, tunnel, service or process is installed, configured, running or externally reachable.
+- The 2 ATTACH/DETACH candidates are the previously reviewed AQIL authorization and Founder portfolio snapshot connections. They remain cross-file transaction candidates requiring journal-mode, filesystem and crash-atomicity evidence.
+- The inventory also contains 7 subprocess/command candidates, 8 thread/process construction candidates, 11 thread/process/loop-start candidates, 3 temporary-artifact candidates and 250 filesystem mutation candidates. These identify review locations only; they do not prove runtime activation, persistence, host topology or that writes target the canonical WI database/data root.
+- The remaining 2,173 manual-review records are SQLite connection, domain-write SQL, schema DDL, transaction-boundary and filesystem mutation candidates. They must be resolved by exact callsite, effective path/connection identity, transaction scope and owning authority; aggregate counts cannot be interpreted as distinct live writers.
+
+### Separate transaction and actor artifacts — detailed counts
+
+The 388-function SQLite transaction artifact contains 539 write sites and 243 ledger call sites: 194 `TRANSACTIONAL_LEDGER_CANDIDATE`, 152 `DOMAIN_WRITE_WITHOUT_SAME_FUNCTION_LEDGER_CALL`, 26 `DOMAIN_WRITE_WITH_TRANSACTIONAL_HELPER_CANDIDATE`, 1 `DOMAIN_WRITE_WITH_TRANSACTIONAL_COORDINATOR_CANDIDATE`, and 15 `LEDGER_CALL_WITHOUT_DETECTED_DOMAIN_WRITE`. All 152 / 26 / 1 categories remain static classifications requiring helper/call-graph and connection-identity review; in particular, “without same-function call” is not equivalent to “without ledger coverage.”
+
+The separate actor inventory contains 247 EventLedger append candidates across 174 parsed Python files, all labelled `REQUIRES_MANUAL_PRINCIPAL_AND_TRANSACTION_REVIEW`, with zero parse errors. Its purpose is principal/actor and transaction-envelope reconciliation; the labels do not establish that the actor is correct, authenticated, reachable or committed atomically with the corresponding domain write.
+
+### Prioritized disposition and remaining proof
+
+1. Resolve the 19 host-reconciliation candidates against Owner-attested host inventory, scheduled-task state and process/service topology. Until then, host quiescence is UNKNOWN.
+2. Resolve all 2 ATTACH sites against both database files, effective journal modes, filesystem guarantees and crash-recovery semantics. Until then, cross-file atomicity is UNKNOWN.
+3. Reconcile all 539 write sites with 243 ledger call sites and 247 append candidates by call graph, principal, connection identity and transaction boundary. Domain-local immutable events must remain distinct from the global hash-chain EventLedger unless the accepted ADR explicitly requires projection.
+4. Review the 250 filesystem mutation candidates and temporary-artifact sites against canonical data roots, encrypted-vault boundaries, atomic replace semantics and recovery/reconciliation procedures.
+5. Reconcile subprocess and thread/loop start candidates with explicit lifecycle gates; source presence alone is not proof of activation.
+
+**Disposition:** the full artifacts are now recovered and their record totals/statuses reconciled. This closes the artifact-retrieval gap only; it does not close individual candidate review, writer identity, global ledger coverage, host topology, database atomicity, quiescence or operational acceptance. No behavioral tests, host/database inspection, process activation, backup/restore or external action was performed. QA remains IN_PROGRESS; all unexecuted tests remain NOT_RUN.
