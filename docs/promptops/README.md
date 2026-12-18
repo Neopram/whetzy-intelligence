@@ -51,7 +51,7 @@ The bounded library foundation is in src/wi/promptops_governance.py. It provides
 - [Engine Foundation run record](runs/PROMPTOPS-ENGINE-FOUNDATION-001-2026-12-18.md) — exact implementation scope and verification boundary.
 - [Engine Foundation handoff](handoffs/PROMPTOPS-ENGINE-FOUNDATION-001.md) — next allowed package.
 
-This is AUTHORED / NOT TESTED / REVIEW_REQUIRED (22 focused test cases authored). It does not provide automatic context refresh, proposal generation, evaluation execution, Owner approval, prompt activation, rollback automation or AgentRuntime integration. The API has no approval or activation method. Static CI may compile and inspect these artifacts; behavioral tests remain deferred.
+This is AUTHORED / NOT TESTED / REVIEW_REQUIRED (23 focused test cases authored). It does not provide automatic context refresh, proposal generation, evaluation execution, Owner approval, prompt activation, rollback automation or AgentRuntime integration. The API has no approval or activation method. Static CI may compile and inspect these artifacts; behavioral tests remain deferred.
 
 ## Evidence vocabulary
 
