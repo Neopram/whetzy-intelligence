@@ -16,6 +16,9 @@ EVALUATOR = Path("src/wi/promptops_evaluation.py")
 RUNTIME_HOST = Path("src/wi/runtime_host.py")
 POLICY = Path("docs/promptops/PROMPT_EVOLUTION_POLICY.json")
 EVALUATION_REPORT_SCHEMA = Path("schemas/wi_promptops_evaluation_report.schema.json")
+DOCKERFILE = Path("Dockerfile")
+DOCKERIGNORE = Path(".dockerignore")
+ENV_EXAMPLE = Path(".env.example")
 HOST_TESTS = Path("tests/test_promptops_host.py")
 GIT_TESTS = Path("tests/test_promptops_git.py")
 EVALUATION_TESTS = Path("tests/test_promptops_evaluation.py")
@@ -157,6 +160,7 @@ def audit(root: Path) -> dict[str, Any]:
     paths = [
         root / GOVERNANCE, root / HOST_ADAPTER, root / GIT_INSPECTOR,
         root / EVALUATOR, root / RUNTIME_HOST, root / POLICY, root / EVALUATION_REPORT_SCHEMA,
+        root / DOCKERFILE, root / DOCKERIGNORE, root / ENV_EXAMPLE,
         root / HOST_TESTS, root / GIT_TESTS, root / EVALUATION_TESTS,
     ]
     for path in paths:
@@ -184,6 +188,10 @@ def audit(root: Path) -> dict[str, Any]:
         )
     except (OSError, UnicodeDecodeError, SyntaxError, json.JSONDecodeError) as exc:
         return {"status": "FAIL", "errors": [f"PromptOps AST/policy parsing failed: {exc}"]}
+
+    dockerfile_text = (root / DOCKERFILE).read_text(encoding="utf-8")
+    dockerignore_text = (root / DOCKERIGNORE).read_text(encoding="utf-8")
+    env_example_text = (root / ENV_EXAMPLE).read_text(encoding="utf-8")
 
     registry = _class_node(governance_tree, "PromptOpsRegistry")
     host = _class_node(host_tree, "PromptOpsHostAdapter")
@@ -233,6 +241,10 @@ def audit(root: Path) -> dict[str, Any]:
         for method in ("resolve_pinned_prompt_base", "get_proposal_metadata", "get_evaluation_report"):
             if method not in methods:
                 errors.append(f"PromptOpsRegistry.{method} is missing")
+
+        metadata_projection = methods.get("get_proposal_metadata")
+        if metadata_projection is None or "proposal_json" in ast.unparse(metadata_projection):
+            errors.append("reviewer preflight metadata must not load stored proposal content")
 
         if not any(
             isinstance(node, ast.FunctionDef) and node.name == "validate_context_source_paths"
@@ -369,6 +381,31 @@ def audit(root: Path) -> dict[str, Any]:
             for node in ast.walk(evaluate)
         ):
             errors.append("PromptOps evaluator must preflight a separately granted reviewer")
+        if evaluate is not None:
+            call_lines: dict[str, list[int]] = {}
+            for node in ast.walk(evaluate):
+                if (
+                    isinstance(node, ast.Call)
+                    and isinstance(node.func, ast.Attribute)
+                    and node.func.attr in {
+                        "get_proposal_metadata",
+                        "verify_reviewer_in_transaction",
+                        "get_proposal",
+                    }
+                ):
+                    call_lines.setdefault(node.func.attr, []).append(node.lineno)
+            required_order = (
+                "get_proposal_metadata",
+                "verify_reviewer_in_transaction",
+                "get_proposal",
+            )
+            if any(name not in call_lines for name in required_order):
+                errors.append("evaluation must obtain metadata, preflight reviewer and only then load the proposal")
+            elif not (
+                max(call_lines["get_proposal_metadata"]) < min(call_lines["verify_reviewer_in_transaction"])
+                and max(call_lines["verify_reviewer_in_transaction"]) < min(call_lines["get_proposal"])
+            ):
+                errors.append("reviewer authorization must precede reading full proposal content")
         if evaluate is None or not _has_registry_call(
             evaluate, "record_evaluation",
             {"reviewer_authority", "reviewer_token", "report_document"},
@@ -393,9 +430,17 @@ def audit(root: Path) -> dict[str, Any]:
         "promptops_registry", "promptops_git_inspector",
         "promptops_host_adapter", "promptops_evaluation_runner",
         "WI_PROMPTOPS_REPOSITORY_ROOT", "wi-promptops-checkout.lock",
+        "promptops_git_capture_available", "promptops_git_capture_status",
     ):
         if required not in runtime_source:
             errors.append("RuntimeHost composition is missing " + required)
+
+    if "apt-get install -y --no-install-recommends git" not in dockerfile_text:
+        errors.append("Docker image must install the minimal Git client for PromptOps source inspection")
+    if ".git" not in dockerignore_text:
+        errors.append("Docker build context must continue to exclude an embedded Git checkout")
+    if "WI_PROMPTOPS_REPOSITORY_ROOT=" not in env_example_text:
+        errors.append("environment example must document the optional trusted PromptOps checkout")
 
     if policy.get("implementation_status", {}).get("evaluation_runner") != "IMPLEMENTED_STATIC_ONLY":
         errors.append("PromptOps policy must state the deterministic evaluator implementation level")
