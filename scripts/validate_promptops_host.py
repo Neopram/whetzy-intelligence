@@ -234,6 +234,11 @@ def audit(root: Path) -> dict[str, Any]:
             if method not in methods:
                 errors.append(f"PromptOpsRegistry.{method} is missing")
 
+        if not any(
+            isinstance(node, ast.FunctionDef) and node.name == "validate_context_source_paths"
+            for node in governance_tree.body
+        ):
+            errors.append("context source allowlist validation helper is missing")
     if host is not None:
         methods = _methods(host)
         public_methods = {name for name in methods if not name.startswith("_")}
@@ -255,6 +260,22 @@ def audit(root: Path) -> dict[str, Any]:
                 for node in ast.walk(capture)
             ):
                 errors.append(f"context capture must call inspector.{required_call}()")
+        if capture is not None:
+            allowlist_checks = [
+                node for node in ast.walk(capture)
+                if isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id == "validate_context_source_paths"
+            ]
+            blob_reads = [
+                node for node in ast.walk(capture)
+                if isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "read_source_blobs"
+            ]
+            if (not allowlist_checks or not blob_reads
+                    or min(node.lineno for node in allowlist_checks) >= min(node.lineno for node in blob_reads)):
+                errors.append("host must authorize source paths before reading any Git blobs")
         if not any(
             isinstance(node, ast.Attribute) and node.attr == "is_clean"
             for node in ast.walk(host)
@@ -304,6 +325,32 @@ def audit(root: Path) -> dict[str, Any]:
             for method in methods.values()
         ):
             errors.append("Git inspector must expose a context-managed checkout lock")
+        blob_reader = methods.get("read_source_blobs")
+        if blob_reader is None:
+            errors.append("Git inspector must expose bounded blob reads")
+        else:
+            kwonly = {arg.arg for arg in blob_reader.args.kwonlyargs}
+            if not {"max_source_bytes", "max_total_bytes"} <= kwonly:
+                errors.append("Git blob reader must expose hard per-file and total size limits")
+            size_calls = [
+                node for node in ast.walk(blob_reader)
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "_run"
+                and len(node.args) >= 2
+                and all(isinstance(arg, ast.Constant) for arg in node.args[:2])
+                and node.args[0].value == "cat-file" and node.args[1].value == "-s"
+            ]
+            blob_calls = [
+                node for node in ast.walk(blob_reader)
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "_run"
+                and len(node.args) >= 2
+                and all(isinstance(arg, ast.Constant) for arg in node.args[:2])
+                and node.args[0].value == "cat-file" and node.args[1].value == "blob"
+            ]
+            if (not size_calls or not blob_calls
+                    or min(node.lineno for node in size_calls) >= min(node.lineno for node in blob_calls)):
+                errors.append("Git blob size must be checked before blob content is materialized")
 
     if evaluator is not None:
         methods = _methods(evaluator)
