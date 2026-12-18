@@ -61,6 +61,37 @@ class TrustedGitRepositoryInspectorTests(unittest.TestCase):
         with self.inspector.locked_observation() as observation:
             self.assertFalse(observation.is_clean)
 
+    def test_dirty_submodule_is_reported_as_not_clean(self):
+        submodule_root = Path(self.temp.name) / "submodule-source"
+        submodule_root.mkdir()
+
+        def sub_git(*args):
+            return subprocess.run(
+                ["git", "-C", str(submodule_root), *args],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=True,
+                shell=False,
+                timeout=10,
+            ).stdout.decode("utf-8").strip()
+
+        sub_git("init", "-b", "main")
+        sub_git("config", "user.name", "PromptOps Submodule Test")
+        sub_git("config", "user.email", "promptops-submodule@example.invalid")
+        (submodule_root / "README.md").write_text("committed submodule\\n", encoding="utf-8")
+        sub_git("add", "README.md")
+        sub_git("commit", "-m", "initial submodule source")
+
+        self._git("-c", "protocol.file.allow=always", "submodule", "add",
+                  str(submodule_root), "vendor/embedded")
+        self._git("commit", "-m", "add test submodule")
+        (self.root / "vendor" / "embedded" / "README.md").write_text(
+            "dirty submodule\\n", encoding="utf-8"
+        )
+
+        with self.inspector.locked_observation() as observation:
+            self.assertFalse(observation.is_clean)
+
     def test_wrong_github_origin_is_rejected(self):
         self._git("remote", "set-url", "origin", "https://github.com/Neopram/whetzy.git")
         with self.assertRaises(PermissionError):
