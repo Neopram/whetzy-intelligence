@@ -9,7 +9,7 @@
 
 ## 1. Executive finding
 
-This census links 33 material claims to their governing ADR or authoritative document, current implementation candidate, consumer and test/evidence location. It is a bounded first pass, not a complete semantic audit of the repository.
+This census links 40 material claims to their governing ADR or authoritative document, current implementation candidate, consumer and test/evidence location. It is a bounded first pass, not a complete semantic audit of the repository.
 
 The main result is not “QA complete”. It is a map of what can currently be supported and what remains unproven:
 
@@ -70,6 +70,14 @@ PRs #68 and #69 are separate Draft PromptOps work stacked on the PR #66 line. Th
 | API-05 | The HTTP route inventory is a lexical source census, not a count of fully resolved endpoints. | config/wi_http_route_guard_inventory_2026-12-14.json records 324 anchored guard statements (135 GET, 189 POST), 326 unique literal method/path pairs and 39 guards without a recovered path literal. | docs/axiom/AXIOM146_ROUTE_SERVICE_AND_GLOBAL_WRITER_COVERAGE_2026-12-14.md §2 documents the corrected extraction and supersedes earlier totals. | STATIC-CANDIDATE. Do not label 326 as the number of reachable or independently tested HTTP endpoints. |
 | API-06 | Route-to-service and persistence mappings are incomplete. | config/wi_http_route_to_service_candidates_2026-12-14.json records 188 guard blocks with service-key candidates, 113 lexical inherited service-key candidates, 255 guard blocks with candidate domain calls, 227 distinct call expressions, 30 possible mutation-method hints and 7 direct SQLite/file signals. | AXIOM-146 §3 says these are candidates and do not prove reachability, mutation, connection identity or store/root. | STATIC-CANDIDATE / OPEN. Resolve every candidate through constructors, callers, service implementations, transaction boundaries and failure paths before declaring API/data lineage complete. |
 
+| API-07 | Runtime lifecycle start is distinct from worker, mailbox and operations start; Owner action does not itself imply task execution or provider use. | src/wi/mission_control.py:4681-4798 requires attached lifecycle and configured Owner; `/api/owner/runtime/start` reports workers/operations/providers false, while worker start requires lifecycle READY, `worker_execution_ready` and a bounded 1–3 tasks per Agent. Mailbox/operations start are separate managed services. Consumers: RuntimeHostLifecycle, WorkerSupervisor, AgentMailboxProcessingSupervisor and RuntimeOperations. | tests/test_mission_control.py:718-753, :1626-1684 and :1710-1720; tests/test_runtime_host.py:7-41. | SOURCE-MAPPED; TEST-AUTHORED / NOT-RUN. Worker start advertises `provider_calls_possible=true`; the empty default principal manifest prevents inferring active workers today. |
+| API-08 | Agent mailbox HTTP operations delegate to an encrypted, session-authenticated, department/task-scoped mailbox with leases and claim-generation fencing. | src/wi/mission_control.py:3620-3670 routes send/claim/ack/respond/process-one; src/wi/mailbox.py:307-310 verifies sessions and :372-418 revalidates sender inside the write transaction; src/wi/mailbox_worker.py:22-61 processes a claimed message and fences stale/uncertain replies. | tests/test_mission_control.py:754-892; tests/test_mailbox.py:99-154 (transaction-bound authorization), :268-322 (stale generation, append-only events and encryption), :507-538 (task scope). | SOURCE-MAPPED; TEST-AUTHORED / NOT-RUN. Hardening candidate: HTTP handler parses a bounded body (20 KB) before delegated service-level Agent verification on send/claim/ack/respond and before process-one verifies its principal. No bypass is established; review whether consistent pre-body 401/403 semantics are required. |
+| API-09 | Mission plan proposal is inert; dispatch requires the exact persisted plan digest and a live Owner session, then atomically queues tasks rather than starting execution. | src/wi/mission_control.py:3936-3962 enforces configured Owner and exact payloads; src/wi/mission_plan_dispatcher.py:273-477 verifies Owner in `BEGIN IMMEDIATE`, recalculates plan digest, checks ledger chain/proposal event, current skill evidence and compartment clearance, then writes approval, queue rows and ledger events together. It returns `execution_started=false`. | tests/test_mission_control.py:681-717 rejects a tampered digest and confirms queued/not-started; tests/test_mission_plan_dispatcher.py:102-188, :271-309, :362-425 covers inert proposals, atomicity, clearance/evidence rechecks, session fencing and tamper rejection. | SOURCE-MAPPED; TEST-AUTHORED / NOT-RUN. Queued work is not evidence that a worker was started or a task completed. |
+| API-10 | Exact-action approval is a separate Owner gate bound to action identity, scope, digest, quantity/amount caps, session nonce and one-time consumption. | src/wi/mission_control.py:2909-2941 validates Owner and exact payload shape; src/wi/policy.py:154-212 persists nonce/digest against the authenticated session and :233-306 checks scope, replay, expiry, reserved actions and consumption. | tests/test_mission_control.py:653-680; tests/test_policy.py:76-94, :101-123, :130-165. | SOURCE-MAPPED; TEST-AUTHORED / NOT-RUN. An approval token is not a general permission and does not authorize reserved financial/production actions or R5. |
+| API-11 | Constitutionally reserved finance POST routes verify the FGT Owner principal before reading/parsing request bodies. | src/wi/mission_control.py:3828-3873 declares the FGT route set, validates `role=OWNER` and `actor_id=FGT`, and only then reads JSON. The verified set contains 22 specific finance paths; this is not a blanket claim for every finance-adjacent route. | tests/test_mission_control.py:2699-2737 sends malformed bodies with Owner/Agent principals and expects 403 before body parsing; invalid bearer receives 401. | SOURCE-MAPPED; TEST-AUTHORED / NOT-RUN. Preserve the exact route set and add a negative test whenever a new reserved-finance route is introduced. |
+| API-12 | Period-close approval revalidates Owner authority inside the write transaction, requires independent review and a fresh unchanged snapshot, and does not certify bank authenticity or statutory accounting. | HTTP dispatch at src/wi/mission_control.py:4100-4116 calls the period-close service; src/wi/accounting_period_close.py:177-204 checks Owner inside `BEGIN IMMEDIATE`, requires `REVIEWED_NOT_FGT_APPROVED`, re-snapshots and rejects changed ledger state before locking. Its result explicitly says `bank_authenticity=NOT_VERIFIED` and `statutory_accounting=NOT_CERTIFIED`. | tests/test_mission_control.py:2768-2802; tests/test_accounting_period_close.py:35-64, :78-106. | SOURCE-MAPPED; TEST-AUTHORED / NOT-RUN. CLOSED is an internal period control state, not independent accounting/tax/bank certification. |
+| API-13 | Agent presence writes require a currently verified Agent principal, active runtime-principal/profile match and matching runtime version; presence is an event, not a live socket/location feed. | src/wi/mission_control.py:2786-2828 verifies bearer/role, active principal and registered profile version before calling `PresenceService.record`; src/wi/presence.py:36-69 validates configured floor/room/status and appends `agent.location.changed` with a hashed session reference. ui/app.js projects persisted events. | tests/test_mission_control.py:417-443, :1357-1375; tests/test_presence.py:20-58. | SOURCE-MAPPED; TEST-AUTHORED / NOT-RUN. The UI must not infer live movement from profiles, stale events or a configured floor plan. |
+
 ## 5. Architecture claim census
 
 | ID | Material claim and authority | Implementation and consumer | Test/evidence linkage | Disposition |
@@ -129,6 +137,8 @@ PRs #68 and #69 are separate Draft PromptOps work stacked on the PR #66 line. Th
 8. **Requirement status is not acceptance.** config/wi_requirement_traceability.json reports 70 requirements across 18 workstreams: 55 DISCOVERED and 15 IMPLEMENTATION_IN_PROGRESS. None of those states is VERIFIED.
 9. **Operational facts remain unobserved.** Repository review cannot establish the Owner host's actual processes, scheduled tasks, data directories, database schema, credentials, backups, DNS, provider accounts or deployed SHA.
 
+10. **HTTP authentication ordering is not uniform.** The reserved finance POST set verifies FGT before body parsing. The Agent mailbox handler currently reads a bounded JSON body before the delegated mailbox methods or `process-one` path fully verify the Agent principal. Service-layer session checks and transaction fencing exist; this is a hardening/review candidate, not a proven authorization bypass.
+
 ## 10. Next work, ordered by dependency and risk
 
 **P0 — freeze truth before expanding scope**
@@ -177,6 +187,17 @@ The following blobs were read from the census baseline. Blob SHAs bind the sourc
 | src/wi/agent_operating_system.py | c2c7e2dd2535f4ab8de5770f2a20504611e07bbc |
 | tests/test_agent_operating_system.py | f4a389e1219425849102186af314a349e07aa644 |
 | src/wi/runtime_host.py | 257c562714372bc71b99c4758a08cc759bbb43ce |
+| src/wi/mailbox.py | 978143e7b912f2407e248ea87b83dbef573210c0 |
+| src/wi/mailbox_worker.py | 073e53476b203c2fdcf546f8586e77c31ebad9be |
+| tests/test_mailbox.py | 705d559e07cd68d334a9fbfbb6dff0ce20d205c4 |
+| src/wi/mission_plan_dispatcher.py | a42149b9e7ddb4b83fe372c5a7083aeed9f9e33b |
+| tests/test_mission_plan_dispatcher.py | 69b255634854a486e6a2c8a551711af8e1a2c23b |
+| src/wi/policy.py | 638d7dcf24b44326059866f3408c39d0d20344a4 |
+| tests/test_policy.py | 883ea4d56a0c71080c709bd0e3d8e793d4cb6078 |
+| src/wi/presence.py | 775630106c9e2e9af54f1464dcbb685518af44d1 |
+| tests/test_presence.py | c3e3f4c93ca2f4cfcc85c47e268f03108ae2805f |
+| src/wi/accounting_period_close.py | fd7168c59425cdc48200613f31d198204651f10b |
+| tests/test_accounting_period_close.py | 81d40669aff724cb572acf74924904fea0ea96a8 |
 | tests/test_runtime_host.py | 2cb2a296c3713d7bddbe15f5d2a87dc17811230d |
 | config/runtime_principals.json | 72036244f40830e8bcc73af65d1683abd5d491d0 |
 | src/wi/ledger.py | 433cdd65eabd43e65147819890313f2f83a2dcfe |
@@ -206,4 +227,4 @@ The following blobs were read from the census baseline. Blob SHAs bind the sourc
 
 This tranche is documentation/index/handoff only. No behavioral test discovery, collection or execution was performed. No database was opened, no schema or migration was executed, no host process/task/filesystem was inspected, no backup or restore was run, no worker/provider/account was activated, no Whetzy read/write occurred, no wallet/payment/trading action occurred, and no deployment, merge or production promotion was performed.
 
-**Current QA-01 status: IN_PROGRESS — 33 material claims mapped; semantic coverage, full API/data lineage, runbook reconciliation and operational acceptance remain open.**
+**Current QA-01 status: IN_PROGRESS — 40 material claims mapped; semantic coverage, full API/data lineage, runbook reconciliation and operational acceptance remain open.**
