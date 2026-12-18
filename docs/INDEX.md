@@ -466,3 +466,5 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 ## QA-01 — claim lineage census and continuation
 - [QA-01 claim lineage census](testing/QA-01_LINEAGE.md) — 40 material claims across API, architecture, runbooks, catalogue and release; source, consumer, test and disposition crosswalk.
 - [AXIOM Session 163 — QA-01 lineage handoff](axiom/sessions/AXIOM-163-2026-12-18.md) — verified branch/PR state, evidence baseline, execution constraints and next dependency-ordered work.
+
+- [AXIOM Session 164 — API route path-context reconciliation](axiom/sessions/AXIOM-164-2026-12-18.md) — resolves source context for all 39 guards without their own path literal; 38 inherit finite parent route sets and one uses the 21-path FGT finance set. Semantic service-to-store lineage remains open.
