@@ -2,17 +2,20 @@
 
 **Last run:** WI-PROMPTOPS-004  
 **Date:** 2026-12-18  
-**Prompt:** WI-PROMPTOPS-002  
+**Prompt:** WI-PROMPTOPS-004  
 **Status:** IMPLEMENTATION_AUTHORED_57_FOCUSED_TESTS_PENDING_EXACT_HEAD_CI_AND_INDEPENDENT_REVIEW
 
-## Pinned state
+## Pinned state — latest remote observation
 
-- Repository: Neopram/whetzy-intelligence
-- main: d9b7c076606086d26bfb819629fb058b9ece387a
-- Published AXIOM branch: audit/axiom-wi-2026-12-01
-- Published AXIOM SHA: d01c928f0c7d42814e2e35971683ff0690969463
-- PromptOps branch: promptops/wi-axiom-2026-12-04
-- PromptOps latest run commit: 3e85fe920ef79823767308a1bd01a4af9a51725b
+- Repository: `Neopram/whetzy-intelligence`
+- `main` latest observed SHA: `fc27dcbdb603a3e2e0ba2bd5e35e787d59672096` (not modified by this PromptOps chain).
+- Technical-closure PR #66: OPEN / DRAFT / unmerged; head `73a0fe46c7655ef53ebb185f0f55320739fb0c07`.
+- Adaptive governance PR #68: OPEN / DRAFT / unmerged; branch `promptops/adaptive-governance-2026-12-18`, head `7ed73bdca01fd80b3f957d613a2655f61f907888`.
+- Engine foundation PR #69: OPEN / DRAFT / unmerged; branch `promptops/engine-foundation-2026-12-18`, head `347175aa99011dc5e507a411d1c0e24c2a68e243`.
+- Trusted host PR #70: OPEN / DRAFT / unmerged; branch `promptops/trusted-host-adapter-2026-12-18`, head `69780233c1398c671e74a01239c42850e6703292`.
+- Independent QA lineage PR #71: OPEN / DRAFT / unmerged; separate branch `qa/claim-lineage-census-2026-12-18`; not part of this PromptOps chain.
+- Current PromptOps increment: `promptops/git-inspector-and-evaluator-2026-12-18`, head `ea19006922cd30129fafc01bfdba3816d34df885`; PR creation pending.
+- Parent chain is stacked: #68 → #69 → #70 → current Git/evaluation increment. No PR is merged and `main` is untouched.
 
 ## Completed
 
