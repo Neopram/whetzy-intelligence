@@ -127,8 +127,8 @@ class TrustedGitRepositoryInspector:
         return decoded
 
     def _git_dir(self) -> Path:
-        if self._git_dir_cache is not None:
-            return self._git_dir_cache
+        # Revalidate on every inspection, including when RuntimeHost supplies an
+        # external lock path instead of locking inside .git.
         raw = self._decode_output(self._run("rev-parse", "--absolute-git-dir"), "git directory")
         candidate = Path(raw)
         if candidate.is_symlink():
@@ -136,6 +136,8 @@ class TrustedGitRepositoryInspector:
         resolved = candidate.resolve(strict=True)
         if not resolved.is_dir():
             raise TrustedGitInspectorError("Git metadata path is not a directory")
+        if self._git_dir_cache is not None and self._git_dir_cache != resolved:
+            raise TrustedGitInspectorError("Git metadata directory changed during PromptOps host lifetime")
         self._git_dir_cache = resolved
         return resolved
 
@@ -162,6 +164,7 @@ class TrustedGitRepositoryInspector:
         return owner + "/" + repository
 
     def _inspect_unlocked(self) -> RepositoryObservation:
+        self._git_dir()
         top = Path(self._decode_output(
             self._run("rev-parse", "--show-toplevel"), "repository root"
         )).resolve(strict=True)
