@@ -91,6 +91,20 @@ class TrustedGitRepositoryInspectorTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.inspector.read_source_blobs(observation, ["../outside.md"])
 
+    def test_external_lock_file_supports_read_only_source_checkout(self):
+        lock_dir = self.root.parent / "host-locks"
+        lock_dir.mkdir()
+        lock_file = lock_dir / "promptops.lock"
+        inspector = TrustedGitRepositoryInspector(
+            self.root, lock_file=lock_file, lock_timeout_seconds=0.2
+        )
+        with inspector.locked_observation() as observation:
+            self.assertTrue(observation.is_clean)
+            blobs = inspector.read_source_blobs(observation, ["README.md"])
+            self.assertIn(b"committed-source", blobs["README.md"])
+        self.assertTrue(lock_file.is_file())
+        self.assertNotEqual(lock_file.parent, self.root / ".git")
+
     def test_repository_root_cannot_be_a_symlink(self):
         link = Path(self.temp.name) / "wi-link"
         link.symlink_to(self.root, target_is_directory=True)
