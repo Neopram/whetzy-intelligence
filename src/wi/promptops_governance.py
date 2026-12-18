@@ -775,10 +775,12 @@ class PromptOpsRegistry:
         return result
 
     def resolve_pinned_prompt_base(
-        self, *, prompt_id: str, version: str, content_sha256: str,
+        self, *, prompt_id: str, prompt_class: str, version: str, content_sha256: str,
     ) -> dict[str, Any]:
-        """Resolve prompt content only from a previously stored, verified effective bundle."""
+        """Resolve prompt content only from a verified bundle with exact ID, class, version and hash."""
         prompt_key = _require_identifier(prompt_id, "prompt_id")
+        if prompt_class not in PERSISTENT_PROMPT_CLASSES:
+            raise PromptOpsValidationError("pinned base must use a persistent prompt class")
         version_key = _required_text(version, "version", maximum=64)
         digest = _require_hash(content_sha256, "content_sha256")
         with closing(self._connect()) as db, db:
@@ -792,6 +794,7 @@ class PromptOpsRegistry:
                 matching = [
                     item for item in bundle["prompt_components"]
                     if item["prompt_id"] == prompt_key
+                    and item["prompt_class"] == prompt_class
                     and item["version"] == version_key
                     and item["content_sha256"] == digest
                 ]
@@ -824,6 +827,7 @@ class PromptOpsRegistry:
                     raise PromptOpsValidationError("pinned prompt source content failed hash verification")
                 return {
                     "prompt_id": prompt_key,
+                    "prompt_class": prompt_class,
                     "version": version_key,
                     "content_sha256": digest,
                     "content": source["content"],
