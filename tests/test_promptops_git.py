@@ -87,6 +87,15 @@ class TrustedGitRepositoryInspectorTests(unittest.TestCase):
             self._git("commit", "-m", "move head during observation")
             self.assertFalse(self.inspector.verify_observation(observation))
 
+    def test_tracked_git_symlink_is_rejected_before_blob_materialization(self):
+        link = self.root / "linked.md"
+        link.symlink_to(self.root / "README.md")
+        self._git("add", "linked.md")
+        self._git("commit", "-m", "add tracked symlink")
+        with self.inspector.locked_observation() as observation:
+            with self.assertRaisesRegex(TrustedGitInspectorError, "symlinks and submodules"):
+                self.inspector.read_source_blobs(observation, ["linked.md"])
+
     def test_source_path_traversal_is_rejected_before_git_plumbing(self):
         with self.inspector.locked_observation() as observation:
             with self.assertRaises(ValueError):
