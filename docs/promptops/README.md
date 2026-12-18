@@ -53,6 +53,16 @@ The bounded library foundation is in src/wi/promptops_governance.py. It provides
 
 This is AUTHORED / STATIC CI PASS / BEHAVIORAL TESTS NOT RUN / REVIEW_REQUIRED (23 focused test cases authored). It does not provide automatic context refresh, proposal generation, evaluation execution, Owner approval, prompt activation, rollback automation or AgentRuntime integration. The API has no approval or activation method. Static CI may compile and inspect these artifacts; behavioral tests remain deferred.
 
+## Trusted host adapter — WI-PROMPTOPS-003
+
+The first Owner-authenticated host facade is implemented in `src/wi/promptops_host.py`. It reuses `OwnerSessionAuthority` and verifies the session again inside the same SQLite write transaction as the PromptOps record and EventLedger event.
+
+- [Trusted Host Adapter contract](TRUSTED_HOST_ADAPTER.md) — checkout lock, identity derivation, allowlist, exposed operations and limitations.
+- [Trusted Host Adapter run record](runs/PROMPTOPS-TRUSTED-HOST-ADAPTER-001-2026-12-18.md) — exact scope and verification boundary.
+- [Trusted Host Adapter handoff](handoffs/PROMPTOPS-TRUSTED-HOST-ADAPTER-001.md) — next authorized implementation steps.
+
+The host boundary only supports run-boundary context capture, effective-bundle pinning and PROPOSED prompt changes. It exposes no evaluation, approval, activation, rollback, tool execution or agent dispatch. A concrete trusted Git inspector and authenticated HTTP/runtime integration remain unimplemented. Eight regression tests are authored but not executed; static CI and independent security review are pending.
+
 ## Evidence vocabulary
 
 Use exact statuses and do not collapse them:
