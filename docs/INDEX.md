@@ -464,5 +464,5 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [AXIOM-157 runtime revocation regression](../tests/test_runtime.py) — revocation injected after manifest construction, asserting no model call and compensation; authored and NOT_RUN.
 
 ## QA-01 — claim lineage census and continuation
-- [QA-01 claim lineage census](testing/QA-01_LINEAGE.md) — 33 material claims across API, architecture, runbooks, catalogue and release; source, consumer, test and disposition crosswalk.
+- [QA-01 claim lineage census](testing/QA-01_LINEAGE.md) — 40 material claims across API, architecture, runbooks, catalogue and release; source, consumer, test and disposition crosswalk.
 - [AXIOM Session 163 — QA-01 lineage handoff](axiom/sessions/AXIOM-163-2026-12-18.md) — verified branch/PR state, evidence baseline, execution constraints and next dependency-ordered work.
