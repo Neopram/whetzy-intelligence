@@ -11,13 +11,13 @@
 
 ## Delivered surface
 
-- `src/wi/promptops_git.py`: read-only exact-HEAD Git inspector with sidecar locking and immutable blob reads.
+- `src/wi/promptops_git.py`: read-only exact-HEAD Git inspector with sidecar locking, tree-mode checks, size limits, no-lazy-fetch and immutable blob reads.
 - `src/wi/promptops_host.py`: authenticated adapter consumes Git blob bytes and revalidates the observation.
 - `src/wi/promptops_governance.py`: pinned-base resolver, reviewer-bound transactional evaluation records and hashed report storage.
-- `src/wi/promptops_evaluation.py`: deterministic static evaluator with four registered profiles.
+- `src/wi/promptops_evaluation.py`: deterministic static evaluator with four registered profiles, profile/category mapping and protected-prompt SECURITY gate.
 - `src/wi/runtime_host.py`: private in-process PromptOps composition.
 - Focused regression tests: 57 total — 23 registry, 10 Owner host, 13 Git inspector and 11 evaluation cases; authored, pending exact-head execution.
-- `scripts/validate_promptops_host.py`: expanded AST boundary validator.
+- `scripts/validate_promptops_host.py`: expanded AST boundary validator covering Docker checkout settings, allowlist-before-read, Git mode/size ordering, reviewer preflight order, exact class-bound base resolution and the 57-case test count.
 - `.github/workflows/ci.yml`: bounded PromptOps focused-test job, separate from the global final gate.
 
 ## Remaining acceptance work
