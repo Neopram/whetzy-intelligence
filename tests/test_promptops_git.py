@@ -4,7 +4,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from wi.promptops_git import (TrustedGitInspectorError, TrustedGitRepositoryInspector,\n                              resolve_configured_repository_root)
+from wi.promptops_git import (
+    TrustedGitInspectorError,
+    TrustedGitRepositoryInspector,
+    resolve_configured_repository_root,
+)
 
 
 class TrustedGitRepositoryInspectorTests(unittest.TestCase):
