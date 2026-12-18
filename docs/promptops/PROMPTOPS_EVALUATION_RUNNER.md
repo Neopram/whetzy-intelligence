@@ -29,10 +29,11 @@ The runner preflights reviewer authority before reading proposal content. The re
 | `PROMPTOPS_ACTIVE_VERSION_REGRESSION_V1` | TECHNICAL | Monotonic semantic version, pinned prompt ID/base version and preserved invariants. |
 
 If an exact pinned base bundle/version/content hash cannot be resolved from immutable PromptOps records, the evaluation result is `BLOCKED`, never assumed to pass.
+Resolution is class-bound: the stored effective bundle component must match the proposal's prompt ID, persistent prompt class, base version and base content SHA-256. A match on ID/version/hash with a different governance class is rejected.
 
 ## Reports and audit trail
 
-Each report binds the proposal ID, prompt ID/class and proposed content SHA-256; evaluation profile ID/version; reviewer identity, category and exact prompt scope; base prompt version/hash and immutable bundle/snapshot/HEAD provenance (when available); every deterministic check, result, findings and explicit limitations; and report creation timestamp and canonical report SHA-256.
+Each report binds the proposal ID, prompt ID/class and proposed content SHA-256; evaluation profile ID/version; reviewer identity, category and exact prompt scope; base prompt class, version/hash and immutable bundle/snapshot/HEAD provenance (when available); every deterministic check, result, findings and explicit limitations; and report creation timestamp and canonical report SHA-256.
 
 The report, evaluation index row and metadata-only EventLedger event are committed in the same database transaction. A later report lookup re-hashes stored JSON before returning it.
 
