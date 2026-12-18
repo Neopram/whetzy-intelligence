@@ -32,6 +32,10 @@ This index separates live operational guidance from architecture, domain specifi
 - [WI-PO-10 Adaptive Prompt Governance](promptops/prompts/10_ADAPTIVE_PROMPT_GOVERNANCE.md) — cross-cutting prompt proposal and review procedure.
 - [PromptOps Engine Foundation](promptops/ENGINE_FOUNDATION.md) — bounded context snapshot, prompt bundle pinning, append-only proposal/evaluation storage and implementation limits.
 - [PromptOps Engine Foundation run](promptops/runs/PROMPTOPS-ENGINE-FOUNDATION-001-2026-12-18.md) — implementation scope, authored tests and verification boundary.
+- [PromptOps Trusted Host Adapter](promptops/TRUSTED_HOST_ADAPTER.md) — RuntimeHost composition, immutable Git object reads, authenticated Owner boundary and allowlist.
+- [PromptOps Deterministic Evaluation Runner](promptops/PROMPTOPS_EVALUATION_RUNNER.md) — independent reviewer authority, four static profiles and hashed report lifecycle.
+- [PromptOps Git Inspector & Evaluation run](promptops/runs/PROMPTOPS-GIT-EVALUATION-001-2026-12-18.md) — implementation scope, focused CI boundary and remaining review work.
+- [PromptOps Evaluation report schema](../schemas/wi_promptops_evaluation_report.schema.json) — machine-readable evaluation report contract.
 
 ## Current operational authority
 
