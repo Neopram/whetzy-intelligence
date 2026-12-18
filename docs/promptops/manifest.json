@@ -247,7 +247,7 @@
     "implementation_foundation": {
       "run_id": "WI-PROMPTOPS-002",
       "branch": "promptops/engine-foundation-2026-12-18",
-      "status": "AUTHORED_NOT_TESTED_REVIEW_REQUIRED",
+      "status": "STATIC_CI_PASS_BEHAVIORAL_TESTS_NOT_RUN_REVIEW_REQUIRED",
       "module": "src/wi/promptops_governance.py",
       "tests": "tests/test_promptops_governance.py",
       "authored_test_cases": 23,
@@ -268,7 +268,11 @@
         "prompt_rollback_controller",
         "AgentRuntime_and_Mission_Control_wiring"
       ],
-      "next_review": "INDEPENDENT_REVIEW_REQUIRED"
+      "next_review": "INDEPENDENT_REVIEW_REQUIRED",
+      "verified_snapshot_sha": "6e046569f2ab892300829a95e62176ffb27d1e08",
+      "static_ci_workflow": 50314633423,
+      "static_ci_conclusion": "SUCCESS",
+      "behavioral_tests": "AUTHORED_NOT_RUN"
     }
   }
 }
