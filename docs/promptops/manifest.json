@@ -269,8 +269,8 @@
         "AgentRuntime_and_Mission_Control_wiring"
       ],
       "next_review": "INDEPENDENT_REVIEW_REQUIRED",
-      "verified_snapshot_sha": "6e046569f2ab892300829a95e62176ffb27d1e08",
-      "static_ci_workflow": 50314633423,
+      "verified_snapshot_sha": "672b870313f303f1e35e4adc0ea474e4c7888fd5",
+      "static_ci_workflow": 50314923827,
       "static_ci_conclusion": "SUCCESS",
       "behavioral_tests": "AUTHORED_NOT_RUN"
     }
