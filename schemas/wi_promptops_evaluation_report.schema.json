@@ -1,0 +1,207 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WI PromptOps Deterministic Evaluation Report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "evaluation_id",
+    "proposal_id",
+    "prompt_id",
+    "prompt_class",
+    "profile_id",
+    "profile_version",
+    "reviewer_category",
+    "reviewer_scope",
+    "evaluator_id",
+    "base_prompt",
+    "proposed_content_sha256",
+    "result",
+    "checks",
+    "findings",
+    "limitations",
+    "created_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "evaluation_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+    },
+    "proposal_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+    },
+    "prompt_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+    },
+    "prompt_class": {
+      "type": "string",
+      "enum": [
+        "CONSTITUTIONAL_CORE",
+        "SECURITY_AND_AUTHORITY",
+        "SPECIALIST_WORKFLOW"
+      ]
+    },
+    "profile_id": {
+      "type": "string",
+      "enum": [
+        "PROMPTOPS_INSTRUCTION_CONTRACT_V1",
+        "PROMPTOPS_AUTHORITY_NON_ESCALATION_V1",
+        "PROMPTOPS_INJECTION_RESISTANCE_V1",
+        "PROMPTOPS_ACTIVE_VERSION_REGRESSION_V1"
+      ]
+    },
+    "profile_version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "reviewer_category": {
+      "type": "string",
+      "enum": [
+        "TECHNICAL",
+        "SECURITY"
+      ]
+    },
+    "reviewer_scope": {
+      "type": "string",
+      "pattern": "^prompt:[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+    },
+    "evaluator_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+    },
+    "base_prompt": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version",
+            "content_sha256",
+            "source_ref",
+            "bundle_id",
+            "bundle_sha256",
+            "context_snapshot_id",
+            "head_sha"
+          ],
+          "properties": {
+            "version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "content_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "source_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            },
+            "bundle_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "bundle_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "context_snapshot_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "head_sha": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$"
+            }
+          }
+        }
+      ]
+    },
+    "proposed_content_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "result": {
+      "type": "string",
+      "enum": [
+        "PASS",
+        "FAIL",
+        "BLOCKED"
+      ]
+    },
+    "checks": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "check_id",
+          "passed",
+          "detail"
+        ],
+        "properties": {
+          "check_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "required_by_base": {
+            "type": "boolean"
+          },
+          "present_in_proposed": {
+            "type": "boolean"
+          },
+          "scope": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "string",
+        "maxLength": 2000
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000
+      }
+    },
+    "created_at": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    }
+  }
+}
