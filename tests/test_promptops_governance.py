@@ -48,13 +48,17 @@ class PromptOpsGovernanceTests(unittest.TestCase):
         )
 
     def make_bundle(self, snapshot):
+        master_hash = next(
+            item["content_sha256"] for item in snapshot["sources"]
+            if item["path"] == "docs/promptops/MASTER_PROMPT.md"
+        )
         return build_effective_prompt_bundle(
             [{
                 "prompt_id": "WI-PO-00",
                 "version": "1.1.0",
                 "prompt_class": "CONSTITUTIONAL_CORE",
                 "source_ref": f"git:{self.head_sha}:docs/promptops/MASTER_PROMPT.md",
-                "content_sha256": sha256_text("# master prompt"),
+                "content_sha256": master_hash,
             }],
             context_snapshot=snapshot,
             tool_policy_sha256="b" * 64,
@@ -187,6 +191,23 @@ class PromptOpsGovernanceTests(unittest.TestCase):
         self.registry.save_context_snapshot(snapshot, actor_id="session-001")
         stored = self.registry.pin_effective_bundle(bundle, actor_id="session-001")
         self.assertEqual(stored["bundle_sha256"], bundle["bundle_sha256"])
+
+    def test_bundle_rejects_prompt_content_hash_not_in_snapshot(self):
+        snapshot = self.make_snapshot()
+        with self.assertRaisesRegex(PromptOpsValidationError, "does not match captured source"):
+            build_effective_prompt_bundle(
+                [{
+                    "prompt_id": "WI-PO-00",
+                    "version": "1.1.0",
+                    "prompt_class": "CONSTITUTIONAL_CORE",
+                    "source_ref": f"git:{self.head_sha}:docs/promptops/MASTER_PROMPT.md",
+                    "content_sha256": "e" * 64,
+                }],
+                context_snapshot=snapshot,
+                tool_policy_sha256="b" * 64,
+                policy_sha256="c" * 64,
+                created_by="session-001",
+            )
 
     def test_bundle_rejects_duplicate_prompt_ids(self):
         snapshot = self.make_snapshot()
