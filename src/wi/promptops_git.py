@@ -24,6 +24,21 @@ class TrustedGitInspectorError(RuntimeError):
     """The configured WI checkout cannot be inspected safely."""
 
 
+def resolve_configured_repository_root(configured_root: str | Path | None, default_root: str | Path) -> Path:
+    """Resolve a host-configured checkout without erasing a root symlink first."""
+    if configured_root is None or (isinstance(configured_root, str) and not configured_root.strip()):
+        return Path(default_root)
+    candidate = Path(configured_root)
+    if not candidate.is_absolute():
+        raise ValueError("WI_PROMPTOPS_REPOSITORY_ROOT must be an absolute host-configured path")
+    if candidate.is_symlink():
+        raise ValueError("WI_PROMPTOPS_REPOSITORY_ROOT must not be a symbolic link")
+    try:
+        return candidate.resolve(strict=True)
+    except OSError as exc:
+        raise ValueError("WI_PROMPTOPS_REPOSITORY_ROOT does not resolve to an existing checkout") from exc
+
+
 class TrustedGitRepositoryInspector:
     """Verify one configured GitHub checkout and read blobs from its immutable HEAD.
 
