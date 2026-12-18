@@ -898,3 +898,21 @@ Continue from `docs/promptops/handoffs/PROMPTOPS-GIT-EVALUATION-001.md`. Check t
 1. Obtain and record independent security review of PR #72 and parent PromptOps changes.
 2. Resolve review findings with focused regression tests and exact-head CI.
 3. Only after accepted review, plan a separate, bounded host integration increment; do not turn this PR into an activation or autonomy release.
+
+
+## Continuation — submodule cleanliness hardening
+
+**Updated:** 2026-12-18  
+**Implementation head:** `f9aed69d4d31fccde1b06e144b57ad23698be3ae`  
+**GitHub Actions:** run `50328240475` (#6927)
+
+- Corrected trusted Git checkout cleanliness detection: Git status now uses `--ignore-submodules=none`, so modified submodule worktrees cannot be mislabeled clean.
+- Added a real local-Git regression that creates a tracked submodule, modifies its worktree and asserts the observation is not clean.
+- Focused inventory is now **58 tests** (23 registry, 10 Owner host, 14 Git inspector, 11 evaluation).
+- Static source/schema/governance audit: **PASS**.
+- Private Docker image build: **PASS** (build only; not run or published).
+- Focused PromptOps regression suite: **58/58 PASS** in 1.665 seconds.
+- Workflow run #6927: **SUCCESS** on the exact implementation head. Global final behavioural/E2E matrix and Owner-authorized gate remain **SKIPPED**.
+- This is an additional checkout-integrity hardening; it does not change prompt activation, authority grants or agent exposure.
+
+Independent security review remains REQUIRED. Keep the PR stack Draft and unmerged, and do not touch `main`, deploy, issue reviewer grants or activate prompts.
