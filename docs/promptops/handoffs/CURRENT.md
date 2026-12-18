@@ -1,9 +1,9 @@
 # WI PromptOps — Current Handoff
 
-**Last run:** PROMPTOPS-ADAPTIVE-GOVERNANCE-001  
+**Last run:** WI-PROMPTOPS-002  
 **Date:** 2026-12-18  
-**Prompt:** WI-PO-10  
-**Status:** SPECIFICATION_AUTHORED_REVIEW_REQUIRED
+**Prompt:** WI-PROMPTOPS-002  
+**Status:** IMPLEMENTATION_AUTHORED_NOT_TESTED_REVIEW_REQUIRED
 
 ## Pinned state
 
@@ -721,3 +721,44 @@ Superseded status: VentureFoundry non-decision stage transitions now require tra
 ### Next allowed action
 
 Independently review the policy, schema, approval matrix, WI-PO-00 and the prompt-loop contracts. If accepted, implement schema validation, immutable prompt versions, run-boundary context snapshots, exact bundle hashing, append-only proposal/evaluation records and rollback as a separate bounded W12/W16 package with security review and tests.
+
+
+## Continuation — PromptOps engine foundation — 2026-12-18
+
+**Run:** WI-PROMPTOPS-002  
+**Working branch:** promptops/engine-foundation-2026-12-18  
+**Base branch:** promptops/adaptive-governance-2026-12-18  
+**Base SHA:** 7ed73bdca01fd80b3f957d613a2655f61f907888  
+**Run record:** docs/promptops/runs/PROMPTOPS-ENGINE-FOUNDATION-001-2026-12-18.md  
+**Dedicated handoff:** docs/promptops/handoffs/PROMPTOPS-ENGINE-FOUNDATION-001.md
+
+### Implemented library foundation (not yet accepted)
+
+- Added src/wi/promptops_governance.py: provenance-bound context snapshot construction/verification; effective prompt bundle hashing/verification; prompt-change proposal validation; append-only SQLite registry for snapshots, bundles, proposals and evaluation evidence.
+- Registry shares the canonical EventLedger database, requires file-backed storage and writes metadata EventLedger events in the same SQLite transaction.
+- Added SQLite UPDATE/DELETE guards to all four PromptOps record tables.
+- Added 21 focused regression tests; all remain AUTHORED / NOT_RUN.
+- Added four JSON Schemas and scripts/validate_promptops_policy.py.
+- Static CI now includes pull requests targeting promptops/** and runs the PromptOps policy validator. Final behavioral gate and final test jobs remain unchanged.
+- Updated the PromptOps README, routing manifest, documentation index and dedicated run/handoff records.
+
+### Trust boundaries
+
+- Actor IDs are attribution only; a trusted host must authenticate callers before exposing write APIs.
+- The allowlist must be supplied by trusted host configuration; the library does not obtain it from model output.
+- The caller must provide a verified observed Git SHA; the library compares expected/observed values but does not execute Git.
+- Credential scanning is heuristic and not complete DLP.
+- Proposal/evaluation records do not approve or activate prompts. No approval or activation method exists in this package.
+
+### Status
+
+- Implementation code: AUTHORED / NOT TESTED.
+- Behavioral tests: AUTHORED / NOT RUN under current test deferral.
+- Static CI: awaiting exact-HEAD PR result.
+- Runtime context refresh, proposal generation, evaluation execution, Owner approval, prompt activation/rollback and AgentRuntime/Mission Control wiring: NOT IMPLEMENTED.
+- Independent review: REQUIRED.
+- No main or PR #66/#68 branch was modified by this implementation branch.
+
+### Next allowed action
+
+Open a Draft implementation PR targeting the adaptive-governance branch, review exact-HEAD static CI and obtain independent review. Do not execute behavioral tests, enable prompt auto-updates, or wire this library into runtime before the acceptance contract and authenticated host boundary are reviewed.
