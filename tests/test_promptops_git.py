@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from wi.promptops_git import TrustedGitInspectorError, TrustedGitRepositoryInspector
+from wi.promptops_git import (TrustedGitInspectorError, TrustedGitRepositoryInspector,\n                              resolve_configured_repository_root)
 
 
 class TrustedGitRepositoryInspectorTests(unittest.TestCase):
@@ -170,6 +170,12 @@ class TrustedGitRepositoryInspectorTests(unittest.TestCase):
         link.symlink_to(self.root, target_is_directory=True)
         with self.assertRaises(ValueError):
             TrustedGitRepositoryInspector(link)
+
+    def test_runtime_config_rejects_root_symlink_before_resolution(self):
+        link = Path(self.temp.name) / "wi-config-link"
+        link.symlink_to(self.root, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, "must not be a symbolic link"):
+            resolve_configured_repository_root(str(link), self.root)
 
 
 if __name__ == "__main__":
