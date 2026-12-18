@@ -872,7 +872,7 @@ class PromptOpsRegistry:
         return self.get_proposal(document["proposal_id"])
 
     def get_proposal_metadata(self, proposal_id: str) -> dict[str, Any]:
-        """Return indexed metadata only; do not read proposal_json before reviewer preflight."""
+        """Return indexed metadata only without loading the complete proposal document."""
         key = _require_identifier(proposal_id, "proposal_id")
         with closing(self._connect()) as db, db:
             row = db.execute(
