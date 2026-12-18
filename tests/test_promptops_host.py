@@ -19,6 +19,12 @@ class StaticInspector:
         self.calls += 1
         return nullcontext(self.observation)
 
+    def read_source_blobs(self, observation, paths):
+        return {path: (self.observation.repository_root / path).read_bytes() for path in paths}
+
+    def verify_observation(self, observation):
+        return observation == self.observation
+
 
 class PromptOpsHostAdapterTests(unittest.TestCase):
     def setUp(self):
@@ -99,6 +105,15 @@ class PromptOpsHostAdapterTests(unittest.TestCase):
             def locked_observation(inner_self):
                 inner_self.authority.revoke(inner_self.token)
                 yield inner_self.observation
+
+            def read_source_blobs(inner_self, observation, paths):
+                return {
+                    path: (inner_self.observation.repository_root / path).read_bytes()
+                    for path in paths
+                }
+
+            def verify_observation(inner_self, observation):
+                return observation == inner_self.observation
 
         revoking = RevokingInspector(
             self.owner_sessions, self.token, self.observation
