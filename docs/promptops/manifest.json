@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0.0",
   "program_id": "WI-AXIOM-PROMPTOPS",
-  "program_version": "1.1.0",
+  "program_version": "1.2.0",
   "created": "2026-12-04",
   "repository": "Neopram/whetzy-intelligence",
   "scope": "WI repository only; Neopram/whetzy is explicitly excluded",
-  "status": "PROMPT_SPECIFICATIONS_AUTHORED_BOOTSTRAP_RECORDED_RUNTIME_NOT_IMPLEMENTED",
+  "status": "PROMPT_SPECIFICATIONS_AND_LIBRARY_FOUNDATION_AUTHORED_NOT_TESTED_RUNTIME_NOT_WIRED",
   "master_prompt": {
     "id": "WI-PO-00",
     "path": "docs/promptops/MASTER_PROMPT.md",
@@ -243,6 +243,32 @@
       "W12",
       "W16",
       "W17"
-    ]
+    ],
+    "implementation_foundation": {
+      "run_id": "WI-PROMPTOPS-002",
+      "branch": "promptops/engine-foundation-2026-12-18",
+      "status": "AUTHORED_NOT_TESTED_REVIEW_REQUIRED",
+      "module": "src/wi/promptops_governance.py",
+      "tests": "tests/test_promptops_governance.py",
+      "authored_test_cases": 21,
+      "components": {
+        "context_snapshot_builder": "AUTHORED_NOT_TESTED",
+        "effective_bundle_hash_and_pinning": "AUTHORED_NOT_TESTED",
+        "append_only_sqlite_eventledger_registry": "AUTHORED_NOT_TESTED",
+        "prompt_proposal_validation_and_storage": "AUTHORED_NOT_TESTED",
+        "evaluation_evidence_storage": "AUTHORED_NOT_TESTED",
+        "static_policy_validator": "AUTHORED_NOT_CI_VERIFIED"
+      },
+      "not_implemented": [
+        "automatic_context_refresh",
+        "automatic_prompt_proposal_generation",
+        "evaluation_execution",
+        "owner_approval_controller",
+        "prompt_activation",
+        "prompt_rollback_controller",
+        "AgentRuntime_and_Mission_Control_wiring"
+      ],
+      "next_review": "INDEPENDENT_REVIEW_REQUIRED"
+    }
   }
 }
