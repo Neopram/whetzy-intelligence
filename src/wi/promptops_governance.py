@@ -40,7 +40,7 @@ _SECRET_PATTERNS = (
     re.compile(r"\bBearer\s+[A-Za-z0-9._~+/-]{24,}\b", re.IGNORECASE),
     re.compile(
         r"(?im)^\s*(?:api[_-]?key|access[_-]?token|client[_-]?secret|password)"
-        r"\s*[:=]\s*['""]?[A-Za-z0-9/+_=.-]{20,}"
+        r"""\s*[:=]\s*['"]?[A-Za-z0-9/+_=.-]{20,}"""
     ),
 )
 _BLOCKED_PATH_PARTS = frozenset({
