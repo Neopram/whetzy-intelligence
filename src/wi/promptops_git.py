@@ -48,6 +48,7 @@ class TrustedGitRepositoryInspector:
         git_executable: str = "git",
         command_timeout_seconds: int = 10,
         lock_timeout_seconds: float = 10.0,
+        lock_file: str | Path | None = None,
     ) -> None:
         root = Path(repo_root)
         if root.is_symlink():
@@ -68,6 +69,18 @@ class TrustedGitRepositoryInspector:
         self.git_executable = git_executable
         self.command_timeout_seconds = command_timeout_seconds
         self.lock_timeout_seconds = float(lock_timeout_seconds)
+        if lock_file is None:
+            self.lock_file: Path | None = None
+        else:
+            configured_lock = Path(lock_file)
+            if not configured_lock.is_absolute() or configured_lock.name in {"", ".", ".."}:
+                raise ValueError("PromptOps lock_file must be an absolute file path")
+            lock_parent = configured_lock.parent.resolve(strict=True)
+            if not lock_parent.is_dir():
+                raise ValueError("PromptOps lock_file parent must be an existing directory")
+            if configured_lock.is_symlink():
+                raise ValueError("PromptOps lock_file must not be a symbolic link")
+            self.lock_file = lock_parent / configured_lock.name
         self._git_dir_cache: Path | None = None
 
     def _run(self, *args: str, allow_failure: bool = False) -> bytes:
@@ -79,7 +92,11 @@ class TrustedGitRepositoryInspector:
             key: value for key, value in os.environ.items()
             if not key.upper().startswith("GIT_")
         }
-        environment.update({"GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0"})
+        environment.update({
+            "GIT_OPTIONAL_LOCKS": "0",
+            "GIT_TERMINAL_PROMPT": "0",
+            "GIT_NO_LAZY_FETCH": "1",
+        })
         try:
             completed = subprocess.run(
                 [self.git_executable, "-C", str(self.repo_root), *args],
@@ -179,7 +196,7 @@ class TrustedGitRepositoryInspector:
 
     @contextmanager
     def _sidecar_lock(self) -> Iterator[None]:
-        lock_path = self._git_dir() / "wi-promptops-host.lock"
+        lock_path = self.lock_file or (self._git_dir() / "wi-promptops-host.lock")
         flags = os.O_CREAT | os.O_RDWR
         if hasattr(os, "O_NOFOLLOW"):
             flags |= os.O_NOFOLLOW
