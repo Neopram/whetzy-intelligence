@@ -9,6 +9,7 @@ from __future__ import annotations
 import difflib
 import re
 import sqlite3
+from datetime import datetime, timezone
 from contextlib import closing
 from pathlib import Path
 from typing import Any
@@ -313,9 +314,7 @@ class PromptOpsEvaluationRunner:
             proposal=proposal,
             base=base,
         )
-        now = __import__("datetime").datetime.now(
-            __import__("datetime").timezone.utc
-        ).isoformat(timespec="microseconds").replace("+00:00", "Z")
+        now = datetime.now(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
         report = {
             "schema_version": "1.0.0",
             "evaluation_id": evaluation_id,
