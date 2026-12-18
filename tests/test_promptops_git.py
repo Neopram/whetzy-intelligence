@@ -1,4 +1,5 @@
 import subprocess
+from unittest.mock import patch
 import tempfile
 import unittest
 from pathlib import Path
@@ -90,6 +91,18 @@ class TrustedGitRepositoryInspectorTests(unittest.TestCase):
         with self.inspector.locked_observation() as observation:
             with self.assertRaises(ValueError):
                 self.inspector.read_source_blobs(observation, ["../outside.md"])
+
+    def test_git_commands_disable_shell_and_lazy_fetch(self):
+        completed = subprocess.CompletedProcess(
+            args=["git"], returncode=0, stdout=b"ok", stderr=b""
+        )
+        with patch("wi.promptops_git.subprocess.run", return_value=completed) as run:
+            self.inspector._run("rev-parse", "--verify", "HEAD")
+        kwargs = run.call_args.kwargs
+        self.assertIs(kwargs["shell"], False)
+        self.assertEqual(kwargs["env"]["GIT_OPTIONAL_LOCKS"], "0")
+        self.assertEqual(kwargs["env"]["GIT_NO_LAZY_FETCH"], "1")
+        self.assertEqual(kwargs["env"]["GIT_TERMINAL_PROMPT"], "0")
 
     def test_external_lock_file_supports_read_only_source_checkout(self):
         lock_dir = self.root.parent / "host-locks"
