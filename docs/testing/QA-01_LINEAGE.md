@@ -320,3 +320,35 @@ The absence of global EventLedger injection is a source fact, not automatically 
 ### Data-lineage disposition
 
 The sample now distinguishes three patterns: (1) global EventLedger injected and same-file enforced; (2) domain-local immutable event tables with no global ledger dependency; and (3) explicit domain-to-global projection helper, as in commercial orders. Remaining work includes method-by-method proof of every append and transaction connection, complete 227-call tracing, all 388 SQLite/EventLedger function candidates, and reconciliation of the global writer scanner's scope. No claim is TESTED or operational.
+
+
+## 13. P1 continuation — repository-wide writer scan artifact and attached-database boundaries (2026-12-18)
+
+### Exact-SHA static scan evidence recovered
+
+The existing source audit summary `config/wi_sqlite_transaction_writer_audit_summary_2026-12-14.json` was recovered and checked against its embedded provenance. It identifies source commit `9fc5a40546afe6ebbd0bfb4f409269a5f572bd97`, workflow run `49278480961`, and the three uploaded artifacts: `ledger-transaction-audit.json`, `eventledger-actor-inventory.json`, and `data-estate-writer-candidates.json`.
+
+The repository-wide candidate artifact summary reports:
+
+- 183 files discovered: 174 Python files parsed, 9 PowerShell files scanned; 0 parse errors.
+- 2,254 candidate records: 483 SQLite connection candidates; 612 SQL domain-write candidates; 305 schema DDL candidates; 554 transaction-boundary candidates; 2 ATTACH/DETACH candidates; 250 filesystem mutation candidates; 3 temporary-artifact candidates; 7 subprocess/command candidates; 8 thread/process construction candidates; 11 thread/process/loop-start candidates; 19 PowerShell process/scheduled-task entrypoint candidates.
+- Candidate files by category: 110 connection, 96 domain-write, 96 DDL, 104 transaction-boundary, 2 ATTACH/DETACH, 115 filesystem mutation, 2 temp artifacts, 2 subprocess, 7 thread/process construction, 7 loop/process starts and 9 PowerShell files.
+
+The separate SQLite transaction audit remains narrower: top-level `src/wi/*.py` only; 152 modules; 388 functions; 539 write sites; 243 ledger call sites; 0 parse errors. Its 152 no-same-function-ledger classifications, 26 helper candidates and one coordinator candidate are triage labels, not defects. The broader actor inventory reports 174 files and 247 EventLedger append candidates. These are three distinct scanner scopes and must not be conflated.
+
+The summary records validation of the scanner source at commit `9fc5a40546afe6ebbd0bfb4f409269a5f572bd97`, with push and PR workflows on later validation commit `9f36f98bdf1fe175dbf9d60a9d756eb281ff0372` both SUCCESS (runs 49279299307 and 49279304008). This is historical exact-SHA CI evidence for that scanner/source state; it is not a CI result for the current PR #71 HEAD, nor behavioral acceptance.
+
+### Manual ATTACH boundary review
+
+The two scanner ATTACH candidates were manually inspected in source:
+
+1. `src/wi/aqil_authorization.py:connect_aqil_authorized` opens the AQIL domain DB as main and attaches the canonical WI_OPERATING authority DB as `wi_operating_auth` when distinct. It rejects authority-table shadowing in main, verifies required attached authority tables, and begins the read/write transaction on the same connection (`BEGIN` or `BEGIN IMMEDIATE`). Its docstring explicitly treats the attached authority as read/write for transaction locking. This is a two-file transaction boundary whose crash-atomicity assumptions require SQLite journal-mode/filesystem verification before global quiescence claims.
+2. `src/wi/founder_portfolio_snapshots.py:FounderPortfolioSnapshotRegistry._authorized_connection` opens the Founder personal DB as main, attaches WI_OPERATING as `wi_owner_auth`, rejects shadow Owner tables, verifies both Owner authority tables, then begins the transaction on that same connection. Constructor checks require separate personal and operational DB paths, Owner sessions on WI_OPERATING and the personal artifact vault on the personal DB. The personal schema contains snapshot metadata and a domain-local `founder_portfolio_events` table; the source comment specifies raw payloads are encrypted artifacts, not plaintext DB records.
+
+Both are attached-database authority transactions, not ordinary one-file SQLite writers. A global drain must account for both database files and the one connection spanning them; Founder additionally has a dedicated encrypted artifact-vault boundary. The source does not establish deployed journal mode, filesystem guarantees, live paths, open connections or process topology.
+
+### Writer scanner coverage and limitations
+
+The scanner source `scripts/wi_data_estate_writer_candidate_inventory.py` explicitly walks tracked `src/` and `scripts/` Python and PowerShell files, parses Python AST and token-scans PowerShell. It labels all records as candidates. It does not import WI modules, open databases, inspect data roots, resolve dynamic SQL/path expressions, prove connection identity, prove scheduled-task installation, or identify untracked external processes. The artifact summary is available, but its full record-level JSON artifact was not present as a tracked repository file in this review. Therefore the 2,254-record detail-level disposition is not claimed complete.
+
+**Disposition:** scanner summary recovered and reconciled; both ATTACH callsites source-reconciled; full record-level writer inventory, call-graph/connection identity, journal-mode/crash behavior, external host topology and quiescence protocol remain OPEN. No behavioral test or host/database inspection was performed.
