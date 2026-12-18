@@ -228,3 +228,19 @@ The following blobs were read from the census baseline. Blob SHAs bind the sourc
 This tranche is documentation/index/handoff only. No behavioral test discovery, collection or execution was performed. No database was opened, no schema or migration was executed, no host process/task/filesystem was inspected, no backup or restore was run, no worker/provider/account was activated, no Whetzy read/write occurred, no wallet/payment/trading action occurred, and no deployment, merge or production promotion was performed.
 
 **Current QA-01 status: IN_PROGRESS — 40 material claims mapped; semantic coverage, full API/data lineage, runbook reconciliation and operational acceptance remain open.**
+
+
+## 10. P1 continuation — recovery of the 39 pathless route guards (2026-12-18)
+
+A targeted source reconciliation was performed against the exact Mission Control blob already bound by the AXIOM-146 inventory: `src/wi/mission_control.py` blob `f579b396b27444e39fbbefb5c2d0d1740eeb2003`. All 39 guard records whose own condition contained no path literal were re-opened in source context.
+
+Disposition of those 39 records:
+
+- **38 nested suffix guards:** the enclosing parent guard contains the exact finite `request_path`/ `path` membership set. The nested suffix condition is therefore a branch discriminator inside that parent route family, not a standalone route. The source contexts were recovered for all 38. Families include Customer Success retention; AQIL paper portfolios and market data; mission-plan propose; token-readiness decisions; finance recovery, period close, tax obligations, treasury, accounting controls, documents, chart templates and accounting policies; Agent economy; Marketplace assurance/jobs/providers; support status/legal-hold/redaction; commercial quotes/orders/channels/listings/offers; and asset development/product versions.
+- **1 membership guard:** line 3859 checks `request_path in fgt_finance_paths`. The finite set is declared immediately above the guard and contains 21 exact finance paths. The authorization branch verifies `role=OWNER` and `actor_id=FGT` before the shared request-body length check and JSON read. This is source-order evidence, not an executed HTTP test.
+
+This resolves the *missing parent path context* for all 39 lexical records. It does **not** convert 324 guard statements into 324 independent endpoints, prove reachability, settle all overlapping prefix/suffix conditions, or complete the route → constructor → service → connection/store → EventLedger → consumer/test chain. In particular, the 255 service-call candidate blocks and 227 distinct call expressions remain open for semantic tracing. The 30 mutation-method hints and seven direct DB/file signals remain triage candidates.
+
+A small source-quality observation was retained without escalating it to a defect: the support redaction branch tests both `endswith("/redact")` and `endswith("/cases/redact")`; the latter already implies the former. Parent route membership constrains the branch, but the redundant predicate should be simplified only in a separately reviewed code change with a regression test.
+
+**Status change:** API-05/06 remain STATIC-CANDIDATE / OPEN. The 39-record path-context subtask is SOURCE-RECONCILED; no tests were discovered, collected or run, and no persistence mapping is claimed complete.
