@@ -24,6 +24,13 @@ This index separates live operational guidance from architecture, domain specifi
 - [AXIOM request/response/persistence contract — 2026-12-02](axiom/AXIOM_REQUEST_RESPONSE_PERSISTENCE_CONTRACT_2026-12-02.json) — two vertical slices: Owner memory review and financial recovery backup/restore-preview, including UI payloads, authorization, service transactions, audit events and error-state findings.
 - [AXIOM Session 010 — request/response/persistence contract](axiom/sessions/AXIOM-010-2026-12-02.md) — partial; one mutation traced statically.
 
+## PromptOps and adaptive prompt governance
+
+- [WI PromptOps operating guide](promptops/README.md) — routing, evidence vocabulary, execution order and runtime boundary.
+- [Adaptive Prompt Governance](promptops/ADAPTIVE_PROMPT_GOVERNANCE.md) — run-boundary context refresh, version-pinned prompt bundles, proposal/evaluation/review/Owner-approval lifecycle and rollback.
+- [Machine-readable prompt evolution policy](promptops/PROMPT_EVOLUTION_POLICY.json) and [policy schema](promptops/schemas/PROMPT_EVOLUTION_POLICY.schema.json) — specification-only policy and validation contract.
+- [WI-PO-10 Adaptive Prompt Governance](promptops/prompts/10_ADAPTIVE_PROMPT_GOVERNANCE.md) — cross-cutting prompt proposal and review procedure.
+
 ## Current operational authority
 
 - [Current continuation handoff — 2026-11-29](WI_CURRENT_CONTINUATION_HANDOFF_2026-11-29.md) — latest WI branch snapshot, GDI-00B progress, transaction-bound AQIL/provider authorization and next work.

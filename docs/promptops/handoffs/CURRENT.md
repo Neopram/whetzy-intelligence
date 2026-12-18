@@ -1,9 +1,9 @@
 # WI PromptOps — Current Handoff
 
-**Last run:** BASELINE-001  
-**Date:** 2026-12-04  
-**Prompt:** WI-PO-02  
-**Status:** PARTIAL_REMOTE_BASELINE_LOCAL_RECONCILIATION_BLOCKED
+**Last run:** PROMPTOPS-ADAPTIVE-GOVERNANCE-001  
+**Date:** 2026-12-18  
+**Prompt:** WI-PO-10  
+**Status:** SPECIFICATION_AUTHORED_REVIEW_REQUIRED
 
 ## Pinned state
 
@@ -681,3 +681,43 @@ Superseded status: VentureFoundry non-decision stage transitions now require tra
 - Added adversarial constructor regressions for mismatched Owner DB, mismatched Runtime DB and authorities without database identity.
 - Extended the CI AST inventory to enforce the helper in all eight constructors.
 - Exact-HEAD CI is required; no merge or deployment.
+
+
+## Continuation — adaptive prompt governance specification — 2026-12-18
+
+**Run:** `PROMPTOPS-ADAPTIVE-GOVERNANCE-001`  
+**Source branch:** `execution/wi-code-config-closure-2026-12-04`  
+**Source HEAD before this package:** `73a0fe46c7655ef53ebb185f0f55320739fb0c07`  
+**Working branch:** `promptops/adaptive-governance-2026-12-18`  
+**Run record:** `docs/promptops/runs/PROMPTOPS-ADAPTIVE-GOVERNANCE-001-2026-12-18.md`  
+**Dedicated handoff:** `docs/promptops/handoffs/PROMPTOPS-ADAPTIVE-GOVERNANCE-001.md`
+
+### Added
+
+- Adaptive prompt governance specification and machine-readable policy/schema.
+- Cross-cutting prompt WI-PO-10.
+- Routing-manifest and master-prompt references.
+- New sections in the existing autonomous prompt-loop protocol and prompt-manifest contract.
+- Documentation index references.
+
+### Governance decision
+
+- Factual task context may be recomposed only at a session/work-package boundary from approved, provenance-bound sources.
+- The effective prompt bundle is pinned for the duration of a run.
+- Persistent prompt changes are proposals only until evaluated, independently reviewed and approved by the Owner under v1.
+- No prompt is silently replaced mid-run; child prompts may narrow inherited scope only.
+- Constitutional and security/authority instructions cannot be automatically rewritten or activated.
+- Tool-side authorization remains authoritative.
+
+### Status and limits
+
+- Specification: AUTHORED; independent review: REQUIRED.
+- Runtime enforcement, context auto-refresh, proposal generation and evaluation runner: NOT IMPLEMENTED.
+- Persistent prompt auto-activation: DISABLED BY POLICY.
+- No WI runtime source, secrets, production data, deployment or tool permissions were changed.
+- No behavioral tests were run. The existing final behavioral test gate remains unchanged.
+- This package maps to W12/W16/W17; it adds no new workstream or requirement denominator.
+
+### Next allowed action
+
+Independently review the policy, schema, approval matrix, WI-PO-00 and the prompt-loop contracts. If accepted, implement schema validation, immutable prompt versions, run-boundary context snapshots, exact bundle hashing, append-only proposal/evaluation records and rollback as a separate bounded W12/W16 package with security review and tests.

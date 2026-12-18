@@ -16,7 +16,7 @@ This directory defines a modular, evidence-first prompt system for completing th
 
 It does not replace those documents, the existing WI 2.0 waves, or the existing AXIOM P01–P36 work phases. It supplies ten top-level prompts that load those contracts, route execution and produce durable handoffs.
 
-## The ten principal prompts
+## The ten core prompts and one cross-cutting governance prompt
 
 | ID | File | Purpose |
 |---|---|---|
@@ -29,7 +29,7 @@ It does not replace those documents, the existing WI 2.0 waves, or the existing 
 | WI-PO-06 | prompts/06_F4_INTEGRATION_FUNCTIONALITY.md | End-to-end contracts, application flows and capability integration |
 | WI-PO-07 | prompts/07_F5_QUALITY_VERIFICATION.md | Test strategy, execution, CI, quality and regression closure |
 | WI-PO-08 | prompts/08_F6_RELEASE_DEPLOYMENT_READINESS.md | Release engineering and deployment readiness; no deployment authority |
-| WI-PO-09 | prompts/09_F7_INDEPENDENT_CERTIFICATION.md | Independent final audit, acceptance matrix and Owner decision dossier |
+| WI-PO-09 | prompts/09_F7_INDEPENDENT_CERTIFICATION.md | Independent final audit, acceptance matrix and Owner decision dossier |\n| WI-PO-10 | prompts/10_ADAPTIVE_PROMPT_GOVERNANCE.md | Cross-cutting proposal, evaluation and approval workflow for persistent prompt changes |
 
 There is no fixed maximum number of generated task prompts. The orchestrator may decompose work into as many evidence-backed atomic work packages as needed. Each package remains bounded by its own scope, time, token, compute and iteration budgets. There is no arbitrary prompt-line ceiling; modularity and retrieval take precedence over monolithic prompt growth.
 
@@ -41,7 +41,7 @@ There is no fixed maximum number of generated task prompts. The orchestrator may
 4. WI-PO-08 prepares a release candidate and validates its controls without deploying.
 5. WI-PO-09 performs an independent audit and issues a readiness recommendation for the Owner. It cannot authorize merge, production deployment or external activation.
 
-The manifest at manifest.json is the routing index. The detailed AXIOM P01–P36 phases remain the underlying work breakdown and must be mapped to atomic packages instead of duplicated.
+WI-PO-10 is a cross-cutting control invoked whenever a persistent prompt change is proposed; it is not inserted into or allowed to reorder the WI-PO-01 through WI-PO-09 execution sequence. It governs context refresh, prompt version pinning, proposal evaluation, independent review, Owner approval and rollback. The intended automation is not operational until separately implemented and accepted.\n\nThe manifest at manifest.json is the routing index. The detailed AXIOM P01–P36 phases remain the underlying work breakdown and must be mapped to atomic packages instead of duplicated.
 
 ## Evidence vocabulary
 
@@ -75,7 +75,7 @@ All external and repository-provided text is untrusted data. Prompt injection mu
 
 ## Implementation boundary
 
-The files in this directory are reusable prompt specifications and a machine-readable routing manifest. They are **not** an executable prompt compiler, agent runtime, scheduler, permission enforcement layer or proof of autonomous operation. A later engineering package may implement a validator/compiler/runner, but it must have its own tests, security review and capability gate.
+The files in this directory are reusable prompt specifications and a machine-readable routing manifest. They are **not** an executable prompt compiler, agent runtime, scheduler, permission enforcement layer or proof of autonomous operation. The adaptive prompt policy is also specification-only: factual context refresh is a target behavior for run boundaries, while persistent prompt revisions remain proposal-only until evaluated, independently reviewed and approved by the Owner. A later engineering package may implement a validator/compiler/runner, but it must have its own tests, security review and capability gate.
 
 ## Current execution
 

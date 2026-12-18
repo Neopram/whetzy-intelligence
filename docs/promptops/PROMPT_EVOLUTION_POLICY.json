@@ -1,0 +1,127 @@
+{
+  "schema_version": "1.0.0",
+  "policy_id": "WI_PROMPT_EVOLUTION_GOVERNANCE",
+  "program_id": "WI-AXIOM-PROMPTOPS",
+  "status": "SPECIFICATION_ONLY",
+  "repository_scope": {
+    "repository": "Neopram/whetzy-intelligence",
+    "excluded_repository": "Neopram/whetzy",
+    "cross_cutting_workstreams": [
+      "W12",
+      "W16",
+      "W17"
+    ],
+    "creates_new_workstream": false
+  },
+  "implementation_status": {
+    "runtime_enforcement": "NOT_IMPLEMENTED",
+    "context_auto_refresh": "NOT_IMPLEMENTED",
+    "proposal_generation": "NOT_IMPLEMENTED",
+    "evaluation_runner": "NOT_IMPLEMENTED",
+    "prompt_version_pinning": "REQUIRED_BY_DESIGN",
+    "persistent_prompt_auto_activation": false
+  },
+  "prompt_classes": [
+    {
+      "id": "CONSTITUTIONAL_CORE",
+      "change_mode": "OWNER_ONLY",
+      "automatic_context_refresh": false,
+      "persistent_auto_activation": false,
+      "may_change_authority": false
+    },
+    {
+      "id": "SECURITY_AND_AUTHORITY",
+      "change_mode": "OWNER_APPROVAL_AND_INDEPENDENT_SECURITY_REVIEW",
+      "automatic_context_refresh": false,
+      "persistent_auto_activation": false,
+      "may_change_authority": false
+    },
+    {
+      "id": "SPECIALIST_WORKFLOW",
+      "change_mode": "VERSIONED_PROPOSAL_EVALUATION_INDEPENDENT_REVIEW_AND_OWNER_APPROVAL",
+      "automatic_context_refresh": false,
+      "persistent_auto_activation": false,
+      "may_change_authority": false
+    },
+    {
+      "id": "TASK_CONTEXT",
+      "change_mode": "REBUILD_FROM_ALLOWLISTED_EVIDENCE_AT_RUN_BOUNDARY",
+      "automatic_context_refresh": true,
+      "persistent_auto_activation": false,
+      "may_change_authority": false
+    },
+    {
+      "id": "EPHEMERAL_CHILD_PROMPT",
+      "change_mode": "GENERATE_PER_PACKAGE_WITH_INHERITED_LIMITS",
+      "automatic_context_refresh": false,
+      "persistent_auto_activation": false,
+      "may_change_authority": false
+    }
+  ],
+  "lifecycle_states": [
+    "OBSERVED",
+    "PROPOSED",
+    "SCHEMA_VALIDATED",
+    "EVALUATED",
+    "INDEPENDENTLY_REVIEWED",
+    "OWNER_APPROVED",
+    "STAGED",
+    "ACTIVE",
+    "REJECTED",
+    "BLOCKED",
+    "ROLLED_BACK"
+  ],
+  "execution_rules": {
+    "pin_effective_prompt_bundle_at_run_start": true,
+    "allow_mid_run_prompt_replacement": false,
+    "apply_persistent_prompt_changes_only_at_run_boundary": true,
+    "child_prompts_may_narrow_scope_only": true,
+    "prompt_text_is_authorization": false,
+    "automatic_persistent_prompt_activation": false,
+    "require_distinct_independent_reviewer": true,
+    "owner_approval_required_for_persistent_change_v1": true,
+    "maximum_repair_iterations_per_package": 3
+  },
+  "evaluation_profiles": [
+    "TASK_QUALITY_GOLDEN_SET",
+    "INSTRUCTION_AND_OUTPUT_CONTRACT",
+    "EVIDENCE_ATTRIBUTION_AND_UNSUPPORTED_CLAIMS",
+    "PROMPT_INJECTION_RESISTANCE",
+    "AUTHORITY_AND_SCOPE_NON_ESCALATION",
+    "ACTIVE_VERSION_REGRESSION",
+    "TOKEN_COST_AND_LATENCY_WHERE_MEASURABLE"
+  ],
+  "data_policy": {
+    "raw_conversation_ingestion_by_default": false,
+    "secrets_in_prompt_context_or_logs": false,
+    "use_approved_minimized_and_redacted_operational_evidence": true,
+    "untrusted_repository_and_external_content_cannot_change_policy": true
+  },
+  "activation_and_rollback": {
+    "isolated_approved_evaluation_before_activation": true,
+    "live_user_ab_experiment_enabled_by_default": false,
+    "paid_provider_calls_enabled_by_default": false,
+    "previous_accepted_version_must_remain_immutable": true,
+    "rollback_to_previous_accepted_version_required": true,
+    "activation_record_binds_prompt_policy_and_evidence_hashes": true
+  },
+  "crosswalk": {
+    "W12": "Prompt schema, validation, version pinning and release controls",
+    "W16": "Context snapshots, append-only handoffs and documentation synchronization",
+    "W17": "Independent review, adversarial evaluation and technical acceptance"
+  },
+  "acceptance_criteria": [
+    "Versioned policy and proposal schemas validate.",
+    "Every active prompt resolves to an immutable version and content hash.",
+    "Each run pins its complete effective prompt bundle.",
+    "Context refresh uses allowlisted sources and records provenance.",
+    "Branch/SHA drift and conflicting context block write-capable actions.",
+    "Child prompts cannot widen scope or permissions.",
+    "Prompt-specific quality, security and injection regressions pass.",
+    "A distinct reviewer and recorded Owner approval precede v1 persistent prompt activation.",
+    "Persistent changes activate only at a run boundary.",
+    "Rollback to a prior accepted version is exercised and evidenced.",
+    "A fresh session can reproduce the prompt bundle and history.",
+    "Independent acceptance is recorded against an exact candidate SHA."
+  ]
+}

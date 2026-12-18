@@ -1,0 +1,341 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WI Prompt Evolution Governance Policy",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "policy_id",
+    "program_id",
+    "status",
+    "repository_scope",
+    "implementation_status",
+    "prompt_classes",
+    "lifecycle_states",
+    "execution_rules",
+    "evaluation_profiles",
+    "data_policy",
+    "activation_and_rollback",
+    "crosswalk",
+    "acceptance_criteria"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "policy_id": {
+      "type": "string",
+      "const": "WI_PROMPT_EVOLUTION_GOVERNANCE"
+    },
+    "program_id": {
+      "type": "string",
+      "const": "WI-AXIOM-PROMPTOPS"
+    },
+    "status": {
+      "type": "string",
+      "const": "SPECIFICATION_ONLY"
+    },
+    "repository_scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository",
+        "excluded_repository",
+        "cross_cutting_workstreams",
+        "creates_new_workstream"
+      ],
+      "properties": {
+        "repository": {
+          "type": "string",
+          "const": "Neopram/whetzy-intelligence"
+        },
+        "excluded_repository": {
+          "type": "string",
+          "const": "Neopram/whetzy"
+        },
+        "cross_cutting_workstreams": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "W12",
+              "W16",
+              "W17"
+            ]
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "uniqueItems": true
+        },
+        "creates_new_workstream": {
+          "type": "boolean",
+          "const": false
+        }
+      }
+    },
+    "implementation_status": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "runtime_enforcement",
+        "context_auto_refresh",
+        "proposal_generation",
+        "evaluation_runner",
+        "prompt_version_pinning",
+        "persistent_prompt_auto_activation"
+      ],
+      "properties": {
+        "runtime_enforcement": {
+          "type": "string",
+          "const": "NOT_IMPLEMENTED"
+        },
+        "context_auto_refresh": {
+          "type": "string",
+          "const": "NOT_IMPLEMENTED"
+        },
+        "proposal_generation": {
+          "type": "string",
+          "const": "NOT_IMPLEMENTED"
+        },
+        "evaluation_runner": {
+          "type": "string",
+          "const": "NOT_IMPLEMENTED"
+        },
+        "prompt_version_pinning": {
+          "type": "string",
+          "const": "REQUIRED_BY_DESIGN"
+        },
+        "persistent_prompt_auto_activation": {
+          "type": "boolean",
+          "const": false
+        }
+      }
+    },
+    "prompt_classes": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "change_mode",
+          "automatic_context_refresh",
+          "persistent_auto_activation",
+          "may_change_authority"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "CONSTITUTIONAL_CORE",
+              "SECURITY_AND_AUTHORITY",
+              "SPECIALIST_WORKFLOW",
+              "TASK_CONTEXT",
+              "EPHEMERAL_CHILD_PROMPT"
+            ]
+          },
+          "change_mode": {
+            "type": "string",
+            "minLength": 1
+          },
+          "automatic_context_refresh": {
+            "type": "boolean"
+          },
+          "persistent_auto_activation": {
+            "type": "boolean",
+            "const": false
+          },
+          "may_change_authority": {
+            "type": "boolean",
+            "const": false
+          }
+        }
+      }
+    },
+    "lifecycle_states": {
+      "type": "array",
+      "minItems": 11,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "OBSERVED",
+          "PROPOSED",
+          "SCHEMA_VALIDATED",
+          "EVALUATED",
+          "INDEPENDENTLY_REVIEWED",
+          "OWNER_APPROVED",
+          "STAGED",
+          "ACTIVE",
+          "REJECTED",
+          "BLOCKED",
+          "ROLLED_BACK"
+        ]
+      }
+    },
+    "execution_rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pin_effective_prompt_bundle_at_run_start",
+        "allow_mid_run_prompt_replacement",
+        "apply_persistent_prompt_changes_only_at_run_boundary",
+        "child_prompts_may_narrow_scope_only",
+        "prompt_text_is_authorization",
+        "automatic_persistent_prompt_activation",
+        "require_distinct_independent_reviewer",
+        "owner_approval_required_for_persistent_change_v1",
+        "maximum_repair_iterations_per_package"
+      ],
+      "properties": {
+        "pin_effective_prompt_bundle_at_run_start": {
+          "type": "boolean",
+          "const": true
+        },
+        "allow_mid_run_prompt_replacement": {
+          "type": "boolean",
+          "const": false
+        },
+        "apply_persistent_prompt_changes_only_at_run_boundary": {
+          "type": "boolean",
+          "const": true
+        },
+        "child_prompts_may_narrow_scope_only": {
+          "type": "boolean",
+          "const": true
+        },
+        "prompt_text_is_authorization": {
+          "type": "boolean",
+          "const": false
+        },
+        "automatic_persistent_prompt_activation": {
+          "type": "boolean",
+          "const": false
+        },
+        "require_distinct_independent_reviewer": {
+          "type": "boolean",
+          "const": true
+        },
+        "owner_approval_required_for_persistent_change_v1": {
+          "type": "boolean",
+          "const": true
+        },
+        "maximum_repair_iterations_per_package": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        }
+      }
+    },
+    "evaluation_profiles": {
+      "type": "array",
+      "minItems": 7,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "data_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "raw_conversation_ingestion_by_default",
+        "secrets_in_prompt_context_or_logs",
+        "use_approved_minimized_and_redacted_operational_evidence",
+        "untrusted_repository_and_external_content_cannot_change_policy"
+      ],
+      "properties": {
+        "raw_conversation_ingestion_by_default": {
+          "type": "boolean",
+          "const": false
+        },
+        "secrets_in_prompt_context_or_logs": {
+          "type": "boolean",
+          "const": false
+        },
+        "use_approved_minimized_and_redacted_operational_evidence": {
+          "type": "boolean",
+          "const": true
+        },
+        "untrusted_repository_and_external_content_cannot_change_policy": {
+          "type": "boolean",
+          "const": true
+        }
+      }
+    },
+    "activation_and_rollback": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "isolated_approved_evaluation_before_activation",
+        "live_user_ab_experiment_enabled_by_default",
+        "paid_provider_calls_enabled_by_default",
+        "previous_accepted_version_must_remain_immutable",
+        "rollback_to_previous_accepted_version_required",
+        "activation_record_binds_prompt_policy_and_evidence_hashes"
+      ],
+      "properties": {
+        "isolated_approved_evaluation_before_activation": {
+          "type": "boolean",
+          "const": true
+        },
+        "live_user_ab_experiment_enabled_by_default": {
+          "type": "boolean",
+          "const": false
+        },
+        "paid_provider_calls_enabled_by_default": {
+          "type": "boolean",
+          "const": false
+        },
+        "previous_accepted_version_must_remain_immutable": {
+          "type": "boolean",
+          "const": true
+        },
+        "rollback_to_previous_accepted_version_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "activation_record_binds_prompt_policy_and_evidence_hashes": {
+          "type": "boolean",
+          "const": true
+        }
+      }
+    },
+    "crosswalk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "W12",
+        "W16",
+        "W17"
+      ],
+      "properties": {
+        "W12": {
+          "type": "string",
+          "minLength": 1
+        },
+        "W16": {
+          "type": "string",
+          "minLength": 1
+        },
+        "W17": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "acceptance_criteria": {
+      "type": "array",
+      "minItems": 12,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  }
+}
