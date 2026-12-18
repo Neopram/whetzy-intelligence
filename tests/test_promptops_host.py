@@ -20,6 +20,7 @@ class StaticInspector:
         return nullcontext(self.observation)
 
     def read_source_blobs(self, observation, paths):
+        self.read_requests.append(tuple(paths))
         return {path: (self.observation.repository_root / path).read_bytes() for path in paths}
 
     def verify_observation(self, observation):
@@ -44,6 +45,7 @@ class PromptOpsHostAdapterTests(unittest.TestCase):
         (self.repo_root / "docs" / "promptops" / "MASTER_PROMPT.md").write_text(
             "# Master prompt\nUse evidence and keep work bounded.\n", encoding="utf-8"
         )
+        self.read_requests = []
         self.observation = RepositoryObservation(
             repository="Neopram/whetzy-intelligence",
             branch="promptops/engine-foundation-2026-12-18",
@@ -93,6 +95,7 @@ class PromptOpsHostAdapterTests(unittest.TestCase):
                 "SELECT COUNT(*) FROM promptops_context_snapshots"
             ).fetchone()[0]
         self.assertEqual(count, 0)
+        self.assertEqual(self.inspector.read_requests, [])
 
     def test_revocation_between_preflight_and_write_is_fenced_in_write_transaction(self):
         class RevokingInspector:
