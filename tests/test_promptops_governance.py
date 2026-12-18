@@ -237,6 +237,12 @@ class PromptOpsGovernanceTests(unittest.TestCase):
         with self.assertRaises(PromptOpsValidationError):
             validate_prompt_change_proposal(self.make_proposal(evidence_refs=[]))
 
+    def test_ephemeral_context_and_child_prompts_cannot_enter_persistent_proposal_store(self):
+        for prompt_class in ("TASK_CONTEXT", "EPHEMERAL_CHILD_PROMPT"):
+            with self.subTest(prompt_class=prompt_class):
+                with self.assertRaises(PromptOpsValidationError):
+                    validate_prompt_change_proposal(self.make_proposal(prompt_class=prompt_class))
+
     def test_proposal_cannot_change_authority_or_permissions(self):
         with self.assertRaises(PermissionError):
             validate_prompt_change_proposal(self.make_proposal(changes_authority=True))
