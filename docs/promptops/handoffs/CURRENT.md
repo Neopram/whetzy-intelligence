@@ -782,3 +782,30 @@ Open a Draft implementation PR targeting the adaptive-governance branch, review 
 - Private image build: **SUCCESS**, build only.
 - Owner final gate: **SKIPPED**; final behavioral suite: **SKIPPED**.
 - No behavioral test execution is claimed. Independent review remains REQUIRED.
+
+
+## Continuation — Trusted Host Adapter 001
+
+**Updated:** 2026-12-18  
+**Branch:** `promptops/trusted-host-adapter-2026-12-18`  
+**Parent:** `promptops/engine-foundation-2026-12-18` at `347175aa99011dc5e507a411d1c0e24c2a68e243`  
+**PR:** pending creation; this continuation must remain Draft and stacked on PR #69.
+
+Implemented:
+- Owner-authenticated PromptOps host facade for run-boundary context capture, effective-bundle pinning and persistent prompt proposal submission.
+- Shared database requirement across Owner session authority, PromptOps registry and EventLedger.
+- Second Owner-session verification inside the exact SQLite write transaction to fence revocation races.
+- Trusted inspector contract requiring a clean, locked checkout observation; configured repository root and host-owned source allowlist cannot be enlarged by request data.
+- Eight focused regression tests authored, not run.
+- Static AST audit wired into the existing static-only CI workflow.
+
+Not implemented:
+- Concrete Git inspector/checkout lock, HTTP/API integration, runtime or agent exposure, reviewer identity, evaluation runner, approval, activation, rollback, automatic refresh or mid-run prompt replacement.
+
+Verification state:
+- Behavioral tests: NOT RUN.
+- Static CI: pending exact final branch SHA.
+- Independent security review: REQUIRED.
+- No merge, deployment, image publication or changes to `main`.
+
+Continue from `docs/promptops/handoffs/PROMPTOPS-TRUSTED-HOST-ADAPTER-001.md`. Do not expose direct registry write methods; their no-token mode is attribution-only and intended for trusted internal callers.
