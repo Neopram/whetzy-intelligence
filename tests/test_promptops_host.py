@@ -14,6 +14,7 @@ class StaticInspector:
     def __init__(self, observation):
         self.observation = observation
         self.calls = 0
+        self.read_requests = []
 
     def locked_observation(self):
         self.calls += 1
@@ -45,7 +46,6 @@ class PromptOpsHostAdapterTests(unittest.TestCase):
         (self.repo_root / "docs" / "promptops" / "MASTER_PROMPT.md").write_text(
             "# Master prompt\nUse evidence and keep work bounded.\n", encoding="utf-8"
         )
-        self.read_requests = []
         self.observation = RepositoryObservation(
             repository="Neopram/whetzy-intelligence",
             branch="promptops/engine-foundation-2026-12-18",
