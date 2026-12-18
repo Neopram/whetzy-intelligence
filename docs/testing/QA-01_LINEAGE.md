@@ -244,3 +244,44 @@ This resolves the *missing parent path context* for all 39 lexical records. It d
 A small source-quality observation was retained without escalating it to a defect: the support redaction branch tests both `endswith("/redact")` and `endswith("/cases/redact")`; the latter already implies the former. Parent route membership constrains the branch, but the redundant predicate should be simplified only in a separately reviewed code change with a regression test.
 
 **Status change:** API-05/06 remain STATIC-CANDIDATE / OPEN. The 39-record path-context subtask is SOURCE-RECONCILED; no tests were discovered, collected or run, and no persistence mapping is claimed complete.
+
+
+## 11. P1 continuation — finance service-to-store attribution (2026-12-18)
+
+A second bounded trace followed the high-consequence finance routes through Mission Control composition into RuntimeHost constructors and service implementations.
+
+### Canonical database binding
+
+- `src/wi/mission_control.py:5470-5530` defines `--data-dir` (default `.wi-data`), creates `database = Path(data_dir) / "wi.sqlite3"`, constructs the primary EventLedger/Owner authority on that path, and calls `build_runtime_host(root=ROOT, database=database, ...)` only when `WI_PREPARE_RUNTIME_HOST=true`.
+- `src/wi/runtime_host.py:512-523` resolves the supplied database path. The finance service constructors at approximately :731-762 receive this same `database` argument.
+- Source therefore establishes a shared canonical SQLite path for the composed services when this prepared host path is used. It does not establish which `--data-dir` or process environment is used on any deployed Owner host.
+
+### Finance service map
+
+| Service key | Constructor / implementation | Persistence evidence | Boundary |
+|---|---|---|---|
+| `accounting_policy_registry` | `AccountingPolicyRegistry(database,...)` | `accounting_entity_policies`, `accounting_policy_reviews`, `accounting_policy_events`; immutable source terms/reviews/events triggers. | FGT Owner + runtime reviewer; canonical DB checked. |
+| `accounting_chart_templates` | `AccountingChartTemplateRegistry(database,..., accounting, policy_registry)` | `accounting_chart_templates`, `accounting_chart_reviews`, `accounting_chart_events`; immutable terms/reviews/events triggers. | Requires same canonical DB as Owner/runtime authorities, DoubleEntryBook and policy registry. |
+| `accounting_controls` | `AccountingControlService(database,..., accounting, chart_templates, policy_registry)` | Applied charts, opening balances/events, period locks and control events. | FGT Owner; shared canonical DB; period-close can pass its active transaction into `set_period_lock`. |
+| `accounting_documents` | `AccountingDocumentRegistry(database,...)` | Document, payment-evidence, review and event tables; source/payment/review/event immutability triggers. | FGT Owner + runtime reviewer; same database constructor path. |
+| `treasury_compartments` | `TreasuryCompartmentRegistry(database,...)` | Compartment versions, reviews and events; immutable source/review/event guards. | FGT Owner + qualified reviewer; canonical DB checked; execution/custody/withdrawals remain explicitly DISABLED in approval result. |
+| `tax_obligations` | `TaxObligationRegistry(database,..., policy_registry)` | Obligations, reviews and events; source-term/review/event immutability triggers. | FGT Owner + qualified reviewer; canonical DB equality with policy registry. Filing/payment remain DISABLED; tax treatment UNASSESSED. |
+| `accounting_period_close` | `AccountingPeriodCloseService(database,..., accounting, accounting_controls)` | Close packages, reviews and events; snapshot/review/event immutability controls. | FGT Owner + independent runtime reviewer; canonical DB equality across dependencies. Approval reuses the active transaction for period lock and fresh snapshot revalidation. |
+| `financial_recovery` | `FinancialRecoveryControlPlane(database,..., artifact_vault, principals)` | Backup receipts and recovery events in the canonical DB; encrypted artifact stored through the vault. | FGT Owner; vault required; three-phase cross-store write described below. |
+| `cash_flow_forecast` | `CashFlowForecastService(database,..., accounting, treasury_registry)` | Read transaction over approved treasury classifications and DoubleEntryBook trial balance; no forecast write table in the reviewed implementation. | FGT Owner; canonical DB equality across dependencies; scenario factors are explicit inputs. |
+
+These services use domain-specific event tables; the reviewed constructors do not receive the global EventLedger as a dependency. Their local event tables are not to be silently conflated with the global EventLedger. This is a reconciliation distinction, not automatically a defect: the next review must decide whether the governing ADR/requirement requires global EventLedger coverage, domain-local append-only events, or both for each operation.
+
+### Material cross-store finding — financial recovery
+
+`FinancialRecoveryControlPlane.create_encrypted_backup` is a deliberate three-phase operation:
+
+1. Begin an immediate transaction, authenticate the FGT Owner against that connection, and serialize the canonical SQLite database; then release the DB lock.
+2. Call `EncryptedArtifactVault.put` on a separate vault operation. RuntimeHost constructs that vault with `root=database.parent / "protected-artifacts"`.
+3. Re-open the canonical DB, begin an immediate transaction, revalidate the Owner session, and atomically write the backup receipt plus `financial_recovery_events` row. Afterward, write a JSON manifest under `protected-artifacts/financial-backup-manifests` using temp-file + replace.
+
+The code explicitly allows an encrypted orphan if Owner revocation occurs between the vault write and receipt phase; it is intended to be discoverable through vault orphan reconciliation. The DB, encrypted artifact and post-transaction manifest are not one atomic transaction. The snapshot lock is released before vault write to avoid re-entering the same DB through another connection. Backup destination/schedule remain unconfigured, and restore remains preview-only/disabled. No backup or restore was executed.
+
+### Data-lineage disposition
+
+This pass statically binds the above finance service keys to the Mission Control data-dir database path and identifies their domain tables/events. It does not prove live host path selection, actual database schema, successful migrations, connection behavior under concurrency, global EventLedger parity, complete writer coverage, artifact encryption readiness, filesystem permissions, backup completeness or restore correctness. Finance service → canonical DB is SOURCE-RECONCILED for the prepared RuntimeHost composition; global writer/event-ledger closure remains OPEN.
