@@ -285,3 +285,38 @@ The code explicitly allows an encrypted orphan if Owner revocation occurs betwee
 ### Data-lineage disposition
 
 This pass statically binds the above finance service keys to the Mission Control data-dir database path and identifies their domain tables/events. It does not prove live host path selection, actual database schema, successful migrations, connection behavior under concurrency, global EventLedger parity, complete writer coverage, artifact encryption readiness, filesystem permissions, backup completeness or restore correctness. Finance service → canonical DB is SOURCE-RECONCILED for the prepared RuntimeHost composition; global writer/event-ledger closure remains OPEN.
+
+
+## 12. P1 continuation — commercial, provider, marketplace and runtime action lineage (2026-12-18)
+
+A further static pass followed selected high-consequence route-service candidates through the RuntimeHost composition. This is a bounded sample, not all 227 distinct call expressions.
+
+### Shared EventLedger injection confirmed at composition
+
+The prepared RuntimeHost passes the canonical `database` path to the following services and injects the shared EventLedger:
+
+- `MissionPlanDispatcher(database, ledger, ...)`: constructor resolves both paths and rejects a mismatch. Its dispatch path verifies the EventLedger chain and checks the unique proposal event, plan digest and task count in the same DB transaction before creating the durable task batch.
+- `ActionReconciler(database, ledger=...)`: constructor rejects a different DB path; reconciliation refuses to operate without the shared EventLedger and re-verifies Owner authority inside the write transaction.
+- `AgentMailbox(database, ..., ledger=...)`: constructor rejects a different ledger DB and a SessionAuthority on another DB. The mailbox also maintains its own append-only `agent_message_events` table. Constructor injection alone is not proof every mailbox operation appends the global ledger; method-level call tracing remains required.
+- `CommercialOrderService(database, ..., ledger=...)`: constructor enforces same canonical DB when ledger is supplied; authenticated operation and verified payment-event ingestion require it. `commercial_event_ledger.append_commercial_event` explicitly requires the active business transaction, uses allowlisted payload fields and an idempotency projection referencing `ledger_events`. This is a distinct, explicit global-ledger projection path.
+
+### Domain-local event streams without a global EventLedger constructor dependency
+
+- `ExternalProviderRegistry`: receives canonical DB, OwnerSessionAuthority and RuntimeSessionAuthority; schema includes `external_provider_events` with immutable update/delete triggers. No global EventLedger is injected by the RuntimeHost constructor.
+- `MarketplaceJobContracts`: receives canonical DB, OwnerSessionAuthority and ExternalProviderRegistry; schema includes `marketplace_job_events` with immutable update/delete triggers. Constructor checks all collaborators share the canonical DB. No global EventLedger is injected.
+- `MarketplaceDeliverableAssurance`: receives canonical DB, OwnerSessionAuthority and RuntimeSessionAuthority; schema includes immutable submission, review and assurance event records. No global EventLedger is injected.
+
+The absence of global EventLedger injection is a source fact, not automatically a defect: the next authority reconciliation must determine whether the accepted ADR/ledger requires global EventLedger projection, domain-local append-only events, or both for each aggregate. Do not equate immutable domain event tables with the global hash-chain ledger.
+
+### Operational effect boundaries observed in source
+
+- Provider registry is described as evidence-led dossiers and explicitly grants no external access.
+- Marketplace job contracts constrain draft budget to EUR 0 and state that job activation/provider execution are disabled.
+- Deliverable assurance explicitly states that review alone does not grant acceptance and payments are disabled.
+- Commercial order service records orders and verified provider events without initiating charges or refunds; external provider verification is injectable and required for payment-event ingestion.
+- Mission plan planning is inert; dispatch requires authenticated Owner approval of the exact digest and uses a shared transaction for mission, approval, tasks and ledger events.
+- Action reconciliation records Owner decisions about uncertain external outcomes; it never retries, replays or executes the external action.
+
+### Data-lineage disposition
+
+The sample now distinguishes three patterns: (1) global EventLedger injected and same-file enforced; (2) domain-local immutable event tables with no global ledger dependency; and (3) explicit domain-to-global projection helper, as in commercial orders. Remaining work includes method-by-method proof of every append and transaction connection, complete 227-call tracing, all 388 SQLite/EventLedger function candidates, and reconciliation of the global writer scanner's scope. No claim is TESTED or operational.
