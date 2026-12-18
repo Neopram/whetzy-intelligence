@@ -250,7 +250,7 @@
       "status": "AUTHORED_NOT_TESTED_REVIEW_REQUIRED",
       "module": "src/wi/promptops_governance.py",
       "tests": "tests/test_promptops_governance.py",
-      "authored_test_cases": 21,
+      "authored_test_cases": 22,
       "components": {
         "context_snapshot_builder": "AUTHORED_NOT_TESTED",
         "effective_bundle_hash_and_pinning": "AUTHORED_NOT_TESTED",
