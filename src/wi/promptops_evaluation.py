@@ -14,10 +14,10 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any
 
+from .ledger import canonical_json
 from .promptops_governance import (
     PromptOpsRegistry,
     PromptOpsValidationError,
-    canonical_json,
     sha256_text,
     validate_prompt_change_proposal,
 )
@@ -98,6 +98,8 @@ class PromptOpsEvaluationRunner:
         return {
             "available": True,
             "execution_mode": "DETERMINISTIC_STATIC_ONLY",
+            "reviewer_authorization": "LIVE_OWNER_GRANTED_RUNTIME_SESSION_REQUIRED",
+            "reviewer_grants_created": False,
             "profiles": {
                 key: {**value, "enabled": True}
                 for key, value in self.PROFILES.items()
