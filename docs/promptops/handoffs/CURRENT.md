@@ -1,9 +1,9 @@
 # WI PromptOps — Current Handoff
 
-**Last run:** BASELINE-001  
-**Date:** 2026-12-04  
-**Prompt:** WI-PO-02  
-**Status:** PARTIAL_REMOTE_BASELINE_LOCAL_RECONCILIATION_BLOCKED
+**Last run:** PROMPTOPS-ADAPTIVE-GOVERNANCE-001  
+**Date:** 2026-12-18  
+**Prompt:** WI-PO-10  
+**Status:** SPECIFICATION_AUTHORED_REVIEW_REQUIRED
 
 ## Pinned state
 
