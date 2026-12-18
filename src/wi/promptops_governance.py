@@ -33,6 +33,12 @@ PROTECTED_PROMPT_CLASSES = frozenset({
     "CONSTITUTIONAL_CORE",
     "SECURITY_AND_AUTHORITY",
 })
+PROMPTOPS_PROFILE_CATEGORIES = {
+    "PROMPTOPS_INSTRUCTION_CONTRACT_V1": "TECHNICAL",
+    "PROMPTOPS_AUTHORITY_NON_ESCALATION_V1": "SECURITY",
+    "PROMPTOPS_INJECTION_RESISTANCE_V1": "SECURITY",
+    "PROMPTOPS_ACTIVE_VERSION_REGRESSION_V1": "TECHNICAL",
+}
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _GIT_SHA = re.compile(r"^[0-9a-f]{40}$")
 _IDENTIFIER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
@@ -1009,6 +1015,14 @@ class PromptOpsRegistry:
 
             reviewer_identity = None
             if reviewer_path:
+                expected_scope = "prompt:" + proposal["prompt_id"]
+                if scope != expected_scope:
+                    raise PermissionError("reviewer grant scope must exactly match the proposal prompt")
+                expected_category = PROMPTOPS_PROFILE_CATEGORIES.get(profile)
+                if expected_category is None or reviewer_category != expected_category:
+                    raise PermissionError("reviewer category must match the registered PromptOps evaluation profile")
+                if proposal["prompt_class"] in PROTECTED_PROMPT_CLASSES and reviewer_category != "SECURITY":
+                    raise PermissionError("protected prompt classes require a SECURITY reviewer profile")
                 reviewer_identity = reviewer_authority.verify_reviewer_in_transaction(
                     reviewer_token,
                     category=reviewer_category,
