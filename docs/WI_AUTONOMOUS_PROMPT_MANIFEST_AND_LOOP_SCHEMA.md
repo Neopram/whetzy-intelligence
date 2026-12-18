@@ -232,3 +232,16 @@ The prompt system is accepted only when:
 10. no model can change its own policy or acceptance state.
 
 Until a controller, validator, durable queue and evidence store exist in code, this is a documented prompt contract, not an operational autonomous prompt platform.
+
+
+## 11. Effective prompt bundle and adaptive change proposal
+
+A run-level prompt bundle should pin the exact content hashes/versions of the master prompt, applicable policy, specialist prompt templates, package manifest, context snapshot and tool-policy profile. Context snapshots are rebuilt only at session/work-package boundaries from allowlisted evidence and must record provenance. A mid-run prompt replacement is prohibited.
+
+Persistent prompt changes use a separate proposal record. Required fields include proposal ID, target prompt ID/class, current and proposed versions, parent and candidate hashes, rationale, triggering evidence, minimal diff, risk class, affected workflows, evaluation dataset/profile versions, raw evaluation evidence, distinct reviewer decision, Owner approval reference, activation boundary and rollback target.
+
+Lifecycle: `OBSERVED → PROPOSED → SCHEMA_VALIDATED → EVALUATED → INDEPENDENTLY_REVIEWED → OWNER_APPROVED → STAGED → ACTIVE`, with `REJECTED`, `BLOCKED` and `ROLLED_BACK` terminal alternatives. No model or child prompt can approve or activate its own proposal.
+
+For v1, persistent prompt revisions are proposal-only until a distinct independent reviewer and the Owner approve them. The updated version may become active only at a later run boundary. Evaluation must include task quality, output-contract compliance, evidence attribution, prompt-injection resistance, authority/scope non-escalation and regression; a critical safety regression blocks activation regardless of aggregate score.
+
+The machine-readable specification is `docs/promptops/PROMPT_EVOLUTION_POLICY.json` with schema `docs/promptops/schemas/PROMPT_EVOLUTION_POLICY.schema.json`. Its status is `SPECIFICATION_ONLY`; its existence does not establish a running prompt registry, context refresher, evaluator or activation service.
