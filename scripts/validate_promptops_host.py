@@ -196,10 +196,6 @@ def audit(root: Path) -> dict[str, Any]:
     dockerignore_text = (root / DOCKERIGNORE).read_text(encoding="utf-8")
     env_example_text = (root / ENV_EXAMPLE).read_text(encoding="utf-8")
 
-    dockerfile_text = (root / DOCKERFILE).read_text(encoding="utf-8")
-    dockerignore_text = (root / DOCKERIGNORE).read_text(encoding="utf-8")
-    env_example_text = (root / ENV_EXAMPLE).read_text(encoding="utf-8")
-
     registry = _class_node(governance_tree, "PromptOpsRegistry")
     host = _class_node(host_tree, "PromptOpsHostAdapter")
     git = _class_node(git_tree, "TrustedGitRepositoryInspector")
@@ -254,10 +250,6 @@ def audit(root: Path) -> dict[str, Any]:
         for method in ("resolve_pinned_prompt_base", "get_proposal_metadata", "get_evaluation_report"):
             if method not in methods:
                 errors.append(f"PromptOpsRegistry.{method} is missing")
-
-        metadata_projection = methods.get("get_proposal_metadata")
-        if metadata_projection is None or "proposal_json" in ast.unparse(metadata_projection):
-            errors.append("reviewer preflight metadata must not load stored proposal content")
 
         metadata_projection = methods.get("get_proposal_metadata")
         if metadata_projection is None or "proposal_json" in ast.unparse(metadata_projection):
