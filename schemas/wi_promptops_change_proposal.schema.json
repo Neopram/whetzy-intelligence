@@ -36,9 +36,7 @@
       "enum": [
         "CONSTITUTIONAL_CORE",
         "SECURITY_AND_AUTHORITY",
-        "SPECIALIST_WORKFLOW",
-        "TASK_CONTEXT",
-        "EPHEMERAL_CHILD_PROMPT"
+        "SPECIALIST_WORKFLOW"
       ]
     },
     "base_version": {
