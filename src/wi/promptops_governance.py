@@ -600,7 +600,7 @@ class PromptOpsRegistry:
         verify = getattr(owner_sessions, "verify", None)
         if not callable(verify):
             raise TypeError("Owner session authority must expose verify()")
-        identity = verify(owner_token, _connection=db)
+        identity = owner_sessions.verify(owner_token, _connection=db)
         if getattr(identity, "owner_id", None) != actor_id:
             raise PermissionError("authenticated Owner identity does not match the audit actor")
 
