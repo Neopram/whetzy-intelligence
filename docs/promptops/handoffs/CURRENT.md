@@ -847,3 +847,17 @@ Continue from `docs/promptops/handoffs/PROMPTOPS-TRUSTED-HOST-ADAPTER-001.md`. D
 - Independent security review is REQUIRED; no merge, deployment, grant issuance, or changes to `main`.
 
 Continue from `docs/promptops/handoffs/PROMPTOPS-GIT-EVALUATION-001.md`. Check the exact branch SHA and both the static and focused-test CI jobs before treating the code as tested.
+
+
+## Continuation — exact-head static gate correction
+
+**Updated:** 2026-12-18  
+**Branch:** `promptops/git-inspector-and-evaluator-2026-12-18`
+
+- PR #72 exact-head workflow run `50326784738` reached the new trusted-host AST gate.
+- Python compile, schema-backed configuration validation and adaptive PromptOps policy validation passed; private Docker image build passed.
+- The AST gate failed because its source-text assertion expected double-quoted literals in `ast.unparse()`, while Python's AST unparser emitted single-quoted set literals. The implementation's actual regular-file mode allowlist (`100644`, `100755`) and explicit symlink/submodule rejection were present.
+- Corrected `scripts/validate_promptops_host.py` to inspect AST string constants rather than depend on quote formatting. Correction commit: `75d9b04e0e455d3d64373f210368589ce5774f1a`.
+- **Verification boundary:** no workflow run or status check has yet been observed for the correction commit. The previous failure remains the only exact-head CI result for the earlier SHA; do not report the correction as CI-passing.
+- The 57 focused tests remain authored, not executed. The Owner final gate and global behavioural suite remain skipped. Independent security review is still required.
+- Preserve the PR stack as Draft and unmerged; do not touch `main`, issue reviewer grants, activate prompts, deploy or publish an image.
