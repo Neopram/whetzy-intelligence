@@ -352,6 +352,14 @@ def audit(root: Path) -> dict[str, Any]:
             kwonly = {arg.arg for arg in blob_reader.args.kwonlyargs}
             if not {"max_source_bytes", "max_total_bytes"} <= kwonly:
                 errors.append("Git blob reader must expose hard per-file and total size limits")
+            tree_calls = [
+                node for node in ast.walk(blob_reader)
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "_run"
+                and len(node.args) >= 2
+                and all(isinstance(arg, ast.Constant) for arg in node.args[:2])
+                and node.args[0].value == "ls-tree" and node.args[1].value == "-z"
+            ]
             size_calls = [
                 node for node in ast.walk(blob_reader)
                 if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
@@ -368,9 +376,13 @@ def audit(root: Path) -> dict[str, Any]:
                 and all(isinstance(arg, ast.Constant) for arg in node.args[:2])
                 and node.args[0].value == "cat-file" and node.args[1].value == "blob"
             ]
-            if (not size_calls or not blob_calls
+            if (not tree_calls or not size_calls or not blob_calls
+                    or min(node.lineno for node in tree_calls) >= min(node.lineno for node in size_calls)
                     or min(node.lineno for node in size_calls) >= min(node.lineno for node in blob_calls)):
-                errors.append("Git blob size must be checked before blob content is materialized")
+                errors.append("Git entry mode and blob size must be validated before blob content is materialized")
+            git_source = ast.unparse(git)
+            if '"100644"' not in git_source or '"100755"' not in git_source or '"120000"' not in git_source:
+                errors.append("Git inspector must allow only regular file modes and explicitly reject symlink mode")
 
     if evaluator is not None:
         methods = _methods(evaluator)
