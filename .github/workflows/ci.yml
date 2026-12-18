@@ -2,7 +2,7 @@ name: WI Static Verification and Deferred Final Test Gate
 
 on:
   pull_request:
-    branches: [main, 'audit/**']
+    branches: [main, 'audit/**', 'promptops/**']
   push:
     branches: [main, 'execution/**']
   workflow_dispatch:
@@ -57,6 +57,9 @@ jobs:
 
       - name: Validate schema-backed configuration
         run: python scripts/validate_config_schemas.py --pretty
+
+      - name: Validate PromptOps adaptive governance policy without running tests
+        run: python scripts/validate_promptops_policy.py --pretty
 
       - name: Validate final test gate policy without running tests
         run: python scripts/check_final_verification_gate.py

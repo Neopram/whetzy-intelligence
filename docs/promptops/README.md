@@ -1,9 +1,9 @@
 # WI PromptOps — AXIOM Closeout Prompt System
 
-**Version:** 1.0.0  
+**Version:** 1.1.0  
 **Created:** 2026-12-04  
 **Program:** Whetzy Intelligence (WI) — AXIOM closeout  
-**Status:** Prompt specifications authored; first bootstrap run recorded; runtime automation not yet implemented.
+**Status:** Prompt specifications and a bounded library foundation authored; behavioral verification and runtime integration remain pending.
 
 ## Purpose
 
@@ -14,7 +14,7 @@ This directory defines a modular, evidence-first prompt system for completing th
 - AXIOM Method;
 - repository agent instructions, working agreement, agent roles and skills.
 
-It does not replace those documents, the existing WI 2.0 waves, or the existing AXIOM P01–P36 work phases. It supplies ten top-level prompts that load those contracts, route execution and produce durable handoffs.
+It does not replace those documents, the existing WI 2.0 waves, or the existing AXIOM P01–P36 work phases. It supplies ten core prompts plus a cross-cutting adaptive-governance prompt that load those contracts, route execution and produce durable handoffs.
 
 ## The ten core prompts and one cross-cutting governance prompt
 
@@ -42,6 +42,16 @@ There is no fixed maximum number of generated task prompts. The orchestrator may
 5. WI-PO-09 performs an independent audit and issues a readiness recommendation for the Owner. It cannot authorize merge, production deployment or external activation.
 
 WI-PO-10 is a cross-cutting control invoked whenever a persistent prompt change is proposed; it is not inserted into or allowed to reorder the WI-PO-01 through WI-PO-09 execution sequence. It governs context refresh, prompt version pinning, proposal evaluation, independent review, Owner approval and rollback. The intended automation is not operational until separately implemented and accepted.\n\nThe manifest at manifest.json is the routing index. The detailed AXIOM P01–P36 phases remain the underlying work breakdown and must be mapped to atomic packages instead of duplicated.
+
+## Engine foundation — WI-PROMPTOPS-002
+
+The bounded library foundation is in src/wi/promptops_governance.py. It provides provenance-bound context snapshots, effective prompt bundle hashing/pinning, prompt-change proposal validation, and append-only proposal/evaluation/context/bundle records paired transactionally with EventLedger.
+
+- [Engine Foundation 001](ENGINE_FOUNDATION.md) — implemented library surface, trust boundaries and limitations.
+- [Engine Foundation run record](runs/PROMPTOPS-ENGINE-FOUNDATION-001-2026-12-18.md) — exact implementation scope and verification boundary.
+- [Engine Foundation handoff](handoffs/PROMPTOPS-ENGINE-FOUNDATION-001.md) — next allowed package.
+
+This is AUTHORED / STATIC CI PASS / BEHAVIORAL TESTS NOT RUN / REVIEW_REQUIRED (23 focused test cases authored). It does not provide automatic context refresh, proposal generation, evaluation execution, Owner approval, prompt activation, rollback automation or AgentRuntime integration. The API has no approval or activation method. Static CI may compile and inspect these artifacts; behavioral tests remain deferred.
 
 ## Evidence vocabulary
 

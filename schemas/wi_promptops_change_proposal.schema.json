@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WI PromptOps Prompt Change Proposal",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "proposal_id",
+    "prompt_id",
+    "prompt_class",
+    "base_version",
+    "proposed_version",
+    "base_content_sha256",
+    "proposed_content",
+    "proposed_content_sha256",
+    "change_summary",
+    "evidence_refs",
+    "created_by",
+    "changes_authority",
+    "changes_permissions",
+    "requires_owner_approval",
+    "requires_independent_review",
+    "review_tier",
+    "activation_state"
+  ],
+  "properties": {
+    "proposal_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+    },
+    "prompt_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+    },
+    "prompt_class": {
+      "type": "string",
+      "enum": [
+        "CONSTITUTIONAL_CORE",
+        "SECURITY_AND_AUTHORITY",
+        "SPECIALIST_WORKFLOW"
+      ]
+    },
+    "base_version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "proposed_version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "base_content_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "proposed_content": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 131072
+    },
+    "proposed_content_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "change_summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "evidence_refs": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 30,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2048
+      }
+    },
+    "created_by": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+    },
+    "changes_authority": {
+      "type": "boolean",
+      "const": false
+    },
+    "changes_permissions": {
+      "type": "boolean",
+      "const": false
+    },
+    "requires_owner_approval": {
+      "type": "boolean",
+      "const": true
+    },
+    "requires_independent_review": {
+      "type": "boolean",
+      "const": true
+    },
+    "review_tier": {
+      "type": "string",
+      "enum": [
+        "OWNER_AND_INDEPENDENT_REVIEW",
+        "OWNER_AND_INDEPENDENT_SECURITY_REVIEW"
+      ]
+    },
+    "activation_state": {
+      "type": "string",
+      "const": "PROPOSED"
+    }
+  }
+}
