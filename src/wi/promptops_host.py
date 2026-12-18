@@ -14,6 +14,7 @@ from .owner_auth import OwnerSessionAuthority
 from .promptops_governance import (
     PromptOpsRegistry,
     build_context_snapshot,
+    validate_context_source_paths,
 )
 
 
@@ -147,14 +148,17 @@ class PromptOpsHostAdapter:
         # the matching snapshot/event have committed to the shared database.
         with self.inspector.locked_observation() as raw_observation:
             observed = self._validate_observation(raw_observation)
-            source_contents = self.inspector.read_source_blobs(observed, requested_sources)
+            authorized_sources = validate_context_source_paths(
+                requested_sources, list(self.allowed_sources)
+            )
+            source_contents = self.inspector.read_source_blobs(observed, authorized_sources)
             snapshot = build_context_snapshot(
                 self.repo_root,
                 repository=self.REPOSITORY,
                 branch=observed.branch,
                 expected_head_sha=observed.head_sha,
                 observed_head_sha=observed.head_sha,
-                requested_sources=requested_sources,
+                requested_sources=authorized_sources,
                 allowlisted_sources=list(self.allowed_sources),
                 created_by=identity.owner_id,
                 source_contents=source_contents,
