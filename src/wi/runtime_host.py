@@ -18,7 +18,7 @@ from .skill_candidates import SkillCandidateRegistry
 from .reflections import ReflectionJournal
 from .evolution_evaluator import EvolutionEvaluator
 from .promptops_governance import PromptOpsRegistry
-from .promptops_git import TrustedGitInspectorError, TrustedGitRepositoryInspector
+from .promptops_git import (TrustedGitInspectorError, TrustedGitRepositoryInspector,\n                            resolve_configured_repository_root)
 from .promptops_host import PromptOpsHostAdapter
 from .promptops_evaluation import PromptOpsEvaluationRunner
 from .career import CareerService
@@ -661,16 +661,11 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   runtime_sessions=sessions,owner_id=owner_id) if owner_sessions is not None else None
  promptops_registry=(PromptOpsRegistry(database,ledger)
   if owner_sessions is not None and owner_id=="FGT" else None)
- promptops_repository_root=root
  configured_promptops_root=os.environ.get("WI_PROMPTOPS_REPOSITORY_ROOT","").strip()
- if configured_promptops_root:
-  candidate=Path(configured_promptops_root)
-  if not candidate.is_absolute():
-   raise RuntimeHostUnavailable("WI_PROMPTOPS_REPOSITORY_ROOT must be an absolute host-configured path")
-  try:
-   promptops_repository_root=candidate.resolve(strict=True)
-  except OSError as exc:
-   raise RuntimeHostUnavailable("WI_PROMPTOPS_REPOSITORY_ROOT does not resolve to an existing checkout") from exc
+ try:
+  promptops_repository_root=resolve_configured_repository_root(configured_promptops_root,root)
+ except ValueError as exc:
+  raise RuntimeHostUnavailable(str(exc)) from exc
  promptops_git_inspector=(TrustedGitRepositoryInspector(
   promptops_repository_root,lock_file=database.parent/"wi-promptops-checkout.lock")
   if promptops_registry is not None else None)
