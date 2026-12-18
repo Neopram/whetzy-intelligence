@@ -1,6 +1,7 @@
 import sqlite3
 import tempfile
 import unittest
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 
 from wi.ledger import EventLedger
@@ -14,9 +15,9 @@ class StaticInspector:
         self.observation = observation
         self.calls = 0
 
-    def inspect(self):
+    def locked_observation(self):
         self.calls += 1
-        return self.observation
+        return nullcontext(self.observation)
 
 
 class PromptOpsHostAdapterTests(unittest.TestCase):
@@ -42,6 +43,7 @@ class PromptOpsHostAdapterTests(unittest.TestCase):
             branch="promptops/engine-foundation-2026-12-18",
             head_sha="a" * 40,
             repository_root=self.repo_root,
+            is_clean=True,
         )
         self.inspector = StaticInspector(self.observation)
         self.adapter = PromptOpsHostAdapter(
@@ -93,9 +95,10 @@ class PromptOpsHostAdapterTests(unittest.TestCase):
                 inner_self.token = token
                 inner_self.observation = observation
 
-            def inspect(inner_self):
+            @contextmanager
+            def locked_observation(inner_self):
                 inner_self.authority.revoke(inner_self.token)
-                return inner_self.observation
+                yield inner_self.observation
 
         revoking = RevokingInspector(
             self.owner_sessions, self.token, self.observation
