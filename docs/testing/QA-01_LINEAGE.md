@@ -432,3 +432,26 @@ All 19 records now have a source-level semantic classification and an explicit h
 **ATTACH boundary note:** both reviewed helpers begin the transaction on the same connection that owns the attached authority schema. This establishes source-level transaction scope, not crash atomicity across files. The deployed journal modes for both files, filesystem characteristics, SQLite runtime version and crash-recovery behavior remain unverified. Keep both paths as a distinct cross-file quiescence domain.
 
 **Disposition:** 19/19 source callsites semantically triaged; 0/19 host states verified. This is not host closure, not quiescence evidence, and not operational acceptance. No script, test, database, host process, task, installer or tunnel was executed.
+
+
+## 16. P1 continuation — cross-index of EventLedger append candidates and transaction census (2026-12-18)
+
+### Exact cross-artifact join
+
+Joined the 247 actor-inventory append candidates to the 388-function transaction audit by source file and enclosing method/function name. This is a structural cross-index, not a proof of runtime reachability or transaction correctness.
+
+- 244/247 actor candidates (98.8%) match a function record in the transaction audit; the join covers 212 distinct source scopes.
+- The 3 unmatched actor records are the EventLedger's own append API definitions in `src/wi/ledger.py` and the audit script's own scan entrypoint. They are scanner infrastructure/primitive definitions, not missing application writer functions.
+- Of the 244 matched actor candidates, the enclosing-function audit labels are: 224 `TRANSACTIONAL_LEDGER_CANDIDATE`; 19 `LEDGER_CALL_WITHOUT_DETECTED_DOMAIN_WRITE`; and 1 `DOMAIN_WRITE_WITHOUT_SAME_FUNCTION_LEDGER_CALL`.
+- The 19 ledger-only enclosing functions are not automatically suspicious: the scanner did not detect a domain SQL write in the same function. Their callsites still need consumer/transaction tracing, but they must not be added to the 152 no-same-function-ledger domain-write records.
+- The single apparent no-same-function case is in the ledger implementation itself: `EventLedger.append_communication_event_in_transaction` writes its communication idempotency projection and delegates canonical hash-chain append to `append_in_transaction`. Its role as a ledger primitive explains why a same-function domain-writer heuristic is not an appropriate defect test here; retain it as an explicit scanner false-positive/primitive disposition, not an uncovered domain writer.
+
+### Actor-envelope review signal
+
+The actor inventory records 244 of 247 candidates with `envelope_argument=NONE`; 3 specify an envelope argument. This is an AST inventory field, not evidence that the event lacks an authorization envelope or that an actor is untrusted. Principal review must inspect the callsite's preceding authorization, actor derivation, immutable identity/version, and active transaction. In particular, `EventLedger.append` documents that actor fields are attribution metadata rather than authentication credentials; callers must enforce authorization themselves. `append_communication_event_in_transaction` requires the canonical database and an active transaction and records the normalized envelope in the hash chain with an idempotency index.
+
+### Updated disposition
+
+This cross-index materially narrows the reconciliation: 244 actor append callsites have a matching transaction-audit function record, while 3 are explained by ledger/audit primitives. It does not prove that the 224 transactional candidates share the intended connection, authenticate the actor correctly, or commit the domain write and EventLedger row atomically. The 152 domain-write functions without a same-function ledger call remain a separate set for helper/call-graph review; the 26 helper and 1 coordinator labels remain candidates, not proven coverage.
+
+**Disposition:** structural join complete for 247/247 actor candidates (244 matched application/ledger function records; 3 primitive/tooling records explained). Principal, callgraph, connection identity and transaction proof remain OPEN. No behavioral tests or runtime database operations were performed.
