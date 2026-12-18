@@ -838,7 +838,7 @@ Continue from `docs/promptops/handoffs/PROMPTOPS-TRUSTED-HOST-ADAPTER-001.md`. D
 
 ### Truth and limits
 
-- Focused regression inventory: **57 AUTHORED** (23 registry, 10 Owner host, 13 Git inspector, 11 evaluation); exact-HEAD CI has not yet been inspected.
+- Focused regression inventory: **59 TESTED** (23 registry, 10 Owner host, 15 Git inspector, 11 evaluation); exact-head Actions run 50330611082 passed.
 - The focused suite does not replace the global final behavioral/E2E matrix.
 - Git sidecar locking is advisory; immutable blob reads are pinned to commit SHA and observation is rechecked.
 - Static textual checks cannot prove semantic safety or robust injection resistance.
@@ -962,3 +962,23 @@ Independent security review remains REQUIRED. Keep the PR stack Draft and unmerg
 - Model-based/golden-set evaluation, task quality, cost/latency tests and paid provider calls remain deferred.
 - PR #72 and parent PRs #68–#70 remain Draft and unmerged; `main` is untouched.
 - Continue from `docs/promptops/handoffs/PROMPTOPS-GIT-EVALUATION-001.md` and obtain an independent security review before widening exposure or implementing activation controls.
+
+
+## Continuation — exact-head 59-test PromptOps verification
+
+**Updated:** 2026-12-18  
+**Current PR:** [#72](https://github.com/Neopram/whetzy-intelligence/pull/72) — OPEN / DRAFT / unmerged  
+**Branch:** `promptops/git-inspector-and-evaluator-2026-12-18`  
+**Exact verified HEAD:** `ab200c25abd0560ab74e070ad117e4ed753be702`  
+**GitHub Actions:** [50330611082](https://github.com/Neopram/whetzy-intelligence/actions/runs/50330611082)
+
+- Static source/schema/governance audit: **PASS**.
+- Private control-plane Docker image build: **PASS** (build only; not run or published).
+- Focused PromptOps regression suite: **59/59 PASS** — `Ran 59 tests in 0.720s`.
+- SQLite connection cleanup: the four reviewer-authority connection sites now close explicitly; no `ResourceWarning` was observed in this run.
+- Owner-authorized final execution gate: **SKIPPED**.
+- Global final behavioral/E2E suite: **SKIPPED**.
+
+Test inventory: 23 registry, 10 Owner host, 15 Git inspector and 11 evaluation tests.
+
+Independent security review remains REQUIRED. The suite does not certify full WI correctness or production readiness. No reviewer grants were created, no HTTP route or agent tool exposes PromptOps, and prompt approval/activation/rollback, model-based evaluation, golden sets, automatic refresh and mid-run replacement remain disabled/unimplemented. PRs #68–#70 and #72 remain Draft/unmerged; `main` is untouched.
