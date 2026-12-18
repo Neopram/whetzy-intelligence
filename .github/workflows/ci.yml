@@ -61,6 +61,9 @@ jobs:
       - name: Validate PromptOps adaptive governance policy without running tests
         run: python scripts/validate_promptops_policy.py --pretty
 
+      - name: Validate PromptOps trusted host authorization boundary without running tests
+        run: python scripts/validate_promptops_host.py --pretty
+
       - name: Validate final test gate policy without running tests
         run: python scripts/check_final_verification_gate.py
 
