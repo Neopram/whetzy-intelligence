@@ -158,6 +158,21 @@ def audit(root: Path) -> dict[str, Any]:
             for call in ast.walk(host)
         ):
             errors.append("host adapter does not verify Owner sessions")
+        capture = methods.get("capture_context")
+        if capture is None or not any(
+            isinstance(call, ast.Call)
+            and isinstance(call.func, ast.Attribute)
+            and call.func.attr == "locked_observation"
+            and isinstance(call.func.value, ast.Attribute)
+            and call.func.value.attr == "inspector"
+            for call in ast.walk(capture)
+        ):
+            errors.append("context capture must use the trusted inspector's locked observation")
+        if not any(
+            isinstance(node, ast.Attribute) and node.attr == "is_clean"
+            for node in ast.walk(host)
+        ):
+            errors.append("context capture must reject non-clean repository observations")
         for method in sorted(HOST_WRITES):
             if not any(_has_call(fn, method, {"owner_sessions", "owner_token"}) for fn in methods.values()):
                 errors.append(f"host adapter does not route {method} through authenticated registry writes")
