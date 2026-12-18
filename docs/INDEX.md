@@ -30,6 +30,8 @@ This index separates live operational guidance from architecture, domain specifi
 - [Adaptive Prompt Governance](promptops/ADAPTIVE_PROMPT_GOVERNANCE.md) — run-boundary context refresh, version-pinned prompt bundles, proposal/evaluation/review/Owner-approval lifecycle and rollback.
 - [Machine-readable prompt evolution policy](promptops/PROMPT_EVOLUTION_POLICY.json) and [policy schema](promptops/schemas/PROMPT_EVOLUTION_POLICY.schema.json) — specification-only policy and validation contract.
 - [WI-PO-10 Adaptive Prompt Governance](promptops/prompts/10_ADAPTIVE_PROMPT_GOVERNANCE.md) — cross-cutting prompt proposal and review procedure.
+- [PromptOps Engine Foundation](promptops/ENGINE_FOUNDATION.md) — bounded context snapshot, prompt bundle pinning, append-only proposal/evaluation storage and implementation limits.
+- [PromptOps Engine Foundation run](promptops/runs/PROMPTOPS-ENGINE-FOUNDATION-001-2026-12-18.md) — implementation scope, authored tests and verification boundary.
 
 ## Current operational authority
 
