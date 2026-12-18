@@ -251,6 +251,12 @@ def audit(root: Path) -> dict[str, Any]:
             if method not in methods:
                 errors.append(f"PromptOpsRegistry.{method} is missing")
 
+        base_resolver = methods.get("resolve_pinned_prompt_base")
+        if base_resolver is not None:
+            base_args = {arg.arg for arg in base_resolver.args.kwonlyargs}
+            if "prompt_class" not in base_args or "prompt_class" not in ast.unparse(base_resolver):
+                errors.append("pinned base resolution must bind exact prompt class as well as ID/version/hash")
+
         metadata_projection = methods.get("get_proposal_metadata")
         if metadata_projection is None or "proposal_json" in ast.unparse(metadata_projection):
             errors.append("reviewer preflight metadata must not load stored proposal content")
@@ -435,6 +441,15 @@ def audit(root: Path) -> dict[str, Any]:
             evaluate_source = ast.unparse(evaluate)
             if "PROTECTED_PROMPT_CLASSES" not in evaluate_source:
                 errors.append("runner must require security evaluation profiles for protected prompt classes")
+            base_calls = [
+                node for node in ast.walk(evaluate)
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "resolve_pinned_prompt_base"
+            ]
+            if not base_calls or not any(
+                keyword.arg == "prompt_class" for call in base_calls for keyword in call.keywords
+            ):
+                errors.append("evaluation runner must pass prompt class to pinned-base resolution")
         if evaluate is None or not _has_registry_call(
             evaluate, "record_evaluation",
             {"reviewer_authority", "reviewer_token", "report_document"},
@@ -489,6 +504,10 @@ def audit(root: Path) -> dict[str, Any]:
         errors.append("jsonschema is required to validate the PromptOps evaluation report schema")
     except Exception as exc:
         errors.append(f"PromptOps evaluation report schema is invalid: {type(exc).__name__}: {exc}")
+    base_schema = evaluation_report_schema.get("properties", {}).get("base_prompt", {}).get("oneOf", [])
+    base_object_schema = next((item for item in base_schema if item.get("type") == "object"), {})
+    if "prompt_class" not in base_object_schema.get("required", []):
+        errors.append("evaluation report must require the pinned base prompt class")
     schema_profiles = set(
         evaluation_report_schema.get("properties", {}).get("profile_id", {}).get("enum", [])
     )
