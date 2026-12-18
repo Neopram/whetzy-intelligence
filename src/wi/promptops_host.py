@@ -41,6 +41,14 @@ class TrustedRepositoryInspector(Protocol):
     def locked_observation(self) -> ContextManager[RepositoryObservation]:
         """Hold a stable checkout view and yield its repository observation."""
 
+    def read_source_blobs(
+        self, observation: RepositoryObservation, paths: list[str] | tuple[str, ...]
+    ) -> dict[str, bytes]:
+        """Read each requested committed source from the observed immutable HEAD."""
+
+    def verify_observation(self, observation: RepositoryObservation) -> bool:
+        """Return whether branch, HEAD and clean state still match the observation."""
+
 
 class PromptOpsHostAdapter:
     """Owner-authenticated facade for run-boundary snapshots and proposals.
@@ -118,6 +126,7 @@ class PromptOpsHostAdapter:
         # the matching snapshot/event have committed to the shared database.
         with self.inspector.locked_observation() as raw_observation:
             observed = self._validate_observation(raw_observation)
+            source_contents = self.inspector.read_source_blobs(observed, requested_sources)
             snapshot = build_context_snapshot(
                 self.repo_root,
                 repository=self.REPOSITORY,
@@ -127,7 +136,10 @@ class PromptOpsHostAdapter:
                 requested_sources=requested_sources,
                 allowlisted_sources=list(self.allowed_sources),
                 created_by=identity.owner_id,
+                source_contents=source_contents,
             )
+            if self.inspector.verify_observation(observed) is not True:
+                raise PermissionError("WI repository HEAD or clean-worktree state changed during context capture")
             return self.registry.save_context_snapshot(
                 snapshot,
                 actor_id=identity.owner_id,
