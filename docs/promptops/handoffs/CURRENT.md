@@ -861,3 +861,40 @@ Continue from `docs/promptops/handoffs/PROMPTOPS-GIT-EVALUATION-001.md`. Check t
 - **Verification boundary:** no workflow run or status check has yet been observed for the correction commit. The previous failure remains the only exact-head CI result for the earlier SHA; do not report the correction as CI-passing.
 - The 57 focused tests remain authored, not executed. The Owner final gate and global behavioural suite remain skipped. Independent security review is still required.
 - Preserve the PR stack as Draft and unmerged; do not touch `main`, issue reviewer grants, activate prompts, deploy or publish an image.
+
+
+## Continuation — focused PromptOps regression closure
+
+**Updated:** 2026-12-18  
+**Branch:** `promptops/git-inspector-and-evaluator-2026-12-18`  
+**Verified branch HEAD:** `d67e818c2b312fed6ea4ef41141161accab84964`  
+**PR:** #72  
+**GitHub Actions:** run `50327576638` (#6923)
+
+### Test execution result
+
+- Static-only source/schema/governance audit: **PASS**.
+- Private control-plane Docker image build: **PASS** (built only; not run or published).
+- Focused PromptOps regression suite: **57/57 PASS** in 1.083 seconds.
+- Final behavioural/E2E matrix: **SKIPPED**.
+- Owner-authorized final execution gate: **SKIPPED**.
+- Workflow run #6923: **SUCCESS** for its static, private-image-build and bounded PromptOps focused-test jobs.
+
+### Corrections made after first execution
+
+- The first focused run on the prior head exposed three test-fixture errors because `StaticInspector` did not initialize its `read_requests` trace.
+- The duplicate-ID test used a deliberately mismatched source hash, so source-integrity validation correctly fired before the duplicate-ID assertion. The fixture now uses the actual hash from the captured source, isolating the duplicate-ID invariant.
+- These were test-fixture corrections; no production authorization or validation gate was weakened.
+
+### Remaining verification boundary
+
+- 57/57 focused tests establish only the bounded PromptOps test subset, not global WI correctness or production readiness.
+- Independent security review remains REQUIRED for checkout-lock semantics, reviewer-scope enforcement, RuntimeHost non-exposure, Docker mount/permissions and trust-boundary composition.
+- Static evaluation is deterministic/static-only. Model-based evaluation, task-quality golden sets, cost/latency tests, automatic repair, reviewer-grant creation, approval, activation, rollback and automatic refresh remain disabled or unimplemented.
+- Keep PR #72 and its parent chain Draft and unmerged. Do not modify `main`, issue grants, activate prompts, deploy or publish an image.
+
+### Next continuation
+
+1. Obtain and record independent security review of PR #72 and parent PromptOps changes.
+2. Resolve review findings with focused regression tests and exact-head CI.
+3. Only after accepted review, plan a separate, bounded host integration increment; do not turn this PR into an activation or autonomy release.
