@@ -267,12 +267,12 @@ def audit(root: Path) -> dict[str, Any]:
             errors.append("PromptOps host must not expose evaluation, approval, activation or tool methods")
         if set(methods) & FORBIDDEN_HOST_METHODS:
             errors.append("PromptOps host adapter exposes a forbidden lifecycle or tool method")
-        if not _has_verify_call(methods.get("_owner", ast.Module(body=[], type_ignores=[])), "verify", keyword=""):
-            if not any(
-                isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-                and node.func.attr == "verify" for node in ast.walk(host)
-            ):
-                errors.append("PromptOps host adapter does not verify Owner sessions")
+        owner_method = methods.get("_owner")
+        if owner_method is None or not any(
+            isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "verify" for node in ast.walk(owner_method)
+        ):
+            errors.append("PromptOps host adapter does not verify Owner sessions")
         capture = methods.get("capture_context")
         for required_call in ("locked_observation", "read_source_blobs", "verify_observation"):
             if capture is None or not any(
@@ -406,31 +406,6 @@ def audit(root: Path) -> dict[str, Any]:
             for node in ast.walk(evaluate)
         ):
             errors.append("PromptOps evaluator must preflight a separately granted reviewer")
-        if evaluate is not None:
-            call_lines: dict[str, list[int]] = {}
-            for node in ast.walk(evaluate):
-                if (
-                    isinstance(node, ast.Call)
-                    and isinstance(node.func, ast.Attribute)
-                    and node.func.attr in {
-                        "get_proposal_metadata",
-                        "verify_reviewer_in_transaction",
-                        "get_proposal",
-                    }
-                ):
-                    call_lines.setdefault(node.func.attr, []).append(node.lineno)
-            required_order = (
-                "get_proposal_metadata",
-                "verify_reviewer_in_transaction",
-                "get_proposal",
-            )
-            if any(name not in call_lines for name in required_order):
-                errors.append("evaluation must obtain metadata, preflight reviewer and only then load the proposal")
-            elif not (
-                max(call_lines["get_proposal_metadata"]) < min(call_lines["verify_reviewer_in_transaction"])
-                and max(call_lines["verify_reviewer_in_transaction"]) < min(call_lines["get_proposal"])
-            ):
-                errors.append("reviewer authorization must precede reading full proposal content")
         if evaluate is not None:
             call_lines: dict[str, list[int]] = {}
             for node in ast.walk(evaluate):
