@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from wi.ledger import EventLedger, canonical_json
+from wi.asset_review import AssetReviewUnavailable
 from wi.owner_auth import OwnerSessionAuthority
 from wi.promptops_evaluation import PromptOpsEvaluationRunner
 from wi.promptops_governance import (
@@ -215,7 +216,7 @@ class PromptOpsEvaluationRunnerTests(unittest.TestCase):
             return result
 
         self.runner._run_profile = revoke_during_evaluation
-        with self.assertRaises(Exception):
+        with self.assertRaises(AssetReviewUnavailable):
             self.runner.evaluate(
                 reviewer_token=self.reviewer_token,
                 evaluation_id="evaluation-revoked",
