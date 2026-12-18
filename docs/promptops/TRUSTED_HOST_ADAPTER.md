@@ -50,6 +50,6 @@ There is no method to issue Owner sessions, evaluate a proposal, approve a propo
 
 ## Verification boundary
 
-Eight focused host-adapter regression tests are authored. They cover Owner identity derivation, invalid sessions, allowlist enforcement, same-transaction revocation fencing, database co-location, repository identity, bundle pinning without activation and actor spoofing. They have **not** been executed.
+Nine focused host-adapter regression tests are authored. They cover Owner identity derivation, invalid sessions, allowlist enforcement, same-transaction revocation fencing, database co-location, repository identity, bundle pinning without activation and actor spoofing. They have **not** been executed.
 
 The static CI gate parses Python source/test modules and checks the authorization wiring. A static pass is not behavioral verification or independent security review. Do not mark this component VERIFIED or expose it to network/agent callers until the trusted inspector and host integration are independently reviewed and the applicable behavioral suite is authorized and passes.
