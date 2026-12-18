@@ -113,9 +113,13 @@ def validate_prompt_change_proposal(proposal: Mapping[str, Any]) -> dict[str, An
         "change_summary", "evidence_refs", "created_by",
         "changes_authority", "changes_permissions",
     }
+    optional = {"requires_owner_approval", "requires_independent_review", "activation_state"}
     missing = required - set(proposal)
+    unexpected = set(proposal) - required - optional
     if missing:
         raise PromptOpsValidationError("missing proposal fields: " + ", ".join(sorted(missing)))
+    if unexpected:
+        raise PromptOpsValidationError("unexpected proposal fields: " + ", ".join(sorted(unexpected)))
 
     proposal_id = _require_identifier(proposal["proposal_id"], "proposal_id")
     prompt_id = _require_identifier(proposal["prompt_id"], "prompt_id")
@@ -194,8 +198,9 @@ def _safe_relative_path(value: Any) -> PurePosixPath:
     if "\\" in text or ":" in text:
         raise PromptOpsValidationError("source_path must be a normalized repository-relative POSIX path")
     path = PurePosixPath(text)
-    if path.is_absolute() or any(part in {"", ".", ".."} for part in path.parts):
-        raise PromptOpsValidationError("source_path must not be absolute or traverse directories")
+    if (path.is_absolute() or any(part in {"", ".", ".."} for part in path.parts)
+            or path.as_posix() != text):
+        raise PromptOpsValidationError("source_path must be normalized, relative and non-traversing")
     if any(part.lower() in _BLOCKED_PATH_PARTS for part in path.parts):
         raise PromptOpsValidationError("source_path enters a denied secret or private-data location")
     return path
@@ -232,8 +237,12 @@ def build_context_snapshot(
     if (not isinstance(requested_sources, list) or not requested_sources
             or len(requested_sources) > 64):
         raise PromptOpsValidationError("requested_sources must contain 1 to 64 paths")
-    if not isinstance(allowlisted_sources, list):
-        raise PromptOpsValidationError("allowlisted_sources must be a list")
+    if not isinstance(allowlisted_sources, list) or not allowlisted_sources:
+        raise PromptOpsValidationError("allowlisted_sources must be a non-empty trusted host configuration")
+    if (isinstance(max_source_bytes, bool) or not isinstance(max_source_bytes, int)
+            or max_source_bytes <= 0 or isinstance(max_total_bytes, bool)
+            or not isinstance(max_total_bytes, int) or max_total_bytes <= 0):
+        raise PromptOpsValidationError("context size limits must be positive integers")
     requested = [_safe_relative_path(item).as_posix() for item in requested_sources]
     allowed = {_safe_relative_path(item).as_posix() for item in allowlisted_sources}
     if len(set(requested)) != len(requested):
@@ -307,6 +316,10 @@ def verify_context_snapshot(snapshot: Mapping[str, Any]) -> bool:
     if not isinstance(sources, list) or not sources:
         raise PromptOpsValidationError("context snapshot must contain source records")
     seen: set[str] = set()
+    _required_text(snapshot["snapshot_id"], "snapshot_id", maximum=128)
+    _required_text(snapshot["branch"], "branch", maximum=255)
+    _require_identifier(snapshot["created_by"], "created_by")
+    _required_text(snapshot["created_at"], "created_at", maximum=64)
     for source in sources:
         if not isinstance(source, Mapping):
             raise PromptOpsValidationError("context source record must be an object")
@@ -355,6 +368,10 @@ def build_effective_prompt_bundle(
             raise PromptOpsValidationError("unknown prompt_class in bundle")
         version = _required_text(item.get("version"), "version", maximum=64)
         source_ref = _required_text(item.get("source_ref"), "source_ref", maximum=2048)
+        expected_prefix = f"git:{context_snapshot['head_sha']}:"
+        if not source_ref.startswith(expected_prefix):
+            raise PromptOpsValidationError("prompt source_ref must be pinned to the snapshot HEAD")
+        _safe_relative_path(source_ref[len(expected_prefix):])
         content_hash = _require_hash(item.get("content_sha256"), "content_sha256")
         normalized.append({
             "prompt_id": prompt_id,
@@ -400,6 +417,29 @@ def verify_effective_prompt_bundle(bundle: Mapping[str, Any]) -> bool:
     _require_hash(bundle["tool_policy_sha256"], "tool_policy_sha256")
     _require_hash(bundle["bundle_sha256"], "bundle_sha256")
     _require_git_sha(bundle["head_sha"], "head_sha")
+    if bundle["repository"] != "Neopram/whetzy-intelligence":
+        raise PermissionError("effective prompt bundle belongs to a different repository")
+    components = bundle["prompt_components"]
+    if not isinstance(components, list) or not 1 <= len(components) <= 64:
+        raise PromptOpsValidationError("effective prompt bundle has an invalid component list")
+    seen: set[str] = set()
+    for item in components:
+        if not isinstance(item, Mapping):
+            raise PromptOpsValidationError("effective prompt component must be an object")
+        prompt_id = _require_identifier(item.get("prompt_id"), "prompt_id")
+        if prompt_id in seen:
+            raise PromptOpsValidationError("effective prompt bundle contains duplicate prompt_id")
+        seen.add(prompt_id)
+        if item.get("prompt_class") not in PROMPT_CLASSES:
+            raise PromptOpsValidationError("effective prompt component has an unknown class")
+        _required_text(item.get("version"), "prompt version", maximum=64)
+        content_hash = _require_hash(item.get("content_sha256"), "content_sha256")
+        del content_hash
+        source_ref = _required_text(item.get("source_ref"), "source_ref", maximum=2048)
+        expected_prefix = f"git:{bundle['head_sha']}:"
+        if not source_ref.startswith(expected_prefix):
+            raise PromptOpsValidationError("prompt component source_ref is not pinned to bundle HEAD")
+        _safe_relative_path(source_ref[len(expected_prefix):])
     material = dict(bundle)
     stored_hash = material.pop("bundle_sha256")
     if not secrets.compare_digest(sha256_text(canonical_json(material)), stored_hash):
