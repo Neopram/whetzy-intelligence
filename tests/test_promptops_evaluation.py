@@ -127,6 +127,22 @@ class PromptOpsEvaluationRunnerTests(unittest.TestCase):
             owner_token=self.owner_token,
         )
 
+    def test_pinned_base_resolution_requires_exact_prompt_class(self):
+        with self.assertRaises(KeyError):
+            self.registry.resolve_pinned_prompt_base(
+                prompt_id="WI-SPECIALIST-REVIEWER",
+                prompt_class="SECURITY_AND_AUTHORITY",
+                version="1.0.0",
+                content_sha256=self.base_hash,
+            )
+        base = self.registry.resolve_pinned_prompt_base(
+            prompt_id="WI-SPECIALIST-REVIEWER",
+            prompt_class="SPECIALIST_WORKFLOW",
+            version="1.0.0",
+            content_sha256=self.base_hash,
+        )
+        self.assertEqual(base["prompt_class"], "SPECIALIST_WORKFLOW")
+
     def test_instruction_contract_profile_persists_report_as_independent_reviewer(self):
         proposed = self.base_content + "\nReturn findings in a structured section with evidence references.\n"
         self.make_proposal("proposal-pass", proposed)
@@ -139,6 +155,7 @@ class PromptOpsEvaluationRunnerTests(unittest.TestCase):
         self.assertEqual(result["result"], "PASS")
         self.assertEqual(result["evaluator_id"], "reviewer-1")
         self.assertEqual(result["report"]["result"], "PASS")
+        self.assertEqual(result["report"]["base_prompt"]["prompt_class"], "SPECIALIST_WORKFLOW")
         self.assertTrue(result["independent_review_required"])
         self.assertTrue(result["owner_approval_required"])
         self.assertFalse(result["activation_performed"])
