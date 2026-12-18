@@ -19,7 +19,7 @@ Complete the bounded next increment: immutable Git source capture, RuntimeHost c
 - Added immutable hashed evaluation report persistence and lookup verification to PromptOpsRegistry.
 - Added four deterministic static evaluation profiles; missing pinned base yields BLOCKED.
 - Updated governance policy/schema to state `IMPLEMENTED_STATIC_ONLY` for the evaluator.
-- Added 56 focused PromptOps regression cases across registry (23), Owner host (10), Git inspector (13) and evaluator (10), plus a bounded PromptOps-only CI job separate from the global final suite.
+- Added 57 focused PromptOps regression cases across registry (23), Owner host (10), Git inspector (13) and evaluator (11), plus a bounded PromptOps-only CI job separate from the global final suite.
 - Expanded the AST gate to audit host, inspector, evaluator, runtime wiring and policy declaration.
 
 ## Explicit non-goals
@@ -28,7 +28,7 @@ No new reviewer grants, HTTP endpoint, default tool exposure, model/provider eva
 
 ## Verification boundary
 
-- Focused behavioral tests: 56 AUTHORED; exact-HEAD CI pending.
+- Focused behavioral tests: 57 AUTHORED; exact-HEAD CI pending.
 - Global final behavioral suite: remains gated and is not part of this bounded subset.
 - Independent security review: REQUIRED.
 - No production credentials, paid providers, data sources or side effects were enabled.
