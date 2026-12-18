@@ -475,17 +475,9 @@ def audit(root: Path) -> dict[str, Any]:
         "promptops_host_adapter", "promptops_evaluation_runner",
         "WI_PROMPTOPS_REPOSITORY_ROOT", "wi-promptops-checkout.lock",
         "promptops_git_capture_available", "promptops_git_capture_status",
-        "promptops_git_capture_available", "promptops_git_capture_status",
     ):
         if required not in runtime_source:
             errors.append("RuntimeHost composition is missing " + required)
-
-    if "apt-get install -y --no-install-recommends git" not in dockerfile_text:
-        errors.append("Docker image must install the minimal Git client for PromptOps source inspection")
-    if ".git" not in dockerignore_text:
-        errors.append("Docker build context must continue to exclude an embedded Git checkout")
-    if "WI_PROMPTOPS_REPOSITORY_ROOT=" not in env_example_text:
-        errors.append("environment example must document the optional trusted PromptOps checkout")
 
     if "apt-get install -y --no-install-recommends git" not in dockerfile_text:
         errors.append("Docker image must install the minimal Git client for PromptOps source inspection")
