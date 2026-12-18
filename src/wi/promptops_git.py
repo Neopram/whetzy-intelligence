@@ -35,6 +35,8 @@ class TrustedGitRepositoryInspector:
     """
 
     EXPECTED_REPOSITORY = "Neopram/whetzy-intelligence"
+    MAX_SOURCE_BYTES = 262144
+    MAX_TOTAL_BYTES = 1048576
     _SHA = re.compile(r"^[0-9a-f]{40}$")
     _SCP_REMOTE = re.compile(
         r"^(?:[^@/:]+@)?github\.com:([^/]+)/([^/]+?)(?:\.git)?$",
@@ -254,18 +256,40 @@ class TrustedGitRepositoryInspector:
         self,
         observation: RepositoryObservation,
         paths: list[str] | tuple[str, ...],
+        *,
+        max_source_bytes: int = MAX_SOURCE_BYTES,
+        max_total_bytes: int = MAX_TOTAL_BYTES,
     ) -> dict[str, bytes]:
-        """Read committed file blobs from the observation's immutable full HEAD SHA."""
+        """Read bounded committed blobs from the observation's immutable full HEAD SHA."""
         self._validate_observation_identity(observation)
         if not isinstance(paths, (list, tuple)) or not paths:
             raise ValueError("At least one allowlisted source path is required")
+        if (isinstance(max_source_bytes, bool) or not isinstance(max_source_bytes, int)
+                or not 1 <= max_source_bytes <= self.MAX_SOURCE_BYTES
+                or isinstance(max_total_bytes, bool) or not isinstance(max_total_bytes, int)
+                or not 1 <= max_total_bytes <= self.MAX_TOTAL_BYTES):
+            raise ValueError("Git blob limits exceed the fixed PromptOps safety bounds")
         result: dict[str, bytes] = {}
+        total_bytes = 0
         for raw_path in paths:
             relative = _safe_relative_path(raw_path).as_posix()
             if relative in result:
                 raise ValueError("Git source paths must be unique")
             object_spec = f"{observation.head_sha}:{relative}"
-            result[relative] = self._run("cat-file", "blob", object_spec)
+            size_raw = self._run("cat-file", "-s", object_spec)
+            try:
+                source_size = int(self._decode_output(size_raw, "blob size"))
+            except ValueError as exc:
+                raise TrustedGitInspectorError("Git returned an invalid source blob size") from exc
+            if source_size < 0 or source_size > max_source_bytes:
+                raise TrustedGitInspectorError("Git source blob exceeds the per-file PromptOps size limit")
+            total_bytes += source_size
+            if total_bytes > max_total_bytes:
+                raise TrustedGitInspectorError("Git source blobs exceed the total PromptOps size limit")
+            content = self._run("cat-file", "blob", object_spec)
+            if len(content) != source_size:
+                raise TrustedGitInspectorError("Git source blob size changed during immutable object read")
+            result[relative] = content
         return result
 
     def _validate_observation_identity(self, observation: RepositoryObservation) -> None:
