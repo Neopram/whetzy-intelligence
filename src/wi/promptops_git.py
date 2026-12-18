@@ -277,8 +277,8 @@ class TrustedGitRepositoryInspector:
                 raise ValueError("Git source paths must be unique")
             object_spec = f"{observation.head_sha}:{relative}"
             tree_raw = self._run("ls-tree", "-z", observation.head_sha, "--", relative)
-            entries = [item for item in tree_raw.split(b"\\0") if item]
-            if len(entries) != 1 or b"\\t" not in entries[0]:
+            entries = [item for item in tree_raw.split(b"\0") if item]
+            if len(entries) != 1 or b"\t" not in entries[0]:
                 raise TrustedGitInspectorError("Git source path is not one exact tracked file")
             header, tree_path = entries[0].split(b"\\t", 1)
             try:
