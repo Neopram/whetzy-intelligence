@@ -166,6 +166,9 @@ def validate_prompt_change_proposal(proposal: Mapping[str, Any]) -> dict[str, An
         raise PermissionError("New prompt changes may only be recorded as PROPOSED")
 
     change_summary = _required_text(proposal["change_summary"], "change_summary", maximum=4000)
+    _reject_secret_material(change_summary, field="change_summary")
+    for reference in evidence_refs:
+        _reject_secret_material(reference, field="evidence_ref")
     review_tier = (
         "OWNER_AND_INDEPENDENT_SECURITY_REVIEW"
         if prompt_class in PROTECTED_PROMPT_CLASSES
@@ -433,6 +436,11 @@ def verify_effective_prompt_bundle(bundle: Mapping[str, Any]) -> bool:
     _require_hash(bundle["tool_policy_sha256"], "tool_policy_sha256")
     _require_hash(bundle["bundle_sha256"], "bundle_sha256")
     _require_git_sha(bundle["head_sha"], "head_sha")
+    _required_text(bundle["bundle_id"], "bundle_id", maximum=128)
+    _required_text(bundle["context_snapshot_id"], "context_snapshot_id", maximum=128)
+    _required_text(bundle["branch"], "branch", maximum=255)
+    _require_identifier(bundle["created_by"], "created_by")
+    _required_text(bundle["created_at"], "created_at", maximum=64)
     if bundle["repository"] != "Neopram/whetzy-intelligence":
         raise PermissionError("effective prompt bundle belongs to a different repository")
     components = bundle["prompt_components"]
@@ -564,6 +572,8 @@ class PromptOpsRegistry:
         verify_context_snapshot(snapshot)
         actor = self._actor(actor_id)
         document = dict(snapshot)
+        if document["created_by"] != actor:
+            raise PermissionError("snapshot created_by must match the audit actor")
         with closing(self._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute(
@@ -604,15 +614,19 @@ class PromptOpsRegistry:
         verify_effective_prompt_bundle(bundle)
         actor = self._actor(actor_id)
         document = dict(bundle)
+        if document["created_by"] != actor:
+            raise PermissionError("bundle created_by must match the audit actor")
         with closing(self._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             snapshot = db.execute(
-                """SELECT repository,branch,head_sha,context_sha256
+                """SELECT repository,branch,head_sha,context_sha256,snapshot_json
                 FROM promptops_context_snapshots WHERE snapshot_id=?""",
                 (document["context_snapshot_id"],),
             ).fetchone()
             if snapshot is None:
                 raise KeyError(document["context_snapshot_id"])
+            snapshot_document = json.loads(snapshot["snapshot_json"])
+            verify_context_snapshot(snapshot_document)
             if (
                 snapshot["repository"] != document["repository"]
                 or snapshot["branch"] != document["branch"]
@@ -620,6 +634,18 @@ class PromptOpsRegistry:
                 or snapshot["context_sha256"] != document["context_sha256"]
             ):
                 raise PromptOpsValidationError("bundle does not match its stored context snapshot")
+            captured_sources = {
+                source["path"]: source["content_sha256"]
+                for source in snapshot_document["sources"]
+            }
+            for component in document["prompt_components"]:
+                prefix = f"git:{document['head_sha']}:"
+                source_ref = component["source_ref"]
+                if not source_ref.startswith(prefix):
+                    raise PromptOpsValidationError("bundle component source ref does not match stored HEAD")
+                source_path = _safe_relative_path(source_ref[len(prefix):]).as_posix()
+                if captured_sources.get(source_path) != component["content_sha256"]:
+                    raise PromptOpsValidationError("bundle component is not bound to stored context content")
             db.execute(
                 """INSERT INTO promptops_effective_bundles
                 (bundle_id,bundle_sha256,context_snapshot_id,bundle_json,created_by,created_at)
@@ -740,6 +766,8 @@ class PromptOpsRegistry:
         if not isinstance(evidence_refs, list) or not 1 <= len(evidence_refs) <= 30:
             raise PromptOpsValidationError("evaluation requires 1 to 30 evidence references")
         refs = [_required_text(item, "evaluation evidence_ref", maximum=2048) for item in evidence_refs]
+        for reference in refs:
+            _reject_secret_material(reference, field="evaluation evidence_ref")
         if len(set(refs)) != len(refs):
             raise PromptOpsValidationError("evaluation evidence references must be unique")
         now = utc_now()
