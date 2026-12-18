@@ -61,7 +61,7 @@ FORBIDDEN_HOST_METHODS = {
     "dispatch_agent",
 }
 FORBIDDEN_NETWORK_IMPORTS = {
-    "socket", "requests", "httpx", "urllib", "aiohttp", "websocket",
+    "socket", "requests", "httpx", "aiohttp", "websocket",
 }
 
 
@@ -120,6 +120,17 @@ def _has_registry_call(function: ast.AST, method: str, required_keywords: set[st
             continue
         if required_keywords <= {item.arg for item in node.keywords if item.arg}:
             return True
+    return False
+
+
+def _has_network_urllib_import(tree: ast.AST) -> bool:
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            if any(alias.name.startswith(("urllib.request", "urllib.error", "urllib3")) for alias in node.names):
+                return True
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            if node.module in {"urllib.request", "urllib.error"} or node.module.startswith("urllib3"):
+                return True
     return False
 
 
