@@ -916,3 +916,14 @@ Continue from `docs/promptops/handoffs/PROMPTOPS-GIT-EVALUATION-001.md`. Check t
 - This is an additional checkout-integrity hardening; it does not change prompt activation, authority grants or agent exposure.
 
 Independent security review remains REQUIRED. Keep the PR stack Draft and unmerged, and do not touch `main`, deploy, issue reviewer grants or activate prompts.
+
+### Continuation — configured repository-root symlink hardening
+
+- Self-review found that RuntimeHost resolved `WI_PROMPTOPS_REPOSITORY_ROOT` before passing it to the Git inspector. This erased evidence that the configured root itself was a symbolic link, bypassing the inspector's root-symlink guard.
+- Added `resolve_configured_repository_root` in `src/wi/promptops_git.py`; RuntimeHost now rejects a symbolic-link root before resolution and translates configuration errors into `RuntimeHostUnavailable`.
+- Added `test_runtime_config_rejects_root_symlink_before_resolution`; focused PromptOps regression inventory is now **59 tests**.
+- Exact implementation HEAD `97c8110c6585189b585d73239fe63d5d243af35b`.
+- PR workflow [#6933](https://github.com/Neopram/whetzy-intelligence/actions/runs/50329710162): **SUCCESS**. Static source/schema/governance audit: PASS. Private Docker image build: PASS (build only; not run or published). Focused PromptOps regression suite: **59/59 PASS** in 1.235 seconds.
+- Final behavioural suite: **SKIPPED**. Owner-authorized final execution gate: **SKIPPED**. No reviewer grants were created, no prompt was approved or activated, and no deployment or runtime execution occurred.
+- An intermediate compile failure on SHA `3bb876b9a654d1c8a61d7192c250167de3da12fc` exposed literal escaped-newline import formatting in the new code/test imports; both imports were corrected, and the later exact-head workflow above passed.
+- PR #72 remains OPEN/DRAFT/unmerged. Independent security review is still required; this self-review is not an independent certification.
