@@ -24,6 +24,11 @@ PROMPT_CLASSES = frozenset({
     "TASK_CONTEXT",
     "EPHEMERAL_CHILD_PROMPT",
 })
+PERSISTENT_PROMPT_CLASSES = frozenset({
+    "CONSTITUTIONAL_CORE",
+    "SECURITY_AND_AUTHORITY",
+    "SPECIALIST_WORKFLOW",
+})
 PROTECTED_PROMPT_CLASSES = frozenset({
     "CONSTITUTIONAL_CORE",
     "SECURITY_AND_AUTHORITY",
@@ -125,8 +130,8 @@ def validate_prompt_change_proposal(proposal: Mapping[str, Any]) -> dict[str, An
     prompt_id = _require_identifier(proposal["prompt_id"], "prompt_id")
     created_by = _require_identifier(proposal["created_by"], "created_by")
     prompt_class = proposal["prompt_class"]
-    if prompt_class not in PROMPT_CLASSES:
-        raise PromptOpsValidationError("unknown prompt_class")
+    if prompt_class not in PERSISTENT_PROMPT_CLASSES:
+        raise PromptOpsValidationError("only persistent prompt classes may create change proposals")
 
     base_version = _required_text(proposal["base_version"], "base_version", maximum=32)
     proposed_version = _required_text(proposal["proposed_version"], "proposed_version", maximum=32)
