@@ -276,6 +276,11 @@ def audit(root: Path) -> dict[str, Any]:
                 errors.append(f"TrustedGitRepositoryInspector.{name} is missing")
         if "EXPECTED_REPOSITORY" not in ast.unparse(git):
             errors.append("trusted Git inspector must pin the WI repository identity")
+        if "GIT_NO_LAZY_FETCH" not in ast.unparse(git):
+            errors.append("Git inspector must disable implicit lazy fetches for missing objects")
+        init_method = methods.get("__init__")
+        if init_method is None or "lock_file" not in {arg.arg for arg in init_method.args.kwonlyargs}:
+            errors.append("Git inspector must support an external host-owned lock file")
         run_calls = [
             node for node in ast.walk(git)
             if isinstance(node, ast.Call)
@@ -340,6 +345,7 @@ def audit(root: Path) -> dict[str, Any]:
         "PromptOpsHostAdapter", "PromptOpsEvaluationRunner",
         "promptops_registry", "promptops_git_inspector",
         "promptops_host_adapter", "promptops_evaluation_runner",
+        "WI_PROMPTOPS_REPOSITORY_ROOT", "wi-promptops-checkout.lock",
     ):
         if required not in runtime_source:
             errors.append("RuntimeHost composition is missing " + required)
