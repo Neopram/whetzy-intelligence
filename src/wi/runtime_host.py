@@ -18,7 +18,11 @@ from .skill_candidates import SkillCandidateRegistry
 from .reflections import ReflectionJournal
 from .evolution_evaluator import EvolutionEvaluator
 from .promptops_governance import PromptOpsRegistry
-from .promptops_git import (TrustedGitInspectorError, TrustedGitRepositoryInspector,\n                            resolve_configured_repository_root)
+from .promptops_git import (
+    TrustedGitInspectorError,
+    TrustedGitRepositoryInspector,
+    resolve_configured_repository_root,
+)
 from .promptops_host import PromptOpsHostAdapter
 from .promptops_evaluation import PromptOpsEvaluationRunner
 from .career import CareerService
