@@ -1,9 +1,9 @@
 # WI PromptOps — Current Handoff
 
-**Last run:** WI-PROMPTOPS-002  
+**Last run:** WI-PROMPTOPS-004  
 **Date:** 2026-12-18  
 **Prompt:** WI-PROMPTOPS-002  
-**Status:** IMPLEMENTATION_AUTHORED_STATIC_CI_PASS_NOT_TESTED_REVIEW_REQUIRED
+**Status:** IMPLEMENTATION_AUTHORED_FOCUSED_CI_PENDING_INDEPENDENT_REVIEW_REQUIRED
 
 ## Pinned state
 
@@ -809,3 +809,38 @@ Verification state:
 - No merge, deployment, image publication or changes to `main`.
 
 Continue from `docs/promptops/handoffs/PROMPTOPS-TRUSTED-HOST-ADAPTER-001.md`. Do not expose direct registry write methods; their no-token mode is attribution-only and intended for trusted internal callers.
+
+
+## Latest continuation — Git Inspector & Deterministic Prompt Evaluation 001
+
+**Updated:** 2026-12-18  
+**Run record:** `docs/promptops/runs/PROMPTOPS-GIT-EVALUATION-001-2026-12-18.md`  
+**Dedicated handoff:** `docs/promptops/handoffs/PROMPTOPS-GIT-EVALUATION-001.md`  
+**Branch:** `promptops/git-inspector-and-evaluator-2026-12-18`  
+**Parent:** PR #70 at `69780233c1398c671e74a01239c42850e6703292`
+
+### Implemented
+
+- Read-only trusted Git inspector for WI repository origin, attached branch, exact full HEAD and clean-worktree checks.
+- OS sidecar lock and committed-blob reads using immutable Git HEAD, with observation revalidation before snapshot persistence.
+- Snapshot builder can consume byte sources from a trusted inspector, avoiding mutable worktree reads.
+- RuntimeHost privately composes PromptOps registry, Git inspector, Owner host adapter and deterministic evaluation runner.
+- Existing Owner-granted reviewer authority is reused; no grants are issued by this package.
+- Reviewer session/grant is preflighted before full proposal content is retrieved and rechecked inside the evaluation write transaction.
+- Immutable hashed evaluation report storage and digest-verified report retrieval.
+- Four deterministic static evaluation profiles and report JSON Schema.
+- Policy/schema updated to state evaluator implementation level `IMPLEMENTED_STATIC_ONLY`.
+- Focused PromptOps regression test job added as a bounded CI job independent of the global final behavioral gate.
+- Expanded AST validator covers the host, inspector, evaluator, RuntimeHost wiring and report schema.
+
+### Truth and limits
+
+- Focused test modules are authored; exact-HEAD CI has not yet been inspected.
+- The focused suite does not replace the global final behavioral/E2E matrix.
+- Git sidecar locking is advisory; immutable blob reads are pinned to commit SHA and observation is rechecked.
+- Static textual checks cannot prove semantic safety or robust injection resistance.
+- Model-based evaluation, task-quality golden sets, cost/latency tests, paid providers, automatic repair, reviewer-grant creation, approval, activation, rollback, automatic refresh and mid-run prompt replacement remain disabled/unimplemented.
+- No HTTP route or agent tool exposes these services.
+- Independent security review is REQUIRED; no merge, deployment, grant issuance, or changes to `main`.
+
+Continue from `docs/promptops/handoffs/PROMPTOPS-GIT-EVALUATION-001.md`. Check the exact branch SHA and both the static and focused-test CI jobs before treating the code as tested.
