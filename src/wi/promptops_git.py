@@ -189,7 +189,7 @@ class TrustedGitRepositoryInspector:
             raise TrustedGitInspectorError("WI checkout must use a full 40-character commit SHA")
 
         status = self._run(
-            "status", "--porcelain=v1", "--untracked-files=all", "--ignore-submodules=all"
+            "status", "--porcelain=v1", "--untracked-files=all", "--ignore-submodules=none"
         )
         return RepositoryObservation(
             repository=repository,
