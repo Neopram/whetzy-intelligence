@@ -211,12 +211,16 @@ class PromptOpsGovernanceTests(unittest.TestCase):
 
     def test_bundle_rejects_duplicate_prompt_ids(self):
         snapshot = self.make_snapshot()
+        master_hash = next(
+            item["content_sha256"] for item in snapshot["sources"]
+            if item["path"] == "docs/promptops/MASTER_PROMPT.md"
+        )
         components = [{
             "prompt_id": "WI-PO-00",
             "version": "1.1.0",
             "prompt_class": "CONSTITUTIONAL_CORE",
             "source_ref": "git:" + self.head_sha + ":docs/promptops/MASTER_PROMPT.md",
-            "content_sha256": sha256_text("prompt"),
+            "content_sha256": master_hash,
         }] * 2
         with self.assertRaisesRegex(PromptOpsValidationError, "duplicate prompt_id"):
             build_effective_prompt_bundle(
