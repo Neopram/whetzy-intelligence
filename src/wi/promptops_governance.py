@@ -240,9 +240,10 @@ def build_context_snapshot(
     if not isinstance(allowlisted_sources, list) or not allowlisted_sources:
         raise PromptOpsValidationError("allowlisted_sources must be a non-empty trusted host configuration")
     if (isinstance(max_source_bytes, bool) or not isinstance(max_source_bytes, int)
-            or max_source_bytes <= 0 or isinstance(max_total_bytes, bool)
-            or not isinstance(max_total_bytes, int) or max_total_bytes <= 0):
-        raise PromptOpsValidationError("context size limits must be positive integers")
+            or not 1 <= max_source_bytes <= 262144
+            or isinstance(max_total_bytes, bool) or not isinstance(max_total_bytes, int)
+            or not 1 <= max_total_bytes <= 1048576):
+        raise PromptOpsValidationError("context size limits must be positive and within hard safety bounds")
     requested = [_safe_relative_path(item).as_posix() for item in requested_sources]
     allowed = {_safe_relative_path(item).as_posix() for item in allowlisted_sources}
     if len(set(requested)) != len(requested):
