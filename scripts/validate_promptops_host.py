@@ -139,6 +139,17 @@ def _literal_false_assignment(tree: ast.AST, name: str) -> bool:
         for node in ast.walk(tree)
     )
 
+def _dict_false_value(tree: ast.AST, key: str) -> bool:
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Dict):
+            continue
+        for node_key, node_value in zip(node.keys, node.values):
+            if (isinstance(node_key, ast.Constant) and node_key.value == key
+                    and isinstance(node_value, ast.Constant) and node_value.value is False):
+                return True
+    return False
+
+
 
 def audit(root: Path) -> dict[str, Any]:
     errors: list[str] = []
@@ -278,8 +289,12 @@ def audit(root: Path) -> dict[str, Any]:
             if not isinstance(shell, ast.Constant) or shell.value is not False:
                 errors.append("Git inspector subprocess calls must explicitly set shell=False")
         if not any(
-            isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
-            and node.func.id == "contextmanager" for node in ast.walk(git)
+            isinstance(method, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and any(
+                isinstance(decorator, ast.Name) and decorator.id == "contextmanager"
+                for decorator in method.decorator_list
+            )
+            for method in methods.values()
         ):
             errors.append("Git inspector must expose a context-managed checkout lock")
 
@@ -305,9 +320,9 @@ def audit(root: Path) -> dict[str, Any]:
             {"reviewer_authority", "reviewer_token", "report_document"},
         ):
             errors.append("PromptOps evaluator must persist reports through reviewer-bound registry writes")
-        if not _literal_false_assignment(methods.get("status", ast.Module(body=[], type_ignores=[])), "approval_enabled"):
+        if not _dict_false_value(methods.get("status", ast.Module(body=[], type_ignores=[])), "approval_enabled"):
             errors.append("PromptOps evaluator must explicitly report approval as disabled")
-        if not _literal_false_assignment(methods.get("status", ast.Module(body=[], type_ignores=[])), "activation_enabled"):
+        if not _dict_false_value(methods.get("status", ast.Module(body=[], type_ignores=[])), "activation_enabled"):
             errors.append("PromptOps evaluator must explicitly report activation as disabled")
         if FORBIDDEN_NETWORK_IMPORTS & _imports(evaluator_tree):
             errors.append("PromptOps evaluator must not import network/provider clients")
@@ -321,8 +336,8 @@ def audit(root: Path) -> dict[str, Any]:
     for required in (
         "PromptOpsRegistry", "TrustedGitRepositoryInspector",
         "PromptOpsHostAdapter", "PromptOpsEvaluationRunner",
-        '"promptops_registry"', '"promptops_git_inspector"',
-        '"promptops_host_adapter"', '"promptops_evaluation_runner"',
+        "promptops_registry", "promptops_git_inspector",
+        "promptops_host_adapter", "promptops_evaluation_runner",
     ):
         if required not in runtime_source:
             errors.append("RuntimeHost composition is missing " + required)
