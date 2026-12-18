@@ -1,22 +1,25 @@
 # WI single-release cutover runbook
 
-**Status:** prepared, not executed.  
-**Release vehicle:** Draft PR #25.  
-**Authority:** explicit FGT approval required for merge and deployment.
+**Status:** PREPARED / NOT EXECUTED; no cutover is currently authorized.  
+**Current release vehicle:** none approved or frozen.  
+**Historical release vehicle:** PR #25 (merged on 2026-11-29; not an open candidate).  
+**Current single-release lane:** PR #62 — OPEN / DRAFT / unmerged; ancestry and imported changes still require reconciliation.  
+**Technical-closure lane:** PR #66 — OPEN / DRAFT / unmerged; this is not the single-release PR.  
+**Authority:** explicit FGT approval required for merge and deployment. Verify all PR/branch/SHA states again at cutover.
 
 ## 1. Release principle
 
-All accepted work is reviewed and merged through one canonical PR (#25), then deployed as one approved release from the exact merged SHA. Do not deploy individual source PRs or intermediate feature branches.
+All accepted work must be reconciled into one explicitly designated current release PR, then deployed as one approved release from its exact merged SHA. PR #25 is historical and already merged. PR #62 is the current Draft single-release consolidation lane but is not approved or frozen; PR #66 is technical closure only. Do not treat either Draft PR as deployable. Do not deploy individual source PRs or intermediate feature branches.
 
 One PR and one deployment do not mean enabling every subsystem. The release includes dormant foundations and configuration; runtime workers, model providers, wallet connections, external research, customer outreach, Whetzy writes and live financial actions remain disabled unless separately authorized.
 
-The repository settings currently allow squash, merge-commit and rebase merging. Because the target is one consolidated release commit, the recommended final strategy is **Squash and merge PR #25** after all release gates pass. This lands one commit on `main`; the original 2,600+ source commits and PR history remain traceable through the Draft PR, source PR records and integration ledger. Confirm the repository merge settings again at cutover.
+Do not select a merge strategy while the current release lane is still Draft or its ancestry/import set is unresolved. After FGT names the canonical release PR and all hard gates pass, inspect the repository's then-current merge settings and choose the strategy that preserves the approved provenance. Do not squash, rebase or merge PR #62 or #66 by assumption.
 
 ## 2. Hard preconditions
 
 Do not start cutover until all are true:
 
-- PR #25 is no longer Draft and all required reviews are accepted.
+- The designated current release PR is no longer Draft and all required reviews are accepted.
 - The exact candidate SHA is frozen and recorded in the release manifest.
 - The unified verifier has passed on that exact SHA with Python 3.12 and Node 20; retain full stdout/stderr, exit code and report.
 - Python unit/HTTP/integration tests, Node renderer contract, browser E2E and required negative security tests pass.
@@ -28,7 +31,7 @@ Do not start cutover until all are true:
 
 ## 3. Deployment topology blocker
 
-The current Mission Control prototype intentionally binds to loopback only (`127.0.0.1` or `localhost`) and rejects other host bindings. No public deployment target is assumed by this runbook.
+Loopback remains the default. The current source also supports guarded `WI_LOCAL_TUNNEL_MODE` (Mission Control remains on `127.0.0.1` behind a trusted tunnel) and `WI_PRIVATE_DEPLOYMENT` (service binds to `0.0.0.0` only inside a private network). The two modes are mutually exclusive and require exact Host and HTTPS Origin settings. No direct public ingress is authorized by this runbook.
 
 - A private/local single-owner deployment can preserve loopback binding.
 - A remote/cloud deployment requires a separately reviewed private network topology (for example, authenticated VPN or a hardened reverse proxy), TLS, trusted-origin/CSRF controls, session-secret management, rate limits, secure headers, logging and an explicit threat model.
@@ -47,7 +50,7 @@ The release remains blocked for public production until the topology decision an
 6. **Approve:** FGT reviews the staged evidence and signs the production promotion decision.
 7. **Promote once:** perform one production deployment from the approved merged SHA. Do not deploy each PR or each department separately.
 8. **Verify:** compare deployed SHA to the approved release SHA; run post-deployment smoke/E2E and verify no unapproved workers/providers/actions started.
-9. **Close source PRs:** only after the final PR is merged and traceability is confirmed, close the superseded source PRs with a link to #25 and their disposition. Preserve history.
+9. **Close source PRs:** only after the designated final release PR is merged and traceability is confirmed, close superseded source PRs with a link to that final PR and their disposition. Preserve history.
 10. **Record:** publish one release manifest and one deployment record with timestamps, SHA, schema, environment, checks, approver and rollback reference.
 
 ## 5. Runtime activation boundary
@@ -76,7 +79,7 @@ Rollback procedure:
 
 ## 7. Release record template
 
-- Final PR: #25
+- Final approved release PR: [record the PR designated at the exact-SHA freeze]
 - Merged SHA: pending
 - Approved release SHA: pending
 - Deployment target/topology: pending
@@ -95,14 +98,16 @@ Rollback procedure:
 No field may be marked complete without source evidence.
 
 
-## 8. FGT executive activation authorization — 2026-11-29
+## 8. Historical record — FGT executive activation authorization — 2026-11-29
+
+The following Owner authorization and PR #25 state are retained as a historical snapshot. They do not designate a current release PR or waive any present-day gates.
 
 FGT has now explicitly authorized the WI integration/release program to proceed with canonical PR #25, controlled worker/runtime startup, eligible provider activation, financial-intelligence service activation and the single deployment. This satisfies the Owner-approval prerequisite itself; it does not waive exact-SHA tests, independent review, provider terms/quota, host secrets, agent qualification, durable storage, private network topology or rollback evidence.
 
 The detailed scope, non-delegable financial controls, current configuration blockers and execution ledger are maintained in [WI Executive Activation Order — 2026-11-29](WI_EXECUTIVE_ACTIVATION_ORDER_2026-11-29.md).
 
-Current facts at issuance:
-- Main divergence was resolved with merge commit `843265b650a007be5cfaeb44578bb365d2a76cc1`; PR #25 now reports clean/mergeable but remains Draft and unmerged.
+Historical facts at issuance (2026-11-29, superseded by the merge recorded below):
+- Main divergence was resolved with merge commit `843265b650a007be5cfaeb44578bb365d2a76cc1`; PR #25 then reported clean/mergeable but remained Draft and unmerged.
 - No exact-HEAD workflow run or locally executed test result is available.
 - Runtime principal manifest and Headquarters assignments are empty; model catalog and Tavily are disabled; wallet/live execution remains disabled.
 - Mission Control is loopback-only. A Vercel project is not connected; Railway account/project connection is required before a persistent private deployment can be provisioned.
