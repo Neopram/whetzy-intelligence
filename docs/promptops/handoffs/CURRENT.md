@@ -737,7 +737,7 @@ Independently review the policy, schema, approval matrix, WI-PO-00 and the promp
 - Added src/wi/promptops_governance.py: provenance-bound context snapshot construction/verification; effective prompt bundle hashing/verification; prompt-change proposal validation; append-only SQLite registry for snapshots, bundles, proposals and evaluation evidence.
 - Registry shares the canonical EventLedger database, requires file-backed storage and writes metadata EventLedger events in the same SQLite transaction.
 - Added SQLite UPDATE/DELETE guards to all four PromptOps record tables.
-- Added 22 focused regression tests; all remain AUTHORED / NOT_RUN.
+- Added 23 focused regression tests; all remain AUTHORED / NOT_RUN.
 - Added four JSON Schemas and scripts/validate_promptops_policy.py.
 - Static CI now includes pull requests targeting promptops/** and runs the PromptOps policy validator. Final behavioral gate and final test jobs remain unchanged.
 - Updated the PromptOps README, routing manifest, documentation index and dedicated run/handoff records.
