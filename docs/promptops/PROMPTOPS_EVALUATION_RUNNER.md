@@ -15,6 +15,8 @@ The runner reuses `OwnerGrantedReviewerAuthority`; it creates no separate review
 
 A reviewer must have a live, unexpired, unrevoked RuntimeSession, an append-only unrevoked Owner grant, the exact requested category (`TECHNICAL` or `SECURITY`), the exact scope `prompt:<prompt_id>`, and a distinct identity from the proposal author.
 
+The registry enforces profile-to-category mapping and exact `prompt:<prompt_id>` scope during persistence; it does not trust caller-supplied category/scope assertions. Constitutional and security/authority prompt classes require a `SECURITY` profile. A TECHNICAL profile is rejected before the full proposal body is loaded for those protected classes.
+
 The runner preflights reviewer authority before reading proposal content. The registry then verifies that same reviewer session and active grant again in the same `BEGIN IMMEDIATE` transaction that stores the evaluation, report and EventLedger event. Revocation between preflight/evaluation and persistence blocks the write. No grants are provisioned by this package; the Owner must explicitly create them under WI's existing grant procedure.
 
 ## Enabled deterministic profiles
