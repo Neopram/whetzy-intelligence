@@ -573,7 +573,41 @@ class PromptOpsRegistry:
     def _actor(actor_id: Any) -> str:
         return _require_identifier(actor_id, "actor_id")
 
-    def save_context_snapshot(self, snapshot: Mapping[str, Any], *, actor_id: str) -> dict[str, Any]:
+    def _authenticate_owner_in_transaction(
+        self,
+        db: sqlite3.Connection,
+        *,
+        actor_id: str,
+        owner_sessions: Any | None,
+        owner_token: str | None,
+    ) -> None:
+        """Fence authenticated host writes against Owner-session revocation races.
+
+        Omitting both auth arguments preserves the explicitly internal,
+        attribution-only registry API. A host-facing adapter must supply both.
+        Verification occurs after BEGIN IMMEDIATE on the exact connection that
+        will persist the domain record and EventLedger event.
+        """
+        if owner_sessions is None and owner_token is None:
+            return
+        if owner_sessions is None or not isinstance(owner_token, str) or not owner_token:
+            raise PermissionError("both Owner session authority and token are required")
+        authority_database = getattr(owner_sessions, "database", None)
+        if not isinstance(authority_database, (str, Path)):
+            raise PermissionError("Owner session authority has no canonical database")
+        if Path(authority_database).resolve() != Path(self.database).resolve():
+            raise ValueError("Owner sessions and PromptOps registry must share one database")
+        verify = getattr(owner_sessions, "verify", None)
+        if not callable(verify):
+            raise TypeError("Owner session authority must expose verify()")
+        identity = owner_sessions.verify(owner_token, _connection=db)
+        if getattr(identity, "owner_id", None) != actor_id:
+            raise PermissionError("authenticated Owner identity does not match the audit actor")
+
+    def save_context_snapshot(
+        self, snapshot: Mapping[str, Any], *, actor_id: str,
+        owner_sessions: Any | None = None, owner_token: str | None = None,
+    ) -> dict[str, Any]:
         verify_context_snapshot(snapshot)
         actor = self._actor(actor_id)
         document = dict(snapshot)
@@ -581,6 +615,9 @@ class PromptOpsRegistry:
             raise PermissionError("snapshot created_by must match the audit actor")
         with closing(self._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            self._authenticate_owner_in_transaction(
+                db, actor_id=actor, owner_sessions=owner_sessions, owner_token=owner_token,
+            )
             db.execute(
                 """INSERT INTO promptops_context_snapshots
                 (snapshot_id,repository,branch,head_sha,context_sha256,snapshot_json,created_by,created_at)
@@ -615,7 +652,10 @@ class PromptOpsRegistry:
         verify_context_snapshot(result)
         return result
 
-    def pin_effective_bundle(self, bundle: Mapping[str, Any], *, actor_id: str) -> dict[str, Any]:
+    def pin_effective_bundle(
+        self, bundle: Mapping[str, Any], *, actor_id: str,
+        owner_sessions: Any | None = None, owner_token: str | None = None,
+    ) -> dict[str, Any]:
         verify_effective_prompt_bundle(bundle)
         actor = self._actor(actor_id)
         document = dict(bundle)
@@ -623,6 +663,9 @@ class PromptOpsRegistry:
             raise PermissionError("bundle created_by must match the audit actor")
         with closing(self._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            self._authenticate_owner_in_transaction(
+                db, actor_id=actor, owner_sessions=owner_sessions, owner_token=owner_token,
+            )
             snapshot = db.execute(
                 """SELECT repository,branch,head_sha,context_sha256,snapshot_json
                 FROM promptops_context_snapshots WHERE snapshot_id=?""",
@@ -686,7 +729,10 @@ class PromptOpsRegistry:
         verify_effective_prompt_bundle(result)
         return result
 
-    def create_proposal(self, proposal: Mapping[str, Any], *, actor_id: str) -> dict[str, Any]:
+    def create_proposal(
+        self, proposal: Mapping[str, Any], *, actor_id: str,
+        owner_sessions: Any | None = None, owner_token: str | None = None,
+    ) -> dict[str, Any]:
         document = validate_prompt_change_proposal(proposal)
         actor = self._actor(actor_id)
         if document["created_by"] != actor:
@@ -694,6 +740,9 @@ class PromptOpsRegistry:
         now = utc_now()
         with closing(self._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            self._authenticate_owner_in_transaction(
+                db, actor_id=actor, owner_sessions=owner_sessions, owner_token=owner_token,
+            )
             db.execute(
                 """INSERT INTO promptops_change_proposals
                 (proposal_id,prompt_id,prompt_class,base_version,proposed_version,
@@ -760,6 +809,8 @@ class PromptOpsRegistry:
         result: str,
         report_sha256: str,
         evidence_refs: list[str],
+        owner_sessions: Any | None = None,
+        owner_token: str | None = None,
     ) -> dict[str, Any]:
         evaluation = _require_identifier(evaluation_id, "evaluation_id")
         proposal_key = _require_identifier(proposal_id, "proposal_id")
@@ -778,6 +829,9 @@ class PromptOpsRegistry:
         now = utc_now()
         with closing(self._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            self._authenticate_owner_in_transaction(
+                db, actor_id=evaluator, owner_sessions=owner_sessions, owner_token=owner_token,
+            )
             proposal = db.execute(
                 "SELECT created_by,prompt_class FROM promptops_change_proposals WHERE proposal_id=?",
                 (proposal_key,),
