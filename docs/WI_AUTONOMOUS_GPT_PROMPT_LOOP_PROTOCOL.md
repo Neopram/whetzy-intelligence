@@ -240,3 +240,19 @@ See `WI_AUTONOMOUS_PROMPT_MANIFEST_AND_LOOP_SCHEMA.md` for the versioned JSON ma
 ## 11. Prompt-platform acceptance boundary
 
 The 36-phase protocol and manifest schema are documented engineering contracts. They do not prove that WI currently has a durable prompt registry, prompt queue, manifest validator, stateful loop controller, token/budget enforcement, automatic child-prompt orchestration or cross-session evidence store. Those require implementation and tests. The production AgentRuntime remains the one-shot task kernel described in Batch 11 until a separately approved multi-step runtime loop is implemented and accepted.
+
+
+## 13. Adaptive prompt evolution and run-boundary context refresh
+
+Persistent prompt evolution and factual context refresh are different operations.
+
+- **Context refresh:** prepare a new snapshot from allowlisted, versioned repository evidence at the start of a session or work package. Record source paths, exact SHAs/content hashes, capture time and conflicts. Do not mutate canonical prompt text.
+- **Persistent prompt evolution:** create a versioned proposal with a before/after diff, rationale, evidence, risk class and evaluation plan. It is not active merely because a model generated it.
+- **Run pinning:** bind the master prompt, policy, selected specialist prompts, package manifest, context snapshot and tool-policy profile to an immutable effective-bundle hash before execution.
+- **No mid-run replacement:** a prompt update applies only at a later run boundary. An urgent safety concern stops or suspends the run; it does not silently rewrite the active prompt.
+- **Approval:** under PromptOps policy v1, persistent changes require prompt-specific evaluation, distinct independent review and explicit Owner approval. Constitutional and security/authority changes are never automatically activated.
+- **Child prompts:** may narrow inherited scope only. Tool-side permissions, not prompt text, authorize actions.
+- **Data minimization:** do not ingest raw conversations, secrets or sensitive personal data by default; use approved, minimized and redacted operational evidence.
+- **Rollback:** preserve immutable prior versions and bind activation/rollback records to exact prompt, policy and evidence hashes.
+
+See `docs/promptops/ADAPTIVE_PROMPT_GOVERNANCE.md`, `docs/promptops/PROMPT_EVOLUTION_POLICY.json` and WI-PO-10. These are specifications only; do not claim live prompt automation until a validator, context builder, proposal/evaluation workflow, version store and rollback path exist and pass independent acceptance.
