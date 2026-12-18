@@ -104,6 +104,13 @@ class TrustedGitRepositoryInspectorTests(unittest.TestCase):
         self.assertEqual(kwargs["env"]["GIT_NO_LAZY_FETCH"], "1")
         self.assertEqual(kwargs["env"]["GIT_TERMINAL_PROMPT"], "0")
 
+    def test_source_size_limit_is_checked_before_blob_materialization(self):
+        with self.inspector.locked_observation() as observation:
+            with self.assertRaises(TrustedGitInspectorError):
+                self.inspector.read_source_blobs(
+                    observation, ["README.md"], max_source_bytes=4
+                )
+
     def test_external_lock_file_supports_read_only_source_checkout(self):
         lock_dir = self.root.parent / "host-locks"
         lock_dir.mkdir()
