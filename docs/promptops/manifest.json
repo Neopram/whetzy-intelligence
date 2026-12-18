@@ -261,18 +261,18 @@
         "tests/test_promptops_git.py",
         "tests/test_promptops_evaluation.py"
       ],
-      "authored_test_cases": 48,
+      "authored_test_cases": 53,
       "components": {
-        "context_snapshot_builder": "AUTHORED_TESTS_PENDING_FOCUSED_CI",
-        "immutable_git_blob_inspector": "IMPLEMENTED_TESTS_PENDING_FOCUSED_CI",
-        "owner_authenticated_host_adapter": "IMPLEMENTED_TESTS_PENDING_FOCUSED_CI",
+        "context_snapshot_builder": "IMPLEMENTED_FOCUSED_TESTS_PENDING",
+        "immutable_git_blob_inspector": "IMPLEMENTED_FOCUSED_TESTS_PENDING",
+        "owner_authenticated_host_adapter": "IMPLEMENTED_FOCUSED_TESTS_PENDING",
         "runtime_host_private_composition": "IMPLEMENTED_STATIC_AUDIT_PENDING",
-        "effective_bundle_hash_and_pinning": "AUTHORED_TESTS_PENDING_FOCUSED_CI",
-        "append_only_sqlite_eventledger_registry": "AUTHORED_TESTS_PENDING_FOCUSED_CI",
-        "independent_reviewer_transaction_fence": "IMPLEMENTED_TESTS_PENDING_FOCUSED_CI",
+        "effective_bundle_hash_and_pinning": "IMPLEMENTED_FOCUSED_TESTS_PENDING",
+        "append_only_sqlite_eventledger_registry": "IMPLEMENTED_FOCUSED_TESTS_PENDING",
+        "independent_reviewer_transaction_fence": "IMPLEMENTED_FOCUSED_TESTS_PENDING",
         "deterministic_prompt_evaluation": "IMPLEMENTED_STATIC_ONLY_TESTS_PENDING_FOCUSED_CI",
-        "hashed_evaluation_report_storage": "IMPLEMENTED_TESTS_PENDING_FOCUSED_CI",
-        "static_policy_and_runtime_validator": "EXTENDED_STATIC_CI_PENDING"
+        "hashed_evaluation_report_storage": "IMPLEMENTED_FOCUSED_TESTS_PENDING",
+        "static_policy_and_runtime_validator": "IMPLEMENTED_STATIC_CI_PENDING"
       },
       "not_implemented": [
         "automatic_context_refresh",
@@ -293,7 +293,13 @@
       "verified_foundation_snapshot_sha": "672b870313f303f1e35e4adc0ea474e4c7888fd5",
       "foundation_static_ci_workflow": 50314923827,
       "foundation_static_ci_conclusion": "SUCCESS",
-      "behavioral_tests": "AUTHORED_PENDING_FOCUSED_CI"
+      "behavioral_tests": "AUTHORED_PENDING_FOCUSED_CI",
+      "test_breakdown": {
+        "tests/test_promptops_governance.py": 23,
+        "tests/test_promptops_host.py": 10,
+        "tests/test_promptops_git.py": 12,
+        "tests/test_promptops_evaluation.py": 8
+      }
     }
   }
 }
