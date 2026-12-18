@@ -313,9 +313,10 @@ def verify_context_snapshot(snapshot: Mapping[str, Any]) -> bool:
     _require_git_sha(snapshot["head_sha"], "head_sha")
     _require_hash(snapshot["context_sha256"], "context_sha256")
     sources = snapshot["sources"]
-    if not isinstance(sources, list) or not sources:
-        raise PromptOpsValidationError("context snapshot must contain source records")
+    if not isinstance(sources, list) or not 1 <= len(sources) <= 64:
+        raise PromptOpsValidationError("context snapshot must contain 1 to 64 source records")
     seen: set[str] = set()
+    total_bytes = 0
     _required_text(snapshot["snapshot_id"], "snapshot_id", maximum=128)
     _required_text(snapshot["branch"], "branch", maximum=255)
     _require_identifier(snapshot["created_by"], "created_by")
@@ -330,6 +331,12 @@ def verify_context_snapshot(snapshot: Mapping[str, Any]) -> bool:
         content = source.get("content")
         if not isinstance(content, str):
             raise PromptOpsValidationError("context source content must be text")
+        raw_size = len(content.encode("utf-8"))
+        if raw_size > 262144:
+            raise PromptOpsValidationError(f"context source exceeds default size limit: {path}")
+        total_bytes += raw_size
+        if total_bytes > 1048576:
+            raise PromptOpsValidationError("context snapshot exceeds default total size limit")
         expected_hash = _require_hash(source.get("content_sha256"), "content_sha256")
         if not secrets.compare_digest(sha256_text(content), expected_hash):
             raise PromptOpsValidationError(f"context content hash mismatch: {path}")
@@ -355,6 +362,10 @@ def build_effective_prompt_bundle(
     if not isinstance(prompt_components, list) or not 1 <= len(prompt_components) <= 64:
         raise PromptOpsValidationError("prompt_components must contain 1 to 64 entries")
     normalized: list[dict[str, str]] = []
+    source_hashes = {
+        source["path"]: source["content_sha256"]
+        for source in context_snapshot["sources"]
+    }
     seen: set[str] = set()
     for item in prompt_components:
         if not isinstance(item, Mapping):
@@ -371,8 +382,12 @@ def build_effective_prompt_bundle(
         expected_prefix = f"git:{context_snapshot['head_sha']}:"
         if not source_ref.startswith(expected_prefix):
             raise PromptOpsValidationError("prompt source_ref must be pinned to the snapshot HEAD")
-        _safe_relative_path(source_ref[len(expected_prefix):])
+        source_path = _safe_relative_path(source_ref[len(expected_prefix):]).as_posix()
         content_hash = _require_hash(item.get("content_sha256"), "content_sha256")
+        if source_path not in source_hashes:
+            raise PromptOpsValidationError("prompt source_ref is absent from the captured context snapshot")
+        if source_hashes[source_path] != content_hash:
+            raise PromptOpsValidationError("prompt component content hash does not match captured source")
         normalized.append({
             "prompt_id": prompt_id,
             "version": version,
