@@ -84,6 +84,7 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
+            "prompt_class",
             "version",
             "content_sha256",
             "source_ref",
@@ -124,6 +125,14 @@
             "head_sha": {
               "type": "string",
               "pattern": "^[0-9a-f]{40}$"
+            },
+            "prompt_class": {
+              "type": "string",
+              "enum": [
+                "CONSTITUTIONAL_CORE",
+                "SECURITY_AND_AUTHORITY",
+                "SPECIALIST_WORKFLOW"
+              ]
             }
           }
         }
