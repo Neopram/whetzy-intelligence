@@ -214,6 +214,26 @@ def _safe_relative_path(value: Any) -> PurePosixPath:
     return path
 
 
+def validate_context_source_paths(
+    requested_sources: list[str],
+    allowlisted_sources: list[str],
+) -> list[str]:
+    """Normalize and authorize requested source paths before any content is read."""
+    if (not isinstance(requested_sources, list) or not requested_sources
+            or len(requested_sources) > 64):
+        raise PromptOpsValidationError("requested_sources must contain 1 to 64 paths")
+    if not isinstance(allowlisted_sources, list) or not allowlisted_sources:
+        raise PromptOpsValidationError("allowlisted_sources must be a non-empty trusted host configuration")
+    requested = [_safe_relative_path(item).as_posix() for item in requested_sources]
+    allowed = {_safe_relative_path(item).as_posix() for item in allowlisted_sources}
+    if len(set(requested)) != len(requested):
+        raise PromptOpsValidationError("requested_sources must be unique")
+    denied = sorted(set(requested) - allowed)
+    if denied:
+        raise PermissionError("context source is not allowlisted: " + ", ".join(denied))
+    return sorted(requested)
+
+
 def build_context_snapshot(
     repo_root: str | Path,
     *,
@@ -243,23 +263,12 @@ def build_context_snapshot(
     if not secrets.compare_digest(expected, observed):
         raise PromptOpsValidationError("repository HEAD drift detected; context snapshot blocked")
 
-    if (not isinstance(requested_sources, list) or not requested_sources
-            or len(requested_sources) > 64):
-        raise PromptOpsValidationError("requested_sources must contain 1 to 64 paths")
-    if not isinstance(allowlisted_sources, list) or not allowlisted_sources:
-        raise PromptOpsValidationError("allowlisted_sources must be a non-empty trusted host configuration")
     if (isinstance(max_source_bytes, bool) or not isinstance(max_source_bytes, int)
             or not 1 <= max_source_bytes <= 262144
             or isinstance(max_total_bytes, bool) or not isinstance(max_total_bytes, int)
             or not 1 <= max_total_bytes <= 1048576):
         raise PromptOpsValidationError("context size limits must be positive and within hard safety bounds")
-    requested = [_safe_relative_path(item).as_posix() for item in requested_sources]
-    allowed = {_safe_relative_path(item).as_posix() for item in allowlisted_sources}
-    if len(set(requested)) != len(requested):
-        raise PromptOpsValidationError("requested_sources must be unique")
-    denied = sorted(set(requested) - allowed)
-    if denied:
-        raise PermissionError("context source is not allowlisted: " + ", ".join(denied))
+    requested = validate_context_source_paths(requested_sources, allowlisted_sources)
 
     committed_sources: dict[str, bytes] | None = None
     if source_contents is not None:
