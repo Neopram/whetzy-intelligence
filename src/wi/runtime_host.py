@@ -671,7 +671,8 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
    promptops_repository_root=candidate.resolve(strict=True)
   except OSError as exc:
    raise RuntimeHostUnavailable("WI_PROMPTOPS_REPOSITORY_ROOT does not resolve to an existing checkout") from exc
- promptops_git_inspector=(TrustedGitRepositoryInspector(promptops_repository_root)
+ promptops_git_inspector=(TrustedGitRepositoryInspector(
+  promptops_repository_root,lock_file=database.parent/"wi-promptops-checkout.lock")
   if promptops_registry is not None else None)
  promptops_git_capture_available=False
  promptops_git_capture_status="NOT_CONFIGURED"
