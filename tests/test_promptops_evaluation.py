@@ -6,7 +6,7 @@ from pathlib import Path
 from wi.ledger import EventLedger, canonical_json
 from wi.asset_review import AssetReviewUnavailable
 from wi.owner_auth import OwnerSessionAuthority
-from wi.promptops_evaluation import PromptOpsEvaluationRunner
+from wi.promptops_evaluation import PromptOpsEvaluationDenied, PromptOpsEvaluationRunner
 from wi.promptops_governance import (
     PromptOpsRegistry,
     build_context_snapshot,
@@ -266,6 +266,63 @@ class PromptOpsEvaluationRunnerTests(unittest.TestCase):
                 evaluation_id="evaluation-no-grant",
                 proposal_id="proposal-no-grant",
                 profile_id="PROMPTOPS_INSTRUCTION_CONTRACT_V1",
+            )
+
+    def test_protected_prompt_cannot_use_technical_profile(self):
+        proposal = {
+            "proposal_id": "proposal-protected-technical",
+            "prompt_id": "WI-SECURITY-CORE",
+            "prompt_class": "SECURITY_AND_AUTHORITY",
+            "base_version": "1.0.0",
+            "proposed_version": "1.1.0",
+            "base_content_sha256": self.base_hash,
+            "proposed_content": self.base_content + "\\nAdd a security review requirement.\\n",
+            "change_summary": "Protected prompt test.",
+            "evidence_refs": ["review:protected-prompt"],
+            "created_by": "FGT",
+            "changes_authority": False,
+            "changes_permissions": False,
+            "requires_owner_approval": True,
+            "requires_independent_review": True,
+            "activation_state": "PROPOSED",
+        }
+        self.registry.create_proposal(proposal, actor_id="FGT")
+        with patch.object(
+            self.registry, "get_proposal",
+            side_effect=AssertionError("full proposal content must not be read before reviewer policy checks"),
+        ):
+            with self.assertRaisesRegex(PromptOpsEvaluationDenied, "require a SECURITY"):
+                self.runner.evaluate(
+                    reviewer_token=self.reviewer_token,
+                    evaluation_id="evaluation-protected-technical",
+                    proposal_id="proposal-protected-technical",
+                    profile_id="PROMPTOPS_INSTRUCTION_CONTRACT_V1",
+                )
+
+    def test_registry_rejects_reviewer_scope_or_category_mismatch(self):
+        self.make_proposal("proposal-reviewer-binding", self.base_content + "\\nAdd a summary.\\n")
+        common = {
+            "evaluation_id": "evaluation-reviewer-binding",
+            "proposal_id": "proposal-reviewer-binding",
+            "evaluator_id": None,
+            "profile_id": "PROMPTOPS_INSTRUCTION_CONTRACT_V1",
+            "result": "PASS",
+            "report_sha256": "f" * 64,
+            "evidence_refs": ["review:binding-test"],
+            "reviewer_authority": self.reviewer_authority,
+            "reviewer_token": self.reviewer_token,
+        }
+        with self.assertRaisesRegex(PermissionError, "scope must exactly match"):
+            self.registry.record_evaluation(
+                **common,
+                reviewer_category="TECHNICAL",
+                reviewer_scope="prompt:OTHER-PROMPT",
+            )
+        with self.assertRaisesRegex(PermissionError, "category must match"):
+            self.registry.record_evaluation(
+                **common,
+                reviewer_category="SECURITY",
+                reviewer_scope="prompt:WI-SPECIALIST-REVIEWER",
             )
 
     def test_prompt_report_records_reviewer_scope_and_policy_limits(self):
